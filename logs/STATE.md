@@ -14,17 +14,21 @@
 - [x] P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi) (PR #3) - phiếu `logs/handover/20261202-03_*`
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
 - [x] P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, chờ PR)
-- [ ] **P6** - Bảng điều khiển + giám sát (giao diện) ← **LÀM TIẾP** (ĐẦU P6: viết ADR giám sát HEAD - mục NB1, chờ duyệt)
+- [ ] **P6** - Bảng điều khiển + giám sát (giao diện) ← **LÀM TIẾP** mục "Tổng quan + biểu đồ" (nhánh `phase-p6/bang-dieu-khien`, tách từ P5). ADR-0007 viết xong, CHỜ DUYỆT ⇒ mục giám sát nền chờ
 - [ ] P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
+- [ ] P10 - Website `tmylink.tsumind.com` (cần O3) - lên trước P8 theo UT1/ADR-0009
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
-- [ ] P10 - Website `tmylink.tsumind.com` (cần O3)
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
-- [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS
+- [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
 
+- **O7 - MỚI 02/12: DUYỆT `docs/adr/ADR-0007-giam-sat-head-ngoai-le-e5.md`** (giám sát `HEAD` = ngoại lệ E5). Trả lời 3 câu mục 7:
+  (1) duyệt không; (2) dải IP riêng tối đa gói được khai - đề xuất `/24`; (3) "Kiểm ngay" khi công tắc tổng tắt - đề xuất cho phép như
+  đồng ý một lần. Chưa duyệt ⇒ P6 mục "Lịch giám sát nền" không làm. Đáng chú ý: mã P3 hiện để gói bật giám sát hộ người dùng,
+  rơi về `GET`, mở IP riêng mặc định, UA lộ phiên bản - ADR liệt kê sửa cả 4.
 - O1 - XONG 02/12 (admin org `TsuTmyLINK`).
 - O2 - **Khẩn - còn mở (kiểm 02/12 20 giờ: trang tính vẫn HTTP 200 không đăng nhập)**: mở trang tính "Sổ văn bản đi năm 2026"
   bằng tài khoản Google chủ sở hữu → nút **Chia sẻ** → mục **Quyền truy cập chung** đổi "Bất kỳ ai có đường liên kết" thành
@@ -55,7 +59,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P5 XONG - mở PR từ `phase-p5/so-van-ban` vào `main` (chưa mở; CI Windows/Android + fuzz + độ phủ chạy ở PR). Bước kế: P6 - viết ADR giám sát HEAD trước (NB1). | agent-tsutmylink | 02/12/2026 |
+| P6 đầu: ADR-0007 + `network-egress.json` (cổng egress ĐẠT) + PLAN sắp theo UT1 + phiếu UT1 XONG, NB1R điền Kết quả. Bước kế: P6 "Tổng quan + biểu đồ" (chỉ đọc lịch sử cục bộ). PR P5 (`phase-p5/so-van-ban`) xem dòng dưới. | agent-tsutmylink | 02/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 

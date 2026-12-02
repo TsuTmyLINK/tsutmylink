@@ -84,7 +84,7 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 ## 7. Lộ trình Phase
 
 Ký hiệu mô hình: **Opus** = kiến trúc/bảo mật/mật mã/phát hành; **Sonnet** = thực thi theo kế hoạch.
-Thứ tự nền tảng: Windows + Android (GĐ1) → Linux (GĐ2) → macOS + iOS (GĐ3, sau khi có Apple Developer 02/2027).
+Thứ tự TUYỆT ĐỐI (bộ quy ước v12.0.0 ADR-0009, phiếu UT1 02/12/2026): **Website (P10) → Windows (P8) → Android (P9)**; P10 làm ngay sau P7, trước P8. Linux (P13), macOS + iOS (P14) **DỪNG** - không dựng/ký/phát hành, không job CI `macos-*`; tới lúc cần thì hỏi chủ dự án ngày. Mạng: chỉ E1-E5 (ADR-0008 bộ quy ước), khai ở `network-egress.json`; giám sát `HEAD` là E5 (ADR-0007).
 
 ### Phase P0 - Khởi tạo dự án + kế hoạch
 
@@ -179,8 +179,9 @@ app đóng nếu nền tảng cho phép), nhập từ CSV/XLSX (ánh xạ cột,
 gian phản hồi, lịch sử 7 ngày cục bộ), biểu đồ nhẹ; giám sát chạy nền có giới hạn, tắt được, tôn trọng chế độ tiết kiệm
 pin/dữ liệu di động. **Mô hình**: Sonnet
 
+- [x] ADR-0007 giám sát `HEAD` (ngoại lệ E5) + `network-egress.json` (cổng egress đạt) - 02/12/2026, **chờ chủ dự án duyệt**
 - [ ] Tổng quan + biểu đồ
-- [ ] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn
+- [ ] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn (CHỈ sau khi ADR-0007 "Chấp nhận"; gồm sửa lõi theo ADR-0007 mục 2-4: bỏ `GET`, UA chung, chặn IP riêng mặc định + `private_targets`, gói không tự bật `monitor`, công tắc tổng)
 
 ### Phase P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
 
@@ -192,6 +193,14 @@ Android trên cùng Wi-Fi; cổng chỉ mở khi màn đang mở (L4); khác `sc
 - [ ] Màn đồng bộ + quyền mạng/tường lửa (giải thích trước khi xin)
 - [ ] `.tsubak` + test khôi phục
 
+### Phase P10 - Website `tmylink.tsumind.com` (cần O3)
+
+**Nghiệm thu**: `site/` Astro, bố cục trang chủ riêng (không kiểu hero + khối tính năng): dải "một ngày làm việc của cán bộ"
+cuộn kể chuyện, ảnh chụp màn hình thật của app với **dữ liệu giả**, video demo (quay tự động từ integration test, WebM/MP4
+AV1/H.264 có phụ đề), trang tải về (liên kết Releases của `TsuTmyLINK/tsutmylink`), hướng dẫn, chính sách quyền riêng tư, gói cấu
+hình mẫu đã ký; responsive 320 → 3840 px; deploy qua CI tầng 0 (`environment: production`); trang cũ (Pages `legacy/`)
+trỏ sang website mới; không biểu mẫu, không CDN lúc chạy. **Mô hình**: Sonnet
+
 ### Phase P8 - Phát hành Windows
 
 **Nghiệm thu**: bộ cài (MSIX + NSIS cài theo người dùng) x64 + ARM64, ký mã (theo O4), cập nhật có ký theo `APP_INTEGRITY.md`
@@ -201,17 +210,9 @@ bản v0.1.0 trên GitHub Releases. **Mô hình**: Opus
 ### Phase P9 - Phát hành Android
 
 **Nghiệm thu**: APK/AAB theo ABI, minSdk 23, targetSdk mới nhất Play yêu cầu, keystore ở GitHub Secrets (không bao giờ
-ở repo), Play Integrity theo `APP_INTEGRITY.md`, quyền tối thiểu (`POST_NOTIFICATIONS`, `NEARBY_WIFI_DEVICES` khi đồng bộ,
+ở repo), KHÔNG chứng thực gửi máy chủ (Play Integrity bị cấm - ADR-0008 2.2/2.5), toàn vẹn theo `APP_INTEGRITY.md` v2, quyền tối thiểu (`POST_NOTIFICATIONS`, `NEARBY_WIFI_DEVICES` khi đồng bộ,
 `CAMERA` khi quét QR), mục Data safety khai đúng (không thu dữ liệu), hồ sơ cửa hàng theo `STORE_SUBMISSION.md`; kiểm
 OWASP MASVS L2. **Mô hình**: Opus
-
-### Phase P10 - Website `tmylink.tsumind.com` (cần O3)
-
-**Nghiệm thu**: `site/` Astro, bố cục trang chủ riêng (không kiểu hero + khối tính năng): dải "một ngày làm việc của cán bộ"
-cuộn kể chuyện, ảnh chụp màn hình thật của app với **dữ liệu giả**, video demo (quay tự động từ integration test, WebM/MP4
-AV1/H.264 có phụ đề), trang tải về (liên kết Releases của `Tmy156/LINK`), hướng dẫn, chính sách quyền riêng tư, gói cấu
-hình mẫu đã ký; responsive 320 → 3840 px; deploy qua CI tầng 0 (`environment: production`); trang cũ `Tmy156/LINK` Pages
-trỏ sang website mới. **Mô hình**: Sonnet
 
 ### Phase P11 - Gia cố bảo mật + pháp lý
 
@@ -226,11 +227,11 @@ sạch; chính sách quyền riêng tư + điều khoản theo Luật An ninh m�
 việc, giám sát, đồng bộ, sao lưu/khôi phục, đổi ngôn ngữ, khoá app) trên Windows + Android thật; mọi lỗi tìm thấy có
 issue + bản sửa + test hồi quy; phát hành v1.0.0. **Mô hình**: Opus → Sonnet
 
-### GĐ2 - Phase P13 - Linux
+### GĐ2 - Phase P13 - Linux - ⏸ DỪNG (ADR-0009, chờ chủ dự án chốt ngày)
 
 AppImage + `.deb`/`.rpm` qua kho `linux-packages`, Flatpak tuỳ chọn; secret service cho khoá.
 
-### GĐ3 - Phase P14 - macOS + iOS (sau 02/2027)
+### GĐ3 - Phase P14 - macOS + iOS - ⏸ DỪNG (ADR-0009, chờ chủ dự án chốt ngày)
 
 Theo `APPLE_CICD.md`; quyền mạng nội bộ cho TsuLink; Keychain; App Store Connect.
 

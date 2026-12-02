@@ -33,4 +33,21 @@ Số đo là điểm khởi đầu: có thể gồm liên kết tài liệu, kh�
 
 ## Kết quả (phiên repo điền)
 
--
+Kiểm kê 02/12/2026 (agent-tsutmylink, nhánh `phase-p6/bang-dieu-khien`):
+
+| Hạng mục | Hiện trạng | Xử lý |
+| --- | --- | --- |
+| Client HTTP | Chỉ `reqwest` trong `tmylink-core` (tính năng `monitor`) - giám sát truy cập | E5: ADR-0007 (CHỜ DUYỆT), khai `exceptions` HEAD `user-provided` |
+| Kiểm/tải cập nhật | Chưa có (P8/P9) | E1/E2 khai sẵn `update_hosts` |
+| Đồng bộ TsuLink | Chưa có (P7) | E4, `local_network: true` (phiên điều phối đồng ý) |
+| Tài khoản/đăng nhập, telemetry, báo lỗi qua mạng, SDK có mạng | Không có (`pubspec.yaml`: chỉ plugin cục bộ; `file_saver` đã tránh vì kéo `INTERNET`) | - |
+| Phông/CDN lúc chạy | Không (phông đóng gói trong `tsumind_ui`) | - |
+| Android | `allowBackup="false"` + `data_extraction_rules` loại trừ mọi miền; quyền: `USE_BIOMETRIC`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`; KHÔNG có `INTERNET` | Thêm `INTERNET` chỉ khi thi hành ADR-0007 / E1 |
+| Chứng thực app | Không; P9 bỏ "Play Integrity" khỏi PLAN | - |
+| Vị trí dữ liệu | Thư mục hỗ trợ ứng dụng (`path_provider`), CSDL mã hoá | Kiểm OneDrive KFM ở P8 |
+
+- `network-egress.json` ở gốc repo; `check-network-egress.sh` (bộ quy ước v12.0.0) **ĐẠT**. `scan_exclude` có lý do: `legacy/*` (trang
+  tĩnh cũ, liên kết người dùng tự bấm, ADR-0003); `apps/tmylink/rust_builder/cargokit/build_tool/*` (công cụ dựng, không vào app);
+  `crates/*/tests.rs`, `crates/*/tests/*` (test Rust - cổng chưa nhận diện tên `tests.rs`, đã báo phiên điều phối). Test nội tuyến của
+  `model.rs` tách ra `model/tests.rs`.
+- Còn mở: ADR-0007 chờ chủ dự án duyệt; test chế độ máy bay + đo proxy (P12); `/privacy` (P10).
