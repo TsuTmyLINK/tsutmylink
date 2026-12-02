@@ -1,0 +1,234 @@
+# KẾ HOẠCH - Tsu Tmy LINK (bàn làm việc số cho cán bộ, công chức)
+
+> Mẫu theo `.standards/docs/AGENT_PROTOCOL.md` mục 4.2. **Một Phase mỗi ngữ cảnh**: xong Phase -> đánh `[x]` -> cập nhật
+> `logs/STATE.md` -> commit (+ push/PR khi có quyền) -> phiếu bàn giao `logs/handover/` -> AKB -> DỪNG, báo một dòng
+> `✅ Phase <id> xong. Gõ /clear rồi "tiếp" để sang Phase <id kế>.` Kiến trúc: `docs/adr/ADR-0001-kien-truc-tsutmylink.md`.
+> Mô hình mối đe doạ: `docs/THREAT_MODEL.md` (đọc trước khi viết mã đụng dữ liệu, mạng, mật mã).
+
+## 1. Mục tiêu
+
+**Tsu Tmy LINK** là "bàn làm việc số" chạy trên máy của cán bộ, công chức UBND cấp xã/phường. App gom về một nơi:
+
+1. **Danh bạ hệ thống**: các hệ thống văn phòng điện tử, một cửa, chuyên ngành, phân nhóm theo Bộ/ngành/tỉnh/SSO. Mở
+   bằng một chạm, tìm nhanh bằng `Ctrl+K`.
+2. **Giám sát truy cập**: kiểm tra từ chính thiết bị xem từng hệ thống có mở được không, phản hồi nhanh hay chậm,
+   chứng thư TLS còn hạn không; báo khi một hệ thống sập hoặc chậm.
+3. **Sổ theo dõi văn bản đến/đi**: hạn xử lý, người/bộ phận xử lý, trạng thái, nhắc việc, ghi chú, tìm kiếm tiếng Việt
+   có/không dấu. Thay cho sổ Google Sheets công khai.
+4. **Gói cấu hình đơn vị**: lãnh đạo/văn thư ký và phát hành bộ danh bạ chuẩn của đơn vị. Cán bộ nhận cập nhật có kiểm
+   chữ ký, nên một nơi kiểm soát được thông tin trên mọi máy.
+5. **Đồng bộ thiết bị**: máy tính ↔ điện thoại của cùng một cán bộ, ghép đôi bằng mã QR, truyền thẳng qua Wi-Fi nội bộ
+   (TsuLink, mTLS). Không máy chủ, không đám mây.
+
+Chạy được trên Windows và Android (GĐ1), Linux (GĐ2), macOS và iOS (GĐ3). Giao diện phản hồi tức thì, dữ liệu nằm trên
+thiết bị, chi phí 0 đồng.
+
+## 2. Quyết định đã chốt với chủ dự án (02/12/2026)
+
+| # | Quyết định |
+| --- | --- |
+| Q1 | **Sản phẩm TsuMIND**: miễn phí, mã nguồn mở, xã/phường nào cũng dùng được. Bộ link xã Núi Cấm / tỉnh An Giang trong repo gốc là **gói cấu hình mẫu**. Website `tmylink.tsumind.com`, slug `tsutmylink`, định danh app `com.tsumind.tmylink`. |
+| Q2 | **Repo**: phát triển ngay trong `Tmy156/LINK` (giữ lịch sử 67 commit). Chủ `Tmy156` sẽ mời `tsudev-tsudev` làm collaborator **Admin** (sau 15 giờ 02/12/2026). Chưa có quyền ghi thì làm việc trên nhánh ở máy, chưa push. ADR-0003. |
+| Q3 | **Không lưu mật khẩu** của các hệ thống bên ngoài. Mở hệ thống bằng trình duyệt của hệ điều hành (Windows: trình duyệt mặc định, tuỳ chọn hồ sơ riêng; Android: Custom Tabs). Cán bộ đăng nhập trực tiếp qua SSO tỉnh / VNeID / passkey như bình thường. Không tự động điền, không cào dữ liệu, không gọi API trái phép. ADR-0002. Agent được chủ dự án uỷ quyền chọn phương án này. |
+| Q4 | **Độc lập với `xanuicam/ubnd-app`**: Hệ thống điều hành xã chỉ là một mục trong danh bạ, không sửa repo đó. |
+| Q5 | Chi phí 0 đồng (`FREE_TIER_STACK.md`). Chủ dự án cấp token qua `~/.config/tsumind/*.env` theo ADR-0003 bộ quy ước, thu hồi sau. |
+| Q6 | Ngôn ngữ trao đổi và tài liệu: tiếng Việt. Giao diện i18n từ đầu: `vi` (mặc định), `en`. |
+
+## 3. Kiến trúc tóm tắt (chi tiết ADR-0001)
+
+| Lớp | Công nghệ | Ghi chú |
+| --- | --- | --- |
+| Lõi nghiệp vụ | **Rust** (`crates/tmylink-core`) | Mô hình dữ liệu, SQLite + **SQLCipher**, migration, HLC + bia mộ (đồng bộ LWW), FTS5 tiếng Việt, giám sát truy cập (`reqwest` + rustls), gói cấu hình ký Ed25519. `#![forbid(unsafe_code)]`, fuzz `cargo-fuzz`. |
+| Công cụ dòng lệnh | Rust (`crates/tmylink-cli`) | Ký/kiểm gói cấu hình đơn vị, nhập/xuất sổ văn bản, chẩn đoán. |
+| App (mọi nền tảng) | **Flutter/Dart** (`apps/tmylink`) + `flutter_rust_bridge` 2.x | Một mã giao diện cho Windows, Android, Linux, macOS, iOS. Dùng `tsumind_ui` (giao diện chung, màn "Đồng bộ thiết bị") và `tsulink_dart` (đồng bộ). i18n bằng ARB + `gen-l10n`. |
+| Đồng bộ | **TsuLink** (`tsumind-org/tsulink`) | Ghép đôi QR/so mã số, mTLS ghim vân tay, Wi-Fi nội bộ; `.tsubak` để sao lưu (`LOCAL_SYNC.md`). |
+| Website | **Astro + TypeScript strict**, Cloudflare Workers static assets | `tmylink.tsumind.com`: giới thiệu, ảnh chụp màn hình, video demo, tải về, hướng dẫn, chính sách quyền riêng tư, gói cấu hình mẫu đã ký. |
+| Kho mã | `Tmy156/LINK`, monorepo hình trạng B | `apps/`, `crates/`, `site/`, `packs/`, `docs/`, `legacy/` (trang link cũ). |
+
+Hiệu năng (ngân sách mục 4) đạt được nhờ: dữ liệu cục bộ (không chờ mạng), truy vấn SQLite có chỉ mục + FTS5, công việc
+nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh sách ảo hoá.
+
+## 4. Ngân sách chất lượng (áp dụng cho mọi Phase có mã)
+
+| Hạng mục | Ngưỡng bắt buộc |
+| --- | --- |
+| Phản hồi giao diện | Thao tác cục bộ (mở, lưu, lọc, tìm) < 100 ms ở 10.000 văn bản; khởi động nguội < 1,5 s (Windows), < 2 s (Android tầm trung); 60 fps khi cuộn |
+| Tìm kiếm | `Ctrl+K` gõ tới đâu ra tới đó, < 50 ms ở 10.000 bản ghi; có/không dấu như nhau (`SEARCH_AND_FILTER.md`) |
+| Bảo mật mã | `cargo clippy -D warnings`, `cargo deny`, `cargo audit`, `flutter analyze --fatal-infos`, gitleaks (binary ghim sha256), CodeQL, Dependabot; action ghim SHA |
+| Kiểm thử | Lõi Rust bao phủ >= 85 % dòng; fuzz bộ đọc gói cấu hình + CSV/XLSX >= 10 phút/target ở CI theo lịch; widget test + golden (Flutter ghim 3.47.8); integration test trên Windows + Android |
+| Truy cập | WCAG 2.1 AA: tương phản, cỡ chữ động, đọc màn hình (Semantics), dùng được hoàn toàn bằng bàn phím trên máy tính |
+| Bố cục | Không chồng lấn/che khuất ở 320, 360, 768, 1024, 1366, 1920 px và TV 3840 px; golden test từng cỡ |
+| Website | Lighthouse di động: Performance >= 95, Accessibility/Best Practices/SEO = 100; LCP < 2,0 s; CLS < 0,05; CSP không `unsafe-inline`; Observatory A+ |
+| Kích thước | Bộ cài Windows <= 30 MB; APK theo ABI <= 25 MB |
+
+## 5. Ngoài phạm vi (có chủ đích)
+
+- **Văn bản mật** (theo Luật Bảo vệ bí mật nhà nước 2018): app và tài liệu ghi rõ KHÔNG nhập nội dung/tệp văn bản mật.
+  Sổ văn bản chỉ lưu thông tin quản lý (số, ngày, trích yếu do người dùng tự nhập, hạn, trạng thái).
+- Đăng nhập thay, lưu mật khẩu, tự động điền, cào dữ liệu hay điều khiển các hệ thống của Bộ/tỉnh (ADR-0002).
+- Máy chủ lưu dữ liệu người dùng, đồng bộ đám mây, relay internet (`LOCAL_SYNC.md` L1).
+- Đồng bộ giữa **các cán bộ khác nhau** (chia sẻ sổ của đơn vị): chỉ xem xét sau v1.0 bằng ADR riêng; v1 chỉ đồng bộ các
+  thiết bị của cùng một người. Đơn vị kiểm soát danh bạ bằng gói cấu hình ký (mục 1.4).
+- Quảng cáo, theo dõi hành vi, phân tích bên thứ ba.
+
+## 6. Việc chờ chủ dự án 👤
+
+| # | Việc | Chặn Phase |
+| --- | --- | --- |
+| O1 | Chủ `Tmy156` mời `tsudev-tsudev` làm collaborator **Admin** của `Tmy156/LINK` (Settings > Collaborators). Agent chấp nhận lời mời bằng `gh api`. | P1 |
+| O2 | **Khẩn - an toàn dữ liệu**: trang tính Google "Sổ văn bản đi năm 2026" đang **mở cho bất kỳ ai có link** (kiểm 02/12/2026: HTTP 200 không cần đăng nhập) và link nằm trong repo công khai. Chủ trang tính đổi chia sẻ sang "Bị hạn chế". Đề xuất: agent gỡ link trang tính và link nhóm Zalo nội bộ khỏi trang công khai ở P1. **Chờ chủ dự án đồng ý** (hai link này do chủ `Tmy156` đặt). Lưu ý: gỡ khỏi repo không xoá được lịch sử git, nên đổi quyền chia sẻ trang tính mới là bước bắt buộc. | Không chặn, làm ngay |
+| O3 | Token Cloudflare (tầng 1, nhóm Pages/Workers + DNS cho `tmylink.tsumind.com`) theo ADR-0003 bộ quy ước. | P10 |
+| O4 | Chứng thư ký mã Windows (hoặc chấp nhận ký Sigstore + SmartScreen tạo uy tín dần) và tài khoản Google Play Console (đã có của hệ). | P8, P9 |
+| O5 | Duyệt câu chữ chính sách quyền riêng tư + điều khoản (P11) trước khi phát hành. | P12 |
+
+## 7. Lộ trình Phase
+
+Ký hiệu mô hình: **Opus** = kiến trúc/bảo mật/mật mã/phát hành; **Sonnet** = thực thi theo kế hoạch.
+Thứ tự nền tảng: Windows + Android (GĐ1) → Linux (GĐ2) → macOS + iOS (GĐ3, sau khi có Apple Developer 02/2027).
+
+### Phase P0 - Khởi tạo dự án + kế hoạch
+
+**Nghiệm thu**: `~/projects/tsutmylink` có git (lịch sử gốc), `.standards` v11.3.1, `AGENTS.md`, `CLAUDE.md`, `README.md`,
+`SECURITY.md`, PLAN, ADR-0001..0003, `docs/THREAT_MODEL.md`, `logs/*`, phiếu P0; `./scripts/check-standards.sh` chạy được;
+commit trên nhánh `phase-p0/khoi-tao`. **Mô hình**: Opus
+
+- [x] Khảo sát `Tmy156/LINK` (5 trang HTML, 17 link, CNAME `xanuicam.vn` đã chuyển hướng sang `thongtin.xanuicam.vn`)
+- [x] Hỏi chủ dự án Q1-Q4, ghi PLAN mục 2
+- [x] Đồng bộ bộ quy ước, `.gitignore`, AGENTS/CLAUDE/README/SECURITY, ADR, THREAT_MODEL, STATE/LOCKS
+- [x] Cổng kiểm; commit; phiếu `logs/handover/20261202-01_*`; AKB
+
+### Phase P1 - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (cần O1)
+
+**Nghiệm thu**: có quyền Admin trên `Tmy156/LINK`; nhánh `main` có ruleset (PR bắt buộc, check bắt buộc, cấm force-push);
+secret scanning + push protection, Dependabot (cargo, pub, npm, github-actions), Private vulnerability reporting, CodeQL bật;
+workflow `standards.yml` + `ci.yml` khung (gitleaks binary ghim, check-standards) xanh; trang link cũ chuyển vào `legacy/`
+và **không còn link trang tính + Zalo**; GitHub Pages vẫn phục vụ trang cũ (hoặc chuyển hướng) không gãy. **Mô hình**: Sonnet
+
+- [x] Chấp nhận lời mời collaborator; đọc cấu hình Pages hiện tại (nguồn, CNAME) và ghi vào ADR-0003 (mục 2a: repo đã chuyển sang `TsuTmyLINK/tsutmylink`)
+- [x] Bật các lớp bảo mật repo (ảnh chụp trước/sau trong phiếu `20261202-05` mục 4)
+- [x] Chuyển `*.html`, ảnh, CNAME vào `legacy/` + workflow Pages (`actions/deploy-pages` ghim SHA) chỉ xuất bản `legacy/`; gỡ link trang tính + Zalo
+  - [x] Chuyển vào `legacy/` + `pages.yml`, `ci.yml` (quy ước + gitleaks ghim sha256), `dependabot.yml`, PR mẫu (nhánh `phase-p1/nen-chuan`, chưa push)
+  - [x] Gỡ link trang tính + Zalo (O2 đồng ý 02/12); bỏ `CNAME` + tên miền `xanuicam.vn` (chủ dự án chốt); Pages nguồn `workflow`
+- [ ] Ruleset `main`, CODEOWNERS (`@tsumind-tsudev` - chủ dự án chốt), PR mẫu; PR P0+P1 → merge
+  - [x] Ruleset `main-bao-ve`, CODEOWNERS, PR mẫu; PR #1 mở, CI xanh
+  - [ ] Chủ dự án duyệt + gộp PR #1 (tệp nhạy cảm); kiểm `pages.yml` + trang `tsutmylink.github.io/tsutmylink/`
+- [x] Phiếu bàn giao, STATE, AKB
+
+### Phase P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm
+
+**Nghiệm thu**: crate `tmylink-core` có lược đồ v1 (đơn vị, nhóm, hệ thống, văn bản, nhắc việc, ghi chú, nhật ký thao tác,
+cài đặt), migration có phiên bản, SQLCipher với khoá 256-bit từ kho khoá nền tảng (giao diện `KeyProvider`, bản thử
+dùng khoá giả), HLC + bia mộ cho mọi bảng đồng bộ, FTS5 bỏ dấu tiếng Việt; API Rust có kiểu cho CRUD + truy vấn lọc/sắp/
+phân trang; bench chứng minh ngân sách mục 4; `cargo test`, clippy, deny, audit xanh; ADR-0004 (mô hình dữ liệu + quy tắc
+xung đột). **Mô hình**: Opus (lược đồ, mật mã) → Sonnet (CRUD, test)
+
+- [ ] Workspace Cargo `crates/`, `rust-toolchain.toml` ghim, `deny.toml`, `#![forbid(unsafe_code)]`
+- [ ] Lược đồ + migration + HLC + bia mộ; ADR-0004
+- [ ] SQLCipher + `KeyProvider`; kiểm tệp DB không đọc được khi thiếu khoá
+- [ ] FTS5 + chuẩn hoá tiếng Việt (NFC, bỏ dấu, `đ`→`d`), test bảng chữ cái đầy đủ
+- [ ] Bench `criterion` 10.000 văn bản; CI job `rust`
+
+### Phase P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi)
+
+**Nghiệm thu**: định dạng `.tmypack` v1 (JSON chuẩn hoá + chữ ký Ed25519, trường `format`, `version`, `alg`), đặc tả ở
+`docs/GOI_CAU_HINH.md`; `tmylink-cli pack sign|verify|inspect`; bộ đọc từ chối gói lạ/sai chữ ký/hết hạn/nhảy lùi phiên
+bản; fuzz target bộ đọc; gói mẫu `packs/an-giang-nui-cam.tmypack` từ link cũ (không trang tính, không Zalo); module giám
+sát: HEAD/GET không cookie, không theo chuyển hướng ra ngoài miền khai báo, giới hạn tần suất (>= 5 phút/hệ thống),
+đo thời gian phản hồi, ngày hết hạn chứng thư, lưu lịch sử cục bộ có giới hạn. **Mô hình**: Opus
+
+- [ ] Đặc tả + ADR-0005 (khoá ký đơn vị, xoay khoá, thu hồi)
+- [ ] Ký/kiểm + CLI + fuzz
+- [ ] Gói mẫu An Giang / Núi Cấm
+- [ ] Module giám sát + test với máy chủ giả (`wiremock`)
+
+### Phase P4 - App Flutter: khung, giao diện, danh bạ (Windows)
+
+**Nghiệm thu**: `apps/tmylink` Flutter 3.47.8 + frb 2.13.0 gọi lõi Rust; giao diện `tsumind_ui` (sáng/tối, phông Exo 2/Inter);
+i18n ARB `vi`/`en` không còn chuỗi cứng (cổng kiểm); bố cục thích ứng (ngăn điều hướng trái >= 1024 px, thanh dưới
+< 600 px); khoá app (PIN + Windows Hello/sinh trắc); màn Danh bạ: nhóm, tìm `Ctrl+K`, mở hệ thống bằng trình duyệt hệ điều
+hành, ghim/yêu thích, nhập gói cấu hình; bản Windows chạy được; golden test 360/768/1366/1920. **Mô hình**: Sonnet
+
+- [ ] Khung app + frb + CI job `flutter` (Linux runner: analyze, test, golden)
+- [ ] Chủ đề + i18n + điều hướng thích ứng + khoá app
+- [ ] Màn Danh bạ + bảng lệnh `Ctrl+K` + nhập gói
+- [ ] Build Windows (`flutter build windows`) trên CI runner Windows
+
+### Phase P5 - Sổ văn bản + nhắc việc
+
+**Nghiệm thu**: sổ văn bản đến/đi theo `DATA_TABLE.md` (lọc, sắp, phân trang, chọn số bản ghi, chọn cột), biểu mẫu
+thêm/sửa có kiểm hợp lệ, trạng thái + hạn xử lý + nhắc việc (thông báo Windows toast / Android notification, chạy cả khi
+app đóng nếu nền tảng cho phép), nhập từ CSV/XLSX (ánh xạ cột, xem trước, báo lỗi theo dòng), xuất CSV/XLSX, cảnh báo
+"không nhập văn bản mật"; 10.000 bản ghi vẫn đạt ngân sách. **Mô hình**: Sonnet
+
+- [ ] Bảng + biểu mẫu + trạng thái/hạn
+- [ ] Nhắc việc + thông báo
+- [ ] Nhập/xuất CSV/XLSX (bộ đọc Rust `calamine`, fuzz)
+
+### Phase P6 - Bảng điều khiển + giám sát (giao diện)
+
+**Nghiệm thu**: trang Tổng quan: số văn bản theo trạng thái, quá hạn, sắp tới hạn, tình trạng hệ thống (xanh/vàng/đỏ, thời
+gian phản hồi, lịch sử 7 ngày cục bộ), biểu đồ nhẹ; giám sát chạy nền có giới hạn, tắt được, tôn trọng chế độ tiết kiệm
+pin/dữ liệu di động. **Mô hình**: Sonnet
+
+- [ ] Tổng quan + biểu đồ
+- [ ] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn
+
+### Phase P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
+
+**Nghiệm thu**: màn "Đồng bộ thiết bị" của `tsumind_ui`; ghép đôi QR + so mã số; đồng bộ delta theo HLC giữa Windows ↔
+Android trên cùng Wi-Fi; cổng chỉ mở khi màn đang mở (L4); khác `schema_version` thì từ chối; xuất/nhập `.tsubak` mã hoá
+(mặc định bật); test hai phiên bản lõi đồng bộ nhau trong CI (loopback). **Mô hình**: Opus
+
+- [ ] Tích hợp `tsulink_dart` (ghim tag) + bộ chuyển HLC ↔ khung đồng bộ
+- [ ] Màn đồng bộ + quyền mạng/tường lửa (giải thích trước khi xin)
+- [ ] `.tsubak` + test khôi phục
+
+### Phase P8 - Phát hành Windows
+
+**Nghiệm thu**: bộ cài (MSIX + NSIS cài theo người dùng) x64 + ARM64, ký mã (theo O4), cập nhật có ký theo `APP_INTEGRITY.md`
+(cổng phiên bản), SBOM CycloneDX, provenance (`actions/attest-build-provenance`), kênh Scoop/winget theo `PACKAGING.md`;
+bản v0.1.0 trên GitHub Releases. **Mô hình**: Opus
+
+### Phase P9 - Phát hành Android
+
+**Nghiệm thu**: APK/AAB theo ABI, minSdk 23, targetSdk mới nhất Play yêu cầu, keystore ở GitHub Secrets (không bao giờ
+ở repo), Play Integrity theo `APP_INTEGRITY.md`, quyền tối thiểu (`POST_NOTIFICATIONS`, `NEARBY_WIFI_DEVICES` khi đồng bộ,
+`CAMERA` khi quét QR), mục Data safety khai đúng (không thu dữ liệu), hồ sơ cửa hàng theo `STORE_SUBMISSION.md`; kiểm
+OWASP MASVS L2. **Mô hình**: Opus
+
+### Phase P10 - Website `tmylink.tsumind.com` (cần O3)
+
+**Nghiệm thu**: `site/` Astro, bố cục trang chủ riêng (không kiểu hero + khối tính năng): dải "một ngày làm việc của cán bộ"
+cuộn kể chuyện, ảnh chụp màn hình thật của app với **dữ liệu giả**, video demo (quay tự động từ integration test, WebM/MP4
+AV1/H.264 có phụ đề), trang tải về (liên kết Releases của `Tmy156/LINK`), hướng dẫn, chính sách quyền riêng tư, gói cấu
+hình mẫu đã ký; responsive 320 → 3840 px; deploy qua CI tầng 0 (`environment: production`); trang cũ `Tmy156/LINK` Pages
+trỏ sang website mới. **Mô hình**: Sonnet
+
+### Phase P11 - Gia cố bảo mật + pháp lý
+
+**Nghiệm thu**: rà THREAT_MODEL theo mã thật; kiểm OWASP ASVS L2 (phần áp dụng) + MASVS L2; fuzz dài; `cargo vet`/`deny`
+sạch; chính sách quyền riêng tư + điều khoản theo Luật An ninh mạng 2025, Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định
+13/2023, chính sách Google Play / Microsoft Store / Apple (`LEGAL_COMPLIANCE.md`); báo cáo trong `docs/security/`.
+**Mô hình**: Opus
+
+### Phase P12 - Nghiệm thu đa thiết bị + v1.0.0
+
+**Nghiệm thu**: phiên mới điều khiển trình duyệt + điện thoại qua `adb` chạy toàn bộ kịch bản (danh bạ, sổ văn bản, nhắc
+việc, giám sát, đồng bộ, sao lưu/khôi phục, đổi ngôn ngữ, khoá app) trên Windows + Android thật; mọi lỗi tìm thấy có
+issue + bản sửa + test hồi quy; phát hành v1.0.0. **Mô hình**: Opus → Sonnet
+
+### GĐ2 - Phase P13 - Linux
+
+AppImage + `.deb`/`.rpm` qua kho `linux-packages`, Flatpak tuỳ chọn; secret service cho khoá.
+
+### GĐ3 - Phase P14 - macOS + iOS (sau 02/2027)
+
+Theo `APPLE_CICD.md`; quyền mạng nội bộ cho TsuLink; Keychain; App Store Connect.
+
+## 8. Quy tắc chung cho mọi phiên
+
+- Đầu phiên: đọc `CLAUDE.md` → `AGENTS.md` → `logs/STATE.md` → phiếu mới nhất → Phase đầu tiên còn `- [ ]`; `akb start`.
+- Khoá tệp trong `logs/LOCKS.md` trước khi sửa, nhả ngay khi xong.
+- Không tự cắt phạm vi Phase để đỡ token; ngữ cảnh >= 75 % thì chốt tiến độ vào PLAN/STATE + phiếu rồi dừng.
+- Mọi dữ liệu mẫu, ảnh chụp màn hình, video dùng **dữ liệu giả** rõ ràng; không tên/số văn bản thật.
+- Không câu chữ "do AI thực hiện" trong sản phẩm, commit, PR.
