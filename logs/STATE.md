@@ -59,6 +59,20 @@
   ngữ cảnh kế, điền mục Kết quả phiếu. NB1R (`logs/handover/20261202-NB1R_*`): làm cùng ADR giám sát HEAD đầu P6 + khai
   `network-egress.json` mục exceptions.
 
+## Tiến độ P6 "Lịch giám sát nền" (dừng do hết hạn mức 03/12 ~00:30)
+
+- XONG (chưa đẩy): `netrange.rs` (lớp địa chỉ công khai/riêng/cấm, `private_targets` <= /24 /64, 16 mục), `net.rs` chỉ HEAD (405/501 = mở
+  được), UA `TsuMIND/tmylink`, `no_proxy`, chặn IP riêng mặc định + client riêng theo quyền, bỏ quyền riêng sau bước công khai;
+  lược đồ v3 (`packs.private_targets`, `private_ok`); công tắc tổng `monitor_enabled` (meta, mặc định tắt); `monitor_target` (Kiểm ngay,
+  `Error::MonitorRateLimited`); gói phong bì v2 + `PackError::PrivateRangeTooWide`; `PackChoice` + `install_pack_with` (gói chỉ gợi ý
+  `monitor`; quyền riêng cần xác nhận, mất khi gói xin thêm/đổi khoá ký); `set_pack_private_ok`.
+- CÒN ĐỎ: `tests/pack.rs` `envelope_must_be_exact` (dòng 102 - kỳ vọng cũ "version != 1 bị từ chối") và
+  `records_are_created_with_deterministic_ids` (dòng 410 - kỳ vọng cũ gói bật `monitor`) ⇒ sửa kỳ vọng + thêm test v2/private/PackChoice.
+- CÒN LÀM: FFI (`install_pack` thêm lựa chọn, công tắc tổng, Kiểm ngay, quyền riêng), CLI ký gói v2, fuzz, clippy; THREAT_MODEL T6/T17,
+  ADR-0005 mục 6 trỏ ADR-0007; Flutter: Cài đặt (công tắc tổng, chu kỳ, dữ liệu di động), màn đối chiếu gói (ô chọn giám sát + ô quyền
+  nội bộ), nút Kiểm ngay, lịch nền (Windows: hẹn giờ khi app mở; Android: WorkManager + `INTERNET`), thông báo sập/chậm/chứng thư < 14 ngày;
+  phiếu KN "gói bật cờ hộ người dùng" cho bộ quy ước.
+
 ## Đang thực hiện
 
 | Task | Agent | Bắt đầu |

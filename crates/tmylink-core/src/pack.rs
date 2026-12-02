@@ -26,8 +26,11 @@ use crate::model::check_https_url;
 
 /// Giá trị trường `format`.
 pub const FORMAT: &str = "tmypack";
-/// Phiên bản định dạng bản này đọc/ghi.
-pub const VERSION: u32 = 1;
+/// Phiên bản định dạng cao nhất bản này đọc/ghi. v2 (ADR-0007 mục 3) thêm `private_targets`; gói không dùng trường mới
+/// vẫn ghi `version: 1` để app cũ đọc được, app cũ từ chối gói v2.
+pub const VERSION: u32 = 2;
+/// Phiên bản định dạng thấp nhất bản này đọc.
+pub const MIN_VERSION: u32 = 1;
 /// Thuật toán chữ ký (tên chuẩn, phân biệt hoa thường).
 pub const ALG: &str = "Ed25519";
 /// Tiền tố tách miền của thông điệp được ký: chữ ký gói không dùng lại được cho mục đích khác (và ngược lại).
@@ -98,6 +101,9 @@ pub enum PackError {
     /// Thiết bị chưa cài gói này.
     #[error("chưa cài gói")]
     NotInstalled,
+    /// `private_targets` khai dải rộng hơn `/24` (IPv4) hoặc `/64` (IPv6) - cả gói bị từ chối, không cắt bớt (ADR-0007).
+    #[error("gói xin kiểm dải địa chỉ nội bộ quá rộng")]
+    PrivateRangeTooWide,
 }
 
 impl PackError {
@@ -119,6 +125,7 @@ impl PackError {
             Self::Expired => "pack.expired",
             Self::NotYetValid => "pack.not_yet_valid",
             Self::NotInstalled => "pack.not_installed",
+            Self::PrivateRangeTooWide => "pack.private_range_too_wide",
         }
     }
 }
@@ -164,6 +171,10 @@ pub struct Payload {
     pub groups: Vec<PackGroup>,
     /// Hệ thống, theo thứ tự hiển thị.
     pub systems: Vec<PackSystem>,
+    /// (v2) Địa chỉ trong mạng nội bộ gói xin quyền kiểm: tên máy chủ cụ thể hoặc dải riêng hẹp (IPv4 >= `/24`, IPv6 >=
+    /// `/64`), tối đa 16 mục ([`crate::netrange`]). Chỉ có hiệu lực khi người dùng xác nhận ở màn đối chiếu gói.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub private_targets: Vec<String>,
 }
 
 /// Đơn vị trong gói.
@@ -290,7 +301,7 @@ pub fn read(bytes: &[u8]) -> Result<VerifiedPack, PackError> {
         return Err(PackError::TooLarge);
     }
     let env: Envelope = serde_json::from_slice(bytes).map_err(|_| PackError::Malformed)?;
-    if env.format != FORMAT || env.version != VERSION || env.alg != ALG {
+    if env.format != FORMAT || !(MIN_VERSION..=VERSION).contains(&env.version) || env.alg != ALG {
         return Err(PackError::Unsupported);
     }
     let signer = decode_key(&env.key)?;
@@ -307,6 +318,10 @@ pub fn read(bytes: &[u8]) -> Result<VerifiedPack, PackError> {
     if serde_json::to_vec(&payload).map_err(|_| PackError::Malformed)? != raw {
         return Err(PackError::NotCanonical);
     }
+    // Trường v2 trong phong bì v1: không nhận (phong bì không được ký, nhưng app cũ phải từ chối gói dùng trường mới).
+    if env.version < 2 && !payload.private_targets.is_empty() {
+        return Err(PackError::Unsupported);
+    }
     validate(&payload)?;
     Ok(VerifiedPack {
         payload,
@@ -319,21 +334,22 @@ pub fn read(bytes: &[u8]) -> Result<VerifiedPack, PackError> {
 pub fn sign(payload: &Payload, key: &SigningKey) -> Result<Vec<u8>, PackError> {
     validate(payload)?;
     let raw = serde_json::to_vec(payload).map_err(|_| PackError::Malformed)?;
-    Ok(envelope_bytes(&raw, key))
+    let version = if payload.private_targets.is_empty() { MIN_VERSION } else { VERSION };
+    Ok(envelope_bytes(&raw, key, version))
 }
 
 /// Ký một payload THÔ bất kỳ (không kiểm) - chỉ cho đích fuzz `pack_payload` vượt qua bước chữ ký.
 #[doc(hidden)]
 #[must_use]
 pub fn sign_raw_for_fuzz(raw: &[u8], key: &SigningKey) -> Vec<u8> {
-    envelope_bytes(raw, key)
+    envelope_bytes(raw, key, VERSION)
 }
 
-fn envelope_bytes(raw: &[u8], key: &SigningKey) -> Vec<u8> {
+fn envelope_bytes(raw: &[u8], key: &SigningKey, version: u32) -> Vec<u8> {
     let sig = key.sign(&signed_message(raw));
     let env = Envelope {
         format: FORMAT.to_owned(),
-        version: VERSION,
+        version,
         alg: ALG.to_owned(),
         key: B64.encode(key.verifying_key().as_bytes()),
         payload: B64.encode(raw),
@@ -469,6 +485,10 @@ pub fn validate(p: &Payload) -> Result<(), PackError> {
             return Err(Bad("systems.monitor_hosts"));
         }
     }
+    crate::netrange::check_targets(&p.private_targets).map_err(|e| match e {
+        crate::netrange::TargetError::TooWide => PackError::PrivateRangeTooWide,
+        crate::netrange::TargetError::Invalid => Bad("private_targets"),
+    })?;
     Ok(())
 }
 

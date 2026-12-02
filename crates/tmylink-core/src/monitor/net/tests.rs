@@ -1,7 +1,7 @@
 //! Kiểm thử giám sát với máy chủ giả `wiremock` (http trên 127.0.0.1 - chỉ chính sách kiểm thử được nới).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 
 use wiremock::matchers::{method, path};
@@ -24,6 +24,7 @@ fn target(id: &str, url: String, hosts: &[&str]) -> Target {
         system_id: id.to_owned(),
         url,
         hosts: hosts.iter().map(|h| (*h).to_owned()).collect(),
+        private: Vec::new(),
     }
 }
 
@@ -56,27 +57,33 @@ async fn up_with_head_only_and_no_credentials() {
     assert!(r.headers.get("cookie").is_none());
     assert!(r.headers.get("authorization").is_none());
     let ua = r.headers.get("user-agent").unwrap().to_str().unwrap();
-    assert!(ua.starts_with("TsuTmyLINK/"), "{ua}");
+    assert_eq!(ua, "TsuMIND/tmylink");
+    // Đúng tập header tối thiểu: không định danh, không ngôn ngữ, không proxy.
+    for h in ["cookie", "authorization", "accept-language", "proxy-authorization", "referer", "x-forwarded-for"] {
+        assert!(r.headers.get(h).is_none(), "{h}");
+    }
 }
 
 #[tokio::test]
-async fn falls_back_to_get_on_405() {
-    let s = MockServer::start().await;
-    Mock::given(method("HEAD"))
-        .respond_with(ResponseTemplate::new(405))
-        .mount(&s)
-        .await;
-    Mock::given(method("GET"))
-        .respond_with(ResponseTemplate::new(200))
-        .mount(&s)
-        .await;
-    let p = monitor(MonitorConfig::default())
-        .probe(&target("a", s.uri(), &[]), 0)
-        .await;
-    assert_eq!((p.state, p.http_status), (ProbeState::Up, Some(200)));
-    let reqs = s.received_requests().await.unwrap();
-    let methods: Vec<&str> = reqs.iter().map(|r| r.method.as_str()).collect();
-    assert_eq!(methods, ["HEAD", "GET"]);
+async fn head_refused_405_501_is_up_without_get() {
+    for code in [405, 501] {
+        let s = MockServer::start().await;
+        Mock::given(method("HEAD"))
+            .respond_with(ResponseTemplate::new(code))
+            .mount(&s)
+            .await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&s)
+            .await;
+        let p = monitor(MonitorConfig::default())
+            .probe(&target("a", s.uri(), &[]), 0)
+            .await;
+        assert_eq!((p.state, p.http_status, p.error.as_deref()), (ProbeState::Up, Some(code), None));
+        let reqs = s.received_requests().await.unwrap();
+        let methods: Vec<&str> = reqs.iter().map(|r| r.method.as_str()).collect();
+        assert_eq!(methods, ["HEAD"], "máy chủ giả chỉ được thấy HEAD");
+    }
 }
 
 #[tokio::test]
@@ -275,28 +282,66 @@ fn blocked_ip_table() {
     for ip in [
         v4(127, 0, 0, 1),
         v4(0, 0, 0, 0),
-        v4(0, 1, 2, 3),
         v4(169, 254, 169, 254),
         v4(224, 0, 0, 1),
         v4(255, 255, 255, 255),
         IpAddr::V6(Ipv6Addr::LOCALHOST),
-        IpAddr::V6(Ipv6Addr::UNSPECIFIED),
         "fe80::1".parse().unwrap(),
-        "ff02::1".parse().unwrap(),
         "::ffff:127.0.0.1".parse().unwrap(),
+        // Địa chỉ riêng: chặn mặc định (ADR-0007 thay ADR-0005 mục 6).
+        v4(10, 1, 2, 3),
+        v4(192, 168, 1, 1),
+        v4(172, 16, 0, 1),
+        v4(100, 64, 0, 1),
+        "fd00::1".parse().unwrap(),
     ] {
         assert!(is_blocked_ip(ip, false), "{ip}");
     }
-    for ip in [
-        v4(10, 1, 2, 3),
-        v4(192, 168, 1, 1),
-        v4(203, 162, 4, 190),
-        "fd00::1".parse().unwrap(),
-    ] {
-        assert!(!is_blocked_ip(ip, false), "{ip}");
-    }
+    assert!(!is_blocked_ip(v4(203, 162, 4, 190), false));
     assert!(!is_blocked_ip(v4(127, 0, 0, 1), true));
     assert!(is_blocked_ip(v4(169, 254, 1, 1), true));
+}
+
+#[test]
+fn allowance_never_opens_forbidden_and_needs_private_class() {
+    let allow = PrivateAllow::from_entries(&["10.1.2.0/24".to_owned()]);
+    let v4 = |a, b, c, d| IpAddr::V4(Ipv4Addr::new(a, b, c, d));
+    assert!(ip_allowed("x.vn", v4(10, 1, 2, 9), &allow, false));
+    assert!(!ip_allowed("x.vn", v4(10, 1, 3, 9), &allow, false));
+    assert!(!ip_allowed("x.vn", v4(10, 1, 2, 9), &PrivateAllow::default(), false));
+    assert!(!ip_allowed("x.vn", v4(169, 254, 169, 254), &allow, false));
+    assert!(ip_allowed("x.vn", v4(8, 8, 8, 8), &allow, false));
+}
+
+#[test]
+fn hop_classification_drops_private_after_public() {
+    let sa = |s: &str| Some(s.parse::<SocketAddr>().unwrap());
+    assert!(hop_was_private(sa("10.1.2.3:443"), false));
+    assert!(!hop_was_private(sa("203.162.4.190:443"), false));
+    assert!(!hop_was_private(None, false), "không biết địa chỉ ⇒ coi như công khai");
+    assert!(!hop_was_private(sa("127.0.0.1:443"), true));
+}
+
+#[tokio::test]
+async fn private_literal_needs_allowance() {
+    let m = Monitor::new(MonitorConfig {
+        timeout_ms: 1000,
+        ..MonitorConfig::default()
+    })
+    .unwrap();
+    let mut t = target("p", "https://10.1.2.3/".to_owned(), &[]);
+    let p = m.probe(&t, 0).await;
+    assert_eq!(p.error.as_deref(), Some(codes::BLOCKED_ADDRESS));
+    // Có quyền: qua bước kiểm địa chỉ (kết quả mạng tuỳ môi trường, nhưng không còn bị chặn).
+    t.system_id = "p2".to_owned();
+    t.private = vec!["10.1.2.0/24".to_owned()];
+    let p = m.probe(&t, 0).await;
+    assert_ne!(p.error.as_deref(), Some(codes::BLOCKED_ADDRESS), "{p:?}");
+    // Quyền không bao giờ mở loopback/siêu dữ liệu.
+    t.system_id = "p3".to_owned();
+    t.url = "https://169.254.169.254/".to_owned();
+    let p = m.probe(&t, 0).await;
+    assert_eq!(p.error.as_deref(), Some(codes::BLOCKED_ADDRESS));
 }
 
 #[test]

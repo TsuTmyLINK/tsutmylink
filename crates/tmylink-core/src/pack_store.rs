@@ -51,6 +51,20 @@ pub struct InstalledPack {
     pub expires_ms: i64,
     /// Cài/cập nhật lần cuối lúc.
     pub installed_ms: i64,
+    /// (v2) Địa chỉ trong mạng nội bộ gói xin quyền kiểm.
+    pub private_targets: Vec<String>,
+    /// Người dùng đã xác nhận quyền `private_targets` (thu hồi được bằng [`Store::set_pack_private_ok`]).
+    pub private_ok: bool,
+}
+
+/// Lựa chọn của người dùng ở màn đối chiếu gói (ADR-0007 mục 2 điều 3, mục 3 điểm 4). Mặc định: không chọn gì.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PackChoice {
+    /// Khoá (`PackSystem::key`) các hệ thống người dùng chọn bật giám sát. Gói chỉ GỢI Ý (`PackSystem::monitor`); hệ thống
+    /// không có trong danh sách nhận `monitor = false` khi mới tạo. Hệ thống đã có giữ cờ của người dùng.
+    pub monitor: Vec<String>,
+    /// Người dùng đánh dấu ô "cho phép kiểm N địa chỉ trong mạng nội bộ". Bỏ qua nếu gói không khai `private_targets`.
+    pub allow_private: bool,
 }
 
 /// Số bản ghi thay đổi khi cài/cập nhật gói.
@@ -129,10 +143,24 @@ impl Store {
     /// Cài hoặc cập nhật gói. Lần cài đầu BẮT BUỘC `confirm_fingerprint` khớp vân tay khoá ký (người dùng đã đối
     /// chiếu); cập nhật bỏ qua tham số này. Mục người dùng đã ẩn (xoá) không hiện lại khi cập nhật; `pinned`, `monitor`
     /// và ghi chú đơn vị của người dùng được giữ.
+    ///
+    /// Như [`Store::install_pack_with`] với lựa chọn mặc định (không bật giám sát mục nào, không cấp địa chỉ riêng).
     pub fn install_pack(
         &mut self,
         pack: &VerifiedPack,
         confirm_fingerprint: Option<&str>,
+    ) -> Result<PackReport> {
+        self.install_pack_with(pack, confirm_fingerprint, &PackChoice::default())
+    }
+
+    /// Cài hoặc cập nhật gói theo lựa chọn của người dùng ở màn đối chiếu. Quyền địa chỉ riêng: lần cài đầu theo
+    /// `choice.allow_private`; khi cập nhật giữ xác nhận cũ chỉ nếu danh sách mới nằm trong danh sách đã xác nhận, gói xin
+    /// thêm hoặc đổi danh sách khoá ký thì cần người dùng xác nhận lại (`allow_private`).
+    pub fn install_pack_with(
+        &mut self,
+        pack: &VerifiedPack,
+        confirm_fingerprint: Option<&str>,
+        choice: &PackChoice,
     ) -> Result<PackReport> {
         let check = self.check_pack(pack)?;
         let first = match check {
@@ -149,7 +177,16 @@ impl Store {
         let previous: Vec<String> = self.installed_pack_items(&p.pack_id)?.unwrap_or_default();
         let mut report = PackReport::default();
         let mut writes = Vec::new();
-        let ids = self.plan_pack(p, first, &mut writes, &mut report)?;
+        let ids = self.plan_pack(p, first, &choice.monitor, &mut writes, &mut report)?;
+        let private_ok = !p.private_targets.is_empty()
+            && (choice.allow_private
+                || self.installed_pack(&p.pack_id)?.is_some_and(|old| {
+                    // Xoay khoá (đổi danh sách khoá ký) cũng bỏ quyền tới khi người dùng xác nhận lại (ADR-0007 mục 3 điểm 3).
+                    old.private_ok
+                        && old.signers == p.signers
+                        && p.private_targets.iter().all(|t| old.private_targets.contains(t))
+                }));
+        let private_targets = serde_json::to_string(&p.private_targets)?;
         let keep: HashSet<&str> = ids.iter().map(String::as_str).collect();
         for id in previous.iter().filter(|id| !keep.contains(id.as_str())) {
             for entity in [Entity::System, Entity::Group, Entity::Unit] {
@@ -187,11 +224,13 @@ impl Store {
             meta_set(&tx, "hlc", &ts.to_string())?;
         }
         tx.execute(
-            "INSERT INTO packs (pack_id, publisher, signers, serial, digest, issued_ms, expires_ms, installed_ms, items)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+            "INSERT INTO packs (pack_id, publisher, signers, serial, digest, issued_ms, expires_ms, installed_ms, items,
+                                private_targets, private_ok)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
              ON CONFLICT(pack_id) DO UPDATE SET publisher = excluded.publisher, signers = excluded.signers,
                serial = excluded.serial, digest = excluded.digest, issued_ms = excluded.issued_ms,
-               expires_ms = excluded.expires_ms, installed_ms = excluded.installed_ms, items = excluded.items",
+               expires_ms = excluded.expires_ms, installed_ms = excluded.installed_ms, items = excluded.items,
+               private_targets = excluded.private_targets, private_ok = excluded.private_ok",
             params![
                 p.pack_id,
                 p.publisher,
@@ -201,7 +240,9 @@ impl Store {
                 p.issued_ms,
                 p.expires_ms,
                 now,
-                items
+                items,
+                private_targets,
+                i64::from(private_ok)
             ],
         )?;
         tx.commit()?;
@@ -238,10 +279,23 @@ impl Store {
         Ok(targets.len())
     }
 
+    /// Bật/thu hồi quyền kiểm địa chỉ trong mạng nội bộ của một gói đã cài (gói không khai `private_targets` thì luôn tắt).
+    pub fn set_pack_private_ok(&mut self, pack_id: &str, ok: bool) -> Result<()> {
+        let n = self.conn.execute(
+            "UPDATE packs SET private_ok = ?2 * (private_targets <> '[]') WHERE pack_id = ?1",
+            params![pack_id, i64::from(ok)],
+        )?;
+        if n == 0 {
+            return Err(PackError::NotInstalled.into());
+        }
+        Ok(())
+    }
+
     /// Các gói đã cài, theo mã gói.
     pub fn installed_packs(&self) -> Result<Vec<InstalledPack>> {
         let mut stmt = self.conn.prepare_cached(
-            "SELECT pack_id, publisher, signers, serial, digest, issued_ms, expires_ms, installed_ms
+            "SELECT pack_id, publisher, signers, serial, digest, issued_ms, expires_ms, installed_ms,
+                    private_targets, private_ok
              FROM packs ORDER BY pack_id",
         )?;
         stmt.query_map([], |r| Ok(read_installed(r)))?
@@ -253,7 +307,8 @@ impl Store {
     pub fn installed_pack(&self, pack_id: &str) -> Result<Option<InstalledPack>> {
         self.conn
             .query_row(
-                "SELECT pack_id, publisher, signers, serial, digest, issued_ms, expires_ms, installed_ms
+                "SELECT pack_id, publisher, signers, serial, digest, issued_ms, expires_ms, installed_ms,
+                        private_targets, private_ok
                  FROM packs WHERE pack_id = ?1",
                 [pack_id],
                 |r| Ok(read_installed(r)),
@@ -278,6 +333,7 @@ impl Store {
         &self,
         p: &Payload,
         first: bool,
+        monitor: &[String],
         writes: &mut Vec<Write>,
         report: &mut PackReport,
     ) -> Result<Vec<String>> {
@@ -315,7 +371,8 @@ impl Store {
                 pack_id: Some(p.pack_id.clone()),
                 sort_order: i64::try_from(i).unwrap_or(i64::MAX),
                 pinned: old.as_ref().is_some_and(|o| o.pinned),
-                monitor: old.as_ref().map_or(s.monitor, |o| o.monitor),
+                // Gói chỉ gợi ý: mục mới bật giám sát khi người dùng chọn; mục đã có giữ cờ của người dùng.
+                monitor: old.as_ref().map_or_else(|| monitor.contains(&s.key), |o| o.monitor),
                 monitor_hosts: s.monitor_hosts.join(" "),
             };
             self.plan_one(&id, &data, old, first, writes, report)?;
@@ -383,6 +440,8 @@ fn read_installed(r: &rusqlite::Row<'_>) -> Result<InstalledPack> {
         issued_ms: r.get(5)?,
         expires_ms: r.get(6)?,
         installed_ms: r.get(7)?,
+        private_targets: serde_json::from_str(&r.get::<_, String>(8)?)?,
+        private_ok: r.get::<_, i64>(9)? != 0,
     })
 }
 

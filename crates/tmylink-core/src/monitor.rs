@@ -1,14 +1,18 @@
-//! Giám sát truy cập (ADR-0005 mục 6, THREAT_MODEL T6/T7/T17): kiểm từ chính thiết bị xem hệ thống có mở được không,
-//! nhanh hay chậm, chứng thư TLS còn hạn tới khi nào. Lịch sử chỉ lưu cục bộ, có giới hạn, không gửi đi đâu.
+//! Giám sát truy cập (ADR-0005 mục 6, thay một phần bởi ADR-0007 - ngoại lệ E5; THREAT_MODEL T6/T7/T17): kiểm từ chính
+//! thiết bị xem hệ thống có mở được không, nhanh hay chậm, chứng thư TLS còn hạn tới khi nào. Lịch sử chỉ lưu cục bộ, có
+//! giới hạn, không gửi đi đâu.
 //!
 //! Ràng buộc an toàn (thi hành ở đây, giao diện không vượt được):
-//! - Chỉ `HEAD` (rơi về `GET` khi máy chủ trả 405/501, không đọc thân); không cookie, không header xác thực, client
-//!   HTTP riêng tách khỏi trình duyệt (T7).
+//! - **Chỉ `HEAD`**, không đọc thân; 405/501 (máy chủ không nhận `HEAD`) coi là "mở được". Client riêng: không cookie,
+//!   không header xác thực, không `Accept-Language`, không proxy hệ thống; User-Agent chung [`USER_AGENT`] (T7).
 //! - Chỉ `https`; chuyển hướng tự theo tối đa [`MAX_REDIRECTS`] lần và CHỈ tới máy chủ của URL hoặc máy chủ khai báo
 //!   trong `monitor_hosts`; ngoài ra dừng với `monitor.redirect_blocked` (T6).
 //! - Mỗi hệ thống tối đa một lượt mỗi [`MIN_INTERVAL_MS`] (5 phút) - cả khi người dùng bấm "kiểm ngay"; lịch tự động
 //!   rải thời điểm theo thiết bị + hệ thống để nhiều máy không dội cùng lúc (T6).
-//! - Không kết nối địa chỉ loopback/link-local/không xác định/multicast (kể cả qua DNS) (T17).
+//! - Không bao giờ kết nối loopback/link-local/không xác định/multicast/dành riêng; địa chỉ riêng bị chặn trừ khi gói
+//!   đã ký khai `private_targets` và người dùng xác nhận - kiểm sau phân giải DNS và ở từng bước chuyển hướng; đã chạm
+//!   địa chỉ công khai thì không đi tiếp vào địa chỉ riêng ([`crate::netrange`], T17).
+//! - Công tắc tổng của thiết bị ([`Store::monitor_enabled`]) mặc định TẮT: tắt ⇒ lịch nền không có đích nào.
 
 use std::collections::HashMap;
 
@@ -18,7 +22,9 @@ use sha2::{Digest, Sha256};
 use crate::error::Result;
 use crate::store::Store;
 
-/// Khoảng cách tối thiểu giữa hai lượt kiểm một hệ thống.
+/// Khoá `meta` của công tắc tổng giám sát (riêng thiết bị).
+const MONITOR_SWITCH: &str = "monitor_enabled";
+/// Khoảng tối thiểu giữa hai lượt kiểm một hệ thống.
 pub const MIN_INTERVAL_MS: i64 = 5 * 60 * 1000;
 /// Giữ lịch sử 7 ngày.
 pub const HISTORY_MS: i64 = 7 * 24 * 3600 * 1000;
@@ -90,6 +96,8 @@ pub struct Target {
     pub url: String,
     /// Máy chủ phụ được phép theo khi chuyển hướng.
     pub hosts: Vec<String>,
+    /// Quyền địa chỉ riêng (mục `private_targets` của gói đã ký mà người dùng đã xác nhận); rỗng = chặn mọi địa chỉ riêng.
+    pub private: Vec<String>,
 }
 
 /// Mã lỗi giám sát (ổn định, giao diện dịch).
@@ -162,34 +170,88 @@ pub fn jitter_ms(node: &str, system_id: &str, interval_ms: i64, slot: i64) -> i6
 }
 
 impl Store {
+    /// Công tắc tổng "Giám sát truy cập" của thiết bị này (cài đặt riêng thiết bị, KHÔNG đồng bộ). Mặc định TẮT.
+    pub fn monitor_enabled(&self) -> Result<bool> {
+        Ok(crate::store::meta_get(&self.conn, MONITOR_SWITCH)?.as_deref() == Some("1"))
+    }
+
+    /// Bật/tắt công tắc tổng. Tắt ⇒ [`Store::monitor_due`] không trả đích nào (giao diện huỷ lịch nền ngay).
+    pub fn set_monitor_enabled(&mut self, on: bool) -> Result<()> {
+        crate::store::meta_set(&self.conn, MONITOR_SWITCH, if on { "1" } else { "0" })
+    }
+
     /// Hệ thống đang bật giám sát và đã tới lượt: lượt cuối cách hơn `interval_ms` (kẹp >= 5 phút) + độ lệch rải.
+    /// Công tắc tổng tắt ⇒ rỗng.
     pub fn monitor_due(&self, interval_ms: i64) -> Result<Vec<Target>> {
+        if !self.monitor_enabled()? {
+            return Ok(Vec::new());
+        }
         let interval = interval_ms.max(MIN_INTERVAL_MS);
         let now = self.now_ms();
         let node = self.node().to_string();
+        let mut out = Vec::new();
+        for (t, last) in self.monitor_rows(None)? {
+            let due = last.is_none_or(|l| {
+                let slot = l / interval;
+                now >= l
+                    .saturating_add(interval)
+                    .saturating_add(jitter_ms(&node, &t.system_id, interval, slot))
+            });
+            if due {
+                out.push(t);
+            }
+        }
+        Ok(out)
+    }
+
+    /// "Kiểm ngay" một hệ thống: đồng ý rõ cho đúng một lượt, đúng một mục - không cần công tắc tổng hay cờ `monitor`, không
+    /// đổi cả hai (ADR-0007 mục 8 câu 3). Vẫn giữ tối thiểu 5 phút/hệ thống.
+    pub fn monitor_target(&self, system_id: &str) -> Result<Target> {
+        let Some((t, last)) = self.monitor_rows(Some(system_id))?.into_iter().next() else {
+            return Err(crate::Error::NotFound {
+                entity: crate::Entity::System,
+                id: system_id.to_owned(),
+            });
+        };
+        if let Some(l) = last {
+            let next = l.saturating_add(MIN_INTERVAL_MS);
+            let now = self.now_ms();
+            if now < next {
+                return Err(crate::Error::MonitorRateLimited { retry_ms: next - now });
+            }
+        }
+        Ok(t)
+    }
+
+    /// Đích kiểm + lượt cuối. `one = None`: mọi hệ thống bật `monitor`; `Some(id)`: đúng hệ thống đó (bỏ qua cờ).
+    /// Quyền địa chỉ riêng chỉ lấy từ gói đã cài mà người dùng đã xác nhận (`private_ok = 1`).
+    fn monitor_rows(&self, one: Option<&str>) -> Result<Vec<(Target, Option<i64>)>> {
         let mut stmt = self.conn.prepare_cached(
-            "SELECT s.id, s.url, s.monitor_hosts, (SELECT max(c.checked_ms) FROM monitor_checks c WHERE c.system_id = s.id)
-             FROM systems s WHERE s.deleted = 0 AND s.monitor = 1 ORDER BY s.sort_order, s.seq",
+            "SELECT s.id, s.url, s.monitor_hosts,
+                    (SELECT max(c.checked_ms) FROM monitor_checks c WHERE c.system_id = s.id),
+                    (SELECT p.private_targets FROM packs p WHERE p.pack_id = s.pack_id AND p.private_ok = 1)
+             FROM systems s
+             WHERE s.deleted = 0 AND ((?1 IS NULL AND s.monitor = 1) OR s.id = ?1)
+             ORDER BY s.sort_order, s.seq",
         )?;
-        let rows = stmt.query_map([], |r| {
+        let rows = stmt.query_map([one], |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, String>(1)?,
                 r.get::<_, String>(2)?,
                 r.get::<_, Option<i64>>(3)?,
+                r.get::<_, Option<String>>(4)?,
             ))
         })?;
         let mut out = Vec::new();
         for row in rows {
-            let (id, url, hosts, last) = row?;
-            let due = last.is_none_or(|l| {
-                let slot = l / interval;
-                now >= l
-                    .saturating_add(interval)
-                    .saturating_add(jitter_ms(&node, &id, interval, slot))
-            });
-            if due {
-                out.push(Target {
+            let (id, url, hosts, last, private) = row?;
+            let private: Vec<String> = private
+                .map(|p| serde_json::from_str(&p))
+                .transpose()?
+                .unwrap_or_default();
+            out.push((
+                Target {
                     system_id: id,
                     url,
                     hosts: hosts
@@ -197,8 +259,10 @@ impl Store {
                         .filter(|h| !h.is_empty())
                         .map(str::to_owned)
                         .collect(),
-                });
-            }
+                    private,
+                },
+                last,
+            ));
         }
         Ok(out)
     }
@@ -355,4 +419,4 @@ fn read_probe(r: &rusqlite::Row<'_>) -> rusqlite::Result<Probe> {
 #[cfg(feature = "monitor")]
 mod net;
 #[cfg(feature = "monitor")]
-pub use net::{Monitor, MonitorConfig, cert_not_after_ms, check_all, is_blocked_ip};
+pub use net::{Monitor, MonitorConfig, USER_AGENT, cert_not_after_ms, check_all, is_blocked_ip};

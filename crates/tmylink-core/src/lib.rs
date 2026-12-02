@@ -12,6 +12,7 @@ pub mod hlc;
 pub mod key;
 pub mod model;
 pub mod monitor;
+pub mod netrange;
 pub mod pack;
 pub mod pack_store;
 pub mod query;

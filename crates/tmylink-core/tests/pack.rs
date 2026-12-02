@@ -65,6 +65,7 @@ fn payload(serial: u64, signers: &[&SigningKey]) -> Payload {
                 monitor_hosts: vec!["sso.example.gov.vn".into()],
             },
         ],
+        private_targets: vec![],
     }
 }
 

@@ -76,6 +76,12 @@ pub enum Error {
     /// Thay đổi đồng bộ nhận được không hợp lệ.
     #[error("thay đổi đồng bộ không hợp lệ: {0}")]
     InvalidChange(&'static str),
+    /// "Kiểm ngay" khi hệ thống vừa được kiểm chưa đủ 5 phút (ADR-0005 T6).
+    #[error("vừa kiểm, thử lại sau {retry_ms} ms")]
+    MonitorRateLimited {
+        /// Còn bao lâu mới được kiểm lại.
+        retry_ms: i64,
+    },
     /// Gói cấu hình đơn vị bị từ chối (ADR-0005).
     #[error(transparent)]
     Pack(crate::pack::PackError),
@@ -106,6 +112,7 @@ impl Error {
             Self::BrokenReference { .. } => "record.broken_reference",
             Self::ClockDrift { .. } => "sync.clock_drift",
             Self::InvalidChange(_) => "sync.invalid_change",
+            Self::MonitorRateLimited { .. } => "monitor.rate_limited",
             Self::Pack(e) => e.code(),
             #[cfg(feature = "tabular")]
             Self::Table(e) => e.code(),
