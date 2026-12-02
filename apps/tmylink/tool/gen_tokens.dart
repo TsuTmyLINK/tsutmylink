@@ -32,12 +32,17 @@ double _px(String v) => double.parse(v.replaceAll('px', '').replaceAll('ms', '')
 String generate(Map<String, Object?> json, Map<String, Object?> product) {
   final color = json['color']! as Map<String, Object?>;
   final accent = product['colors']! as Map<String, Object?>;
-  final light = {...(color['light']! as Map).cast<String, String>(), ...(accent['light']! as Map).cast<String, String>()};
+  final light = {
+    ...(color['light']! as Map).cast<String, String>(),
+    ...(accent['light']! as Map).cast<String, String>(),
+  };
   final dark = {...(color['dark']! as Map).cast<String, String>(), ...(accent['dark']! as Map).cast<String, String>()};
   final keys = light.keys.toList();
   final b = StringBuffer()
     ..writeln('// TỆP SINH TỰ ĐỘNG bởi tool/gen_tokens.dart - KHÔNG SỬA TAY.')
-    ..writeln('// Nguồn: .standards/tokens/design-tokens.json v${(json['meta']! as Map)['version']} + products/$_product.json')
+    ..writeln(
+      '// Nguồn: .standards/tokens/design-tokens.json v${(json['meta']! as Map)['version']} + products/$_product.json',
+    )
     ..writeln()
     ..writeln("import 'dart:ui' show Color;")
     ..writeln()

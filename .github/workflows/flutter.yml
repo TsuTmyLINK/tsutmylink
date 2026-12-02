@@ -97,7 +97,9 @@ jobs:
 
   windows:
     name: Windows (release + chạy thử)
-    runs-on: windows-2025
+    # windows-2025 dùng VS 18 (MSVC 14.52) đã bỏ /await + <experimental/coroutine>; local_auth_windows 2.0.2 (bản mới nhất)
+    # còn bật /await ⇒ lỗi STL1011. Ghim VS 2022 tới khi plugin bỏ /await (AKB tsutmylink).
+    runs-on: windows-2022
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
