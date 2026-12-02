@@ -1,0 +1,34 @@
+# cargo-deny: giấy phép, lỗ hổng, nguồn phụ thuộc. Chạy: cargo deny check
+[graph]
+all-features = true
+
+[advisories]
+# Mọi cảnh báo RustSec (lỗ hổng, không còn bảo trì, bị rút) đều chặn; ngoại lệ ghi rõ lý do + hạn.
+ignore = []
+
+[licenses]
+# Chỉ giữ giấy phép đang thực sự gặp; thêm mới phải ghi lý do.
+allow = [
+  "Apache-2.0",
+  "MIT",
+  "Zlib",
+  "Unicode-3.0",
+  # sqlite3mc-src (MIT AND CC0-1.0 AND Unlicense ...): SQLite là public domain (ghi dạng CC0/Unlicense), lớp mã hoá
+  # SQLite3MC là MIT. Cả hai cống hiến/dễ dãi, không ràng buộc (ADR-0004).
+  "CC0-1.0",
+  "Unlicense",
+]
+confidence-threshold = 0.9
+# Crate của chính repo (publish = false) không cần nằm trong danh sách cho phép.
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

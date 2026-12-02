@@ -1,0 +1,25 @@
+//! Lõi nghiệp vụ Tsu Tmy LINK (ADR-0001, ADR-0004).
+//!
+//! - [`store::Store`]: CSDL trên thiết bị, mã hoá SQLCipher v4 (SQLite3MC), khoá 256-bit từ [`key::KeyProvider`].
+//! - [`model`]: lược đồ v1 - đơn vị, nhóm, hệ thống, văn bản, nhắc việc, ghi chú, cài đặt, nhật ký thao tác.
+//! - [`hlc`] + [`sync`]: đồng hồ logic lai, LWW + bia mộ cho mọi bảng đồng bộ.
+//! - [`text`] + [`query`]: tìm kiếm tiếng Việt có/không dấu (FTS5), lọc/sắp/phân trang.
+#![forbid(unsafe_code)]
+
+pub mod error;
+pub mod hlc;
+pub mod key;
+pub mod model;
+pub mod query;
+pub mod store;
+pub mod sync;
+pub mod text;
+
+pub use error::{Error, Invalid, Result};
+pub use key::{DbKey, KeyProvider, MemoryKeyProvider};
+pub use model::{
+    CivilDate, Content, Direction, Document, Entity, Group, Note, Reminder, Status, Stored, System, Unit,
+};
+pub use query::{DocumentFilter, DocumentSort, Page, PageResult};
+pub use store::Store;
+pub use sync::{ApplyReport, AuditEntry, Change};

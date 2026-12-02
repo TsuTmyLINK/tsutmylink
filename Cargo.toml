@@ -1,0 +1,51 @@
+[workspace]
+resolver = "3"
+members = ["crates/tmylink-core"]
+exclude = ["third_party"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+repository = "https://github.com/Tmy156/LINK"
+publish = false
+
+[workspace.dependencies]
+tmylink-core = { path = "crates/tmylink-core" }
+# rusqlite 0.43 kéo libsqlite3-sys 0.40.0 - đúng bản đã vá ở third_party (ADR-0004).
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+thiserror = "2.0.21"
+zeroize = "1.9.2"
+getrandom = "0.4.3"
+unicode-normalization = "0.1.26"
+uuid = { version = "1.29.3", default-features = false, features = ["v7", "std"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+tempfile = "3.27.0"
+
+# SQLite3MultipleCiphers (lược đồ SQLCipher v4) thay amalgamation SQLite gốc của libsqlite3-sys (ADR-0004). Bản vá
+# chỉ đổi build.rs + Cargo.toml; nâng rusqlite ⇒ làm theo third_party/libsqlite3-sys/TMYLINK.md.
+[patch.crates-io]
+libsqlite3-sys = { path = "third_party/libsqlite3-sys" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+# Tài liệu tiếng Việt dùng nhiều chữ viết tắt (HLC, FTS, LWW): bắt bọc backtick gây nhiễu.
+doc_markdown = "allow"
+# Hàm trả Result<_, Error> của crate - mục lỗi ghi ở kiểu Error, không lặp ở từng hàm.
+missing_errors_doc = "allow"
+module_name_repetitions = "allow"
+# Bộ đọc định dạng (ngày, HLC) dùng tên ngắn y/m/d/s/b theo thói quen.
+many_single_char_names = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

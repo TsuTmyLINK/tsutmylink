@@ -122,11 +122,15 @@ dùng khoá giả), HLC + bia mộ cho mọi bảng đồng bộ, FTS5 bỏ dấ
 phân trang; bench chứng minh ngân sách mục 4; `cargo test`, clippy, deny, audit xanh; ADR-0004 (mô hình dữ liệu + quy tắc
 xung đột). **Mô hình**: Opus (lược đồ, mật mã) → Sonnet (CRUD, test)
 
-- [ ] Workspace Cargo `crates/`, `rust-toolchain.toml` ghim, `deny.toml`, `#![forbid(unsafe_code)]`
-- [ ] Lược đồ + migration + HLC + bia mộ; ADR-0004
-- [ ] SQLCipher + `KeyProvider`; kiểm tệp DB không đọc được khi thiếu khoá
-- [ ] FTS5 + chuẩn hoá tiếng Việt (NFC, bỏ dấu, `đ`→`d`), test bảng chữ cái đầy đủ
-- [ ] Bench `criterion` 10.000 văn bản; CI job `rust`
+- [x] Workspace Cargo `crates/`, `rust-toolchain.toml` ghim (1.99.1), `deny.toml`, `#![forbid(unsafe_code)]`
+- [x] Lược đồ + migration + HLC + bia mộ; ADR-0004
+- [x] SQLCipher (SQLite3MC lược đồ SQLCipher v4) + `KeyProvider`; kiểm tệp DB không đọc được khi thiếu khoá
+- [x] FTS5 + chuẩn hoá tiếng Việt (NFC, bỏ dấu, `đ`→`d`), test bảng chữ cái đầy đủ
+- [x] Bench `criterion` 10.000 văn bản; CI job `rust` (`.github/workflows/rust.yml`, chạy khi push được - P1)
+
+**Kết quả P2 (02/12/2026, nhánh máy `phase-p2/loi-rust`)**: 40 test xanh, clippy `-D warnings` sạch, cargo-deny +
+cargo-audit sạch, độ phủ dòng `tmylink-core` 96,6 %; ngân sách 10.000 văn bản đạt (tìm tệ nhất 8-19 ms, mở kho 1,4 ms) -
+chi tiết ADR-0004 mục 6.
 
 ### Phase P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi)
 
