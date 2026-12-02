@@ -1,0 +1,2 @@
+# Ngoại lệ cổng "một cổng đăng nhập" (.standards/scripts/check-central-login.sh). Mỗi dòng: <LUẬT> <glob>  # lý do
+L1-o-mat-khau apps/tmylink/lib/src/features/lock/*  # ô PIN khoá app CỤC BỘ (Argon2id trên máy), không phải đăng nhập tài khoản; app không có tài khoản

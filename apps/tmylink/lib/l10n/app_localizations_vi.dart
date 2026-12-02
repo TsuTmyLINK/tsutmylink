@@ -1,0 +1,404 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AppLocalizationsVi extends AppLocalizations {
+  AppLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get appTitle => 'Tsu Tmy LINK';
+
+  @override
+  String get navDirectory => 'Danh bạ';
+
+  @override
+  String get navSettings => 'Cài đặt';
+
+  @override
+  String get actionCancel => 'Huỷ';
+
+  @override
+  String get actionDelete => 'Xoá';
+
+  @override
+  String get actionRetry => 'Thử lại';
+
+  @override
+  String get actionSave => 'Lưu';
+
+  @override
+  String get startupOpening => 'Đang mở dữ liệu…';
+
+  @override
+  String get startupErrorTitle => 'Không mở được dữ liệu';
+
+  @override
+  String get startupKeyMissing =>
+      'Khoá mã hoá dữ liệu trên máy này không còn (thường do cài lại hệ điều hành hoặc chép dữ liệu từ máy khác). Dữ liệu cũ không đọc được. Bạn có thể tạo kho mới rồi nhập lại gói cấu hình của đơn vị.';
+
+  @override
+  String get startupResetTitle => 'Tạo kho dữ liệu mới?';
+
+  @override
+  String get startupResetConfirm => 'Dữ liệu cũ trên máy này sẽ bị xoá vĩnh viễn. Không hoàn tác được.';
+
+  @override
+  String get startupResetAction => 'Tạo kho mới';
+
+  @override
+  String get directoryTitle => 'Danh bạ hệ thống';
+
+  @override
+  String get directoryPinned => 'Đã ghim';
+
+  @override
+  String get directoryUngrouped => 'Khác';
+
+  @override
+  String get directorySso => 'SSO';
+
+  @override
+  String get directoryLoadError => 'Không tải được danh bạ';
+
+  @override
+  String get directoryEmptyTitle => 'Danh bạ đang trống';
+
+  @override
+  String get directoryEmptyBody =>
+      'Nhập gói cấu hình do văn thư hoặc lãnh đạo đơn vị phát hành (tệp .tmypack) để có sẵn các hệ thống văn phòng điện tử của đơn vị.';
+
+  @override
+  String directoryOpenSemantics(String name) {
+    return 'Mở $name trong trình duyệt';
+  }
+
+  @override
+  String directoryPin(String name) {
+    return 'Ghim $name';
+  }
+
+  @override
+  String directoryUnpin(String name) {
+    return 'Bỏ ghim $name';
+  }
+
+  @override
+  String get paletteHint => 'Tìm hệ thống (gõ có hoặc không dấu)';
+
+  @override
+  String get paletteShortcut => 'Ctrl+K';
+
+  @override
+  String get paletteNoResult => 'Không có hệ thống nào khớp.';
+
+  @override
+  String paletteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count kết quả', one: '1 kết quả');
+    return '$_temp0';
+  }
+
+  @override
+  String get paletteKeys => '↑ ↓ chọn · Enter mở · Esc đóng';
+
+  @override
+  String get packImport => 'Nhập gói cấu hình';
+
+  @override
+  String get packFileType => 'Gói cấu hình Tsu Tmy LINK';
+
+  @override
+  String packUnchanged(String publisher, int serial) {
+    return 'Gói của $publisher (bản $serial) đã được cài, không có gì mới.';
+  }
+
+  @override
+  String packInstalled(int created, int updated, int removed) {
+    return 'Đã cài gói: $created mục mới, $updated cập nhật, $removed gỡ bỏ.';
+  }
+
+  @override
+  String get packPreviewTitleFirst => 'Cài gói cấu hình mới';
+
+  @override
+  String get packPreviewTitleUpdate => 'Cập nhật gói cấu hình';
+
+  @override
+  String get packPublisher => 'Đơn vị phát hành';
+
+  @override
+  String get packUnit => 'Đơn vị';
+
+  @override
+  String get packSerial => 'Bản số';
+
+  @override
+  String packSerialUpdate(int from, int to) {
+    return '$from → $to';
+  }
+
+  @override
+  String get packValidity => 'Hiệu lực';
+
+  @override
+  String packValidityRange(String from, String to) {
+    return '$from đến $to';
+  }
+
+  @override
+  String get packContents => 'Nội dung';
+
+  @override
+  String packContentsCount(int groups, int systems) {
+    return '$groups nhóm, $systems hệ thống';
+  }
+
+  @override
+  String get packSystemsHeading => 'Hệ thống trong gói';
+
+  @override
+  String get packFirstNotice =>
+      'Chữ ký của gói đã hợp lệ, nhưng đây là lần đầu máy này gặp khoá ký của đơn vị. Hãy đối chiếu vân tay dưới đây với vân tay in trên văn bản chính thức của đơn vị (công văn, thông báo) rồi gõ lại để xác nhận. Từ nay máy chỉ nhận bản cập nhật ký bằng khoá này.';
+
+  @override
+  String get packUpdateNotice =>
+      'Bản cập nhật được ký bằng khoá đơn vị đã tin trên máy này. Các mục bạn đã ghim được giữ nguyên.';
+
+  @override
+  String get packFingerprintLabel => 'Vân tay khoá ký';
+
+  @override
+  String get packFingerprintTyped => 'Vân tay in trên văn bản của đơn vị';
+
+  @override
+  String get packFingerprintHelp => 'Gõ đủ 32 ký tự; dấu gạch, khoảng trắng và chữ hoa/thường không quan trọng.';
+
+  @override
+  String get packFingerprintMismatch =>
+      'Chưa khớp vân tay của gói. Nếu bạn đã gõ đúng theo văn bản, KHÔNG cài gói này và báo đơn vị.';
+
+  @override
+  String get packInstall => 'Tin và cài';
+
+  @override
+  String get packUpdate => 'Cập nhật';
+
+  @override
+  String get packNone => 'Chưa cài gói nào.';
+
+  @override
+  String packExpires(String date) {
+    return 'hết hạn $date';
+  }
+
+  @override
+  String get packRemove => 'Gỡ gói';
+
+  @override
+  String get packRemoveTitle => 'Gỡ gói cấu hình?';
+
+  @override
+  String packRemoveBody(String publisher) {
+    return 'Mọi hệ thống do gói của $publisher quản lý sẽ bị xoá khỏi danh bạ trên máy này và máy sẽ thôi tin khoá ký của gói.';
+  }
+
+  @override
+  String packRemoveTooltip(String publisher) {
+    return 'Gỡ gói của $publisher';
+  }
+
+  @override
+  String get settingsTitle => 'Cài đặt';
+
+  @override
+  String get settingsAppearance => 'Giao diện';
+
+  @override
+  String get settingsTheme => 'Chế độ màu';
+
+  @override
+  String get themeSystem => 'Theo hệ thống';
+
+  @override
+  String get themeLight => 'Sáng';
+
+  @override
+  String get themeDark => 'Tối';
+
+  @override
+  String get settingsLanguage => 'Ngôn ngữ';
+
+  @override
+  String get languageSystem => 'Theo hệ thống';
+
+  @override
+  String get languageVi => 'Tiếng Việt';
+
+  @override
+  String get languageEn => 'English';
+
+  @override
+  String get settingsSecurity => 'Bảo mật';
+
+  @override
+  String get settingsPacks => 'Gói cấu hình đơn vị';
+
+  @override
+  String get settingsAbout => 'Giới thiệu';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Lõi Tsu Tmy LINK phiên bản $version';
+  }
+
+  @override
+  String get aboutPrivacy =>
+      'Dữ liệu chỉ nằm trên thiết bị của bạn và được mã hoá. App không lưu mật khẩu của các hệ thống; bạn đăng nhập trực tiếp trên trình duyệt như bình thường.';
+
+  @override
+  String get lockTitle => 'Tsu Tmy LINK đang khoá';
+
+  @override
+  String get lockEnterPin => 'Nhập PIN';
+
+  @override
+  String get lockUnlock => 'Mở khoá';
+
+  @override
+  String get lockUseBiometric => 'Dùng sinh trắc học / Windows Hello';
+
+  @override
+  String get lockBiometricReason => 'Mở khoá Tsu Tmy LINK';
+
+  @override
+  String lockWrongPin(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'PIN sai ($count lần)',
+      one: 'PIN sai (1 lần)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lockWait(int seconds) {
+    return 'Thử lại sau $seconds giây';
+  }
+
+  @override
+  String get lockSetting => 'Khoá app bằng PIN';
+
+  @override
+  String get lockSettingHelp => 'Hỏi PIN khi mở app và khi quay lại sau 1 phút.';
+
+  @override
+  String get lockBiometric => 'Mở khoá bằng sinh trắc học / Windows Hello';
+
+  @override
+  String get lockChangePin => 'Đổi PIN';
+
+  @override
+  String get lockNow => 'Khoá ngay';
+
+  @override
+  String get lockEnabledInfo => 'Đã bật khoá app.';
+
+  @override
+  String get lockDisableTitle => 'Tắt khoá app?';
+
+  @override
+  String get lockDisableBody => 'Ai cầm máy đang mở cũng xem được danh bạ của bạn.';
+
+  @override
+  String get lockDisable => 'Tắt khoá';
+
+  @override
+  String get pinSetTitle => 'Đặt PIN';
+
+  @override
+  String get pinSetBody => 'PIN gồm 4-12 chữ số, chỉ dùng để mở app trên máy này.';
+
+  @override
+  String get pinNew => 'PIN mới';
+
+  @override
+  String get pinConfirm => 'Nhập lại PIN';
+
+  @override
+  String get pinRule => 'PIN phải gồm 4-12 chữ số.';
+
+  @override
+  String get pinMismatch => 'Hai lần nhập không khớp.';
+
+  @override
+  String get errorDbKey => 'Khoá mã hoá dữ liệu không đúng hoặc không lấy được.';
+
+  @override
+  String get errorDbTooNew => 'Dữ liệu được tạo bởi phiên bản app mới hơn. Hãy cập nhật app.';
+
+  @override
+  String get errorStorage => 'Lỗi lưu trữ trên thiết bị.';
+
+  @override
+  String get errorNotFound => 'Không tìm thấy mục này (có thể đã bị xoá).';
+
+  @override
+  String get errorInvalidInput => 'Dữ liệu không hợp lệ.';
+
+  @override
+  String get errorPackTooLarge => 'Tệp quá lớn để là gói cấu hình (tối đa 1 MiB).';
+
+  @override
+  String get errorPackMalformed => 'Tệp không phải gói cấu hình hợp lệ.';
+
+  @override
+  String get errorPackUnsupported => 'Gói dùng định dạng mới hơn bản app này. Hãy cập nhật app.';
+
+  @override
+  String get errorPackBadSignature => 'Chữ ký của gói không hợp lệ: gói đã bị sửa hoặc giả mạo. Không dùng tệp này.';
+
+  @override
+  String get errorPackUntrustedKey =>
+      'Gói được ký bằng khoá khác với khoá đơn vị đã tin trên máy này. Hãy hỏi lại đơn vị phát hành.';
+
+  @override
+  String get errorPackFingerprint => 'Vân tay không khớp - gói chưa được cài.';
+
+  @override
+  String get errorPackRollback => 'Gói cũ hơn bản đang cài - không thể quay về bản cũ.';
+
+  @override
+  String get errorPackEquivocation =>
+      'Cùng số bản nhưng nội dung khác bản đang cài - gói đáng ngờ, hãy báo đơn vị phát hành.';
+
+  @override
+  String get errorPackExpired => 'Gói đã hết hạn. Xin đơn vị bản mới.';
+
+  @override
+  String get errorPackNotYetValid => 'Gói chưa đến ngày hiệu lực - kiểm tra ngày giờ của máy.';
+
+  @override
+  String get errorPackNotInstalled => 'Gói này chưa được cài.';
+
+  @override
+  String get errorOpenFailed => 'Không mở được trình duyệt cho địa chỉ này.';
+
+  @override
+  String get errorFileUnreadable => 'Không đọc được tệp đã chọn.';
+
+  @override
+  String get errorUnknown => 'Đã có lỗi. Hãy thử lại.';
+
+  @override
+  String get actionContinue => 'Tiếp tục';
+
+  @override
+  String get pinCurrentTitle => 'Xác nhận PIN hiện tại';
+
+  @override
+  String get pinCurrent => 'PIN hiện tại';
+}

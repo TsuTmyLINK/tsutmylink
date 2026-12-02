@@ -1,0 +1,115 @@
+// Gọi THẬT thư viện Rust qua flutter_rust_bridge (PLAN P4: "frb gọi lõi Rust"). Cần bản dựng máy chủ:
+//   cargo build -p tmylink_ffi        (CI chạy trước `flutter test`, đặt TMYLINK_REQUIRE_FFI=1)
+// Thiếu thư viện ở máy dev ⇒ bỏ qua, trừ khi TMYLINK_REQUIRE_FFI=1 (CI) thì báo lỗi.
+import 'dart:io';
+
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tmylink/src/bridge/generated/api.dart';
+import 'package:tmylink/src/bridge/generated/api/directory.dart';
+import 'package:tmylink/src/bridge/generated/api/error.dart';
+import 'package:tmylink/src/bridge/generated/api/pin.dart';
+import 'package:tmylink/src/bridge/generated/frb_generated.dart';
+import 'package:tmylink/src/data/directory_repository.dart' show fingerprintMatches;
+
+String? _libPath() {
+  final name = Platform.isWindows
+      ? 'tmylink_ffi.dll'
+      : Platform.isMacOS
+      ? 'libtmylink_ffi.dylib'
+      : 'libtmylink_ffi.so';
+  for (final dir in ['../../target/debug', '../../target/release']) {
+    final f = File('$dir/$name');
+    if (f.existsSync()) return f.absolute.path;
+  }
+  return null;
+}
+
+void main() {
+  final lib = _libPath();
+  final required = Platform.environment['TMYLINK_REQUIRE_FFI'] == '1';
+  if (lib == null && required) {
+    test('thư viện Rust phải có khi TMYLINK_REQUIRE_FFI=1', () => fail('chưa `cargo build -p tmylink_ffi`'));
+    return;
+  }
+  final skip = lib == null ? 'chưa dựng thư viện Rust (cargo build -p tmylink_ffi)' : null;
+
+  late Directory tmp;
+  setUpAll(() async {
+    if (lib == null) return;
+    await RustLib.init(externalLibrary: ExternalLibrary.open(lib));
+    tmp = await Directory.systemTemp.createTemp('tmylink-ffi-');
+  });
+  tearDownAll(() async {
+    if (lib == null) return;
+    RustLib.dispose();
+    await tmp.delete(recursive: true);
+  });
+
+  Future<ApiError> apiError(Future<Object?> f) async {
+    try {
+      await f;
+    } on ApiError catch (e) {
+      return e;
+    }
+    fail('mong lỗi ApiError');
+  }
+
+  test('lõi trả phiên bản, PIN Argon2id khớp/không khớp', () async {
+    expect(coreVersion(), matches(RegExp(r'^\d+\.\d+\.\d+')));
+    final v = await pinCreateVerifier(pin: '5791');
+    expect(v, startsWith('pin1\$'));
+    expect(await pinVerify(pin: '5791', verifier: v), isTrue);
+    expect(await pinVerify(pin: '0000', verifier: v), isFalse);
+    expect((await apiError(pinCreateVerifier(pin: '12'))).code, 'pin.invalid');
+    expect(pinLockoutSeconds(failures: 4), 0);
+    expect(pinLockoutSeconds(failures: 5), 30);
+  }, skip: skip);
+
+  test('tạo CSDL mã hoá, sai khoá bị từ chối, cài + tìm + gỡ gói mẫu', () async {
+    final path = '${tmp.path}/thu.db';
+    final key = await generateDbKey();
+    expect(key.length, 32);
+    expect(storeExists(path: path), isFalse);
+    expect((await apiError(DirectoryHandle.open(path: path, dbKey: [1, 2], create: true))).code, 'db.bad_key_length');
+
+    final h = await DirectoryHandle.open(path: path, dbKey: key, create: true);
+    expect(storeExists(path: path), isTrue);
+    expect(await h.systems(), isEmpty);
+
+    final pack = await File('../../packs/an-giang-nui-cam.tmypack').readAsBytes();
+    final preview = await h.checkPack(bytes: pack);
+    expect(preview.status, PackStatus.first);
+    expect(preview.fingerprint, hasLength(39));
+    expect((await apiError(h.installPack(bytes: pack))).code, 'pack.fingerprint_mismatch');
+
+    final typed = preview.fingerprint.toLowerCase().replaceAll('-', ' ');
+    expect(fingerprintMatches(typed, preview.fingerprint), isTrue);
+    final report = await h.installPack(bytes: pack, confirmFingerprint: typed);
+    expect(report.created, greaterThan(0));
+    expect((await h.checkPack(bytes: pack)).status, PackStatus.unchanged);
+
+    final systems = await h.systems();
+    expect(systems, isNotEmpty);
+    final first = systems.first;
+    final word = first.name.split(' ').firstWhere((w) => w.length >= 3);
+    final hits = await h.search(query: word, limit: 10);
+    expect(hits.map((x) => x.system.id), contains(first.id));
+    expect(hits.first.nameHighlights, isNotEmpty);
+
+    expect((await h.setPinned(id: first.id, pinned: true)).pinned, isTrue);
+    expect((await h.installedPacks()).single.signerFingerprints, [preview.fingerprint]);
+
+    // Mở lại bằng khoá sai ⇒ không đọc được.
+    final wrong = await generateDbKey();
+    expect((await apiError(DirectoryHandle.open(path: path, dbKey: wrong, create: false))).code, startsWith('db.'));
+
+    expect(await h.removePack(packId: preview.packId), greaterThan(0));
+    expect((await h.installedPacks()), isEmpty);
+  }, skip: skip);
+
+  test('tô sáng trả vị trí UTF-16 cho chữ có dấu', () {
+    final r = highlightRanges(text: 'Cổng Dịch vụ công', query: 'cong');
+    expect(r.map((h) => 'Cổng Dịch vụ công'.substring(h.start, h.end)), ['Cổng', 'công']);
+  }, skip: skip);
+}

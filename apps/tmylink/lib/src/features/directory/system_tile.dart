@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../../data/directory_repository.dart';
+import '../../ui/theme/app_theme.dart';
+
+/// Chiều cao cố định một thẻ hệ thống (lưới không giật khi cuộn, không chồng lấn ở mọi cỡ - PLAN mục 4).
+const systemTileHeight = 132.0;
+
+/// Thẻ một hệ thống: chạm để mở bằng trình duyệt của hệ điều hành; nút ghim riêng.
+class SystemTile extends StatelessWidget {
+  const SystemTile({super.key, required this.system, required this.onOpen, required this.onTogglePin});
+
+  final SystemDto system;
+  final VoidCallback onOpen;
+  final VoidCallback onTogglePin;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final p = context.palette;
+    final t = Theme.of(context).textTheme;
+    final host = Uri.tryParse(system.url)?.host ?? system.url;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Semantics(
+              button: true,
+              label: l.directoryOpenSemantics(system.name),
+              excludeSemantics: true,
+              child: InkWell(
+                key: ValueKey('open-${system.id}'),
+                onTap: onOpen,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(TsSpace.s4, TsSpace.s3, 48, TsSpace.s3),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        system.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleMedium?.copyWith(fontSize: TsFontSize.bodyWebLg, height: 1.3),
+                      ),
+                      const SizedBox(height: TsSpace.s1),
+                      Expanded(
+                        child: Text(
+                          system.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.bodySmall?.copyWith(color: p.textSecondary, height: 1.4),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Icon(Icons.open_in_new, size: 14, color: p.textMuted),
+                          const SizedBox(width: TsSpace.s1),
+                          Flexible(
+                            child: Text(
+                              host,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.labelSmall?.copyWith(color: p.textMuted),
+                            ),
+                          ),
+                          if (system.sso) ...[const SizedBox(width: TsSpace.s2), _SsoBadge(label: l.directorySso)],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IconButton(
+              key: ValueKey('pin-${system.id}'),
+              tooltip: system.pinned ? l.directoryUnpin(system.name) : l.directoryPin(system.name),
+              isSelected: system.pinned,
+              icon: Icon(Icons.push_pin_outlined, color: p.textMuted),
+              selectedIcon: Icon(Icons.push_pin, color: p.primary),
+              onPressed: onTogglePin,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SsoBadge extends StatelessWidget {
+  const _SsoBadge({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(TsRadius.sm),
+        border: Border.all(color: p.borderStrong),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: TsFontSize.xs, color: p.textSecondary),
+      ),
+    );
+  }
+}

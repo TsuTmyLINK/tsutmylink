@@ -1,0 +1,43 @@
+[package]
+# Tên có gạch DƯỚI: cargokit lấy `package.name` làm tên thư viện cần chép vào app (bẫy tsulink/sound-db 01/12/2026).
+name = "tmylink_ffi"
+description = "Cầu Rust ↔ Flutter của Tsu Tmy LINK (flutter_rust_bridge): kho, danh bạ, gói cấu hình, khoá app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+# cdylib: Android/Windows/Linux nạp động; staticlib: iOS/macOS (GĐ3); rlib: test.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+# Phiên bản PHẢI khớp `flutter_rust_bridge` trong apps/tmylink/pubspec.yaml và codegen (`scripts/gen-bridge.sh`).
+flutter_rust_bridge = "=2.13.0"
+# Giám sát truy cập chưa dùng ở P4 (giao diện ở P6) ⇒ tắt tính năng mạng, giữ thư viện nhỏ.
+tmylink-core.workspace = true
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc"] }
+subtle = "2.6.1"
+zeroize.workspace = true
+getrandom.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+rusqlite.workspace = true
+
+# KHÔNG kế thừa `unsafe_code = "forbid"` của workspace: mã do flutter_rust_bridge sinh (`frb_generated.rs`) dùng
+# `unsafe` để trao con trỏ qua FFI. Mã viết tay trong `src/api` bị cấm bằng `#![forbid(unsafe_code)]` ở `api/mod.rs`.
+[lints.rust]
+missing_docs = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+doc_markdown = "allow"
+missing_errors_doc = "allow"
+# API cầu nối nhận giá trị sở hữu (String, Vec<u8>) theo yêu cầu của flutter_rust_bridge.
+needless_pass_by_value = "allow"

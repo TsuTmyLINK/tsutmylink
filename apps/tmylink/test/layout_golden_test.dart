@@ -1,0 +1,57 @@
+// Golden bố cục ở 4 khổ chuẩn (360/768/1366/1920) + kiểm không tràn ở 320 và 3840 (PLAN P4).
+// Golden PHẢI sinh bằng Flutter ghim của CI (~/tools/flutter-3.47.8): `flutter test --update-goldens`.
+// Dữ liệu trong ảnh là dữ liệu giả (miền .example) - không dùng dữ liệu thật.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support.dart';
+
+const _sizes = {
+  'dien-thoai-360': Size(360, 800),
+  'may-tinh-bang-768': Size(768, 1024),
+  'laptop-1366': Size(1366, 768),
+  'man-hinh-1920': Size(1920, 1080),
+};
+
+void main() {
+  for (final MapEntry(key: name, value: size) in _sizes.entries) {
+    testWidgets('golden danh bạ $name (sáng)', (tester) async {
+      await pumpApp(tester, prefs: {'theme': 'light'}, size: size);
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/danh-ba-$name-sang.png'));
+    });
+  }
+
+  testWidgets('golden danh bạ laptop-1366 (tối)', (tester) async {
+    await pumpApp(tester, prefs: {'theme': 'dark'}, size: const Size(1366, 768));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/danh-ba-laptop-1366-toi.png'));
+  });
+
+  testWidgets('golden bảng lệnh Ctrl+K điện thoại-360 (sáng)', (tester) async {
+    await pumpApp(tester, prefs: {'theme': 'light'}, size: const Size(360, 800));
+    await tester.tap(find.byKey(const ValueKey('open-palette')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('palette-field')), 'cong');
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/bang-lenh-dien-thoai-360-sang.png'));
+  });
+
+  testWidgets('golden cài đặt laptop-1366 (tối)', (tester) async {
+    await pumpApp(tester, prefs: {'theme': 'dark'}, size: const Size(1366, 768));
+    await tester.tap(find.byIcon(Icons.settings_outlined).first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/cai-dat-laptop-1366-toi.png'));
+  });
+
+  for (final size in const [Size(320, 640), Size(3840, 2160)]) {
+    for (final route in const ['danh-ba', 'cai-dat']) {
+      testWidgets('không tràn bố cục: $route ở ${size.width.toInt()}×${size.height.toInt()}', (tester) async {
+        await pumpApp(tester, size: size);
+        if (route == 'cai-dat') {
+          await tester.tap(find.byIcon(Icons.settings_outlined).first);
+          await tester.pumpAndSettle();
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

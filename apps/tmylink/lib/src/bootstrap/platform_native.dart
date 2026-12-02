@@ -1,0 +1,134 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../bridge/generated/api.dart' as api;
+import '../bridge/generated/api/directory.dart' show DirectoryHandle, generateDbKey, storeExists;
+import '../bridge/generated/api/pin.dart' as pin_api;
+import '../bridge/generated/frb_generated.dart';
+import '../data/directory_repository.dart';
+import '../services/app_lock.dart';
+import '../services/key_storage.dart';
+import '../services/pack_picker.dart';
+import '../services/url_opener.dart';
+import 'platform.dart';
+
+/// Tên tệp kho (SQLCipher v4) trong thư mục hỗ trợ của app.
+const _dbFile = 'tmylink.db';
+
+Future<PlatformBindings> loadPlatform() async {
+  await RustLib.init();
+  final support = await getApplicationSupportDirectory();
+  return _NativeBindings(SecureKeyStorage(), '${support.path}${Platform.pathSeparator}$_dbFile');
+}
+
+final class _NativeBindings implements PlatformBindings {
+  _NativeBindings(this.storage, this._path);
+
+  @override
+  final KeyStorage storage;
+  final String _path;
+  @override
+  final PinCrypto pin = const _RustPin();
+  @override
+  final BiometricAuth biometric = _LocalBiometric();
+  @override
+  final UrlOpener urls = const SystemUrlOpener();
+  @override
+  final PackFilePicker packPicker = const SystemPackFilePicker();
+  @override
+  String get coreVersion => api.coreVersion();
+
+  @override
+  Future<DirectoryOpenResult> openDirectory() async {
+    try {
+      if (storeExists(path: _path)) {
+        final stored = await storage.read(SecretKeys.dbKey);
+        if (stored == null) return const DirectoryKeyMissing();
+        final h = await DirectoryHandle.open(path: _path, dbKey: base64Decode(stored), create: false);
+        return DirectoryReady(RustDirectoryRepository(h));
+      }
+      return await _create();
+    } on ApiError catch (e) {
+      return e.code == 'db.wrong_key' ? const DirectoryKeyMissing() : DirectoryFailed(e);
+    } on Object catch (e) {
+      return DirectoryFailed(e);
+    }
+  }
+
+  Future<DirectoryOpenResult> _create() async {
+    // Ghi khoá vào kho bí mật TRƯỚC khi tạo kho: ghi lỗi thì chưa có dữ liệu nào bị mã hoá bằng khoá mất.
+    final key = await generateDbKey();
+    await storage.write(SecretKeys.dbKey, base64Encode(key));
+    key.fillRange(0, key.length, 0);
+    final stored = await storage.read(SecretKeys.dbKey);
+    if (stored == null) throw StateError('kho bí mật không lưu được khoá');
+    final h = await DirectoryHandle.open(path: _path, dbKey: base64Decode(stored), create: true);
+    return DirectoryReady(RustDirectoryRepository(h));
+  }
+
+  @override
+  Future<DirectoryOpenResult> resetDirectory() async {
+    try {
+      // SQLite có thể còn tệp -wal/-shm cạnh tệp chính.
+      for (final suffix in ['', '-wal', '-shm', '-journal']) {
+        final f = File('$_path$suffix');
+        if (f.existsSync()) await f.delete();
+      }
+      await storage.delete(SecretKeys.dbKey);
+      return await _create();
+    } on Object catch (e) {
+      return DirectoryFailed(e);
+    }
+  }
+}
+
+final class _RustPin implements PinCrypto {
+  const _RustPin();
+  @override
+  Future<String> createVerifier(String pin) => pin_api.pinCreateVerifier(pin: pin);
+  @override
+  Future<bool> verify(String pin, String verifier) async {
+    try {
+      return await pin_api.pinVerify(pin: pin, verifier: verifier);
+    } on ApiError {
+      return false;
+    }
+  }
+
+  @override
+  int lockoutSeconds(int failures) => pin_api.pinLockoutSeconds(failures: failures);
+}
+
+/// Windows Hello (local_auth_windows) / sinh trắc Android.
+final class _LocalBiometric implements BiometricAuth {
+  final _auth = LocalAuthentication();
+
+  // local_auth chưa có bản Linux (GĐ2 chỉ có PIN).
+  bool get _platformHasPlugin => !Platform.isLinux;
+
+  @override
+  Future<bool> available() async {
+    if (!_platformHasPlugin) return false;
+    try {
+      return await _auth.isDeviceSupported() && (await _auth.getAvailableBiometrics()).isNotEmpty;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> authenticate(String reason) async {
+    if (!_platformHasPlugin) return false;
+    try {
+      return await _auth.authenticate(localizedReason: reason, biometricOnly: true);
+    } on PlatformException {
+      return false;
+    } on LocalAuthException {
+      return false;
+    }
+  }
+}

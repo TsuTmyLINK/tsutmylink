@@ -1,0 +1,42 @@
+import '../data/directory_repository.dart';
+import '../services/app_lock.dart';
+import '../services/key_storage.dart';
+import '../services/pack_picker.dart';
+import '../services/url_opener.dart';
+
+/// Kết quả mở kho.
+sealed class DirectoryOpenResult {
+  const DirectoryOpenResult();
+}
+
+final class DirectoryReady extends DirectoryOpenResult {
+  const DirectoryReady(this.repository);
+  final DirectoryRepository repository;
+}
+
+/// Có tệp kho nhưng kho bí mật của máy không còn khoá (cài lại hệ điều hành, khôi phục sao lưu sang máy khác...).
+/// Dữ liệu cũ KHÔNG mở được - người dùng chọn tạo kho mới (ADR-0006 mục 3).
+final class DirectoryKeyMissing extends DirectoryOpenResult {
+  const DirectoryKeyMissing();
+}
+
+final class DirectoryFailed extends DirectoryOpenResult {
+  const DirectoryFailed(this.error);
+  final Object error;
+}
+
+/// Phần phụ thuộc nền tảng; test thay bằng bản giả.
+abstract interface class PlatformBindings {
+  KeyStorage get storage;
+  PinCrypto get pin;
+  BiometricAuth get biometric;
+  UrlOpener get urls;
+  String get coreVersion;
+  Future<DirectoryOpenResult> openDirectory();
+
+  /// Xoá kho + khoá cũ, tạo kho trống mới.
+  Future<DirectoryOpenResult> resetDirectory();
+
+  /// Chọn tệp gói cấu hình `.tmypack`; `null` khi người dùng huỷ.
+  PackFilePicker get packPicker;
+}

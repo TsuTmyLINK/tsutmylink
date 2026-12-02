@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Danh bạ nội bộ của đơn vị (CSDL mã hoá SQLCipher): không sao lưu đám mây, không chuyển máy qua thiết bị. Khoá CSDL
+     nằm trong Keystore và không chuyển đi được, nên bản sao CSDL trên máy mới cũng vô dụng (ADR-0006). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

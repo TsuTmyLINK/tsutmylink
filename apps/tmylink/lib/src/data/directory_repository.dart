@@ -1,0 +1,66 @@
+import '../bridge/generated/api/directory.dart';
+import '../bridge/generated/api/error.dart';
+
+export '../bridge/generated/api/directory.dart'
+    show
+        GroupDto,
+        Highlight,
+        InstalledPackDto,
+        PackPreview,
+        PackReportDto,
+        PackStatus,
+        PackSystemPreview,
+        SearchHit,
+        SystemDto;
+export '../bridge/generated/api/error.dart' show ApiError;
+
+/// Kích thước tối đa một tệp gói (`docs/GOI_CAU_HINH.md`: lõi từ chối > 1 MiB) - kiểm trước khi đọc tệp.
+const maxPackBytes = 1024 * 1024;
+
+/// Danh bạ hệ thống + gói cấu hình (bản thật bọc lõi Rust; test/golden dùng [MemoryDirectoryRepository]).
+abstract interface class DirectoryRepository {
+  Future<List<GroupDto>> groups();
+  Future<List<SystemDto>> systems();
+
+  /// Bảng lệnh `Ctrl+K`: mục ghim trước, rồi theo độ liên quan.
+  Future<List<SearchHit>> search(String query, {int limit = 20});
+  Future<SystemDto> setPinned(String id, {required bool pinned});
+
+  /// Kiểm chữ ký + đối chiếu thiết bị, không ghi. Lỗi ⇒ [ApiError] mã `pack.*`.
+  Future<PackPreview> checkPack(List<int> bytes);
+  Future<PackReportDto> installPack(List<int> bytes, {String? confirmFingerprint});
+  Future<List<InstalledPackDto>> installedPacks();
+  Future<int> removePack(String packId);
+}
+
+final class RustDirectoryRepository implements DirectoryRepository {
+  RustDirectoryRepository(this._h);
+  final DirectoryHandle _h;
+
+  @override
+  Future<List<GroupDto>> groups() => _h.groups();
+  @override
+  Future<List<SystemDto>> systems() => _h.systems();
+  @override
+  Future<List<SearchHit>> search(String query, {int limit = 20}) => _h.search(query: query, limit: limit);
+  @override
+  Future<SystemDto> setPinned(String id, {required bool pinned}) => _h.setPinned(id: id, pinned: pinned);
+  @override
+  Future<PackPreview> checkPack(List<int> bytes) => _h.checkPack(bytes: bytes);
+  @override
+  Future<PackReportDto> installPack(List<int> bytes, {String? confirmFingerprint}) =>
+      _h.installPack(bytes: bytes, confirmFingerprint: confirmFingerprint);
+  @override
+  Future<List<InstalledPackDto>> installedPacks() => _h.installedPacks();
+  @override
+  Future<int> removePack(String packId) => _h.removePack(packId: packId);
+}
+
+/// So vân tay như lõi (`Fingerprint::matches`): bỏ khoảng trắng và gạch, không phân biệt hoa thường.
+bool fingerprintMatches(String expected, String typed) {
+  String norm(String s) => s.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
+  return typed.trim().isNotEmpty && norm(expected) == norm(typed);
+}
+
+/// Mã lỗi để giao diện dịch; lỗi không phải của lõi ⇒ `internal`.
+String errorCode(Object e) => e is ApiError ? e.code : 'internal';

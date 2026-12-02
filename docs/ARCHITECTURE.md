@@ -63,6 +63,20 @@ Bản vá `third_party/libsqlite3-sys` (SQLite3MC) nạp qua `[patch.crates-io]`
 
 Lược đồ v2: `systems.monitor_hosts` (đồng bộ), `packs` + `monitor_checks` (riêng thiết bị).
 
+## 3c. App Flutter (chốt ở P4 - ADR-0006)
+
+| Lớp | Thư mục | Vai trò |
+| --- | --- | --- |
+| Cầu nối | `crates/tmylink-ffi`, `apps/tmylink/lib/src/bridge/generated` | frb 2.13.0: `DirectoryHandle` (mở/tạo CSDL, nhóm, hệ thống, tìm, ghim, gói), PIN Argon2id, lỗi có mã ổn định |
+| Khởi động | `lib/src/bootstrap` | `PlatformBindings` (kho bảo mật, PIN, sinh trắc, mở URL, chọn tệp, mở CSDL); bản thật `platform_native.dart`, bản giả trong `test/support.dart` |
+| Dịch vụ | `lib/src/services` | `AppLockController` (khoá app), `SettingsStore` (giao diện, ngôn ngữ), `UrlOpener` (`safeHttpsUri`), `PackFilePicker` |
+| Dữ liệu | `lib/src/data` | `DirectoryRepository` (Rust thật / bộ nhớ cho test) |
+| Màn hình | `lib/src/features` | `shell` (điều hướng thích ứng < 600 thanh dưới, 600-1023 ngăn gọn, ≥ 1024 ngăn mở; `Ctrl+K`), `directory` (danh bạ, bảng lệnh), `packs` (nhập gói, đối chiếu vân tay), `lock`, `settings` |
+| Giao diện | `lib/src/ui/theme`, `lib/l10n` | token sinh từ bộ quy ước, `tsumind_ui`, phông Inter/Exo 2; ARB `vi` (gốc) + `en`, cổng chặn chuỗi cứng (`test/l10n_test.dart`) |
+
+Khởi động: đọc khoá CSDL trong kho bảo mật → chưa có CSDL thì sinh khoá, **cất khoá trước** rồi tạo → mở `DirectoryHandle`
+→ dựng `AppScope`; có bộ kiểm PIN thì vào màn khoá trước. CSDL ở `<application support>/tmylink.db`.
+
 ## 4. Bố cục website `tmylink.tsumind.com` (P10)
 
 Không dùng kiểu "hero + lưới khối tính năng". Trang chủ kể chuyện theo **dòng thời gian một ngày làm việc**:
