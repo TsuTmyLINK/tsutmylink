@@ -5,16 +5,15 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-> **Quy tắc rẽ nhánh**: P1 cần quyền Admin trên `Tmy156/LINK` (PLAN O1). Đầu phiên chạy
-> `gh api repos/Tmy156/LINK --jq .permissions.admin` (hoặc kiểm lời mời `gh api user/repository_invitations`).
-> Chưa có quyền ⇒ làm **P2** trước (chỉ ở máy, không push), quay lại P1 khi có quyền.
+> Repo: `TsuTmyLINK/tsutmylink` (tên cũ `Tmy156/LINK` chuyển hướng, BẤT KHẢ XÂM PHẠM - ADR-0003 mục 2a). Đẩy nhánh:
+> `GH_TOKEN=$(gh auth token --user b4djl1h) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`
 
 - [x] P0 - Khởi tạo dự án + kế hoạch
-- [ ] **P1** - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (**O1 xong - đã có Admin**; O2 chờ chủ dự án đồng ý) - phiếu `logs/handover/20261202-01_*`, `-04_*` mục 4 ← **LÀM TIẾP**
-- [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (nhánh máy `phase-p2/loi-rust`, chưa push) - phiếu `logs/handover/20261202-02_*`
-- [x] P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi) (nhánh máy `phase-p3/goi-giam-sat`, chưa push) - phiếu `logs/handover/20261202-03_*`
-- [x] P4 - App Flutter: khung, giao diện, danh bạ (nhánh máy `phase-p4/app-danh-ba`, chưa push; còn build Windows trên CI khi push ở P1) - phiếu `logs/handover/20261202-04_*`
-- [ ] P5 - Sổ văn bản + nhắc việc
+- [x] P1 - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (PR #1-#5 đã gộp vào `main`) - phiếu `logs/handover/20261202-05_*`
+- [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`
+- [x] P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi) (PR #3) - phiếu `logs/handover/20261202-03_*`
+- [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
+- [ ] **P5** - Sổ văn bản + nhắc việc ← **LÀM TIẾP**
 - [ ] P6 - Bảng điều khiển + giám sát (giao diện)
 - [ ] P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
 - [ ] P8 - Phát hành Windows
@@ -26,17 +25,11 @@
 
 ## Việc chờ chủ dự án 👤
 
-- O1 - **XONG (kiểm ở phiên tiếp P4, 02/12)**: `b4djl1h` có `admin: true` trên `Tmy156/LINK`, không còn lời mời treo.
-  Lịch sử: **15:39 02/12: đã có lời mời id `347940010` từ `Tmy156` nhưng quyền `write`, KHÔNG phải Admin** - chưa chấp nhận (prompt chỉ
-  uỷ quyền chấp nhận Admin). P1 cần Admin (ruleset, check bắt buộc, Pages). Chủ dự án chọn: nhờ `Tmy156` nâng lên Admin, hoặc cho phép
-  chấp nhận `write` (push nhánh + PR được, ruleset/Pages vẫn do `Tmy156` làm).
-  Ghi chú cũ: chủ `Tmy156` mời `tsudev-tsudev` làm collaborator Admin (dự kiến sau 15 giờ 02/12/2026). Kiểm 02/12 (phiên P2, lại ở phiên P3 ~14 giờ): chưa có lời mời ở cả hai nhãn gh
-  (nhãn `tsudev-tsudev` = login thật `tsumind-tsudev`; nhãn `b4djl1h` = login thật `tsudev-tsudev`). Lời mời phải gửi tới login thật `tsudev-tsudev`;
-  chấp nhận bằng `GH_TOKEN=$(gh auth token --user b4djl1h) gh api -X PATCH user/repository_invitations/<id>`.
-- O2 - **Khẩn**: đổi quyền chia sẻ trang tính "Sổ văn bản đi năm 2026" sang "Bị hạn chế"; đồng ý cho agent gỡ link trang tính + Zalo khỏi trang công khai.
+- O1 - XONG 02/12 (admin org `TsuTmyLINK`).
+- O2 - **Khẩn (còn một nửa)**: đổi quyền chia sẻ trang tính "Sổ văn bản đi năm 2026" sang "Bị hạn chế" (lịch sử git công khai còn link). Gỡ link khỏi trang: XONG (PR #1).
 - O6 - Khoá ký gói MẪU `~/.config/tsumind/tmylink-goi-mau-ed25519.pem` (600, ngoài repo, vân tay `4BB6-77B9-8F22-5F27-F832-4069-D609-9DCC`)
   do agent tạo ở P3: chủ dự án quyết giữ (sao lưu `age -p`) hay tạo lại + ký lại `packs/an-giang-nui-cam.tmypack` (ADR-0005 mục 5).
-- O3 - Token Cloudflare tầng 1 cho `tmylink.tsumind.com` (P10). O4 - ký mã Windows / Play Console (P8-P9). O5 - duyệt chính sách (P12).
+- O3 - Token Cloudflare CI tầng 0 cho P10: làm theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md` (Environment `production` đã tạo). O4 - ký mã Windows / Play Console (P8-P9). O5 - duyệt chính sách (P12).
 
 ## Đang thực hiện
 
@@ -44,6 +37,12 @@
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 02/12/2026 - P1 + gộp P2-P4: repo chuyển thành `TsuTmyLINK/tsutmylink`; bật secret scanning + push protection, Dependabot
+  alerts/updates, báo lỗ hổng riêng, CodeQL default; ruleset `main-bao-ve` (check `Quy ước`, `Quét lộ bí mật (gitleaks)`);
+  Pages nguồn `workflow` chỉ `legacy/`, bỏ `xanuicam.vn`, gỡ link trang tính + Zalo; team `@TsuTmyLINK/tsutmylink-maintainers`
+  (CODEOWNERS); Environment `production` (chỉ `main`); CI sửa: gitleaks `--log-opts=HEAD`, fmt P3, dart format, Windows ghim
+  `windows-2022`. PR #1-#4 gộp theo uỷ quyền chủ dự án (không tự duyệt bằng tài khoản người duyệt - bị chặn).
 
 - 02/12/2026 - P4: `crates/tmylink-ffi` (frb 2.13.0) + `apps/tmylink` (Flutter 3.47.8, `tsumind_ui`, i18n vi/en + cổng chuỗi cứng,
   điều hướng thích ứng, `Ctrl+K`, danh bạ, nhập gói gõ lại vân tay, khoá app PIN Argon2id + sinh trắc, khoá CSDL trong kho bảo mật);
@@ -62,6 +61,10 @@
   bộ quy ước v11.3.1; PLAN P0-P14; ADR-0001..0003; THREAT_MODEL; ARCHITECTURE; AGENTS/CLAUDE/README/SECURITY (agent-tsutmylink)
 
 ## Quyết định quan trọng
+
+- 02/12/2026 - Chủ dự án chốt: P1 trên `TsuTmyLINK/tsutmylink`; gỡ link trang tính + Zalo; bỏ hẳn tên miền `xanuicam.vn`
+  (dự án không thuộc hệ thống UBND); định danh kỹ thuật tên chuyên nghiệp tiếng Anh (team `tsutmylink-maintainers`, phiếu
+  TEN1 gửi bộ quy ước - đổi `main-bao-ve` → `main-protection` khi TEN1 phát hành); uỷ quyền gộp PR - ADR-0003 mục 2a
 
 - 02/12/2026 - App: frb 2.13.0, khoá CSDL cất trong kho bảo mật trước khi tạo CSDL, khoá app PIN Argon2id, chỉ mở `https` không userinfo - `docs/adr/ADR-0006-app-flutter-cau-noi-khoa-va-khoa-app.md`
 
