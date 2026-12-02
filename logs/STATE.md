@@ -50,9 +50,10 @@
 
 - Bộ quy ước v12.1.0 (tin nhắn phiên tsudev-standards 02/12, PR #191): mọi trao đổi tiếng Việt có dấu (kể cả commit/PR);
   sự kiện liên dự án (WEB/KN/XD/HD/LO) PHẢI có phiếu ở `logs/handover/` repo nhận rồi mới nhắn. Việc của repo: khi P10
-  website ra mắt ⇒ phiếu WEB (mẫu `PHIEU_WEBSITE_CHINH.md`) gửi `~/projects/tsudev`. Sync v12.1.0 khi PR #190/#191 gộp.
+  website ra mắt ⇒ phiếu WEB (mẫu `PHIEU_WEBSITE_CHINH.md`) gửi `~/projects/tsudev`. Đã sync v12.1.0 (03/12).
 
-- Egress: khi sync bộ quy ước v12.0.0 (cổng đã bỏ qua test Rust - tsumind-standards PR #190) ⇒ gỡ `scan_exclude` `crates/*/tests.rs`, `crates/*/tests/*` khỏi `network-egress.json`, chạy lại cổng.
+- Egress: XONG 03/12 - sync bộ quy ước v12.1.0 (thay cả `scripts/sync-standards.sh` theo bản trung tâm - bản cũ không chép
+  `check-network-egress.sh`), gỡ `scan_exclude` test Rust, cổng ĐẠT (5 lưu ý).
 
 - UT1 (02/12, phiếu `logs/handover/20261202-UT1_*`, bộ quy ước v12.0.0 ADR-0009): thứ tự Website → Windows → Android; Linux/macOS/iOS
   (P13, P14) DỪNG, hỏi chủ dự án ngày. Repo chưa có job macOS/iOS/đóng gói Linux. Việc: sắp lại PLAN (P10 website lên trước P8) ở
