@@ -1,0 +1,35 @@
+# Đích fuzz cho bộ đọc dữ liệu không tin cậy (THREAT_MODEL T2, T5). Nằm ngoài workspace (cần nightly + cargo-fuzz).
+# Chạy: cd fuzz && cargo +nightly-2026-12-02 fuzz run pack_read -- -max_total_time=60
+[package]
+name = "tmylink-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Như workspace gốc: SQLite3MC thay SQLite gốc (ADR-0004).
+[patch.crates-io]
+libsqlite3-sys = { path = "../third_party/libsqlite3-sys" }
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.12"
+# Không bật `monitor` (mạng) - bộ đọc gói không cần.
+tmylink-core = { path = "../crates/tmylink-core", default-features = false }
+
+[[bin]]
+name = "pack_read"
+path = "fuzz_targets/pack_read.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pack_payload"
+path = "fuzz_targets/pack_payload.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

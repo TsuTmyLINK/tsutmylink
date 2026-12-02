@@ -324,3 +324,9 @@ storybook-static/
 *.sqlite3
 *.db
 du-lieu-that/
+
+# Fuzz (P3): corpus/artifacts sinh ra khi chạy; hạt giống cố định ở fuzz/seeds/.
+fuzz/corpus/
+fuzz/artifacts/
+fuzz/coverage/
+fuzz/target/

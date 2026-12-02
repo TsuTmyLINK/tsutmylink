@@ -49,6 +49,20 @@
 
 Bản vá `third_party/libsqlite3-sys` (SQLite3MC) nạp qua `[patch.crates-io]`; cách nâng cấp ở `TMYLINK.md` cùng thư mục.
 
+## 3b. Gói cấu hình + giám sát (chốt ở P3 - ADR-0005)
+
+| Mô-đun | Việc |
+| --- | --- |
+| `tmylink-core::pack` | Đọc/ký `.tmypack` v1 (phong bì JSON, payload chuẩn hoá, Ed25519 tách miền), vân tay khoá, PEM PKCS#8. Không mạng, không CSDL - đích fuzz |
+| `tmylink-core::pack_store` | `check_pack` (hạn, khoá ghim, serial) → `install_pack` (xác nhận vân tay lần đầu, áp nội dung một giao dịch, mã UUIDv8 tất định) / `remove_pack` |
+| `tmylink-core::monitor` | `monitor_due` (lịch 5 phút + độ lệch rải), `record_check`/`monitor_history`/`monitor_latest` (lịch sử cục bộ 7 ngày) |
+| `tmylink-core::monitor::Monitor` (tính năng `monitor`) | Client reqwest + rustls riêng: HEAD, chuyển hướng có kiểm, chặn địa chỉ cục bộ, đo thời gian, ngày hết hạn chứng thư; `check_all` 4 lượt đồng thời |
+| `tmylink-cli pack` | `keygen`, `pubkey`, `sign`, `verify`, `inspect` cho văn thư/lãnh đạo |
+| `packs/` | Gói mẫu `an-giang-nui-cam` (nguồn JSON + tệp đã ký) |
+| `fuzz/` | `pack_read`, `pack_payload` (nightly ghim, ngoài workspace) |
+
+Lược đồ v2: `systems.monitor_hosts` (đồng bộ), `packs` + `monitor_checks` (riêng thiết bị).
+
 ## 4. Bố cục website `tmylink.tsumind.com` (P10)
 
 Không dùng kiểu "hero + lưới khối tính năng". Trang chủ kể chuyện theo **dòng thời gian một ngày làm việc**:

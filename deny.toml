@@ -17,6 +17,13 @@ allow = [
   # SQLite3MC là MIT. Cả hai cống hiến/dễ dãi, không ràng buộc (ADR-0004).
   "CC0-1.0",
   "Unlicense",
+  # P3 (ADR-0005): ed25519-dalek, curve25519-dalek, subtle (chữ ký gói) - BSD 3 điều khoản, dễ dãi.
+  "BSD-3-Clause",
+  # P3: ring, rustls-webpki, untrusted (TLS của giám sát) - ISC, tương đương MIT.
+  "ISC",
+  # P3: webpki-root-certs (dữ liệu chứng thư gốc Mozilla, kho gốc dự phòng của rustls-platform-verifier) - giấy phép
+  # dữ liệu dễ dãi, chỉ yêu cầu giữ thông báo.
+  "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.9
 # Crate của chính repo (publish = false) không cần nằm trong danh sách cho phép.
