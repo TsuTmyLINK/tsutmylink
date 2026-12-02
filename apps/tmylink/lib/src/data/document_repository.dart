@@ -1,9 +1,28 @@
+import 'dart:typed_data';
+
 import '../bridge/generated/api/directory.dart';
 import '../bridge/generated/api/documents.dart';
+import '../bridge/generated/api/table_io.dart';
 
 export '../bridge/generated/api/documents.dart'
     show DocDirection, DocSort, DocStatus, DocumentDto, DocumentInput, DocumentPage, DocumentQuery;
+export '../bridge/generated/api/table_io.dart'
+    show DocField, ImportCheck, ImportIssue, ImportIssueKind, ImportPreview, TableKind;
 export 'paging.dart';
+
+/// Tệp nhập đã đọc (bảng giữ ở lõi Rust giữa các bước xem trước → kiểm → ghi).
+abstract interface class DocumentImport {
+  ImportPreview get preview;
+
+  /// Lỗi theo dòng với ánh xạ cột đang chọn.
+  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection);
+
+  /// Ghi mọi dòng hợp lệ trong MỘT giao dịch; trả số đã ghi.
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection);
+
+  /// Giải phóng bảng ở lõi.
+  void dispose();
+}
 
 /// Sổ văn bản đến/đi (bản thật bọc lõi Rust; test/golden dùng `MemoryDocumentRepository`).
 abstract interface class DocumentRepository {
@@ -15,6 +34,12 @@ abstract interface class DocumentRepository {
   Future<DocumentDto> create(DocumentInput input);
   Future<DocumentDto> update(String id, DocumentInput input);
   Future<void> delete(String id);
+
+  /// Đọc tệp CSV/XLSX; lỗi `import.*` (quá lớn, sai mã hoá, hỏng...).
+  Future<DocumentImport> openImport(Uint8List bytes);
+
+  /// Mọi văn bản khớp bộ lọc của bảng (bỏ phân trang) thành CSV/XLSX.
+  Future<Uint8List> export(DocumentQuery query, TableKind kind);
 }
 
 final class RustDocumentRepository implements DocumentRepository {
@@ -31,6 +56,26 @@ final class RustDocumentRepository implements DocumentRepository {
   Future<DocumentDto> update(String id, DocumentInput input) => _h.updateDocument(id: id, input: input);
   @override
   Future<void> delete(String id) => _h.deleteDocument(id: id);
+  @override
+  Future<DocumentImport> openImport(Uint8List bytes) async => _RustImport(_h, await ImportDraft.open(bytes: bytes));
+  @override
+  Future<Uint8List> export(DocumentQuery query, TableKind kind) => _h.exportDocuments(query: query, kind: kind);
+}
+
+final class _RustImport implements DocumentImport {
+  _RustImport(this._h, this._draft) : preview = _draft.preview();
+  final DirectoryHandle _h;
+  final ImportDraft _draft;
+  @override
+  final ImportPreview preview;
+  @override
+  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection) =>
+      _h.checkImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection);
+  @override
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection) =>
+      _h.commitImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection);
+  @override
+  void dispose() => _draft.dispose();
 }
 
 /// Ngày `YYYY-MM-DD` theo giờ địa phương (lõi không biết múi giờ - "hôm nay" do giao diện quyết).

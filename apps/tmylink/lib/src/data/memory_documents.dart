@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../bridge/generated/api/error.dart';
 import '../utils/vi_text.dart';
 import 'document_repository.dart';
@@ -112,6 +115,37 @@ final class MemoryDocumentRepository implements DocumentRepository {
   @override
   Future<void> delete(String id) async => _docs.removeWhere((d) => d.id == id);
 
+  /// Tệp nhập giả cho lần mở kế (test). `null` ⇒ lõi giả báo `import.malformed`.
+  MemoryImport? nextImport;
+
+  /// Truy vấn + định dạng của lần xuất cuối (test).
+  (DocumentQuery, TableKind)? lastExport;
+
+  @override
+  Future<DocumentImport> openImport(Uint8List bytes) async {
+    final i = nextImport;
+    if (i == null) throw const ApiError(code: 'import.malformed', detail: '');
+    i._repo = this;
+    return i;
+  }
+
+  @override
+  Future<Uint8List> export(DocumentQuery query, TableKind kind) async {
+    lastExport = (query, kind);
+    final all = await this.query(
+      DocumentQuery(
+        direction: query.direction,
+        statuses: query.statuses,
+        text: query.text,
+        sort: query.sort,
+        descending: query.descending,
+        page: 1,
+        pageSize: 200,
+      ),
+    );
+    return utf8.encode(all.items.map((d) => d.summary).join('\n'));
+  }
+
   DocumentDto _dto(String id, DocumentInput i) {
     String? date(String field, String? v) {
       if (v == null || v.trim().isEmpty) return null;
@@ -146,4 +180,45 @@ final class MemoryDocumentRepository implements DocumentRepository {
       updatedMs: 1_800_000_000_000 + _seq++,
     );
   }
+}
+
+/// Tệp nhập giả: xem trước + kết quả kiểm cố định; ghi thêm [toInsert] vào kho bộ nhớ.
+final class MemoryImport implements DocumentImport {
+  MemoryImport({required this.preview, required this.result, this.toInsert = const []});
+
+  @override
+  final ImportPreview preview;
+
+  /// Kết quả kiểm trả về (mọi ánh xạ có cột trích yếu); thiếu trích yếu ⇒ `import.summary_not_mapped`.
+  final ImportCheck result;
+  final List<DocumentInput> toInsert;
+  MemoryDocumentRepository? _repo;
+
+  /// Ánh xạ + hướng mặc định của lần kiểm/ghi cuối.
+  (List<DocField?>, DocDirection)? last;
+  bool disposed = false;
+
+  void _guard(List<DocField?> m) {
+    if (!m.contains(DocField.summary)) throw const ApiError(code: 'import.summary_not_mapped', detail: '');
+  }
+
+  @override
+  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection) async {
+    last = (mapping, defaultDirection);
+    _guard(mapping);
+    return result;
+  }
+
+  @override
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection) async {
+    last = (mapping, defaultDirection);
+    _guard(mapping);
+    for (final i in toInsert) {
+      await _repo!.create(i);
+    }
+    return toInsert.length;
+  }
+
+  @override
+  void dispose() => disposed = true;
 }

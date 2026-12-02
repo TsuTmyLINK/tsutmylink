@@ -474,5 +474,138 @@
         "type": "int"
       }
     }
-  }
+  },
+  "docsImport": "Nhập từ tệp",
+  "docsExportCsv": "Xuất CSV",
+  "docsExportXlsx": "Xuất Excel (XLSX)",
+  "docsExported": "Đã lưu tệp xuất.",
+  "docsMoreActions": "Nhập/xuất tệp",
+  "importTitle": "Nhập sổ văn bản từ tệp",
+  "importSecretTitle": "Trước khi nhập tệp",
+  "importSecretBody": "Tệp KHÔNG được chứa văn bản mật, tối mật, tuyệt mật. Dòng có dấu hiệu độ mật sẽ bị bỏ qua. Chỉ nhập thông tin quản lý: số, ngày, trích yếu, người xử lý, hạn xử lý.",
+  "importPickFile": "Chọn tệp CSV/XLSX",
+  "importFileType": "Bảng tính CSV/Excel",
+  "importFileInfo": "{kind} · {rows} dòng dữ liệu",
+  "@importFileInfo": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "rows": {
+        "type": "int"
+      }
+    }
+  },
+  "importMapping": "Ghép cột",
+  "importMappingHint": "Chọn trường cho từng cột của tệp. Cột \"Trích yếu\" là bắt buộc.",
+  "importSkipColumn": "Bỏ qua cột này",
+  "importColumnSample": "Ví dụ: {value}",
+  "@importColumnSample": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "importDefaultDirection": "Loại văn bản khi tệp không có cột \"Hướng\"",
+  "importPreview": "Xem trước {count} dòng đầu",
+  "@importPreview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLine": "Dòng {line}",
+  "@importLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "importChecking": "Đang kiểm tra tệp...",
+  "importSummary": "{valid} dòng sẽ được nhập, {skipped} dòng bị bỏ qua",
+  "@importSummary": {
+    "placeholders": {
+      "valid": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "importIssues": "Dòng bị bỏ qua",
+  "importIssueEmpty": "{field}: chưa có giá trị",
+  "@importIssueEmpty": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "importIssueTooLong": "{field}: quá {max} ký tự",
+  "@importIssueTooLong": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "importIssueFormat": "{field}: sai định dạng",
+  "@importIssueFormat": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "importIssueOutOfRange": "{field}: không hợp lệ (ví dụ trước ngày ban hành)",
+  "@importIssueOutOfRange": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "importIssueConfidential": "Có dấu hiệu văn bản mật - không nhập",
+  "importIssueDuplicate": "Trùng văn bản đã có (cùng loại, số, ngày ban hành)",
+  "importMoreIssues": "... và {count} dòng khác",
+  "@importMoreIssues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCommit": "Nhập {count} văn bản",
+  "@importCommit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importDone": "Đã nhập {count} văn bản.",
+  "@importDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importFieldIssuer": "Cơ quan ban hành / nơi nhận",
+  "errorImportTooLarge": "Tệp quá lớn (tối đa 16 MB).",
+  "errorImportTooManyRows": "Tệp quá nhiều dòng (tối đa 20.000 dòng mỗi lần nhập).",
+  "errorImportTooManyColumns": "Tệp quá nhiều cột (tối đa 64 cột).",
+  "errorImportEncoding": "Tệp CSV không phải UTF-8. Trong Excel chọn Lưu thành \"CSV UTF-8\", hoặc lưu dạng .xlsx.",
+  "errorImportEmpty": "Tệp không có dữ liệu.",
+  "errorImportMalformed": "Tệp hỏng hoặc không phải CSV/XLSX. Tệp .xls cũ hoặc có mật khẩu: mở bằng Excel rồi lưu lại dạng .xlsx.",
+  "errorImportSummaryNotMapped": "Chưa chọn cột \"Trích yếu\".",
+  "errorFileUnwritable": "Không ghi được tệp.",
+  "importLineHeader": "Dòng"
 }

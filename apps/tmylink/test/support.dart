@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
 import 'package:tmylink/src/services/reminders.dart';
 import 'package:tmylink/src/services/settings_store.dart';
+import 'package:tmylink/src/services/table_files.dart';
 import 'package:tmylink/src/services/url_opener.dart';
 
 /// PIN giả: bộ kiểm = `fake$<pin>` (mật mã thật - Argon2id - được test trong crate Rust).
@@ -57,6 +59,27 @@ final class FakePicker implements PackFilePicker {
   Future<List<int>?> pick({required String typeLabel}) async {
     if (error != null) throw error!;
     return next;
+  }
+}
+
+/// Chọn/lưu tệp bảng giả: trả [next] khi chọn, ghi lại tệp đã lưu.
+final class FakeTableFiles implements TableFiles {
+  Uint8List? next;
+  Object? error;
+  bool cancelSave = false;
+  final saved = <(String, String, Uint8List)>[];
+
+  @override
+  Future<Uint8List?> pick({required String typeLabel}) async {
+    if (error != null) throw error!;
+    return next;
+  }
+
+  @override
+  Future<bool> save({required String suggestedName, required String mimeType, required Uint8List bytes}) async {
+    if (cancelSave) return false;
+    saved.add((suggestedName, mimeType, bytes));
+    return true;
   }
 }
 
@@ -119,6 +142,8 @@ final class FakePlatform implements PlatformBindings {
   final FakeNotifier notifier = FakeNotifier();
   @override
   final FakePicker packPicker = FakePicker();
+  @override
+  final FakeTableFiles tableFiles = FakeTableFiles();
   @override
   String get coreVersion => '0.1.0';
   DirectoryOpenResult? result;
@@ -331,4 +356,54 @@ Future<(FakePlatform, SettingsStore)> pumpApp(
 Future<void> openDocuments(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.description_outlined).first);
   await tester.pumpAndSettle();
+}
+
+/// Tệp nhập GIẢ (3 dòng, 1 dòng thiếu trích yếu) cho test + golden màn nhập.
+DocumentInput importInput(String summary, String number) => DocumentInput(
+  direction: DocDirection.incoming,
+  number: number,
+  issuer: 'UBND xã Mẫu',
+  summary: summary,
+  assignee: '',
+  department: '',
+  status: DocStatus.new_,
+  priority: 0,
+);
+
+MemoryImport sampleImport() => MemoryImport(
+  preview: ImportPreview(
+    kind: TableKind.xlsx,
+    headers: ['STT', 'Số, ký hiệu', 'Trích yếu', 'Hạn xử lý'],
+    mapping: [null, DocField.number, DocField.summary, DocField.dueOn],
+    sample: [
+      ['1', '15/GIA', 'Kế hoạch giả nhập từ tệp', '10/12/2026'],
+      ['2', '16/GIA', 'Báo cáo giả nhập từ tệp', ''],
+      ['3', '17/GIA', '', ''],
+    ],
+    sampleLines: Uint32List.fromList([2, 3, 4]),
+    rowCount: 3,
+  ),
+  result: const ImportCheck(
+    valid: 2,
+    issues: [ImportIssue(line: 4, kind: ImportIssueKind.empty, field: 'summary')],
+  ),
+  toInsert: [importInput('Kế hoạch giả nhập từ tệp', '15/GIA'), importInput('Báo cáo giả nhập từ tệp', '16/GIA')],
+);
+
+Future<void> openMenu(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(const ValueKey('doc-transfer')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey(key)));
+  await tester.pumpAndSettle();
+}
+
+/// Mở màn nhập tệp với [sampleImport] (qua hộp cảnh báo văn bản mật).
+Future<MemoryImport> openSampleImport(WidgetTester tester, FakePlatform p) async {
+  final draft = sampleImport();
+  p.docs.nextImport = draft;
+  p.tableFiles.next = Uint8List.fromList([1, 2, 3]);
+  await openMenu(tester, 'doc-import');
+  await tester.tap(find.byKey(const ValueKey('import-pick')));
+  await tester.pumpAndSettle();
+  return draft;
 }

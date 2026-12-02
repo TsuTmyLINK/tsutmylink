@@ -16,7 +16,8 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 # Phiên bản PHẢI khớp `flutter_rust_bridge` trong apps/tmylink/pubspec.yaml và codegen (`scripts/gen-bridge.sh`).
 flutter_rust_bridge = "=2.13.0"
 # Giám sát truy cập chưa dùng ở P4 (giao diện ở P6) ⇒ tắt tính năng mạng, giữ thư viện nhỏ.
-tmylink-core.workspace = true
+# Nhập/xuất sổ văn bản CSV/XLSX (P5).
+tmylink-core = { workspace = true, features = ["tabular"] }
 argon2 = { version = "0.6.0", default-features = false, features = ["alloc"] }
 subtle = "2.6.1"
 zeroize.workspace = true

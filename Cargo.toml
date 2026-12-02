@@ -34,6 +34,12 @@ x509-parser = { version = "0.18.1", default-features = false }
 url = "2.5.9"
 wiremock = "0.6"
 clap = { version = "4.6.10", features = ["derive"] }
+# P5 - nhập/xuất sổ văn bản CSV/XLSX (bộ đọc dữ liệu không tin cậy: giới hạn cỡ + fuzz, THREAT_MODEL T21).
+calamine = { version = "0.39.0", default-features = false }
+csv = "1.4.0"
+rust_xlsxwriter = { version = "0.105.0", default-features = false }
+# Chỉ để đọc cỡ giải nén khai trong XLSX trước khi mở (cùng bản calamine dùng).
+zip = { version = "9.9.0", default-features = false }
 
 # SQLite3MultipleCiphers (lược đồ SQLCipher v4) thay amalgamation SQLite gốc của libsqlite3-sys (ADR-0004). Bản vá
 # chỉ đổi build.rs + Cargo.toml; nâng rusqlite ⇒ làm theo third_party/libsqlite3-sys/TMYLINK.md.

@@ -11,9 +11,13 @@ import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/record_footer.dart';
 import 'document_form.dart';
 import 'document_labels.dart';
+import 'import_documents.dart';
 
 /// Mã bảng cho ghi nhớ cỡ trang + cột (`DATA_TABLE.md` mục 5).
 const documentsTableId = 'documents';
+
+/// Thao tác nhập/xuất tệp.
+enum _Transfer { import, xlsx, csv }
 
 /// Lọc nhanh theo hạn.
 enum DueFilter { none, overdue, soon }
@@ -115,34 +119,35 @@ class _DocumentsPageState extends State<DocumentsPage> {
     super.dispose();
   }
 
+  /// Truy vấn đúng bộ lọc đang hiện (dùng cho bảng và xuất tệp).
+  DocumentQuery _currentQuery() {
+    final today = AppScope.of(context).platform.now();
+    final todayCivil = civilDate(today);
+    return DocumentQuery(
+      text: _search.text.trim().isEmpty ? null : _search.text.trim(),
+      direction: _direction,
+      statuses: _statuses.toList()..sort((a, b) => a.index.compareTo(b.index)),
+      overdueOn: _due == DueFilter.overdue ? todayCivil : null,
+      dueFrom: _due == DueFilter.soon ? todayCivil : null,
+      dueTo: _due == DueFilter.soon ? civilDate(DateTime(today.year, today.month, today.day + dueSoonDays - 1)) : null,
+      // "Sắp tới hạn" chỉ tính văn bản còn mở.
+      sort: _sort,
+      descending: _descending,
+      page: _page,
+      pageSize: _pageSize!,
+    ).withOpenStatusesFor(_due);
+  }
+
   Future<void> _load() async {
     if (!mounted) return;
     final scope = AppScope.of(context);
-    final today = scope.platform.now();
-    final todayCivil = civilDate(today);
     final id = ++_request;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final r = await scope.documents.query(
-        DocumentQuery(
-          text: _search.text.trim().isEmpty ? null : _search.text.trim(),
-          direction: _direction,
-          statuses: _statuses.toList()..sort((a, b) => a.index.compareTo(b.index)),
-          overdueOn: _due == DueFilter.overdue ? todayCivil : null,
-          dueFrom: _due == DueFilter.soon ? todayCivil : null,
-          dueTo: _due == DueFilter.soon
-              ? civilDate(DateTime(today.year, today.month, today.day + dueSoonDays - 1))
-              : null,
-          // "Sắp tới hạn" chỉ tính văn bản còn mở.
-          sort: _sort,
-          descending: _descending,
-          page: _page,
-          pageSize: _pageSize!,
-        ).withOpenStatusesFor(_due),
-      );
+      final r = await scope.documents.query(_currentQuery());
       if (!mounted || id != _request) return;
       setState(() {
         _data = r;
@@ -220,6 +225,17 @@ class _DocumentsPageState extends State<DocumentsPage> {
     if (saved != null && mounted) showInfo(context, AppLocalizations.of(context).docsSaved);
   }
 
+  Future<void> _import() async {
+    final n = await importDocuments(context, direction: _direction);
+    if (n != null && mounted) showInfo(context, AppLocalizations.of(context).importDone(n));
+  }
+
+  Future<void> _onTransfer(_Transfer a) => switch (a) {
+    _Transfer.import => _import(),
+    _Transfer.csv => exportDocuments(context, query: _currentQuery(), kind: TableKind.csv),
+    _Transfer.xlsx => exportDocuments(context, query: _currentQuery(), kind: TableKind.xlsx),
+  };
+
   Future<void> _delete(DocumentDto d) async {
     final l = AppLocalizations.of(context);
     final scope = AppScope.of(context);
@@ -255,6 +271,31 @@ class _DocumentsPageState extends State<DocumentsPage> {
               Expanded(
                 child: Semantics(header: true, child: Text(l.docsTitle, style: t.headlineSmall)),
               ),
+              PopupMenuButton<_Transfer>(
+                key: const ValueKey('doc-transfer'),
+                tooltip: l.docsMoreActions,
+                icon: const Icon(Icons.import_export),
+                onSelected: _onTransfer,
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    key: const ValueKey('doc-import'),
+                    value: _Transfer.import,
+                    child: ListTile(leading: const Icon(Icons.upload_file_outlined), title: Text(l.docsImport)),
+                  ),
+                  const PopupMenuDivider(),
+                  PopupMenuItem(
+                    key: const ValueKey('doc-export-xlsx'),
+                    value: _Transfer.xlsx,
+                    child: ListTile(leading: const Icon(Icons.table_view_outlined), title: Text(l.docsExportXlsx)),
+                  ),
+                  PopupMenuItem(
+                    key: const ValueKey('doc-export-csv'),
+                    value: _Transfer.csv,
+                    child: ListTile(leading: const Icon(Icons.text_snippet_outlined), title: Text(l.docsExportCsv)),
+                  ),
+                ],
+              ),
+              const SizedBox(width: TsSpace.s2),
               narrow
                   ? IconButton.filled(
                       key: const ValueKey('doc-add'),

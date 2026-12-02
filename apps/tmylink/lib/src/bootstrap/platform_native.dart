@@ -16,6 +16,7 @@ import '../services/key_storage.dart';
 import '../services/pack_picker.dart';
 import '../services/reminder_notifier_native.dart';
 import '../services/reminders.dart';
+import '../services/table_files.dart';
 import '../services/url_opener.dart';
 import 'platform.dart';
 
@@ -44,6 +45,8 @@ final class _NativeBindings implements PlatformBindings {
   final ReminderNotifier notifier = LocalReminderNotifier();
   @override
   final PackFilePicker packPicker = const SystemPackFilePicker();
+  @override
+  final TableFiles tableFiles = const SystemTableFiles();
   @override
   String get coreVersion => api.coreVersion();
   @override

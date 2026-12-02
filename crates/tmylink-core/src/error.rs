@@ -79,6 +79,10 @@ pub enum Error {
     /// Gói cấu hình đơn vị bị từ chối (ADR-0005).
     #[error(transparent)]
     Pack(crate::pack::PackError),
+    /// Tệp nhập/xuất CSV/XLSX bị từ chối (P5).
+    #[cfg(feature = "tabular")]
+    #[error(transparent)]
+    Table(crate::tabular::TableError),
     /// Lỗi SQLite.
     #[error(transparent)]
     Sqlite(#[from] rusqlite::Error),
@@ -103,6 +107,8 @@ impl Error {
             Self::ClockDrift { .. } => "sync.clock_drift",
             Self::InvalidChange(_) => "sync.invalid_change",
             Self::Pack(e) => e.code(),
+            #[cfg(feature = "tabular")]
+            Self::Table(e) => e.code(),
             Self::Sqlite(_) => "db.sqlite",
             Self::Json(_) => "internal.json",
         }
@@ -110,5 +116,12 @@ impl Error {
 
     pub(crate) fn invalid(field: &'static str, reason: Invalid) -> Self {
         Self::Invalid { field, reason }
+    }
+}
+
+#[cfg(feature = "tabular")]
+impl From<crate::tabular::TableError> for Error {
+    fn from(e: crate::tabular::TableError) -> Self {
+        Self::Table(e)
     }
 }

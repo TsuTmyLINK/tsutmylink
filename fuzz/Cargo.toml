@@ -1,4 +1,4 @@
-# Đích fuzz cho bộ đọc dữ liệu không tin cậy (THREAT_MODEL T2, T5). Nằm ngoài workspace (cần nightly + cargo-fuzz).
+# Đích fuzz cho bộ đọc dữ liệu không tin cậy (THREAT_MODEL T2, T5, T21). Nằm ngoài workspace (cần nightly + cargo-fuzz).
 # Chạy: cd fuzz && cargo +nightly-2026-12-02 fuzz run pack_read -- -max_total_time=60
 [package]
 name = "tmylink-fuzz"
@@ -15,8 +15,8 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4.12"
-# Không bật `monitor` (mạng) - bộ đọc gói không cần.
-tmylink-core = { path = "../crates/tmylink-core", default-features = false }
+# Không bật `monitor` (mạng) - bộ đọc gói/bảng không cần.
+tmylink-core = { path = "../crates/tmylink-core", default-features = false, features = ["tabular"] }
 
 [[bin]]
 name = "pack_read"
@@ -28,6 +28,13 @@ bench = false
 [[bin]]
 name = "pack_payload"
 path = "fuzz_targets/pack_payload.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "table_read"
+path = "fuzz_targets/table_read.rs"
 test = false
 doc = false
 bench = false

@@ -1285,6 +1285,246 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{count} sắp tới hạn trong {days} ngày'**
   String reminderDueSoon(int count, int days);
+
+  /// No description provided for @docsImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập từ tệp'**
+  String get docsImport;
+
+  /// No description provided for @docsExportCsv.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất CSV'**
+  String get docsExportCsv;
+
+  /// No description provided for @docsExportXlsx.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất Excel (XLSX)'**
+  String get docsExportXlsx;
+
+  /// No description provided for @docsExported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu tệp xuất.'**
+  String get docsExported;
+
+  /// No description provided for @docsMoreActions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập/xuất tệp'**
+  String get docsMoreActions;
+
+  /// No description provided for @importTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập sổ văn bản từ tệp'**
+  String get importTitle;
+
+  /// No description provided for @importSecretTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trước khi nhập tệp'**
+  String get importSecretTitle;
+
+  /// No description provided for @importSecretBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp KHÔNG được chứa văn bản mật, tối mật, tuyệt mật. Dòng có dấu hiệu độ mật sẽ bị bỏ qua. Chỉ nhập thông tin quản lý: số, ngày, trích yếu, người xử lý, hạn xử lý.'**
+  String get importSecretBody;
+
+  /// No description provided for @importPickFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tệp CSV/XLSX'**
+  String get importPickFile;
+
+  /// No description provided for @importFileType.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng tính CSV/Excel'**
+  String get importFileType;
+
+  /// No description provided for @importFileInfo.
+  ///
+  /// In vi, this message translates to:
+  /// **'{kind} · {rows} dòng dữ liệu'**
+  String importFileInfo(String kind, int rows);
+
+  /// No description provided for @importMapping.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghép cột'**
+  String get importMapping;
+
+  /// No description provided for @importMappingHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn trường cho từng cột của tệp. Cột \"Trích yếu\" là bắt buộc.'**
+  String get importMappingHint;
+
+  /// No description provided for @importSkipColumn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua cột này'**
+  String get importSkipColumn;
+
+  /// No description provided for @importColumnSample.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: {value}'**
+  String importColumnSample(String value);
+
+  /// No description provided for @importDefaultDirection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Loại văn bản khi tệp không có cột \"Hướng\"'**
+  String get importDefaultDirection;
+
+  /// No description provided for @importPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trước {count} dòng đầu'**
+  String importPreview(int count);
+
+  /// No description provided for @importLine.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng {line}'**
+  String importLine(int line);
+
+  /// No description provided for @importChecking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra tệp...'**
+  String get importChecking;
+
+  /// No description provided for @importSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'{valid} dòng sẽ được nhập, {skipped} dòng bị bỏ qua'**
+  String importSummary(int valid, int skipped);
+
+  /// No description provided for @importIssues.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng bị bỏ qua'**
+  String get importIssues;
+
+  /// No description provided for @importIssueEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'{field}: chưa có giá trị'**
+  String importIssueEmpty(String field);
+
+  /// No description provided for @importIssueTooLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'{field}: quá {max} ký tự'**
+  String importIssueTooLong(String field, int max);
+
+  /// No description provided for @importIssueFormat.
+  ///
+  /// In vi, this message translates to:
+  /// **'{field}: sai định dạng'**
+  String importIssueFormat(String field);
+
+  /// No description provided for @importIssueOutOfRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'{field}: không hợp lệ (ví dụ trước ngày ban hành)'**
+  String importIssueOutOfRange(String field);
+
+  /// No description provided for @importIssueConfidential.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có dấu hiệu văn bản mật - không nhập'**
+  String get importIssueConfidential;
+
+  /// No description provided for @importIssueDuplicate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trùng văn bản đã có (cùng loại, số, ngày ban hành)'**
+  String get importIssueDuplicate;
+
+  /// No description provided for @importMoreIssues.
+  ///
+  /// In vi, this message translates to:
+  /// **'... và {count} dòng khác'**
+  String importMoreIssues(int count);
+
+  /// No description provided for @importCommit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập {count} văn bản'**
+  String importCommit(int count);
+
+  /// No description provided for @importDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhập {count} văn bản.'**
+  String importDone(int count);
+
+  /// No description provided for @importFieldIssuer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cơ quan ban hành / nơi nhận'**
+  String get importFieldIssuer;
+
+  /// No description provided for @errorImportTooLarge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp quá lớn (tối đa 16 MB).'**
+  String get errorImportTooLarge;
+
+  /// No description provided for @errorImportTooManyRows.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp quá nhiều dòng (tối đa 20.000 dòng mỗi lần nhập).'**
+  String get errorImportTooManyRows;
+
+  /// No description provided for @errorImportTooManyColumns.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp quá nhiều cột (tối đa 64 cột).'**
+  String get errorImportTooManyColumns;
+
+  /// No description provided for @errorImportEncoding.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp CSV không phải UTF-8. Trong Excel chọn Lưu thành \"CSV UTF-8\", hoặc lưu dạng .xlsx.'**
+  String get errorImportEncoding;
+
+  /// No description provided for @errorImportEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp không có dữ liệu.'**
+  String get errorImportEmpty;
+
+  /// No description provided for @errorImportMalformed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp hỏng hoặc không phải CSV/XLSX. Tệp .xls cũ hoặc có mật khẩu: mở bằng Excel rồi lưu lại dạng .xlsx.'**
+  String get errorImportMalformed;
+
+  /// No description provided for @errorImportSummaryNotMapped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa chọn cột \"Trích yếu\".'**
+  String get errorImportSummaryNotMapped;
+
+  /// No description provided for @errorFileUnwritable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không ghi được tệp.'**
+  String get errorFileUnwritable;
+
+  /// No description provided for @importLineHeader.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng'**
+  String get importLineHeader;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

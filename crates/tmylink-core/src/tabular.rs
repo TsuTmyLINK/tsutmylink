@@ -1,0 +1,906 @@
+//! Nhập/xuất sổ văn bản CSV/XLSX (P5, THREAT_MODEL T21).
+//!
+//! Tệp nhập là dữ liệu KHÔNG tin cậy (tệp người dùng nhận qua email/Zalo): mọi giới hạn kiểm TRƯỚC khi cấp phát theo
+//! kích thước tệp khai báo - cỡ tệp ([`MAX_INPUT_BYTES`]), cỡ giải nén XLSX khai trong thư mục zip ([`MAX_XLSX_UNPACKED`],
+//! bộ đọc zip cũng chặn luồng giải nén vượt cỡ khai), số dòng ([`MAX_ROWS`]), số cột ([`MAX_COLS`]). XLSX đọc theo luồng
+//! từng ô (không dựng bảng dày theo toạ độ ô lớn nhất - ô ở `XFD1048576` không làm cấp phát hàng tỉ ô). Không thực thi
+//! công thức, macro, liên kết ngoài: chỉ đọc giá trị đã lưu.
+//!
+//! Xuất: CSV UTF-8 có BOM (Excel nhận đúng tiếng Việt), ô bắt đầu bằng `= + - @ TAB CR` được thêm `'` (chống chèn công
+//! thức khi mở bằng bảng tính); XLSX ghi mọi ô văn bản dạng chuỗi (không bao giờ là công thức), ngày dạng ngày thật.
+//!
+//! Văn bản mật KHÔNG được đưa vào app (PLAN mục 5): dòng có dấu hiệu độ mật bị loại khỏi bản nhập kèm lý do
+//! [`IssueKind::Confidential`]; giao diện luôn hiện cảnh báo trước khi chọn tệp.
+
+use std::collections::HashSet;
+use std::hash::BuildHasher;
+use std::io::{Cursor, Read, Seek};
+
+use calamine::{DataRef, Reader, Xlsx};
+
+use crate::error::{Error, Invalid, Result};
+use crate::model::{CivilDate, Direction, Document, Status};
+use crate::text::{fold, lower};
+
+/// Cỡ tệp nhập tối đa (16 MiB ≈ hơn 100.000 dòng sổ văn bản - đủ nhiều năm của một UBND cấp xã).
+pub const MAX_INPUT_BYTES: usize = 16 * 1024 * 1024;
+/// Tổng cỡ giải nén khai trong XLSX tối đa (chặn bom zip).
+pub const MAX_XLSX_UNPACKED: u128 = 128 * 1024 * 1024;
+/// Số dòng dữ liệu tối đa một lần nhập (không kể dòng tiêu đề).
+pub const MAX_ROWS: usize = 20_000;
+/// Số cột tối đa.
+pub const MAX_COLS: usize = 64;
+
+/// Lỗi đọc tệp bảng. Mã ổn định cho giao diện: `import.<tên>`.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum TableError {
+    /// Tệp lớn hơn [`MAX_INPUT_BYTES`] hoặc XLSX giải nén lớn hơn [`MAX_XLSX_UNPACKED`].
+    #[error("tệp quá lớn")]
+    TooLarge,
+    /// Quá [`MAX_ROWS`] dòng dữ liệu.
+    #[error("quá {max} dòng")]
+    TooManyRows {
+        /// Giới hạn.
+        max: usize,
+    },
+    /// Quá [`MAX_COLS`] cột.
+    #[error("quá {max} cột")]
+    TooManyColumns {
+        /// Giới hạn.
+        max: usize,
+    },
+    /// CSV không phải UTF-8 (Excel: "CSV UTF-8").
+    #[error("tệp CSV không phải UTF-8")]
+    Encoding,
+    /// Không có dòng tiêu đề / không có dữ liệu.
+    #[error("tệp không có dữ liệu")]
+    Empty,
+    /// Hỏng / không phải CSV hay XLSX (gồm `.xls` cũ, XLSX có mật khẩu).
+    #[error("tệp hỏng hoặc không đúng định dạng")]
+    Malformed,
+    /// Chưa chọn cột "Trích yếu" (bắt buộc).
+    #[error("chưa chọn cột trích yếu")]
+    SummaryNotMapped,
+    /// Một trường được gán cho hai cột.
+    #[error("một trường gán cho hai cột")]
+    DuplicateMapping,
+    /// Số phần tử ánh xạ khác số cột.
+    #[error("ánh xạ cột không khớp tệp")]
+    MappingMismatch,
+    /// Không ghi được tệp xuất.
+    #[error("không tạo được tệp xuất")]
+    Export,
+}
+
+impl TableError {
+    /// Mã lỗi ổn định.
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::TooLarge => "import.too_large",
+            Self::TooManyRows { .. } => "import.too_many_rows",
+            Self::TooManyColumns { .. } => "import.too_many_columns",
+            Self::Encoding => "import.encoding",
+            Self::Empty => "import.empty",
+            Self::Malformed => "import.malformed",
+            Self::SummaryNotMapped => "import.summary_not_mapped",
+            Self::DuplicateMapping => "import.duplicate_mapping",
+            Self::MappingMismatch => "import.mapping_mismatch",
+            Self::Export => "export.failed",
+        }
+    }
+}
+
+/// Định dạng tệp bảng.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TableFormat {
+    /// CSV UTF-8 (phân cách `,` `;` hoặc TAB - tự nhận theo dòng tiêu đề).
+    Csv,
+    /// Excel 2007+ (`.xlsx`).
+    Xlsx,
+}
+
+impl TableFormat {
+    /// Nhận định dạng theo nội dung (không tin đuôi tệp): chữ ký zip ⇒ XLSX, còn lại CSV.
+    #[must_use]
+    pub fn sniff(bytes: &[u8]) -> Self {
+        if bytes.starts_with(b"PK\x03\x04") {
+            Self::Xlsx
+        } else {
+            Self::Csv
+        }
+    }
+}
+
+/// Một dòng dữ liệu: số dòng trong tệp (từ 1, như bảng tính hiển thị) + các ô (đủ `headers.len()` phần tử).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Row {
+    /// Số dòng trong tệp.
+    pub line: u32,
+    /// Giá trị ô (đã cắt khoảng trắng đầu/cuối).
+    pub cells: Vec<String>,
+}
+
+/// Bảng đã đọc: dòng tiêu đề (dòng không rỗng đầu tiên) + các dòng dữ liệu không rỗng.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Table {
+    /// Định dạng đã nhận.
+    pub format: TableFormat,
+    /// Tiêu đề cột.
+    pub headers: Vec<String>,
+    /// Dòng dữ liệu.
+    pub rows: Vec<Row>,
+}
+
+/// Đọc tệp CSV/XLSX (nhận định dạng theo nội dung).
+pub fn read_table(bytes: &[u8]) -> Result<Table> {
+    if bytes.len() > MAX_INPUT_BYTES {
+        return Err(TableError::TooLarge.into());
+    }
+    let format = TableFormat::sniff(bytes);
+    let raw = match format {
+        TableFormat::Csv => read_csv(bytes)?,
+        TableFormat::Xlsx => read_xlsx(bytes)?,
+    };
+    shape(format, raw)
+}
+
+/// Chuẩn hoá dòng thô `(số dòng, ô)` thành [`Table`]: bỏ dòng rỗng, tiêu đề = dòng đầu, đệm ô cho đủ cột.
+fn shape(format: TableFormat, raw: Vec<(u32, Vec<String>)>) -> Result<Table> {
+    let mut it = raw
+        .into_iter()
+        .filter(|(_, cells)| cells.iter().any(|c| !c.is_empty()));
+    let (_, mut headers) = it.next().ok_or(TableError::Empty)?;
+    let mut rows: Vec<Row> = Vec::new();
+    for (line, cells) in it {
+        if rows.len() == MAX_ROWS {
+            return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
+        }
+        rows.push(Row { line, cells });
+    }
+    let width = rows
+        .iter()
+        .map(|r| r.cells.len())
+        .chain([headers.len()])
+        .max()
+        .unwrap_or(0);
+    // Cột thừa ở bên phải (chỉ có dữ liệu, không tiêu đề) vẫn giữ để người dùng thấy và chọn bỏ.
+    headers.resize(width, String::new());
+    for r in &mut rows {
+        r.cells.resize(width, String::new());
+    }
+    if rows.is_empty() {
+        return Err(TableError::Empty.into());
+    }
+    Ok(Table {
+        format,
+        headers,
+        rows,
+    })
+}
+
+fn read_csv(bytes: &[u8]) -> Result<Vec<(u32, Vec<String>)>> {
+    let text = std::str::from_utf8(bytes).map_err(|_| TableError::Encoding)?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let first = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+    // Phân cách xuất hiện nhiều nhất ở dòng tiêu đề (Excel tiếng Việt thường lưu `;`).
+    let delimiter = b",;\t"
+        .iter()
+        .copied()
+        .max_by_key(|d| first.bytes().filter(|b| b == d).count())
+        .unwrap_or(b',');
+    let mut reader = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(true)
+        .delimiter(delimiter)
+        .from_reader(text.as_bytes());
+    let mut out = Vec::new();
+    let mut record = csv::StringRecord::new();
+    // Số dòng tự đếm: vị trí bản ghi của `csv` trỏ vào cuối bản ghi trước (trước các dòng rỗng), không phải dòng đầu.
+    let (bytes, mut seen, mut line) = (text.as_bytes(), 0_usize, 1_u32);
+    loop {
+        match reader.read_record(&mut record) {
+            Ok(false) => break,
+            Ok(true) => {}
+            Err(_) => return Err(TableError::Malformed.into()),
+        }
+        if record.len() > MAX_COLS {
+            return Err(TableError::TooManyColumns { max: MAX_COLS }.into());
+        }
+        let mut start = record
+            .position()
+            .map_or(seen, |p| usize::try_from(p.byte()).unwrap_or(usize::MAX))
+            .clamp(seen, bytes.len());
+        while bytes.get(start).is_some_and(|b| matches!(b, b'\r' | b'\n')) {
+            start += 1;
+        }
+        // Tệp nhập <= 16 MiB, đếm tuần tự một lượt - không cần `bytecount`.
+        #[expect(clippy::naive_bytecount)]
+        let newlines = bytes[seen..start].iter().filter(|&&b| b == b'\n').count();
+        line = line.saturating_add(u32::try_from(newlines).unwrap_or(u32::MAX));
+        seen = start;
+        let cells: Vec<String> = record.iter().map(clean_cell).collect();
+        if cells.iter().all(String::is_empty) {
+            continue;
+        }
+        // Tiêu đề + MAX_ROWS dòng dữ liệu; chặn sớm để không giữ quá nhiều dòng trong bộ nhớ.
+        if out.len() > MAX_ROWS {
+            return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
+        }
+        out.push((line, cells));
+    }
+    Ok(out)
+}
+
+/// Cắt khoảng trắng; bỏ `'` chống chèn công thức do chính app thêm khi xuất (khứ hồi xuất → nhập giữ nguyên giá trị).
+fn clean_cell(c: &str) -> String {
+    let c = c.trim();
+    if quote_escaped(c) {
+        c[1..].to_owned()
+    } else {
+        c.to_owned()
+    }
+}
+
+fn read_xlsx(bytes: &[u8]) -> Result<Vec<(u32, Vec<String>)>> {
+    // Cỡ giải nén lấy từ thư mục trung tâm; bộ đọc zip chặn luồng giải nén của từng mục vượt cỡ đã khai, nên tổng
+    // này là trần thật của bộ nhớ calamine có thể dùng (bom zip bị từ chối trước khi giải nén byte nào).
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| TableError::Malformed)?;
+    let mut unpacked: u128 = 0;
+    for i in 0..archive.len() {
+        let size = archive.by_index_raw(i).map_err(|_| TableError::Malformed)?.size();
+        unpacked = unpacked.saturating_add(u128::from(size));
+    }
+    if unpacked > MAX_XLSX_UNPACKED {
+        return Err(TableError::TooLarge.into());
+    }
+    let mut wb: Xlsx<_> = Xlsx::new(Cursor::new(bytes)).map_err(|_| TableError::Malformed)?;
+    let name = wb.sheet_names().into_iter().next().ok_or(TableError::Empty)?;
+    xlsx_cells(&mut wb, &name)
+}
+
+fn xlsx_cells<RS: Read + Seek>(wb: &mut Xlsx<RS>, sheet: &str) -> Result<Vec<(u32, Vec<String>)>> {
+    let mut cells = wb
+        .worksheet_cells_reader(sheet)
+        .map_err(|_| TableError::Malformed)?;
+    let mut out: Vec<(u32, Vec<String>)> = Vec::new();
+    while let Some(cell) = cells.next_cell().map_err(|_| TableError::Malformed)? {
+        let (r, c) = cell.get_position();
+        let text = data_text(cell.get_value());
+        if text.is_empty() {
+            continue;
+        }
+        let col = usize::try_from(c).unwrap_or(usize::MAX);
+        if col >= MAX_COLS {
+            return Err(TableError::TooManyColumns { max: MAX_COLS }.into());
+        }
+        let line = r.saturating_add(1);
+        // Ô đến theo thứ tự dòng tăng dần (chuẩn OOXML); tệp sai thứ tự ⇒ coi là hỏng (không sắp lại cả tệp).
+        match out.last_mut() {
+            Some((l, row)) if *l == line => {
+                if row.len() <= col {
+                    row.resize(col + 1, String::new());
+                }
+                row[col] = text;
+            }
+            Some((l, _)) if *l > line => return Err(TableError::Malformed.into()),
+            _ => {
+                if out.len() > MAX_ROWS {
+                    return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
+                }
+                let mut row = vec![String::new(); col + 1];
+                row[col] = text;
+                out.push((line, row));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Giá trị ô XLSX thành chuỗi: số nguyên không kèm `.0`, ngày thành `YYYY-MM-DD`, ô lỗi (`#N/A`) thành rỗng.
+fn data_text(v: &DataRef<'_>) -> String {
+    match v {
+        DataRef::String(s) => clean_cell(s),
+        DataRef::SharedString(s) => clean_cell(s),
+        DataRef::Int(i) => i.to_string(),
+        DataRef::Float(f) => float_text(*f),
+        DataRef::Bool(b) => b.to_string(),
+        DataRef::DateTime(d) if d.is_datetime() => {
+            let serial = d.as_f64();
+            // Chỉ dải ngày hợp lệ của Excel (1900-01-01 .. 9999-12-31); ngoài dải ⇒ giữ số để báo lỗi định dạng.
+            if serial.is_finite() && (1.0..2_958_466.0).contains(&serial) {
+                let (y, m, day, ..) = d.to_ymd_hms_milli();
+                CivilDate::new(y, m, day).map_or_else(|_| float_text(serial), |c| c.to_string())
+            } else {
+                float_text(serial)
+            }
+        }
+        DataRef::DateTime(d) => float_text(d.as_f64()),
+        DataRef::DateTimeIso(s) => s.get(..10).unwrap_or(s).to_owned(),
+        DataRef::DurationIso(s) => s.clone(),
+        DataRef::Error(_) | DataRef::Empty => String::new(),
+    }
+}
+
+fn float_text(f: f64) -> String {
+    if f.is_finite() && f.fract() == 0.0 && f.abs() < 1e15 {
+        format!("{f:.0}")
+    } else {
+        f.to_string()
+    }
+}
+
+/// Trường văn bản có thể gán cho một cột.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Field {
+    /// Đến/đi.
+    Direction,
+    /// Số, ký hiệu.
+    Number,
+    /// Ngày ban hành.
+    IssuedOn,
+    /// Ngày nhận.
+    ReceivedOn,
+    /// Cơ quan ban hành / nơi nhận.
+    Issuer,
+    /// Trích yếu.
+    Summary,
+    /// Người xử lý.
+    Assignee,
+    /// Bộ phận xử lý.
+    Department,
+    /// Hạn xử lý.
+    DueOn,
+    /// Trạng thái.
+    Status,
+    /// Độ ưu tiên.
+    Priority,
+    /// Ngày xong.
+    DoneOn,
+}
+
+impl Field {
+    /// Mọi trường, theo thứ tự cột khi xuất.
+    pub const ALL: [Self; 12] = [
+        Self::Direction,
+        Self::Number,
+        Self::IssuedOn,
+        Self::ReceivedOn,
+        Self::Issuer,
+        Self::Summary,
+        Self::Assignee,
+        Self::Department,
+        Self::DueOn,
+        Self::Status,
+        Self::Priority,
+        Self::DoneOn,
+    ];
+
+    /// Tên trường (trùng tên cột CSDL - giao diện dùng để đánh dấu lỗi).
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Direction => "direction",
+            Self::Number => "number",
+            Self::IssuedOn => "issued_on",
+            Self::ReceivedOn => "received_on",
+            Self::Issuer => "issuer",
+            Self::Summary => "summary",
+            Self::Assignee => "assignee",
+            Self::Department => "department",
+            Self::DueOn => "due_on",
+            Self::Status => "status",
+            Self::Priority => "priority",
+            Self::DoneOn => "done_on",
+        }
+    }
+
+    /// Tiêu đề cột khi xuất (tiếng Việt - khớp bảng nhận diện khi nhập lại).
+    #[must_use]
+    pub fn header(self) -> &'static str {
+        match self {
+            Self::Direction => "Hướng",
+            Self::Number => "Số, ký hiệu",
+            Self::IssuedOn => "Ngày ban hành",
+            Self::ReceivedOn => "Ngày nhận",
+            Self::Issuer => "Cơ quan ban hành / nơi nhận",
+            Self::Summary => "Trích yếu",
+            Self::Assignee => "Người xử lý",
+            Self::Department => "Bộ phận xử lý",
+            Self::DueOn => "Hạn xử lý",
+            Self::Status => "Trạng thái",
+            Self::Priority => "Độ ưu tiên",
+            Self::DoneOn => "Ngày xong",
+        }
+    }
+
+    /// Tên tiêu đề thường gặp (đã bỏ dấu, chữ thường, dấu câu thành khoảng trắng).
+    fn aliases(self) -> &'static [&'static str] {
+        match self {
+            Self::Direction => &["huong", "den di", "direction", "chieu", "van ban den di"],
+            Self::Number => &[
+                "so ky hieu",
+                "so va ky hieu",
+                "so ky hieu van ban",
+                "so van ban",
+                "so hieu",
+                "ky hieu",
+                "so",
+                "number",
+            ],
+            Self::IssuedOn => &[
+                "ngay ban hanh",
+                "ngay van ban",
+                "ngay ky",
+                "ngay thang van ban",
+                "ngay thang",
+                "issued on",
+                "issued",
+            ],
+            Self::ReceivedOn => &["ngay nhan", "ngay den", "received on", "received"],
+            Self::Issuer => &[
+                "co quan ban hanh noi nhan",
+                "co quan ban hanh",
+                "noi ban hanh",
+                "noi gui",
+                "noi nhan",
+                "noi gui noi nhan",
+                "co quan",
+                "don vi ban hanh",
+                "tac gia",
+                "issuer",
+            ],
+            Self::Summary => &[
+                "trich yeu",
+                "trich yeu noi dung",
+                "ten loai va trich yeu noi dung",
+                "noi dung",
+                "summary",
+                "subject",
+            ],
+            Self::Assignee => &[
+                "nguoi xu ly",
+                "can bo xu ly",
+                "nguoi thuc hien",
+                "nguoi giai quyet",
+                "assignee",
+            ],
+            Self::Department => &[
+                "bo phan xu ly",
+                "bo phan",
+                "phong ban",
+                "don vi xu ly",
+                "department",
+            ],
+            Self::DueOn => &["han xu ly", "han", "thoi han", "han giai quyet", "due on", "due"],
+            Self::Status => &["trang thai", "tinh trang", "status"],
+            Self::Priority => &["do uu tien", "uu tien", "do khan", "muc do khan", "priority"],
+            Self::DoneOn => &["ngay xong", "ngay hoan thanh", "ngay xu ly xong", "done on"],
+        }
+    }
+}
+
+/// Khoá so khớp tiêu đề: bỏ dấu, chữ thường, mọi ký tự không chữ/số thành khoảng trắng.
+fn header_key(s: &str) -> String {
+    fold(s)
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Tiêu đề cột độ mật (cột này có giá trị ⇒ dòng là văn bản mật).
+const SECRECY_HEADERS: [&str; 4] = ["do mat", "muc do mat", "mat", "secrecy"];
+
+/// Đoán ánh xạ cột → trường theo tiêu đề. Mỗi trường gán tối đa một cột (cột trái nhất thắng).
+#[must_use]
+pub fn guess_mapping(headers: &[String]) -> Vec<Option<Field>> {
+    let mut used = HashSet::new();
+    headers
+        .iter()
+        .map(|h| {
+            let key = header_key(h);
+            let f = Field::ALL
+                .into_iter()
+                .find(|f| !used.contains(f) && f.aliases().contains(&key.as_str()))?;
+            used.insert(f);
+            Some(f)
+        })
+        .collect()
+}
+
+/// Lý do một dòng không nhập được.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IssueKind {
+    /// Giá trị sai (định dạng, ngoài khoảng, quá dài, thiếu) - kèm tên trường.
+    Invalid {
+        /// Tên trường ([`Field::name`]).
+        field: &'static str,
+        /// Lý do.
+        reason: Invalid,
+    },
+    /// Dòng có dấu hiệu văn bản mật - KHÔNG nhập.
+    Confidential,
+    /// Trùng văn bản đã có (cùng hướng + số, ký hiệu + ngày ban hành) hoặc trùng dòng trước trong tệp.
+    Duplicate,
+}
+
+/// Một dòng bị bỏ khi nhập.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowIssue {
+    /// Số dòng trong tệp.
+    pub line: u32,
+    /// Lý do.
+    pub kind: IssueKind,
+}
+
+/// Kết quả kiểm trước khi nhập.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ImportPlan {
+    /// Văn bản hợp lệ kèm số dòng trong tệp.
+    pub documents: Vec<(u32, Document)>,
+    /// Dòng bị bỏ (theo thứ tự dòng).
+    pub issues: Vec<RowIssue>,
+}
+
+/// Khoá chống trùng: hướng + số, ký hiệu (chữ thường, bỏ khoảng trắng thừa) + ngày ban hành. Văn bản không có số
+/// không xét trùng (sổ cũ hay có dòng chưa vào số).
+#[must_use]
+pub fn duplicate_key(d: &Document) -> Option<(Direction, String, Option<CivilDate>)> {
+    let number = lower(&d.number);
+    (!number.is_empty()).then_some((d.direction, number, d.issued_on))
+}
+
+/// Kiểm từng dòng theo ánh xạ: trích yếu bắt buộc, ngày/trạng thái/ưu tiên đúng dạng, quy tắc nghiệp vụ của
+/// [`Document`], độ dài cột, dấu hiệu văn bản mật, trùng `existing` hoặc trùng dòng trước trong tệp.
+pub fn plan_import<S: BuildHasher>(
+    table: &Table,
+    mapping: &[Option<Field>],
+    default_direction: Direction,
+    existing: &HashSet<(Direction, String, Option<CivilDate>), S>,
+) -> Result<ImportPlan> {
+    if mapping.len() != table.headers.len() {
+        return Err(TableError::MappingMismatch.into());
+    }
+    let mut seen = HashSet::new();
+    for f in mapping.iter().flatten() {
+        if !seen.insert(*f) {
+            return Err(TableError::DuplicateMapping.into());
+        }
+    }
+    if !seen.contains(&Field::Summary) {
+        return Err(TableError::SummaryNotMapped.into());
+    }
+    let secrecy_cols: Vec<usize> = table
+        .headers
+        .iter()
+        .enumerate()
+        .filter(|(_, h)| SECRECY_HEADERS.contains(&header_key(h).as_str()))
+        .map(|(i, _)| i)
+        .collect();
+    let mut plan = ImportPlan::default();
+    let mut in_file = HashSet::new();
+    for row in &table.rows {
+        let issue = |kind| RowIssue { line: row.line, kind };
+        if looks_confidential(row, &secrecy_cols) {
+            plan.issues.push(issue(IssueKind::Confidential));
+            continue;
+        }
+        let doc = match row_document(row, mapping, default_direction) {
+            Ok(d) => d,
+            Err((field, reason)) => {
+                plan.issues.push(issue(IssueKind::Invalid { field, reason }));
+                continue;
+            }
+        };
+        if let Some(key) = duplicate_key(&doc)
+            && (existing.contains(&key) || !in_file.insert(key))
+        {
+            plan.issues.push(issue(IssueKind::Duplicate));
+            continue;
+        }
+        plan.documents.push((row.line, doc));
+    }
+    Ok(plan)
+}
+
+type FieldError = (&'static str, Invalid);
+
+fn row_document(
+    row: &Row,
+    mapping: &[Option<Field>],
+    default_direction: Direction,
+) -> std::result::Result<Document, FieldError> {
+    let mut d = Document {
+        direction: default_direction,
+        ..Document::default()
+    };
+    for (cell, field) in row.cells.iter().zip(mapping) {
+        let Some(field) = *field else { continue };
+        let bad = |reason| (field.name(), reason);
+        let date = || parse_date(cell).map_err(|()| bad(Invalid::Format));
+        match field {
+            Field::Direction => {
+                if let Some(v) = parse_direction(cell).map_err(|()| bad(Invalid::Format))? {
+                    d.direction = v;
+                }
+            }
+            Field::Number => d.number.clone_from(cell),
+            Field::IssuedOn => d.issued_on = date()?,
+            Field::ReceivedOn => d.received_on = date()?,
+            Field::Issuer => d.issuer.clone_from(cell),
+            Field::Summary => d.summary.clone_from(cell),
+            Field::Assignee => d.assignee.clone_from(cell),
+            Field::Department => d.department.clone_from(cell),
+            Field::DueOn => d.due_on = date()?,
+            Field::Status => d.status = parse_status(cell).map_err(|()| bad(Invalid::Format))?,
+            Field::Priority => d.priority = parse_priority(cell).map_err(|()| bad(Invalid::Format))?,
+            Field::DoneOn => d.done_on = date()?,
+        }
+    }
+    // Như biểu mẫu: ngày xong chỉ có nghĩa khi đã xong.
+    if d.status != Status::Done {
+        d.done_on = None;
+    }
+    crate::store::validate(&d).map_err(|e| match e {
+        Error::Invalid { field, reason } => (field, reason),
+        _ => ("summary", Invalid::Format),
+    })?;
+    Ok(d)
+}
+
+/// Ngày: `YYYY-MM-DD`, `D/M/YYYY`, `D-M-YYYY`, `D.M.YYYY` (kiểu Việt Nam: ngày trước tháng). Rỗng ⇒ không có.
+fn parse_date(s: &str) -> std::result::Result<Option<CivilDate>, ()> {
+    if s.is_empty() {
+        return Ok(None);
+    }
+    if let Ok(d) = s.parse::<CivilDate>() {
+        return Ok(Some(d));
+    }
+    let parts: Vec<&str> = s.split(['/', '-', '.']).collect();
+    let [d, m, y] = parts.as_slice() else {
+        return Err(());
+    };
+    let num = |p: &str, max_len: usize| -> std::result::Result<u16, ()> {
+        if p.is_empty() || p.len() > max_len || !p.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(());
+        }
+        p.parse().map_err(|_| ())
+    };
+    if y.len() != 4 {
+        return Err(());
+    }
+    let (d, m, y) = (num(d, 2)?, num(m, 2)?, num(y, 4)?);
+    let (d, m) = (u8::try_from(d).map_err(|_| ())?, u8::try_from(m).map_err(|_| ())?);
+    CivilDate::new(y, m, d).map(Some).map_err(|_| ())
+}
+
+fn parse_direction(s: &str) -> std::result::Result<Option<Direction>, ()> {
+    match header_key(s).as_str() {
+        "" => Ok(None),
+        "den" | "van ban den" | "vb den" | "incoming" | "in" => Ok(Some(Direction::Incoming)),
+        "di" | "van ban di" | "vb di" | "outgoing" | "out" => Ok(Some(Direction::Outgoing)),
+        _ => Err(()),
+    }
+}
+
+fn parse_status(s: &str) -> std::result::Result<Status, ()> {
+    match header_key(s).as_str() {
+        "" | "moi" | "chua xu ly" | "new" => Ok(Status::New),
+        "dang xu ly" | "dang giai quyet" | "in progress" | "in_progress" => Ok(Status::InProgress),
+        "da xong" | "xong" | "hoan thanh" | "da hoan thanh" | "da xu ly" | "done" => Ok(Status::Done),
+        "huy" | "da huy" | "khong xu ly" | "cancelled" | "canceled" => Ok(Status::Cancelled),
+        _ => Err(()),
+    }
+}
+
+fn parse_priority(s: &str) -> std::result::Result<i64, ()> {
+    match header_key(s).as_str() {
+        "" | "0" | "thuong" | "binh thuong" | "normal" => Ok(0),
+        "1" | "cao" | "high" => Ok(1),
+        "2" | "khan" | "thuong khan" | "hoa toc" | "hoa toc hen gio" | "urgent" => Ok(2),
+        _ => Err(()),
+    }
+}
+
+/// Dấu hiệu văn bản mật: cột độ mật có giá trị (khác "thường/không"), cụm "tối mật/tuyệt mật/độ mật/văn bản mật/tài liệu
+/// mật/bí mật nhà nước" ở bất kỳ ô nào, hoặc chữ "MẬT" viết hoa đứng riêng (dấu chỉ độ mật). So khớp CÓ dấu - bản
+/// không dấu "mat" trùng "mặt/mất" quá nhiều. Báo nhầm thì người dùng nhập tay - an toàn hơn để lọt văn bản mật.
+fn looks_confidential(row: &Row, secrecy_cols: &[usize]) -> bool {
+    const PHRASES: [&str; 6] = [
+        "tối mật",
+        "tuyệt mật",
+        "độ mật",
+        "văn bản mật",
+        "tài liệu mật",
+        "bí mật nhà nước",
+    ];
+    let marked = secrecy_cols.iter().any(|&i| {
+        let v = header_key(row.cells.get(i).map_or("", String::as_str));
+        !matches!(v.as_str(), "" | "thuong" | "khong" | "khong mat" | "0")
+    });
+    marked
+        || row.cells.iter().any(|c| {
+            let l = lower(c);
+            PHRASES.iter().any(|p| l.contains(p))
+                || c.split(|ch: char| !ch.is_alphanumeric())
+                    .any(|w| lower(w) == "mật" && w != lower(w))
+        })
+}
+
+/// Ô bắt đầu bằng ký tự này được bảng tính hiểu là công thức.
+const FORMULA_START: [char; 6] = ['=', '+', '-', '@', '\t', '\r'];
+
+/// Giá trị dạng `'…'` + ký tự công thức (kể cả không có `'`): khi xuất thêm một `'`, khi nhập bỏ một `'` - khứ hồi
+/// giữ nguyên mọi giá trị.
+fn needs_quote(s: &str) -> bool {
+    s.trim_start_matches('\'').starts_with(FORMULA_START)
+}
+
+fn quote_escaped(s: &str) -> bool {
+    s.starts_with('\'') && needs_quote(s)
+}
+
+/// Ô CSV an toàn khi mở bằng bảng tính: thêm `'` trước ký tự công thức.
+fn csv_safe(s: &str) -> String {
+    if needs_quote(s) {
+        format!("'{s}")
+    } else {
+        s.to_owned()
+    }
+}
+
+fn direction_label(d: Direction) -> &'static str {
+    match d {
+        Direction::Incoming => "Đến",
+        Direction::Outgoing => "Đi",
+    }
+}
+
+fn status_label(s: Status) -> &'static str {
+    match s {
+        Status::New => "Mới",
+        Status::InProgress => "Đang xử lý",
+        Status::Done => "Đã xong",
+        Status::Cancelled => "Huỷ",
+    }
+}
+
+fn priority_label(p: i64) -> &'static str {
+    match p {
+        1 => "Cao",
+        2 => "Khẩn",
+        _ => "Thường",
+    }
+}
+
+/// Ngày kiểu Việt Nam `DD/MM/YYYY` (CSV) - nhập lại được.
+fn date_vn(d: Option<CivilDate>) -> String {
+    d.map(|d| {
+        let (y, m, day) = d.ymd();
+        format!("{day:02}/{m:02}/{y:04}")
+    })
+    .unwrap_or_default()
+}
+
+/// Giá trị xuất của một trường.
+enum Value<'a> {
+    Text(&'a str),
+    Date(Option<CivilDate>),
+}
+
+fn value(d: &Document, f: Field) -> Value<'_> {
+    match f {
+        Field::Direction => Value::Text(direction_label(d.direction)),
+        Field::Number => Value::Text(&d.number),
+        Field::Issuer => Value::Text(&d.issuer),
+        Field::Summary => Value::Text(&d.summary),
+        Field::Assignee => Value::Text(&d.assignee),
+        Field::Department => Value::Text(&d.department),
+        Field::Status => Value::Text(status_label(d.status)),
+        Field::Priority => Value::Text(priority_label(d.priority)),
+        Field::IssuedOn => Value::Date(d.issued_on),
+        Field::ReceivedOn => Value::Date(d.received_on),
+        Field::DueOn => Value::Date(d.due_on),
+        Field::DoneOn => Value::Date(d.done_on),
+    }
+}
+
+/// Xuất CSV UTF-8 (BOM, phân cách `,`, CRLF), đủ 12 cột theo [`Field::ALL`].
+pub fn export_csv(docs: &[Document]) -> Result<Vec<u8>> {
+    let mut w = csv::WriterBuilder::new()
+        .terminator(csv::Terminator::CRLF)
+        .from_writer(b"\xEF\xBB\xBF".to_vec());
+    let io = |_| Error::from(TableError::Export);
+    w.write_record(Field::ALL.map(Field::header)).map_err(io)?;
+    for d in docs {
+        let row = Field::ALL.map(|f| match value(d, f) {
+            Value::Date(v) => date_vn(v),
+            Value::Text(t) => csv_safe(t),
+        });
+        w.write_record(&row).map_err(io)?;
+    }
+    w.into_inner().map_err(|_| Error::from(TableError::Export))
+}
+
+/// Xuất XLSX: một trang "Sổ văn bản", tiêu đề đậm + cố định + lọc tự động, ngày là ngày thật (`dd/mm/yyyy`), ô văn bản
+/// luôn là chuỗi (không bao giờ là công thức).
+pub fn export_xlsx(docs: &[Document]) -> Result<Vec<u8>> {
+    use rust_xlsxwriter::{ExcelDateTime, Format, Workbook};
+    let x = |_| Error::from(TableError::Export);
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    ws.set_name("Sổ văn bản").map_err(x)?;
+    let bold = Format::new().set_bold();
+    let date_fmt = Format::new().set_num_format("dd/mm/yyyy");
+    let widths = [
+        8.0, 16.0, 13.0, 13.0, 28.0, 60.0, 22.0, 18.0, 13.0, 13.0, 11.0, 13.0,
+    ];
+    for (c, (f, w)) in Field::ALL.iter().zip(widths).enumerate() {
+        let c = u16::try_from(c).map_err(|_| Error::from(TableError::Export))?;
+        ws.write_string_with_format(0, c, f.header(), &bold).map_err(x)?;
+        ws.set_column_width(c, w).map_err(x)?;
+    }
+    for (r, d) in docs.iter().enumerate() {
+        let r = u32::try_from(r + 1).map_err(|_| Error::from(TableError::Export))?;
+        for (c, f) in Field::ALL.iter().enumerate() {
+            let c = u16::try_from(c).map_err(|_| Error::from(TableError::Export))?;
+            match value(d, *f) {
+                Value::Date(Some(v)) => {
+                    let (y, m, day) = v.ymd();
+                    let dt = ExcelDateTime::from_ymd(y, m, day).map_err(x)?;
+                    ws.write_datetime_with_format(r, c, &dt, &date_fmt).map_err(x)?;
+                }
+                Value::Text(t) if !t.is_empty() => {
+                    // Ô XLSX là chuỗi nên không cần `'` chống công thức; chỉ giữ khứ hồi với giá trị vốn bắt đầu bằng `'=`.
+                    if quote_escaped(t) {
+                        ws.write_string(r, c, format!("'{t}")).map_err(x)?;
+                    } else {
+                        ws.write_string(r, c, t).map_err(x)?;
+                    }
+                }
+                Value::Date(None) | Value::Text(_) => {}
+            }
+        }
+    }
+    let last_row = u32::try_from(docs.len()).map_err(|_| Error::from(TableError::Export))?;
+    ws.autofilter(0, 0, last_row, 11).map_err(x)?;
+    ws.set_freeze_panes(1, 0).map_err(x)?;
+    wb.save_to_buffer().map_err(x)
+}
+
+/// Khoá chống trùng của mọi văn bản còn hiệu lực (bỏ bia mộ).
+pub type DuplicateKeys = HashSet<(Direction, String, Option<CivilDate>)>;
+
+impl crate::Store {
+    /// Khoá [`duplicate_key`] của mọi văn bản có số, ký hiệu (để [`plan_import`] bỏ dòng đã có).
+    pub fn document_keys(&self) -> Result<DuplicateKeys> {
+        let mut st = self.conn.prepare(
+            "SELECT direction, number, issued_on FROM documents WHERE deleted = 0 AND number <> ''",
+        )?;
+        let rows = st.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, Option<String>>(2)?,
+            ))
+        })?;
+        let mut keys = DuplicateKeys::new();
+        for row in rows {
+            let (direction, number, issued) = row?;
+            let direction = if direction == Direction::Outgoing.as_str() {
+                Direction::Outgoing
+            } else {
+                Direction::Incoming
+            };
+            let issued = issued.and_then(|s| s.parse::<CivilDate>().ok());
+            keys.insert((direction, lower(&number), issued));
+        }
+        Ok(keys)
+    }
+}
+
+#[cfg(test)]
+mod tests;

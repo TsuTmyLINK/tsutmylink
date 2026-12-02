@@ -9,6 +9,8 @@ import 'error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'table_io.dart';
+
 // These functions are ignored because they are not marked as `pub`: `group_dto`, `installed_dto`, `key_from`, `lock`, `preview`, `read_all`, `system_dto`, `to_i64`, `to_u32`, `utf16_ranges`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `OnceKey`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `load_or_create`
@@ -26,14 +28,31 @@ List<Highlight> highlightRanges({required String text, required String query}) =
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>>
 abstract class DirectoryHandle implements RustOpaqueInterface {
+  /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. Lỗi ánh xạ: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch`.
+  Future<ImportCheck> checkImport({
+    required ImportDraft draft,
+    required List<DocField?> mapping,
+    required DocDirection defaultDirection,
+  });
+
   /// Kiểm chữ ký + đối chiếu với thiết bị, KHÔNG ghi gì. Gói hỏng/sai chữ ký/hết hạn/nhảy lùi ⇒ lỗi `pack.*`.
   Future<PackPreview> checkPack({required List<int> bytes});
+
+  /// Kiểm lại dưới khoá kho (kho có thể đã đổi từ lúc xem) rồi ghi mọi dòng hợp lệ trong MỘT giao dịch. Trả số đã ghi.
+  Future<int> commitImport({
+    required ImportDraft draft,
+    required List<DocField?> mapping,
+    required DocDirection defaultDirection,
+  });
 
   /// Thêm văn bản. Sai ⇒ `record.invalid` kèm `field`.
   Future<DocumentDto> createDocument({required DocumentInput input});
 
   /// Xoá văn bản (bia mộ - đồng bộ xoá sang thiết bị khác).
   Future<void> deleteDocument({required String id});
+
+  /// Xuất mọi văn bản khớp bộ lọc của bảng (bỏ phân trang, giữ thứ tự sắp) thành CSV/XLSX.
+  Future<Uint8List> exportDocuments({required DocumentQuery query, required TableKind kind});
 
   /// Một văn bản; không có ⇒ `record.not_found`.
   Future<DocumentDto> getDocument({required String id});

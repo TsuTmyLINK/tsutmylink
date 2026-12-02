@@ -276,27 +276,28 @@ pub(crate) fn to_document(i: DocumentInput) -> ApiResult<Document> {
     })
 }
 
+/// Bộ lọc lõi + cột sắp + chiều từ truy vấn của bảng (dùng chung cho xem bảng và xuất tệp).
+pub(crate) fn query_filter(q: &DocumentQuery) -> ApiResult<(DocumentFilter, DocumentSort, bool)> {
+    let filter = DocumentFilter {
+        text: q.text.clone().filter(|t| !t.trim().is_empty()),
+        direction: q.direction.map(Into::into),
+        statuses: q.statuses.iter().copied().map(Into::into).collect(),
+        assignee: q.assignee.clone().filter(|a| !a.trim().is_empty()),
+        due_from: date("due_from", q.due_from.as_deref())?,
+        due_to: date("due_to", q.due_to.as_deref())?,
+        overdue_on: date("overdue_on", q.overdue_on.as_deref())?,
+    };
+    Ok((filter, q.sort.into(), q.descending))
+}
+
 impl DirectoryHandle {
     /// Lọc + sắp + phân trang sổ văn bản.
     pub fn query_documents(&self, query: DocumentQuery) -> ApiResult<DocumentPage> {
         let size = normalize_page_size(query.page_size);
         let number = query.page.max(1);
-        let filter = DocumentFilter {
-            text: query.text.filter(|t| !t.trim().is_empty()),
-            direction: query.direction.map(Into::into),
-            statuses: query.statuses.into_iter().map(Into::into).collect(),
-            assignee: query.assignee.filter(|a| !a.trim().is_empty()),
-            due_from: date("due_from", query.due_from.as_deref())?,
-            due_to: date("due_to", query.due_to.as_deref())?,
-            overdue_on: date("overdue_on", query.overdue_on.as_deref())?,
-        };
+        let (filter, sort, descending) = query_filter(&query)?;
         let store = self.lock()?;
-        let r = store.query_documents(
-            &filter,
-            query.sort.into(),
-            query.descending,
-            Page::new(number, size)?,
-        )?;
+        let r = store.query_documents(&filter, sort, descending, Page::new(number, size)?)?;
         let base = DocumentFilter {
             direction: filter.direction,
             ..DocumentFilter::default()

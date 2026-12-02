@@ -13,8 +13,8 @@
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`
 - [x] P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi) (PR #3) - phiếu `logs/handover/20261202-03_*`
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
-- [ ] **P5** - Sổ văn bản + nhắc việc ← **LÀM TIẾP**
-- [ ] P6 - Bảng điều khiển + giám sát (giao diện)
+- [x] P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, chờ PR)
+- [ ] **P6** - Bảng điều khiển + giám sát (giao diện) ← **LÀM TIẾP** (ĐẦU P6: viết ADR giám sát HEAD - mục NB1, chờ duyệt)
 - [ ] P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
@@ -46,13 +46,28 @@
   khai rõ host/dải + người dùng xác nhận"; ADR ghi thêm: chỉ đúng host/dải gói khai (không mở cả 10/8); LUÔN chặn
   loopback/link-local/169.254 metadata; chuyển hướng không được đi từ địa chỉ công khai sang IP riêng. Chủ dự án quyết cuối.
 
+- UT1 (02/12, phiếu `logs/handover/20261202-UT1_*`, bộ quy ước v12.0.0 ADR-0009): thứ tự Website → Windows → Android; Linux/macOS/iOS
+  (P13, P14) DỪNG, hỏi chủ dự án ngày. Repo chưa có job macOS/iOS/đóng gói Linux. Việc: sắp lại PLAN (P10 website lên trước P8) ở
+  ngữ cảnh kế, điền mục Kết quả phiếu. NB1R (`logs/handover/20261202-NB1R_*`): làm cùng ADR giám sát HEAD đầu P6 + khai
+  `network-egress.json` mục exceptions.
+
 ## Đang thực hiện
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, đã push, CHƯA mở PR): XONG mục 1 bảng/biểu mẫu (`c5a18b8`), XONG mục 2 nhắc việc (`services/reminders.dart` lập lịch gộp theo ngày - chỉ số đếm, `reminder_notifier_native.dart` `flutter_local_notifications` 23.0.4: Windows toast hẹn giờ AUMID `TsuMIND.TmyLINK` + GUID cố định, Android `inexactAllowWhileIdle` + boot receiver + desugaring + `compileSdk = 37` + AGP 9.1.1 + VÁ `rust_builder/cargokit/gradle/plugin.gradle` đọc "android-37.0" (chạy lại `flutter_rust_bridge_codegen integrate` sẽ mất vá - AKB LES-20261202-2113-c3d4); APK debug arm64 build xanh tại máy, Windows chờ CI; mục Cài đặt; bấm thông báo mở Sổ văn bản; 15 test). **Bước kế: mục 3 nhập/xuất CSV/XLSX** (`calamine` + fuzz; ánh xạ cột, xem trước, lỗi theo dòng; cảnh báo không nhập văn bản mật; 10k bản ghi đạt ngân sách). Golden PHẢI sinh bằng `~/tools/flutter-3.47.8`. | agent-tsutmylink | 02/12/2026 |
+| P5 XONG - mở PR từ `phase-p5/so-van-ban` vào `main` (chưa mở; CI Windows/Android + fuzz + độ phủ chạy ở PR). Bước kế: P6 - viết ADR giám sát HEAD trước (NB1). | agent-tsutmylink | 02/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 02/12/2026 - P5: sổ văn bản (bảng DATA_TABLE, biểu mẫu, trạng thái + hạn), nhắc việc (Windows toast hẹn giờ / Android
+  báo thức không chính xác, chỉ số đếm - T20), nhập/xuất CSV/XLSX: lõi `tmylink-core::tabular` (tính năng `tabular`:
+  calamine 0.39 + csv 1.4 + rust_xlsxwriter 0.105, zip 9 kiểm cỡ khai) đọc theo luồng có giới hạn 16 MiB / 128 MiB giải nén /
+  20.000 dòng / 64 cột, ghép cột tự đoán (có/không dấu), lỗi theo dòng, LOẠI dòng có dấu hiệu mật, chống trùng; xuất CSV
+  chống chèn công thức + XLSX ngày thật, khứ hồi giữ nguyên; FFI `ImportDraft` (mờ) + `check_import`/`commit_import`/
+  `export_documents` theo bộ lọc; màn ghép cột/xem trước/lỗi; Android lưu qua kênh SAF tự viết (`MainActivity.kt`, KHÔNG dùng
+  `file_saver` vì kéo quyền INTERNET). Fuzz `table_read` 10 phút tại máy không lỗi. Ngân sách 10k (`budget.rs`, release, máy
+  tải 3,4/4 lõi): đọc+kiểm CSV 0,56 s / XLSX 0,50 s, xuất CSV 9 ms / XLSX 0,17 s, ghi lô 3,5 s (< 5 s; cùng mức `fake::fill`
+  P2 - có thể tối ưu sau). 140+ test Rust, 88 test Flutter (golden mới: nhập tệp 360 sáng / 1366 tối). THREAT_MODEL bản 6.
 
 - 02/12/2026 - P1 + gộp P2-P4: repo chuyển thành `TsuTmyLINK/tsutmylink`; bật secret scanning + push protection, Dependabot
   alerts/updates, báo lỗ hổng riêng, CodeQL default; ruleset `main-bao-ve` (check `Quy ước`, `Quét lộ bí mật (gitleaks)`);

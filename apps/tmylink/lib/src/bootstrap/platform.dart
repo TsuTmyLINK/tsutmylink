@@ -4,6 +4,7 @@ import '../services/app_lock.dart';
 import '../services/key_storage.dart';
 import '../services/pack_picker.dart';
 import '../services/reminders.dart';
+import '../services/table_files.dart';
 import '../services/url_opener.dart';
 
 /// Kết quả mở kho.
@@ -48,4 +49,7 @@ abstract interface class PlatformBindings {
 
   /// Chọn tệp gói cấu hình `.tmypack`; `null` khi người dùng huỷ.
   PackFilePicker get packPicker;
+
+  /// Chọn tệp CSV/XLSX để nhập sổ văn bản + lưu tệp xuất.
+  TableFiles get tableFiles;
 }

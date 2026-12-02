@@ -707,4 +707,150 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days days', one: '1 day');
     return '$count due within $_temp0';
   }
+
+  @override
+  String get docsImport => 'Import from file';
+
+  @override
+  String get docsExportCsv => 'Export CSV';
+
+  @override
+  String get docsExportXlsx => 'Export Excel (XLSX)';
+
+  @override
+  String get docsExported => 'Export saved.';
+
+  @override
+  String get docsMoreActions => 'Import/export';
+
+  @override
+  String get importTitle => 'Import documents from file';
+
+  @override
+  String get importSecretTitle => 'Before importing';
+
+  @override
+  String get importSecretBody =>
+      'The file MUST NOT contain classified documents (confidential, secret, top secret). Rows that look classified are skipped. Import management details only: number, dates, summary, assignee, deadline.';
+
+  @override
+  String get importPickFile => 'Choose CSV/XLSX file';
+
+  @override
+  String get importFileType => 'CSV/Excel spreadsheet';
+
+  @override
+  String importFileInfo(String kind, int rows) {
+    return '$kind · $rows data rows';
+  }
+
+  @override
+  String get importMapping => 'Map columns';
+
+  @override
+  String get importMappingHint => 'Choose a field for each file column. \"Summary\" is required.';
+
+  @override
+  String get importSkipColumn => 'Skip this column';
+
+  @override
+  String importColumnSample(String value) {
+    return 'Example: $value';
+  }
+
+  @override
+  String get importDefaultDirection => 'Document type when the file has no \"Direction\" column';
+
+  @override
+  String importPreview(int count) {
+    return 'Preview of the first $count rows';
+  }
+
+  @override
+  String importLine(int line) {
+    return 'Row $line';
+  }
+
+  @override
+  String get importChecking => 'Checking file...';
+
+  @override
+  String importSummary(int valid, int skipped) {
+    return '$valid rows will be imported, $skipped rows skipped';
+  }
+
+  @override
+  String get importIssues => 'Skipped rows';
+
+  @override
+  String importIssueEmpty(String field) {
+    return '$field: missing';
+  }
+
+  @override
+  String importIssueTooLong(String field, int max) {
+    return '$field: longer than $max characters';
+  }
+
+  @override
+  String importIssueFormat(String field) {
+    return '$field: invalid format';
+  }
+
+  @override
+  String importIssueOutOfRange(String field) {
+    return '$field: out of range (e.g. before the issue date)';
+  }
+
+  @override
+  String get importIssueConfidential => 'Looks classified - not imported';
+
+  @override
+  String get importIssueDuplicate => 'Duplicate of an existing document (same type, number, issue date)';
+
+  @override
+  String importMoreIssues(int count) {
+    return '... and $count more rows';
+  }
+
+  @override
+  String importCommit(int count) {
+    return 'Import $count documents';
+  }
+
+  @override
+  String importDone(int count) {
+    return 'Imported $count documents.';
+  }
+
+  @override
+  String get importFieldIssuer => 'Issuer / recipient';
+
+  @override
+  String get errorImportTooLarge => 'File too large (max 16 MB).';
+
+  @override
+  String get errorImportTooManyRows => 'Too many rows (max 20,000 per import).';
+
+  @override
+  String get errorImportTooManyColumns => 'Too many columns (max 64).';
+
+  @override
+  String get errorImportEncoding => 'The CSV file is not UTF-8. In Excel use Save As \"CSV UTF-8\", or save as .xlsx.';
+
+  @override
+  String get errorImportEmpty => 'The file has no data.';
+
+  @override
+  String get errorImportMalformed =>
+      'The file is damaged or not CSV/XLSX. Old .xls or password-protected files: open in Excel and save as .xlsx.';
+
+  @override
+  String get errorImportSummaryNotMapped => 'Choose the \"Summary\" column.';
+
+  @override
+  String get errorFileUnwritable => 'Could not write the file.';
+
+  @override
+  String get importLineHeader => 'Row';
 }

@@ -696,4 +696,151 @@ class AppLocalizationsVi extends AppLocalizations {
   String reminderDueSoon(int count, int days) {
     return '$count sắp tới hạn trong $days ngày';
   }
+
+  @override
+  String get docsImport => 'Nhập từ tệp';
+
+  @override
+  String get docsExportCsv => 'Xuất CSV';
+
+  @override
+  String get docsExportXlsx => 'Xuất Excel (XLSX)';
+
+  @override
+  String get docsExported => 'Đã lưu tệp xuất.';
+
+  @override
+  String get docsMoreActions => 'Nhập/xuất tệp';
+
+  @override
+  String get importTitle => 'Nhập sổ văn bản từ tệp';
+
+  @override
+  String get importSecretTitle => 'Trước khi nhập tệp';
+
+  @override
+  String get importSecretBody =>
+      'Tệp KHÔNG được chứa văn bản mật, tối mật, tuyệt mật. Dòng có dấu hiệu độ mật sẽ bị bỏ qua. Chỉ nhập thông tin quản lý: số, ngày, trích yếu, người xử lý, hạn xử lý.';
+
+  @override
+  String get importPickFile => 'Chọn tệp CSV/XLSX';
+
+  @override
+  String get importFileType => 'Bảng tính CSV/Excel';
+
+  @override
+  String importFileInfo(String kind, int rows) {
+    return '$kind · $rows dòng dữ liệu';
+  }
+
+  @override
+  String get importMapping => 'Ghép cột';
+
+  @override
+  String get importMappingHint => 'Chọn trường cho từng cột của tệp. Cột \"Trích yếu\" là bắt buộc.';
+
+  @override
+  String get importSkipColumn => 'Bỏ qua cột này';
+
+  @override
+  String importColumnSample(String value) {
+    return 'Ví dụ: $value';
+  }
+
+  @override
+  String get importDefaultDirection => 'Loại văn bản khi tệp không có cột \"Hướng\"';
+
+  @override
+  String importPreview(int count) {
+    return 'Xem trước $count dòng đầu';
+  }
+
+  @override
+  String importLine(int line) {
+    return 'Dòng $line';
+  }
+
+  @override
+  String get importChecking => 'Đang kiểm tra tệp...';
+
+  @override
+  String importSummary(int valid, int skipped) {
+    return '$valid dòng sẽ được nhập, $skipped dòng bị bỏ qua';
+  }
+
+  @override
+  String get importIssues => 'Dòng bị bỏ qua';
+
+  @override
+  String importIssueEmpty(String field) {
+    return '$field: chưa có giá trị';
+  }
+
+  @override
+  String importIssueTooLong(String field, int max) {
+    return '$field: quá $max ký tự';
+  }
+
+  @override
+  String importIssueFormat(String field) {
+    return '$field: sai định dạng';
+  }
+
+  @override
+  String importIssueOutOfRange(String field) {
+    return '$field: không hợp lệ (ví dụ trước ngày ban hành)';
+  }
+
+  @override
+  String get importIssueConfidential => 'Có dấu hiệu văn bản mật - không nhập';
+
+  @override
+  String get importIssueDuplicate => 'Trùng văn bản đã có (cùng loại, số, ngày ban hành)';
+
+  @override
+  String importMoreIssues(int count) {
+    return '... và $count dòng khác';
+  }
+
+  @override
+  String importCommit(int count) {
+    return 'Nhập $count văn bản';
+  }
+
+  @override
+  String importDone(int count) {
+    return 'Đã nhập $count văn bản.';
+  }
+
+  @override
+  String get importFieldIssuer => 'Cơ quan ban hành / nơi nhận';
+
+  @override
+  String get errorImportTooLarge => 'Tệp quá lớn (tối đa 16 MB).';
+
+  @override
+  String get errorImportTooManyRows => 'Tệp quá nhiều dòng (tối đa 20.000 dòng mỗi lần nhập).';
+
+  @override
+  String get errorImportTooManyColumns => 'Tệp quá nhiều cột (tối đa 64 cột).';
+
+  @override
+  String get errorImportEncoding =>
+      'Tệp CSV không phải UTF-8. Trong Excel chọn Lưu thành \"CSV UTF-8\", hoặc lưu dạng .xlsx.';
+
+  @override
+  String get errorImportEmpty => 'Tệp không có dữ liệu.';
+
+  @override
+  String get errorImportMalformed =>
+      'Tệp hỏng hoặc không phải CSV/XLSX. Tệp .xls cũ hoặc có mật khẩu: mở bằng Excel rồi lưu lại dạng .xlsx.';
+
+  @override
+  String get errorImportSummaryNotMapped => 'Chưa chọn cột \"Trích yếu\".';
+
+  @override
+  String get errorFileUnwritable => 'Không ghi được tệp.';
+
+  @override
+  String get importLineHeader => 'Dòng';
 }

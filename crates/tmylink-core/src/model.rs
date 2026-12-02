@@ -257,6 +257,12 @@ impl CivilDate {
         }
         Ok(Self { year, month, day })
     }
+
+    /// Năm, tháng, ngày.
+    #[must_use]
+    pub fn ymd(self) -> (u16, u8, u8) {
+        (self.year, self.month, self.day)
+    }
 }
 
 impl fmt::Display for CivilDate {
@@ -420,7 +426,7 @@ pub fn check_https_url(url: &str) -> Result<()> {
 }
 
 /// Hướng văn bản.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Direction {
     /// Văn bản đến.

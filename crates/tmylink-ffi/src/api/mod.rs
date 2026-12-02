@@ -6,6 +6,7 @@ pub mod directory;
 pub mod documents;
 pub mod error;
 pub mod pin;
+pub mod table_io;
 
 /// Khởi tạo cầu nối (flutter_rust_bridge gọi một lần khi Dart nạp thư viện).
 #[flutter_rust_bridge::frb(init)]
