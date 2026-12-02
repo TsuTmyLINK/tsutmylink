@@ -607,5 +607,124 @@
   "errorImportMalformed": "Tệp hỏng hoặc không phải CSV/XLSX. Tệp .xls cũ hoặc có mật khẩu: mở bằng Excel rồi lưu lại dạng .xlsx.",
   "errorImportSummaryNotMapped": "Chưa chọn cột \"Trích yếu\".",
   "errorFileUnwritable": "Không ghi được tệp.",
-  "importLineHeader": "Dòng"
+  "importLineHeader": "Dòng",
+  "navDashboard": "Tổng quan",
+  "dashTitle": "Tổng quan",
+  "dashRefresh": "Tải lại",
+  "dashLocalOnly": "Số liệu đọc từ dữ liệu trên máy này, không gửi đi đâu.",
+  "dashOpenDocs": "Đang xử lý",
+  "dashOpenDocsHint": "Mới + đang xử lý",
+  "dashOverdue": "Quá hạn",
+  "dashDueSoon": "Sắp tới hạn",
+  "dashDueSoonHint": "Trong {days} ngày tới",
+  "@dashDueSoonHint": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDone": "Đã xong",
+  "dashByStatus": "Văn bản theo trạng thái",
+  "dashNoDocs": "Chưa có văn bản nào trong sổ.",
+  "dashDueNext": "Hạn xử lý {days} ngày tới",
+  "@dashDueNext": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDueNextEmpty": "Không có văn bản nào tới hạn trong {days} ngày tới.",
+  "@dashDueNextEmpty": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDueBar": "{date}: {count} văn bản tới hạn",
+  "@dashDueBar": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashToday": "Hôm nay",
+  "dashHealth": "Tình trạng hệ thống",
+  "dashHealthHint": "Kết quả kiểm tra truy cập 7 ngày gần nhất, chỉ lưu trên máy này.",
+  "dashHealthEmpty": "Chưa có hệ thống nào được giám sát",
+  "dashHealthEmptyBody": "Giám sát truy cập tắt mặc định. Khi bật trong Cài đặt, kết quả kiểm tra sẽ hiện ở đây.",
+  "healthUp": "Hoạt động",
+  "healthSlow": "Chậm",
+  "healthDown": "Không truy cập được",
+  "healthUnknown": "Chưa kiểm tra",
+  "healthPaused": "Đã tắt giám sát",
+  "healthLatency": "{ms} ms",
+  "@healthLatency": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthChecked": "Kiểm lúc {time}",
+  "@healthChecked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "healthCertSoon": "Chứng thư hết hạn sau {days} ngày",
+  "@healthCertSoon": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCertExpired": "Chứng thư đã hết hạn",
+  "healthDay": "{date}: {total} lượt kiểm - {up} tốt, {slow} chậm, {down} lỗi",
+  "@healthDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      },
+      "up": {
+        "type": "int"
+      },
+      "slow": {
+        "type": "int"
+      },
+      "down": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDayAvg": "phản hồi TB {ms} ms",
+  "@healthDayAvg": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDayEmpty": "{date}: chưa có lượt kiểm",
+  "@healthDayEmpty": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "healthLegend": "Mỗi ô là một ngày, cũ bên trái",
+  "dashLoadError": "Không tải được số liệu"
 }

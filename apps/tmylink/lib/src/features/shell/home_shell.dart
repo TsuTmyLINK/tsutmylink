@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
+import '../dashboard/dashboard_page.dart';
 import '../directory/command_palette.dart';
 import '../directory/directory_page.dart';
 import '../documents/documents_page.dart';
@@ -55,9 +56,13 @@ class _HomeShellState extends State<HomeShell> {
     final destinations = [
       (Icons.apps_outlined, Icons.apps, l.navDirectory),
       (Icons.description_outlined, Icons.description, l.navDocuments),
+      (Icons.space_dashboard_outlined, Icons.space_dashboard, l.navDashboard),
       (Icons.settings_outlined, Icons.settings, l.navSettings),
     ];
-    final body = IndexedStack(index: _index, children: const [DirectoryPage(), DocumentsPage(), SettingsPage()]);
+    final body = IndexedStack(
+      index: _index,
+      children: const [DirectoryPage(), DocumentsPage(), DashboardPage(), SettingsPage()],
+    );
     final Widget scaffold;
     if (width < Breakpoints.compact) {
       scaffold = Scaffold(

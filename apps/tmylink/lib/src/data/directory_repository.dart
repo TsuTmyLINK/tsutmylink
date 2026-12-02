@@ -1,6 +1,12 @@
+import 'dart:typed_data' as td;
+
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' as frb;
+
+import '../bridge/generated/api/dashboard.dart';
 import '../bridge/generated/api/directory.dart';
 import '../bridge/generated/api/error.dart';
 
+export '../bridge/generated/api/dashboard.dart' show HealthBucketDto, HealthState, ProbeDto, SystemHealthDto;
 export '../bridge/generated/api/directory.dart'
     show
         GroupDto,
@@ -31,6 +37,10 @@ abstract interface class DirectoryRepository {
   Future<PackReportDto> installPack(List<int> bytes, {String? confirmFingerprint});
   Future<List<InstalledPackDto>> installedPacks();
   Future<int> removePack(String packId);
+
+  /// Tình trạng giám sát cho trang Tổng quan, gộp theo các mốc tăng dần [bounds] (ms Unix, 2..169 mốc). Chỉ đọc
+  /// lịch sử cục bộ - không kiểm mạng.
+  Future<List<SystemHealthDto>> monitorOverview(List<int> bounds);
 }
 
 final class RustDirectoryRepository implements DirectoryRepository {
@@ -54,6 +64,9 @@ final class RustDirectoryRepository implements DirectoryRepository {
   Future<List<InstalledPackDto>> installedPacks() => _h.installedPacks();
   @override
   Future<int> removePack(String packId) => _h.removePack(packId: packId);
+  @override
+  Future<List<SystemHealthDto>> monitorOverview(List<int> bounds) =>
+      _h.monitorOverview(bounds: frb.Int64List.raw(td.Int64List.fromList(bounds)));
 }
 
 /// So vân tay như lõi (`Fingerprint::matches`): bỏ khoảng trắng và gạch, không phân biệt hoa thường.

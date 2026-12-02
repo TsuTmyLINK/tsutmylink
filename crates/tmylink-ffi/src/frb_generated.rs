@@ -41,7 +41,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -753338416;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2011497202;
 
 // Section: executor
 
@@ -313,6 +313,58 @@ fn wire__crate__api__directory__DirectoryHandle_delete_document_impl(
         },
     )
 }
+fn wire__crate__api__directory__DirectoryHandle_document_stats_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "DirectoryHandle_document_stats",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>,
+            >>::sse_decode(&mut deserializer);
+            let api_today = <String>::sse_decode(&mut deserializer);
+            let api_days = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::error::ApiError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(&api_that, 0, false),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::directory::DirectoryHandle::document_stats(
+                        &*api_that_guard,
+                        api_today,
+                        api_days,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__directory__DirectoryHandle_export_documents_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -552,6 +604,56 @@ fn wire__crate__api__directory__DirectoryHandle_installed_packs_impl(
                     let api_that_guard = api_that_guard.unwrap();
                     let output_ok =
                         crate::api::directory::DirectoryHandle::installed_packs(&*api_that_guard)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__directory__DirectoryHandle_monitor_overview_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "DirectoryHandle_monitor_overview",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>,
+            >>::sse_decode(&mut deserializer);
+            let api_bounds = <Vec<i64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::error::ApiError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(&api_that, 0, false),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::directory::DirectoryHandle::monitor_overview(
+                        &*api_that_guard,
+                        api_bounds,
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1516,6 +1618,22 @@ impl SseDecode for crate::api::documents::DocumentQuery {
     }
 }
 
+impl SseDecode for crate::api::dashboard::DocumentStatsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_incoming = <crate::api::dashboard::StatusCountsDto>::sse_decode(deserializer);
+        let mut var_outgoing = <crate::api::dashboard::StatusCountsDto>::sse_decode(deserializer);
+        let mut var_overdue = <u32>::sse_decode(deserializer);
+        let mut var_dueByDay = <Vec<u32>>::sse_decode(deserializer);
+        return crate::api::dashboard::DocumentStatsDto {
+            incoming: var_incoming,
+            outgoing: var_outgoing,
+            overdue: var_overdue,
+            due_by_day: var_dueByDay,
+        };
+    }
+}
+
 impl SseDecode for crate::api::directory::GroupDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1530,6 +1648,35 @@ impl SseDecode for crate::api::directory::GroupDto {
             icon: var_icon,
             sort_order: var_sortOrder,
             unit_id: var_unitId,
+        };
+    }
+}
+
+impl SseDecode for crate::api::dashboard::HealthBucketDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_up = <u32>::sse_decode(deserializer);
+        let mut var_slow = <u32>::sse_decode(deserializer);
+        let mut var_down = <u32>::sse_decode(deserializer);
+        let mut var_avgLatencyMs = <Option<u32>>::sse_decode(deserializer);
+        return crate::api::dashboard::HealthBucketDto {
+            up: var_up,
+            slow: var_slow,
+            down: var_down,
+            avg_latency_ms: var_avgLatencyMs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::dashboard::HealthState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::dashboard::HealthState::Up,
+            1 => crate::api::dashboard::HealthState::Slow,
+            2 => crate::api::dashboard::HealthState::Down,
+            _ => unreachable!("Invalid variant for HealthState: {}", inner),
         };
     }
 }
@@ -1692,6 +1839,18 @@ impl SseDecode for Vec<crate::api::directory::GroupDto> {
     }
 }
 
+impl SseDecode for Vec<crate::api::dashboard::HealthBucketDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::dashboard::HealthBucketDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::directory::Highlight> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1768,6 +1927,18 @@ impl SseDecode for Vec<crate::api::directory::PackSystemPreview> {
     }
 }
 
+impl SseDecode for Vec<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<i64>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1816,6 +1987,18 @@ impl SseDecode for Vec<crate::api::directory::SystemDto> {
     }
 }
 
+impl SseDecode for Vec<crate::api::dashboard::SystemHealthDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::dashboard::SystemHealthDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1854,6 +2037,28 @@ impl SseDecode for Option<i64> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<i64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::dashboard::ProbeDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::dashboard::ProbeDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u16> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u16>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -1944,6 +2149,26 @@ impl SseDecode for crate::api::directory::PackSystemPreview {
     }
 }
 
+impl SseDecode for crate::api::dashboard::ProbeDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_checkedMs = <i64>::sse_decode(deserializer);
+        let mut var_state = <crate::api::dashboard::HealthState>::sse_decode(deserializer);
+        let mut var_httpStatus = <Option<u16>>::sse_decode(deserializer);
+        let mut var_latencyMs = <u32>::sse_decode(deserializer);
+        let mut var_certExpiresMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_error = <Option<String>>::sse_decode(deserializer);
+        return crate::api::dashboard::ProbeDto {
+            checked_ms: var_checkedMs,
+            state: var_state,
+            http_status: var_httpStatus,
+            latency_ms: var_latencyMs,
+            cert_expires_ms: var_certExpiresMs,
+            error: var_error,
+        };
+    }
+}
+
 impl SseDecode for crate::api::directory::SearchHit {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1954,6 +2179,22 @@ impl SseDecode for crate::api::directory::SearchHit {
             system: var_system,
             name_highlights: var_nameHighlights,
             description_highlights: var_descriptionHighlights,
+        };
+    }
+}
+
+impl SseDecode for crate::api::dashboard::StatusCountsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_new_ = <u32>::sse_decode(deserializer);
+        let mut var_inProgress = <u32>::sse_decode(deserializer);
+        let mut var_done = <u32>::sse_decode(deserializer);
+        let mut var_cancelled = <u32>::sse_decode(deserializer);
+        return crate::api::dashboard::StatusCountsDto {
+            new: var_new_,
+            in_progress: var_inProgress,
+            done: var_done,
+            cancelled: var_cancelled,
         };
     }
 }
@@ -1984,6 +2225,24 @@ impl SseDecode for crate::api::directory::SystemDto {
     }
 }
 
+impl SseDecode for crate::api::dashboard::SystemHealthDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_systemId = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_monitor = <bool>::sse_decode(deserializer);
+        let mut var_latest = <Option<crate::api::dashboard::ProbeDto>>::sse_decode(deserializer);
+        let mut var_buckets = <Vec<crate::api::dashboard::HealthBucketDto>>::sse_decode(deserializer);
+        return crate::api::dashboard::SystemHealthDto {
+            system_id: var_systemId,
+            name: var_name,
+            monitor: var_monitor,
+            latest: var_latest,
+            buckets: var_buckets,
+        };
+    }
+}
+
 impl SseDecode for crate::api::table_io::TableKind {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1993,6 +2252,13 @@ impl SseDecode for crate::api::table_io::TableKind {
             1 => crate::api::table_io::TableKind::Xlsx,
             _ => unreachable!("Invalid variant for TableKind: {}", inner),
         };
+    }
+}
+
+impl SseDecode for u16 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u16::<NativeEndian>().unwrap()
     }
 }
 
@@ -2050,55 +2316,67 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        6 => wire__crate__api__directory__DirectoryHandle_export_documents_impl(
+        6 => wire__crate__api__directory__DirectoryHandle_document_stats_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        7 => {
+        7 => wire__crate__api__directory__DirectoryHandle_export_documents_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        8 => {
             wire__crate__api__directory__DirectoryHandle_get_document_impl(port, ptr, rust_vec_len, data_len)
         }
-        8 => wire__crate__api__directory__DirectoryHandle_groups_impl(port, ptr, rust_vec_len, data_len),
-        9 => {
+        9 => wire__crate__api__directory__DirectoryHandle_groups_impl(port, ptr, rust_vec_len, data_len),
+        10 => {
             wire__crate__api__directory__DirectoryHandle_install_pack_impl(port, ptr, rust_vec_len, data_len)
         }
-        10 => wire__crate__api__directory__DirectoryHandle_installed_packs_impl(
+        11 => wire__crate__api__directory__DirectoryHandle_installed_packs_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        11 => wire__crate__api__directory__DirectoryHandle_open_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__directory__DirectoryHandle_query_documents_impl(
+        12 => wire__crate__api__directory__DirectoryHandle_monitor_overview_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        13 => {
+        13 => wire__crate__api__directory__DirectoryHandle_open_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__directory__DirectoryHandle_query_documents_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        15 => {
             wire__crate__api__directory__DirectoryHandle_remove_pack_impl(port, ptr, rust_vec_len, data_len)
         }
-        14 => wire__crate__api__directory__DirectoryHandle_schema_version_impl(
+        16 => wire__crate__api__directory__DirectoryHandle_schema_version_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        15 => wire__crate__api__directory__DirectoryHandle_search_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__directory__DirectoryHandle_set_pinned_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__directory__DirectoryHandle_systems_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__directory__DirectoryHandle_update_document_impl(
+        17 => wire__crate__api__directory__DirectoryHandle_search_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__directory__DirectoryHandle_set_pinned_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__directory__DirectoryHandle_systems_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__directory__DirectoryHandle_update_document_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        19 => wire__crate__api__table_io__ImportDraft_open_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__directory__generate_db_key_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__pin__pin_create_verifier_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__pin__pin_verify_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__table_io__ImportDraft_open_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__directory__generate_db_key_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__pin__pin_create_verifier_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__pin__pin_verify_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2111,11 +2389,11 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        20 => wire__crate__api__table_io__ImportDraft_preview_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__core_version_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__directory__highlight_ranges_impl(ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__pin__pin_lockout_seconds_impl(ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__directory__store_exists_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__table_io__ImportDraft_preview_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__core_version_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__directory__highlight_ranges_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__pin__pin_lockout_seconds_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__directory__store_exists_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2358,6 +2636,26 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::documents::DocumentQuery>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::dashboard::DocumentStatsDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.incoming.into_into_dart().into_dart(),
+            self.outgoing.into_into_dart().into_dart(),
+            self.overdue.into_into_dart().into_dart(),
+            self.due_by_day.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::dashboard::DocumentStatsDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::dashboard::DocumentStatsDto>
+    for crate::api::dashboard::DocumentStatsDto
+{
+    fn into_into_dart(self) -> crate::api::dashboard::DocumentStatsDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::directory::GroupDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2373,6 +2671,45 @@ impl flutter_rust_bridge::IntoDart for crate::api::directory::GroupDto {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::directory::GroupDto {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::directory::GroupDto> for crate::api::directory::GroupDto {
     fn into_into_dart(self) -> crate::api::directory::GroupDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::dashboard::HealthBucketDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.up.into_into_dart().into_dart(),
+            self.slow.into_into_dart().into_dart(),
+            self.down.into_into_dart().into_dart(),
+            self.avg_latency_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::dashboard::HealthBucketDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::dashboard::HealthBucketDto>
+    for crate::api::dashboard::HealthBucketDto
+{
+    fn into_into_dart(self) -> crate::api::dashboard::HealthBucketDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::dashboard::HealthState {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Up => 0.into_dart(),
+            Self::Slow => 1.into_dart(),
+            Self::Down => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::dashboard::HealthState {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::dashboard::HealthState>
+    for crate::api::dashboard::HealthState
+{
+    fn into_into_dart(self) -> crate::api::dashboard::HealthState {
         self
     }
 }
@@ -2587,6 +2924,26 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::directory::PackSystemPreview>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::dashboard::ProbeDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.checked_ms.into_into_dart().into_dart(),
+            self.state.into_into_dart().into_dart(),
+            self.http_status.into_into_dart().into_dart(),
+            self.latency_ms.into_into_dart().into_dart(),
+            self.cert_expires_ms.into_into_dart().into_dart(),
+            self.error.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::dashboard::ProbeDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::dashboard::ProbeDto> for crate::api::dashboard::ProbeDto {
+    fn into_into_dart(self) -> crate::api::dashboard::ProbeDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::directory::SearchHit {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2602,6 +2959,26 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::directory::SearchHit>
     for crate::api::directory::SearchHit
 {
     fn into_into_dart(self) -> crate::api::directory::SearchHit {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::dashboard::StatusCountsDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.new.into_into_dart().into_dart(),
+            self.in_progress.into_into_dart().into_dart(),
+            self.done.into_into_dart().into_dart(),
+            self.cancelled.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::dashboard::StatusCountsDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::dashboard::StatusCountsDto>
+    for crate::api::dashboard::StatusCountsDto
+{
+    fn into_into_dart(self) -> crate::api::dashboard::StatusCountsDto {
         self
     }
 }
@@ -2627,6 +3004,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::directory::SystemDto>
     for crate::api::directory::SystemDto
 {
     fn into_into_dart(self) -> crate::api::directory::SystemDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::dashboard::SystemHealthDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.system_id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.monitor.into_into_dart().into_dart(),
+            self.latest.into_into_dart().into_dart(),
+            self.buckets.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::dashboard::SystemHealthDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::dashboard::SystemHealthDto>
+    for crate::api::dashboard::SystemHealthDto
+{
+    fn into_into_dart(self) -> crate::api::dashboard::SystemHealthDto {
         self
     }
 }
@@ -2854,6 +3252,16 @@ impl SseEncode for crate::api::documents::DocumentQuery {
     }
 }
 
+impl SseEncode for crate::api::dashboard::DocumentStatsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::dashboard::StatusCountsDto>::sse_encode(self.incoming, serializer);
+        <crate::api::dashboard::StatusCountsDto>::sse_encode(self.outgoing, serializer);
+        <u32>::sse_encode(self.overdue, serializer);
+        <Vec<u32>>::sse_encode(self.due_by_day, serializer);
+    }
+}
+
 impl SseEncode for crate::api::directory::GroupDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2862,6 +3270,33 @@ impl SseEncode for crate::api::directory::GroupDto {
         <String>::sse_encode(self.icon, serializer);
         <i64>::sse_encode(self.sort_order, serializer);
         <Option<String>>::sse_encode(self.unit_id, serializer);
+    }
+}
+
+impl SseEncode for crate::api::dashboard::HealthBucketDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.up, serializer);
+        <u32>::sse_encode(self.slow, serializer);
+        <u32>::sse_encode(self.down, serializer);
+        <Option<u32>>::sse_encode(self.avg_latency_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::api::dashboard::HealthState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::dashboard::HealthState::Up => 0,
+                crate::api::dashboard::HealthState::Slow => 1,
+                crate::api::dashboard::HealthState::Down => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -2989,6 +3424,16 @@ impl SseEncode for Vec<crate::api::directory::GroupDto> {
     }
 }
 
+impl SseEncode for Vec<crate::api::dashboard::HealthBucketDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::dashboard::HealthBucketDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::directory::Highlight> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3049,6 +3494,16 @@ impl SseEncode for Vec<crate::api::directory::PackSystemPreview> {
     }
 }
 
+impl SseEncode for Vec<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <i64>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3089,6 +3544,16 @@ impl SseEncode for Vec<crate::api::directory::SystemDto> {
     }
 }
 
+impl SseEncode for Vec<crate::api::dashboard::SystemHealthDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::dashboard::SystemHealthDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3125,6 +3590,26 @@ impl SseEncode for Option<i64> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <i64>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::dashboard::ProbeDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::dashboard::ProbeDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u16> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u16>::sse_encode(value, serializer);
         }
     }
 }
@@ -3192,12 +3677,34 @@ impl SseEncode for crate::api::directory::PackSystemPreview {
     }
 }
 
+impl SseEncode for crate::api::dashboard::ProbeDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.checked_ms, serializer);
+        <crate::api::dashboard::HealthState>::sse_encode(self.state, serializer);
+        <Option<u16>>::sse_encode(self.http_status, serializer);
+        <u32>::sse_encode(self.latency_ms, serializer);
+        <Option<i64>>::sse_encode(self.cert_expires_ms, serializer);
+        <Option<String>>::sse_encode(self.error, serializer);
+    }
+}
+
 impl SseEncode for crate::api::directory::SearchHit {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <crate::api::directory::SystemDto>::sse_encode(self.system, serializer);
         <Vec<crate::api::directory::Highlight>>::sse_encode(self.name_highlights, serializer);
         <Vec<crate::api::directory::Highlight>>::sse_encode(self.description_highlights, serializer);
+    }
+}
+
+impl SseEncode for crate::api::dashboard::StatusCountsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.new, serializer);
+        <u32>::sse_encode(self.in_progress, serializer);
+        <u32>::sse_encode(self.done, serializer);
+        <u32>::sse_encode(self.cancelled, serializer);
     }
 }
 
@@ -3216,6 +3723,17 @@ impl SseEncode for crate::api::directory::SystemDto {
     }
 }
 
+impl SseEncode for crate::api::dashboard::SystemHealthDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.system_id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <bool>::sse_encode(self.monitor, serializer);
+        <Option<crate::api::dashboard::ProbeDto>>::sse_encode(self.latest, serializer);
+        <Vec<crate::api::dashboard::HealthBucketDto>>::sse_encode(self.buckets, serializer);
+    }
+}
+
 impl SseEncode for crate::api::table_io::TableKind {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3229,6 +3747,13 @@ impl SseEncode for crate::api::table_io::TableKind {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for u16 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u16::<NativeEndian>(self).unwrap();
     }
 }
 

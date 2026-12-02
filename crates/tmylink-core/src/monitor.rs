@@ -114,6 +114,37 @@ pub mod codes {
     pub const SERVER_ERROR: &str = "monitor.server_error";
 }
 
+/// Trần số khoảng của [`Store::monitor_overview`] (7 ngày theo giờ, hay 31 ngày theo ngày).
+pub const MAX_BUCKETS: usize = 168;
+
+/// Gộp các lượt kiểm trong một khoảng thời gian.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HealthBucket {
+    /// Số lượt `Up`.
+    pub up: u32,
+    /// Số lượt `Slow`.
+    pub slow: u32,
+    /// Số lượt `Down`.
+    pub down: u32,
+    /// Thời gian phản hồi trung bình của các lượt mở được (`Up` + `Slow`).
+    pub avg_latency_ms: Option<u64>,
+}
+
+/// Tình trạng một hệ thống cho trang Tổng quan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SystemHealth {
+    /// Mã hệ thống.
+    pub system_id: String,
+    /// Tên hệ thống.
+    pub name: String,
+    /// Đang bật giám sát.
+    pub monitor: bool,
+    /// Lượt kiểm mới nhất (mọi thời điểm).
+    pub latest: Option<Probe>,
+    /// Gộp theo khoảng `[bounds[i], bounds[i + 1])`.
+    pub buckets: Vec<HealthBucket>,
+}
+
 /// Độ lệch thời điểm (0..`interval/5`, tối đa 60 giây) của một hệ thống trên một thiết bị trong một chu kỳ: rải các
 /// lượt kiểm để nhiều thiết bị cùng đơn vị không gửi cùng lúc. Tất định theo (thiết bị, hệ thống, chu kỳ) để kiểm thử
 /// được, nhưng khác nhau giữa các thiết bị vì mã nút ngẫu nhiên.
@@ -233,6 +264,72 @@ impl Store {
                 read_probe,
             )
             .optional()?)
+    }
+
+    /// Tình trạng cho trang Tổng quan: hệ thống bật giám sát hoặc có lịch sử, theo thứ tự hiển thị. `bounds` là các mốc
+    /// tăng dần (giao diện tính theo giờ địa phương, vd. 0 giờ mỗi ngày); mốc lỗi ⇒ `record.invalid` `bounds`.
+    pub fn monitor_overview(&self, bounds: &[i64]) -> Result<Vec<SystemHealth>> {
+        if bounds.len() < 2 || bounds.len() > MAX_BUCKETS + 1 || bounds.windows(2).any(|w| w[0] >= w[1]) {
+            return Err(crate::Error::invalid("bounds", crate::Invalid::Format));
+        }
+        let (from, to) = (bounds[0], bounds[bounds.len() - 1]);
+        let latest = self.monitor_latest()?;
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT s.id, s.name, s.monitor FROM systems s
+             WHERE s.deleted = 0
+               AND (s.monitor = 1 OR EXISTS (SELECT 1 FROM monitor_checks c WHERE c.system_id = s.id))
+             ORDER BY s.sort_order, s.seq",
+        )?;
+        let systems = stmt
+            .query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, bool>(2)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut checks = self.conn.prepare_cached(
+            "SELECT checked_ms, state, latency_ms FROM monitor_checks
+             WHERE system_id = ?1 AND checked_ms >= ?2 AND checked_ms < ?3",
+        )?;
+        let mut out = Vec::with_capacity(systems.len());
+        for (id, name, monitor) in systems {
+            let mut buckets = vec![HealthBucket::default(); bounds.len() - 1];
+            let mut sums = vec![(0u64, 0u64); buckets.len()];
+            let rows = checks.query_map(params![id, from, to], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?))
+            })?;
+            for row in rows {
+                let (at, state, latency) = row?;
+                // Mốc cuối <= `at` (có ít nhất bounds[0] vì `at >= from`).
+                let i = bounds.partition_point(|&b| b <= at).saturating_sub(1);
+                let (Some(b), Some(sum)) = (buckets.get_mut(i), sums.get_mut(i)) else {
+                    continue;
+                };
+                match ProbeState::parse(&state) {
+                    ProbeState::Up => b.up += 1,
+                    ProbeState::Slow => b.slow += 1,
+                    ProbeState::Down => {
+                        b.down += 1;
+                        continue;
+                    }
+                }
+                sum.0 += u64::try_from(latency).unwrap_or(0);
+                sum.1 += 1;
+            }
+            for (b, (total, n)) in buckets.iter_mut().zip(sums) {
+                b.avg_latency_ms = (n > 0).then(|| total / n);
+            }
+            out.push(SystemHealth {
+                latest: latest.get(&id).cloned(),
+                system_id: id,
+                name,
+                monitor,
+                buckets,
+            });
+        }
+        Ok(out)
     }
 
     /// Xoá toàn bộ lịch sử giám sát (người dùng chọn trong cài đặt).

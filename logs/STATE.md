@@ -14,7 +14,7 @@
 - [x] P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi) (PR #3) - phiếu `logs/handover/20261202-03_*`
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
 - [x] P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, chờ PR)
-- [ ] **P6** - Bảng điều khiển + giám sát (giao diện) ← **LÀM TIẾP** mục "Tổng quan + biểu đồ" (nhánh `phase-p6/bang-dieu-khien`, tách từ P5). ADR-0007 viết xong, CHỜ DUYỆT ⇒ mục giám sát nền chờ
+- [ ] **P6** - Bảng điều khiển + giám sát (giao diện) - "Tổng quan + biểu đồ" XONG 02/12 (nhánh `phase-p6/bang-dieu-khien`). Còn mục "Lịch giám sát nền" ⇒ CHỜ chủ dự án duyệt ADR-0007 (O7); chưa duyệt thì làm P7 trước
 - [ ] P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
 - [ ] P10 - Website `tmylink.tsumind.com` (cần O3) - lên trước P8 theo UT1/ADR-0009
 - [ ] P8 - Phát hành Windows
@@ -50,6 +50,10 @@
   khai rõ host/dải + người dùng xác nhận"; ADR ghi thêm: chỉ đúng host/dải gói khai (không mở cả 10/8); LUÔN chặn
   loopback/link-local/169.254 metadata; chuyển hướng không được đi từ địa chỉ công khai sang IP riêng. Chủ dự án quyết cuối.
 
+- Bộ quy ước v12.1.0 (tin nhắn phiên tsudev-standards 02/12, PR #191): mọi trao đổi tiếng Việt có dấu (kể cả commit/PR);
+  sự kiện liên dự án (WEB/KN/XD/HD/LO) PHẢI có phiếu ở `logs/handover/` repo nhận rồi mới nhắn. Việc của repo: khi P10
+  website ra mắt ⇒ phiếu WEB (mẫu `PHIEU_WEBSITE_CHINH.md`) gửi `~/projects/tsudev`. Sync v12.1.0 khi PR #190/#191 gộp.
+
 - Egress: khi sync bộ quy ước v12.0.0 (cổng đã bỏ qua test Rust - tsumind-standards PR #190) ⇒ gỡ `scan_exclude` `crates/*/tests.rs`, `crates/*/tests/*` khỏi `network-egress.json`, chạy lại cổng.
 
 - UT1 (02/12, phiếu `logs/handover/20261202-UT1_*`, bộ quy ước v12.0.0 ADR-0009): thứ tự Website → Windows → Android; Linux/macOS/iOS
@@ -61,9 +65,18 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P6 đầu: ADR-0007 + `network-egress.json` (cổng egress ĐẠT) + PLAN sắp theo UT1 + phiếu UT1 XONG, NB1R điền Kết quả. Bước kế: P6 "Tổng quan + biểu đồ" (chỉ đọc lịch sử cục bộ). PR P5 (`phase-p5/so-van-ban`) xem dòng dưới. | agent-tsutmylink | 02/12/2026 |
+| P6 "Tổng quan + biểu đồ" XONG (commit trên `phase-p6/bang-dieu-khien`). Bước kế: O7 duyệt ⇒ P6 "Lịch giám sát nền"; chưa duyệt ⇒ P7. PR P5 (`phase-p5/so-van-ban`) + P6 chưa mở. | agent-tsutmylink | 02/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 02/12/2026 - P6 "Tổng quan + biểu đồ": lõi `Store::document_stats` (đếm theo hướng × trạng thái, quá hạn, hạn theo ngày
+  `today..today+N`, N kẹp 1..31, ngày do giao diện truyền - lõi không biết múi giờ) + `Store::monitor_overview(bounds)` (hệ
+  thống bật giám sát hoặc còn lịch sử, gộp lượt kiểm theo mốc tăng dần 2..169, TB phản hồi chỉ tính lượt mở được); FFI
+  `api/dashboard.rs`; màn `features/dashboard/dashboard_page.dart` (mục điều hướng thứ 3 "Tổng quan"): 4 ô số liệu, thanh
+  xếp đoạn theo trạng thái (đến/đi, nhãn đọc màn hình đủ số), cột hạn 7 ngày tới, tình trạng hệ thống (nhãn chữ + icon, ms,
+  giờ kiểm, chứng thư < 14 ngày, dải 7 ngày mốc 0 giờ địa phương theo lịch). CHỈ đọc kho - không gọi mạng (giám sát nền vẫn
+  chờ ADR-0007). Golden mới `tong-quan-*` + sinh lại golden cũ (thanh điều hướng thêm mục) bằng Flutter 3.47.8 ghim CI.
+  Rust: clippy sạch, test `tests/dashboard.rs`; Flutter 100 test xanh (kể cả cầu FFI thật); cổng bộ quy ước ĐẠT.
 
 - 02/12/2026 - P5: sổ văn bản (bảng DATA_TABLE, biểu mẫu, trạng thái + hạn), nhắc việc (Windows toast hẹn giờ / Android
   báo thức không chính xác, chỉ số đếm - T20), nhập/xuất CSV/XLSX: lõi `tmylink-core::tabular` (tính năng `tabular`:

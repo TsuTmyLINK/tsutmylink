@@ -843,4 +843,127 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get importLineHeader => 'Dòng';
+
+  @override
+  String get navDashboard => 'Tổng quan';
+
+  @override
+  String get dashTitle => 'Tổng quan';
+
+  @override
+  String get dashRefresh => 'Tải lại';
+
+  @override
+  String get dashLocalOnly => 'Số liệu đọc từ dữ liệu trên máy này, không gửi đi đâu.';
+
+  @override
+  String get dashOpenDocs => 'Đang xử lý';
+
+  @override
+  String get dashOpenDocsHint => 'Mới + đang xử lý';
+
+  @override
+  String get dashOverdue => 'Quá hạn';
+
+  @override
+  String get dashDueSoon => 'Sắp tới hạn';
+
+  @override
+  String dashDueSoonHint(int days) {
+    return 'Trong $days ngày tới';
+  }
+
+  @override
+  String get dashDone => 'Đã xong';
+
+  @override
+  String get dashByStatus => 'Văn bản theo trạng thái';
+
+  @override
+  String get dashNoDocs => 'Chưa có văn bản nào trong sổ.';
+
+  @override
+  String dashDueNext(int days) {
+    return 'Hạn xử lý $days ngày tới';
+  }
+
+  @override
+  String dashDueNextEmpty(int days) {
+    return 'Không có văn bản nào tới hạn trong $days ngày tới.';
+  }
+
+  @override
+  String dashDueBar(String date, int count) {
+    return '$date: $count văn bản tới hạn';
+  }
+
+  @override
+  String get dashToday => 'Hôm nay';
+
+  @override
+  String get dashHealth => 'Tình trạng hệ thống';
+
+  @override
+  String get dashHealthHint => 'Kết quả kiểm tra truy cập 7 ngày gần nhất, chỉ lưu trên máy này.';
+
+  @override
+  String get dashHealthEmpty => 'Chưa có hệ thống nào được giám sát';
+
+  @override
+  String get dashHealthEmptyBody =>
+      'Giám sát truy cập tắt mặc định. Khi bật trong Cài đặt, kết quả kiểm tra sẽ hiện ở đây.';
+
+  @override
+  String get healthUp => 'Hoạt động';
+
+  @override
+  String get healthSlow => 'Chậm';
+
+  @override
+  String get healthDown => 'Không truy cập được';
+
+  @override
+  String get healthUnknown => 'Chưa kiểm tra';
+
+  @override
+  String get healthPaused => 'Đã tắt giám sát';
+
+  @override
+  String healthLatency(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String healthChecked(String time) {
+    return 'Kiểm lúc $time';
+  }
+
+  @override
+  String healthCertSoon(int days) {
+    return 'Chứng thư hết hạn sau $days ngày';
+  }
+
+  @override
+  String get healthCertExpired => 'Chứng thư đã hết hạn';
+
+  @override
+  String healthDay(String date, int total, int up, int slow, int down) {
+    return '$date: $total lượt kiểm - $up tốt, $slow chậm, $down lỗi';
+  }
+
+  @override
+  String healthDayAvg(int ms) {
+    return 'phản hồi TB $ms ms';
+  }
+
+  @override
+  String healthDayEmpty(String date) {
+    return '$date: chưa có lượt kiểm';
+  }
+
+  @override
+  String get healthLegend => 'Mỗi ô là một ngày, cũ bên trái';
+
+  @override
+  String get dashLoadError => 'Không tải được số liệu';
 }

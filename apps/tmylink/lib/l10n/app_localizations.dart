@@ -1525,6 +1525,210 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Dòng'**
   String get importLineHeader;
+
+  /// No description provided for @navDashboard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng quan'**
+  String get navDashboard;
+
+  /// No description provided for @dashTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng quan'**
+  String get dashTitle;
+
+  /// No description provided for @dashRefresh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải lại'**
+  String get dashRefresh;
+
+  /// No description provided for @dashLocalOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số liệu đọc từ dữ liệu trên máy này, không gửi đi đâu.'**
+  String get dashLocalOnly;
+
+  /// No description provided for @dashOpenDocs.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xử lý'**
+  String get dashOpenDocs;
+
+  /// No description provided for @dashOpenDocsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới + đang xử lý'**
+  String get dashOpenDocsHint;
+
+  /// No description provided for @dashOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn'**
+  String get dashOverdue;
+
+  /// No description provided for @dashDueSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp tới hạn'**
+  String get dashDueSoon;
+
+  /// No description provided for @dashDueSoonHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong {days} ngày tới'**
+  String dashDueSoonHint(int days);
+
+  /// No description provided for @dashDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xong'**
+  String get dashDone;
+
+  /// No description provided for @dashByStatus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản theo trạng thái'**
+  String get dashByStatus;
+
+  /// No description provided for @dashNoDocs.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có văn bản nào trong sổ.'**
+  String get dashNoDocs;
+
+  /// No description provided for @dashDueNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn xử lý {days} ngày tới'**
+  String dashDueNext(int days);
+
+  /// No description provided for @dashDueNextEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có văn bản nào tới hạn trong {days} ngày tới.'**
+  String dashDueNextEmpty(int days);
+
+  /// No description provided for @dashDueBar.
+  ///
+  /// In vi, this message translates to:
+  /// **'{date}: {count} văn bản tới hạn'**
+  String dashDueBar(String date, int count);
+
+  /// No description provided for @dashToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay'**
+  String get dashToday;
+
+  /// No description provided for @dashHealth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tình trạng hệ thống'**
+  String get dashHealth;
+
+  /// No description provided for @dashHealthHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả kiểm tra truy cập 7 ngày gần nhất, chỉ lưu trên máy này.'**
+  String get dashHealthHint;
+
+  /// No description provided for @dashHealthEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có hệ thống nào được giám sát'**
+  String get dashHealthEmpty;
+
+  /// No description provided for @dashHealthEmptyBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giám sát truy cập tắt mặc định. Khi bật trong Cài đặt, kết quả kiểm tra sẽ hiện ở đây.'**
+  String get dashHealthEmptyBody;
+
+  /// No description provided for @healthUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoạt động'**
+  String get healthUp;
+
+  /// No description provided for @healthSlow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chậm'**
+  String get healthSlow;
+
+  /// No description provided for @healthDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không truy cập được'**
+  String get healthDown;
+
+  /// No description provided for @healthUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa kiểm tra'**
+  String get healthUnknown;
+
+  /// No description provided for @healthPaused.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tắt giám sát'**
+  String get healthPaused;
+
+  /// No description provided for @healthLatency.
+  ///
+  /// In vi, this message translates to:
+  /// **'{ms} ms'**
+  String healthLatency(int ms);
+
+  /// No description provided for @healthChecked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm lúc {time}'**
+  String healthChecked(String time);
+
+  /// No description provided for @healthCertSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chứng thư hết hạn sau {days} ngày'**
+  String healthCertSoon(int days);
+
+  /// No description provided for @healthCertExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chứng thư đã hết hạn'**
+  String get healthCertExpired;
+
+  /// No description provided for @healthDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'{date}: {total} lượt kiểm - {up} tốt, {slow} chậm, {down} lỗi'**
+  String healthDay(String date, int total, int up, int slow, int down);
+
+  /// No description provided for @healthDayAvg.
+  ///
+  /// In vi, this message translates to:
+  /// **'phản hồi TB {ms} ms'**
+  String healthDayAvg(int ms);
+
+  /// No description provided for @healthDayEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'{date}: chưa có lượt kiểm'**
+  String healthDayEmpty(String date);
+
+  /// No description provided for @healthLegend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi ô là một ngày, cũ bên trái'**
+  String get healthLegend;
+
+  /// No description provided for @dashLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được số liệu'**
+  String get dashLoadError;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

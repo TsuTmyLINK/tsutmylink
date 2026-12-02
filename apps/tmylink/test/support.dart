@@ -226,6 +226,7 @@ PackPreview fakePreview({PackStatus status = PackStatus.first, int serial = 3, i
 MemoryDirectoryRepository sampleRepository({bool empty = false}) => MemoryDirectoryRepository(
   groups: empty ? const [] : sampleGroups(),
   systems: empty ? const [] : sampleSystems(),
+  health: empty ? const [] : sampleHealth(),
   packs: {
     'goi-moi': (
       fakePreview(),
@@ -236,6 +237,68 @@ MemoryDirectoryRepository sampleRepository({bool empty = false}) => MemoryDirect
     'goi-y-het': (fakePreview(status: PackStatus.unchanged), const [], const []),
   },
 );
+
+HealthBucketDto fakeBucket(int up, [int slow = 0, int down = 0, int? ms]) =>
+    HealthBucketDto(up: up, slow: slow, down: down, avgLatencyMs: up + slow > 0 ? (ms ?? 240) : null);
+
+/// Tình trạng giám sát GIẢ 7 ngày tới [fakeNow]: tốt, chậm + chứng thư sắp hết hạn, sập, chưa kiểm, đã tắt.
+List<SystemHealthDto> sampleHealth() {
+  final at = fakeNow.subtract(const Duration(minutes: 12)).millisecondsSinceEpoch;
+  ProbeDto probe(HealthState s, int ms, {int certDays = 90, String? error}) => ProbeDto(
+    checkedMs: at,
+    state: s,
+    httpStatus: s == HealthState.down ? null : 200,
+    latencyMs: ms,
+    certExpiresMs: fakeNow.add(Duration(days: certDays)).millisecondsSinceEpoch,
+    error: error,
+  );
+  return [
+    SystemHealthDto(
+      systemId: 'motcua',
+      name: 'Hệ thống Một cửa điện tử (mẫu)',
+      monitor: true,
+      latest: probe(HealthState.up, 180),
+      buckets: [for (var i = 0; i < 7; i++) fakeBucket(288, 0, 0, 170 + i * 5)],
+    ),
+    SystemHealthDto(
+      systemId: 'dvc',
+      name: 'Cổng Dịch vụ công thử nghiệm',
+      monitor: true,
+      latest: probe(HealthState.slow, 4200, certDays: 9),
+      buckets: [
+        fakeBucket(288),
+        fakeBucket(280, 8),
+        fakeBucket(288),
+        fakeBucket(270, 12, 6),
+        fakeBucket(288),
+        fakeBucket(260, 28),
+        fakeBucket(80, 30),
+      ],
+    ),
+    SystemHealthDto(
+      systemId: 'hotich',
+      name: 'Hộ tịch điện tử (mẫu)',
+      monitor: true,
+      latest: probe(HealthState.down, 15000, error: 'monitor.connect'),
+      buckets: [
+        fakeBucket(288),
+        fakeBucket(288),
+        fakeBucket(288),
+        fakeBucket(288),
+        fakeBucket(200, 0, 88),
+        fakeBucket(0, 0, 288),
+        fakeBucket(0, 0, 110),
+      ],
+    ),
+    const SystemHealthDto(systemId: 'vanban', name: 'Quản lý văn bản và điều hành', monitor: true, buckets: []),
+    SystemHealthDto(
+      systemId: 'riengtu',
+      name: 'Trang tự thêm của tôi',
+      monitor: false,
+      buckets: [fakeBucket(100), fakeBucket(60), for (var i = 0; i < 5; i++) fakeBucket(0)],
+    ),
+  ];
+}
 
 /// "Hôm nay" cố định của test/golden: 02/12/2026 09:00 giờ máy.
 final fakeNow = DateTime(2026, 12, 2, 9);
@@ -355,6 +418,12 @@ Future<(FakePlatform, SettingsStore)> pumpApp(
 /// Mở màn Sổ văn bản qua thanh điều hướng.
 Future<void> openDocuments(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.description_outlined).first);
+  await tester.pumpAndSettle();
+}
+
+/// Mở trang Tổng quan qua thanh điều hướng.
+Future<void> openDashboard(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.space_dashboard_outlined).first);
   await tester.pumpAndSettle();
 }
 

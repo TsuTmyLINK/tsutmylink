@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
+import '../bridge/generated/api/dashboard.dart';
 import '../bridge/generated/api/directory.dart';
 import '../bridge/generated/api/documents.dart';
 import '../bridge/generated/api/table_io.dart';
 
+export '../bridge/generated/api/dashboard.dart' show DocumentStatsDto, StatusCountsDto;
 export '../bridge/generated/api/documents.dart'
     show DocDirection, DocSort, DocStatus, DocumentDto, DocumentInput, DocumentPage, DocumentQuery;
 export '../bridge/generated/api/table_io.dart'
@@ -40,6 +42,9 @@ abstract interface class DocumentRepository {
 
   /// Mọi văn bản khớp bộ lọc của bảng (bỏ phân trang) thành CSV/XLSX.
   Future<Uint8List> export(DocumentQuery query, TableKind kind);
+
+  /// Đếm cho trang Tổng quan: [today] `YYYY-MM-DD` giờ địa phương, [days] số ngày tới (lõi kẹp 1..31).
+  Future<DocumentStatsDto> stats(String today, {int days = 7});
 }
 
 final class RustDocumentRepository implements DocumentRepository {
@@ -60,6 +65,8 @@ final class RustDocumentRepository implements DocumentRepository {
   Future<DocumentImport> openImport(Uint8List bytes) async => _RustImport(_h, await ImportDraft.open(bytes: bytes));
   @override
   Future<Uint8List> export(DocumentQuery query, TableKind kind) => _h.exportDocuments(query: query, kind: kind);
+  @override
+  Future<DocumentStatsDto> stats(String today, {int days = 7}) => _h.documentStats(today: today, days: days);
 }
 
 final class _RustImport implements DocumentImport {

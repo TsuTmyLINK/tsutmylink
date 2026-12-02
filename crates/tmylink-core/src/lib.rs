@@ -26,6 +26,6 @@ pub use key::{DbKey, KeyProvider, MemoryKeyProvider};
 pub use model::{
     CivilDate, Content, Direction, Document, Entity, Group, Note, Reminder, Status, Stored, System, Unit,
 };
-pub use query::{DocumentFilter, DocumentSort, Page, PageResult};
+pub use query::{DocumentFilter, DocumentSort, DocumentStats, Page, PageResult, StatusCounts};
 pub use store::Store;
 pub use sync::{ApplyReport, AuditEntry, Change};

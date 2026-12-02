@@ -3,9 +3,13 @@ import 'directory_repository.dart';
 
 /// Danh bạ trong bộ nhớ - CHỈ cho test, golden và ảnh chụp màn hình (dữ liệu giả). Bản thật: lõi Rust.
 final class MemoryDirectoryRepository implements DirectoryRepository {
-  MemoryDirectoryRepository({List<GroupDto>? groups, List<SystemDto>? systems, this.packs = const {}})
-    : _groups = [...?groups],
-      _systems = [...?systems];
+  MemoryDirectoryRepository({
+    List<GroupDto>? groups,
+    List<SystemDto>? systems,
+    this.packs = const {},
+    this.health = const [],
+  }) : _groups = [...?groups],
+       _systems = [...?systems];
 
   final List<GroupDto> _groups;
   final List<SystemDto> _systems;
@@ -13,6 +17,12 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
   /// Gói giả theo nội dung tệp (chuỗi UTF-8) ⇒ (xem trước, nhóm, hệ thống khi cài).
   final Map<String, (PackPreview, List<GroupDto>, List<SystemDto>)> packs;
   final List<InstalledPackDto> _installed = [];
+
+  /// Tình trạng giám sát giả (trang Tổng quan); khoảng thiếu/thừa so với mốc được đệm rỗng/cắt bớt.
+  List<SystemHealthDto> health;
+
+  /// Mốc của lần đọc tình trạng cuối.
+  List<int>? lastBounds;
 
   /// Đếm số lần mở danh bạ (test kiểm tải lại sau khi cài gói).
   int loads = 0;
@@ -115,5 +125,23 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
     _groups.removeWhere((g) => g.unitId == packId);
     _installed.removeWhere((x) => x.packId == packId);
     return before - _systems.length - _groups.length + 1;
+  }
+
+  @override
+  Future<List<SystemHealthDto>> monitorOverview(List<int> bounds) async {
+    if (bounds.length < 2) throw const ApiError(code: 'record.invalid', detail: 'bounds');
+    lastBounds = bounds;
+    final n = bounds.length - 1;
+    const empty = HealthBucketDto(up: 0, slow: 0, down: 0);
+    return [
+      for (final h in health)
+        SystemHealthDto(
+          systemId: h.systemId,
+          name: h.name,
+          monitor: h.monitor,
+          latest: h.latest,
+          buckets: [for (var i = 0; i < n; i++) i < h.buckets.length ? h.buckets[i] : empty],
+        ),
+    ];
   }
 }

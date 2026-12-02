@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'dashboard.dart';
 import 'documents.dart';
 import 'error.dart';
 
@@ -51,6 +52,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Xoá văn bản (bia mộ - đồng bộ xoá sang thiết bị khác).
   Future<void> deleteDocument({required String id});
 
+  /// Đếm văn bản: `today` dạng `YYYY-MM-DD` (giờ địa phương), `days` số ngày tới (kẹp 1..=31).
+  Future<DocumentStatsDto> documentStats({required String today, required int days});
+
   /// Xuất mọi văn bản khớp bộ lọc của bảng (bỏ phân trang, giữ thứ tự sắp) thành CSV/XLSX.
   Future<Uint8List> exportDocuments({required DocumentQuery query, required TableKind kind});
 
@@ -65,6 +69,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
 
   /// Gói đã cài.
   Future<List<InstalledPackDto>> installedPacks();
+
+  /// Tình trạng giám sát gộp theo các mốc tăng dần (2..=169 mốc); mốc lỗi ⇒ `record.invalid`.
+  Future<List<SystemHealthDto>> monitorOverview({required Int64List bounds});
 
   /// Mở kho (tạo mới khi `create` và chưa có tệp). Khoá sai ⇒ `db.wrong_key`.
   static Future<DirectoryHandle> open({required String path, required List<int> dbKey, required bool create}) =>

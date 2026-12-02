@@ -180,7 +180,7 @@ gian phản hồi, lịch sử 7 ngày cục bộ), biểu đồ nhẹ; giám s�
 pin/dữ liệu di động. **Mô hình**: Sonnet
 
 - [x] ADR-0007 giám sát `HEAD` (ngoại lệ E5) + `network-egress.json` (cổng egress đạt) - 02/12/2026, **chờ chủ dự án duyệt**
-- [ ] Tổng quan + biểu đồ
+- [x] Tổng quan + biểu đồ - 02/12/2026 (lõi `document_stats` + `monitor_overview`, chỉ đọc kho cục bộ; màn `features/dashboard`)
 - [ ] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn (CHỈ sau khi ADR-0007 "Chấp nhận"; gồm sửa lõi theo ADR-0007 mục 2-4: bỏ `GET`, UA chung, chặn IP riêng mặc định + `private_targets`, gói không tự bật `monitor`, công tắc tổng)
 
 ### Phase P7 - Đồng bộ thiết bị + sao lưu (TsuLink)

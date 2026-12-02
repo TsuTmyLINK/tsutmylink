@@ -853,4 +853,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importLineHeader => 'Row';
+
+  @override
+  String get navDashboard => 'Overview';
+
+  @override
+  String get dashTitle => 'Overview';
+
+  @override
+  String get dashRefresh => 'Refresh';
+
+  @override
+  String get dashLocalOnly => 'Figures are read from data on this device and never sent anywhere.';
+
+  @override
+  String get dashOpenDocs => 'Open';
+
+  @override
+  String get dashOpenDocsHint => 'New + in progress';
+
+  @override
+  String get dashOverdue => 'Overdue';
+
+  @override
+  String get dashDueSoon => 'Due soon';
+
+  @override
+  String dashDueSoonHint(int days) {
+    return 'Within $days days';
+  }
+
+  @override
+  String get dashDone => 'Done';
+
+  @override
+  String get dashByStatus => 'Documents by status';
+
+  @override
+  String get dashNoDocs => 'No documents yet.';
+
+  @override
+  String dashDueNext(int days) {
+    return 'Due in the next $days days';
+  }
+
+  @override
+  String dashDueNextEmpty(int days) {
+    return 'Nothing due in the next $days days.';
+  }
+
+  @override
+  String dashDueBar(String date, int count) {
+    return '$date: $count due';
+  }
+
+  @override
+  String get dashToday => 'Today';
+
+  @override
+  String get dashHealth => 'System status';
+
+  @override
+  String get dashHealthHint => 'Access checks from the last 7 days, stored only on this device.';
+
+  @override
+  String get dashHealthEmpty => 'No systems are monitored';
+
+  @override
+  String get dashHealthEmptyBody =>
+      'Access monitoring is off by default. Once enabled in Settings, results appear here.';
+
+  @override
+  String get healthUp => 'Up';
+
+  @override
+  String get healthSlow => 'Slow';
+
+  @override
+  String get healthDown => 'Unreachable';
+
+  @override
+  String get healthUnknown => 'Not checked yet';
+
+  @override
+  String get healthPaused => 'Monitoring off';
+
+  @override
+  String healthLatency(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String healthChecked(String time) {
+    return 'Checked $time';
+  }
+
+  @override
+  String healthCertSoon(int days) {
+    return 'Certificate expires in $days days';
+  }
+
+  @override
+  String get healthCertExpired => 'Certificate expired';
+
+  @override
+  String healthDay(String date, int total, int up, int slow, int down) {
+    return '$date: $total checks - $up ok, $slow slow, $down failed';
+  }
+
+  @override
+  String healthDayAvg(int ms) {
+    return 'avg $ms ms';
+  }
+
+  @override
+  String healthDayEmpty(String date) {
+    return '$date: no checks';
+  }
+
+  @override
+  String get healthLegend => 'One cell per day, oldest on the left';
+
+  @override
+  String get dashLoadError => 'Could not load figures';
 }
