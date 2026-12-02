@@ -1,0 +1,36 @@
+name: Kiểm token Cloudflare CI
+
+# Chạy tay sau khi chủ dự án đặt/gia hạn CLOUDFLARE_API_TOKEN (docs/HUONG_DAN_TOKEN_CLOUDFLARE.md).
+# Chỉ in: hợp lệ hay không, trạng thái, ngày hết hạn. KHÔNG in token, không ghi gì lên Cloudflare.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Xác minh token (chỉ đọc)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: production
+    steps:
+      - name: Gọi tokens/verify
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          [ -n "$CF_TOKEN" ] || { echo "::error::Chưa đặt CLOUDFLARE_API_TOKEN trong Environment production"; exit 1; }
+          [ -n "$CF_ACCOUNT" ] || { echo "::error::Chưa đặt CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          curl -sS -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/tokens/verify" -o "$RUNNER_TEMP/v.json"
+          python3 - "$RUNNER_TEMP/v.json" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1])); r = d.get("result") or {}
+          print("hop_le:", d.get("success"), "| trang_thai:", r.get("status"), "| het_han:", r.get("expires_on"))
+          if not d.get("success") or r.get("status") != "active":
+              print("::error::Token không hợp lệ hoặc không active"); sys.exit(1)
+          if not r.get("expires_on"):
+              print("::error::Token không có hạn - ADR-0003 bộ quy ước: token ghi production <= 30 ngày"); sys.exit(1)
+          PY

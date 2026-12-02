@@ -36,6 +36,19 @@
   tới P10. Gỡ link trang tính "Sổ văn bản đi năm 2026" và nhóm Zalo khỏi `legacy/` (O2 đồng ý; lịch sử git vẫn còn link).
 - CODEOWNERS: `@tsumind-tsudev` theo lựa chọn của chủ dự án (cổng 5c báo lưu ý vì là tên người, chấp nhận).
 
+## 2b. Lịch sử git còn link trang tính - KHÔNG viết lại (quyết định 02/12/2026, chủ dự án uỷ quyền chọn phương án tối ưu)
+
+- Link trang tính là **URL năng lực** (ai có link là đọc được). Cách thu hồi duy nhất có hiệu lực là **đổi quyền chia sẻ
+  trang tính** sang "Bị hạn chế" (hoặc chuyển dữ liệu sang bản sao mới chia sẻ đích danh rồi xoá bản cũ). Sau đó link trong
+  lịch sử vô hại: mở ra chỉ thấy yêu cầu đăng nhập + xin quyền.
+- Viết lại lịch sử (`git filter-repo` + force-push `main`) **không thu hồi được**: repo công khai từ 07/2026 (đã có thể bị sao
+  chép/lập chỉ mục); GitHub giữ commit cũ qua `refs/pull/*` của PR #1-#5 và truy cập theo SHA cho tới khi GitHub Support dọn;
+  trong khi lại đổi SHA của mọi commit P0-P4 (gãy tham chiếu trong phiếu, AKB, PR), phải mở ruleset cho force-push.
+  Đúng nguyên tắc `SECURITY_BASELINE.md` mục 9.2: thu hồi trước, không tự xoá lịch sử.
+- Agent không có quyền vào Google Drive của chủ trang tính ⇒ bước đổi quyền chia sẻ do chủ dự án/chủ trang tính làm
+  (hướng dẫn trong `logs/STATE.md` mục "Việc chờ chủ dự án"). Kiểm lại bằng: truy cập link không đăng nhập phải ra trang
+  đăng nhập/xin quyền, không còn HTTP 200 nội dung.
+
 ## 3. Hệ quả
 
 - Không phụ thuộc thời điểm chủ `Tmy156` cấp quyền để làm P2-P7 trên máy; chỉ P1 và các bước push/CI phải chờ.
