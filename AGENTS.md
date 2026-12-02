@@ -79,6 +79,8 @@ cd site && npm ci --ignore-scripts && npm run check && npm run build # website (
 | --- | --- | --- |
 | Repo ở `Tmy156/LINK` thay vì `tsumind-org` | Chủ dự án chọn phối hợp với chủ `Tmy156`, giữ lịch sử (PLAN Q2) | ADR-0003; chuyển repo chỉ khi có ADR mới |
 | Tệp HTML trang link cũ ở gốc repo (tới P1) | Đang được GitHub Pages phục vụ, chưa có quyền ghi để đổi workflow | P1 chuyển vào `legacy/` |
+| Tìm kiếm tách theo âm tiết, chưa tách từ theo nghĩa (`SEARCH_AND_FILTER.md` 3.3) | Chưa có bộ tách từ tiếng Việt Rust ngoại tuyến đủ nhẹ; khớp mọi âm tiết theo tiền tố đủ cho số ký hiệu, tên, trích yếu | ADR-0004 mục 5; xem lại ở P11 |
+| `third_party/libsqlite3-sys` là bản vá của crate ngoài | SQLite3MC thay amalgamation SQLite để mã hoá không cần OpenSSL | ADR-0004 mục 2; nâng cấp theo `TMYLINK.md` |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa
 

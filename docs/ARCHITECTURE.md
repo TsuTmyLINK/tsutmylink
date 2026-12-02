@@ -12,7 +12,7 @@
 │   └─ flutter_rust_bridge                                                      │
 │        ▼                                                                      │
 │  Lõi Rust (crates/tmylink-core)                                               │
-│   ├─ Kho dữ liệu: SQLite + SQLCipher ◄── khoá từ kho khoá nền tảng           │
+│   ├─ Kho dữ liệu: SQLite3MC (SQLCipher v4) ◄── khoá từ kho khoá nền tảng     │
 │   ├─ Tìm kiếm FTS5 tiếng Việt   ├─ HLC + bia mộ   ├─ Nhật ký thao tác         │
 │   ├─ Gói cấu hình .tmypack (Ed25519)   ├─ Nhập/xuất CSV/XLSX                  │
 │   └─ Giám sát truy cập (reqwest + rustls, ẩn danh, giới hạn tần suất)         │
@@ -28,16 +28,26 @@
 
 | Luồng | Đi đâu | Bảo vệ |
 | --- | --- | --- |
-| Sổ văn bản, nhắc việc | Chỉ trong CSDL trên thiết bị | SQLCipher, khoá app |
+| Sổ văn bản, nhắc việc | Chỉ trong CSDL trên thiết bị | SQLCipher v4 (AES-256 + HMAC từng trang, cả WAL), khoá app |
 | Đồng bộ | Thiết bị ↔ thiết bị cùng mạng | mTLS + ghim vân tay, delta HLC |
 | Gói cấu hình | Đơn vị → tệp/QR/tệp tĩnh trên website → app | Chữ ký Ed25519, ghim khoá |
 | Giám sát | App → trang công khai của hệ thống | Không cookie, ≥ 5 phút/hệ thống |
 | Đăng nhập hệ thống | Trình duyệt hệ điều hành ↔ IdP (SSO/VNeID) | App không tham gia |
 
-## 3. Mô-đun lõi (dự kiến, chốt ở P2)
+## 3. Mô-đun lõi (chốt ở P2 - ADR-0004)
 
-`store` (kết nối, migration, khoá) · `model` (đơn vị, nhóm, hệ thống, văn bản, nhắc việc, ghi chú) · `search` ·
-`sync` (HLC, bia mộ, bộ chuyển TsuLink) · `pack` (đọc/ký/kiểm gói) · `monitor` · `io` (CSV/XLSX) · `audit` · `error` (mã lỗi có kiểu, không chuỗi hiển thị).
+| Mô-đun `tmylink-core` | Việc | Phase |
+| --- | --- | --- |
+| `store` | Mở kho mã hoá (SQLite3MC lược đồ SQLCipher v4, khoá thô 256 bit), migration có phiên bản, CRUD có kiểu, ghi kèm HLC + nhật ký + FTS trong một giao dịch | P2 |
+| `key` | `DbKey` (xoá về 0), trait `KeyProvider` (bản thật theo nền tảng ở P4) | P2 → P4 |
+| `model` | Đơn vị, nhóm, hệ thống, văn bản, nhắc việc, ghi chú, cài đặt; khai báo cột dùng chung cho CRUD và đồng bộ | P2 |
+| `hlc` · `sync` | Đồng hồ logic lai; xuất/áp thay đổi LWW + bia mộ, hợp nhật ký thao tác | P2 (truyền tải P7) |
+| `text` · `query` | Chuẩn hoá tiếng Việt, FTS5 có/không dấu, tô sáng ánh xạ ngược; lọc/sắp/phân trang | P2 |
+| `error` | Lỗi có kiểu + `code()` ổn định cho ARB, không chuỗi hiển thị | P2 |
+| `pack` · `monitor` | Gói cấu hình `.tmypack` (Ed25519), giám sát truy cập | P3 |
+| `io` | Nhập/xuất CSV/XLSX (dùng `Store::insert_many`) | P5 |
+
+Bản vá `third_party/libsqlite3-sys` (SQLite3MC) nạp qua `[patch.crates-io]`; cách nâng cấp ở `TMYLINK.md` cùng thư mục.
 
 ## 4. Bố cục website `tmylink.tsumind.com` (P10)
 
