@@ -189,7 +189,7 @@ pin/dữ liệu di động. **Mô hình**: Sonnet
 Android trên cùng Wi-Fi; cổng chỉ mở khi màn đang mở (L4); khác `schema_version` thì từ chối; xuất/nhập `.tsubak` mã hoá
 (mặc định bật); test hai phiên bản lõi đồng bộ nhau trong CI (loopback). **Mô hình**: Opus
 
-- [ ] Tích hợp `tsulink_dart` (ghim tag) + bộ chuyển HLC ↔ khung đồng bộ
+- [ ] Tích hợp TsuLink theo ADR-0008 (đề xuất 02/12: crate `tsulink` + `RowStore` trên kho mã hoá, HLC lõi ↔ `Hlc` 1-1; chờ O8 + tsulink `Node::open_with_store` phiếu HD1)
 - [ ] Màn đồng bộ + quyền mạng/tường lửa (giải thích trước khi xin)
 - [ ] `.tsubak` + test khôi phục
 

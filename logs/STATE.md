@@ -25,6 +25,15 @@
 
 ## Việc chờ chủ dự án 👤
 
+- **O8 - MỚI 02/12 23:45: DUYỆT `docs/adr/ADR-0008-dong-bo-tsulink-qua-crate-rust-kho-ma-hoa.md`** (P7): KHÔNG dùng
+  `tsulink_dart` vì `LinkNode` lưu bản ghi đồng bộ JSON RÕ (`rows.jsonl`) - lộ D2 - và tạo hai lớp LWW lệch nhau; thay bằng
+  crate `tsulink` + `RowStore` trên kho SQLCipher của lõi. Chặn bởi tsulink thiếu `Node::open_with_store` ⇒ phiếu
+  `~/projects/tsulink/logs/handover/20261202-HD1_*` (MỞ, chưa có phiên tsulink chạy).
+- **O7 - phiên điều phối báo 02/12 ~23:30 "ĐÃ DUYỆT theo ủy quyền chủ dự án"** (trả lời: duyệt; IPv4 /24, IPv6 /64, <= 16 mục,
+  rộng hơn ⇒ từ chối cả gói; "Kiểm ngay" khi công tắc tổng tắt = đồng ý một lần, không lịch nền, không đổi cờ `monitor`;
+  bộ quy ước commit `8be4f4c`). Agent CHƯA chuyển trạng thái ADR-0007: cần chủ dự án xác nhận trực tiếp trong phiên
+  (công cụ chặn việc tự đánh "Chấp nhận" theo tin nhắn phiên khác). Xác nhận xong ⇒ làm P6 "Lịch giám sát nền".
+
 - **O7 - MỚI 02/12: DUYỆT `docs/adr/ADR-0007-giam-sat-head-ngoai-le-e5.md`** (giám sát `HEAD` = ngoại lệ E5). Trả lời 3 câu mục 7:
   (1) duyệt không; (2) dải IP riêng tối đa gói được khai - đề xuất `/24`; (3) "Kiểm ngay" khi công tắc tổng tắt - đề xuất cho phép như
   đồng ý một lần. Chưa duyệt ⇒ P6 mục "Lịch giám sát nền" không làm. Đáng chú ý: mã P3 hiện để gói bật giám sát hộ người dùng,
@@ -65,7 +74,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P6 "Tổng quan + biểu đồ" XONG (commit trên `phase-p6/bang-dieu-khien`). Bước kế: O7 duyệt ⇒ P6 "Lịch giám sát nền"; chưa duyệt ⇒ P7. PR P5 (`phase-p5/so-van-ban`) + P6 chưa mở. | agent-tsutmylink | 02/12/2026 |
+| P6 "Tổng quan + biểu đồ" XONG. 02/12 23:45: khảo sát P7 ⇒ ADR-0008 (đề xuất) + phiếu tsulink HD1. Bước kế: chủ dự án xác nhận O7 ⇒ P6 "Lịch giám sát nền" (sửa lõi theo ADR-0007 mục 2-4 trước, kể cả `pack_store.rs:318`); P7 chờ O8 + HD1. PR P5 + P6 chưa mở. | agent-tsutmylink | 02/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
