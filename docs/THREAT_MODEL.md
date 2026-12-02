@@ -1,4 +1,4 @@
-# Mô hình mối đe doạ - Tsu Tmy LINK (bản 4, 02/12/2026 - P4)
+# Mô hình mối đe doạ - Tsu Tmy LINK (bản 5, 02/12/2026 - P5)
 
 > Viết trước mã theo `LANGUAGE_SELECTION.md` 5.2. Cập nhật ở mỗi Phase đụng dữ liệu/mạng/mật mã; rà toàn bộ ở P11.
 > Phương pháp: STRIDE theo luồng dữ liệu.
@@ -45,6 +45,7 @@
 | T17 | Giả mạo / Tiết lộ | Gói hoặc DNS độc dắt giám sát gửi yêu cầu tới máy cục bộ, bộ định tuyến, dịch vụ siêu dữ liệu (SSRF) | Chặn loopback, link-local (gồm 169.254.169.254), multicast, không xác định, `0.0.0.0/8` ở cả IP viết thẳng và kết quả DNS (bộ phân giải riêng); `monitor_hosts` chỉ tên miền, không IP; mạng riêng 10/172.16/192.168 được phép (mạng chuyên dùng) - rủi ro còn lại ghi ở mục 4 | P3 |
 | T18 | Giả mạo | Khoá ký gói của đơn vị bị lộ/mất | Khuyến nghị 2 khoá trong `signers` (một khoá ngoại tuyến), xoay hai bước, thu hồi bằng gói mới; mất khoá duy nhất ⇒ gỡ gói + cài lại có đối chiếu; CLI tạo khoá quyền 600, không ghi đè, đọc khoá từ stdin để cất bản `age` (ADR-0005 mục 3, `GOI_CAU_HINH.md` mục 5) | P3 |
 | T19 | Leo thang / Tiết lộ | Người cầm máy đang mở phiên tắt khoá app hoặc dò PIN | Bộ kiểm Argon2id trong kho bảo mật; trạng thái khoá suy từ bộ kiểm (xoá SharedPreferences không tắt được); 5 lần sai rồi chờ 30 s nhân đôi tới 1 giờ, bộ đếm trong kho bảo mật; tắt khoá/đổi PIN đòi PIN hiện tại; màn khoá chặn ngữ nghĩa nội dung phía dưới (ADR-0006 mục 3). **P4 xong** (test `app_lock_test`) | P4 |
+| T20 | Tiết lộ | Thông báo nhắc việc hiện trên màn khoá máy / trung tâm thông báo - ngoài vòng khoá app | Thông báo CHỈ chứa số đếm (quá hạn, tới hạn, sắp tới hạn) - không trích yếu, số ký hiệu, người xử lý; Android `visibility: private`; tắt mặc định, bật có giải thích trước khi xin quyền; lịch tính tại máy, không gọi mạng; không xin báo thức chính xác. **P5 xong** (test `reminders_test`) | P5 |
 
 ## 4. Rủi ro tồn đọng đã biết (02/12/2026)
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +12,7 @@ import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
+import 'package:tmylink/src/services/reminders.dart';
 import 'package:tmylink/src/services/settings_store.dart';
 import 'package:tmylink/src/services/url_opener.dart';
 
@@ -57,6 +60,43 @@ final class FakePicker implements PackFilePicker {
   }
 }
 
+/// Thông báo giả: ghi lại lịch đã lập.
+final class FakeNotifier implements ReminderNotifier {
+  @override
+  bool supported = true;
+  bool allowed = true;
+
+  /// Trả lời của hộp thoại quyền hệ thống giả.
+  bool grantOnRequest = true;
+  int requests = 0;
+  int replaces = 0;
+  Object? failWith;
+  final scheduled = <int, ReminderNotice>{};
+  final tapController = StreamController<String>();
+
+  @override
+  Future<bool> permitted() async => allowed;
+  @override
+  Future<bool> requestPermission() async {
+    requests++;
+    allowed = grantOnRequest;
+    return allowed;
+  }
+
+  @override
+  Future<void> replace(Iterable<int> slots, List<ReminderNotice> notices) async {
+    if (failWith != null) throw failWith!;
+    replaces++;
+    slots.forEach(scheduled.remove);
+    for (final n in notices) {
+      scheduled[n.id] = n;
+    }
+  }
+
+  @override
+  Stream<String> get taps => tapController.stream;
+}
+
 final class FakePlatform implements PlatformBindings {
   FakePlatform({MemoryDirectoryRepository? repo, MemoryDocumentRepository? docs, DateTime? now})
     : repo = repo ?? sampleRepository(),
@@ -75,6 +115,8 @@ final class FakePlatform implements PlatformBindings {
   final FakeBiometric biometric = FakeBiometric();
   @override
   final FakeUrlOpener urls = FakeUrlOpener();
+  @override
+  final FakeNotifier notifier = FakeNotifier();
   @override
   final FakePicker packPicker = FakePicker();
   @override

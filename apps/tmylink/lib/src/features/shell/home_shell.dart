@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../app_scope.dart';
 import '../directory/command_palette.dart';
 import '../directory/directory_page.dart';
 import '../documents/documents_page.dart';
@@ -23,6 +24,29 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  ValueNotifier<int>? _openDocuments;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Bấm thông báo nhắc việc ⇒ sang Sổ văn bản (màn khoá app, nếu bật, vẫn che phía trên).
+    final next = AppScope.of(context).reminders.openDocuments;
+    if (!identical(next, _openDocuments)) {
+      _openDocuments?.removeListener(_showDocuments);
+      _openDocuments = next..addListener(_showDocuments);
+      if (next.value > 0) _index = 1;
+    }
+  }
+
+  void _showDocuments() {
+    if (mounted && _index != 1) setState(() => _index = 1);
+  }
+
+  @override
+  void dispose() {
+    _openDocuments?.removeListener(_showDocuments);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

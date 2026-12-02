@@ -618,4 +618,82 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tableGoToPage => 'Tới trang';
+
+  @override
+  String get settingsReminders => 'Nhắc việc';
+
+  @override
+  String get reminderSetting => 'Nhắc hạn xử lý văn bản';
+
+  @override
+  String get reminderSettingHelp =>
+      'Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.';
+
+  @override
+  String get reminderLeadDays => 'Nhắc trước hạn';
+
+  @override
+  String reminderLeadValue(int days) {
+    return '$days ngày';
+  }
+
+  @override
+  String get reminderHourLabel => 'Giờ nhắc';
+
+  @override
+  String reminderHourValue(int hour) {
+    return '$hour giờ';
+  }
+
+  @override
+  String get reminderPermissionTitle => 'Cho phép thông báo?';
+
+  @override
+  String get reminderPermissionBody =>
+      'Để nhắc hạn xử lý, app cần quyền hiện thông báo. Thông báo chỉ ghi số văn bản quá hạn hoặc sắp tới hạn - không ghi trích yếu, số ký hiệu - và không gửi gì ra khỏi máy. Có thể tắt bất cứ lúc nào trong Cài đặt.';
+
+  @override
+  String get reminderPermissionContinue => 'Tiếp tục';
+
+  @override
+  String get reminderBlocked =>
+      'Hệ điều hành đang chặn thông báo của app. Bật lại trong cài đặt thông báo của máy rồi bấm Thử lại.';
+
+  @override
+  String get reminderRetry => 'Thử lại';
+
+  @override
+  String reminderActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã lập $count lời nhắc trong 14 ngày tới.',
+      zero: 'Không có văn bản nào cần nhắc trong 14 ngày tới.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderUnsupported => 'Máy này chưa hỗ trợ nhắc việc bằng thông báo.';
+
+  @override
+  String get reminderFailed => 'Chưa lập được lịch nhắc. Bấm Thử lại; nếu vẫn lỗi, tắt rồi bật lại nhắc việc.';
+
+  @override
+  String get reminderTitle => 'Nhắc việc văn bản';
+
+  @override
+  String reminderOverdue(int count) {
+    return '$count văn bản quá hạn';
+  }
+
+  @override
+  String reminderDueToday(int count) {
+    return '$count tới hạn hôm nay';
+  }
+
+  @override
+  String reminderDueSoon(int count, int days) {
+    return '$count sắp tới hạn trong $days ngày';
+  }
 }

@@ -3,6 +3,7 @@ import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/key_storage.dart';
 import '../services/pack_picker.dart';
+import '../services/reminders.dart';
 import '../services/url_opener.dart';
 
 /// Kết quả mở kho.
@@ -33,6 +34,9 @@ abstract interface class PlatformBindings {
   PinCrypto get pin;
   BiometricAuth get biometric;
   UrlOpener get urls;
+
+  /// Thông báo nhắc việc của hệ điều hành.
+  ReminderNotifier get notifier;
   String get coreVersion;
 
   /// Giờ địa phương hiện tại (test cố định để "hôm nay", quá hạn, golden ổn định).

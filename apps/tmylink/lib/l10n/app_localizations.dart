@@ -1171,6 +1171,120 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tới trang'**
   String get tableGoToPage;
+
+  /// No description provided for @settingsReminders.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc việc'**
+  String get settingsReminders;
+
+  /// No description provided for @reminderSetting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc hạn xử lý văn bản'**
+  String get reminderSetting;
+
+  /// No description provided for @reminderSettingHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.'**
+  String get reminderSettingHelp;
+
+  /// No description provided for @reminderLeadDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc trước hạn'**
+  String get reminderLeadDays;
+
+  /// No description provided for @reminderLeadValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'{days} ngày'**
+  String reminderLeadValue(int days);
+
+  /// No description provided for @reminderHourLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ nhắc'**
+  String get reminderHourLabel;
+
+  /// No description provided for @reminderHourValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'{hour} giờ'**
+  String reminderHourValue(int hour);
+
+  /// No description provided for @reminderPermissionTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép thông báo?'**
+  String get reminderPermissionTitle;
+
+  /// No description provided for @reminderPermissionBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để nhắc hạn xử lý, app cần quyền hiện thông báo. Thông báo chỉ ghi số văn bản quá hạn hoặc sắp tới hạn - không ghi trích yếu, số ký hiệu - và không gửi gì ra khỏi máy. Có thể tắt bất cứ lúc nào trong Cài đặt.'**
+  String get reminderPermissionBody;
+
+  /// No description provided for @reminderPermissionContinue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get reminderPermissionContinue;
+
+  /// No description provided for @reminderBlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hệ điều hành đang chặn thông báo của app. Bật lại trong cài đặt thông báo của máy rồi bấm Thử lại.'**
+  String get reminderBlocked;
+
+  /// No description provided for @reminderRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get reminderRetry;
+
+  /// No description provided for @reminderActive.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Không có văn bản nào cần nhắc trong 14 ngày tới.} other{Đã lập {count} lời nhắc trong 14 ngày tới.}}'**
+  String reminderActive(int count);
+
+  /// No description provided for @reminderUnsupported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này chưa hỗ trợ nhắc việc bằng thông báo.'**
+  String get reminderUnsupported;
+
+  /// No description provided for @reminderFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lập được lịch nhắc. Bấm Thử lại; nếu vẫn lỗi, tắt rồi bật lại nhắc việc.'**
+  String get reminderFailed;
+
+  /// No description provided for @reminderTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc việc văn bản'**
+  String get reminderTitle;
+
+  /// No description provided for @reminderOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} văn bản quá hạn'**
+  String reminderOverdue(int count);
+
+  /// No description provided for @reminderDueToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tới hạn hôm nay'**
+  String reminderDueToday(int count);
+
+  /// No description provided for @reminderDueSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} sắp tới hạn trong {days} ngày'**
+  String reminderDueSoon(int count, int days);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

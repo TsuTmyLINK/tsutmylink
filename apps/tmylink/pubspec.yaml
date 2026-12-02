@@ -34,6 +34,11 @@ dependencies:
   file_selector: ^1.1.0
   # Mở hệ thống bằng trình duyệt của hệ điều hành (ADR-0002): Windows trình duyệt mặc định, Android Custom Tabs.
   url_launcher: ^6.3.3
+  # Nhắc việc (P5): Windows toast hẹn giờ (hệ điều hành giữ lịch, hiện cả khi app đóng) + Android AlarmManager
+  # KHÔNG chính xác (không xin SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM - chính sách Play). Không gọi mạng.
+  flutter_local_notifications: ^23.0.4
+  # Kiểu TZDateTime cho lịch thông báo; app chỉ dùng UTC (giờ địa phương quy đổi lúc lập lịch - lập lại mỗi lần mở app).
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

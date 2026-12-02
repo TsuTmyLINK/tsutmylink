@@ -619,4 +619,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tableGoToPage => 'Go to page';
+
+  @override
+  String get settingsReminders => 'Reminders';
+
+  @override
+  String get reminderSetting => 'Remind me of document deadlines';
+
+  @override
+  String get reminderSettingHelp =>
+      'System notifications on days with overdue or upcoming documents, even when the app is closed. Notifications only show counts, never document content.';
+
+  @override
+  String get reminderLeadDays => 'Remind before deadline';
+
+  @override
+  String reminderLeadValue(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days days', one: '1 day');
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderHourLabel => 'Reminder time';
+
+  @override
+  String reminderHourValue(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get reminderPermissionTitle => 'Allow notifications?';
+
+  @override
+  String get reminderPermissionBody =>
+      'To remind you of deadlines, the app needs permission to show notifications. Notifications only show how many documents are overdue or due soon - no summaries or reference numbers - and nothing leaves this device. You can turn this off at any time in Settings.';
+
+  @override
+  String get reminderPermissionContinue => 'Continue';
+
+  @override
+  String get reminderBlocked =>
+      'The system is blocking this app\'s notifications. Turn them back on in the device notification settings, then tap Retry.';
+
+  @override
+  String get reminderRetry => 'Retry';
+
+  @override
+  String reminderActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reminders scheduled in the next 14 days.',
+      one: '1 reminder scheduled in the next 14 days.',
+      zero: 'No documents need a reminder in the next 14 days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderUnsupported => 'Notification reminders are not available on this device yet.';
+
+  @override
+  String get reminderFailed =>
+      'Could not schedule reminders. Tap Retry; if it keeps failing, turn reminders off and on again.';
+
+  @override
+  String get reminderTitle => 'Document reminders';
+
+  @override
+  String reminderOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overdue documents',
+      one: '1 overdue document',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderDueToday(int count) {
+    return '$count due today';
+  }
+
+  @override
+  String reminderDueSoon(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days days', one: '1 day');
+    return '$count due within $_temp0';
+  }
 }

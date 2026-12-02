@@ -410,5 +410,69 @@
       }
     }
   },
-  "tableGoToPage": "Tới trang"
+  "tableGoToPage": "Tới trang",
+  "settingsReminders": "Nhắc việc",
+  "reminderSetting": "Nhắc hạn xử lý văn bản",
+  "reminderSettingHelp": "Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.",
+  "reminderLeadDays": "Nhắc trước hạn",
+  "reminderLeadValue": "{days} ngày",
+  "@reminderLeadValue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderHourLabel": "Giờ nhắc",
+  "reminderHourValue": "{hour} giờ",
+  "@reminderHourValue": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderPermissionTitle": "Cho phép thông báo?",
+  "reminderPermissionBody": "Để nhắc hạn xử lý, app cần quyền hiện thông báo. Thông báo chỉ ghi số văn bản quá hạn hoặc sắp tới hạn - không ghi trích yếu, số ký hiệu - và không gửi gì ra khỏi máy. Có thể tắt bất cứ lúc nào trong Cài đặt.",
+  "reminderPermissionContinue": "Tiếp tục",
+  "reminderBlocked": "Hệ điều hành đang chặn thông báo của app. Bật lại trong cài đặt thông báo của máy rồi bấm Thử lại.",
+  "reminderRetry": "Thử lại",
+  "reminderActive": "{count, plural, =0{Không có văn bản nào cần nhắc trong 14 ngày tới.} other{Đã lập {count} lời nhắc trong 14 ngày tới.}}",
+  "@reminderActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderUnsupported": "Máy này chưa hỗ trợ nhắc việc bằng thông báo.",
+  "reminderFailed": "Chưa lập được lịch nhắc. Bấm Thử lại; nếu vẫn lỗi, tắt rồi bật lại nhắc việc.",
+  "reminderTitle": "Nhắc việc văn bản",
+  "reminderOverdue": "{count} văn bản quá hạn",
+  "@reminderOverdue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderDueToday": "{count} tới hạn hôm nay",
+  "@reminderDueToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderDueSoon": "{count} sắp tới hạn trong {days} ngày",
+  "@reminderDueSoon": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  }
 }

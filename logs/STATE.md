@@ -35,15 +35,22 @@
   do agent tạo ở P3: chủ dự án quyết giữ (sao lưu `age -p`) hay tạo lại + ký lại `packs/an-giang-nui-cam.tmypack` (ADR-0005 mục 5).
 - O3 - Token Cloudflare CI tầng 0 cho P10: làm theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md` (Environment `production` đã tạo). O4 - ký mã Windows / Play Console (P8-P9). O5 - duyệt chính sách (P12).
 
-- NB1 (02/12, phiếu bộ quy ước, PR tsumind-standards#184): dữ liệu tuyệt đối ở thiết bị - chỉ GET bản kê + gói cập nhật đã ký;
-  cập nhật một chạm. Đã hỏi phiên điều phối: giám sát HEAD (P3 lõi, P6 giao diện) và đồng bộ LAN (P7) có được ngoại lệ không.
-  CHỜ trả lời trước khi làm P6 phần giám sát nền; không thêm đường mạng mới. P5 không gọi mạng - làm tiếp được.
+- NB1 (02/12, phiếu bộ quy ước, PR tsumind-standards#184): dữ liệu tuyệt đối ở thiết bị - chỉ GET bản kê + gói cập nhật đã ký.
+  Phiên điều phối trả lời 02/12: đồng bộ TsuLink trong LAN = E4, ĐƯỢC PHÉP (P7). Giám sát HEAD: chủ dự án chọn (a) - ngoại lệ,
+  nhưng PHẢI có ADR riêng của repo (khuôn E5 của ADR-0008 bộ quy ước) + chủ dự án DUYỆT trước khi làm P6 phần giám sát nền.
+  Điều kiện tối thiểu: chỉ HEAD; chỉ URL trong danh bạ/gói đơn vị hoặc người dùng tự nhập; tắt mặc định, bật rõ, tắt được;
+  chặn loopback/link-local/IP riêng + kiểm chuyển hướng; không cookie/header định danh, User-Agent chung; kết quả chỉ lưu máy;
+  khai miền/lớp địa chỉ trong `network-egress.json` (cổng egress v12.0.0). Việc: viết ADR đó ĐẦU P6 → hàng đợi duyệt (AGENT_PROTOCOL 6.2).
+  Lưu ý xung đột: P3 cho phép HEAD tới IP riêng khi gói đã ký khai (mạng chuyên dùng) - ADR phải nêu rõ để chủ dự án quyết.
+  Phiên điều phối đồng ý phương án IP riêng "mặc định chặn, chỉ mở khi gói ĐÃ KÝ (khoá ghim trong app, sai chữ ký ⇒ bỏ cờ)
+  khai rõ host/dải + người dùng xác nhận"; ADR ghi thêm: chỉ đúng host/dải gói khai (không mở cả 10/8); LUÔN chặn
+  loopback/link-local/169.254 metadata; chuyển hướng không được đi từ địa chỉ công khai sang IP riêng. Chủ dự án quyết cuối.
 
 ## Đang thực hiện
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, đã push, CHƯA mở PR): XONG mục 1 bảng/biểu mẫu/trạng thái-hạn (commit `c5a18b8`). **Bước kế: mục 2 nhắc việc + thông báo** - đề xuất `flutter_local_notifications` (Windows toast + Android), Android lịch KHÔNG chính xác (`inexactAllowWhileIdle`, không xin `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM` - chính sách Play), xin `POST_NOTIFICATIONS` có giải thích trước; lên lịch lại khi mở app/khởi động máy. Rồi mục 3 nhập/xuất CSV/XLSX (`calamine` + fuzz). Golden PHẢI sinh bằng `~/tools/flutter-3.47.8` (máy có 3.47.9 mặc định). | agent-tsutmylink | 02/12/2026 |
+| P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, đã push, CHƯA mở PR): XONG mục 1 bảng/biểu mẫu (`c5a18b8`), XONG mục 2 nhắc việc (`services/reminders.dart` lập lịch gộp theo ngày - chỉ số đếm, `reminder_notifier_native.dart` `flutter_local_notifications` 23.0.4: Windows toast hẹn giờ AUMID `TsuMIND.TmyLINK` + GUID cố định, Android `inexactAllowWhileIdle` + boot receiver + desugaring + `compileSdk = 37` + AGP 9.1.1 + VÁ `rust_builder/cargokit/gradle/plugin.gradle` đọc "android-37.0" (chạy lại `flutter_rust_bridge_codegen integrate` sẽ mất vá - AKB LES-20261202-2113-c3d4); APK debug arm64 build xanh tại máy, Windows chờ CI; mục Cài đặt; bấm thông báo mở Sổ văn bản; 15 test). **Bước kế: mục 3 nhập/xuất CSV/XLSX** (`calamine` + fuzz; ánh xạ cột, xem trước, lỗi theo dòng; cảnh báo không nhập văn bản mật; 10k bản ghi đạt ngân sách). Golden PHẢI sinh bằng `~/tools/flutter-3.47.8`. | agent-tsutmylink | 02/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
