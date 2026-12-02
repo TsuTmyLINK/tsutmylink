@@ -1,7 +1,1 @@
-# Dương tính giả đã soát 02/12/2026 (P1): trường "key" của .tmypack là khoá CÔNG KHAI Ed25519 người ký (ADR-0005);
-# sqlite3ext.h là macro sqlite3_api->... của SQLite gốc. Không chứa bí mật.
-e03bf9b02ebcb7168752db7fffe524e23c7f409a:packs/an-giang-nui-cam.tmypack:generic-api-key:5
-e03bf9b02ebcb7168752db7fffe524e23c7f409a:fuzz/seeds/pack_read/mau.tmypack:generic-api-key:5
-2ec4cd982777882369f90d00227b16c3485a0d6f:third_party/libsqlite3-sys/sqlite3/sqlite3ext.h:generic-api-key:429
-2ec4cd982777882369f90d00227b16c3485a0d6f:third_party/libsqlite3-sys/sqlite3/sqlite3ext.h:generic-api-key:585
-2ec4cd982777882369f90d00227b16c3485a0d6f:third_party/libsqlite3-sys/sqlite3/sqlite3ext.h:generic-api-key:677
+# Dương tính giả nay khai theo đường dẫn trong .gitleaks.toml (không phụ thuộc SHA, bền khi rebase).
