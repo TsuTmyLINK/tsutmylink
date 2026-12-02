@@ -8,3 +8,11 @@ useDefault = true
 [[allowlists]]
 description = "Header SQLite bên thứ ba chép nguyên bản"
 paths = ['''^third_party/libsqlite3-sys/sqlite3/sqlite3ext\.h$''']
+
+# P3 (02/12/2026): gói cấu hình đã ký `.tmypack` chỉ chứa khoá CÔNG KHAI Ed25519 (trường "key"), payload base64 và chữ
+# ký - không bí mật nào (khoá ký luôn ở ngoài repo, ADR-0005). Trường "key" khớp luật generic-api-key. Chỉ miễn đúng
+# luật đó và đúng hai thư mục chứa gói; tệp PEM/khoá ký vẫn bị mọi luật quét.
+[[allowlists]]
+description = "Khoá công khai trong gói .tmypack đã ký"
+targetRules = ["generic-api-key"]
+paths = ['''^(packs|fuzz/seeds/pack_read)/[a-z0-9-]+\.tmypack$''']

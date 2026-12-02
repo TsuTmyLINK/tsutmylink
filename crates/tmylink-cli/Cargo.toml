@@ -1,0 +1,23 @@
+[package]
+name = "tmylink-cli"
+description = "Công cụ dòng lệnh Tsu Tmy LINK: tạo khoá, ký, kiểm, xem gói cấu hình đơn vị (.tmypack)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "tmylink-cli"
+path = "src/main.rs"
+
+[dependencies]
+tmylink-core.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

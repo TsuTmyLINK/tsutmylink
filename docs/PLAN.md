@@ -140,10 +140,15 @@ bản; fuzz target bộ đọc; gói mẫu `packs/an-giang-nui-cam.tmypack` từ
 sát: HEAD/GET không cookie, không theo chuyển hướng ra ngoài miền khai báo, giới hạn tần suất (>= 5 phút/hệ thống),
 đo thời gian phản hồi, ngày hết hạn chứng thư, lưu lịch sử cục bộ có giới hạn. **Mô hình**: Opus
 
-- [ ] Đặc tả + ADR-0005 (khoá ký đơn vị, xoay khoá, thu hồi)
-- [ ] Ký/kiểm + CLI + fuzz
-- [ ] Gói mẫu An Giang / Núi Cấm
-- [ ] Module giám sát + test với máy chủ giả (`wiremock`)
+- [x] Đặc tả + ADR-0005 (khoá ký đơn vị, xoay khoá, thu hồi)
+- [x] Ký/kiểm + CLI + fuzz
+- [x] Gói mẫu An Giang / Núi Cấm
+- [x] Module giám sát + test với máy chủ giả (`wiremock`)
+
+**Kết quả P3 (02/12/2026, nhánh máy `phase-p3/goi-giam-sat`, tách từ `phase-p2/loi-rust`)**: `.tmypack` v1 (đặc tả
+`docs/GOI_CAU_HINH.md`, ADR-0005), `tmylink-cli pack keygen|pubkey|sign|verify|inspect`, lược đồ v2; 84 test xanh, phủ dòng
+`tmylink-core` 97,0 %; fuzz `pack_read` 1,76 triệu lượt + `pack_payload` 52 nghìn lượt (3 phút/đích) không lỗi; deny/audit
+sạch; gói mẫu 10 hệ thống, 5 nhóm, không trang tính/Zalo.
 
 ### Phase P4 - App Flutter: khung, giao diện, danh bạ (Windows)
 

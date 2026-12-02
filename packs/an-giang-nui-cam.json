@@ -1,0 +1,38 @@
+{
+  "pack_id": "vn.angiang.nuicam",
+  "serial": 1,
+  "issued_ms": 0,
+  "expires_ms": 0,
+  "publisher": "Gói mẫu Tsu Tmy LINK - danh bạ từ trang link xã Núi Cấm",
+  "signers": ["uZyF3BH_I8Sb63uWsn1d16RD_B-XJGWQ54Qn6SaNgZw"],
+  "unit": { "name": "UBND xã Núi Cấm", "code": "", "province": "An Giang" },
+  "groups": [
+    { "key": "bo-y-te", "name": "Bộ Y tế", "icon": "local_hospital" },
+    { "key": "bo-tu-phap", "name": "Bộ Tư pháp", "icon": "gavel" },
+    { "key": "bo-xay-dung", "name": "Bộ Xây dựng", "icon": "apartment" },
+    { "key": "thanh-tra", "name": "Thanh tra Chính phủ", "icon": "fact_check" },
+    { "key": "an-giang-sso", "name": "Hệ thống SSO tỉnh An Giang", "icon": "key" }
+  ],
+  "systems": [
+    { "key": "moh-motcua", "group": "bo-y-te", "name": "Hệ thống Một cửa Bộ Y tế", "url": "https://motcua.moh.gov.vn/",
+      "description": "Giải quyết thủ tục hành chính lĩnh vực y tế", "sso": false, "monitor": true, "monitor_hosts": [] },
+    { "key": "moh-dvcbtxh", "group": "bo-y-te", "name": "Cổng Dịch vụ công Bảo trợ xã hội", "url": "https://dvcbtxh.moh.gov.vn/",
+      "description": "", "sso": false, "monitor": true, "monitor_hosts": [] },
+    { "key": "moh-nguoikhuyettat", "group": "bo-y-te", "name": "Cơ sở dữ liệu người khuyết tật", "url": "https://nguoikhuyettat.moh.gov.vn/",
+      "description": "", "sso": false, "monitor": true, "monitor_hosts": [] },
+    { "key": "moj-motcua", "group": "bo-tu-phap", "name": "Hệ thống Một cửa Bộ Tư pháp", "url": "https://motcua.moj.gov.vn/",
+      "description": "", "sso": false, "monitor": true, "monitor_hosts": [] },
+    { "key": "moj-hotich", "group": "bo-tu-phap", "name": "Hộ tịch điện tử", "url": "https://hotichdientu.moj.gov.vn/",
+      "description": "Phần mềm đăng ký, quản lý hộ tịch điện tử", "sso": false, "monitor": true, "monitor_hosts": [] },
+    { "key": "moc-motcua", "group": "bo-xay-dung", "name": "Hệ thống Một cửa Bộ Xây dựng", "url": "https://motcuabxd.moc.gov.vn/",
+      "description": "", "sso": false, "monitor": true, "monitor_hosts": [] },
+    { "key": "thanhtra-baocao", "group": "thanh-tra", "name": "Trang thông tin báo cáo", "url": "https://bcth.thanhtra.gov.vn/",
+      "description": "", "sso": false, "monitor": true, "monitor_hosts": [] },
+    { "key": "ag-vpdt", "group": "an-giang-sso", "name": "Văn phòng điện tử", "url": "https://vpdt.angiang.gov.vn/",
+      "description": "Quản lý văn bản và điều hành", "sso": true, "monitor": true, "monitor_hosts": [] },
+    { "key": "ag-baocao-ktxh", "group": "an-giang-sso", "name": "Báo cáo kinh tế - xã hội", "url": "https://baocaonhanh.angiang.gov.vn/",
+      "description": "", "sso": true, "monitor": true, "monitor_hosts": [] },
+    { "key": "ag-iso", "group": "an-giang-sso", "name": "Hệ thống quản lý chất lượng ISO", "url": "https://iso.angiang.gov.vn/",
+      "description": "", "sso": true, "monitor": true, "monitor_hosts": [] }
+  ]
+}

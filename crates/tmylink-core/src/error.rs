@@ -76,6 +76,9 @@ pub enum Error {
     /// Thay đổi đồng bộ nhận được không hợp lệ.
     #[error("thay đổi đồng bộ không hợp lệ: {0}")]
     InvalidChange(&'static str),
+    /// Gói cấu hình đơn vị bị từ chối (ADR-0005).
+    #[error(transparent)]
+    Pack(crate::pack::PackError),
     /// Lỗi SQLite.
     #[error(transparent)]
     Sqlite(#[from] rusqlite::Error),
@@ -99,6 +102,7 @@ impl Error {
             Self::BrokenReference { .. } => "record.broken_reference",
             Self::ClockDrift { .. } => "sync.clock_drift",
             Self::InvalidChange(_) => "sync.invalid_change",
+            Self::Pack(e) => e.code(),
             Self::Sqlite(_) => "db.sqlite",
             Self::Json(_) => "internal.json",
         }

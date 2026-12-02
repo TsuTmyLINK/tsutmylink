@@ -64,6 +64,8 @@ const SHORT: usize = 100;
 const LONG: usize = 4000;
 const ID: usize = 36;
 const DATE: usize = 10;
+/// 8 máy chủ x 253 ký tự + dấu cách.
+const MONITOR_HOSTS: usize = 2100;
 
 impl Entity {
     /// Mọi loại, theo thứ tự áp dụng khi đồng bộ (cha trước con).
@@ -128,6 +130,7 @@ impl Entity {
                         col("sort_order", Int, 0),
                         col("pinned", Bool, 0),
                         col("monitor", Bool, 0),
+                        col("monitor_hosts", Text, MONITOR_HOSTS),
                     ]
                 }
             }
@@ -361,12 +364,27 @@ pub struct System {
     pub pinned: bool,
     /// Bật giám sát truy cập (P3).
     pub monitor: bool,
+    /// Máy chủ khác giám sát được phép theo khi chuyển hướng (vd. SSO), cách nhau bởi dấu cách; rỗng = chỉ máy chủ
+    /// của `url`.
+    pub monitor_hosts: String,
+}
+
+impl System {
+    /// Danh sách máy chủ phụ của giám sát.
+    pub fn monitor_host_list(&self) -> impl Iterator<Item = &str> {
+        self.monitor_hosts.split(' ').filter(|h| !h.is_empty())
+    }
 }
 
 impl Content for System {
     const ENTITY: Entity = Entity::System;
     fn check(&self) -> Result<()> {
-        check_https_url(&self.url)
+        check_https_url(&self.url)?;
+        let hosts: Vec<&str> = self.monitor_host_list().collect();
+        if hosts.len() > crate::pack::MAX_MONITOR_HOSTS || !hosts.iter().all(|h| crate::pack::is_host(h)) {
+            return Err(Error::invalid("monitor_hosts", Invalid::Format));
+        }
+        Ok(())
     }
     fn references(&self) -> Vec<(&'static str, Entity, &str)> {
         self.group_id

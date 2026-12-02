@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/tmylink-core"]
+members = ["crates/tmylink-core", "crates/tmylink-cli"]
 exclude = ["third_party"]
 
 [workspace.package]
@@ -11,18 +11,29 @@ repository = "https://github.com/Tmy156/LINK"
 publish = false
 
 [workspace.dependencies]
-tmylink-core = { path = "crates/tmylink-core" }
+tmylink-core = { path = "crates/tmylink-core", default-features = false }
 # rusqlite 0.43 kéo libsqlite3-sys 0.40.0 - đúng bản đã vá ở third_party (ADR-0004).
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 thiserror = "2.0.21"
 zeroize = "1.9.2"
 getrandom = "0.4.3"
 unicode-normalization = "0.1.26"
-uuid = { version = "1.29.3", default-features = false, features = ["v7", "std"] }
+uuid = { version = "1.29.3", default-features = false, features = ["v7", "v8", "std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 tempfile = "3.27.0"
+# P3 - gói cấu hình ký (ADR-0005) + giám sát truy cập.
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "zeroize", "fast", "pkcs8", "pem"] }
+sha2 = "0.11.1"
+base64 = "0.23.1"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+tokio = { version = "1.54.1", default-features = false, features = ["rt", "time", "net", "macros"] }
+x509-parser = { version = "0.18.1", default-features = false }
+url = "2.5.9"
+wiremock = "0.6"
+clap = { version = "4.6.10", features = ["derive"] }
 
 # SQLite3MultipleCiphers (lược đồ SQLCipher v4) thay amalgamation SQLite gốc của libsqlite3-sys (ADR-0004). Bản vá
 # chỉ đổi build.rs + Cargo.toml; nâng rusqlite ⇒ làm theo third_party/libsqlite3-sys/TMYLINK.md.

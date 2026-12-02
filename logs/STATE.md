@@ -12,8 +12,8 @@
 - [x] P0 - Khởi tạo dự án + kế hoạch
 - [ ] **P1** - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (cần O1; O2 chờ chủ dự án đồng ý) - phiếu `logs/handover/20261202-01_*`
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (nhánh máy `phase-p2/loi-rust`, chưa push) - phiếu `logs/handover/20261202-02_*`
-- [ ] **P3** - Gói cấu hình đơn vị + giám sát truy cập (lõi) - làm tiếp nếu vẫn chưa có quyền Admin (P1)
-- [ ] P4 - App Flutter: khung, giao diện, danh bạ (Windows)
+- [x] P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi) (nhánh máy `phase-p3/goi-giam-sat`, chưa push) - phiếu `logs/handover/20261202-03_*`
+- [ ] **P4** - App Flutter: khung, giao diện, danh bạ (Windows) - làm tiếp nếu vẫn chưa có quyền Admin (P1)
 - [ ] P5 - Sổ văn bản + nhắc việc
 - [ ] P6 - Bảng điều khiển + giám sát (giao diện)
 - [ ] P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
@@ -26,10 +26,15 @@
 
 ## Việc chờ chủ dự án 👤
 
-- O1 - Chủ `Tmy156` mời `tsudev-tsudev` làm collaborator Admin (dự kiến sau 15 giờ 02/12/2026). Kiểm 02/12 (phiên P2): chưa có lời mời ở cả hai nhãn gh
+- O1 - **15:39 02/12: đã có lời mời id `347940010` từ `Tmy156` nhưng quyền `write`, KHÔNG phải Admin** - chưa chấp nhận (prompt chỉ
+  uỷ quyền chấp nhận Admin). P1 cần Admin (ruleset, check bắt buộc, Pages). Chủ dự án chọn: nhờ `Tmy156` nâng lên Admin, hoặc cho phép
+  chấp nhận `write` (push nhánh + PR được, ruleset/Pages vẫn do `Tmy156` làm).
+  Ghi chú cũ: chủ `Tmy156` mời `tsudev-tsudev` làm collaborator Admin (dự kiến sau 15 giờ 02/12/2026). Kiểm 02/12 (phiên P2, lại ở phiên P3 ~14 giờ): chưa có lời mời ở cả hai nhãn gh
   (nhãn `tsudev-tsudev` = login thật `tsumind-tsudev`; nhãn `b4djl1h` = login thật `tsudev-tsudev`). Lời mời phải gửi tới login thật `tsudev-tsudev`;
   chấp nhận bằng `GH_TOKEN=$(gh auth token --user b4djl1h) gh api -X PATCH user/repository_invitations/<id>`.
 - O2 - **Khẩn**: đổi quyền chia sẻ trang tính "Sổ văn bản đi năm 2026" sang "Bị hạn chế"; đồng ý cho agent gỡ link trang tính + Zalo khỏi trang công khai.
+- O6 - Khoá ký gói MẪU `~/.config/tsumind/tmylink-goi-mau-ed25519.pem` (600, ngoài repo, vân tay `4BB6-77B9-8F22-5F27-F832-4069-D609-9DCC`)
+  do agent tạo ở P3: chủ dự án quyết giữ (sao lưu `age -p`) hay tạo lại + ký lại `packs/an-giang-nui-cam.tmypack` (ADR-0005 mục 5).
 - O3 - Token Cloudflare tầng 1 cho `tmylink.tsumind.com` (P10). O4 - ký mã Windows / Play Console (P8-P9). O5 - duyệt chính sách (P12).
 
 ## Đang thực hiện
@@ -39,6 +44,11 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 02/12/2026 - P3: `.tmypack` v1 (phong bì JSON + payload chuẩn hoá + Ed25519 tách miền, ghim `signers` theo gói với xác nhận vân tay,
+  chống nhảy lùi/equivocation, hạn <= 400 ngày, mã bản ghi UUIDv8 tất định); `tmylink-cli pack keygen|pubkey|sign|verify|inspect`;
+  giám sát (HEAD, chuyển hướng có kiểm, chặn loopback/link-local, 5 phút/hệ thống, lịch sử 7 ngày cục bộ); lược đồ v2; gói mẫu
+  An Giang/Núi Cấm; fuzz 2 đích; 84 test, phủ 97,0 %; ADR-0005; THREAT_MODEL bản 3 (T17, T18); CI thêm job fuzz (chưa chạy - chưa push); ngân sách 10k CHƯA xác nhận lại do máy quá tải (P2 cũng đỏ cùng điều kiện) - chạy lại khi máy rảnh
+
 - 02/12/2026 - P2: workspace Cargo + `crates/tmylink-core` (kho SQLite3MC lược đồ SQLCipher v4, khoá thô 256 bit qua `KeyProvider`; lược đồ v1 + migration;
   HLC + LWW + bia mộ + nhật ký thao tác; FTS5 tiếng Việt có/không dấu + tô sáng; lọc/sắp/phân trang; `insert_many`); 40 test, phủ 96,6 %,
   deny/audit sạch, ngân sách 10k đạt; ADR-0004; THREAT_MODEL bản 2 (T15, T16); CI `rust.yml` (chưa chạy - chưa push)
@@ -47,6 +57,9 @@
   bộ quy ước v11.3.1; PLAN P0-P14; ADR-0001..0003; THREAT_MODEL; ARCHITECTURE; AGENTS/CLAUDE/README/SECURITY (agent-tsutmylink)
 
 ## Quyết định quan trọng
+
+- 02/12/2026 - Gói `.tmypack`: Ed25519 trên payload chuẩn hoá, TOFU có đối chiếu vân tay, `signers` thay toàn bộ (xoay 2 bước,
+  thu hồi bằng khoá dự phòng), không khoá gốc TsuMIND; giám sát HEAD + chặn địa chỉ cục bộ, cho phép mạng riêng - `docs/adr/ADR-0005-*`
 
 - 02/12/2026 - Kho SQLite3MC chỉ bật SQLCipher v4, khoá thô không KDF, LWW theo bản ghi + bia mộ xoá trắng, lệch giờ > 1 giờ từ chối lô, FTS5 không lưu nội dung - `docs/adr/ADR-0004-mo-hinh-du-lieu-ma-hoa-va-quy-tac-xung-dot.md`
 
