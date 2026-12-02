@@ -647,7 +647,11 @@ fn system_monitor_hosts_are_validated_on_local_writes() {
 
 #[test]
 fn shipped_sample_pack_is_valid_and_has_no_sensitive_links() {
-    let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../packs/an-giang-nui-cam.tmypack")).unwrap();
+    let bytes = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../packs/an-giang-nui-cam.tmypack"
+    ))
+    .unwrap();
     let text = String::from_utf8_lossy(&bytes).to_lowercase();
     let v = pack::read(&bytes).unwrap();
     let raw = serde_json::to_string(v.payload()).unwrap().to_lowercase();
@@ -655,9 +659,16 @@ fn shipped_sample_pack_is_valid_and_has_no_sensitive_links() {
         assert!(!raw.contains(bad) && !text.contains(bad), "{bad}");
     }
     assert_eq!(v.payload().pack_id, "vn.angiang.nuicam");
-    assert_eq!(v.fingerprint().as_str(), "4BB6-77B9-8F22-5F27-F832-4069-D609-9DCC");
+    assert_eq!(
+        v.fingerprint().as_str(),
+        "4BB6-77B9-8F22-5F27-F832-4069-D609-9DCC"
+    );
     // Nguồn JSON trong repo khớp gói đã ký (trừ thời điểm do `--valid-days` đặt).
-    let src = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../packs/an-giang-nui-cam.json")).unwrap();
+    let src = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../packs/an-giang-nui-cam.json"
+    ))
+    .unwrap();
     let mut src: Payload = serde_json::from_slice(&src).unwrap();
     src.issued_ms = v.payload().issued_ms;
     src.expires_ms = v.payload().expires_ms;
