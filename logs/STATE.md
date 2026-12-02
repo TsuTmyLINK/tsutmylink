@@ -47,7 +47,7 @@
 - 02/12/2026 - P3: `.tmypack` v1 (phong bì JSON + payload chuẩn hoá + Ed25519 tách miền, ghim `signers` theo gói với xác nhận vân tay,
   chống nhảy lùi/equivocation, hạn <= 400 ngày, mã bản ghi UUIDv8 tất định); `tmylink-cli pack keygen|pubkey|sign|verify|inspect`;
   giám sát (HEAD, chuyển hướng có kiểm, chặn loopback/link-local, 5 phút/hệ thống, lịch sử 7 ngày cục bộ); lược đồ v2; gói mẫu
-  An Giang/Núi Cấm; fuzz 2 đích; 84 test, phủ 97,0 %; ADR-0005; THREAT_MODEL bản 3 (T17, T18); CI thêm job fuzz (chưa chạy - chưa push)
+  An Giang/Núi Cấm; fuzz 2 đích; 84 test, phủ 97,0 %; ADR-0005; THREAT_MODEL bản 3 (T17, T18); CI thêm job fuzz (chưa chạy - chưa push); ngân sách 10k CHƯA xác nhận lại do máy quá tải (P2 cũng đỏ cùng điều kiện) - chạy lại khi máy rảnh
 
 - 02/12/2026 - P2: workspace Cargo + `crates/tmylink-core` (kho SQLite3MC lược đồ SQLCipher v4, khoá thô 256 bit qua `KeyProvider`; lược đồ v1 + migration;
   HLC + LWW + bia mộ + nhật ký thao tác; FTS5 tiếng Việt có/không dấu + tô sáng; lọc/sắp/phân trang; `insert_many`); 40 test, phủ 96,6 %,

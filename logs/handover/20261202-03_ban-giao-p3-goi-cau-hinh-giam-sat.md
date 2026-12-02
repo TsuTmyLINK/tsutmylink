@@ -40,7 +40,7 @@
 | Fuzz (nightly-2026-12-02, cargo-fuzz) 180 giây/đích | `pack_read` 1.765.397 lượt, `pack_payload` 52.039 lượt - không lỗi |
 | `cargo deny check` 0.20.2 · `cargo audit` | sạch |
 | `gitleaks git --staged` · `./scripts/check-standards.sh` | sạch · đạt (4 lưu ý cũ) |
-| Ngân sách 10k (release) | __BUDGET__ |
+| Ngân sách 10k (release) | **CHƯA xác nhận được ở máy**: tải 13-22 trên 4 nhân (phiên khác dựng .NET) ⇒ tìm tệ nhất 30-200 ms > 50 ms. Chạy xen kẽ 3 lần mỗi bản với bản P2 (worktree `phase-p2/loi-rust`, chưa có mã P3): cả 6 lần đều đỏ, số đo P2 (tệ nhất 22-61 ms) và P3 (31-115 ms) cùng khoảng nhiễu ⇒ không phải hồi quy (lược đồ v2 không đổi bảng `documents`/FTS). Phiên sau chạy lại khi máy rảnh hoặc dựa vào CI (P1) |
 
 ## 3. Việc tiếp theo
 
