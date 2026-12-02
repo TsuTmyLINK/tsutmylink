@@ -30,9 +30,11 @@
 - Cấu hình Pages lúc chuyển (đọc API `pages`): `build_type: legacy`, nguồn `main` thư mục `/`, `cname: xanuicam.vn`,
   `https_enforced: false`, `status: built`, công khai. Bảo mật repo lúc chuyển: secret scanning, push protection,
   Dependabot security updates đều **tắt**; chưa có ruleset nào.
-- P1 đổi nguồn Pages sang `workflow` (`.github/workflows/pages.yml`, chỉ xuất bản `legacy/`). Với nguồn `workflow`, tệp
-  `legacy/CNAME` không còn hiệu lực - tên miền tuỳ chỉnh do cài đặt repo giữ. Theo điểm 5, không đặt lại tên miền
-  `xanuicam.vn`; việc giữ hay gỡ tên miền đó do chủ dự án quyết.
+- P1 đổi nguồn Pages sang `workflow` (`.github/workflows/pages.yml`, chỉ xuất bản `legacy/`).
+- **Chủ dự án chốt 02/12/2026**: gỡ hẳn tên miền `xanuicam.vn` khỏi Pages và xoá tệp `CNAME` - dự án không thuộc hệ thống
+  UBND, phát triển từ repo gốc trên GitHub. Trang cũ phục vụ ở địa chỉ mặc định `tsutmylink.github.io/tsutmylink/` cho
+  tới P10. Gỡ link trang tính "Sổ văn bản đi năm 2026" và nhóm Zalo khỏi `legacy/` (O2 đồng ý; lịch sử git vẫn còn link).
+- CODEOWNERS: `@tsumind-tsudev` theo lựa chọn của chủ dự án (cổng 5c báo lưu ý vì là tên người, chấp nhận).
 
 ## 3. Hệ quả
 
