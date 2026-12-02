@@ -39,7 +39,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`): XONG mục 1 bảng/biểu mẫu/trạng thái-hạn; còn nhắc việc + thông báo, nhập/xuất CSV/XLSX | agent-tsutmylink | 02/12/2026 |
+| P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, đã push, CHƯA mở PR): XONG mục 1 bảng/biểu mẫu/trạng thái-hạn (commit `c5a18b8`). **Bước kế: mục 2 nhắc việc + thông báo** - đề xuất `flutter_local_notifications` (Windows toast + Android), Android lịch KHÔNG chính xác (`inexactAllowWhileIdle`, không xin `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM` - chính sách Play), xin `POST_NOTIFICATIONS` có giải thích trước; lên lịch lại khi mở app/khởi động máy. Rồi mục 3 nhập/xuất CSV/XLSX (`calamine` + fuzz). Golden PHẢI sinh bằng `~/tools/flutter-3.47.8` (máy có 3.47.9 mặc định). | agent-tsutmylink | 02/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
