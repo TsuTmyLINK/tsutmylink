@@ -1,0 +1,128 @@
+# App Tsu Tmy LINK (apps/tmylink): tệp sinh khớp mã nguồn, analyze, test (kể cả golden + gọi thật lõi Rust qua frb),
+# build Android (debug) và Windows (release + chạy thử). Nền tảng theo giai đoạn GĐ1 (Windows/Android) - KHÔNG thêm
+# job Linux/macOS/iOS trước giai đoạn (CLAUDE.md toàn máy, LANGUAGE_SELECTION.md mục 5.3).
+name: App Flutter
+on:
+  pull_request:
+    paths:
+      - 'apps/tmylink/**'
+      - 'crates/**'
+      - 'third_party/**'
+      - 'packs/**'
+      - 'Cargo.*'
+      - 'rust-toolchain.toml'
+      - 'scripts/gen-bridge.sh'
+      - '.github/workflows/flutter.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLUTTER_VERSION: '3.47.8'
+  FLUTTER_COMMIT: '737ba8f885dc774b53b442759999a312c9461e4e'
+  FRB_VERSION: '2.13.0'
+
+jobs:
+  app:
+    name: Tệp sinh, analyze, test, APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Flutter (ghim tag + commit)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/flutter_rust_bridge_codegen
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: app-${{ runner.os }}-frb${{ env.FRB_VERSION }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: app-${{ runner.os }}-frb${{ env.FRB_VERSION }}-
+      - name: Codegen flutter_rust_bridge (ghim phiên bản, --locked)
+        run: |
+          set -euo pipefail
+          if ! flutter_rust_bridge_codegen --version 2>/dev/null | grep -qx "flutter_rust_bridge_codegen ${FRB_VERSION}"; then
+            cargo install flutter_rust_bridge_codegen --version "$FRB_VERSION" --locked --force
+          fi
+      - name: Tệp sinh (cầu nối, i18n, token) phải khớp mã nguồn
+        working-directory: apps/tmylink
+        run: |
+          set -euo pipefail
+          flutter pub get
+          ../../scripts/gen-bridge.sh
+          flutter gen-l10n
+          dart run tool/gen_tokens.dart
+          dart format -l 120 lib/src/ui/theme >/dev/null
+          git diff --exit-code -- . ../../crates/tmylink-ffi/src \
+            || { echo "::error::Tệp sinh đã cũ - chạy scripts/gen-bridge.sh, flutter gen-l10n, dart run tool/gen_tokens.dart"; exit 1; }
+      - name: Không dùng gói Dart đã bị rút lại hoặc dính cảnh báo bảo mật
+        working-directory: apps/tmylink
+        run: |
+          set -euo pipefail
+          flutter pub outdated --json > "$RUNNER_TEMP/outdated.json"
+          bad=$(jq -r '.packages[] | select(.isCurrentRetracted == true or .isCurrentAffectedByAdvisory == true)
+            | "\(.package) \(.current.version)"' "$RUNNER_TEMP/outdated.json")
+          if [ -n "$bad" ]; then echo "::error::pubspec.lock có gói bị rút lại/dính cảnh báo bảo mật: $bad"; exit 1; fi
+      - name: Thư viện Rust cho test cầu nối thật
+        run: cargo build --locked -p tmylink_ffi
+      - name: Định dạng, phân tích, test (golden, cổng i18n, frb thật)
+        working-directory: apps/tmylink
+        env:
+          TMYLINK_REQUIRE_FFI: '1'
+        run: |
+          set -euo pipefail
+          dart format -l 120 --set-exit-if-changed lib/main.dart lib/src/app.dart lib/src/app_scope.dart lib/src/bootstrap lib/src/data lib/src/features lib/src/services lib/src/utils lib/src/ui test tool
+          flutter analyze --fatal-infos
+          flutter test
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '17' }
+      - name: Build Android APK (arm64, debug - ký phát hành ở phase phát hành)
+        working-directory: apps/tmylink
+        run: |
+          flutter build apk --debug --target-platform android-arm64
+          ls -l build/app/outputs/flutter-apk/*.apk
+
+  windows:
+    name: Windows (release + chạy thử)
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Flutter (ghim tag + commit)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Build Windows (release, lõi Rust qua cargokit)
+        working-directory: apps/tmylink
+        run: flutter build windows --release
+      - name: Chạy thử (khởi động, không thoát sớm)
+        shell: pwsh
+        working-directory: apps/tmylink
+        run: |
+          $exe = 'build/windows/x64/runner/Release/tmylink.exe'
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 25
+          if ($p.HasExited) { Write-Error "App Windows đã thoát sớm (mã $($p.ExitCode))"; exit 1 }
+          Stop-Process -Id $p.Id
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tmylink-windows-x64
+          path: apps/tmylink/build/windows/x64/runner/Release/
+          retention-days: 7

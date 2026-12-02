@@ -1,0 +1,217 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import '../l10n/app_localizations.dart';
+import 'app_scope.dart';
+import 'bootstrap/platform.dart';
+import 'features/lock/lock_screen.dart';
+import 'features/shell/home_shell.dart';
+import 'services/app_lock.dart';
+import 'services/settings_store.dart';
+import 'ui/theme/app_theme.dart';
+import 'ui/widgets/feedback.dart';
+
+/// Gốc app: giao diện + ngôn ngữ theo cài đặt, mở kho, khoá app.
+class TmyApp extends StatefulWidget {
+  const TmyApp({super.key, required this.platform, required this.settings, this.lock});
+  final PlatformBindings platform;
+  final SettingsStore settings;
+
+  /// Cho test truyền bộ khoá có đồng hồ giả.
+  final AppLockController? lock;
+
+  @override
+  State<TmyApp> createState() => _TmyAppState();
+}
+
+class _TmyAppState extends State<TmyApp> {
+  AppLockController? _lock;
+  final _changes = DirectoryChanges();
+  late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
+
+  /// Mở kho + đọc trạng thái khoá app (bộ kiểm PIN trong kho bí mật) song song.
+  Future<(DirectoryOpenResult, AppLockController)> _start(Future<DirectoryOpenResult> Function() action) async {
+    final result = action();
+    final lock =
+        _lock ??
+        widget.lock ??
+        (AppLockController(
+          settings: widget.settings,
+          storage: widget.platform.storage,
+          crypto: widget.platform.pin,
+          biometric: widget.platform.biometric,
+          enabled: await AppLockController.readEnabled(widget.platform.storage),
+        )..attach());
+    _lock = lock;
+    return (await result, lock);
+  }
+
+  void _reopen(Future<DirectoryOpenResult> Function() action) {
+    final next = _start(action);
+    setState(() {
+      _open = next;
+    });
+  }
+
+  @override
+  void dispose() {
+    if (widget.lock == null) _lock?.dispose();
+    _changes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.settings,
+      builder: (context, _) => MaterialApp(
+        onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: widget.settings.theme.mode,
+        locale: widget.settings.locale,
+        supportedLocales: SettingsStore.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        // Chưa chọn ngôn ngữ ⇒ theo hệ điều hành; ngôn ngữ chưa hỗ trợ ⇒ en.
+        localeResolutionCallback: (locale, _) => resolveAppLocale(locale),
+        // AppScope + màn khoá đặt TRÊN Navigator gốc: hộp thoại (nhập gói, bảng lệnh) cũng thấy AppScope, và màn khoá
+        // che được cả chúng.
+        builder: (context, navigator) => FutureBuilder<(DirectoryOpenResult, AppLockController)>(
+          future: _open,
+          builder: (context, snap) => switch (snap.data) {
+            (DirectoryReady(:final repository), final lock) => AppScope(
+              platform: widget.platform,
+              settings: widget.settings,
+              lock: lock,
+              repository: repository,
+              changes: _changes,
+              child: _LockGate(lock: lock, child: navigator!),
+            ),
+            _ => navigator!,
+          },
+        ),
+        home: FutureBuilder<(DirectoryOpenResult, AppLockController)>(
+          future: _open,
+          builder: (context, snap) => switch (snap.data?.$1) {
+            null when snap.hasError => _StartupError(
+              error: snap.error,
+              onRetry: () => _reopen(widget.platform.openDirectory),
+            ),
+            null => const _Splash(),
+            DirectoryReady() => const HomeShell(),
+            DirectoryKeyMissing() => _StartupError(
+              missingKey: true,
+              onReset: () => _reopen(widget.platform.resetDirectory),
+              onRetry: () => _reopen(widget.platform.openDirectory),
+            ),
+            DirectoryFailed(:final error) => _StartupError(
+              error: error,
+              onRetry: () => _reopen(widget.platform.openDirectory),
+            ),
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Ngôn ngữ app từ ngôn ngữ hệ điều hành: vi/en giữ nguyên, còn lại ⇒ en.
+Locale resolveAppLocale(Locale? system) => system?.languageCode == 'vi' ? const Locale('vi') : const Locale('en');
+
+/// Màn khoá phủ lên TOÀN BỘ Navigator (mọi route, hộp thoại); giữ nguyên trạng thái điều hướng khi mở khoá. Phần bị
+/// che bị loại khỏi cây ngữ nghĩa để trình đọc màn hình không đọc danh bạ sau màn khoá.
+class _LockGate extends StatelessWidget {
+  const _LockGate({required this.lock, required this.child});
+  final AppLockController lock;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: lock,
+      builder: (context, child) => Stack(
+        children: [
+          ExcludeSemantics(excluding: lock.locked, child: child!),
+          // Overlay riêng: ô nhập PIN cần Overlay (chọn chữ, con trỏ) mà ở đây nằm trên Navigator gốc.
+          if (lock.locked)
+            Positioned.fill(
+              child: Overlay(
+                initialEntries: [OverlayEntry(builder: (_) => LockScreen(controller: lock))],
+              ),
+            ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: TsSpace.s4),
+            Text(l.startupOpening),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StartupError extends StatelessWidget {
+  const _StartupError({this.error, this.missingKey = false, this.onReset, required this.onRetry});
+  final Object? error;
+  final bool missingKey;
+  final VoidCallback? onReset;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final p = context.palette;
+    return Scaffold(
+      body: EmptyState(
+        icon: missingKey ? Icons.key_off_outlined : Icons.error_outline,
+        title: l.startupErrorTitle,
+        body: missingKey ? l.startupKeyMissing : describeError(l, error ?? Object()),
+        action: Wrap(
+          spacing: TsSpace.s2,
+          runSpacing: TsSpace.s2,
+          alignment: WrapAlignment.center,
+          children: [
+            OutlinedButton(onPressed: onRetry, child: Text(l.actionRetry)),
+            if (onReset != null)
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: p.onStatus),
+                onPressed: () async {
+                  final ok = await confirmDanger(
+                    context,
+                    title: l.startupResetTitle,
+                    body: l.startupResetConfirm,
+                    action: l.startupResetAction,
+                  );
+                  if (ok) onReset!();
+                },
+                child: Text(l.startupResetAction),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

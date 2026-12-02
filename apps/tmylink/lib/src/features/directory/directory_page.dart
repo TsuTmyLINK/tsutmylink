@@ -1,0 +1,300 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../../app_scope.dart';
+import '../../data/directory_repository.dart';
+import '../../ui/theme/app_theme.dart';
+import '../../ui/widgets/feedback.dart';
+import '../packs/import_pack.dart';
+import 'command_palette.dart';
+import 'group_icons.dart';
+import 'system_tile.dart';
+
+/// Dữ liệu một lần tải danh bạ.
+typedef DirectoryData = ({List<GroupDto> groups, List<SystemDto> systems});
+
+/// Mở một hệ thống bằng trình duyệt của hệ điều hành; báo lỗi khi không mở được.
+Future<void> openSystem(BuildContext context, SystemDto s) async {
+  final ok = await AppScope.of(context).platform.urls.open(s.url);
+  if (!ok && context.mounted) showError(context, const ApiError(code: 'open.failed', detail: ''));
+}
+
+/// Ghim/bỏ ghim rồi báo các màn tải lại.
+Future<void> togglePin(BuildContext context, SystemDto s) async {
+  final scope = AppScope.of(context);
+  try {
+    await scope.repository.setPinned(s.id, pinned: !s.pinned);
+    scope.changes.bump();
+  } on Object catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// Màn Danh bạ: mục đã ghim, rồi từng nhóm; tìm nhanh `Ctrl+K`; nhập gói cấu hình đơn vị.
+class DirectoryPage extends StatefulWidget {
+  const DirectoryPage({super.key});
+
+  @override
+  State<DirectoryPage> createState() => _DirectoryPageState();
+}
+
+class _DirectoryPageState extends State<DirectoryPage> {
+  Future<DirectoryData>? _data;
+  DirectoryChanges? _changes;
+  DirectoryRepository? _repo;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _repo = AppScope.of(context).repository;
+    final changes = AppScope.of(context).changes;
+    if (!identical(changes, _changes)) {
+      _changes?.removeListener(_reload);
+      _changes = changes..addListener(_reload);
+      _reload();
+    }
+  }
+
+  @override
+  void dispose() {
+    _changes?.removeListener(_reload);
+    super.dispose();
+  }
+
+  void _reload() {
+    if (!mounted) return;
+    final repo = _repo!;
+    setState(() {
+      _data = () async {
+        final (groups, systems) = await (repo.groups(), repo.systems()).wait;
+        return (groups: groups, systems: systems);
+      }();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return FutureBuilder<DirectoryData>(
+      future: _data,
+      builder: (context, snap) {
+        final Widget body;
+        if (snap.hasError) {
+          body = EmptyState(
+            icon: Icons.error_outline,
+            title: l.directoryLoadError,
+            body: describeError(l, snap.error!),
+            action: OutlinedButton(onPressed: _reload, child: Text(l.actionRetry)),
+          );
+        } else if (snap.data == null) {
+          body = const Center(child: CircularProgressIndicator());
+        } else if (snap.data!.systems.isEmpty) {
+          body = EmptyState(
+            icon: Icons.inventory_2_outlined,
+            title: l.directoryEmptyTitle,
+            body: l.directoryEmptyBody,
+            action: FilledButton.icon(
+              onPressed: () => unawaited(importPack(context)),
+              icon: const Icon(Icons.file_open_outlined),
+              label: Text(l.packImport),
+            ),
+          );
+        } else {
+          body = _DirectoryList(data: snap.data!);
+        }
+        return Column(
+          children: [
+            const _Header(),
+            Expanded(child: body),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final search = _SearchButton(label: l.paletteHint, shortcut: narrow ? null : l.paletteShortcut);
+    final import = narrow
+        ? IconButton(
+            tooltip: l.packImport,
+            onPressed: () => unawaited(importPack(context)),
+            icon: const Icon(Icons.file_open_outlined),
+          )
+        : OutlinedButton.icon(
+            onPressed: () => unawaited(importPack(context)),
+            icon: const Icon(Icons.file_open_outlined),
+            label: Text(l.packImport),
+          );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(narrow ? TsSpace.s4 : TsSpace.s6, TsSpace.s4, narrow ? TsSpace.s2 : TsSpace.s6, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(header: true, child: Text(l.directoryTitle, style: t.headlineSmall)),
+              ),
+              import,
+            ],
+          ),
+          const SizedBox(height: TsSpace.s3),
+          search,
+          const SizedBox(height: TsSpace.s2),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ô tìm dạng nút: bấm/chạm mở bảng lệnh (một nơi tìm duy nhất, giống `Ctrl+K`).
+class _SearchButton extends StatelessWidget {
+  const _SearchButton({required this.label, this.shortcut});
+  final String label;
+  final String? shortcut;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: p.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TsRadius.md),
+          side: BorderSide(color: p.borderControl),
+        ),
+        child: InkWell(
+          key: const ValueKey('open-palette'),
+          borderRadius: BorderRadius.circular(TsRadius.md),
+          onTap: () => showCommandPalette(context),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: TsSpace.s3),
+              child: Row(
+                children: [
+                  Icon(Icons.search, color: p.textSecondary),
+                  const SizedBox(width: TsSpace.s2),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(color: p.textSecondary),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (shortcut != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: p.bgSubtle,
+                        borderRadius: BorderRadius.circular(TsRadius.sm),
+                        border: Border.all(color: p.border),
+                      ),
+                      child: Text(
+                        shortcut!,
+                        style: TextStyle(fontSize: TsFontSize.xs, color: p.textSecondary),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DirectoryList extends StatelessWidget {
+  const _DirectoryList({required this.data});
+  final DirectoryData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final pinned = data.systems.where((s) => s.pinned).toList();
+    final known = {for (final g in data.groups) g.id};
+    final sections = <(IconData, String, List<SystemDto>)>[
+      if (pinned.isNotEmpty) (Icons.push_pin_outlined, l.directoryPinned, pinned),
+      for (final g in data.groups) (groupIcon(g.icon), g.name, data.systems.where((s) => s.groupId == g.id).toList()),
+      (
+        Icons.folder_open_outlined,
+        l.directoryUngrouped,
+        data.systems.where((s) => s.groupId == null || !known.contains(s.groupId)).toList(),
+      ),
+    ].where((s) => s.$3.isNotEmpty).toList();
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final pad = narrow ? TsSpace.s4 : TsSpace.s6;
+    return CustomScrollView(
+      key: const PageStorageKey('directory'),
+      slivers: [
+        for (final (icon, title, systems) in sections) ...[
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(pad, TsSpace.s4, pad, TsSpace.s2),
+            sliver: SliverToBoxAdapter(
+              child: _SectionHeader(icon: icon, title: title, count: systems.length),
+            ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: pad),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 380,
+                mainAxisExtent: systemTileHeight,
+                crossAxisSpacing: TsSpace.s3,
+                mainAxisSpacing: TsSpace.s3,
+              ),
+              itemCount: systems.length,
+              itemBuilder: (context, i) => SystemTile(
+                system: systems[i],
+                onOpen: () => unawaited(openSystem(context, systems[i])),
+                onTogglePin: () => unawaited(togglePin(context, systems[i])),
+              ),
+            ),
+          ),
+        ],
+        const SliverToBoxAdapter(child: SizedBox(height: TsSpace.s8)),
+      ],
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.icon, required this.title, required this.count});
+  final IconData icon;
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: p.iconNav),
+          const SizedBox(width: TsSpace.s2),
+          Flexible(
+            child: Text(title, style: t.titleMedium, overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: TsSpace.s2),
+          Text('$count', style: t.bodySmall?.copyWith(color: p.textSecondary)),
+        ],
+      ),
+    );
+  }
+}

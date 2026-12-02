@@ -1,0 +1,242 @@
+{
+  "@@locale": "vi",
+  "appTitle": "Tsu Tmy LINK",
+  "navDirectory": "Danh bạ",
+  "navSettings": "Cài đặt",
+  "actionCancel": "Huỷ",
+  "actionDelete": "Xoá",
+  "actionRetry": "Thử lại",
+  "actionSave": "Lưu",
+  "startupOpening": "Đang mở dữ liệu…",
+  "startupErrorTitle": "Không mở được dữ liệu",
+  "startupKeyMissing": "Khoá mã hoá dữ liệu trên máy này không còn (thường do cài lại hệ điều hành hoặc chép dữ liệu từ máy khác). Dữ liệu cũ không đọc được. Bạn có thể tạo kho mới rồi nhập lại gói cấu hình của đơn vị.",
+  "startupResetTitle": "Tạo kho dữ liệu mới?",
+  "startupResetConfirm": "Dữ liệu cũ trên máy này sẽ bị xoá vĩnh viễn. Không hoàn tác được.",
+  "startupResetAction": "Tạo kho mới",
+  "directoryTitle": "Danh bạ hệ thống",
+  "directoryPinned": "Đã ghim",
+  "directoryUngrouped": "Khác",
+  "directorySso": "SSO",
+  "directoryLoadError": "Không tải được danh bạ",
+  "directoryEmptyTitle": "Danh bạ đang trống",
+  "directoryEmptyBody": "Nhập gói cấu hình do văn thư hoặc lãnh đạo đơn vị phát hành (tệp .tmypack) để có sẵn các hệ thống văn phòng điện tử của đơn vị.",
+  "directoryOpenSemantics": "Mở {name} trong trình duyệt",
+  "@directoryOpenSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "directoryPin": "Ghim {name}",
+  "@directoryPin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "directoryUnpin": "Bỏ ghim {name}",
+  "@directoryUnpin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paletteHint": "Tìm hệ thống (gõ có hoặc không dấu)",
+  "paletteShortcut": "Ctrl+K",
+  "paletteNoResult": "Không có hệ thống nào khớp.",
+  "paletteResultCount": "{count, plural, =1{1 kết quả} other{{count} kết quả}}",
+  "@paletteResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paletteKeys": "↑ ↓ chọn · Enter mở · Esc đóng",
+  "packImport": "Nhập gói cấu hình",
+  "packFileType": "Gói cấu hình Tsu Tmy LINK",
+  "packUnchanged": "Gói của {publisher} (bản {serial}) đã được cài, không có gì mới.",
+  "@packUnchanged": {
+    "placeholders": {
+      "publisher": {
+        "type": "String"
+      },
+      "serial": {
+        "type": "int"
+      }
+    }
+  },
+  "packInstalled": "Đã cài gói: {created} mục mới, {updated} cập nhật, {removed} gỡ bỏ.",
+  "@packInstalled": {
+    "placeholders": {
+      "created": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      }
+    }
+  },
+  "packPreviewTitleFirst": "Cài gói cấu hình mới",
+  "packPreviewTitleUpdate": "Cập nhật gói cấu hình",
+  "packPublisher": "Đơn vị phát hành",
+  "packUnit": "Đơn vị",
+  "packSerial": "Bản số",
+  "packSerialUpdate": "{from} → {to}",
+  "@packSerialUpdate": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "packValidity": "Hiệu lực",
+  "packValidityRange": "{from} đến {to}",
+  "@packValidityRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "packContents": "Nội dung",
+  "packContentsCount": "{groups} nhóm, {systems} hệ thống",
+  "@packContentsCount": {
+    "placeholders": {
+      "groups": {
+        "type": "int"
+      },
+      "systems": {
+        "type": "int"
+      }
+    }
+  },
+  "packSystemsHeading": "Hệ thống trong gói",
+  "packFirstNotice": "Chữ ký của gói đã hợp lệ, nhưng đây là lần đầu máy này gặp khoá ký của đơn vị. Hãy đối chiếu vân tay dưới đây với vân tay in trên văn bản chính thức của đơn vị (công văn, thông báo) rồi gõ lại để xác nhận. Từ nay máy chỉ nhận bản cập nhật ký bằng khoá này.",
+  "packUpdateNotice": "Bản cập nhật được ký bằng khoá đơn vị đã tin trên máy này. Các mục bạn đã ghim được giữ nguyên.",
+  "packFingerprintLabel": "Vân tay khoá ký",
+  "packFingerprintTyped": "Vân tay in trên văn bản của đơn vị",
+  "packFingerprintHelp": "Gõ đủ 32 ký tự; dấu gạch, khoảng trắng và chữ hoa/thường không quan trọng.",
+  "packFingerprintMismatch": "Chưa khớp vân tay của gói. Nếu bạn đã gõ đúng theo văn bản, KHÔNG cài gói này và báo đơn vị.",
+  "packInstall": "Tin và cài",
+  "packUpdate": "Cập nhật",
+  "packNone": "Chưa cài gói nào.",
+  "packExpires": "hết hạn {date}",
+  "@packExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "packRemove": "Gỡ gói",
+  "packRemoveTitle": "Gỡ gói cấu hình?",
+  "packRemoveBody": "Mọi hệ thống do gói của {publisher} quản lý sẽ bị xoá khỏi danh bạ trên máy này và máy sẽ thôi tin khoá ký của gói.",
+  "@packRemoveBody": {
+    "placeholders": {
+      "publisher": {
+        "type": "String"
+      }
+    }
+  },
+  "packRemoveTooltip": "Gỡ gói của {publisher}",
+  "@packRemoveTooltip": {
+    "placeholders": {
+      "publisher": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTitle": "Cài đặt",
+  "settingsAppearance": "Giao diện",
+  "settingsTheme": "Chế độ màu",
+  "themeSystem": "Theo hệ thống",
+  "themeLight": "Sáng",
+  "themeDark": "Tối",
+  "settingsLanguage": "Ngôn ngữ",
+  "languageSystem": "Theo hệ thống",
+  "languageVi": "Tiếng Việt",
+  "languageEn": "English",
+  "settingsSecurity": "Bảo mật",
+  "settingsPacks": "Gói cấu hình đơn vị",
+  "settingsAbout": "Giới thiệu",
+  "aboutVersion": "Lõi Tsu Tmy LINK phiên bản {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPrivacy": "Dữ liệu chỉ nằm trên thiết bị của bạn và được mã hoá. App không lưu mật khẩu của các hệ thống; bạn đăng nhập trực tiếp trên trình duyệt như bình thường.",
+  "lockTitle": "Tsu Tmy LINK đang khoá",
+  "lockEnterPin": "Nhập PIN",
+  "lockUnlock": "Mở khoá",
+  "lockUseBiometric": "Dùng sinh trắc học / Windows Hello",
+  "lockBiometricReason": "Mở khoá Tsu Tmy LINK",
+  "lockWrongPin": "{count, plural, =1{PIN sai (1 lần)} other{PIN sai ({count} lần)}}",
+  "@lockWrongPin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockWait": "Thử lại sau {seconds} giây",
+  "@lockWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "lockSetting": "Khoá app bằng PIN",
+  "lockSettingHelp": "Hỏi PIN khi mở app và khi quay lại sau 1 phút.",
+  "lockBiometric": "Mở khoá bằng sinh trắc học / Windows Hello",
+  "lockChangePin": "Đổi PIN",
+  "lockNow": "Khoá ngay",
+  "lockEnabledInfo": "Đã bật khoá app.",
+  "lockDisableTitle": "Tắt khoá app?",
+  "lockDisableBody": "Ai cầm máy đang mở cũng xem được danh bạ của bạn.",
+  "lockDisable": "Tắt khoá",
+  "pinSetTitle": "Đặt PIN",
+  "pinSetBody": "PIN gồm 4-12 chữ số, chỉ dùng để mở app trên máy này.",
+  "pinNew": "PIN mới",
+  "pinConfirm": "Nhập lại PIN",
+  "pinRule": "PIN phải gồm 4-12 chữ số.",
+  "pinMismatch": "Hai lần nhập không khớp.",
+  "errorDbKey": "Khoá mã hoá dữ liệu không đúng hoặc không lấy được.",
+  "errorDbTooNew": "Dữ liệu được tạo bởi phiên bản app mới hơn. Hãy cập nhật app.",
+  "errorStorage": "Lỗi lưu trữ trên thiết bị.",
+  "errorNotFound": "Không tìm thấy mục này (có thể đã bị xoá).",
+  "errorInvalidInput": "Dữ liệu không hợp lệ.",
+  "errorPackTooLarge": "Tệp quá lớn để là gói cấu hình (tối đa 1 MiB).",
+  "errorPackMalformed": "Tệp không phải gói cấu hình hợp lệ.",
+  "errorPackUnsupported": "Gói dùng định dạng mới hơn bản app này. Hãy cập nhật app.",
+  "errorPackBadSignature": "Chữ ký của gói không hợp lệ: gói đã bị sửa hoặc giả mạo. Không dùng tệp này.",
+  "errorPackUntrustedKey": "Gói được ký bằng khoá khác với khoá đơn vị đã tin trên máy này. Hãy hỏi lại đơn vị phát hành.",
+  "errorPackFingerprint": "Vân tay không khớp - gói chưa được cài.",
+  "errorPackRollback": "Gói cũ hơn bản đang cài - không thể quay về bản cũ.",
+  "errorPackEquivocation": "Cùng số bản nhưng nội dung khác bản đang cài - gói đáng ngờ, hãy báo đơn vị phát hành.",
+  "errorPackExpired": "Gói đã hết hạn. Xin đơn vị bản mới.",
+  "errorPackNotYetValid": "Gói chưa đến ngày hiệu lực - kiểm tra ngày giờ của máy.",
+  "errorPackNotInstalled": "Gói này chưa được cài.",
+  "errorOpenFailed": "Không mở được trình duyệt cho địa chỉ này.",
+  "errorFileUnreadable": "Không đọc được tệp đã chọn.",
+  "errorUnknown": "Đã có lỗi. Hãy thử lại.",
+  "actionContinue": "Tiếp tục",
+  "pinCurrentTitle": "Xác nhận PIN hiện tại",
+  "pinCurrent": "PIN hiện tại"
+}

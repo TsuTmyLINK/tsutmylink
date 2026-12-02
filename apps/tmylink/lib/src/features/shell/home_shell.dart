@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../directory/command_palette.dart';
+import '../directory/directory_page.dart';
+import '../settings/settings_page.dart';
+
+/// Mốc bố cục (PLAN P4): < 600 thanh dưới; 600-1023 thanh trái thu gọn; >= 1024 ngăn điều hướng trái có nhãn.
+abstract final class Breakpoints {
+  static const compact = 600.0;
+  static const expanded = 1024.0;
+}
+
+/// Khung app: điều hướng thích ứng + phím tắt toàn cục `Ctrl+K` (bảng lệnh).
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final destinations = [
+      (Icons.apps_outlined, Icons.apps, l.navDirectory),
+      (Icons.settings_outlined, Icons.settings, l.navSettings),
+    ];
+    final body = IndexedStack(index: _index, children: const [DirectoryPage(), SettingsPage()]);
+    final Widget scaffold;
+    if (width < Breakpoints.compact) {
+      scaffold = Scaffold(
+        body: SafeArea(child: body),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (i) => setState(() => _index = i),
+          destinations: [
+            for (final (icon, selected, label) in destinations)
+              NavigationDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: label),
+          ],
+        ),
+      );
+    } else {
+      final extended = width >= Breakpoints.expanded;
+      scaffold = Scaffold(
+        body: SafeArea(
+          child: Row(
+            children: [
+              NavigationRail(
+                extended: extended,
+                minExtendedWidth: 220,
+                labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                selectedIndex: _index,
+                onDestinationSelected: (i) => setState(() => _index = i),
+                leading: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: _Brand(extended: extended),
+                ),
+                destinations: [
+                  for (final (icon, selected, label) in destinations)
+                    NavigationRailDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: Text(label)),
+                ],
+              ),
+              VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
+              Expanded(child: body),
+            ],
+          ),
+        ),
+      );
+    }
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _palette(context),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () => _palette(context),
+      },
+      child: Focus(autofocus: true, child: scaffold),
+    );
+  }
+
+  void _palette(BuildContext context) {
+    if (_index != 0) setState(() => _index = 0);
+    showCommandPalette(context);
+  }
+}
+
+class _Brand extends StatelessWidget {
+  const _Brand({required this.extended});
+  final bool extended;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final mark = ExcludeSemantics(child: Icon(Icons.hub_outlined, color: scheme.primary, size: 28));
+    if (!extended) return mark;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        mark,
+        const SizedBox(width: 8),
+        Text(AppLocalizations.of(context).appTitle, style: t.titleMedium),
+      ],
+    );
+  }
+}

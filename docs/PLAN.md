@@ -157,10 +157,10 @@ i18n ARB `vi`/`en` không còn chuỗi cứng (cổng kiểm); bố cục thích
 < 600 px); khoá app (PIN + Windows Hello/sinh trắc); màn Danh bạ: nhóm, tìm `Ctrl+K`, mở hệ thống bằng trình duyệt hệ điều
 hành, ghim/yêu thích, nhập gói cấu hình; bản Windows chạy được; golden test 360/768/1366/1920. **Mô hình**: Sonnet
 
-- [ ] Khung app + frb + CI job `flutter` (Linux runner: analyze, test, golden)
-- [ ] Chủ đề + i18n + điều hướng thích ứng + khoá app
-- [ ] Màn Danh bạ + bảng lệnh `Ctrl+K` + nhập gói
-- [ ] Build Windows (`flutter build windows`) trên CI runner Windows
+- [x] Khung app + frb + CI job `flutter` (Linux runner: analyze, test, golden) - `.github/workflows/flutter.yml`, `test/rust_bridge_test.dart` gọi thật lõi
+- [x] Chủ đề + i18n + điều hướng thích ứng + khoá app (ADR-0006; tắt khoá/đổi PIN đòi PIN hiện tại)
+- [x] Màn Danh bạ + bảng lệnh `Ctrl+K` + nhập gói (gõ lại vân tay lần đầu)
+- [ ] Build Windows (`flutter build windows`) trên CI runner Windows - job `windows` đã viết (build release + chạy thử 25 s), **chạy lần đầu khi push ở P1** (máy agent không dựng được Windows)
 
 ### Phase P5 - Sổ văn bản + nhắc việc
 

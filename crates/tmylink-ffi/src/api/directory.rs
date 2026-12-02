@@ -1,0 +1,620 @@
+//! Danh bạ hệ thống + gói cấu hình đơn vị: bọc [`tmylink_core::Store`] cho Dart.
+//!
+//! `Store` giữ `rusqlite::Connection` (Send nhưng không Sync) ⇒ bọc trong `Mutex`: flutter_rust_bridge chạy hàm trên
+//! nhóm luồng, mỗi lúc chỉ một luồng chạm kết nối. Khoá CSDL đi qua cầu dưới dạng byte và bị xoá khỏi bộ nhớ ngay
+//! sau khi mở kho - Dart không giữ khoá lâu hơn một lần gọi (ADR-0006 mục 3).
+
+use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard};
+
+use flutter_rust_bridge::frb;
+use tmylink_core::pack::{self, VerifiedPack};
+use tmylink_core::pack_store::{InstalledPack, PackCheck};
+use tmylink_core::{DbKey, Group, KeyProvider, Page, Store, Stored, System};
+use zeroize::Zeroizing;
+
+use super::error::{ApiError, ApiResult};
+
+/// Cỡ trang lớn nhất của lõi (`DATA_TABLE.md` mục 2) - dùng khi đọc trọn danh bạ.
+const LIST_PAGE: u32 = 200;
+/// Trần số mục danh bạ đọc một lần (gói giới hạn 500 hệ thống; người dùng tự thêm hiếm khi vượt).
+const MAX_DIRECTORY: u32 = 5_000;
+/// Trần kết quả bảng lệnh `Ctrl+K`.
+pub const MAX_SEARCH: u32 = 50;
+
+/// Nhóm hệ thống (DTO).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupDto {
+    /// Id.
+    pub id: String,
+    /// Tên nhóm.
+    pub name: String,
+    /// Tên biểu tượng (bộ biểu tượng của app; lạ ⇒ biểu tượng mặc định).
+    pub icon: String,
+    /// Thứ tự hiển thị.
+    pub sort_order: i64,
+    /// Đơn vị sở hữu (nếu có).
+    pub unit_id: Option<String>,
+}
+
+/// Hệ thống trong danh bạ (DTO).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SystemDto {
+    /// Id.
+    pub id: String,
+    /// Nhóm.
+    pub group_id: Option<String>,
+    /// Tên hiển thị.
+    pub name: String,
+    /// Địa chỉ `https://` (lõi đã kiểm).
+    pub url: String,
+    /// Mô tả.
+    pub description: String,
+    /// Đăng nhập qua SSO tỉnh.
+    pub sso: bool,
+    /// Gói cấu hình quản lý mục này (`None` = người dùng tự thêm).
+    pub pack_id: Option<String>,
+    /// Thứ tự hiển thị.
+    pub sort_order: i64,
+    /// Đã ghim.
+    pub pinned: bool,
+}
+
+/// Khoảng tô sáng tính theo **đơn vị mã UTF-16** của chuỗi Dart (`String.substring` dùng được ngay).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Highlight {
+    /// Vị trí bắt đầu (UTF-16).
+    pub start: u32,
+    /// Vị trí kết thúc, không gồm (UTF-16).
+    pub end: u32,
+}
+
+/// Một kết quả của bảng lệnh.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchHit {
+    /// Hệ thống.
+    pub system: SystemDto,
+    /// Khoảng tô sáng trong tên.
+    pub name_highlights: Vec<Highlight>,
+    /// Khoảng tô sáng trong mô tả.
+    pub description_highlights: Vec<Highlight>,
+}
+
+/// Trạng thái gói so với thiết bị.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PackStatus {
+    /// Chưa cài - người dùng phải đối chiếu vân tay khoá ký trước khi cài.
+    First,
+    /// Bản mới hơn, ký bằng khoá đã ghim.
+    Update,
+    /// Đúng bản đang cài.
+    Unchanged,
+}
+
+/// Một hệ thống trong gói (xem trước khi cài - người dùng thấy địa chỉ trước khi tin).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackSystemPreview {
+    /// Tên.
+    pub name: String,
+    /// Địa chỉ.
+    pub url: String,
+}
+
+/// Xem trước một gói đã kiểm chữ ký (chưa ghi gì vào kho).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackPreview {
+    /// Mã gói.
+    pub pack_id: String,
+    /// Đơn vị phát hành.
+    pub publisher: String,
+    /// Tên đơn vị trong gói.
+    pub unit_name: String,
+    /// Tỉnh/thành.
+    pub province: String,
+    /// Số thứ tự phát hành.
+    pub serial: i64,
+    /// Thời điểm phát hành (ms Unix).
+    pub issued_ms: i64,
+    /// Hết hạn (ms Unix).
+    pub expires_ms: i64,
+    /// Số nhóm.
+    pub group_count: u32,
+    /// Hệ thống trong gói.
+    pub systems: Vec<PackSystemPreview>,
+    /// Vân tay khoá ký `XXXX-XXXX-...` (8 nhóm hex).
+    pub fingerprint: String,
+    /// Trạng thái so với thiết bị.
+    pub status: PackStatus,
+    /// Số thứ tự đang cài (khi `Update`).
+    pub installed_serial: Option<i64>,
+}
+
+/// Kết quả cài gói.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PackReportDto {
+    /// Bản ghi mới.
+    pub created: u32,
+    /// Bản ghi cập nhật.
+    pub updated: u32,
+    /// Bản ghi gỡ (không còn trong gói).
+    pub removed: u32,
+    /// Không đổi.
+    pub unchanged: u32,
+}
+
+/// Gói đã cài (DTO).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstalledPackDto {
+    /// Mã gói.
+    pub pack_id: String,
+    /// Đơn vị phát hành.
+    pub publisher: String,
+    /// Số thứ tự.
+    pub serial: i64,
+    /// Hết hạn (ms Unix).
+    pub expires_ms: i64,
+    /// Lúc cài (ms Unix).
+    pub installed_ms: i64,
+    /// Vân tay các khoá ký đang ghim.
+    pub signer_fingerprints: Vec<String>,
+}
+
+/// Khoá dùng một lần cho [`Store::open`]: giữ bản sao đã xoá-khi-huỷ.
+struct OnceKey(DbKey);
+
+impl KeyProvider for OnceKey {
+    fn load_or_create(&self) -> tmylink_core::Result<DbKey> {
+        Ok(self.0.clone())
+    }
+}
+
+fn key_from(bytes: Vec<u8>) -> ApiResult<DbKey> {
+    let bytes = Zeroizing::new(bytes);
+    let arr: [u8; 32] = bytes
+        .as_slice()
+        .try_into()
+        .map_err(|_| ApiError::new("db.bad_key_length", "khoá CSDL phải 32 byte"))?;
+    let key = DbKey::from_bytes(arr);
+    // `arr` là bản sao trên ngăn xếp - xoá ngay.
+    let mut arr = arr;
+    zeroize::Zeroize::zeroize(&mut arr);
+    Ok(key)
+}
+
+/// Sinh khoá CSDL 256 bit mới. Dart cất vào kho bí mật của thiết bị (Keystore / DPAPI / Keychain / libsecret)
+/// TRƯỚC khi tạo kho, rồi đọc lại từ kho đó để mở.
+pub fn generate_db_key() -> ApiResult<Vec<u8>> {
+    let k = DbKey::generate()?;
+    Ok(k.as_bytes().to_vec())
+}
+
+/// Đã có tệp kho ở đường dẫn này chưa.
+#[frb(sync)]
+#[must_use]
+pub fn store_exists(path: String) -> bool {
+    PathBuf::from(path).is_file()
+}
+
+fn utf16_ranges(text: &str, ranges: &[std::ops::Range<usize>]) -> Vec<Highlight> {
+    let at = |byte: usize| -> u32 {
+        let n = text.get(..byte).map_or(0, |s| s.encode_utf16().count());
+        u32::try_from(n).unwrap_or(u32::MAX)
+    };
+    ranges
+        .iter()
+        .map(|r| Highlight {
+            start: at(r.start),
+            end: at(r.end),
+        })
+        .collect()
+}
+
+/// Khoảng tô sáng (UTF-16) cho `query` trong `text` - gõ không dấu vẫn tô đúng chữ có dấu.
+#[frb(sync)]
+#[must_use]
+pub fn highlight_ranges(text: String, query: String) -> Vec<Highlight> {
+    utf16_ranges(&text, &tmylink_core::text::highlight(&text, &query))
+}
+
+fn system_dto(s: Stored<System>) -> SystemDto {
+    SystemDto {
+        id: s.id,
+        group_id: s.data.group_id,
+        name: s.data.name,
+        url: s.data.url,
+        description: s.data.description,
+        sso: s.data.sso,
+        pack_id: s.data.pack_id,
+        sort_order: s.data.sort_order,
+        pinned: s.data.pinned,
+    }
+}
+
+fn group_dto(g: Stored<Group>) -> GroupDto {
+    GroupDto {
+        id: g.id,
+        name: g.data.name,
+        icon: g.data.icon,
+        sort_order: g.data.sort_order,
+        unit_id: g.data.unit_id,
+    }
+}
+
+fn to_u32(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+fn to_i64(n: u64) -> i64 {
+    i64::try_from(n).unwrap_or(i64::MAX)
+}
+
+fn installed_dto(p: InstalledPack) -> InstalledPackDto {
+    InstalledPackDto {
+        pack_id: p.pack_id,
+        publisher: p.publisher,
+        serial: to_i64(p.serial),
+        expires_ms: p.expires_ms,
+        installed_ms: p.installed_ms,
+        signer_fingerprints: p
+            .signers
+            .iter()
+            .filter_map(|k| pack::fingerprint_of(k).ok().map(|f| f.to_string()))
+            .collect(),
+    }
+}
+
+/// Kho của app (mã hoá SQLCipher v4) - đối tượng mờ duy nhất Dart giữ.
+#[frb(opaque)]
+pub struct DirectoryHandle {
+    store: Mutex<Store>,
+}
+
+impl DirectoryHandle {
+    /// Mở kho (tạo mới khi `create` và chưa có tệp). Khoá sai ⇒ `db.wrong_key`.
+    pub fn open(path: String, db_key: Vec<u8>, create: bool) -> ApiResult<DirectoryHandle> {
+        let key = OnceKey(key_from(db_key)?);
+        let store = Store::open(&PathBuf::from(path), &key, create)?;
+        Ok(Self {
+            store: Mutex::new(store),
+        })
+    }
+
+    fn lock(&self) -> ApiResult<MutexGuard<'_, Store>> {
+        self.store
+            .lock()
+            .map_err(|_| ApiError::new("internal.poisoned", "kho bị khoá hỏng sau lỗi trước"))
+    }
+
+    /// Phiên bản lược đồ CSDL.
+    pub fn schema_version(&self) -> ApiResult<i64> {
+        Ok(self.lock()?.schema_version()?)
+    }
+
+    /// Mọi nhóm, theo thứ tự hiển thị rồi tên.
+    pub fn groups(&self) -> ApiResult<Vec<GroupDto>> {
+        let store = self.lock()?;
+        let mut out = read_all::<Group>(&store)?
+            .into_iter()
+            .map(group_dto)
+            .collect::<Vec<_>>();
+        out.sort_by(|a, b| a.sort_order.cmp(&b.sort_order).then_with(|| a.name.cmp(&b.name)));
+        Ok(out)
+    }
+
+    /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
+    pub fn systems(&self) -> ApiResult<Vec<SystemDto>> {
+        let store = self.lock()?;
+        let mut out = read_all::<System>(&store)?
+            .into_iter()
+            .map(system_dto)
+            .collect::<Vec<_>>();
+        out.sort_by(|a, b| a.sort_order.cmp(&b.sort_order).then_with(|| a.name.cmp(&b.name)));
+        Ok(out)
+    }
+
+    /// Tìm cho bảng lệnh `Ctrl+K`: mục ghim trước, rồi theo độ liên quan; ô trống ⇒ mục ghim + thứ tự.
+    pub fn search(&self, query: String, limit: u32) -> ApiResult<Vec<SearchHit>> {
+        let hits = self.lock()?.search_systems(&query, limit.clamp(1, MAX_SEARCH))?;
+        Ok(hits
+            .into_iter()
+            .map(|s| {
+                let name_highlights =
+                    utf16_ranges(&s.data.name, &tmylink_core::text::highlight(&s.data.name, &query));
+                let description_highlights = utf16_ranges(
+                    &s.data.description,
+                    &tmylink_core::text::highlight(&s.data.description, &query),
+                );
+                SearchHit {
+                    system: system_dto(s),
+                    name_highlights,
+                    description_highlights,
+                }
+            })
+            .collect())
+    }
+
+    /// Ghim / bỏ ghim một hệ thống. Trả về bản ghi sau khi sửa.
+    pub fn set_pinned(&self, id: String, pinned: bool) -> ApiResult<SystemDto> {
+        let mut store = self.lock()?;
+        let Some(cur) = store.get::<System>(&id)? else {
+            return Err(ApiError::new("record.not_found", "không tìm thấy hệ thống"));
+        };
+        if cur.data.pinned == pinned {
+            return Ok(system_dto(cur));
+        }
+        let mut data = cur.data;
+        data.pinned = pinned;
+        Ok(system_dto(store.update(&id, &data)?))
+    }
+
+    /// Kiểm chữ ký + đối chiếu với thiết bị, KHÔNG ghi gì. Gói hỏng/sai chữ ký/hết hạn/nhảy lùi ⇒ lỗi `pack.*`.
+    pub fn check_pack(&self, bytes: Vec<u8>) -> ApiResult<PackPreview> {
+        let pack = pack::read(&bytes)?;
+        let check = self.lock()?.check_pack(&pack)?;
+        Ok(preview(&pack, &check))
+    }
+
+    /// Cài/cập nhật gói. Lần cài đầu BẮT BUỘC `confirm_fingerprint` khớp vân tay (người dùng đã đối chiếu).
+    pub fn install_pack(
+        &self,
+        bytes: Vec<u8>,
+        confirm_fingerprint: Option<String>,
+    ) -> ApiResult<PackReportDto> {
+        let pack = pack::read(&bytes)?;
+        let r = self.lock()?.install_pack(&pack, confirm_fingerprint.as_deref())?;
+        Ok(PackReportDto {
+            created: to_u32(r.created),
+            updated: to_u32(r.updated),
+            removed: to_u32(r.removed),
+            unchanged: to_u32(r.unchanged),
+        })
+    }
+
+    /// Gói đã cài.
+    pub fn installed_packs(&self) -> ApiResult<Vec<InstalledPackDto>> {
+        Ok(self
+            .lock()?
+            .installed_packs()?
+            .into_iter()
+            .map(installed_dto)
+            .collect())
+    }
+
+    /// Gỡ gói (xoá mọi mục gói quản lý, bỏ ghim khoá). Trả về số bản ghi đã xoá.
+    pub fn remove_pack(&self, pack_id: String) -> ApiResult<u32> {
+        Ok(to_u32(self.lock()?.remove_pack(&pack_id)?))
+    }
+}
+
+fn read_all<T: tmylink_core::Content>(store: &Store) -> ApiResult<Vec<Stored<T>>> {
+    let mut out = Vec::new();
+    for n in 1..=MAX_DIRECTORY / LIST_PAGE {
+        let page = store.list::<T>(Page::new(n, LIST_PAGE)?)?;
+        let done = page.items.len() < LIST_PAGE as usize;
+        out.extend(page.items);
+        if done {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+fn preview(pack: &VerifiedPack, check: &PackCheck) -> PackPreview {
+    let p = pack.payload();
+    let (status, installed_serial) = match check {
+        PackCheck::New { .. } => (PackStatus::First, None),
+        PackCheck::Update { installed_serial } => (PackStatus::Update, Some(to_i64(*installed_serial))),
+        PackCheck::Unchanged => (PackStatus::Unchanged, Some(to_i64(p.serial))),
+    };
+    PackPreview {
+        pack_id: p.pack_id.clone(),
+        publisher: p.publisher.clone(),
+        unit_name: p.unit.name.clone(),
+        province: p.unit.province.clone(),
+        serial: to_i64(p.serial),
+        issued_ms: p.issued_ms,
+        expires_ms: p.expires_ms,
+        group_count: to_u32(p.groups.len()),
+        systems: p
+            .systems
+            .iter()
+            .map(|s| PackSystemPreview {
+                name: s.name.clone(),
+                url: s.url.clone(),
+            })
+            .collect(),
+        fingerprint: pack.fingerprint().as_str().to_owned(),
+        status,
+        installed_serial,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE: &[u8] = include_bytes!("../../../../packs/an-giang-nui-cam.tmypack");
+
+    fn open_new(dir: &tempfile::TempDir) -> ApiResult<(DirectoryHandle, Vec<u8>, String)> {
+        let path = dir.path().join("tmylink.db").to_string_lossy().into_owned();
+        let key = generate_db_key()?;
+        assert_eq!(key.len(), 32);
+        let h = DirectoryHandle::open(path.clone(), key.clone(), true)?;
+        Ok((h, key, path))
+    }
+
+    fn code<T>(r: ApiResult<T>) -> String {
+        match r {
+            Ok(_) => "ok".to_owned(),
+            Err(e) => e.code,
+        }
+    }
+
+    #[test]
+    fn cai_goi_mau_can_doi_chieu_van_tay_roi_hien_danh_ba() -> ApiResult<()> {
+        let dir = tempfile::tempdir().map_err(|_| ApiError::new("test", "tempdir"))?;
+        let (h, _, path) = open_new(&dir)?;
+        assert!(store_exists(path));
+        assert!(h.schema_version()? >= 2);
+        assert_eq!(h.systems()?.len(), 0);
+
+        let p = h.check_pack(SAMPLE.to_vec())?;
+        assert_eq!(p.status, PackStatus::First);
+        assert_eq!(p.installed_serial, None);
+        assert_eq!(p.fingerprint.len(), 39);
+        assert!(p.systems.iter().all(|s| s.url.starts_with("https://")));
+        // Không trang tính, không Zalo (O2).
+        assert!(
+            p.systems
+                .iter()
+                .all(|s| !s.url.contains("docs.google.com") && !s.url.contains("zalo"))
+        );
+
+        assert_eq!(
+            code(h.install_pack(SAMPLE.to_vec(), None)),
+            "pack.fingerprint_mismatch"
+        );
+        assert_eq!(
+            code(h.install_pack(SAMPLE.to_vec(), Some("0000-0000".into()))),
+            "pack.fingerprint_mismatch"
+        );
+        let typed = p.fingerprint.to_lowercase().replace('-', " ");
+        let r = h.install_pack(SAMPLE.to_vec(), Some(typed))?;
+        assert!(r.created as usize >= p.systems.len());
+        assert_eq!(h.check_pack(SAMPLE.to_vec())?.status, PackStatus::Unchanged);
+        // Cài lại bản y hệt: không đổi gì.
+        assert_eq!(
+            h.install_pack(SAMPLE.to_vec(), None)?,
+            PackReportDto {
+                created: 0,
+                updated: 0,
+                removed: 0,
+                unchanged: 0
+            }
+        );
+
+        let systems = h.systems()?;
+        let groups = h.groups()?;
+        assert_eq!(systems.len(), p.systems.len());
+        assert_eq!(groups.len(), p.group_count as usize);
+        assert!(
+            systems
+                .iter()
+                .all(|s| s.pack_id.as_deref() == Some(p.pack_id.as_str()))
+        );
+        assert!(systems.iter().all(|s| {
+            s.group_id
+                .as_ref()
+                .is_none_or(|g| groups.iter().any(|x| &x.id == g))
+        }));
+        let sorted = systems
+            .windows(2)
+            .all(|w| (w[0].sort_order, &w[0].name) <= (w[1].sort_order, &w[1].name));
+        assert!(sorted);
+
+        let installed = h.installed_packs()?;
+        assert_eq!(installed.len(), 1);
+        assert_eq!(installed[0].signer_fingerprints, vec![p.fingerprint.clone()]);
+        assert_eq!(installed[0].serial, p.serial);
+
+        assert_eq!(
+            h.remove_pack(p.pack_id.clone())? as usize,
+            systems.len() + groups.len() + 1
+        );
+        assert_eq!(h.systems()?.len(), 0);
+        assert_eq!(code(h.remove_pack(p.pack_id)), "pack.not_installed");
+        Ok(())
+    }
+
+    #[test]
+    fn tim_khong_dau_va_ghim_len_dau() -> ApiResult<()> {
+        let dir = tempfile::tempdir().map_err(|_| ApiError::new("test", "tempdir"))?;
+        let (h, _, _) = open_new(&dir)?;
+        let fp = h.check_pack(SAMPLE.to_vec())?.fingerprint;
+        h.install_pack(SAMPLE.to_vec(), Some(fp))?;
+        let all = h.systems()?;
+        let target = all.last().ok_or_else(|| ApiError::new("test", "rỗng"))?.clone();
+
+        // Ô trống: theo thứ tự; ghim một mục ⇒ mục đó lên đầu.
+        let before = h.search(String::new(), 50)?;
+        assert_eq!(before.len(), all.len());
+        let pinned = h.set_pinned(target.id.clone(), true)?;
+        assert!(pinned.pinned);
+        assert_eq!(h.set_pinned(target.id.clone(), true)?, pinned);
+        assert_eq!(h.search(String::new(), 50)?[0].system.id, target.id);
+        assert!(!h.set_pinned(target.id.clone(), false)?.pinned);
+        assert_eq!(code(h.set_pinned("khong-co".into(), true)), "record.not_found");
+
+        // Gõ không dấu phần đầu tên ⇒ tìm thấy, tô sáng đúng vị trí UTF-16 trong tên CÓ dấu.
+        let word: String = target
+            .name
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .to_owned();
+        let folded = tmylink_core::text::fold(&word);
+        let hits = h.search(folded.clone(), 0)?;
+        assert!(!hits.is_empty() && hits.len() <= 1, "limit 0 kẹp về 1");
+        let hits = h.search(folded, 50)?;
+        let hit = hits
+            .iter()
+            .find(|x| x.system.id == target.id)
+            .ok_or_else(|| ApiError::new("test", "không thấy"))?;
+        let first = hit
+            .name_highlights
+            .first()
+            .ok_or_else(|| ApiError::new("test", "không tô"))?;
+        let utf16: Vec<u16> = target.name.encode_utf16().collect();
+        let shown = String::from_utf16_lossy(&utf16[first.start as usize..first.end as usize]);
+        assert_eq!(tmylink_core::text::fold(&shown), tmylink_core::text::fold(&word));
+        assert_eq!(h.search("zzzqqq".into(), 10)?.len(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn khoa_sai_hoac_sai_do_dai_bi_tu_choi() -> ApiResult<()> {
+        let dir = tempfile::tempdir().map_err(|_| ApiError::new("test", "tempdir"))?;
+        let (h, key, path) = open_new(&dir)?;
+        drop(h);
+        assert_eq!(
+            code(DirectoryHandle::open(path.clone(), vec![7; 32], false)),
+            "db.wrong_key"
+        );
+        assert_eq!(
+            code(DirectoryHandle::open(path.clone(), vec![7; 16], false)),
+            "db.bad_key_length"
+        );
+        let missing = dir.path().join("khong-co.db").to_string_lossy().into_owned();
+        assert!(!store_exists(missing.clone()));
+        assert_eq!(
+            code(DirectoryHandle::open(missing, key.clone(), false)),
+            "db.missing"
+        );
+        assert!(DirectoryHandle::open(path, key, false).is_ok());
+        Ok(())
+    }
+
+    #[test]
+    fn goi_hong_bao_ma_on_dinh() -> ApiResult<()> {
+        let dir = tempfile::tempdir().map_err(|_| ApiError::new("test", "tempdir"))?;
+        let (h, _, _) = open_new(&dir)?;
+        assert_eq!(code(h.check_pack(b"khong phai goi".to_vec())), "pack.malformed");
+        let mut tampered = SAMPLE.to_vec();
+        if let Some(i) = tampered.windows(4).position(|w| w == b"\"pay") {
+            // Đổi một ký tự trong payload base64 (sau `"payload":"`).
+            let j = i + 12;
+            tampered[j] = if tampered[j] == b'A' { b'B' } else { b'A' };
+        }
+        assert!(code(h.check_pack(tampered)).starts_with("pack."));
+        assert_eq!(code(h.check_pack(vec![b' '; 2 * 1024 * 1024])), "pack.too_large");
+        Ok(())
+    }
+
+    #[test]
+    fn to_sang_tinh_theo_utf16() {
+        // "𝔸" chiếm 2 đơn vị UTF-16, 4 byte UTF-8.
+        let r = highlight_ranges("𝔸 Dịch vụ công".into(), "dich".into());
+        assert_eq!(r, vec![Highlight { start: 3, end: 7 }]);
+        assert_eq!(highlight_ranges("Một cửa".into(), "   ".into()).len(), 0);
+    }
+}

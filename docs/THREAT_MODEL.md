@@ -1,4 +1,4 @@
-# Mô hình mối đe doạ - Tsu Tmy LINK (bản 3, 02/12/2026 - P3)
+# Mô hình mối đe doạ - Tsu Tmy LINK (bản 4, 02/12/2026 - P4)
 
 > Viết trước mã theo `LANGUAGE_SELECTION.md` 5.2. Cập nhật ở mỗi Phase đụng dữ liệu/mạng/mật mã; rà toàn bộ ở P11.
 > Phương pháp: STRIDE theo luồng dữ liệu.
@@ -26,14 +26,14 @@
 
 | # | STRIDE | Mối đe doạ | Biện pháp | Phase |
 | --- | --- | --- | --- | --- |
-| T1 | Tiết lộ | Mất/bị lấy máy, đọc CSDL | SQLCipher v4 qua SQLite3MC (AES-256-CBC + HMAC-SHA512 từng trang, cả WAL; bảng tạm chỉ trong RAM; secure_delete), khoá thô 256 bit ngẫu nhiên trong kho khoá nền tảng (không xuất được nếu nền tảng cho phép); sai khoá không tạo đè; khoá app khi rời > N phút; Android `FLAG_SECURE` tuỳ chọn. **P2 xong phần kho** (test `store_encryption`), kho khoá nền tảng ở P4 | P2, P4 |
-| T2 | Giả mạo | Gói cấu hình giả đổi URL sang trang lừa đảo | Chữ ký Ed25519 `verify_strict` + tách miền, chặn khoá yếu; ghim `signers` theo gói khi cài lần đầu với vân tay 128 bit người dùng phải xác nhận (lõi bắt buộc khớp); chống nhảy lùi (`serial`) + phát hiện cùng serial khác nội dung; hạn <= 400 ngày; chỉ `https://`; trạng thái tin cậy riêng từng thiết bị. **P3 xong phần lõi** (`tests/pack.rs`, ADR-0005), màn đối chiếu vân tay ở P4 | P3, P4 |
+| T1 | Tiết lộ | Mất/bị lấy máy, đọc CSDL | SQLCipher v4 qua SQLite3MC (AES-256-CBC + HMAC-SHA512 từng trang, cả WAL; bảng tạm chỉ trong RAM; secure_delete), khoá thô 256 bit ngẫu nhiên trong kho khoá nền tảng (không xuất được nếu nền tảng cho phép); sai khoá không tạo đè; khoá app khi ở nền > 1 phút; Android `FLAG_SECURE` tuỳ chọn. **P2 xong phần kho** (test `store_encryption`). **P4**: khoá cất trong `flutter_secure_storage` (Keystore/DPAPI) trước khi tạo CSDL; Android `allowBackup=false` + `data_extraction_rules` loại mọi miền (ADR-0006) | P2, P4 |
+| T2 | Giả mạo | Gói cấu hình giả đổi URL sang trang lừa đảo | Chữ ký Ed25519 `verify_strict` + tách miền, chặn khoá yếu; ghim `signers` theo gói khi cài lần đầu với vân tay 128 bit người dùng phải xác nhận (lõi bắt buộc khớp); chống nhảy lùi (`serial`) + phát hiện cùng serial khác nội dung; hạn <= 400 ngày; chỉ `https://`; trạng thái tin cậy riêng từng thiết bị. **P3 xong phần lõi** (`tests/pack.rs`, ADR-0005), **P4**: hộp xem trước bắt gõ lại vân tay ở lần cài đầu, không tự điền; kiểm ≤ 1 MiB trước khi đọc tệp (ADR-0006 mục 5) | P3, P4 |
 | T3 | Giả mạo | Thiết bị lạ trong Wi-Fi giả làm máy đã ghép đôi | mTLS TLS 1.3 + ghim vân tay (TsuLink), ghép đôi QR/so mã số có cam kết nonce | P7 |
 | T4 | Tiết lộ | Nghe lén đồng bộ trên Wi-Fi công cộng | TLS 1.3 bắt buộc, không chế độ `http`; cổng chỉ mở khi màn đồng bộ đang mở, tự đóng sau 10 phút | P7 |
 | T5 | Leo thang | Tệp CSV/XLSX/gói/`.tsubak` độc hại (zip bomb, tràn bộ nhớ, đường dẫn `../`) | Bộ đọc Rust an toàn bộ nhớ, giới hạn kích thước/số dòng/tỉ lệ nén, chuẩn hoá đường dẫn, fuzz ở CI. **P3: gói** - kiểm 1 MiB trước khi phân tích, nội dung chỉ phân tích sau chữ ký, trường lạ/trùng bị từ chối, giới hạn số nhóm/hệ thống/độ dài; fuzz `pack_read` + `pack_payload` | P3, P5, P7 |
 | T6 | Từ chối dịch vụ | Giám sát bị lợi dụng để dội yêu cầu vào hệ thống nhà nước | Tối thiểu 5 phút/hệ thống thi hành trong lõi (cả "kiểm ngay"), độ lệch rải 0-60 giây theo thiết bị, tối đa 4 lượt đồng thời, chỉ HEAD (GET khi 405/501, không đọc thân), tắt được; chuyển hướng <= 5, chỉ `https`, chỉ máy chủ khai báo. **P3 xong** (`monitor`, test `wiremock`) | P3 |
 | T7 | Tiết lộ | Giám sát làm lộ phiên đăng nhập | Client HTTP riêng của lõi (không tính năng cookie), không header xác thực, không thông tin đăng nhập trong URL; test khẳng định không gửi `Cookie` kể cả sau `Set-Cookie`. **P3 xong** | P3 |
-| T8 | Giả mạo | Mở URL độc (`javascript:`, `intent:`, `file:`) | Danh sách cho phép lược đồ `https` + miền của mục; kiểm cả khi nhập tay | P4 |
+| T8 | Giả mạo | Mở URL độc (`javascript:`, `intent:`, `file:`) | Lõi chỉ nhận `https` khi ghi; app kiểm lại ngay trước khi mở (`safeHttpsUri`: `https`, có host, không `userinfo`); mở bằng trình duyệt hệ điều hành/Custom Tabs, không WebView. **P4 xong** (test `app_flow_test`) | P4 |
 | T9 | Chối bỏ | Không biết ai sửa văn bản trên máy nào | Nhật ký thao tác cục bộ (thiết bị, HLC, loại thao tác; không nội dung), ghi cùng giao dịch, đồng bộ bằng hợp; **P2 xong** | P2 |
 | T10 | Giả mạo | Bản cập nhật app giả | Cập nhật có ký (`APP_INTEGRITY.md`), kiểm chữ ký trước khi cài; provenance + SBOM | P8, P9 |
 | T11 | Tiết lộ | Chuỗi cung ứng (crate/pub/npm độc) | Khoá phiên bản, `cargo deny`/`audit`/`vet`, Dependabot, action ghim SHA, gitleaks | P1 → |
@@ -44,6 +44,7 @@
 | T16 | Tiết lộ | Bản xoá vẫn còn nội dung (bia mộ, chỉ mục, trang trống) | Bia mộ xoá trắng nội dung + gỡ FTS ngay; FTS không lưu nội dung; `SQLITE_SECURE_DELETE` ghi đè trang đã xoá | P2 |
 | T17 | Giả mạo / Tiết lộ | Gói hoặc DNS độc dắt giám sát gửi yêu cầu tới máy cục bộ, bộ định tuyến, dịch vụ siêu dữ liệu (SSRF) | Chặn loopback, link-local (gồm 169.254.169.254), multicast, không xác định, `0.0.0.0/8` ở cả IP viết thẳng và kết quả DNS (bộ phân giải riêng); `monitor_hosts` chỉ tên miền, không IP; mạng riêng 10/172.16/192.168 được phép (mạng chuyên dùng) - rủi ro còn lại ghi ở mục 4 | P3 |
 | T18 | Giả mạo | Khoá ký gói của đơn vị bị lộ/mất | Khuyến nghị 2 khoá trong `signers` (một khoá ngoại tuyến), xoay hai bước, thu hồi bằng gói mới; mất khoá duy nhất ⇒ gỡ gói + cài lại có đối chiếu; CLI tạo khoá quyền 600, không ghi đè, đọc khoá từ stdin để cất bản `age` (ADR-0005 mục 3, `GOI_CAU_HINH.md` mục 5) | P3 |
+| T19 | Leo thang / Tiết lộ | Người cầm máy đang mở phiên tắt khoá app hoặc dò PIN | Bộ kiểm Argon2id trong kho bảo mật; trạng thái khoá suy từ bộ kiểm (xoá SharedPreferences không tắt được); 5 lần sai rồi chờ 30 s nhân đôi tới 1 giờ, bộ đếm trong kho bảo mật; tắt khoá/đổi PIN đòi PIN hiện tại; màn khoá chặn ngữ nghĩa nội dung phía dưới (ADR-0006 mục 3). **P4 xong** (test `app_lock_test`) | P4 |
 
 ## 4. Rủi ro tồn đọng đã biết (02/12/2026)
 
@@ -56,3 +57,7 @@
 
 - Lịch sử git công khai của `Tmy156/LINK` chứa link trang tính "Sổ văn bản đi năm 2026" đang mở cho mọi người có link
   (PLAN O2). Biện pháp: chủ trang tính đổi quyền chia sẻ. Gỡ link khỏi trang không đủ.
+
+- Khoá CSDL trên Windows được DPAPI bảo vệ theo tài khoản người dùng: mã độc chạy cùng tài khoản đọc được. Khoá app
+  (PIN) chỉ chặn người cầm máy, không thay khoá màn hình hệ điều hành. Mất kho khoá (cài lại máy) ⇒ mất dữ liệu cục bộ,
+  khôi phục bằng `.tsubak`/đồng bộ (P7) - có chủ đích, không cửa hậu (ADR-0006).
