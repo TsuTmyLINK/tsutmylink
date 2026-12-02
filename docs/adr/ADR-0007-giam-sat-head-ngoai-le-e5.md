@@ -1,6 +1,7 @@
 # ADR-0007 - Giám sát truy cập bằng `HEAD`: ngoại lệ E5 của "dữ liệu tuyệt đối ở thiết bị"
 
-- **Trạng thái**: **Đề xuất - CHỜ CHỦ DỰ ÁN DUYỆT** (02/12/2026, đầu P6). Chưa duyệt thì KHÔNG làm phần giám sát nền của P6.
+- **Trạng thái**: **Chấp nhận - 02/12/2026**: phiên điều phối duyệt theo ủy quyền, chủ dự án xác nhận trực tiếp trong phiên
+  tsutmylink. Bộ quy ước ghi ngoại lệ IP riêng hẹp ở ADR-0008 mục 2.3 điểm 4 (commit `8be4f4c`). Trả lời mục 7 ở mục 8.
 - **Liên quan**: bộ quy ước ADR-0008 mục 2.3 (khuôn E5), phiếu NB1/NB1R; ADR-0005 mục 6 (thay một phần, xem mục 4);
   THREAT_MODEL T6, T7, T17; `network-egress.json` mục `exceptions`.
 
@@ -86,3 +87,10 @@ trường lạ như hiện nay).
 1. Duyệt ADR này (chuyển "Chấp nhận") không?
 2. Dải IP riêng tối đa gói được khai: `/24` (đề xuất) hay hẹp/rộng hơn?
 3. "Kiểm ngay" khi công tắc tổng đang tắt: cho phép như đồng ý một lần (đề xuất) hay bắt bật công tắc tổng trước?
+
+## 8. Trả lời (02/12/2026)
+
+1. **Duyệt** - trạng thái "Chấp nhận".
+2. Dải IP riêng tối đa gói được khai: **IPv4 `/24`, IPv6 `/64`, tối đa 16 mục**; khai rộng hơn ⇒ **từ chối cả gói**.
+3. "Kiểm ngay" khi công tắc tổng tắt: **cho phép**, coi là đồng ý một lần cho đúng một mục; KHÔNG tạo lịch nền, KHÔNG đổi
+   cờ `monitor`.

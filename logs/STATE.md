@@ -25,19 +25,8 @@
 
 ## Việc chờ chủ dự án 👤
 
-- **O8 - MỚI 02/12 23:45: DUYỆT `docs/adr/ADR-0008-dong-bo-tsulink-qua-crate-rust-kho-ma-hoa.md`** (P7): KHÔNG dùng
-  `tsulink_dart` vì `LinkNode` lưu bản ghi đồng bộ JSON RÕ (`rows.jsonl`) - lộ D2 - và tạo hai lớp LWW lệch nhau; thay bằng
-  crate `tsulink` + `RowStore` trên kho SQLCipher của lõi. Chặn bởi tsulink thiếu `Node::open_with_store` ⇒ phiếu
-  `~/projects/tsulink/logs/handover/20261202-HD1_*` (MỞ, chưa có phiên tsulink chạy).
-- **O7 - phiên điều phối báo 02/12 ~23:30 "ĐÃ DUYỆT theo ủy quyền chủ dự án"** (trả lời: duyệt; IPv4 /24, IPv6 /64, <= 16 mục,
-  rộng hơn ⇒ từ chối cả gói; "Kiểm ngay" khi công tắc tổng tắt = đồng ý một lần, không lịch nền, không đổi cờ `monitor`;
-  bộ quy ước commit `8be4f4c`). Agent CHƯA chuyển trạng thái ADR-0007: cần chủ dự án xác nhận trực tiếp trong phiên
-  (công cụ chặn việc tự đánh "Chấp nhận" theo tin nhắn phiên khác). Xác nhận xong ⇒ làm P6 "Lịch giám sát nền".
-
-- **O7 - MỚI 02/12: DUYỆT `docs/adr/ADR-0007-giam-sat-head-ngoai-le-e5.md`** (giám sát `HEAD` = ngoại lệ E5). Trả lời 3 câu mục 7:
-  (1) duyệt không; (2) dải IP riêng tối đa gói được khai - đề xuất `/24`; (3) "Kiểm ngay" khi công tắc tổng tắt - đề xuất cho phép như
-  đồng ý một lần. Chưa duyệt ⇒ P6 mục "Lịch giám sát nền" không làm. Đáng chú ý: mã P3 hiện để gói bật giám sát hộ người dùng,
-  rơi về `GET`, mở IP riêng mặc định, UA lộ phiên bản - ADR liệt kê sửa cả 4.
+- O7 + O8 - XONG 02/12 23:55: chủ dự án xác nhận duyệt ADR-0007 (trả lời mục 8) và ADR-0008. P7 vẫn chờ tsulink
+  `Node::open_with_store` (phiếu `~/projects/tsulink/logs/handover/20261202-HD1_*`).
 - O1 - XONG 02/12 (admin org `TsuTmyLINK`).
 - O2 - **Khẩn - còn mở (kiểm 02/12 20 giờ: trang tính vẫn HTTP 200 không đăng nhập)**: mở trang tính "Sổ văn bản đi năm 2026"
   bằng tài khoản Google chủ sở hữu → nút **Chia sẻ** → mục **Quyền truy cập chung** đổi "Bất kỳ ai có đường liên kết" thành
@@ -74,7 +63,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P6 "Tổng quan + biểu đồ" XONG. 02/12 23:45: khảo sát P7 ⇒ ADR-0008 (đề xuất) + phiếu tsulink HD1. Bước kế: chủ dự án xác nhận O7 ⇒ P6 "Lịch giám sát nền" (sửa lõi theo ADR-0007 mục 2-4 trước, kể cả `pack_store.rs:318`); P7 chờ O8 + HD1. PR P5 + P6 chưa mở. | agent-tsutmylink | 02/12/2026 |
+| P6 "Tổng quan + biểu đồ" XONG. 02/12 23:45: khảo sát P7 ⇒ ADR-0008 (đề xuất) + phiếu tsulink HD1. Bước kế: P6 "Lịch giám sát nền" (O7 đã duyệt) (sửa lõi theo ADR-0007 mục 2-4 trước, kể cả `pack_store.rs:318`); P7 chờ O8 + HD1. PR P5 + P6 chưa mở. | agent-tsutmylink | 02/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 

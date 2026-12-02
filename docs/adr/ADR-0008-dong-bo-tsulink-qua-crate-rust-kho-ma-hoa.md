@@ -1,6 +1,6 @@
 # ADR-0008 - Đồng bộ TsuLink qua crate `tsulink` (Rust) với `RowStore` trên kho mã hoá của lõi
 
-- **Trạng thái**: **Đề xuất - CHỜ CHỦ DỰ ÁN DUYỆT** (02/12/2026, đầu P7). Thay một phần ADR-0001 điểm "dùng sẵn `tsulink_dart`".
+- **Trạng thái**: **Chấp nhận - 02/12/2026** (chủ dự án duyệt trong phiên, đầu P7). Thay một phần ADR-0001 điểm "dùng sẵn `tsulink_dart`".
 - **Liên quan**: ADR-0001 (kiến trúc), ADR-0004 mục 4 (HLC, LWW, bia mộ), tsulink ADR-0005 + THREAT_MODEL dòng 95,
   phiếu gửi tsulink `20261202-HD1` (`~/projects/tsulink/logs/handover/20261202-HD1_*`), bộ quy ước `LOCAL_SYNC.md` mục 6.
 
@@ -15,7 +15,7 @@ PLAN P7 dự kiến tích hợp gói Flutter `tsulink_dart` (`LinkNode`). Khảo
 2. Lõi đã có LWW theo HLC riêng. Chép qua lại giữa lõi và kho node tạo **hai lớp LWW** với hai đồng hồ: khi sửa đồng thời,
    node có thể giữ bản mà lõi coi là cũ ⇒ hai máy lệch nhau im lặng (máy giữ bản HLC-lõi lớn hơn không bao giờ nhận bản kia).
 
-## 2. Quyết định (đề xuất)
+## 2. Quyết định
 
 1. **Không dùng `bindings/dart`**. `tmylink-ffi` phụ thuộc crate `tsulink` (git, ghim thẻ) và tự mở API ghép đôi/đồng bộ/
    `.tsubak` cho Flutter qua cầu flutter_rust_bridge sẵn có (cùng `=2.13.0`) ⇒ một thư viện native, tránh bẫy cargokit

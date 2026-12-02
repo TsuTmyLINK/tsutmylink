@@ -179,9 +179,9 @@ app đóng nếu nền tảng cho phép), nhập từ CSV/XLSX (ánh xạ cột,
 gian phản hồi, lịch sử 7 ngày cục bộ), biểu đồ nhẹ; giám sát chạy nền có giới hạn, tắt được, tôn trọng chế độ tiết kiệm
 pin/dữ liệu di động. **Mô hình**: Sonnet
 
-- [x] ADR-0007 giám sát `HEAD` (ngoại lệ E5) + `network-egress.json` (cổng egress đạt) - 02/12/2026, **chờ chủ dự án duyệt**
+- [x] ADR-0007 giám sát `HEAD` (ngoại lệ E5) + `network-egress.json` (cổng egress đạt) - 02/12/2026, **Chấp nhận** 02/12/2026
 - [x] Tổng quan + biểu đồ - 02/12/2026 (lõi `document_stats` + `monitor_overview`, chỉ đọc kho cục bộ; màn `features/dashboard`)
-- [ ] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn (CHỈ sau khi ADR-0007 "Chấp nhận"; gồm sửa lõi theo ADR-0007 mục 2-4: bỏ `GET`, UA chung, chặn IP riêng mặc định + `private_targets`, gói không tự bật `monitor`, công tắc tổng)
+- [ ] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn (ADR-0007 đã Chấp nhận; gồm sửa lõi theo ADR-0007 mục 2-4: bỏ `GET`, UA chung, chặn IP riêng mặc định + `private_targets`, gói không tự bật `monitor`, công tắc tổng)
 
 ### Phase P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
 
@@ -189,7 +189,7 @@ pin/dữ liệu di động. **Mô hình**: Sonnet
 Android trên cùng Wi-Fi; cổng chỉ mở khi màn đang mở (L4); khác `schema_version` thì từ chối; xuất/nhập `.tsubak` mã hoá
 (mặc định bật); test hai phiên bản lõi đồng bộ nhau trong CI (loopback). **Mô hình**: Opus
 
-- [ ] Tích hợp TsuLink theo ADR-0008 (đề xuất 02/12: crate `tsulink` + `RowStore` trên kho mã hoá, HLC lõi ↔ `Hlc` 1-1; chờ O8 + tsulink `Node::open_with_store` phiếu HD1)
+- [ ] Tích hợp TsuLink theo ADR-0008 (Chấp nhận 02/12: crate `tsulink` + `RowStore` trên kho mã hoá, HLC lõi ↔ `Hlc` 1-1; chờ tsulink `Node::open_with_store` phiếu HD1)
 - [ ] Màn đồng bộ + quyền mạng/tường lửa (giải thích trước khi xin)
 - [ ] `.tsubak` + test khôi phục
 
