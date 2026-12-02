@@ -105,12 +105,14 @@ workflow `standards.yml` + `ci.yml` khung (gitleaks binary ghim, check-standards
 và **không còn link trang tính + Zalo**; GitHub Pages vẫn phục vụ trang cũ (hoặc chuyển hướng) không gãy. **Mô hình**: Sonnet
 
 - [x] Chấp nhận lời mời collaborator; đọc cấu hình Pages hiện tại (nguồn, CNAME) và ghi vào ADR-0003 (mục 2a: repo đã chuyển sang `TsuTmyLINK/tsutmylink`)
-- [ ] Bật các lớp bảo mật repo (ảnh chụp trước/sau trong phiếu)
-- [ ] Chuyển `*.html`, ảnh, CNAME vào `legacy/` + workflow Pages (`actions/deploy-pages` ghim SHA) chỉ xuất bản `legacy/`; gỡ link trang tính + Zalo
+- [x] Bật các lớp bảo mật repo (ảnh chụp trước/sau trong phiếu `20261202-05` mục 4)
+- [x] Chuyển `*.html`, ảnh, CNAME vào `legacy/` + workflow Pages (`actions/deploy-pages` ghim SHA) chỉ xuất bản `legacy/`; gỡ link trang tính + Zalo
   - [x] Chuyển vào `legacy/` + `pages.yml`, `ci.yml` (quy ước + gitleaks ghim sha256), `dependabot.yml`, PR mẫu (nhánh `phase-p1/nen-chuan`, chưa push)
-  - [ ] Gỡ link trang tính + Zalo - chờ O2
-- [ ] Ruleset `main`, CODEOWNERS (`@tsudev-tsudev`), PR mẫu; PR P0+P1 → merge
-- [ ] Phiếu bàn giao, STATE, AKB
+  - [x] Gỡ link trang tính + Zalo (O2 đồng ý 02/12); bỏ `CNAME` + tên miền `xanuicam.vn` (chủ dự án chốt); Pages nguồn `workflow`
+- [ ] Ruleset `main`, CODEOWNERS (`@tsumind-tsudev` - chủ dự án chốt), PR mẫu; PR P0+P1 → merge
+  - [x] Ruleset `main-bao-ve`, CODEOWNERS, PR mẫu; PR #1 mở, CI xanh
+  - [ ] Chủ dự án duyệt + gộp PR #1 (tệp nhạy cảm); kiểm `pages.yml` + trang `tsutmylink.github.io/tsutmylink/`
+- [x] Phiếu bàn giao, STATE, AKB
 
 ### Phase P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm
 

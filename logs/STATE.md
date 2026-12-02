@@ -27,7 +27,8 @@
 ## Việc chờ chủ dự án 👤
 
 - O1 - Chủ `Tmy156` mời `tsudev-tsudev` làm collaborator Admin (dự kiến sau 15 giờ 02/12/2026).
-- O2 - **Khẩn**: đổi quyền chia sẻ trang tính "Sổ văn bản đi năm 2026" sang "Bị hạn chế"; đồng ý cho agent gỡ link trang tính + Zalo khỏi trang công khai.
+- **P1**: duyệt + gộp PR #1 `TsuTmyLINK/tsutmylink#1` (workflow, CODEOWNERS - tệp nhạy cảm).
+- O2 - **Khẩn (còn một nửa)**: đổi quyền chia sẻ trang tính "Sổ văn bản đi năm 2026" sang "Bị hạn chế" (lịch sử git công khai còn link). Gỡ link khỏi trang: đồng ý 02/12, đã làm trong PR #1.
 - O3 - Token Cloudflare tầng 1 cho `tmylink.tsumind.com` (P10). O4 - ký mã Windows / Play Console (P8-P9). O5 - duyệt chính sách (P12).
 
 ## Đang thực hiện
@@ -37,10 +38,16 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 02/12/2026 - P1 (trừ gộp PR): repo đã chuyển thành `TsuTmyLINK/tsutmylink` (remote đổi); secret scanning + push protection,
+  Dependabot alerts + security updates, báo lỗ hổng riêng, CodeQL default bật; ruleset `main-bao-ve`; Pages nguồn `workflow`, bỏ
+  `xanuicam.vn`; trang cũ vào `legacy/`, gỡ link trang tính + Zalo; `ci.yml` + `pages.yml`; PR #1 CI xanh
+
 - 02/12/2026 - P0: clone `Tmy156/LINK` (giữ lịch sử) vào `~/projects/tsutmylink`, nhánh máy `phase-p0/khoi-tao` (chưa push - chưa có quyền ghi);
   bộ quy ước v11.3.1; PLAN P0-P14; ADR-0001..0003; THREAT_MODEL; ARCHITECTURE; AGENTS/CLAUDE/README/SECURITY (agent-tsutmylink)
 
 ## Quyết định quan trọng
+
+- 02/12/2026 - Chủ dự án chốt: làm P1 trên `TsuTmyLINK/tsutmylink`; CODEOWNERS `@tsumind-tsudev`; gỡ link trang tính + Zalo; bỏ hẳn tên miền `xanuicam.vn` (dự án không thuộc hệ thống UBND) - ADR-0003 mục 2a
 
 - 02/12/2026 - Q1-Q6 chủ dự án chốt (sản phẩm TsuMIND; repo `Tmy156/LINK`; không lưu mật khẩu; độc lập ubnd-app; 0 đồng; i18n vi/en) - `docs/PLAN.md` mục 2
 - 02/12/2026 - Lõi Rust + app Flutter mọi nền tảng + SQLCipher + TsuLink - `docs/adr/ADR-0001-kien-truc-tsutmylink.md`
