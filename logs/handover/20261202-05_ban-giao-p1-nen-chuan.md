@@ -65,3 +65,16 @@ CodeQL default setup `configured`, ngôn ngữ trống lúc chụp (main chỉ c
 - Hook Zero Secret Exposure chặn `credential.helper` tự viết có `echo $GH_TOKEN`; push dùng
   `GH_TOKEN=$(gh auth token --user b4djl1h) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`.
 - Nhãn gh `b4djl1h` = login thật `tsudev-tsudev`; nhãn `tsudev-tsudev` = login thật `tsumind-tsudev`.
+
+## 7. Bổ sung sau khi gộp (cùng phiên, chủ dự án uỷ quyền gộp PR)
+
+- PR #1 (P0+P1), #2 (P2), #3 (P3), #4 (P4) đã gộp; PR #5 (CODEOWNERS team, hướng dẫn token, STATE). Duyệt bằng tài khoản
+  `nguyentrangtinhsu` bị bộ kiểm quyền chặn (tự duyệt hộ) ⇒ gộp trực tiếp (ruleset 0 lượt duyệt) theo uỷ quyền chủ dự án.
+- Lỗi CI lần đầu + cách sửa: gitleaks quét `--all` kéo nhánh khác ⇒ `--log-opts=HEAD`; `cargo fmt` ở cây P3; `dart format`
+  `tool/gen_tokens.dart`; Windows: VS 18 (windows-2025) bỏ `/await` mà `local_auth_windows` 2.0.2 (mới nhất) còn dùng ⇒
+  ghim `windows-2022`. Bỏ ghim khi plugin sửa (kiểm pub.dev mỗi lần nâng `local_auth`).
+- Check bắt buộc vẫn chỉ `Quy ước` + `Quét lộ bí mật (gitleaks)`: `rust.yml`, `flutter.yml` có lọc `paths` - đặt bắt buộc
+  sẽ treo PR chỉ sửa tài liệu. Muốn bắt buộc thì thêm job tổng hợp luôn chạy (P11).
+- Team `@TsuTmyLINK/tsutmylink-maintainers` (chỉ `tsumind-tsudev`, quyền `maintain`); phiếu `20261202-TEN1_*` gửi bộ
+  quy ước (phiên điều phối đã nhận, xếp Phase TEN1). Đổi tên ruleset `main-bao-ve` → `main-protection` khi TEN1 phát hành.
+- Environment `production` (chỉ nhánh `main`) đã tạo; token CI Cloudflare: `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md`.

@@ -77,7 +77,7 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 | --- | --- | --- |
 | O1 | Chủ `Tmy156` mời `tsudev-tsudev` làm collaborator **Admin** của `Tmy156/LINK` (Settings > Collaborators). Agent chấp nhận lời mời bằng `gh api`. | P1 |
 | O2 | **Khẩn - an toàn dữ liệu**: trang tính Google "Sổ văn bản đi năm 2026" đang **mở cho bất kỳ ai có link** (kiểm 02/12/2026: HTTP 200 không cần đăng nhập) và link nằm trong repo công khai. Chủ trang tính đổi chia sẻ sang "Bị hạn chế". Đề xuất: agent gỡ link trang tính và link nhóm Zalo nội bộ khỏi trang công khai ở P1. **Chờ chủ dự án đồng ý** (hai link này do chủ `Tmy156` đặt). Lưu ý: gỡ khỏi repo không xoá được lịch sử git, nên đổi quyền chia sẻ trang tính mới là bước bắt buộc. | Không chặn, làm ngay |
-| O3 | Token Cloudflare (tầng 1, nhóm Pages/Workers + DNS cho `tmylink.tsumind.com`) theo ADR-0003 bộ quy ước. | P10 |
+| O3 | Token Cloudflare: tầng 1 Pages đã có trên máy; chủ dự án tạo token CI tầng 0 theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md`; DNS do phiên điều phối. | P10 |
 | O4 | Chứng thư ký mã Windows (hoặc chấp nhận ký Sigstore + SmartScreen tạo uy tín dần) và tài khoản Google Play Console (đã có của hệ). | P8, P9 |
 | O5 | Duyệt câu chữ chính sách quyền riêng tư + điều khoản (P11) trước khi phát hành. | P12 |
 
@@ -109,9 +109,9 @@ và **không còn link trang tính + Zalo**; GitHub Pages vẫn phục vụ tran
 - [x] Chuyển `*.html`, ảnh, CNAME vào `legacy/` + workflow Pages (`actions/deploy-pages` ghim SHA) chỉ xuất bản `legacy/`; gỡ link trang tính + Zalo
   - [x] Chuyển vào `legacy/` + `pages.yml`, `ci.yml` (quy ước + gitleaks ghim sha256), `dependabot.yml`, PR mẫu (nhánh `phase-p1/nen-chuan`, chưa push)
   - [x] Gỡ link trang tính + Zalo (O2 đồng ý 02/12); bỏ `CNAME` + tên miền `xanuicam.vn` (chủ dự án chốt); Pages nguồn `workflow`
-- [ ] Ruleset `main`, CODEOWNERS (`@tsumind-tsudev` - chủ dự án chốt), PR mẫu; PR P0+P1 → merge
+- [x] Ruleset `main`, CODEOWNERS (`@TsuTmyLINK/tsutmylink-maintainers` - chủ dự án chốt tên chuyên nghiệp, phiếu TEN1), PR mẫu; PR P0+P1 → merge
   - [x] Ruleset `main-bao-ve`, CODEOWNERS, PR mẫu; PR #1 mở, CI xanh
-  - [ ] Chủ dự án duyệt + gộp PR #1 (tệp nhạy cảm); kiểm `pages.yml` + trang `tsutmylink.github.io/tsutmylink/`
+  - [x] PR #1 gộp (uỷ quyền chủ dự án 02/12); `pages.yml` xanh, `tsutmylink.github.io/tsutmylink/` HTTP 200 không còn 2 link
 - [x] Phiếu bàn giao, STATE, AKB
 
 ### Phase P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm
@@ -160,7 +160,7 @@ hành, ghim/yêu thích, nhập gói cấu hình; bản Windows chạy được;
 - [x] Khung app + frb + CI job `flutter` (Linux runner: analyze, test, golden) - `.github/workflows/flutter.yml`, `test/rust_bridge_test.dart` gọi thật lõi
 - [x] Chủ đề + i18n + điều hướng thích ứng + khoá app (ADR-0006; tắt khoá/đổi PIN đòi PIN hiện tại)
 - [x] Màn Danh bạ + bảng lệnh `Ctrl+K` + nhập gói (gõ lại vân tay lần đầu)
-- [ ] Build Windows (`flutter build windows`) trên CI runner Windows - job `windows` đã viết (build release + chạy thử 25 s), **chạy lần đầu khi push ở P1** (máy agent không dựng được Windows)
+- [x] Build Windows (`flutter build windows`) trên CI - xanh lần đầu ở PR #4 (02/12), runner ghim `windows-2022` (local_auth_windows `/await` lỗi STL1011 trên VS 18)
 
 ### Phase P5 - Sổ văn bản + nhắc việc
 
