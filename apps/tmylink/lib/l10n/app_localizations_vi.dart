@@ -401,4 +401,221 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pinCurrent => 'PIN hiện tại';
+
+  @override
+  String get navDocuments => 'Văn bản';
+
+  @override
+  String get docsTitle => 'Sổ văn bản';
+
+  @override
+  String get docsTabIncoming => 'Văn bản đến';
+
+  @override
+  String get docsTabOutgoing => 'Văn bản đi';
+
+  @override
+  String get docsAdd => 'Thêm văn bản';
+
+  @override
+  String get docsEdit => 'Sửa văn bản';
+
+  @override
+  String get docsSearchHint => 'Tìm số, trích yếu, cơ quan, người xử lý';
+
+  @override
+  String get docsFilterStatus => 'Trạng thái';
+
+  @override
+  String get docsFilterOverdue => 'Quá hạn';
+
+  @override
+  String get docsFilterDueSoon => 'Sắp tới hạn';
+
+  @override
+  String get docsClearFilters => 'Xoá bộ lọc';
+
+  @override
+  String get docsColumns => 'Chọn cột';
+
+  @override
+  String get docsColNumber => 'Số, ký hiệu';
+
+  @override
+  String get docsColIssuedOn => 'Ngày ban hành';
+
+  @override
+  String get docsColReceivedOn => 'Ngày nhận';
+
+  @override
+  String get docsColIssuer => 'Cơ quan ban hành';
+
+  @override
+  String get docsColRecipient => 'Nơi nhận';
+
+  @override
+  String get docsColSummary => 'Trích yếu';
+
+  @override
+  String get docsColAssignee => 'Người xử lý';
+
+  @override
+  String get docsColDepartment => 'Bộ phận';
+
+  @override
+  String get docsColDueOn => 'Hạn xử lý';
+
+  @override
+  String get docsColStatus => 'Trạng thái';
+
+  @override
+  String get docsColPriority => 'Độ ưu tiên';
+
+  @override
+  String get docsColDoneOn => 'Ngày xong';
+
+  @override
+  String get docsDirection => 'Loại văn bản';
+
+  @override
+  String get statusNew => 'Mới';
+
+  @override
+  String get statusInProgress => 'Đang xử lý';
+
+  @override
+  String get statusDone => 'Đã xong';
+
+  @override
+  String get statusCancelled => 'Đã huỷ';
+
+  @override
+  String get priorityNormal => 'Thường';
+
+  @override
+  String get priorityHigh => 'Cao';
+
+  @override
+  String get priorityUrgent => 'Khẩn';
+
+  @override
+  String dueOverdue(int days) {
+    return 'Quá hạn $days ngày';
+  }
+
+  @override
+  String get dueToday => 'Hạn hôm nay';
+
+  @override
+  String dueSoon(int days) {
+    return 'Còn $days ngày';
+  }
+
+  @override
+  String get docsEmptyTitle => 'Chưa có văn bản nào';
+
+  @override
+  String get docsEmptyBody => 'Thêm văn bản để theo dõi trạng thái và hạn xử lý.';
+
+  @override
+  String get docsNoMatch => 'Không có kết quả khớp bộ lọc';
+
+  @override
+  String get docsLoadError => 'Không tải được dữ liệu';
+
+  @override
+  String get docsDeleteTitle => 'Xoá văn bản?';
+
+  @override
+  String docsDeleteBody(String name) {
+    return 'Văn bản \"$name\" sẽ bị xoá khỏi sổ, kể cả trên các thiết bị đồng bộ.';
+  }
+
+  @override
+  String get docsSaved => 'Đã lưu văn bản.';
+
+  @override
+  String get docsDeleted => 'Đã xoá văn bản.';
+
+  @override
+  String get docsSecretWarning =>
+      'Không nhập văn bản mật, tối mật, tuyệt mật. Chỉ ghi thông tin quản lý (số, ngày, trích yếu, người xử lý), không đính kèm nội dung văn bản.';
+
+  @override
+  String get docsNoNumber => '(chưa có số)';
+
+  @override
+  String docsRowActions(String name) {
+    return 'Thao tác cho văn bản $name';
+  }
+
+  @override
+  String docsSortBy(String column) {
+    return 'Sắp xếp theo $column';
+  }
+
+  @override
+  String get formRequired => 'Bắt buộc nhập';
+
+  @override
+  String formTooLong(int max) {
+    return 'Tối đa $max ký tự';
+  }
+
+  @override
+  String get formDateInvalid => 'Ngày không hợp lệ (dd/mm/yyyy)';
+
+  @override
+  String get formDateBeforeIssued => 'Không được trước ngày ban hành';
+
+  @override
+  String get formPickDate => 'Chọn ngày';
+
+  @override
+  String get tablePageSizeLabel => 'Số bản ghi mỗi trang';
+
+  @override
+  String get tablePerPage => '/ trang';
+
+  @override
+  String tableRange(String from, String to, String total) {
+    return '$from-$to / $total';
+  }
+
+  @override
+  String tableRangeFiltered(String from, String to, String total, String all) {
+    return '$from-$to / $total (lọc từ $all)';
+  }
+
+  @override
+  String tableCount(String count) {
+    return '$count mục';
+  }
+
+  @override
+  String tableCountFiltered(String count, String all) {
+    return '$count mục (lọc từ $all)';
+  }
+
+  @override
+  String tableAnnounce(String from, String to, String total) {
+    return 'Đang hiển thị $from đến $to trong $total mục';
+  }
+
+  @override
+  String get tablePagination => 'Phân trang';
+
+  @override
+  String get tablePrev => 'Trước';
+
+  @override
+  String get tableNext => 'Sau';
+
+  @override
+  String tablePage(int page) {
+    return 'Trang $page';
+  }
+
+  @override
+  String get tableGoToPage => 'Tới trang';
 }

@@ -402,4 +402,221 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinCurrent => 'Current PIN';
+
+  @override
+  String get navDocuments => 'Documents';
+
+  @override
+  String get docsTitle => 'Document register';
+
+  @override
+  String get docsTabIncoming => 'Incoming';
+
+  @override
+  String get docsTabOutgoing => 'Outgoing';
+
+  @override
+  String get docsAdd => 'Add document';
+
+  @override
+  String get docsEdit => 'Edit document';
+
+  @override
+  String get docsSearchHint => 'Search number, summary, issuer, assignee';
+
+  @override
+  String get docsFilterStatus => 'Status';
+
+  @override
+  String get docsFilterOverdue => 'Overdue';
+
+  @override
+  String get docsFilterDueSoon => 'Due soon';
+
+  @override
+  String get docsClearFilters => 'Clear filters';
+
+  @override
+  String get docsColumns => 'Columns';
+
+  @override
+  String get docsColNumber => 'Number';
+
+  @override
+  String get docsColIssuedOn => 'Issued on';
+
+  @override
+  String get docsColReceivedOn => 'Received on';
+
+  @override
+  String get docsColIssuer => 'Issued by';
+
+  @override
+  String get docsColRecipient => 'Recipient';
+
+  @override
+  String get docsColSummary => 'Summary';
+
+  @override
+  String get docsColAssignee => 'Assignee';
+
+  @override
+  String get docsColDepartment => 'Department';
+
+  @override
+  String get docsColDueOn => 'Due date';
+
+  @override
+  String get docsColStatus => 'Status';
+
+  @override
+  String get docsColPriority => 'Priority';
+
+  @override
+  String get docsColDoneOn => 'Completed on';
+
+  @override
+  String get docsDirection => 'Document type';
+
+  @override
+  String get statusNew => 'New';
+
+  @override
+  String get statusInProgress => 'In progress';
+
+  @override
+  String get statusDone => 'Done';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get priorityNormal => 'Normal';
+
+  @override
+  String get priorityHigh => 'High';
+
+  @override
+  String get priorityUrgent => 'Urgent';
+
+  @override
+  String dueOverdue(int days) {
+    return '$days days overdue';
+  }
+
+  @override
+  String get dueToday => 'Due today';
+
+  @override
+  String dueSoon(int days) {
+    return '$days days left';
+  }
+
+  @override
+  String get docsEmptyTitle => 'No documents yet';
+
+  @override
+  String get docsEmptyBody => 'Add a document to track its status and due date.';
+
+  @override
+  String get docsNoMatch => 'No results match the filters';
+
+  @override
+  String get docsLoadError => 'Could not load data';
+
+  @override
+  String get docsDeleteTitle => 'Delete document?';
+
+  @override
+  String docsDeleteBody(String name) {
+    return 'Document \"$name\" will be removed from the register, including on synced devices.';
+  }
+
+  @override
+  String get docsSaved => 'Document saved.';
+
+  @override
+  String get docsDeleted => 'Document deleted.';
+
+  @override
+  String get docsSecretWarning =>
+      'Do not enter classified documents. Record only management details (number, dates, summary, assignee) - never the document content.';
+
+  @override
+  String get docsNoNumber => '(no number)';
+
+  @override
+  String docsRowActions(String name) {
+    return 'Actions for document $name';
+  }
+
+  @override
+  String docsSortBy(String column) {
+    return 'Sort by $column';
+  }
+
+  @override
+  String get formRequired => 'Required';
+
+  @override
+  String formTooLong(int max) {
+    return 'At most $max characters';
+  }
+
+  @override
+  String get formDateInvalid => 'Invalid date (dd/mm/yyyy)';
+
+  @override
+  String get formDateBeforeIssued => 'Cannot be before the issue date';
+
+  @override
+  String get formPickDate => 'Pick a date';
+
+  @override
+  String get tablePageSizeLabel => 'Records per page';
+
+  @override
+  String get tablePerPage => '/ page';
+
+  @override
+  String tableRange(String from, String to, String total) {
+    return '$from-$to of $total';
+  }
+
+  @override
+  String tableRangeFiltered(String from, String to, String total, String all) {
+    return '$from-$to of $total (filtered from $all)';
+  }
+
+  @override
+  String tableCount(String count) {
+    return '$count items';
+  }
+
+  @override
+  String tableCountFiltered(String count, String all) {
+    return '$count items (filtered from $all)';
+  }
+
+  @override
+  String tableAnnounce(String from, String to, String total) {
+    return 'Showing $from to $to of $total items';
+  }
+
+  @override
+  String get tablePagination => 'Pagination';
+
+  @override
+  String get tablePrev => 'Previous';
+
+  @override
+  String get tableNext => 'Next';
+
+  @override
+  String tablePage(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get tableGoToPage => 'Go to page';
 }

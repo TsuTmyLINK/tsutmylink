@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod directory;
+pub mod documents;
 pub mod error;
 pub mod pin;
 

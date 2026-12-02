@@ -35,7 +35,9 @@ const PEOPLE: [&str; 5] = ["Nguyễn Văn A", "Trần Thị B", "Lê Văn C", "P
 
 /// Văn bản giả thứ `i`.
 pub fn document(i: u32) -> Document {
-    let d = |n: u32| CivilDate::new(2026, (n % 12 + 1) as u8, (n % 28 + 1) as u8).ok();
+    // Ngày tăng dần theo `n` (tháng 28 ngày cho gọn) ⇒ ngày nhận/hạn luôn sau ngày ban hành như lõi đòi.
+    let d = |n: u32| CivilDate::new(2026, (n / 28 + 1) as u8, (n % 28 + 1) as u8).ok();
+    let base = i % 300;
     Document {
         direction: if i.is_multiple_of(3) {
             Direction::Outgoing
@@ -43,8 +45,8 @@ pub fn document(i: u32) -> Document {
             Direction::Incoming
         },
         number: format!("{}/GIA-{}", i + 1, ["UBND", "VP", "TP"][(i % 3) as usize]),
-        issued_on: d(i),
-        received_on: d(i + 1),
+        issued_on: d(base),
+        received_on: d(base + 1),
         issuer: ISSUERS[(i % 6) as usize].to_owned(),
         summary: format!(
             "V/v {} đợt {} (dữ liệu giả)",
@@ -53,7 +55,7 @@ pub fn document(i: u32) -> Document {
         ),
         assignee: PEOPLE[(i % 5) as usize].to_owned(),
         department: "Văn phòng (giả)".to_owned(),
-        due_on: if i.is_multiple_of(10) { None } else { d(i + 7) },
+        due_on: if i.is_multiple_of(10) { None } else { d(base + 7) },
         status: [Status::New, Status::InProgress, Status::Done, Status::Cancelled][(i % 4) as usize],
         priority: i64::from(i % 3),
         done_on: None,

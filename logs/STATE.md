@@ -39,6 +39,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
+| P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`): XONG mục 1 bảng/biểu mẫu/trạng thái-hạn; còn nhắc việc + thông báo, nhập/xuất CSV/XLSX | agent-tsutmylink | 02/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 

@@ -5,6 +5,7 @@
 
 import 'api.dart';
 import 'api/directory.dart';
+import 'api/documents.dart';
 import 'api/error.dart';
 import 'api/pin.dart';
 
@@ -50,7 +51,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  DocDirection dco_decode_box_autoadd_doc_direction(dynamic raw);
+
+  @protected
+  DocumentInput dco_decode_box_autoadd_document_input(dynamic raw);
+
+  @protected
+  DocumentQuery dco_decode_box_autoadd_document_query(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  DocDirection dco_decode_doc_direction(dynamic raw);
+
+  @protected
+  DocSort dco_decode_doc_sort(dynamic raw);
+
+  @protected
+  DocStatus dco_decode_doc_status(dynamic raw);
+
+  @protected
+  DocumentDto dco_decode_document_dto(dynamic raw);
+
+  @protected
+  DocumentInput dco_decode_document_input(dynamic raw);
+
+  @protected
+  DocumentPage dco_decode_document_page(dynamic raw);
+
+  @protected
+  DocumentQuery dco_decode_document_query(dynamic raw);
 
   @protected
   GroupDto dco_decode_group_dto(dynamic raw);
@@ -69,6 +100,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<DocStatus> dco_decode_list_doc_status(dynamic raw);
+
+  @protected
+  List<DocumentDto> dco_decode_list_document_dto(dynamic raw);
 
   @protected
   List<GroupDto> dco_decode_list_group_dto(dynamic raw);
@@ -96,6 +133,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  DocDirection? dco_decode_opt_box_autoadd_doc_direction(dynamic raw);
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
@@ -155,7 +195,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  DocDirection sse_decode_box_autoadd_doc_direction(SseDeserializer deserializer);
+
+  @protected
+  DocumentInput sse_decode_box_autoadd_document_input(SseDeserializer deserializer);
+
+  @protected
+  DocumentQuery sse_decode_box_autoadd_document_query(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  DocDirection sse_decode_doc_direction(SseDeserializer deserializer);
+
+  @protected
+  DocSort sse_decode_doc_sort(SseDeserializer deserializer);
+
+  @protected
+  DocStatus sse_decode_doc_status(SseDeserializer deserializer);
+
+  @protected
+  DocumentDto sse_decode_document_dto(SseDeserializer deserializer);
+
+  @protected
+  DocumentInput sse_decode_document_input(SseDeserializer deserializer);
+
+  @protected
+  DocumentPage sse_decode_document_page(SseDeserializer deserializer);
+
+  @protected
+  DocumentQuery sse_decode_document_query(SseDeserializer deserializer);
 
   @protected
   GroupDto sse_decode_group_dto(SseDeserializer deserializer);
@@ -174,6 +244,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<DocStatus> sse_decode_list_doc_status(SseDeserializer deserializer);
+
+  @protected
+  List<DocumentDto> sse_decode_list_document_dto(SseDeserializer deserializer);
 
   @protected
   List<GroupDto> sse_decode_list_group_dto(SseDeserializer deserializer);
@@ -201,6 +277,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  DocDirection? sse_decode_opt_box_autoadd_doc_direction(SseDeserializer deserializer);
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
@@ -263,7 +342,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_doc_direction(DocDirection self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_document_input(DocumentInput self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_document_query(DocumentQuery self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_doc_direction(DocDirection self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_doc_sort(DocSort self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_doc_status(DocStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_document_dto(DocumentDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_document_input(DocumentInput self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_document_page(DocumentPage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_document_query(DocumentQuery self, SseSerializer serializer);
 
   @protected
   void sse_encode_group_dto(GroupDto self, SseSerializer serializer);
@@ -282,6 +391,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_doc_status(List<DocStatus> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_document_dto(List<DocumentDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_group_dto(List<GroupDto> self, SseSerializer serializer);
@@ -309,6 +424,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_doc_direction(DocDirection? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer);

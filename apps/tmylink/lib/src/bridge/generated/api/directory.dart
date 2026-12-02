@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'documents.dart';
 import 'error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -28,6 +29,15 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Kiểm chữ ký + đối chiếu với thiết bị, KHÔNG ghi gì. Gói hỏng/sai chữ ký/hết hạn/nhảy lùi ⇒ lỗi `pack.*`.
   Future<PackPreview> checkPack({required List<int> bytes});
 
+  /// Thêm văn bản. Sai ⇒ `record.invalid` kèm `field`.
+  Future<DocumentDto> createDocument({required DocumentInput input});
+
+  /// Xoá văn bản (bia mộ - đồng bộ xoá sang thiết bị khác).
+  Future<void> deleteDocument({required String id});
+
+  /// Một văn bản; không có ⇒ `record.not_found`.
+  Future<DocumentDto> getDocument({required String id});
+
   /// Mọi nhóm, theo thứ tự hiển thị rồi tên.
   Future<List<GroupDto>> groups();
 
@@ -40,6 +50,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Mở kho (tạo mới khi `create` và chưa có tệp). Khoá sai ⇒ `db.wrong_key`.
   static Future<DirectoryHandle> open({required String path, required List<int> dbKey, required bool create}) =>
       RustLib.instance.api.crateApiDirectoryDirectoryHandleOpen(path: path, dbKey: dbKey, create: create);
+
+  /// Lọc + sắp + phân trang sổ văn bản.
+  Future<DocumentPage> queryDocuments({required DocumentQuery query});
 
   /// Gỡ gói (xoá mọi mục gói quản lý, bỏ ghim khoá). Trả về số bản ghi đã xoá.
   Future<int> removePack({required String packId});
@@ -55,6 +68,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
 
   /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
   Future<List<SystemDto>> systems();
+
+  /// Sửa văn bản.
+  Future<DocumentDto> updateDocument({required String id, required DocumentInput input});
 }
 
 /// Nhóm hệ thống (DTO).

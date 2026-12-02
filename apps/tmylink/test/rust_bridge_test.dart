@@ -7,6 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/bridge/generated/api.dart';
 import 'package:tmylink/src/bridge/generated/api/directory.dart';
+import 'package:tmylink/src/bridge/generated/api/documents.dart';
 import 'package:tmylink/src/bridge/generated/api/error.dart';
 import 'package:tmylink/src/bridge/generated/api/pin.dart';
 import 'package:tmylink/src/bridge/generated/frb_generated.dart';
@@ -106,6 +107,43 @@ void main() {
 
     expect(await h.removePack(packId: preview.packId), greaterThan(0));
     expect((await h.installedPacks()), isEmpty);
+  }, skip: skip);
+
+  test('sổ văn bản qua cầu: thêm, lọc quá hạn, lỗi trường, cỡ trang lạ quy về mốc', () async {
+    final h = await DirectoryHandle.open(path: '${tmp.path}/vb.db', dbKey: await generateDbKey(), create: true);
+    DocumentInput input(String summary, {String? due, String? received}) => DocumentInput(
+      direction: DocDirection.incoming,
+      number: '1/GIA',
+      issuedOn: '2026-12-01',
+      receivedOn: received,
+      issuer: 'UBND tỉnh Mẫu',
+      summary: summary,
+      assignee: '',
+      department: '',
+      dueOn: due,
+      status: DocStatus.new_,
+      priority: 0,
+    );
+    final a = await h.createDocument(input: input('Kế hoạch chuyển đổi số (giả)', due: '2026-12-03'));
+    await h.createDocument(input: input('Báo cáo giả', due: '2026-12-20'));
+    final e = await apiError(h.createDocument(input: input('x', received: '2026-11-01')));
+    expect((e.code, e.field), ('record.invalid', 'received_on'));
+    DocumentQuery q({String? overdue, int size = 10}) => DocumentQuery(
+      direction: DocDirection.incoming,
+      statuses: const [],
+      overdueOn: overdue,
+      sort: DocSort.dueOn,
+      descending: false,
+      page: 1,
+      pageSize: size,
+    );
+    final all = await h.queryDocuments(query: q(size: 33));
+    expect((all.total, all.pageSize, all.totalPages), (2, 20, 1));
+    final overdue = await h.queryDocuments(query: q(overdue: '2026-12-05'));
+    expect(overdue.items.map((d) => d.id), [a.id]);
+    expect(overdue.unfilteredTotal, 2);
+    await h.deleteDocument(id: a.id);
+    expect((await apiError(h.getDocument(id: a.id))).code, 'record.not_found');
   }, skip: skip);
 
   test('tô sáng trả vị trí UTF-16 cho chữ có dấu', () {

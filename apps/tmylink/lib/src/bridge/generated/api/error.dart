@@ -18,13 +18,21 @@ class ApiError implements FrbException {
   /// Mô tả ngắn tiếng Việt cho nhật ký gỡ lỗi; KHÔNG chứa nội dung bản ghi, đường dẫn hay khoá.
   final String detail;
 
-  const ApiError({required this.code, required this.detail});
+  /// Tên trường lỗi với `record.invalid` / `record.broken_reference` (khớp tên cột, vd. `due_on`) - biểu mẫu
+  /// đánh dấu đúng ô; `None` với lỗi khác.
+  final String? field;
+
+  const ApiError({required this.code, required this.detail, this.field});
 
   @override
-  int get hashCode => code.hashCode ^ detail.hashCode;
+  int get hashCode => code.hashCode ^ detail.hashCode ^ field.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ApiError && runtimeType == other.runtimeType && code == other.code && detail == other.detail;
+      other is ApiError &&
+          runtimeType == other.runtimeType &&
+          code == other.code &&
+          detail == other.detail &&
+          field == other.field;
 }

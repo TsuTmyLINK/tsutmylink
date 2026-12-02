@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tmylink/src/app.dart';
 import 'package:tmylink/src/bootstrap/platform.dart';
 import 'package:tmylink/src/data/directory_repository.dart';
+import 'package:tmylink/src/data/document_repository.dart';
 import 'package:tmylink/src/data/memory_directory.dart';
+import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
@@ -56,8 +58,15 @@ final class FakePicker implements PackFilePicker {
 }
 
 final class FakePlatform implements PlatformBindings {
-  FakePlatform({MemoryDirectoryRepository? repo}) : repo = repo ?? sampleRepository();
+  FakePlatform({MemoryDirectoryRepository? repo, MemoryDocumentRepository? docs, DateTime? now})
+    : repo = repo ?? sampleRepository(),
+      docs = docs ?? sampleDocuments(),
+      clock = now ?? fakeNow;
   final MemoryDirectoryRepository repo;
+  final MemoryDocumentRepository docs;
+  DateTime clock;
+  @override
+  DateTime now() => clock;
   @override
   final MemoryKeyStorage storage = MemoryKeyStorage();
   @override
@@ -74,13 +83,13 @@ final class FakePlatform implements PlatformBindings {
   int resets = 0;
 
   @override
-  Future<DirectoryOpenResult> openDirectory() async => result ?? DirectoryReady(repo);
+  Future<DirectoryOpenResult> openDirectory() async => result ?? DirectoryReady(repo, docs);
 
   @override
   Future<DirectoryOpenResult> resetDirectory() async {
     resets++;
     result = null;
-    return DirectoryReady(repo);
+    return DirectoryReady(repo, docs);
   }
 }
 
@@ -161,6 +170,104 @@ MemoryDirectoryRepository sampleRepository({bool empty = false}) => MemoryDirect
   },
 );
 
+/// "Hôm nay" cố định của test/golden: 02/12/2026 09:00 giờ máy.
+final fakeNow = DateTime(2026, 12, 2, 9);
+
+DocumentDto fakeDoc(
+  String id, {
+  DocDirection direction = DocDirection.incoming,
+  String number = '',
+  String summary = 'Văn bản giả',
+  String issuer = 'UBND tỉnh Mẫu',
+  String assignee = '',
+  String? issued,
+  String? due,
+  DocStatus status = DocStatus.new_,
+  int priority = 0,
+  int updated = 0,
+}) => DocumentDto(
+  id: id,
+  direction: direction,
+  number: number,
+  issuedOn: issued,
+  issuer: issuer,
+  summary: summary,
+  assignee: assignee,
+  department: 'Văn phòng (giả)',
+  dueOn: due,
+  status: status,
+  priority: priority,
+  doneOn: status == DocStatus.done ? '2026-11-30' : null,
+  updatedMs: 1_780_000_000_000 + updated,
+);
+
+/// Sổ văn bản GIẢ: đủ các tình trạng hạn so với [fakeNow] (quá hạn, hôm nay, sắp tới, còn xa, đã xong, không hạn).
+MemoryDocumentRepository sampleDocuments({bool empty = false}) => MemoryDocumentRepository(
+  empty
+      ? const []
+      : [
+          fakeDoc(
+            'd1',
+            number: '101/UBND-VP',
+            summary: 'Kế hoạch chuyển đổi số năm 2027 (giả)',
+            assignee: 'Nguyễn Văn Mẫu',
+            issued: '2026-11-20',
+            due: '2026-11-28',
+            status: DocStatus.inProgress,
+            priority: 1,
+            updated: 1,
+          ),
+          fakeDoc(
+            'd2',
+            number: '45/SNV-TCBC',
+            summary: 'Báo cáo số lượng cán bộ, công chức (giả)',
+            issuer: 'Sở Thử Nghiệm',
+            assignee: 'Trần Thị Thử',
+            issued: '2026-11-25',
+            due: '2026-12-02',
+            updated: 2,
+          ),
+          fakeDoc(
+            'd3',
+            number: '12/TB-UBND',
+            summary: 'Thông báo lịch tiếp công dân tháng 12 (giả)',
+            issued: '2026-11-30',
+            due: '2026-12-04',
+            priority: 2,
+            updated: 3,
+          ),
+          fakeDoc(
+            'd4',
+            number: '230/QĐ-UBND',
+            summary: 'Quyết định kiện toàn tổ công tác (giả)',
+            issued: '2026-11-01',
+            due: '2026-12-31',
+            status: DocStatus.new_,
+            updated: 4,
+          ),
+          fakeDoc(
+            'd5',
+            number: '07/CV-VP',
+            summary: 'Công văn đề nghị cung cấp số liệu (giả)',
+            issued: '2026-11-10',
+            due: '2026-11-20',
+            status: DocStatus.done,
+            updated: 5,
+          ),
+          fakeDoc('d6', summary: 'Giấy mời họp giao ban (giả, chưa có số)', issued: '2026-12-01', updated: 6),
+          fakeDoc(
+            'd7',
+            direction: DocDirection.outgoing,
+            number: '88/UBND-VP',
+            summary: 'Báo cáo kết quả cải cách hành chính (giả)',
+            issuer: 'Sở Thử Nghiệm',
+            issued: '2026-11-29',
+            due: '2026-12-05',
+            updated: 7,
+          ),
+        ],
+);
+
 /// Dựng app với nền tảng giả, đợi mở kho xong.
 Future<(FakePlatform, SettingsStore)> pumpApp(
   WidgetTester tester, {
@@ -176,4 +283,10 @@ Future<(FakePlatform, SettingsStore)> pumpApp(
   await tester.pumpWidget(TmyApp(platform: p, settings: s));
   await tester.pumpAndSettle();
   return (p, s);
+}
+
+/// Mở màn Sổ văn bản qua thanh điều hướng.
+Future<void> openDocuments(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.description_outlined).first);
+  await tester.pumpAndSettle();
 }

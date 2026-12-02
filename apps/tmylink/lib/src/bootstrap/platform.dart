@@ -1,4 +1,5 @@
 import '../data/directory_repository.dart';
+import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/key_storage.dart';
 import '../services/pack_picker.dart';
@@ -10,8 +11,9 @@ sealed class DirectoryOpenResult {
 }
 
 final class DirectoryReady extends DirectoryOpenResult {
-  const DirectoryReady(this.repository);
+  const DirectoryReady(this.repository, this.documents);
   final DirectoryRepository repository;
+  final DocumentRepository documents;
 }
 
 /// Có tệp kho nhưng kho bí mật của máy không còn khoá (cài lại hệ điều hành, khôi phục sao lưu sang máy khác...).
@@ -32,6 +34,9 @@ abstract interface class PlatformBindings {
   BiometricAuth get biometric;
   UrlOpener get urls;
   String get coreVersion;
+
+  /// Giờ địa phương hiện tại (test cố định để "hôm nay", quá hạn, golden ổn định).
+  DateTime now();
   Future<DirectoryOpenResult> openDirectory();
 
   /// Xoá kho + khoá cũ, tạo kho trống mới.

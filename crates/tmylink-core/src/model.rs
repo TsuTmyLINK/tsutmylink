@@ -504,6 +504,18 @@ impl Content for Document {
         if !(0..=2).contains(&self.priority) {
             return Err(Error::invalid("priority", Invalid::OutOfRange));
         }
+        // Ngày nhận / hạn / ngày xong không được trước ngày ban hành (P5: biểu mẫu + nhập tệp báo theo trường).
+        if let Some(issued) = self.issued_on {
+            for (field, date) in [
+                ("received_on", self.received_on),
+                ("due_on", self.due_on),
+                ("done_on", self.done_on),
+            ] {
+                if date.is_some_and(|d| d < issued) {
+                    return Err(Error::invalid(field, Invalid::OutOfRange));
+                }
+            }
+        }
         Ok(())
     }
 }
@@ -664,6 +676,52 @@ mod tests {
             .check()
             .is_err()
         );
+        let d = |s: &str| Some(s.parse::<CivilDate>().unwrap());
+        let doc = Document {
+            issued_on: d("2026-12-02"),
+            received_on: d("2026-12-02"),
+            due_on: d("2026-12-10"),
+            done_on: d("2026-12-03"),
+            ..Document::default()
+        };
+        doc.check().unwrap();
+        for (field, bad) in [
+            (
+                "received_on",
+                Document {
+                    received_on: d("2026-12-01"),
+                    ..doc.clone()
+                },
+            ),
+            (
+                "due_on",
+                Document {
+                    due_on: d("2026-11-30"),
+                    ..doc.clone()
+                },
+            ),
+            (
+                "done_on",
+                Document {
+                    done_on: d("2026-01-01"),
+                    ..doc.clone()
+                },
+            ),
+        ] {
+            match bad.check() {
+                Err(Error::Invalid {
+                    field: f,
+                    reason: Invalid::OutOfRange,
+                }) => assert_eq!(f, field),
+                other => panic!("{field}: {other:?}"),
+            }
+        }
+        Document {
+            issued_on: None,
+            ..doc.clone()
+        }
+        .check()
+        .unwrap();
         assert_eq!(Status::InProgress.as_str(), "in_progress");
         assert_eq!(Direction::Outgoing.as_str(), "outgoing");
     }

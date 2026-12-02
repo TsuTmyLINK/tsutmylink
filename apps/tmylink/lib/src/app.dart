@@ -27,6 +27,7 @@ class TmyApp extends StatefulWidget {
 class _TmyAppState extends State<TmyApp> {
   AppLockController? _lock;
   final _changes = DirectoryChanges();
+  final _documentChanges = DirectoryChanges();
   late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
 
   /// Mở kho + đọc trạng thái khoá app (bộ kiểm PIN trong kho bí mật) song song.
@@ -57,6 +58,7 @@ class _TmyAppState extends State<TmyApp> {
   void dispose() {
     if (widget.lock == null) _lock?.dispose();
     _changes.dispose();
+    _documentChanges.dispose();
     super.dispose();
   }
 
@@ -85,12 +87,14 @@ class _TmyAppState extends State<TmyApp> {
         builder: (context, navigator) => FutureBuilder<(DirectoryOpenResult, AppLockController)>(
           future: _open,
           builder: (context, snap) => switch (snap.data) {
-            (DirectoryReady(:final repository), final lock) => AppScope(
+            (DirectoryReady(:final repository, :final documents), final lock) => AppScope(
               platform: widget.platform,
               settings: widget.settings,
               lock: lock,
               repository: repository,
+              documents: documents,
               changes: _changes,
+              documentChanges: _documentChanges,
               child: _LockGate(lock: lock, child: navigator!),
             ),
             _ => navigator!,

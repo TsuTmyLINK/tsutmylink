@@ -238,5 +238,177 @@
   "errorUnknown": "Đã có lỗi. Hãy thử lại.",
   "actionContinue": "Tiếp tục",
   "pinCurrentTitle": "Xác nhận PIN hiện tại",
-  "pinCurrent": "PIN hiện tại"
+  "pinCurrent": "PIN hiện tại",
+  "navDocuments": "Văn bản",
+  "docsTitle": "Sổ văn bản",
+  "docsTabIncoming": "Văn bản đến",
+  "docsTabOutgoing": "Văn bản đi",
+  "docsAdd": "Thêm văn bản",
+  "docsEdit": "Sửa văn bản",
+  "docsSearchHint": "Tìm số, trích yếu, cơ quan, người xử lý",
+  "docsFilterStatus": "Trạng thái",
+  "docsFilterOverdue": "Quá hạn",
+  "docsFilterDueSoon": "Sắp tới hạn",
+  "docsClearFilters": "Xoá bộ lọc",
+  "docsColumns": "Chọn cột",
+  "docsColNumber": "Số, ký hiệu",
+  "docsColIssuedOn": "Ngày ban hành",
+  "docsColReceivedOn": "Ngày nhận",
+  "docsColIssuer": "Cơ quan ban hành",
+  "docsColRecipient": "Nơi nhận",
+  "docsColSummary": "Trích yếu",
+  "docsColAssignee": "Người xử lý",
+  "docsColDepartment": "Bộ phận",
+  "docsColDueOn": "Hạn xử lý",
+  "docsColStatus": "Trạng thái",
+  "docsColPriority": "Độ ưu tiên",
+  "docsColDoneOn": "Ngày xong",
+  "docsDirection": "Loại văn bản",
+  "statusNew": "Mới",
+  "statusInProgress": "Đang xử lý",
+  "statusDone": "Đã xong",
+  "statusCancelled": "Đã huỷ",
+  "priorityNormal": "Thường",
+  "priorityHigh": "Cao",
+  "priorityUrgent": "Khẩn",
+  "dueOverdue": "Quá hạn {days} ngày",
+  "@dueOverdue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dueToday": "Hạn hôm nay",
+  "dueSoon": "Còn {days} ngày",
+  "@dueSoon": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "docsEmptyTitle": "Chưa có văn bản nào",
+  "docsEmptyBody": "Thêm văn bản để theo dõi trạng thái và hạn xử lý.",
+  "docsNoMatch": "Không có kết quả khớp bộ lọc",
+  "docsLoadError": "Không tải được dữ liệu",
+  "docsDeleteTitle": "Xoá văn bản?",
+  "docsDeleteBody": "Văn bản \"{name}\" sẽ bị xoá khỏi sổ, kể cả trên các thiết bị đồng bộ.",
+  "@docsDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docsSaved": "Đã lưu văn bản.",
+  "docsDeleted": "Đã xoá văn bản.",
+  "docsSecretWarning": "Không nhập văn bản mật, tối mật, tuyệt mật. Chỉ ghi thông tin quản lý (số, ngày, trích yếu, người xử lý), không đính kèm nội dung văn bản.",
+  "docsNoNumber": "(chưa có số)",
+  "docsRowActions": "Thao tác cho văn bản {name}",
+  "@docsRowActions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docsSortBy": "Sắp xếp theo {column}",
+  "@docsSortBy": {
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "formRequired": "Bắt buộc nhập",
+  "formTooLong": "Tối đa {max} ký tự",
+  "@formTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "formDateInvalid": "Ngày không hợp lệ (dd/mm/yyyy)",
+  "formDateBeforeIssued": "Không được trước ngày ban hành",
+  "formPickDate": "Chọn ngày",
+  "tablePageSizeLabel": "Số bản ghi mỗi trang",
+  "tablePerPage": "/ trang",
+  "tableRange": "{from}-{to} / {total}",
+  "@tableRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "tableRangeFiltered": "{from}-{to} / {total} (lọc từ {all})",
+  "@tableRangeFiltered": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "tableCount": "{count} mục",
+  "@tableCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tableCountFiltered": "{count} mục (lọc từ {all})",
+  "@tableCountFiltered": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "tableAnnounce": "Đang hiển thị {from} đến {to} trong {total} mục",
+  "@tableAnnounce": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "tablePagination": "Phân trang",
+  "tablePrev": "Trước",
+  "tableNext": "Sau",
+  "tablePage": "Trang {page}",
+  "@tablePage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "tableGoToPage": "Tới trang"
 }

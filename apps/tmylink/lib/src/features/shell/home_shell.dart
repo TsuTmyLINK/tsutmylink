@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../l10n/app_localizations.dart';
 import '../directory/command_palette.dart';
 import '../directory/directory_page.dart';
+import '../documents/documents_page.dart';
 import '../settings/settings_page.dart';
 
 /// Mốc bố cục (PLAN P4): < 600 thanh dưới; 600-1023 thanh trái thu gọn; >= 1024 ngăn điều hướng trái có nhãn.
@@ -29,9 +30,10 @@ class _HomeShellState extends State<HomeShell> {
     final width = MediaQuery.sizeOf(context).width;
     final destinations = [
       (Icons.apps_outlined, Icons.apps, l.navDirectory),
+      (Icons.description_outlined, Icons.description, l.navDocuments),
       (Icons.settings_outlined, Icons.settings, l.navSettings),
     ];
-    final body = IndexedStack(index: _index, children: const [DirectoryPage(), SettingsPage()]);
+    final body = IndexedStack(index: _index, children: const [DirectoryPage(), DocumentsPage(), SettingsPage()]);
     final Widget scaffold;
     if (width < Breakpoints.compact) {
       scaffold = Scaffold(

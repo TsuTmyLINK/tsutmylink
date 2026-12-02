@@ -787,6 +787,390 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'PIN hiện tại'**
   String get pinCurrent;
+
+  /// No description provided for @navDocuments.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản'**
+  String get navDocuments;
+
+  /// No description provided for @docsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sổ văn bản'**
+  String get docsTitle;
+
+  /// No description provided for @docsTabIncoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản đến'**
+  String get docsTabIncoming;
+
+  /// No description provided for @docsTabOutgoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản đi'**
+  String get docsTabOutgoing;
+
+  /// No description provided for @docsAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm văn bản'**
+  String get docsAdd;
+
+  /// No description provided for @docsEdit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa văn bản'**
+  String get docsEdit;
+
+  /// No description provided for @docsSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm số, trích yếu, cơ quan, người xử lý'**
+  String get docsSearchHint;
+
+  /// No description provided for @docsFilterStatus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạng thái'**
+  String get docsFilterStatus;
+
+  /// No description provided for @docsFilterOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn'**
+  String get docsFilterOverdue;
+
+  /// No description provided for @docsFilterDueSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp tới hạn'**
+  String get docsFilterDueSoon;
+
+  /// No description provided for @docsClearFilters.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bộ lọc'**
+  String get docsClearFilters;
+
+  /// No description provided for @docsColumns.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn cột'**
+  String get docsColumns;
+
+  /// No description provided for @docsColNumber.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số, ký hiệu'**
+  String get docsColNumber;
+
+  /// No description provided for @docsColIssuedOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày ban hành'**
+  String get docsColIssuedOn;
+
+  /// No description provided for @docsColReceivedOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày nhận'**
+  String get docsColReceivedOn;
+
+  /// No description provided for @docsColIssuer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cơ quan ban hành'**
+  String get docsColIssuer;
+
+  /// No description provided for @docsColRecipient.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nơi nhận'**
+  String get docsColRecipient;
+
+  /// No description provided for @docsColSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích yếu'**
+  String get docsColSummary;
+
+  /// No description provided for @docsColAssignee.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người xử lý'**
+  String get docsColAssignee;
+
+  /// No description provided for @docsColDepartment.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ phận'**
+  String get docsColDepartment;
+
+  /// No description provided for @docsColDueOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn xử lý'**
+  String get docsColDueOn;
+
+  /// No description provided for @docsColStatus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạng thái'**
+  String get docsColStatus;
+
+  /// No description provided for @docsColPriority.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ ưu tiên'**
+  String get docsColPriority;
+
+  /// No description provided for @docsColDoneOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày xong'**
+  String get docsColDoneOn;
+
+  /// No description provided for @docsDirection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Loại văn bản'**
+  String get docsDirection;
+
+  /// No description provided for @statusNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới'**
+  String get statusNew;
+
+  /// No description provided for @statusInProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xử lý'**
+  String get statusInProgress;
+
+  /// No description provided for @statusDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xong'**
+  String get statusDone;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã huỷ'**
+  String get statusCancelled;
+
+  /// No description provided for @priorityNormal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thường'**
+  String get priorityNormal;
+
+  /// No description provided for @priorityHigh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cao'**
+  String get priorityHigh;
+
+  /// No description provided for @priorityUrgent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khẩn'**
+  String get priorityUrgent;
+
+  /// No description provided for @dueOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn {days} ngày'**
+  String dueOverdue(int days);
+
+  /// No description provided for @dueToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn hôm nay'**
+  String get dueToday;
+
+  /// No description provided for @dueSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {days} ngày'**
+  String dueSoon(int days);
+
+  /// No description provided for @docsEmptyTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có văn bản nào'**
+  String get docsEmptyTitle;
+
+  /// No description provided for @docsEmptyBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm văn bản để theo dõi trạng thái và hạn xử lý.'**
+  String get docsEmptyBody;
+
+  /// No description provided for @docsNoMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có kết quả khớp bộ lọc'**
+  String get docsNoMatch;
+
+  /// No description provided for @docsLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được dữ liệu'**
+  String get docsLoadError;
+
+  /// No description provided for @docsDeleteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá văn bản?'**
+  String get docsDeleteTitle;
+
+  /// No description provided for @docsDeleteBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản \"{name}\" sẽ bị xoá khỏi sổ, kể cả trên các thiết bị đồng bộ.'**
+  String docsDeleteBody(String name);
+
+  /// No description provided for @docsSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu văn bản.'**
+  String get docsSaved;
+
+  /// No description provided for @docsDeleted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá văn bản.'**
+  String get docsDeleted;
+
+  /// No description provided for @docsSecretWarning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nhập văn bản mật, tối mật, tuyệt mật. Chỉ ghi thông tin quản lý (số, ngày, trích yếu, người xử lý), không đính kèm nội dung văn bản.'**
+  String get docsSecretWarning;
+
+  /// No description provided for @docsNoNumber.
+  ///
+  /// In vi, this message translates to:
+  /// **'(chưa có số)'**
+  String get docsNoNumber;
+
+  /// No description provided for @docsRowActions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thao tác cho văn bản {name}'**
+  String docsRowActions(String name);
+
+  /// No description provided for @docsSortBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp xếp theo {column}'**
+  String docsSortBy(String column);
+
+  /// No description provided for @formRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt buộc nhập'**
+  String get formRequired;
+
+  /// No description provided for @formTooLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối đa {max} ký tự'**
+  String formTooLong(int max);
+
+  /// No description provided for @formDateInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày không hợp lệ (dd/mm/yyyy)'**
+  String get formDateInvalid;
+
+  /// No description provided for @formDateBeforeIssued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không được trước ngày ban hành'**
+  String get formDateBeforeIssued;
+
+  /// No description provided for @formPickDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày'**
+  String get formPickDate;
+
+  /// No description provided for @tablePageSizeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số bản ghi mỗi trang'**
+  String get tablePageSizeLabel;
+
+  /// No description provided for @tablePerPage.
+  ///
+  /// In vi, this message translates to:
+  /// **'/ trang'**
+  String get tablePerPage;
+
+  /// No description provided for @tableRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'{from}-{to} / {total}'**
+  String tableRange(String from, String to, String total);
+
+  /// No description provided for @tableRangeFiltered.
+  ///
+  /// In vi, this message translates to:
+  /// **'{from}-{to} / {total} (lọc từ {all})'**
+  String tableRangeFiltered(String from, String to, String total, String all);
+
+  /// No description provided for @tableCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} mục'**
+  String tableCount(String count);
+
+  /// No description provided for @tableCountFiltered.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} mục (lọc từ {all})'**
+  String tableCountFiltered(String count, String all);
+
+  /// No description provided for @tableAnnounce.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hiển thị {from} đến {to} trong {total} mục'**
+  String tableAnnounce(String from, String to, String total);
+
+  /// No description provided for @tablePagination.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân trang'**
+  String get tablePagination;
+
+  /// No description provided for @tablePrev.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trước'**
+  String get tablePrev;
+
+  /// No description provided for @tableNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sau'**
+  String get tableNext;
+
+  /// No description provided for @tablePage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang {page}'**
+  String tablePage(int page);
+
+  /// No description provided for @tableGoToPage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới trang'**
+  String get tableGoToPage;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

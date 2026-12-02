@@ -169,7 +169,7 @@ thêm/sửa có kiểm hợp lệ, trạng thái + hạn xử lý + nhắc việ
 app đóng nếu nền tảng cho phép), nhập từ CSV/XLSX (ánh xạ cột, xem trước, báo lỗi theo dòng), xuất CSV/XLSX, cảnh báo
 "không nhập văn bản mật"; 10.000 bản ghi vẫn đạt ngân sách. **Mô hình**: Sonnet
 
-- [ ] Bảng + biểu mẫu + trạng thái/hạn
+- [x] Bảng + biểu mẫu + trạng thái/hạn (02/12/2026: `documents.rs` FFI, `DocumentsPage`, `RecordFooter` theo `DATA_TABLE.md`)
 - [ ] Nhắc việc + thông báo
 - [ ] Nhập/xuất CSV/XLSX (bộ đọc Rust `calamine`, fuzz)
 
