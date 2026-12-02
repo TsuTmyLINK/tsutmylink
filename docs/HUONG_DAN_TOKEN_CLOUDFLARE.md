@@ -10,7 +10,8 @@
 | `~/.config/tsumind/cloudflare-tsumind-pages.env` | 1 (máy agent) | Account · Cloudflare Pages · Edit | tạo dự án Pages `tsutmylink`, deploy thử, `--kiem` |
 | `~/.config/tsumind/cloudflare.env` | hạ tầng | Zone DNS/Rulesets/Access | **chỉ phiên điều phối**: bản ghi DNS `tmylink.tsumind.com` |
 
-Repo đã có Environment `production` (chỉ nhánh `main` được deploy).
+Repo đã có Environment `production` (chỉ nhánh `main` được deploy) và secret `CLOUDFLARE_ACCOUNT_ID` (agent đặt 02/12/2026).
+Token tầng 1 Pages đã kiểm 02/12/2026: `active`, hết hạn 02/03/2027 (đã ghi sổ hạn máy).
 
 ## 2. Cần chủ dự án tạo: token CI tầng 0 (khoảng 3 phút, gia hạn mỗi 30 ngày)
 
@@ -30,8 +31,10 @@ Repo đã có Environment `production` (chỉ nhánh `main` được deploy).
    ```
 
    Lệnh hỏi "Paste your secret" và **không hiện** chữ khi dán → dán → Enter. Đóng trang Cloudflare.
-10. Báo agent "đã đặt token CI". Agent sẽ: đặt `CLOUDFLARE_ACCOUNT_ID` (lấy từ tệp tầng 1, không in), ghi sổ hạn
-    `so-han.py them ...` + tệp lịch `.ics` (hook nhắc trước 14 ngày), và dùng token trong workflow deploy P10.
+10. Báo agent "đã đặt token CI". Agent tự làm phần còn lại: chạy workflow **Kiểm token Cloudflare CI**
+    (`cloudflare-verify.yml`, chỉ in hợp lệ/trạng thái/ngày hết hạn), ghi sổ hạn `so-han.py them ...` + lịch `.ics` (hook nhắc
+    trước 14 ngày), dùng token trong workflow deploy P10. Bạn cũng có thể tự chạy: tab **Actions** → **Kiểm token Cloudflare CI**
+    → **Run workflow** (nhánh `main`).
 
 **Gia hạn mỗi 30 ngày**: Account API Tokens → token → **Roll** (hoặc tạo token mới như trên) → chạy lại bước 9 → xoá token cũ.
 Không gia hạn sớm hơn ngày hook nhắc.

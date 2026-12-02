@@ -26,7 +26,11 @@
 ## Việc chờ chủ dự án 👤
 
 - O1 - XONG 02/12 (admin org `TsuTmyLINK`).
-- O2 - **Khẩn (còn một nửa)**: đổi quyền chia sẻ trang tính "Sổ văn bản đi năm 2026" sang "Bị hạn chế" (lịch sử git công khai còn link). Gỡ link khỏi trang: XONG (PR #1).
+- O2 - **Khẩn - còn mở (kiểm 02/12 20 giờ: trang tính vẫn HTTP 200 không đăng nhập)**: mở trang tính "Sổ văn bản đi năm 2026"
+  bằng tài khoản Google chủ sở hữu → nút **Chia sẻ** → mục **Quyền truy cập chung** đổi "Bất kỳ ai có đường liên kết" thành
+  **"Bị hạn chế"** → **Xong**; thêm đích danh email người cần dùng (quyền Người xem/Người chỉnh sửa). Nếu người khác là chủ
+  sở hữu: nhờ họ làm, hoặc tạo bản sao (Tệp → Tạo bản sao) chia sẻ đích danh rồi xoá bản cũ. Báo agent để kiểm lại link.
+  Lịch sử git KHÔNG viết lại (ADR-0003 mục 2b). Gỡ link khỏi trang: XONG (PR #1).
 - O6 - Khoá ký gói MẪU `~/.config/tsumind/tmylink-goi-mau-ed25519.pem` (600, ngoài repo, vân tay `4BB6-77B9-8F22-5F27-F832-4069-D609-9DCC`)
   do agent tạo ở P3: chủ dự án quyết giữ (sao lưu `age -p`) hay tạo lại + ký lại `packs/an-giang-nui-cam.tmypack` (ADR-0005 mục 5).
 - O3 - Token Cloudflare CI tầng 0 cho P10: làm theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md` (Environment `production` đã tạo). O4 - ký mã Windows / Play Console (P8-P9). O5 - duyệt chính sách (P12).
@@ -82,3 +86,4 @@
 
 - 02/12/2026 - Repo công khai gốc chứa link trang tính "Sổ văn bản đi năm 2026" mở cho bất kỳ ai có link (HTTP 200 không đăng nhập).
   Chưa đọc nội dung. Đã báo chủ dự án (O2). Biện pháp chính: chủ trang tính hạn chế chia sẻ. Trạng thái: MỞ.
+  Cập nhật 02/12: link đã gỡ khỏi trang công khai (PR #1); kiểm lại 20 giờ vẫn HTTP 200; quyết định không viết lại lịch sử (ADR-0003 mục 2b).
