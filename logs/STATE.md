@@ -35,6 +35,10 @@
   do agent tạo ở P3: chủ dự án quyết giữ (sao lưu `age -p`) hay tạo lại + ký lại `packs/an-giang-nui-cam.tmypack` (ADR-0005 mục 5).
 - O3 - Token Cloudflare CI tầng 0 cho P10: làm theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md` (Environment `production` đã tạo). O4 - ký mã Windows / Play Console (P8-P9). O5 - duyệt chính sách (P12).
 
+- NB1 (02/12, phiếu bộ quy ước, PR tsumind-standards#184): dữ liệu tuyệt đối ở thiết bị - chỉ GET bản kê + gói cập nhật đã ký;
+  cập nhật một chạm. Đã hỏi phiên điều phối: giám sát HEAD (P3 lõi, P6 giao diện) và đồng bộ LAN (P7) có được ngoại lệ không.
+  CHỜ trả lời trước khi làm P6 phần giám sát nền; không thêm đường mạng mới. P5 không gọi mạng - làm tiếp được.
+
 ## Đang thực hiện
 
 | Task | Agent | Bắt đầu |
