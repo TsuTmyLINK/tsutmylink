@@ -50,6 +50,8 @@
   khai rõ host/dải + người dùng xác nhận"; ADR ghi thêm: chỉ đúng host/dải gói khai (không mở cả 10/8); LUÔN chặn
   loopback/link-local/169.254 metadata; chuyển hướng không được đi từ địa chỉ công khai sang IP riêng. Chủ dự án quyết cuối.
 
+- Egress: khi sync bộ quy ước v12.0.0 (cổng đã bỏ qua test Rust - tsumind-standards PR #190) ⇒ gỡ `scan_exclude` `crates/*/tests.rs`, `crates/*/tests/*` khỏi `network-egress.json`, chạy lại cổng.
+
 - UT1 (02/12, phiếu `logs/handover/20261202-UT1_*`, bộ quy ước v12.0.0 ADR-0009): thứ tự Website → Windows → Android; Linux/macOS/iOS
   (P13, P14) DỪNG, hỏi chủ dự án ngày. Repo chưa có job macOS/iOS/đóng gói Linux. Việc: sắp lại PLAN (P10 website lên trước P8) ở
   ngữ cảnh kế, điền mục Kết quả phiếu. NB1R (`logs/handover/20261202-NB1R_*`): làm cùng ADR giám sát HEAD đầu P6 + khai
