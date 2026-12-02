@@ -104,9 +104,11 @@ secret scanning + push protection, Dependabot (cargo, pub, npm, github-actions),
 workflow `standards.yml` + `ci.yml` khung (gitleaks binary ghim, check-standards) xanh; trang link cũ chuyển vào `legacy/`
 và **không còn link trang tính + Zalo**; GitHub Pages vẫn phục vụ trang cũ (hoặc chuyển hướng) không gãy. **Mô hình**: Sonnet
 
-- [ ] Chấp nhận lời mời collaborator; đọc cấu hình Pages hiện tại (nguồn, CNAME) và ghi vào ADR-0003
+- [x] Chấp nhận lời mời collaborator; đọc cấu hình Pages hiện tại (nguồn, CNAME) và ghi vào ADR-0003 (mục 2a: repo đã chuyển sang `TsuTmyLINK/tsutmylink`)
 - [ ] Bật các lớp bảo mật repo (ảnh chụp trước/sau trong phiếu)
 - [ ] Chuyển `*.html`, ảnh, CNAME vào `legacy/` + workflow Pages (`actions/deploy-pages` ghim SHA) chỉ xuất bản `legacy/`; gỡ link trang tính + Zalo
+  - [x] Chuyển vào `legacy/` + `pages.yml`, `ci.yml` (quy ước + gitleaks ghim sha256), `dependabot.yml`, PR mẫu (nhánh `phase-p1/nen-chuan`, chưa push)
+  - [ ] Gỡ link trang tính + Zalo - chờ O2
 - [ ] Ruleset `main`, CODEOWNERS (`@tsudev-tsudev`), PR mẫu; PR P0+P1 → merge
 - [ ] Phiếu bàn giao, STATE, AKB
 

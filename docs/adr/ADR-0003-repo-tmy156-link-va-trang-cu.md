@@ -20,6 +20,20 @@
    án đồng ý. Chủ trang tính đổi quyền chia sẻ, vì lịch sử git công khai vẫn còn link.
 5. Không thêm `CNAME` mới trỏ `xanuicam.vn` hay miền con của nó: tên miền đó do hệ thống UBND quản lý (repo khác).
 
+## 2a. Cập nhật 02/12/2026 (phiên P1) - repo đã chuyển sang `TsuTmyLINK/tsutmylink`
+
+- Kiểm bằng API: `Tmy156/LINK` nay là `TsuTmyLINK/tsutmylink` (org `TsuTmyLINK` tạo 02/12/2026, 09:18 UTC). Tài khoản
+  `tsudev-tsudev` là **admin org** và có `admin: true` trên repo. Tên cũ `Tmy156/LINK` còn chuyển hướng.
+- Như mục 2 điểm 1: tên cũ `Tmy156/LINK` là **bất khả xâm phạm** - không tạo/fork/đổi tên repo nào thành `Tmy156/LINK`,
+  nếu không GitHub bỏ chuyển hướng và link cũ, `git remote` cũ gãy im lặng. Việc chuyển do chủ dự án làm; ADR này ghi nhận
+  thay cho ADR mới. Remote máy vẫn trỏ tên cũ (chuyển hướng) - đổi khi chủ dự án xác nhận.
+- Cấu hình Pages lúc chuyển (đọc API `pages`): `build_type: legacy`, nguồn `main` thư mục `/`, `cname: xanuicam.vn`,
+  `https_enforced: false`, `status: built`, công khai. Bảo mật repo lúc chuyển: secret scanning, push protection,
+  Dependabot security updates đều **tắt**; chưa có ruleset nào.
+- P1 đổi nguồn Pages sang `workflow` (`.github/workflows/pages.yml`, chỉ xuất bản `legacy/`). Với nguồn `workflow`, tệp
+  `legacy/CNAME` không còn hiệu lực - tên miền tuỳ chỉnh do cài đặt repo giữ. Theo điểm 5, không đặt lại tên miền
+  `xanuicam.vn`; việc giữ hay gỡ tên miền đó do chủ dự án quyết.
+
 ## 3. Hệ quả
 
 - Không phụ thuộc thời điểm chủ `Tmy156` cấp quyền để làm P2-P7 trên máy; chỉ P1 và các bước push/CI phải chờ.
