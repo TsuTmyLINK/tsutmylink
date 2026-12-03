@@ -28,7 +28,7 @@
 - [x] P5 - Sổ văn bản + nhắc việc (PR #7 đã gộp 03/12)
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
 - [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
-- [ ] P10 - Website `tmylink.tsumind.com` (cần O3) - lên trước P8 theo UT1/ADR-0009
+- [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
@@ -94,9 +94,14 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P10 website - nhánh `phase-p10/website`: M1-M6, M8 xong (site/ + video + 5 cổng đạt); M7 CI xong, còn `legacy/` chờ DNS (phiếu HD8 bộ quy ước). Bước kế: mở PR, gộp ⇒ deploy Pages; DNS ⇒ legacy + phiếu WEB "ra mắt". Mở: KN5R (hạn 10/12, áp vào P8: chỉ x64), KN9R mục 4, HD4R. | agent-tsutmylink | 03/12/2026 |
+| P10 XONG 03/12. Kế: (1) khi bộ quy ước phát hành v13.13.0 (PR tsumind-standards #225): sync + `data-product="tmylink"` trên `<html>` + PR nhỏ; (2) KN5R (hạn 10/12, chỉ x64) rồi P8 Windows; KN9R mục 4, HD4R. | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - P10 XONG: PR #15 gộp (`e40d629`, chủ dự án duyệt - 7 tệp nhạy cảm), deploy Cloudflare Pages `tsutmylink` qua CI tầng 0,
+  `https://tmylink.tsumind.com/` + `/en/` + gói mẫu + video + sitemap + security.txt trả 200, CSP/HSTS đúng. Video demo 08:00/14:00
+  (vi, en) WebM AV1 + MP4 H.264 + VTT. DNS + lớp bản sắc `tmylink` (đồng thau trầm H 87) do bộ quy ước làm (phiếu HD8, PR #225).
+  `legacy/` (GitHub Pages) chuyển hướng tới website mới. Phiếu WEB2 "ra mắt" gửi website chính.
 
 - 03/12/2026 - P10 (một phần, nhánh `phase-p10/website`): `site/` Astro 7 tĩnh - trang chủ dòng thời gian một ngày (hero "lịch trình"),
   Tải về (trạng thái thật: chưa phát hành), Hướng dẫn (nhãn đối chiếu ARB), Gói cấu hình (gói mẫu chép từ `packs/` lúc dựng, vân tay tính
