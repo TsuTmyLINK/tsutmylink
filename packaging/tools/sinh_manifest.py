@@ -71,6 +71,8 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
     gh = f"https://github.com/{repo}"
     head = f"PackageIdentifier: {ident}\nPackageVersion: {version}\n"
     tail = lambda kind: f"ManifestType: {kind}\nManifestVersion: {WINGET_SCHEMA}\n"  # noqa: E731
+    # CHƯA ghi dòng khai `$schema` đầu tệp (winget validate chỉ CẢNH BÁO khi thiếu): máy chủ schema của winget chưa có trong danh
+    # sách miễn của cổng egress bộ quy ước - đã gửi phiếu cho tsumind-standards; bộ quy ước thêm xong thì bật lại (test đi kèm).
 
     version_yaml = HEADER + head + "DefaultLocale: vi-VN\n" + tail("version")
     installer_yaml = (
@@ -107,7 +109,8 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
             + f"License: {yq(license_text(pkg['license']))}\n"
             + f"Copyright: {yq('Copyright (c) 2026 ' + pkg['publisher'])}\n"
             + f"ShortDescription: {yq(pkg['description'][lang])}\n"
-            + "Moniker: tmylink\n"
+            # Moniker chỉ có trong lược đồ defaultLocale (locale khác ⇒ winget validate "Unknown field").
+            + ("Moniker: tmylink\n" if kind == "defaultLocale" else "")
             + "Tags:\n  - contacts\n  - directory\n  - documents\n  - offline\n  - reminders\n"
             + f"ReleaseNotesUrl: {gh}/releases/tag/v{version}\n"
             + tail(kind)

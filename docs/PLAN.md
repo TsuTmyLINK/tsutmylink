@@ -258,6 +258,9 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       `tsutmylink` vào scoop-bucket, rồi phiếu WEB cho lệnh cài (`docs/certification/winget-scoop.md` mục 2-4)
       - 04/12: chủ dự án chốt độc quyền (`LICENSE`), chi phí 0 ⇒ không ký Authenticode (C6 `không áp dụng`), duyệt `tsumind.TmyLINK`/`tsutmylink`,
         ủy quyền agent duyệt PR #18 + phát hành; phiên bản `26.12.0401`
+        - 04/12: PR #18 gộp (`8d6748c`), thẻ `v26.12.0401`, workflow Phát hành xanh 9/9, Release CÔNG BỐ; kiểm ngoài CI: `sha256sum -c`,
+          `gh attestation verify`, `winget validate` đạt (sửa `Moniker`; `$schema` chờ bộ quy ước miễn trong cổng egress); `npm run kenh:cai` (release=26.12.0401). Còn: phiếu
+          scoop-bucket, nộp winget-pkgs, phiếu WEB bản kê/`/apps`
 
 ### Phase P9 - Phát hành Android
 

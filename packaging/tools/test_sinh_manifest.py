@@ -74,7 +74,7 @@ class SinhManifest(unittest.TestCase):
         loc = top_keys((d / f"{ident}.locale.vi-VN.yaml").read_text(encoding="utf-8"))
         self.assertEqual(loc["ManifestType"], "defaultLocale")
         self.assertEqual(loc["ShortDescription"], PKG["description"]["vi"])
-        self.assertEqual(loc["License"], "Proprietary")  # LicenseRef-* tạm thời
+        self.assertEqual(loc["License"], "Proprietary")  # LicenseRef-TsuMIND-Proprietary (độc quyền, chốt 04/12/2026)
         self.assertLessEqual(len(loc["ShortDescription"]), 256)  # giới hạn lược đồ winget
 
     def test_yaml_hop_le_khi_co_pyyaml(self):
