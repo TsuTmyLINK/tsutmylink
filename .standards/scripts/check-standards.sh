@@ -40,7 +40,7 @@ pass() { printf '  ĐẠT   %s\n' "$1"; }
 fail() { printf '  TRƯỢT %s\n' "$1" >&2; FAIL=$((FAIL + 1)); }
 warn() { printf '  LƯU Ý %s\n' "$1" >&2; WARN=$((WARN + 1)); }
 
-echo "Cổng kiểm quy ước tsudev - $( [[ $IS_CENTRAL == 1 ]] && echo 'repo trung tâm' || echo 'repo con' )"
+echo "Cổng kiểm quy ước TsuMIND - $( [[ $IS_CENTRAL == 1 ]] && echo 'repo trung tâm' || echo 'repo con' )"
 echo
 
 # ------------------------------------------------------------------
@@ -413,6 +413,24 @@ else:
         v = b.get(k)
         if not isinstance(v, str) or not v: loi.append(f'thiếu "update_gate.badge.{k}"')
         elif not os.path.exists(v): loi.append(f'"update_gate.badge.{k}" trỏ tới {v} - không tồn tại')
+# 13.22.0 (CN2, APP_INTEGRITY 2.7 + INSTALL_LOCATIONS.md): cài theo người dùng + cập nhật một chạm.
+sc = d.get("install_scope")
+may_tinh = bool(set(d.get("platforms") or []) & {"windows", "linux", "macos"}) if isinstance(d.get("platforms"), list) else False
+if sc is None:
+    loi.append('thiếu "install_scope" ("per-user" cho máy tính, "sandbox" cho Android/iOS/Web - INSTALL_LOCATIONS.md mục 1)')
+elif sc not in ("per-user", "sandbox"):
+    loi.append(f'"install_scope" = {sc!r} - chỉ nhận "per-user" hoặc "sandbox" (cài theo máy bị cấm, INSTALL_LOCATIONS.md mục 1)')
+elif sc == "sandbox" and may_tinh:
+    loi.append('"install_scope" = "sandbox" nhưng "platforms" có máy tính - phải "per-user"')
+su = d.get("silent_update")
+if su is True:
+    pass
+elif isinstance(su, dict) and isinstance(su.get("na"), str) and su["na"].strip():
+    pass
+elif su is None:
+    loi.append('thiếu "silent_update" (true, hoặc {"na": lý do} - APP_INTEGRITY.md mục 2.7)')
+else:
+    loi.append('"silent_update" phải là true hoặc {"na": lý do} (cập nhật một chạm, APP_INTEGRITY.md mục 2.7)')
 if loi: sys.exit("; ".join(loi))
 PY
 )"; then
@@ -590,6 +608,36 @@ if compgen -G ".github/workflows/*.y*ml" >/dev/null; then
   fi
 fi
 
+# 5k. Mã phiếu cấp phát toàn hệ (ADR-0017, NAMING_CONVENTION.md mục 19, Phase ID1 03/12/2026): phiếu đặt ngày >= 20261204 theo
+#     khuôn `YYYYMMDD_<LOAI>-<NNNN>_<chu-de>.md`, dòng "Mã phiếu" = tên tệp, không trùng mã trong repo, chủ đề an toàn (repo public
+#     ⇒ tên phiếu công khai), ADR không trùng số. Phiếu cũ không đổi tên; cũ còn MỞ trùng mã ⇒ LƯU Ý. Logic + test:
+#     scripts/tsu-phieu.py, test-tsu-phieu.py; vỏ check-phieu.sh. Bản ghim >= 13.15.0 mà thiếu cổng = sync hỏng ⇒ TRƯỢT.
+if [[ -d logs/handover || -d docs/adr ]]; then
+  echo
+  echo "5k. Mã phiếu cấp phát toàn hệ (ADR-0017)"
+  PH_GATE="$STD_DIR/scripts/check-phieu.sh"
+  ph_ver="$(tr -d '[:space:]' < "$STD_DIR/VERSION" 2>/dev/null || true)"
+  if [[ ! -f "$PH_GATE" || ! -f "$STD_DIR/scripts/tsu-phieu.py" ]]; then
+    if [[ -n "$ph_ver" && "$(printf '%s\n%s\n' 13.15.0 "$ph_ver" | sort -V | head -n1)" == "13.15.0" ]]; then
+      fail "thiếu $STD_DIR/scripts/check-phieu.sh hoặc tsu-phieu.py dù bộ quy ước ghim $ph_ver - sync hỏng; chạy lại ./scripts/sync-standards.sh"
+    else
+      warn "thiếu cổng mã phiếu ($STD_DIR/scripts/check-phieu.sh) - chạy ./scripts/sync-standards.sh (bộ quy ước >= 13.15.0)"
+    fi
+  else
+    ph_out="$(bash "$PH_GATE" --root "$ROOT" 2>&1)"; ph_rc=$?
+    case "$ph_rc" in
+      0) pass "$(printf '%s' "$ph_out" | sed -n 's/^ĐẠT: //p' | head -n1)" ;;
+      1) while IFS= read -r ln; do
+           case "$ln" in
+             TRƯỢT:*) fail "${ln#TRƯỢT: }" ;;
+             LƯU\ Ý:*) warn "${ln#LƯU Ý: }" ;;
+           esac
+         done <<< "$ph_out" ;;
+      *) while IFS= read -r ln; do [[ -n "$ln" ]] && warn "${ln#LƯU Ý: }"; done <<< "$ph_out" ;;
+    esac
+  fi
+fi
+
 # 5c. CODEOWNERS chỉ team org, không tên người (GIT_WORKFLOW.md mục 7, D-19). Mức LƯU Ý.
 #     Kiểm tĩnh luôn chạy; kiểm GitHub (`codeowners/errors`) chạy khi có `gh` + token (CI: GH_TOKEN=github.token),
 #     không có mạng/token thì bỏ qua - không đổi kết quả cổng.
@@ -604,9 +652,17 @@ if [[ -n "$co_file" ]]; then
   co_people="$(printf '%s\n' "$co_owners" | grep -E '^@[A-Za-z0-9-]+$' | tr '\n' ' ' || true)"
   co_mail="$(printf '%s\n' "$co_owners" | grep -E '^[^@[:space:]]+@[^@[:space:]]+$' | tr '\n' ' ' || true)"
   co_legacy="$(printf '%s\n' "$co_owners" | grep -E '^@tsudev-org/' | tr '\n' ' ' || true)"
-  [[ -n "$co_people$co_mail" ]] && warn "$co_file dùng tên người/email: ${co_people}${co_mail}- đổi sang team org (@tsumind-org/chu-so-huu)"
-  [[ -n "$co_legacy" ]] && warn "$co_file trỏ team của org cũ: ${co_legacy}- đổi sang @tsumind-org/..."
-  [[ -z "$co_people$co_mail$co_legacy" ]] && pass "$co_file chỉ dùng team org"
+  # Tên team chuyển tiếp (TEN1, NAMING_CONVENTION mục 20): `chu-so-huu` vẫn ĐẠT tới khi mọi repo đổi sang `maintainers`.
+  co_transit="$(printf '%s\n' "$co_owners" | grep -Ex '@tsumind-org/chu-so-huu' | tr '\n' ' ' || true)"
+  [[ -n "$co_people$co_mail" ]] && warn "$co_file dùng tên người/email: ${co_people}${co_mail}- đổi sang team org (@tsumind-org/maintainers)"
+  [[ -n "$co_legacy" ]] && warn "$co_file trỏ team của org cũ: ${co_legacy}- đổi sang @tsumind-org/maintainers"
+  if [[ -z "$co_people$co_mail$co_legacy" ]]; then
+    if [[ -n "$co_transit" ]]; then
+      pass "$co_file chỉ dùng team org (tên chuyển tiếp ${co_transit}- đổi sang @tsumind-org/maintainers theo phiếu TEN1)"
+    else
+      pass "$co_file chỉ dùng team org"
+    fi
+  fi
   co_slug="$(git remote get-url origin 2>/dev/null | sed -nE 's#^(https://|ssh://)?(git@)?github\.com[:/]([^/]+/[^/]+)$#\3#p' | sed 's/\.git$//')"
   if [[ -n "$co_slug" ]] && command -v gh >/dev/null 2>&1; then
     co_ref="${GITHUB_HEAD_REF:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)}"
@@ -733,6 +789,32 @@ if [[ $IS_CENTRAL == 1 ]]; then
         pass "quyen-guard.py: agent không tự sửa quyền - mọi ca kiểm thử đạt (SECURITY_BASELINE 12.9)"
       else
         fail "quyen-guard.py trượt kiểm thử - chạy: python3 scripts/agent-hooks/test-quyen-guard.py"
+      fi
+    fi
+    if [[ -f scripts/test-tsu-phieu.py ]]; then
+      if python3 -I scripts/test-tsu-phieu.py >/dev/null 2>&1; then
+        pass "tsu-phieu.py: cấp mã phiếu (đồng thời, đối chiếu, cổng 5k, dọn) - mọi ca kiểm thử đạt (ADR-0017)"
+      else
+        fail "tsu-phieu.py trượt kiểm thử - chạy: python3 -I scripts/test-tsu-phieu.py"
+      fi
+    fi
+    if [[ -f scripts/test-kiem-quyen-claude.py ]]; then
+      if python3 -I scripts/test-kiem-quyen-claude.py >/dev/null 2>&1; then
+        pass "kiem-quyen-claude.py: khuôn quy tắc quyền, trùng, xung đột deny - mọi ca kiểm thử đạt (SECURITY_BASELINE 12.9 điểm 2a)"
+      else
+        fail "kiem-quyen-claude.py trượt kiểm thử - chạy: python3 -I scripts/test-kiem-quyen-claude.py"
+      fi
+      if python3 -I scripts/kiem-quyen-claude.py --tep templates/claude-permissions.json >/dev/null 2>&1; then
+        pass "templates/claude-permissions.json: mọi quy tắc đúng khuôn, không trùng, không xung đột"
+      else
+        fail "templates/claude-permissions.json có quy tắc lỗi - chạy: python3 scripts/kiem-quyen-claude.py --tep templates/claude-permissions.json"
+      fi
+    fi
+    if [[ -f scripts/agent-hooks/test-ap-mau-quyen.py ]]; then
+      if python3 -I scripts/agent-hooks/test-ap-mau-quyen.py >/dev/null 2>&1; then
+        pass "ap-mau-quyen.py: gộp mẫu có kiểm khuôn, dọn QUA-RONG, --kiem chỉ đọc, idempotent - mọi ca đạt (HD-0002)"
+      else
+        fail "ap-mau-quyen.py trượt kiểm thử - chạy: python3 -I scripts/agent-hooks/test-ap-mau-quyen.py"
       fi
     fi
     if [[ -f scripts/agent-hooks/test-duyet-pr.py ]]; then

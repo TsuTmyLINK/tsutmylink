@@ -3,7 +3,7 @@
 | Mục | Giá trị |
 |---|---|
 | Tên tài liệu | TsuMIND Naming Convention (TMNC) |
-| Phiên bản | 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
+| Phiên bản | 1.4.0 (bộ quy ước `v13.20.0`: mục 20 định danh kỹ thuật tiếng Anh, team `maintainers` - phiếu TEN1). 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
 | Trạng thái | Bắt buộc áp dụng (Normative) |
 | Phạm vi | Mọi dự án, repo, website, ứng dụng, thư viện, script, pipeline thuộc hệ sinh thái TsuMIND |
 | Đối tượng | Lập trình viên, kỹ sư DevOps, người viết tài liệu, **và mọi AI agent/coding agent** |
@@ -349,7 +349,7 @@ Ví dụ PowerShell cho cmdlet công khai: `Get-TsuCwicoLeftover`, `Invoke-TsuCw
 | Hạng mục | Quy tắc | Ví dụ |
 |---|---|---|
 | Nhánh chính | `main` | |
-| Nhánh làm việc | `<loại>/<mô-tả-kebab>` với loại ∈ `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `release` | `feat/deep-registry-scan` |
+| Nhánh làm việc | `<loại>/<mô-tả-kebab>` với loại ∈ `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `release`, `perf`, `sec` (mục 19) | `feat/deep-registry-scan` |
 | Commit | Conventional Commits, tiếng Anh, thì hiện tại | `feat(scanner): add leftover folder detection` |
 | Scope commit | Tên module viết thường | `scanner`, `ui`, `installer` |
 | Tag phát hành | `v` + SemVer | `v1.2.0`, `v1.3.0-beta.1` |
@@ -553,6 +553,77 @@ Nên tách việc đổi tên thành **PR riêng**, không trộn với thay đ�
 | 5 | Tên đầy đủ và tagline | Mỗi repo tự điền mẫu Mục 3.3 vào tài liệu brand của mình, chủ dự án duyệt trong PR |
 | 6 | Tên miền và URL | `tsumind.com`; sản phẩm ở subdomain một cấp `<sanpham>.tsumind.com` (không dùng `tsumind.com/<sanpham>`); `tsudev.com` chuyển hướng 301 vĩnh viễn |
 
+## 19. Không gian định danh (ADR-0017, 03/12/2026)
+
+Mỗi định danh dùng để gọi, tra hoặc liên kết PHẢI có khuôn, nơi cấp, phạm vi duy nhất và cổng kiểm. Định danh tự đoán số (như mã phiếu
+trước ADR-0017) là nguồn trùng - sự cố `HD7`. Số liệu rà toàn `~/projects` 03/12/2026: ADR-0017 mục 1.
+
+### 19.1. Bảng không gian
+
+| Không gian | Khuôn | Nơi cấp | Duy nhất trong | Cổng | Bảo mật |
+|---|---|---|---|---|---|
+| Mã phiếu | `<LOAI>-<NNNN>`; phiếu con `<LOAI>-<NNNN>.<repo>`; mã tạm `<LOAI>-T<XXXX>`; tệp `logs/handover/YYYYMMDD_<MÃ>_<chu-de>.md` | `tsu-phieu moi` (sổ máy + `flock` + đối chiếu `~/projects` + AKB) | Toàn hệ | 5k `check-phieu.sh` (TRƯỢT) | Mục 19.2 |
+| LOAI phiếu | `BG`, `DP`, `HD`, `KN`, `LO`, `NM`, `RS`, `WEB`, `XD`, `XK` | PR sửa ADR-0017 mục 2.2 + `tsu-phieu.py` | Toàn hệ | 5k (LOAI lạ ⇒ TRƯỢT) | - |
+| Phase | `## Phase <id> - <tên>`; Phase xử lý phiếu: `<id>` = mã phiếu; còn lại `P<n>` tăng dần; id cũ giữ nguyên | Phiên lập PLAN | `docs/PLAN.md` của repo | 5k (trùng ⇒ LƯU Ý) | Không tên khách hàng/dữ liệu cá nhân trong tên Phase |
+| ADR | `docs/adr/NNNN-<chu-de-kebab>.md`, số 4 chữ số | `tsu-phieu adr-so` - số lớn nhất trên MỌI nhánh local + remote + 1 (không `ls \| tail` trên nhánh đang đứng) | Repo | 5k (trùng số trong cây ⇒ TRƯỢT) | Như chủ đề phiếu |
+| Nhánh git | `<loại>/<mô-tả-kebab>`, loại ∈ mục 10.2 + `perf`, `sec`; nhánh theo Phase `<loại>/<id-phase>-<mô-tả>` (vd. `docs/hd-0042-so-dang-ky`) | Phiên mở nhánh | Repo (không dùng lại tên nhánh đã gộp cho việc khác) | 5k: `GITHUB_HEAD_REF` lệch ⇒ LƯU Ý | Tên nhánh công khai ở repo public - như chủ đề phiếu |
+| Tag | Sản phẩm/bộ quy ước `v<SemVer>`; triển khai `deploy-YYYY.MM.DD.N` | Workflow phát hành | Repo | 5b (thẻ phát hành) | Tag **không bao giờ** dời hay dùng lại (updater, checksum, chữ ký trỏ vào tag) |
+| Tệp bí mật máy | Tầng 1 `~/.config/tsumind/<nen-tang>-<tai-khoan>-<nhom-quyen>.env`; tầng 2 `<repo>-<nen-tang>.env` (ADR-0003) | Chủ dự án tạo | Máy | Sổ hạn `so-han.py` | Tên tệp không chứa `token`/`secret`/giá trị; quyền 600, thư mục 700 |
+| Biến bí mật | `UPPER_SNAKE`: `<NEN_TANG>_<VAI_TRO>` (vd. `CLOUDFLARE_API_TOKEN`, `RESEND_API_KEY`); GitHub Secret cùng tên | Chủ dự án / `tsu-kv` | Repo hoặc tệp `.env` | gitleaks + hook `noleak-guard` | Tên biến được ghi trong tài liệu, giá trị KHÔNG BAO GIỜ |
+| ID AKB | `<LOAI>-YYYYMMDD-HHMM-<4 hex>-<slug>` | `akb new` | Toàn hệ | `akb` | `KNOWLEDGE_BASE.md` (không bí mật/dữ liệu cá nhân) |
+| Tên phiên agent | Do harness đặt (vd. `<repo>-<n>`) | Harness | Một thời điểm | - | Chỉ để nhắn; phiếu ghi **repo**, không lấy tên phiên làm khoá tra cứu |
+| Repo, thư mục, tệp, mã nguồn | Mục 6, 7, 8, 9 | Mục 3.3 (sản phẩm mới) | Org / repo | `check-naming.sh` (mục 14) | Tên không chứa khoảng trắng (trừ tài sản vendor giữ nguyên tên gốc) |
+
+### 19.2. Bảo mật tên phiếu, nhánh, Phase, ADR
+
+Repo public ⇒ các tên này là thông tin công khai. Phần chủ đề chỉ `[a-z0-9]` nối bằng `-`, ≤ 60 ký tự, không ký tự điều khiển/`..`/`/`;
+không tên loại bí mật, không chuỗi giống khoá/ngẫu nhiên, không IP, tên máy, tên người, khách hàng, dữ liệu cá nhân. Số tuần tự không mã
+hoá thông tin nội bộ (ngày giờ, người gửi, repo private). Chi tiết + danh sách từ cấm: ADR-0017 mục 2.5.
+
+### 19.3. Cách dùng nhanh
+
+```bash
+tsu-phieu moi KN bay-wsl-cham --repo ~/projects/tsudev-standards/tsudev-standards --tao   # cấp KN-NNNN + tạo tệp
+tsu-phieu moi DP quy-uoc-moi --con tsufiles,tsuguard                                      # phiếu cha + mã phiếu con
+tsu-phieu tam KN                     # máy không có sổ ⇒ mã tạm; về máy agent: tsu-phieu chinh-thuc <tệp>
+tsu-phieu kiem                       # cổng 5k tại repo hiện tại
+tsu-phieu don --kiem                 # chạy thử dọn phiếu đóng > 30 ngày; --xoa để xoá thật (ghi DA-DON.tsv + SHA)
+tsu-phieu adr-so                     # số ADR kế tiếp trên mọi nhánh
+tsu-phieu tra HD-0042                # tra mã (cấp, bí danh, đã dọn kèm lệnh git show)
+```
+
+## 20. Định danh kỹ thuật hiển thị ra ngoài: tiếng Anh (phiếu TEN1, 04/12/2026)
+
+Văn bản, tài liệu, giao diện tiếng Việt giữ nguyên (người đọc là người Việt). Mục này CHỈ áp cho **định danh kỹ thuật** mà nền tảng
+hiển thị ra ngoài hoặc mã/cấu hình tham chiếu: team, ruleset, GitHub Environment, nhãn issue/PR, id job workflow, tài nguyên đám mây
+(bucket, Worker, project, zone record), định danh gói.
+
+- `MUST` tiếng Anh, `kebab-case` (hoặc khuôn riêng của nền tảng, vd. định danh gói `com.tsumind.<x>`), theo quy
+  ước phổ biến của nền tảng; phạm vi một sản phẩm thì gắn tên sản phẩm ở đầu.
+- `MUST NOT` tự đặt định danh mới bằng tiếng Việt bỏ dấu (`chu-so-huu`, `nguoi-duyet`, `main-bao-ve`, `ban-quyen-...`). Gặp tên cũ dùng
+  chung ⇒ ghi phiếu cho phiên điều phối, không tự đổi (đổi tên team/ruleset làm CODEOWNERS/cổng gãy im lặng).
+- Định danh đã công bố mà đổi sẽ gãy người dùng (tên repo, tag, URL updater, khoá cấu hình đã phát hành, tên tệp script trong gói đồng
+  bộ) giữ nguyên - quy tắc này chỉ áp cho định danh mới và các đợt đổi có kế hoạch như 20.2.
+
+### 20.1. Tên chuẩn
+
+| Loại | Tên chuẩn | Không dùng |
+|---|---|---|
+| Team người duyệt code owner toàn org | `maintainers` (`@tsumind-org/maintainers`) | `chu-so-huu` |
+| Team theo sản phẩm | `<san-pham>-maintainers` (vd. `tsutmylink-maintainers`) | `<san-pham>-chu-so-huu` |
+| Team chuyên trách | `security`, `release-managers` | `bao-mat`, `nguoi-phat-hanh` |
+| Ruleset | `main-protection`, `release-tags`, `release-tags-admin-only` | `Bảo vệ main`, `main-bao-ve`, `Tag phát hành ...` |
+| GitHub Environment | `production`, `staging`, `preview` | `san-xuat`, `thu-nghiem` |
+| Nhãn | `bug`, `security`, `dependencies`, `needs-owner`, `release` | `loi`, `can-chu-du-an` |
+
+### 20.2. Đổi team `chu-so-huu` → `maintainers` (chuyển tiếp)
+
+Tạo team MỚI (không đổi slug team cũ: CODEOWNERS trỏ slug cũ sẽ báo `Unknown owner` im lặng tới khi sửa) cùng thành viên + quyền repo
+của team cũ; KHÔNG thêm tài khoản agent (team này là người duyệt code owner - SECURITY_BASELINE 12.5). Trong thời gian chuyển tiếp cổng
+5c và hàng đợi phê duyệt nhận cả hai tên; cổng bản quyền miễn trừ cặp `["@tsumind-org/chu-so-huu", "@tsumind-org/maintainers"]` (mẫu
+`templates/ban-quyen/ban-quyen.example.json`). Từng repo đổi CODEOWNERS (+ `doi_ten_duoc_phep` trong `config/ban-quyen.json`) theo
+phiếu con; khi `codeowners/errors` mọi repo sạch và không còn chỗ trỏ tên cũ ⇒ gỡ team cũ, bỏ tên cũ khỏi cổng ở bản MINOR kế.
+
 ## 18. Quản trị tài liệu
 
 | Hạng mục | Quy định |
@@ -567,5 +638,6 @@ Nên tách việc đổi tên thành **PR riêng**, không trộn với thay đ�
 ### Lịch sử thay đổi
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.3.0 | 2026-12-03 | Mục 19 "Không gian định danh" (ADR-0017): mã phiếu cấp phát toàn hệ, Phase, ADR, nhánh, tag, bí mật, AKB; bảo mật tên. |
 | 1.1.0 | 2026-11-27 | Vào bộ quy ước `v10.0.0`: danh mục mọi sản phẩm (Mục 3.4), chốt Mục 17, bỏ em-dash. |
 | 1.0.0 | 2026-11-27 | Bản đầu tiên: chuẩn hóa thương hiệu TsuMIND, sản phẩm Cwico, quy ước repo/file/code/nội dung giới thiệu. |
