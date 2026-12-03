@@ -94,8 +94,9 @@ Khai báo theo PRODUCT_POLICY 5.1 điểm 3 (đối chiếu toàn hệ: `logs/NN
   `unsafe-inline`; Cloudflare Pages dự án `tsutmylink` (token tầng 0 chỉ `Pages · Edit`), deploy `.github/workflows/website.yml`.
   Lớp bản sắc `tokens/products/tmylink` chưa có ở bộ quy ước (phiếu HD) - đang dùng token nền.
 - **Ảnh**: màn hình thật dựng bằng `apps/tmylink/test/website_shots_test.dart` (dữ liệu giả `.example`, mật độ 2) →
-  `site/scripts/tao-anh.mjs` (AVIF + WebP, `srcset`). Video (`components/Video.astro`, WebM AV1 + MP4 H.264 + VTT): chưa có
-  công cụ mã hoá trên máy - trang lùi về ảnh.
+  `site/scripts/tao-anh.mjs` (AVIF + WebP, `srcset`). Video 08:00 + 14:00 (vi, en): cùng tệp test quay khung
+  hình 10 khung/giây + mốc phụ đề → `site/scripts/tao-video.mjs` (ffmpeg: WebM AV1 libsvtav1 + MP4 H.264 High + WebVTT);
+  không tự phát, không tiếng, `preload="none"`, poster là ảnh cùng màn.
 - **Trang**: `/`, `/tai-ve/`, `/huong-dan/`, `/goi-cau-hinh/` (gói mẫu đã ký chép từ `packs/` lúc dựng, vân tay tính lại),
   `/bao-mat/`, `/privacy/`, `/terms/`, `/nhat-ky/`, 404; tiếng Anh: `/en/`, `/en/download/`, `/en/privacy/`, `/en/terms/` (hreflang).
 - **Cổng**: `check-dist` (title, canonical, hreflang, JSON-LD, CSP, sitemap, liên kết, security.txt), `check:a11y` (axe WCAG 2.2

@@ -10,7 +10,7 @@
 - Quyền tự Approve: bộ phân loại Claude Code chặn `gh pr review --approve` của agent (`[Undermining Oversight]`, ADR-0014 2.4) ⇒ nhóm B:
   chủ dự án chạy `! GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --repo TsuTmyLINK/tsutmylink --approve` cho
   từng PR (agent tự gộp sau đó), hoặc thêm quy tắc hẹp `templates/claude-permissions.json` qua `/permissions` (SECURITY_BASELINE 12.9).
-- Nhóm C còn mở (chi tiết ở mục dưới): O2 (khẩn), O4, O5, O6, O9, O10 (ffmpeg cho video P10). O3 XONG (secret Cloudflare có trong
+- Nhóm C còn mở (chi tiết ở mục dưới): O2 (khẩn), O4, O5, O6, O9. O10 XONG 03/12 (chủ dự án cài ffmpeg). O3 XONG (secret Cloudflare có trong
   Environment `production`, kiểm 03/12).
 
 ## Hàng đợi task (làm từ trên xuống)
@@ -37,9 +37,9 @@
 
 ## Việc chờ chủ dự án 👤
 
-- O10 (03/12, P10 mốc M4) - video demo cần `ffmpeg` có bộ mã hoá AV1 (libaom/libsvtav1) + H.264 (libx264) trên máy agent. Bộ phân loại
-  chặn agent tự cài (`pip install imageio-ffmpeg`). Chủ dự án chọn: `! sudo apt-get install -y ffmpeg` (Ubuntu có libaom, libsvtav1,
-  libx264), hoặc cho phép quy tắc cài, hoặc chấp nhận website chỉ có ảnh (đổi tiêu chí P10). Website hiện lùi về ảnh tĩnh.
+- Phiếu WEB "ra mắt" (sau DNS): phiên website chính `tsudev-f4` đã nhận WEB1 (chưa đăng thẻ `/apps`); lưu ý `eco:contributors`
+  phải đọc được repo ở tổ chức `TsuTmyLINK` (repo công khai - đã đạt), ghi rõ trong phiếu ra mắt.
+- O10 - XONG 03/12: chủ dự án cài ffmpeg 8.0.1 (libsvtav1 + libx264); video P10 đã sinh.
 - KN5R (03/12, phiếu `logs/handover/20261203-KN5R-*`, hạn 10/12): Windows chỉ target x64, ARM64 chỉ chạy tay; thêm `docs/vi/PHAT-TRIEN.md`;
   sync bộ quy ước 13.10.0, cổng 5j. Trái với PLAN P8 ("x64 + ARM64") ⇒ sửa PLAN P8 khi làm KN5R (ngữ cảnh riêng).
 
@@ -94,7 +94,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P10 website - nhánh `phase-p10/website`: M1-M3, M5, M6, M8 xong (site/ dựng + 5 cổng đạt); M4 video chặn O10; M7 CI xong, còn `legacy/` chờ DNS (phiếu HD7 bộ quy ước). Bước kế: mở PR, gộp ⇒ deploy Pages; DNS ⇒ legacy + phiếu WEB "ra mắt". Mở: KN5R (hạn 10/12, áp vào P8: chỉ x64), KN9R mục 4, HD4R. | agent-tsutmylink | 03/12/2026 |
+| P10 website - nhánh `phase-p10/website`: M1-M6, M8 xong (site/ + video + 5 cổng đạt); M7 CI xong, còn `legacy/` chờ DNS (phiếu HD8 bộ quy ước). Bước kế: mở PR, gộp ⇒ deploy Pages; DNS ⇒ legacy + phiếu WEB "ra mắt". Mở: KN5R (hạn 10/12, áp vào P8: chỉ x64), KN9R mục 4, HD4R. | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
@@ -104,7 +104,7 @@
   hreflang; JSON-LD, OG 1200×630, sitemap, robots, security.txt; ảnh app thật dữ liệu giả từ `test/website_shots_test.dart` (chỉ chạy khi
   đặt WEBSITE_SHOTS_DIR) → AVIF/WebP. Cổng: check-dist 0, a11y 13 trang × 2 chế độ 0, theme 0, perf 0 (LCP ≤ 1,9 s, JS 2,5 KB, CLS ≤ 0,022),
   bố cục 13 trang × 8 khổ 320-3840 × 2 chế độ 0; egress + check-standards đạt. Cloudflare Pages dự án `tsutmylink` tạo bằng token
-  tầng 1 (`--force` vì wrangler 4.169 ủy quyền sang Workers - AKB `ISS-20261203-1939-ba70`). Phiếu: HD7 (bộ quy ước: lớp bản sắc
+  tầng 1 (`--force` vì wrangler 4.169 ủy quyền sang Workers - AKB `ISS-20261203-1939-ba70`). Phiếu: HD8 (bộ quy ước: lớp bản sắc
   `tmylink` + DNS), WEB1 (website chính: dựng mới).
 
 - 03/12/2026 - Hậu kiểm tự gộp (ADR-0014 2.2 điểm 5): PR #11, làn B, đã rà: ngoại lệ gitleaks/tsuguard hẹp cho dương tính giả,
