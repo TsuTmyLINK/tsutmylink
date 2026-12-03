@@ -52,8 +52,10 @@ LocalManifestFiles`), sau đó mở PR vào `microsoft/winget-pkgs` từ fork c�
 - [x] Manifest ghim SHA-256, sinh tự động (bộ sinh + test, P8 M7)
 - [x] `SHA256SUMS.txt` + chứng thực build có trên Release (M8, `v26.12.0401` công bố 04/12/2026; `sha256sum -c` + `gh attestation verify` đạt)
 - [ ] `winget validate` + cài thật từ manifest cục bộ trên Windows sạch; gỡ sạch `winget uninstall --id tsumind.TmyLINK` - validate
-      ĐẠT 04/12/2026 (winget 1.30, sau khi bộ sinh thêm dòng `$schema` và chỉ ghi `Moniker` ở locale mặc định; zip đính kèm `v26.12.0401`
-      sinh trước bản sửa ⇒ nộp bằng manifest sinh lại); cài thật từ manifest: chưa
+      ĐẠT 04/12/2026 (winget 1.30; bộ sinh chỉ ghi `Moniker` ở locale mặc định - zip đính kèm `v26.12.0401` sinh trước bản sửa ⇒ nộp bằng
+      manifest sinh lại). Còn 4 cảnh báo thiếu dòng `$schema`: chưa ghi vì máy chủ schema winget chưa có trong danh sách miễn của cổng
+      egress bộ quy ước (phiếu KN gửi tsumind-standards 04/12) - khi nộp winget-pkgs thêm dòng này vào bản nộp (komac tự thêm). Cài thật
+      từ manifest: chưa
 - [ ] Gói có trong `catalog.json` của bucket; website sinh lệnh từ danh mục lúc build (phiếu WEB, `PACKAGING.md` 8.1)
 - [ ] Lệnh trên website chép ra chạy được nguyên văn trên máy sạch
 - [ ] Bản cũ mở lên thấy yêu cầu cập nhật (đã có test P8 M4) và bản kê chỉ nâng `latest` sau khi kênh có bản

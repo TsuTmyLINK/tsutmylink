@@ -71,12 +71,12 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
     gh = f"https://github.com/{repo}"
     head = f"PackageIdentifier: {ident}\nPackageVersion: {version}\n"
     tail = lambda kind: f"ManifestType: {kind}\nManifestVersion: {WINGET_SCHEMA}\n"  # noqa: E731
-    # Dòng khai schema đứng ĐẦU tệp - thiếu thì `winget validate` cảnh báo "Schema header not found" (kiểm 04/12/2026, winget 1.30).
-    schema = lambda kind: f"# yaml-language-server: $schema=https://aka.ms/winget-manifest.{kind}.{WINGET_SCHEMA}.schema.json\n"  # noqa: E731
+    # CHƯA ghi dòng khai `$schema` đầu tệp (winget validate chỉ CẢNH BÁO khi thiếu): máy chủ schema của winget chưa có trong danh
+    # sách miễn của cổng egress bộ quy ước - đã gửi phiếu cho tsumind-standards; bộ quy ước thêm xong thì bật lại (test đi kèm).
 
-    version_yaml = schema("version") + HEADER + head + "DefaultLocale: vi-VN\n" + tail("version")
+    version_yaml = HEADER + head + "DefaultLocale: vi-VN\n" + tail("version")
     installer_yaml = (
-        schema("installer") + HEADER + head
+        HEADER + head
         + f"MinimumOSVersion: {pkg['msix']['minVersion']}\n"
         + "InstallerType: nullsoft\n"
         + f"Scope: {inst['scope']}\n"
@@ -98,7 +98,7 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
     def locale(tag: str, kind: str, lang: str) -> str:
         en = lang == "en"
         return (
-            schema(kind) + HEADER + head
+            HEADER + head
             + f"PackageLocale: {tag}\n"
             + f"Publisher: {yq(pkg['publisher'])}\n"
             + "PublisherUrl: https://tsumind.com\n"
