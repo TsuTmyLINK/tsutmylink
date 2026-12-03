@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/tmylink-core", "crates/tmylink-cli", "crates/tmylink-ffi"]
+members = ["crates/tmylink-core", "crates/tmylink-cli", "crates/tmylink-ffi", "crates/tmylink-link"]
 exclude = ["third_party"]
 
 [workspace.package]
@@ -12,6 +12,9 @@ publish = false
 
 [workspace.dependencies]
 tmylink-core = { path = "crates/tmylink-core", default-features = false }
+tmylink-link = { path = "crates/tmylink-link" }
+# P7 - đồng bộ thiết bị (ADR-0008, phiếu HD1R): ghim THẺ có chú thích v0.10.0 (commit 8afaf74, có `Node::open_with_store`).
+tsulink = { git = "https://github.com/tsumind-org/tsulink", tag = "v0.10.0" }
 # rusqlite 0.43 kéo libsqlite3-sys 0.40.0 - đúng bản đã vá ở third_party (ADR-0004).
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 thiserror = "2.0.21"

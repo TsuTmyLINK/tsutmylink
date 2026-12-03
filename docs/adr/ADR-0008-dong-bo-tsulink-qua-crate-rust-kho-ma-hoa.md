@@ -47,3 +47,24 @@ PLAN P7 dự kiến tích hợp gói Flutter `tsulink_dart` (`LinkNode`). Khảo
 - Danh tính thiết bị (khoá riêng P-256) giữ trong kho bí mật hệ điều hành như khoá kho (ADR-0006), không trong `data_dir`.
 - `data_dir` của tsulink chỉ còn `devices.json` (vân tay + bí danh thiết bị đã ghép - D1), `docs/`, `blobs/` (app không dùng).
 - Cổng egress: đồng bộ là E4 (mạng nội bộ) - khai trong `network-egress.json` khi làm.
+
+## 5. Cài đặt (P7 mục 1, 03/12/2026)
+
+- Ghim `tsulink = { git = "https://github.com/tsumind-org/tsulink", tag = "v0.10.0" }` (commit `8afaf74`); `deny.toml`
+  cho phép đúng nguồn git này.
+- Lõi lược đồ **v4** (`migrations/0004_sync_log.sql`): `sync_log(seq, tbl, key)` một dòng mỗi bản ghi (7 bảng nội dung +
+  `audit_log`), `sync_seq` (mốc cao), `sync_cursors` (riêng thiết bị); `log_id` ở `meta` (128 bit ngẫu nhiên). `seq` do
+  **trigger** cấp trong cùng giao dịch ghi - bắt mọi đường ghi (CRUD, nhập lô, gói cấu hình, `apply_*`). `seq` mới =
+  `max(mốc cao + 1, giờ hiện tại µs)`: kho giữ `synchronous = NORMAL` (không fsync từng dòng), nếu mất điện làm rơi giao
+  dịch cuối thì `seq` cấp sau vẫn lớn hơn mọi `seq` có thể đã gửi đi (giả định giờ máy không lùi qua lần mất điện).
+  Thân trigger dùng `DELETE` + `INSERT`, không `INSERT OR REPLACE` (câu ngoài `INSERT OR IGNORE` ghi đè chính sách
+  xung đột của thân trigger). Kho cũ được cấp `seq` 1..n theo thứ tự HLC khi nâng cấp.
+- Crate `tmylink-link`: `CoreRowStore` (`Arc<Mutex<Store>>`) cài `RowStore`; giá trị JSON phiên bản 1
+  (`{"v":1,"created_ms","updated_ms","fields"}`, nhật ký `{"v":1,"device","entity","row_id","action","at_ms"}`, bia mộ
+  `None`); `put` = `apply_changes`/`apply_audit` của lõi rồi trả `seq` của bản ghi (lõi bỏ qua nếu bản cục bộ mới hơn -
+  bản đó đã mang `seq` mới hơn); lỗi SQLite/khoá ⇒ `Error::Io`, dữ liệu sai/lệch đồng hồ ⇒ `Error::Corrupt`.
+  `open_node` mở `Node` với `app = "tmylink"`, `schema_version` = lược đồ lõi (L5: khác lược đồ thì từ chối).
+- App KHÔNG dùng `Node::write`/`delete` (mốc nút = vân tay, sai khuôn lõi ⇒ bị từ chối khi gộp): mọi ghi đi qua lõi.
+- Test: `tmylink-core/tests/sync_log.rs`, `tmylink-link/tests/row_store.rs` (hợp đồng kho, hai máy sửa đồng thời hội tụ,
+  hai `Node` ghép QR + đồng bộ hai chiều qua mạng nội bộ, không `rows.jsonl`).
+
