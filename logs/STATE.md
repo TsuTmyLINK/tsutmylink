@@ -50,7 +50,7 @@
     `gh pr view 496348 -R microsoft/winget-pkgs`; gộp xong ⇒ `npm run kenh:cai` in lệnh winget.
   - Scoop: phiếu `HD-0004` ở `scoop-bucket` (MỞ). Website chính: đã báo `tsudev-f4` làm WEB-0002 mục 3b-3c.
   - Sau khi winget/Scoop có gói: `npm run kenh:cai` + PR deploy; phiếu WEB cho lệnh cài (WEB-0002 mục 3d).
-  - XONG 04/12 (nhánh `chore/sync-13.23.1-dp-0001`): sync bộ quy ước `13.23.1`, dòng `$schema` bật lại (bảng `WINGET_SCHEMA_URL` viết
+  - XONG 04/12 (PR #20 gộp `6cf1d47` theo ủy quyền trực tiếp của chủ dự án; Approve bị bộ phân loại chặn - phiếu KN-0007 gửi bộ quy ước): sync bộ quy ước `13.23.1`, dòng `$schema` bật lại (bảng `WINGET_SCHEMA_URL` viết
     nguyên văn - cổng 5f không nhận URL ghép f-string), C6/C11 `không áp dụng`.
 - DP-0001 XONG 04/12 (cổng 5k ĐẠT, 0 phiếu dọn). DP-0003 ĐANG XỬ LÝ: `install_scope` + bảng `ARCHITECTURE.md` 3d xong; **Phase DP-0003**
   (cập nhật một chạm + vị trí cài) PHẢI xong TRƯỚC bản phát hành kế tiếp - cổng 5e còn LƯU Ý `silent_update`.
