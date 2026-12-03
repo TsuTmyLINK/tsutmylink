@@ -1,0 +1,66 @@
+---
+// Trang /privacy/: thông báo xử lý dữ liệu RIÊNG của Tsu Tmy LINK (PRODUCT_POLICY 5.1 điểm 4, LEGAL_COMPLIANCE mục 6
+// bước 1), bổ sung cho chính sách bảo vệ dữ liệu cá nhân chung của TsuMIND (bên kiểm soát, đầu mối, quyền của chủ thể ở
+// đó). Chỉ ghi điều app làm THẬT - đối chiếu khi sửa: network-egress.json, ADR-0002 (mở bằng trình duyệt), ADR-0007
+// (giám sát HEAD), ADR-0008/0009 (đồng bộ TsuLink), docs/THREAT_MODEL.md. Bản dịch: src/pages/en/privacy.astro.
+import Trang from '../layouts/Trang.astro';
+import { REPO_URL, TRANG_CHU } from '../lib/noi-dung';
+const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
+const ketNoi = [
+  ['Mở một hệ thống (khi bạn bấm)', 'Trình duyệt của máy mở địa chỉ của hệ thống đó', 'App chỉ chuyển địa chỉ https cho trình duyệt. Việc đăng nhập, cookie, mật khẩu do trình duyệt và hệ thống đó xử lý; app không đọc, không lưu.'],
+  ['Giám sát truy cập (TẮT mặc định, chỉ chạy khi bạn bật)', 'Đúng các hệ thống bạn bật giám sát', 'Một yêu cầu HEAD, tối đa 5 phút một lần mỗi hệ thống, User-Agent chung "TsuMIND/tmylink", không cookie, không đăng nhập. Không gửi tới máy này hay mạng nội bộ trừ khi gói cấu hình đã ký khai báo và bạn xác nhận. Kết quả chỉ lưu trên máy.'],
+  ['Đồng bộ thiết bị (khi bạn mở màn Đồng bộ)', 'Chỉ thiết bị của bạn trong cùng mạng nội bộ, đã ghép đôi', 'Dữ liệu của app, mã hoá TLS 1.3 hai chiều, ghim vân tay hai máy. Không qua internet, máy chủ hay dịch vụ trung gian nào.'],
+  ['Kiểm tra bản cập nhật (từ bản phát hành đầu tiên)', 'tsumind.com và github.com', 'Yêu cầu tải bản kê phiên bản có chữ ký. Không gửi mã máy hay dữ liệu của bạn. Trang này sẽ ghi chi tiết khi bản đầu tiên phát hành.'],
+];
+---
+<Trang tieuDe="Quyền riêng tư" moTa="Tsu Tmy LINK không có tài khoản, không thu thập dữ liệu, không gửi danh bạ hay sổ văn bản lên mạng. Danh sách đầy đủ các kết nối mạng của ứng dụng." duongDan="/privacy/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Quyền riêng tư</h1>
+      <p class="van-ban__ngay">Hiệu lực từ 03/12/2026 · <a href="/en/privacy/" hreflang="en" lang="en">English</a></p>
+      <p>Tsu Tmy LINK là app chạy trên thiết bị. Danh bạ hệ thống, sổ văn bản, nhắc việc, lịch sử giám sát và cài đặt nằm trong
+        cơ sở dữ liệu mã hoá trên máy của bạn. TsuMIND không có máy chủ nhận dữ liệu này và không xem được nó.</p>
+
+      <h2>Chúng tôi không thu thập gì</h2>
+      <ul>
+        <li>Không tài khoản, không đăng nhập vào app.</li>
+        <li>Không thống kê sử dụng, không gửi báo lỗi qua mạng, không quảng cáo, không SDK của bên thứ ba có kết nối mạng.</li>
+        <li>Không lưu mật khẩu của các hệ thống bạn mở.</li>
+        <li>Không đọc danh bạ điện thoại, vị trí, ảnh hay tệp ngoài những tệp bạn tự chọn để nhập.</li>
+      </ul>
+
+      <h2>Các kết nối mạng của app</h2>
+      <p>Đây là toàn bộ. Danh sách máy khai trong tệp <a href={`${REPO_URL}/blob/main/network-egress.json`} {...ngoai}>network-egress.json ↗</a>
+        và được cổng kiểm tự động đối chiếu với mã nguồn ở mỗi thay đổi.</p>
+      <div class="bang"><table>
+        <thead><tr><th scope="col">Khi nào</th><th scope="col">Tới đâu</th><th scope="col">Gửi gì</th></tr></thead>
+        <tbody>{ketNoi.map(([a, b, c]) => <tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}</tbody>
+      </table></div>
+
+      <h2>Quyền trên thiết bị</h2>
+      <ul>
+        <li><b>Thông báo</b>: để nhắc hạn văn bản và báo hệ thống sập. Bạn từ chối được, app vẫn chạy.</li>
+        <li><b>Camera</b> (Android): chỉ khi bạn quét mã QR để ghép đôi. Ảnh không được lưu.</li>
+        <li><b>Mạng nội bộ, Wi-Fi multicast</b>: chỉ khi màn Đồng bộ đang mở, để tìm máy của bạn trong cùng mạng.</li>
+        <li><b>Kho bảo mật của hệ điều hành</b>: cất khoá cơ sở dữ liệu và danh tính thiết bị.</li>
+      </ul>
+
+      <h2>Sao lưu và xoá dữ liệu</h2>
+      <p>Bạn có thể xuất dữ liệu ra tệp <code>.tsubak</code> (mã hoá bằng mật khẩu bạn đặt) và giữ ở nơi bạn chọn. Gỡ app, hoặc
+        xoá dữ liệu app trong cài đặt của hệ điều hành, sẽ xoá toàn bộ dữ liệu trên máy đó. Vì chúng tôi không giữ bản nào,
+        chúng tôi không khôi phục được dữ liệu cho bạn.</p>
+
+      <h2>Website này</h2>
+      <p>tmylink.tsumind.com là trang tĩnh: không cookie, không thống kê, không phông chữ hay tệp từ máy chủ khác, không biểu
+        mẫu. Lựa chọn giao diện sáng/tối chỉ lưu trong trình duyệt của bạn. Nhà cung cấp hạ tầng (Cloudflare) ghi nhật ký kỹ
+        thuật của yêu cầu theo chính sách của họ.</p>
+
+      <h2>Văn bản mật</h2>
+      <p>Không nhập thông tin thuộc danh mục bí mật nhà nước vào app. App không được thiết kế và không được phép dùng cho văn bản mật.</p>
+
+      <h2>Liên hệ</h2>
+      <p>Bên kiểm soát dữ liệu, quyền của bạn và cách gửi yêu cầu: <a href={`${TRANG_CHU}/privacy`} {...ngoai}>Chính sách bảo vệ
+        dữ liệu cá nhân của TsuMIND ↗</a>. Báo lỗ hổng bảo mật: trang <a href="/bao-mat/">Bảo mật</a>.</p>
+    </article>
+  </div>
+</Trang>

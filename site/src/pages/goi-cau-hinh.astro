@@ -1,0 +1,50 @@
+---
+// Gói cấu hình đơn vị (.tmypack) - đặc tả docs/GOI_CAU_HINH.md, ADR-0005. Tệp mẫu chép từ packs/ lúc dựng
+// (scripts/chep-goi.mjs), vân tay tính lại và đối chiếu packs/README.md.
+import Trang from '../layouts/Trang.astro';
+import goi from '../data/goi.generated.json';
+import { REPO_URL } from '../lib/noi-dung';
+const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
+---
+<Trang tieuDe="Gói cấu hình" moTa="Gói cấu hình đơn vị .tmypack: văn thư phát hành danh bạ hệ thống có chữ ký số, mọi máy cập nhật đồng loạt. Tải gói mẫu đã ký để thử Tsu Tmy LINK." duongDan="/goi-cau-hinh/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Gói cấu hình đơn vị</h1>
+      <p>Thay vì mỗi cán bộ tự gõ địa chỉ hàng chục hệ thống, văn thư hoặc lãnh đạo đơn vị phát hành <b>một tệp
+        <code>.tmypack</code></b> chứa danh bạ chuẩn của đơn vị, ký bằng khoá riêng. Mọi máy cài tệp đó có cùng danh bạ; khi
+        đơn vị phát hành bản mới, app nhận ra và cập nhật.</p>
+
+      <h2>Vì sao an toàn</h2>
+      <ul>
+        <li>Chữ ký Ed25519 trên toàn bộ nội dung: sửa một ký tự là app từ chối.</li>
+        <li>Lần đầu cài, app hiện <b>vân tay khoá ký</b> và bắt bạn gõ lại để đối chiếu với người phát hành. Từ đó khoá được ghim:
+          gói cùng tên ký bằng khoá khác bị từ chối.</li>
+        <li>Chống nhảy lùi: không cài được bản cũ hơn bản đang có. Gói có hạn dùng (tối đa 400 ngày).</li>
+        <li>Gói không tự bật tính năng có mạng: gợi ý giám sát trong gói chỉ là ô chọn, mặc định không chọn.</li>
+      </ul>
+
+      <h2 id="mau">Gói mẫu để thử</h2>
+      <p>Danh bạ lấy từ trang liên kết cũ của xã Núi Cấm, tỉnh An Giang. Đây là <b>gói mẫu</b> để thử app, không phải danh bạ
+        chính thức của đơn vị nào.</p>
+      {goi.map((g, i) => (
+        <div class="chu-y">
+          <p><a class="nut nut--chinh" href={`/goi/${g.ten}`} download>Tải {g.ten}</a> <span>({(g.co / 1024).toFixed(1)} KB)</span></p>
+          <p>Vân tay khoá ký (gõ lại khi app hỏi):</p>
+          <p class="van-tay"><code id={`van-tay-${i}`}>{g.vanTay}</code>
+            <button type="button" class="nut nut--phu nut--nho" data-chep={`van-tay-${i}`} hidden><span data-nhan>Chép</span></button></p>
+          <p>SHA-256 của tệp: <code>{g.sha256}</code></p>
+        </div>
+      ))}
+      <p>Cài: Danh bạ → <b>Nhập gói cấu hình</b> → chọn tệp vừa tải → đối chiếu vân tay → chọn hệ thống muốn giám sát (nếu có) → Cài.</p>
+
+      <h2>Đơn vị tự phát hành gói</h2>
+      <ol class="buoc">
+        <li>Tạo khoá ký một lần, cất ở nơi an toàn: <code>tmylink-cli pack keygen --out khoa-don-vi.pem</code></li>
+        <li>Soạn tệp nguồn JSON theo <a href={`${REPO_URL}/blob/main/docs/GOI_CAU_HINH.md`} {...ngoai}>đặc tả gói cấu hình ↗</a>.</li>
+        <li>Ký: <code>tmylink-cli pack sign --key khoa-don-vi.pem --in goi.json --out goi.tmypack --valid-days 365</code></li>
+        <li>Gửi tệp <code>.tmypack</code> cho cán bộ (thư công vụ, USB, mạng nội bộ) và báo vân tay qua kênh khác (giấy, cuộc họp, điện thoại).</li>
+      </ol>
+      <p>Mất khoá thì không ký được bản cập nhật cho gói đó; đặc tả có quy trình xoay khoá và khoá dự phòng.</p>
+    </article>
+  </div>
+</Trang>

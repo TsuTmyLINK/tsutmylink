@@ -77,16 +77,27 @@ Lược đồ v2: `systems.monitor_hosts` (đồng bộ), `packs` + `monitor_che
 Khởi động: đọc khoá CSDL trong kho bảo mật → chưa có CSDL thì sinh khoá, **cất khoá trước** rồi tạo → mở `DirectoryHandle`
 → dựng `AppScope`; có bộ kiểm PIN thì vào màn khoá trước. CSDL ở `<application support>/tmylink.db`.
 
-## 4. Bố cục website `tmylink.tsumind.com` (P10)
+## 4. Website sản phẩm `tmylink.tsumind.com` (P10)
 
-Không dùng kiểu "hero + lưới khối tính năng". Trang chủ kể chuyện theo **dòng thời gian một ngày làm việc**:
+Khai báo theo PRODUCT_POLICY 5.1 điểm 3 (đối chiếu toàn hệ: `logs/NN1_TRACKER.md` của bộ quy ước).
 
-1. **7:30 - Mở máy**: ảnh/video app khởi động, Tổng quan hiện văn bản tới hạn hôm nay (dữ liệu giả).
-2. **8:00 - Vào hệ thống**: `Ctrl+K` gõ "hộ tịch", mở đúng hệ thống trong trình duyệt (video ngắn).
-3. **10:00 - Hệ thống chậm**: thẻ giám sát chuyển vàng, thông báo (ảnh động).
-4. **14:00 - Nhận văn bản**: thêm vào sổ, đặt hạn, nhắc việc (video).
-5. **17:00 - Về nhà**: quét QR, điện thoại có đủ dữ liệu, không qua internet (video hai màn hình).
-6. Dải cuối: tải về theo nền tảng (tự nhận hệ điều hành), liên kết mã nguồn `github.com/TsuTmyLINK/tsutmylink`, cam kết dữ liệu.
-
-Trang phụ: Tải về, Hướng dẫn, Gói cấu hình, Bảo mật & quyền riêng tư, Điều khoản. Video quay tự động từ integration test;
-ảnh AVIF/WebP có `srcset`; tôn trọng `prefers-reduced-motion`; kiểm bố cục 320 → 3840 px.
+- **Kiểu hero**: "lịch trình một ngày" - chữ trái; phải là ảnh app thật trên khung máy + **thẻ lịch trình chồng góc dưới trái**
+  (07:30 → 17:00, mỗi dòng là liên kết tới một giờ trong dòng thời gian). Khác: terminal (tsuguard), trước/sau (tsuscan),
+  bảng thao tác (tsufiles), ảnh tràn phải không thẻ (lotus-share).
+- **Bố cục khối**: dòng thời gian một ngày làm việc - trục dọc, cột giờ dính bên trái (`position: sticky`), mỗi giờ: chữ +
+  ảnh/video. Không có lưới thẻ tính năng. Thứ tự: hero → 07:30 Mở máy (Tổng quan) → 08:00 Vào hệ thống (`Ctrl+K`) →
+  10:00 Hệ thống chậm (giám sát) → 14:00 Nhận văn bản (sổ + nhắc việc) → 17:00 Về nhà (laptop + điện thoại, đồng bộ không
+  qua internet) → cam kết dữ liệu (4 câu, viền trái) → nền tảng (trạng thái bằng chữ, tô máy đang xem) → hỏi đáp → hệ sinh thái.
+- **Điểm nhấn / chuyển động**: ảnh hiện dần theo cuộn bằng CSS `animation-timeline: view()` (chỉ khi trình duyệt hỗ trợ và
+  không `prefers-reduced-motion`; không JS). Phông Inter (cùng app) + Chivo Mono cho giờ, vân tay.
+- **Kỹ thuật**: `site/` Astro 7 tĩnh, JS duy nhất `public/theme.js` (giao diện, nút chép, nhận hệ điều hành tại chỗ); CSP không
+  `unsafe-inline`; Cloudflare Pages dự án `tsutmylink` (token tầng 0 chỉ `Pages · Edit`), deploy `.github/workflows/website.yml`.
+  Lớp bản sắc `tokens/products/tmylink` chưa có ở bộ quy ước (phiếu HD) - đang dùng token nền.
+- **Ảnh**: màn hình thật dựng bằng `apps/tmylink/test/website_shots_test.dart` (dữ liệu giả `.example`, mật độ 2) →
+  `site/scripts/tao-anh.mjs` (AVIF + WebP, `srcset`). Video 08:00 + 14:00 (vi, en): cùng tệp test quay khung
+  hình 10 khung/giây + mốc phụ đề → `site/scripts/tao-video.mjs` (ffmpeg: WebM AV1 libsvtav1 + MP4 H.264 High + WebVTT);
+  không tự phát, không tiếng, `preload="none"`, poster là ảnh cùng màn.
+- **Trang**: `/`, `/tai-ve/`, `/huong-dan/`, `/goi-cau-hinh/` (gói mẫu đã ký chép từ `packs/` lúc dựng, vân tay tính lại),
+  `/bao-mat/`, `/privacy/`, `/terms/`, `/nhat-ky/`, 404; tiếng Anh: `/en/`, `/en/download/`, `/en/privacy/`, `/en/terms/` (hreflang).
+- **Cổng**: `check-dist` (title, canonical, hreflang, JSON-LD, CSP, sitemap, liên kết, security.txt), `check:a11y` (axe WCAG 2.2
+  AA, Sáng + Tối), `check:theme`, `check:perf` (LCP/JS/CLS), `check:bo-cuc` (320 → 3840 px).

@@ -1,0 +1,56 @@
+---
+// English translation of /privacy/ - keep both in step (same facts, same table).
+import Trang from '../../layouts/Trang.astro';
+import { REPO_URL, TRANG_CHU } from '../../lib/noi-dung';
+const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
+const ketNoi = [
+  ['Opening a system (when you click it)', 'Your own browser opens that system\'s address', 'The app only hands an https address to the browser. Sign-in, cookies and passwords are handled by the browser and that system; the app neither reads nor stores them.'],
+  ['Availability monitoring (OFF by default, only when you turn it on)', 'Only the systems you choose to monitor', 'One HEAD request, at most every 5 minutes per system, generic User-Agent "TsuMIND/tmylink", no cookies, no sign-in. Never to this machine or the local network unless a signed configuration pack declares it and you confirm. Results are stored only on the device.'],
+  ['Device sync (while the Sync screen is open)', 'Only your own paired devices on the same local network', 'App data, encrypted with mutual TLS 1.3 and pinned device fingerprints. Never through the internet, a server or a relay.'],
+  ['Update check (from the first public release)', 'tsumind.com and github.com', 'Downloads a signed version manifest. No device ID and none of your data is sent. This page will be updated with details at the first release.'],
+];
+---
+<Trang lang="en" tieuDe="Privacy" moTa="Tsu Tmy LINK has no account, collects no data and never uploads your directory or document register. The complete list of the app's network connections." duongDan="/en/privacy/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Privacy</h1>
+      <p class="van-ban__ngay">Effective 3 December 2026 · <a href="/privacy/" hreflang="vi" lang="vi">Tiếng Việt</a></p>
+      <p>Tsu Tmy LINK is an on-device app. The system directory, document register, reminders, monitoring history and
+        settings live in an encrypted database on your device. TsuMIND runs no server that receives this data and cannot see it.</p>
+      <h2>We collect nothing</h2>
+      <ul>
+        <li>No account and no sign-in to the app.</li>
+        <li>No usage analytics, no crash reports over the network, no ads, no third-party SDK with network access.</li>
+        <li>No storage of the passwords of the systems you open.</li>
+        <li>No access to your contacts, location, photos or files other than the files you pick to import.</li>
+      </ul>
+      <h2>The app's network connections</h2>
+      <p>This is the complete list. Hosts are declared in <a href={`${REPO_URL}/blob/main/network-egress.json`} {...ngoai}>network-egress.json ↗</a>
+        and an automated gate checks them against the source code on every change.</p>
+      <div class="bang"><table>
+        <thead><tr><th scope="col">When</th><th scope="col">Where to</th><th scope="col">What is sent</th></tr></thead>
+        <tbody>{ketNoi.map(([a, b, c]) => <tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}</tbody>
+      </table></div>
+      <h2>Device permissions</h2>
+      <ul>
+        <li><b>Notifications</b>: deadline reminders and outage alerts. You can refuse; the app still works.</li>
+        <li><b>Camera</b> (Android): only when you scan a QR code to pair. No image is stored.</li>
+        <li><b>Local network, Wi-Fi multicast</b>: only while the Sync screen is open, to find your devices.</li>
+        <li><b>Operating system keystore</b>: holds the database key and the device identity.</li>
+      </ul>
+      <h2>Backup and deletion</h2>
+      <p>You can export your data to a <code>.tsubak</code> file (encrypted with a password you choose) and keep it wherever you
+        like. Uninstalling the app, or clearing its data in the system settings, deletes all data on that device. Since we keep
+        no copy, we cannot recover data for you.</p>
+      <h2>This website</h2>
+      <p>tmylink.tsumind.com is a static site: no cookies, no analytics, no fonts or files from other servers, no forms. Your
+        light/dark choice is stored only in your browser. The hosting provider (Cloudflare) keeps technical request logs under its own policy.</p>
+      <h2>Classified information</h2>
+      <p>Do not enter state-secret information into the app. It is not designed or permitted for classified documents.</p>
+      <h2>Contact</h2>
+      <p>Data controller, your rights and how to make a request: <a href={`${TRANG_CHU}/privacy`} {...ngoai}>TsuMIND personal data
+        protection policy ↗</a> (Vietnamese). Security reports: <a href="/bao-mat/" hreflang="vi">Security</a> (Vietnamese) or
+        GitHub private vulnerability reporting.</p>
+    </article>
+  </div>
+</Trang>

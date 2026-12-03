@@ -1,0 +1,50 @@
+---
+// Trang /terms/: điều khoản RIÊNG của Tsu Tmy LINK (PRODUCT_POLICY 5.1 điểm 4, LEGAL_COMPLIANCE mục 6 bước 1), bổ sung
+// cho Điều khoản sử dụng chung của TsuMIND (chủ sở hữu, luật áp dụng, khiếu nại). Bản dịch: src/pages/en/terms.astro.
+// Repo chưa có tệp LICENSE: KHÔNG ghi tên giấy phép ở đây cho tới khi chủ dự án chọn.
+import Trang from '../layouts/Trang.astro';
+import { REPO_URL, TRANG_CHU } from '../lib/noi-dung';
+const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
+---
+<Trang tieuDe="Điều khoản sử dụng" moTa="Điều khoản sử dụng Tsu Tmy LINK: phần mềm miễn phí, dữ liệu ở trên thiết bị, không dùng cho văn bản mật, hệ thống bên ngoài và giới hạn trách nhiệm." duongDan="/terms/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Điều khoản sử dụng</h1>
+      <p class="van-ban__ngay">Hiệu lực từ 03/12/2026 · <a href="/en/terms/" hreflang="en" lang="en">English</a></p>
+      <p>Trang này là phần riêng của Tsu Tmy LINK, đi cùng
+        <a href={`${TRANG_CHU}/terms`} {...ngoai}>Điều khoản sử dụng chung của TsuMIND ↗</a> (chủ sở hữu, luật áp dụng, giải
+        quyết khiếu nại). Cách app xử lý dữ liệu: <a href="/privacy/">Quyền riêng tư</a>.</p>
+
+      <h2>1. Miễn phí</h2>
+      <p>Tsu Tmy LINK miễn phí cho mọi cá nhân, xã, phường và cơ quan. Không quảng cáo, không thu phí để mở tính năng.
+        Mã nguồn công khai tại <a href={REPO_URL} {...ngoai}>{REPO_URL.replace('https://', '')} ↗</a>.</p>
+
+      <h2>2. Không dùng cho văn bản mật</h2>
+      <p>Bạn không được nhập thông tin thuộc danh mục bí mật nhà nước vào app. Việc quản lý văn bản mật phải theo quy định
+        riêng và trên hệ thống được cấp phép.</p>
+
+      <h2>3. Hệ thống bên ngoài</h2>
+      <p>App chỉ mở địa chỉ của các hệ thống (Bộ, ngành, tỉnh, đơn vị) trong trình duyệt của máy. Các hệ thống đó do cơ quan
+        khác vận hành; TsuMIND không liên kết, không đại diện và không chịu trách nhiệm về nội dung, tính sẵn sàng hay điều
+        khoản của chúng. Kết quả giám sát truy cập chỉ phản ánh việc máy của bạn có kết nối được hay không tại thời điểm
+        kiểm, không phải thông báo chính thức của cơ quan vận hành.</p>
+
+      <h2>4. Gói cấu hình</h2>
+      <p>Gói cấu hình <code>.tmypack</code> do đơn vị phát hành và ký. Trước khi cài gói lần đầu, hãy đối chiếu vân tay khoá ký
+        với người phát hành qua kênh tin cậy. Gói mẫu trên website này chỉ để thử, không phải danh bạ chính thức của đơn vị nào.</p>
+
+      <h2>5. Dữ liệu là của bạn</h2>
+      <p>Dữ liệu chỉ nằm trên thiết bị của bạn. Bạn tự chịu trách nhiệm sao lưu (tệp <code>.tsubak</code>) và giữ thiết bị an toàn.
+        Chúng tôi không có bản sao nên không khôi phục được dữ liệu bị mất.</p>
+
+      <h2>6. Không bảo đảm, giới hạn trách nhiệm</h2>
+      <p>Phần mềm được cung cấp "như hiện có". Trong phạm vi pháp luật cho phép, TsuMIND không chịu trách nhiệm về thiệt hại
+        phát sinh từ việc dùng hoặc không dùng được app, kể cả việc lỡ hạn xử lý văn bản. Nhắc việc là công cụ hỗ trợ, không
+        thay cho trách nhiệm theo dõi của người xử lý.</p>
+
+      <h2>7. Cập nhật</h2>
+      <p>Bản cập nhật được ký số; app kiểm chữ ký trước khi cài. Bản có lỗ hổng nghiêm trọng có thể bị yêu cầu cập nhật trước
+        khi tiếp tục dùng. Thay đổi điều khoản ghi ở <a href="/nhat-ky/">Nhật ký thay đổi</a>.</p>
+    </article>
+  </div>
+</Trang>

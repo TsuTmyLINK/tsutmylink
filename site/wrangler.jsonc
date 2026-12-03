@@ -1,0 +1,11 @@
+// tmylink.tsumind.com: Cloudflare Pages (gói miễn phí), dự án `tsutmylink` - chỉ tệp tĩnh trong dist/, không Functions.
+// Chọn Pages (không phải Workers như TsuFiles) vì token CI tầng 0 chỉ có quyền `Account · Cloudflare Pages · Edit`
+// (docs/HUONG_DAN_TOKEN_CLOUDFLARE.md). public/_headers và 404.html áp dụng như thường.
+// Tài khoản ghim: 9541f44e84433a32b013ec31bae14848 (tài khoản TsuMIND chứa zone tsumind.com) - workflow website.yml
+// từ chối deploy nếu secret CLOUDFLARE_ACCOUNT_ID khác giá trị này. Bản ghi DNS tmylink.tsumind.com: phiên điều phối.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tsutmylink",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-11-01"
+}

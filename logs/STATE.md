@@ -10,7 +10,8 @@
 - Quyền tự Approve: bộ phân loại Claude Code chặn `gh pr review --approve` của agent (`[Undermining Oversight]`, ADR-0014 2.4) ⇒ nhóm B:
   chủ dự án chạy `! GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --repo TsuTmyLINK/tsutmylink --approve` cho
   từng PR (agent tự gộp sau đó), hoặc thêm quy tắc hẹp `templates/claude-permissions.json` qua `/permissions` (SECURITY_BASELINE 12.9).
-- Nhóm C còn mở (chi tiết ở mục dưới): O2 (khẩn), O3, O4, O5, O6, O9.
+- Nhóm C còn mở (chi tiết ở mục dưới): O2 (khẩn), O4, O5, O6, O9. O10 XONG 03/12 (chủ dự án cài ffmpeg). O3 XONG (secret Cloudflare có trong
+  Environment `production`, kiểm 03/12).
 
 ## Hàng đợi task (làm từ trên xuống)
 
@@ -35,6 +36,12 @@
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
+
+- Phiếu WEB "ra mắt" (sau DNS): phiên website chính `tsudev-f4` đã nhận WEB1 (chưa đăng thẻ `/apps`); lưu ý `eco:contributors`
+  phải đọc được repo ở tổ chức `TsuTmyLINK` (repo công khai - đã đạt), ghi rõ trong phiếu ra mắt.
+- O10 - XONG 03/12: chủ dự án cài ffmpeg 8.0.1 (libsvtav1 + libx264); video P10 đã sinh.
+- KN5R (03/12, phiếu `logs/handover/20261203-KN5R-*`, hạn 10/12): Windows chỉ target x64, ARM64 chỉ chạy tay; thêm `docs/vi/PHAT-TRIEN.md`;
+  sync bộ quy ước 13.10.0, cổng 5j. Trái với PLAN P8 ("x64 + ARM64") ⇒ sửa PLAN P8 khi làm KN5R (ngữ cảnh riêng).
 
 - KN9R (03/12, phiếu `logs/handover/20261203-KN9R-*`, hạn 10/12): ĐÃ NHẬN - làm ở ngữ cảnh kế (sync 13.8.0, phân nhóm A/B/C việc 👤,
   tự duyệt/gộp PR của máy theo ADR-0014 2.2). Có thể thay dòng PR #11 bên dưới (chạm `.gitleaks.toml`) khi đủ rào chắn.
@@ -87,9 +94,18 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P7 + KN9R xong 03/12 (PR #11-#13 đã gộp). Còn KN9R mục 4: phân nhóm A/B/C các dòng 👤 bên dưới; lưu ý cổng: thêm `workflow_dispatch` cho `rust.yml`, C11 huy hiệu (HD4R). Bước kế: P10 website (cần O3). Liên dự án: phiếu LO1 ở website chính (`tsudev-f4` đã nhận: Phase LO1 + UX3-m). | agent-tsutmylink | 03/12/2026 |
+| P10 website - nhánh `phase-p10/website`: M1-M6, M8 xong (site/ + video + 5 cổng đạt); M7 CI xong, còn `legacy/` chờ DNS (phiếu HD8 bộ quy ước). Bước kế: mở PR, gộp ⇒ deploy Pages; DNS ⇒ legacy + phiếu WEB "ra mắt". Mở: KN5R (hạn 10/12, áp vào P8: chỉ x64), KN9R mục 4, HD4R. | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - P10 (một phần, nhánh `phase-p10/website`): `site/` Astro 7 tĩnh - trang chủ dòng thời gian một ngày (hero "lịch trình"),
+  Tải về (trạng thái thật: chưa phát hành), Hướng dẫn (nhãn đối chiếu ARB), Gói cấu hình (gói mẫu chép từ `packs/` lúc dựng, vân tay tính
+  lại khớp README), Bảo mật, `/privacy/`, `/terms/`, Nhật ký, 404; tiếng Anh `/en/`, `/en/download/`, `/en/privacy/`, `/en/terms/` +
+  hreflang; JSON-LD, OG 1200×630, sitemap, robots, security.txt; ảnh app thật dữ liệu giả từ `test/website_shots_test.dart` (chỉ chạy khi
+  đặt WEBSITE_SHOTS_DIR) → AVIF/WebP. Cổng: check-dist 0, a11y 13 trang × 2 chế độ 0, theme 0, perf 0 (LCP ≤ 1,9 s, JS 2,5 KB, CLS ≤ 0,022),
+  bố cục 13 trang × 8 khổ 320-3840 × 2 chế độ 0; egress + check-standards đạt. Cloudflare Pages dự án `tsutmylink` tạo bằng token
+  tầng 1 (`--force` vì wrangler 4.169 ủy quyền sang Workers - AKB `ISS-20261203-1939-ba70`). Phiếu: HD8 (bộ quy ước: lớp bản sắc
+  `tmylink` + DNS), WEB1 (website chính: dựng mới).
 
 - 03/12/2026 - Hậu kiểm tự gộp (ADR-0014 2.2 điểm 5): PR #11, làn B, đã rà: ngoại lệ gitleaks/tsuguard hẹp cho dương tính giả,
   quyền Android multicast/camera (gỡ ghi âm/bộ nhớ ngoài), `qr_scan_luma` kiểm cỡ, không chạm workflow/ký (gộp `1479df1`).

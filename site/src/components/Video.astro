@@ -1,0 +1,29 @@
+---
+// Video demo quay tự động từ test của app (PLAN P10 mốc M4): WebM AV1 + MP4 H.264 + phụ đề WebVTT, poster là ảnh chụp
+// cùng màn. Không tự phát, không âm thanh (nội dung là thao tác trên màn hình), người xem bấm phát. Chưa có tệp video
+// ⇒ hiện ảnh (build không gãy).
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import Anh from './Anh.astro';
+import anh from '../data/anh.json';
+import type { NgonNgu } from '../lib/noi-dung';
+
+interface Props { ma: string; lang: NgonNgu; anh: string; alt: string }
+const { ma, lang, anh: maAnh, alt } = Astro.props;
+// Lúc dựng, import.meta.url trỏ vào chunk tạm của Vite ⇒ tính từ thư mục site/ (astro build chạy ở đó).
+const pub = (p: string) => join(process.cwd(), 'public', p);
+const goc = `/video/${lang}/${ma}`;
+const co = ['webm', 'mp4', 'vtt'].every((d) => existsSync(pub(`${goc}.${d}`)));
+const m = (anh as Record<string, { rong: number; cao: number; rongs: number[] }>)[maAnh]!;
+const poster = `/anh/${maAnh}-${m.rongs[Math.min(1, m.rongs.length - 1)]}.webp`;
+---
+{co ? (
+  <video controls muted playsinline preload="none" poster={poster} width={m.rong} height={m.cao} aria-label={alt}>
+    <source src={`${goc}.webm`} type='video/webm; codecs="av01.0.05M.08"'>
+    <source src={`${goc}.mp4`} type='video/mp4; codecs="avc1.640028"'>
+    <track kind="captions" src={`${goc}.vtt`} srclang={lang} label={lang === 'en' ? 'English' : 'Tiếng Việt'} default>
+    <a href={`${goc}.mp4`}>{lang === 'en' ? 'Download the video (MP4)' : 'Tải video (MP4)'}</a>
+  </video>
+) : (
+  <Anh ma={maAnh} alt={alt} />
+)}

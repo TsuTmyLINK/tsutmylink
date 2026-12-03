@@ -1,0 +1,48 @@
+---
+// Nội dung trang Tải về (dùng chung /tai-ve/ và /en/download/). Trạng thái nền tảng lấy từ NEN_TANG (lib/noi-dung.ts) -
+// ghi ĐÚNG sự thật: chưa có bản phát hành, không đưa lệnh winget/scoop hay nút tải tệp chưa tồn tại.
+import { NEN_TANG, NHAN_TRANG_THAI, RELEASES_URL, REPO_URL, type NgonNgu } from '../lib/noi-dung';
+interface Props { lang: NgonNgu }
+const { lang } = Astro.props;
+const en = lang === 'en';
+const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
+const moTa: Record<string, [string, string]> = {
+  windows: ['Bộ cài theo người dùng (không cần quyền quản trị), Windows 10 và 11, x64. Sau đó có winget và Scoop.', 'Per-user installer (no admin rights), Windows 10 and 11, x64. winget and Scoop to follow.'],
+  android: ['Android 6.0 trở lên. Sẽ có trên Google Play và tệp APK ký số trên GitHub.', 'Android 6.0 and later. Will be on Google Play and as a signed APK on GitHub.'],
+  linux: ['Tạm dừng theo thứ tự nền tảng của TsuMIND (Windows, rồi Android).', 'Paused under the TsuMIND platform order (Windows first, then Android).'],
+  macos: ['Tạm dừng theo thứ tự nền tảng của TsuMIND.', 'Paused under the TsuMIND platform order.'],
+  ios: ['Tạm dừng theo thứ tự nền tảng của TsuMIND.', 'Paused under the TsuMIND platform order.'],
+};
+---
+<div class="khung tai-lieu">
+  <article class="van-ban">
+    <h1>{en ? 'Download' : 'Tải về'}</h1>
+    <div class="chu-y">
+      <p><b>{en ? 'No public release yet.' : 'Chưa có bản phát hành công khai.'}</b></p>
+      <p>{en
+        ? 'Tsu Tmy LINK is being finished for Windows first, then Android. Releases will be published on GitHub, signed, with checksums and build provenance. This page will list the files and install commands on release day.'
+        : 'Tsu Tmy LINK đang hoàn thiện cho Windows trước, rồi Android. Bản phát hành sẽ đăng trên GitHub, có chữ ký số, mã băm và chứng thực nguồn gốc bản dựng. Ngày phát hành, trang này sẽ có tệp tải và lệnh cài.'}</p>
+    </div>
+    <ul class="nen-tang">
+      {NEN_TANG.map((n) => (
+        <li data-nen-tang={n.ma} data-trang-thai={n.trangThai}>
+          <b>{n.ten}</b>
+          <span class="nen-tang__trang-thai">{NHAN_TRANG_THAI[lang][n.trangThai]}</span>
+          <span class="nen-tang__may-nay">{en ? 'Your device' : 'Máy bạn đang dùng'}</span>
+        </li>
+      ))}
+    </ul>
+    <div class="bang"><table>
+      <thead><tr><th scope="col">{en ? 'Platform' : 'Nền tảng'}</th><th scope="col">{en ? 'Status' : 'Trạng thái'}</th><th scope="col">{en ? 'Notes' : 'Ghi chú'}</th></tr></thead>
+      <tbody>{NEN_TANG.map((n) => <tr><th scope="row">{n.ten}</th><td>{NHAN_TRANG_THAI[lang][n.trangThai]}</td><td>{moTa[n.ma]![en ? 1 : 0]}</td></tr>)}</tbody>
+    </table></div>
+    <h2>{en ? 'Follow releases' : 'Theo dõi bản phát hành'}</h2>
+    <p>{en ? 'Watch the repository on GitHub (Watch → Custom → Releases), or check ' : 'Bấm Watch → Custom → Releases trên GitHub để được báo, hoặc xem '}
+      <a href={RELEASES_URL} {...ngoai}>{en ? 'the Releases page ↗' : 'trang Releases ↗'}</a>.
+      {en ? 'Only download from this site or from that page.' : 'Chỉ tải từ trang này hoặc trang đó.'}</p>
+    <h2>{en ? 'Build from source' : 'Dựng từ mã nguồn'}</h2>
+    <p>{en ? 'Developers can build the app today: Rust core plus Flutter app, instructions in the ' : 'Lập trình viên có thể dựng app ngay: lõi Rust và app Flutter, hướng dẫn trong '}
+      <a href={`${REPO_URL}/blob/main/apps/tmylink/README.md`} {...ngoai}>apps/tmylink/README.md ↗</a>.</p>
+    {!en && <p>Danh bạ để thử: tải <a href="/goi-cau-hinh/">gói cấu hình mẫu</a>.</p>}
+  </article>
+</div>

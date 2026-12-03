@@ -1,0 +1,24 @@
+---
+// Nhật ký thay đổi của website và app. Chưa có bản phát hành: ghi các mốc người dùng thấy được.
+import Trang from '../layouts/Trang.astro';
+import { RELEASES_URL } from '../lib/noi-dung';
+const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
+const muc = [
+  ['03/12/2026', 'Ra mắt website tmylink.tsumind.com: trang chủ, tải về, hướng dẫn, gói cấu hình mẫu, bảo mật, quyền riêng tư, điều khoản; bản tiếng Anh cho trang chủ, tải về, quyền riêng tư và điều khoản.'],
+  ['03/12/2026', 'App (chưa phát hành): đồng bộ thiết bị qua mạng nội bộ bằng mã QR, sao lưu và khôi phục tệp .tsubak.'],
+  ['03/12/2026', 'App (chưa phát hành): màn Tổng quan, giám sát truy cập chạy nền (tắt mặc định).'],
+  ['02/12/2026', 'App (chưa phát hành): danh bạ hệ thống, tìm Ctrl+K, gói cấu hình ký số, sổ văn bản, nhắc việc, nhập/xuất Excel.'],
+];
+---
+<Trang tieuDe="Nhật ký thay đổi" moTa="Nhật ký thay đổi của Tsu Tmy LINK và website: các mốc phát triển người dùng thấy được, và nơi đăng ghi chú của từng bản phát hành." duongDan="/nhat-ky/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Nhật ký thay đổi</h1>
+      <p>Ghi chú đầy đủ của từng bản phát hành sẽ đăng ở <a href={RELEASES_URL} {...ngoai}>GitHub Releases ↗</a>.</p>
+      <div class="bang"><table>
+        <thead><tr><th scope="col">Ngày</th><th scope="col">Thay đổi</th></tr></thead>
+        <tbody>{muc.map(([a, b]) => <tr><td>{a}</td><td>{b}</td></tr>)}</tbody>
+      </table></div>
+    </article>
+  </div>
+</Trang>
