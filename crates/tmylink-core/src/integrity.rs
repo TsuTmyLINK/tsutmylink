@@ -7,6 +7,9 @@
 //! Nguyên tắc an toàn: mọi thứ không chắc (bản kê hỏng, hết hạn, thiếu mục sản phẩm, chuỗi phiên bản lạ) ⇒ KHÔNG khoá,
 //! KHÔNG huy hiệu. Khoá nhầm người dùng khi không có bản để cập nhật là lỗi nặng nhất của chuẩn (mục 2.1).
 
+pub mod cache;
+#[cfg(feature = "monitor")]
+pub mod fetch;
 pub mod keys;
 pub mod manifest;
 

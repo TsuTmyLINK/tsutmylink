@@ -145,8 +145,7 @@ impl Monitor {
     }
 
     fn with_policy(cfg: MonitorConfig, policy: Policy) -> Result<Self> {
-        // Nhiều thành phần cùng gọi là bình thường: lần sau trả lỗi "đã cài" - bỏ qua.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        ensure_crypto_provider();
         let timeout = Duration::from_millis(cfg.timeout_ms.clamp(1000, 60_000));
         let cfg = MonitorConfig {
             timeout_ms: u64::try_from(timeout.as_millis()).unwrap_or(DEFAULT_TIMEOUT_MS),
@@ -323,6 +322,12 @@ fn hop_was_private(remote: Option<SocketAddr>, allow_loopback: bool) -> bool {
     remote.is_some_and(|a| ip_class(a.ip(), allow_loopback) == IpClass::Private)
 }
 
+/// Cài nhà cung cấp mật mã `ring` cho rustls (giám sát + kiểm bản kê dùng chung).
+pub(crate) fn ensure_crypto_provider() {
+    // Nhiều thành phần cùng gọi là bình thường: lần sau trả lỗi "đã cài" - bỏ qua.
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 fn build_client(cfg: &MonitorConfig, policy: Policy, allow: PrivateAllow) -> Result<reqwest::Client> {
     let timeout = Duration::from_millis(cfg.timeout_ms);
     let builder = reqwest::Client::builder();
@@ -348,7 +353,7 @@ fn build_client(cfg: &MonitorConfig, policy: Policy, allow: PrivateAllow) -> Res
 /// Kho gốc Mozilla (chỉ chứng thư gốc cho TLS máy chủ) dạng `reqwest::Certificate`. Mục hỏng (không thể với dữ liệu
 /// đóng gói sẵn) bị bỏ qua thay vì làm hỏng cả client.
 #[cfg(any(target_os = "android", test))]
-fn mozilla_roots() -> Vec<reqwest::Certificate> {
+pub(crate) fn mozilla_roots() -> Vec<reqwest::Certificate> {
     webpki_root_certs::TLS_SERVER_ROOT_CERTS
         .iter()
         .filter_map(|c| reqwest::Certificate::from_der(c.as_ref()).ok())

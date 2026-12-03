@@ -94,7 +94,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P8 đang làm (nhánh `phase-p8/phat-hanh-windows`): M1 sync 13.14.0 + M2 lõi `integrity` XONG 03/12. Kế: M3 tải bản kê E1 + đệm + FFI + `network-egress.json`. Việc phụ còn treo: KN9R mục 4, HD4R (5i: C11), `workflow_dispatch` cho `rust.yml` (5h). | agent-tsutmylink | 03/12/2026 |
+| P8 đang làm (nhánh `phase-p8/phat-hanh-windows`): M1 sync 13.14.0, M2 lõi `integrity`, M3 tải + đệm tệp + FFI XONG 03/12. Kế: M4 Flutter (modal khoá, lịch kiểm, huy hiệu trong app, test bản cũ). Việc phụ còn treo: KN9R mục 4, HD4R (5i: C11), `workflow_dispatch` cho `rust.yml` (5h). | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 

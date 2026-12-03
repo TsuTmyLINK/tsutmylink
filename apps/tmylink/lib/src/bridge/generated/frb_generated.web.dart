@@ -12,6 +12,7 @@ import 'api/dashboard.dart';
 import 'api/directory.dart';
 import 'api/documents.dart';
 import 'api/error.dart';
+import 'api/integrity.dart';
 import 'api/link.dart';
 import 'api/monitor.dart';
 import 'api/pin.dart';
@@ -422,6 +423,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  UpdateBadge dco_decode_update_badge(dynamic raw);
+
+  @protected
+  UpdateGateDto dco_decode_update_gate_dto(dynamic raw);
+
+  @protected
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
@@ -811,6 +818,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  UpdateBadge sse_decode_update_badge(SseDeserializer deserializer);
+
+  @protected
+  UpdateGateDto sse_decode_update_gate_dto(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
@@ -1228,6 +1241,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_update_badge(UpdateBadge self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_update_gate_dto(UpdateGateDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);

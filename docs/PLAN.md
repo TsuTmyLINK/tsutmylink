@@ -231,7 +231,9 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       phát lại theo bản đệm, chọn kênh + `platforms.windows`/`android` (`paused`), so `YY.M.DDNN`, đếm `k` từ `recent` (thiếu ⇒ 1);
       test đủ `APP_INTEGRITY.md` mục 6 + 4 ca huy hiệu - 03/12: `tests/integrity.rs` 19 test (gồm bản kê production thật), fuzz
       `manifest_verify`, THREAT_MODEL T25
-- [ ] M3 - Tải bản kê (E1: một GET, 5 s, ≤ 256 KiB, chỉ header `X-Tsu-App`, UA chung), đệm trong kho; FFI; `network-egress.json`
+- [x] M3 - Tải bản kê (E1: một GET, 5 s, ≤ 256 KiB, chỉ header `X-Tsu-App`, UA chung), đệm ~~trong kho~~ ra TỆP (bảng `settings` đồng bộ + ghi kiểm
+      toán - không hợp); FFI; `network-egress.json` - 03/12: `integrity::{cache,fetch}` (hai GET song song, 7 test wiremock + 1 test
+      `#[ignore]` gọi production thật ĐẠT 1,4 s), FFI `api/integrity.rs` (`update_gate_cached` sync, `update_gate_check`)
 - [ ] M4 - Flutter: modal khoá nguyên văn vi/en (không đóng được, bẫy focus, **Cập nhật ngay** + **Xuất dữ liệu** `.tsubak`), lịch kiểm
       (mở app, quay lại ≥ 30 phút, mỗi 6 giờ), huy hiệu trong app cạnh số phiên bản; test "bản cũ thấy yêu cầu cập nhật"
 - [ ] M5 - Biểu tượng ghép huy hiệu (`ghep-huy-hieu.mjs --hc`), overlay thanh tác vụ Windows (`ITaskbarList3::SetOverlayIcon`) + bản

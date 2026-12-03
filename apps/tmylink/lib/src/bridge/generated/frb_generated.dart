@@ -9,6 +9,7 @@ import 'api/dashboard.dart';
 import 'api/directory.dart';
 import 'api/documents.dart';
 import 'api/error.dart';
+import 'api/integrity.dart';
 import 'api/link.dart';
 import 'api/monitor.dart';
 import 'api/pin.dart';
@@ -74,7 +75,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1503673138;
+  int get rustContentHash => 1950719943;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'tmylink_ffi',
@@ -342,6 +343,20 @@ abstract class RustLibApi extends BaseApi {
   });
 
   bool crateApiDirectoryStoreExists({required String path});
+
+  UpdateGateDto crateApiIntegrityUpdateGateCached({
+    required String cacheDir,
+    required String current,
+    required String channel,
+    required String platform,
+  });
+
+  Future<UpdateGateDto> crateApiIntegrityUpdateGateCheck({
+    required String cacheDir,
+    required String current,
+    required String channel,
+    required String platform,
+  });
 
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_DirectoryHandle;
 
@@ -2293,6 +2308,62 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiDirectoryStoreExistsConstMeta =>
       const TaskConstMeta(debugName: "store_exists", argNames: ["path"]);
 
+  @override
+  UpdateGateDto crateApiIntegrityUpdateGateCached({
+    required String cacheDir,
+    required String current,
+    required String channel,
+    required String platform,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cacheDir, serializer);
+          sse_encode_String(current, serializer);
+          sse_encode_String(channel, serializer);
+          sse_encode_String(platform, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 75)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_update_gate_dto, decodeErrorData: null),
+        constMeta: kCrateApiIntegrityUpdateGateCachedConstMeta,
+        argValues: [cacheDir, current, channel, platform],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiIntegrityUpdateGateCachedConstMeta =>
+      const TaskConstMeta(debugName: "update_gate_cached", argNames: ["cacheDir", "current", "channel", "platform"]);
+
+  @override
+  Future<UpdateGateDto> crateApiIntegrityUpdateGateCheck({
+    required String cacheDir,
+    required String current,
+    required String channel,
+    required String platform,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cacheDir, serializer);
+          sse_encode_String(current, serializer);
+          sse_encode_String(channel, serializer);
+          sse_encode_String(platform, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 76, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_update_gate_dto, decodeErrorData: null),
+        constMeta: kCrateApiIntegrityUpdateGateCheckConstMeta,
+        argValues: [cacheDir, current, channel, platform],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiIntegrityUpdateGateCheckConstMeta =>
+      const TaskConstMeta(debugName: "update_gate_check", argNames: ["cacheDir", "current", "channel", "platform"]);
+
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_DirectoryHandle => wire
       .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDirectoryHandle;
 
@@ -3286,6 +3357,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void dco_decode_unit(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return;
+  }
+
+  @protected
+  UpdateBadge dco_decode_update_badge(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return UpdateBadge.values[raw as int];
+  }
+
+  @protected
+  UpdateGateDto dco_decode_update_gate_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return UpdateGateDto(
+      locked: dco_decode_bool(arr[0]),
+      latest: dco_decode_opt_String(arr[1]),
+      updateUrl: dco_decode_String(arr[2]),
+      behind: dco_decode_u_32(arr[3]),
+      badge: dco_decode_update_badge(arr[4]),
+      fresh: dco_decode_bool(arr[5]),
+    );
   }
 
   @protected
@@ -4443,6 +4535,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UpdateBadge sse_decode_update_badge(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return UpdateBadge.values[inner];
+  }
+
+  @protected
+  UpdateGateDto sse_decode_update_gate_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_locked = sse_decode_bool(deserializer);
+    var var_latest = sse_decode_opt_String(deserializer);
+    var var_updateUrl = sse_decode_String(deserializer);
+    var var_behind = sse_decode_u_32(deserializer);
+    var var_badge = sse_decode_update_badge(deserializer);
+    var var_fresh = sse_decode_bool(deserializer);
+    return UpdateGateDto(
+      locked: var_locked,
+      latest: var_latest,
+      updateUrl: var_updateUrl,
+      behind: var_behind,
+      badge: var_badge,
+      fresh: var_fresh,
+    );
+  }
+
+  @protected
   BigInt sse_decode_usize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getBigUint64();
@@ -5408,6 +5526,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_unit(void self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  void sse_encode_update_badge(UpdateBadge self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_update_gate_dto(UpdateGateDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.locked, serializer);
+    sse_encode_opt_String(self.latest, serializer);
+    sse_encode_String(self.updateUrl, serializer);
+    sse_encode_u_32(self.behind, serializer);
+    sse_encode_update_badge(self.badge, serializer);
+    sse_encode_bool(self.fresh, serializer);
   }
 
   @protected

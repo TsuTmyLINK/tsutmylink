@@ -12,6 +12,7 @@
   ],
   "local_network": true,
   "allow_open_in_browser": [
+    "play.google.com",
     "tmylink.tsumind.com"
   ],
   "exceptions": [
