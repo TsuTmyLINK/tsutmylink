@@ -59,7 +59,10 @@ class SettingsPage extends StatelessWidget {
                       ],
                     ),
                   if (scope.backup != null)
-                    _Section(title: l.backupTitle, children: [BackupSection(backup: scope.backup!)]),
+                    _Section(
+                      title: l.backupTitle,
+                      children: [BackupSection(backup: scope.backup!)],
+                    ),
                   _Section(
                     title: l.settingsAbout,
                     children: [_About(coreVersion: scope.platform.coreVersion)],
