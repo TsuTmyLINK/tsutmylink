@@ -20,6 +20,7 @@ import '../services/monitor_service.dart';
 import '../services/pack_picker.dart';
 import '../services/reminder_notifier_native.dart';
 import '../services/reminders.dart';
+import '../services/system_badge.dart';
 import '../services/table_files.dart';
 import '../services/update_gate.dart';
 import '../services/url_opener.dart';
@@ -62,6 +63,8 @@ final class _NativeBindings implements PlatformBindings {
   final TableFiles tableFiles = const SystemTableFiles();
   @override
   final UpdateChecker updates;
+  @override
+  final SystemBadge systemBadge = Platform.isWindows ? ChannelSystemBadge() : const NoSystemBadge();
   @override
   String get coreVersion => api.coreVersion();
   @override

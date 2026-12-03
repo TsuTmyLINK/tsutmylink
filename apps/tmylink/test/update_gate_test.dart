@@ -9,6 +9,7 @@ import 'package:tmylink/src/bootstrap/platform.dart';
 import 'package:tmylink/src/features/lock/lock_screen.dart';
 import 'package:tmylink/src/features/update/update_lock.dart';
 import 'package:tmylink/src/services/key_storage.dart';
+import 'package:tmylink/src/services/system_badge.dart';
 import 'package:tmylink/src/services/update_gate.dart';
 
 import 'backup_test.dart' show FakeDataBackup;
@@ -272,6 +273,81 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Phiên bản $appVersion'), findsOneWidget);
       expect(find.byKey(const ValueKey('update-badge-warning')), findsOneWidget);
+    });
+  });
+
+  group('huy hiệu hệ điều hành - overlay thanh tác vụ Windows (mục 2.6)', () {
+    const viWarn = 'Có phiên bản mới - cần cập nhật';
+
+    testWidgets('k = 0 ⇒ gỡ huy hiệu (mức none, không nhãn)', (tester) async {
+      final p = FakePlatform();
+      p.updates.cachedResult = fakeGate(behind: 0);
+      await pumpApp(tester, platform: p);
+      expect(p.systemBadge.last, (UpdateBadge.none, ''));
+    });
+
+    testWidgets('k = 1 ⇒ vàng + nhãn trợ năng vi', (tester) async {
+      final p = await _pumpLocked(tester, behind: 1);
+      expect(p.systemBadge.last, (UpdateBadge.warning, viWarn));
+    });
+
+    testWidgets('k ≥ 2 ⇒ đỏ + nhãn trợ năng en', (tester) async {
+      final p = await _pumpLocked(tester, locale: 'en', behind: 3);
+      expect(p.systemBadge.last, (UpdateBadge.critical, 'Several versions behind - update now'));
+    });
+
+    testWidgets('lượt kiểm mới cho k = 0 (đã cập nhật) ⇒ gỡ ngay', (tester) async {
+      final p = FakePlatform();
+      p.updates
+        ..cachedResult = fakeGate(behind: 1)
+        ..checkResult = fakeGate(behind: 0);
+      await pumpApp(tester, platform: p);
+      expect(p.systemBadge.calls.first, (UpdateBadge.warning, viWarn));
+      expect(p.systemBadge.last, (UpdateBadge.none, ''));
+    });
+
+    test('kênh tmylink/update_badge: tham số đúng, chỉ gửi khi đổi, lỗi kênh không ném', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('tmylink/update_badge');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final sent = <Object?>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'set');
+        sent.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final badge = ChannelSystemBadge();
+      await badge.show(UpdateBadge.warning, viWarn);
+      await badge.show(UpdateBadge.warning, viWarn);
+      await badge.show(UpdateBadge.none, 'bỏ qua');
+      expect(sent, [
+        {'level': 'warning', 'label': viWarn},
+        {'level': 'none', 'label': ''},
+      ]);
+
+      messenger.setMockMethodCallHandler(channel, null);
+      await expectLater(ChannelSystemBadge().show(UpdateBadge.critical, 'x'), completes);
+    });
+
+    test('runner Windows: biểu tượng đã ghép + overlay bộ chung có đủ, khai trong Runner.rc', () {
+      const dir = 'windows/runner/resources/update-badge';
+      final rc = File('windows/runner/Runner.rc').readAsStringSync();
+      for (final level in ['warning', 'critical']) {
+        for (final hc in ['', '-hc']) {
+          final app = File('$dir/tmylink-$level$hc.ico');
+          final overlay = File('$dir/badge-update-$level$hc.ico');
+          expect(app.existsSync(), isTrue, reason: app.path);
+          expect(rc, contains('update-badge\\\\tmylink-$level$hc.ico'));
+          expect(rc, contains('update-badge\\\\badge-update-$level$hc.ico'));
+          // Overlay dùng NGUYÊN tệp của bộ chung (không tự vẽ) - chạy lại tool/tao-bieu-tuong.mjs sau khi sync bộ quy ước.
+          final chung = File('../../.standards/templates/update-badge/ico/badge-update-$level$hc.ico');
+          expect(overlay.readAsBytesSync(), chung.readAsBytesSync(), reason: overlay.path);
+          for (final px in [16, 20, 24, 32, 48, 64, 128, 256]) {
+            expect(File('$dir/tmylink-$level$hc-$px.png').existsSync(), isTrue);
+          }
+        }
+      }
     });
   });
 }

@@ -17,6 +17,7 @@ import 'package:tmylink/src/services/monitor_service.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
 import 'package:tmylink/src/services/reminders.dart';
 import 'package:tmylink/src/services/settings_store.dart';
+import 'package:tmylink/src/services/system_badge.dart';
 import 'package:tmylink/src/services/table_files.dart';
 import 'package:tmylink/src/services/update_gate.dart';
 import 'package:tmylink/src/services/url_opener.dart';
@@ -169,6 +170,8 @@ final class FakePlatform implements PlatformBindings {
   @override
   final FakeUpdateChecker updates = FakeUpdateChecker();
   @override
+  final FakeSystemBadge systemBadge = FakeSystemBadge();
+  @override
   String get coreVersion => '0.1.0';
   DirectoryOpenResult? result;
   int resets = 0;
@@ -185,6 +188,15 @@ final class FakePlatform implements PlatformBindings {
     result = null;
     return DirectoryReady(repo, docs, backup: backup);
   }
+}
+
+/// Huy hiệu hệ điều hành giả: ghi lại mọi lần đặt (mức, nhãn).
+final class FakeSystemBadge implements SystemBadge {
+  final calls = <(UpdateBadge, String)>[];
+  (UpdateBadge, String)? get last => calls.isEmpty ? null : calls.last;
+
+  @override
+  Future<void> show(UpdateBadge badge, String label) async => calls.add((badge, label));
 }
 
 /// Cổng phiên bản giả: mặc định "không biết" (không khoá) ⇒ các test khác không bị modal che.

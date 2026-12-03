@@ -7,6 +7,7 @@ import '../services/key_storage.dart';
 import '../services/monitor_service.dart';
 import '../services/pack_picker.dart';
 import '../services/reminders.dart';
+import '../services/system_badge.dart';
 import '../services/table_files.dart';
 import '../services/update_gate.dart';
 import '../services/url_opener.dart';
@@ -68,4 +69,7 @@ abstract interface class PlatformBindings {
 
   /// Cổng phiên bản (P8, `APP_INTEGRITY.md` mục 2.2): bản kê có chữ ký, đệm ở thư mục hỗ trợ của app.
   UpdateChecker get updates;
+
+  /// Huy hiệu "bản cũ" ở biểu tượng hệ điều hành vẽ (Windows: overlay thanh tác vụ - mục 2.6).
+  SystemBadge get systemBadge;
 }

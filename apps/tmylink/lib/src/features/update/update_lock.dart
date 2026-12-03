@@ -5,6 +5,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../app_version.dart';
 import '../../bootstrap/platform.dart';
 import '../../services/data_backup.dart';
+import '../../services/system_badge.dart';
 import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
@@ -36,7 +37,7 @@ class UpdateGateLayer extends StatelessWidget {
       listenable: controller,
       builder: (context, child) {
         final locked = controller.locked;
-        return Stack(
+        final stack = Stack(
           children: [
             ExcludeFocus(
               excluding: locked,
@@ -48,6 +49,7 @@ class UpdateGateLayer extends StatelessWidget {
               ),
           ],
         );
+        return SystemBadgeSync(badge: controller.badge, sink: platform.systemBadge, child: stack);
       },
       child: child,
     );
@@ -191,6 +193,43 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
   }
 }
 
+/// Nhãn trợ năng bắt buộc của huy hiệu (mục 2.6) - dùng chung cho huy hiệu trong app và overlay thanh tác vụ.
+String updateBadgeLabel(AppLocalizations l, UpdateBadge badge) => switch (badge) {
+  UpdateBadge.none => '',
+  UpdateBadge.warning => l.updateBadgeWarning,
+  UpdateBadge.critical => l.updateBadgeCritical,
+};
+
+/// Đẩy mức huy hiệu + nhãn (theo ngôn ngữ đang dùng) ra biểu tượng hệ điều hành vẽ; gỡ ngay khi `k` = 0.
+class SystemBadgeSync extends StatefulWidget {
+  const SystemBadgeSync({super.key, required this.badge, required this.sink, required this.child});
+  final UpdateBadge badge;
+  final SystemBadge sink;
+  final Widget child;
+
+  @override
+  State<SystemBadgeSync> createState() => _SystemBadgeSyncState();
+}
+
+class _SystemBadgeSyncState extends State<SystemBadgeSync> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _push();
+  }
+
+  @override
+  void didUpdateWidget(SystemBadgeSync old) {
+    super.didUpdateWidget(old);
+    if (old.badge != widget.badge || old.sink != widget.sink) _push();
+  }
+
+  void _push() => widget.sink.show(widget.badge, updateBadgeLabel(AppLocalizations.of(context), widget.badge));
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// Huy hiệu "bản cũ" trong app (mục 2.6): bộ PNG chung `templates/update-badge/`, bản `-hc` khi tương phản cao; nhãn
 /// trợ năng + tooltip bắt buộc. `k` = 0 ⇒ không vẽ gì.
 class UpdateBadgeIcon extends StatelessWidget {
@@ -201,12 +240,9 @@ class UpdateBadgeIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final (level, label) = switch (badge) {
-      UpdateBadge.none => (null, ''),
-      UpdateBadge.warning => ('warning', l.updateBadgeWarning),
-      UpdateBadge.critical => ('critical', l.updateBadgeCritical),
-    };
-    if (level == null) return const SizedBox.shrink();
+    if (badge == UpdateBadge.none) return const SizedBox.shrink();
+    final level = badge.name;
+    final label = updateBadgeLabel(l, badge);
     final hc = MediaQuery.highContrastOf(context) ? '-hc' : '';
     final px = size <= 24 ? 24 : 48;
     return Tooltip(

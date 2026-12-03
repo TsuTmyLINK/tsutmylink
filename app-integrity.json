@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "product": "tsutmylink",
+  "channels": ["github", "winget", "scoop", "play"],
+  "platforms": ["windows", "android"],
+  "update_gate": {
+    "since": "26.12.0201",
+    "test": "apps/tmylink/test/update_gate_test.dart",
+    "badge": {
+      "icons": "apps/tmylink/windows/runner/resources/update-badge",
+      "test": "crates/tmylink-core/tests/integrity.rs"
+    }
+  },
+  "legacy_mechanism": null
+}
