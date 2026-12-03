@@ -201,6 +201,21 @@ AV1/H.264 có phụ đề), trang tải về (liên kết Releases của `TsuTmy
 hình mẫu đã ký; responsive 320 → 3840 px; deploy qua CI tầng 0 (`environment: production`); trang cũ (Pages `legacy/`)
 trỏ sang website mới; không biểu mẫu, không CDN lúc chạy. **Mô hình**: Sonnet
 
+Mốc (03/12/2026):
+
+- [x] M1 - Khung `site/` (Astro 7, Workers Static Assets, `_headers` CSP, phông tự lưu trữ, theme.js, token nền)
+- [x] M2 - Ảnh chụp app thật dữ liệu giả: `apps/tmylink/tool/website_shots_test.dart` → AVIF/WebP `srcset`
+- [x] M3 - Trang chủ dòng thời gian một ngày (ARCHITECTURE mục 4) + trang Tải về, Hướng dẫn, Gói cấu hình, Bảo mật,
+      `/privacy/`, `/terms/`, Nhật ký, 404; bản tiếng Anh `/en/` (trang chủ, tải về, privacy, terms) + hreflang
+- [ ] M4 - Video demo quay tự động từ test (khung hình app thật → WebM AV1 + MP4 H.264 + phụ đề VTT) - 👤 CHẶN: máy không có
+      ffmpeg có AV1/H.264 (ffmpeg của Playwright chỉ VP9, không đọc PNG); cài gói bị bộ phân loại chặn ⇒ chờ chủ dự án cho cài
+      ffmpeg. `components/Video.astro` đã sẵn, chưa có tệp thì hiện ảnh
+- [x] M5 - SEO (canonical, OG `/og-image.png`, sitemap, robots, JSON-LD `SoftwareApplication`), `security.txt`
+- [x] M6 - Cổng: check-dist (CSP, liên kết), a11y axe Sáng/Tối, theme, tốc độ (LCP/JS/CLS), bố cục 320 → 3840 px
+- [ ] M7 - CI `website.yml` (build mỗi PR, deploy tầng 0 `environment: production`) XONG - dự án Pages `tsutmylink` đã tạo;
+      còn `legacy/` trỏ sang website mới: chờ DNS `tmylink.tsumind.com` (phiếu HD7 bộ quy ước)
+- [x] M8 - ARCHITECTURE "Website sản phẩm", phiếu WEB cho website chính, phiếu HD lớp bản sắc `tmylink` cho bộ quy ước
+
 ### Phase P8 - Phát hành Windows
 
 **Nghiệm thu**: bộ cài (MSIX + NSIS cài theo người dùng) x64 + ARM64, ký mã (theo O4), cập nhật có ký theo `APP_INTEGRITY.md`

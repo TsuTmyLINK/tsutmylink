@@ -1,0 +1,160 @@
+{
+  "vi/bang-lenh": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "vi/bieu-mau": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "vi/cai-dat": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "vi/dt-danh-ba": {
+    "rong": 360,
+    "cao": 760,
+    "rongs": [
+      360,
+      720
+    ]
+  },
+  "vi/dt-so-van-ban": {
+    "rong": 360,
+    "cao": 760,
+    "rongs": [
+      360,
+      720
+    ]
+  },
+  "vi/giam-sat": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "vi/so-van-ban": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "vi/tong-quan-dark": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "vi/tong-quan-light": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "en/bang-lenh": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "en/bieu-mau": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "en/cai-dat": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "en/dt-danh-ba": {
+    "rong": 360,
+    "cao": 760,
+    "rongs": [
+      360,
+      720
+    ]
+  },
+  "en/dt-so-van-ban": {
+    "rong": 360,
+    "cao": 760,
+    "rongs": [
+      360,
+      720
+    ]
+  },
+  "en/giam-sat": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "en/so-van-ban": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "en/tong-quan-dark": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  },
+  "en/tong-quan-light": {
+    "rong": 1366,
+    "cao": 768,
+    "rongs": [
+      800,
+      1366,
+      2048
+    ]
+  }
+}

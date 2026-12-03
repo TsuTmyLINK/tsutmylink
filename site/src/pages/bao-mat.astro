@@ -1,0 +1,44 @@
+---
+// Bảo mật và tin cậy: tóm tắt kiến trúc bảo mật thật (docs/THREAT_MODEL.md, ADR-0004..0010) + cách báo lỗ hổng
+// (SECURITY.md, .well-known/security.txt trỏ về trang này).
+import Trang from '../layouts/Trang.astro';
+import { EMAIL_BAO_MAT, REPO_URL } from '../lib/noi-dung';
+const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
+const lop = [
+  ['Lưu trữ', 'Cơ sở dữ liệu SQLCipher v4 (AES-256), khoá ngẫu nhiên 256 bit cất trong Windows DPAPI / Android Keystore, không bao giờ ghi ra tệp thường.'],
+  ['Khoá app', 'PIN băm Argon2id, khoá tạm sau nhiều lần sai; sinh trắc học / Windows Hello tuỳ chọn.'],
+  ['Mật khẩu hệ thống', 'Không lưu. App chỉ mở địa chỉ https trong trình duyệt của máy (không nhúng trang đăng nhập).'],
+  ['Gói cấu hình', 'Chữ ký Ed25519, ghim khoá sau khi người dùng đối chiếu vân tay, chống nhảy lùi, có hạn dùng.'],
+  ['Giám sát', 'Chỉ HEAD, tắt mặc định; chặn địa chỉ máy này, link-local, metadata đám mây; mạng riêng chỉ mở khi gói đã ký khai báo và người dùng xác nhận; kiểm từng bước chuyển hướng.'],
+  ['Đồng bộ', 'TsuLink: TLS 1.3 hai chiều, ghim vân tay hai máy sau ghép đôi QR hoặc so mã số; chỉ trong mạng nội bộ; cổng đóng khi rời màn, khoá app hoặc sau 10 phút.'],
+  ['Sao lưu', 'Tệp .tsubak mã hoá XChaCha20-Poly1305, khoá dẫn xuất từ mật khẩu bằng Argon2id (64 MiB); mỗi tệp trong gói có mã băm SHA-256; app không lưu mật khẩu.'],
+  ['Mã nguồn', 'Lõi Rust an toàn bộ nhớ; bộ phân tích tệp và gói có fuzz; clippy, cargo-deny, CodeQL, gitleaks và quét bí mật ở mỗi thay đổi.'],
+];
+---
+<Trang tieuDe="Bảo mật" moTa="Kiến trúc bảo mật của Tsu Tmy LINK: dữ liệu mã hoá trên thiết bị, không lưu mật khẩu, gói cấu hình ký số, đồng bộ TLS hai chiều, và cách báo lỗ hổng." duongDan="/bao-mat/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Bảo mật</h1>
+      <p>Nguyên tắc: dữ liệu ở trên thiết bị của bạn, mã hoá khi lưu, chỉ rời máy khi bạn đồng bộ với máy của chính mình.
+        Mô hình mối đe doạ đầy đủ: <a href={`${REPO_URL}/blob/main/docs/THREAT_MODEL.md`} {...ngoai}>docs/THREAT_MODEL.md ↗</a>.</p>
+      <div class="bang"><table>
+        <thead><tr><th scope="col">Lớp</th><th scope="col">Cách làm</th></tr></thead>
+        <tbody>{lop.map(([a, b]) => <tr><th scope="row">{a}</th><td>{b}</td></tr>)}</tbody>
+      </table></div>
+
+      <h2 id="bao-lo-hong">Báo lỗ hổng</h2>
+      <p>Vui lòng báo <b>riêng tư</b>, không mở issue công khai:</p>
+      <ul>
+        <li>GitHub: <a href={`${REPO_URL}/security/advisories/new`} {...ngoai}>Report a vulnerability ↗</a></li>
+        <li>Thư điện tử: <a href={`mailto:${EMAIL_BAO_MAT}`}>{EMAIL_BAO_MAT}</a></li>
+      </ul>
+      <p>Phản hồi trong 72 giờ; lỗi nghiêm trọng có bản vá trong 7 ngày. Phạm vi: app, gói <code>.tmypack</code>, website này,
+        mã nguồn. Ngoài phạm vi: các hệ thống của Bộ, ngành, tỉnh mà app chỉ mở liên kết tới; lỗ hổng của chúng xin báo cơ quan vận hành.</p>
+      <p>Tệp <a href="/.well-known/security.txt">security.txt</a> theo RFC 9116.</p>
+
+      <h2>Website này</h2>
+      <p>Trang tĩnh, chỉ một tệp JavaScript cùng nguồn (chọn giao diện, nút chép). Chính sách bảo mật nội dung (CSP) không cho
+        script nội tuyến, HSTS, chặn nhúng khung, không cookie, không tài nguyên từ máy chủ khác.</p>
+    </article>
+  </div>
+</Trang>

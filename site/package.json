@@ -1,0 +1,26 @@
+{
+  "name": "tsutmylink-website",
+  "private": true,
+  "type": "module",
+  "description": "Trang sản phẩm tmylink.tsumind.com (Astro, trang tĩnh; JavaScript phía trình duyệt chỉ có public/theme.js)",
+  "scripts": {
+    "dev": "node scripts/chep-goi.mjs && astro dev",
+    "build": "node scripts/chep-goi.mjs && astro check && astro build && node scripts/check-dist.mjs",
+    "preview": "astro preview",
+    "anh": "node scripts/tao-anh.mjs",
+    "check:a11y": "node scripts/check-a11y.mjs",
+    "check:theme": "node scripts/check-theme.mjs",
+    "check:perf": "node scripts/check-perf.mjs",
+    "check:bo-cuc": "node scripts/check-bo-cuc.mjs"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource/inter": "5.2.8",
+    "astro": "7.4.13",
+    "playwright": "1.65.1",
+    "sharp": "0.34.5",
+    "typescript": "6.0.3",
+    "wrangler": "4.169.0"
+  }
+}

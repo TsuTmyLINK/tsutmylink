@@ -1,0 +1,7 @@
+# Báo cáo lỗ hổng bảo mật của Tsu Tmy LINK (RFC 9116). Expires <= 1 năm: scripts/check-dist.mjs dừng build khi còn < 30 ngày.
+Contact: mailto:security@tsumind.com
+Contact: https://github.com/TsuTmyLINK/tsutmylink/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: vi, en
+Canonical: https://tmylink.tsumind.com/.well-known/security.txt
+Policy: https://tmylink.tsumind.com/bao-mat/

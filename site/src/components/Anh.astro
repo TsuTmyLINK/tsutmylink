@@ -1,0 +1,22 @@
+---
+// Ảnh chụp app (AVIF + WebP, srcset theo bề rộng). Siêu dữ liệu: src/data/anh.json do scripts/tao-anh.mjs sinh.
+import anh from '../data/anh.json';
+
+interface Props {
+  ma: string;          // "vi/tong-quan-light"
+  alt: string;
+  sizes?: string;
+  uuTien?: boolean;    // ảnh màn đầu: không lazy, fetchpriority cao
+}
+const { ma, alt, sizes = '(max-width: 960px) 100vw, 46rem', uuTien = false } = Astro.props;
+const m = (anh as Record<string, { rong: number; cao: number; rongs: number[] }>)[ma];
+if (!m) throw new Error(`Anh.astro: không có ảnh ${ma} (chạy scripts/tao-anh.mjs)`);
+const set = (dinhDang: string) => m.rongs.map((w) => `/anh/${ma}-${w}.${dinhDang} ${w}w`).join(', ');
+const macDinh = `/anh/${ma}-${m.rongs[Math.min(1, m.rongs.length - 1)]}.webp`;
+---
+<picture>
+  <source type="image/avif" srcset={set('avif')} sizes={sizes}>
+  <source type="image/webp" srcset={set('webp')} sizes={sizes}>
+  <img src={macDinh} alt={alt} width={m.rong} height={m.cao} loading={uuTien ? 'eager' : 'lazy'} decoding="async"
+       fetchpriority={uuTien ? 'high' : undefined}>
+</picture>

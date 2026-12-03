@@ -1,0 +1,57 @@
+---
+// Hướng dẫn dùng nhanh. Ảnh: màn hình thật, dữ liệu giả (apps/tmylink/test/website_shots_test.dart).
+import Trang from '../layouts/Trang.astro';
+import Anh from '../components/Anh.astro';
+---
+<Trang tieuDe="Hướng dẫn" moTa="Hướng dẫn dùng Tsu Tmy LINK: thêm hệ thống hoặc cài gói cấu hình, tìm nhanh bằng Ctrl+K, giám sát, sổ văn bản, nhắc việc, đồng bộ và sao lưu." duongDan="/huong-dan/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Hướng dẫn</h1>
+      <p>Năm phút để bắt đầu. Ảnh trong trang là app thật với dữ liệu giả.</p>
+
+      <h2 id="bat-dau">1. Lần đầu mở app</h2>
+      <ol class="buoc">
+        <li>Đặt mã PIN khoá app (khuyến nghị). Trên máy có vân tay hoặc Windows Hello, bật mở khoá sinh trắc học ở Cài đặt.</li>
+        <li>Ở Danh bạ, bấm <b>Nhập gói cấu hình</b> và chọn tệp <code>.tmypack</code> do văn thư hoặc lãnh đạo đơn vị gửi (muốn thử: <a href="/goi-cau-hinh/">gói mẫu</a>). Đối chiếu vân tay khoá ký trước khi cài.</li>
+        <li>Ghim vài hệ thống dùng hằng ngày để chúng lên đầu danh bạ.</li>
+      </ol>
+
+      <h2 id="tim">2. Tìm và mở hệ thống</h2>
+      <p>Bấm <kbd>Ctrl</kbd>+<kbd>K</kbd> (trên điện thoại: ô tìm kiếm), gõ vài chữ, có dấu hay không dấu đều được, rồi
+        <kbd>Enter</kbd>. Hệ thống mở trong trình duyệt của máy; bạn đăng nhập qua SSO tỉnh, VNeID hoặc passkey như bình thường.</p>
+      <figure class="khung-may"><Anh ma="vi/bang-lenh" alt="Bảng lệnh Ctrl+K tìm hệ thống hộ tịch" sizes="(max-width: 800px) 100vw, 46rem" /></figure>
+
+      <h2 id="giam-sat">3. Bật giám sát</h2>
+      <p>Vào <b>Cài đặt → Giám sát truy cập</b>, bật công tắc tổng, rồi chọn hệ thống cần theo dõi. App kiểm tối đa 5 phút một
+        lần mỗi hệ thống (Android: mặc định chỉ khi có Wi-Fi), báo khi hệ thống sập, chậm hoặc chứng thư sắp hết hạn.
+        Kết quả xem ở màn <b>Tổng quan</b>.</p>
+
+      <h2 id="van-ban">4. Sổ văn bản và nhắc việc</h2>
+      <ol class="buoc">
+        <li>Màn <b>Văn bản</b> → <b>Thêm văn bản</b>: chọn văn bản đến hoặc đi, nhập số, nơi ban hành, trích yếu, người xử lý, hạn.</li>
+        <li>Đặt nhắc việc: app báo trước hạn bằng thông báo của Windows hoặc Android.</li>
+        <li>Có sẵn sổ Excel? Dùng <b>Nhập từ tệp</b>: app tự đoán cột, cho xem trước, báo lỗi theo dòng trước khi ghi.</li>
+      </ol>
+      <figure class="khung-may"><Anh ma="vi/so-van-ban" alt="Sổ văn bản với các văn bản giả và hạn xử lý" sizes="(max-width: 800px) 100vw, 46rem" /></figure>
+
+      <h2 id="dong-bo">5. Đồng bộ máy tính với điện thoại</h2>
+      <ol class="buoc">
+        <li>Hai máy cùng một mạng Wi-Fi, cùng mở app, cùng vào <b>Cài đặt → Đồng bộ thiết bị</b>.</li>
+        <li>Máy tính bấm <b>Hiện mã QR</b>; điện thoại bấm <b>Quét mã QR</b>. Không quét được thì so mã số ngắn hiện trên hai máy.</li>
+        <li>Từ đó bấm <b>Đồng bộ</b> khi hai máy cùng mạng. Dữ liệu đi thẳng giữa hai máy, mã hoá, không qua internet.</li>
+      </ol>
+      <p>Windows hỏi quyền tường lửa ở lần đầu: chọn mạng <b>riêng tư</b> (Private). App giải thích trước khi hỏi.</p>
+
+      <h2 id="sao-luu">6. Sao lưu</h2>
+      <p><b>Cài đặt → Sao lưu dữ liệu → Xuất bản sao lưu</b> tạo tệp <code>.tsubak</code>, mã hoá bằng mật khẩu bạn đặt (khuyên dùng, ít nhất 10 ký tự). Giữ tệp ở USB hoặc nơi an toàn;
+        quên mật khẩu thì không mở được tệp. Khôi phục: <b>Khôi phục từ bản sao lưu</b> (bản ghi trên máy mới hơn được giữ nguyên).</p>
+
+      <h2 id="khong-nen">Những điều không nên</h2>
+      <ul>
+        <li>Không nhập văn bản mật hay thông tin bí mật nhà nước.</li>
+        <li>Không cài gói cấu hình khi chưa đối chiếu vân tay khoá ký với người phát hành.</li>
+        <li>Không đồng bộ qua Wi-Fi công cộng.</li>
+      </ul>
+    </article>
+  </div>
+</Trang>

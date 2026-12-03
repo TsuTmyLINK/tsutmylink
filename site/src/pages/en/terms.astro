@@ -1,0 +1,41 @@
+---
+// English translation of /terms/ - keep both in step.
+import Trang from '../../layouts/Trang.astro';
+import { REPO_URL, TRANG_CHU } from '../../lib/noi-dung';
+const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
+---
+<Trang lang="en" tieuDe="Terms of use" moTa="Terms of use for Tsu Tmy LINK: free software, data stays on your device, not for classified documents, external systems and limitation of liability." duongDan="/en/terms/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Terms of use</h1>
+      <p class="van-ban__ngay">Effective 3 December 2026 · <a href="/terms/" hreflang="vi" lang="vi">Tiếng Việt</a></p>
+      <p>This page covers Tsu Tmy LINK specifically and comes with the
+        <a href={`${TRANG_CHU}/terms`} {...ngoai}>TsuMIND general terms of use ↗</a> (owner, governing law, complaints). How the app
+        handles data: <a href="/en/privacy/">Privacy</a>. The Vietnamese version prevails in case of difference.</p>
+      <h2>1. Free</h2>
+      <p>Tsu Tmy LINK is free for every individual, commune, ward and agency. No ads, no fees to unlock features. The source
+        code is public at <a href={REPO_URL} {...ngoai}>{REPO_URL.replace('https://', '')} ↗</a>.</p>
+      <h2>2. Not for classified documents</h2>
+      <p>You must not enter state-secret information into the app. Classified documents must be handled under their own rules and on licensed systems.</p>
+      <h2>3. External systems</h2>
+      <p>The app only opens the addresses of systems run by ministries, provinces and units in your browser. Those systems
+        are operated by other agencies; TsuMIND is not affiliated with them and is not responsible for their content,
+        availability or terms. Monitoring results only show whether your device could reach a system at the time of the
+        check; they are not official notices from its operator.</p>
+      <h2>4. Configuration packs</h2>
+      <p><code>.tmypack</code> packs are published and signed by units. Before installing a pack for the first time, compare the
+        signing key fingerprint with the publisher over a trusted channel. The sample pack on this website is for trying the
+        app only and is not any unit's official directory.</p>
+      <h2>5. Your data is yours</h2>
+      <p>Data stays only on your devices. You are responsible for backups (<code>.tsubak</code> files) and for keeping your devices
+        safe. We hold no copy and cannot recover lost data.</p>
+      <h2>6. No warranty, limitation of liability</h2>
+      <p>The software is provided "as is". To the extent permitted by law, TsuMIND is not liable for damage arising from using
+        or being unable to use the app, including missed document deadlines. Reminders assist you; they do not replace the
+        responsibility of the person handling a document.</p>
+      <h2>7. Updates</h2>
+      <p>Updates are digitally signed and the app verifies the signature before installing. A release with a serious
+        vulnerability may require updating before further use.</p>
+    </article>
+  </div>
+</Trang>
