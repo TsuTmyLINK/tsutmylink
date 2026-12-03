@@ -12,6 +12,7 @@ import 'package:tmylink/src/data/memory_directory.dart';
 import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
 import 'package:tmylink/src/services/key_storage.dart';
+import 'package:tmylink/src/services/monitor_service.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
 import 'package:tmylink/src/services/reminders.dart';
 import 'package:tmylink/src/services/settings_store.dart';
@@ -118,6 +119,14 @@ final class FakeNotifier implements ReminderNotifier {
 
   @override
   Stream<String> get taps => tapController.stream;
+
+  /// Thông báo tức thì đã hiện (giám sát).
+  final shown = <int, (String, String, String)>{};
+
+  @override
+  Future<void> show(int id, String title, String body, {required String payload}) async {
+    shown[id] = (title, body, payload);
+  }
 }
 
 final class FakePlatform implements PlatformBindings {
@@ -128,6 +137,8 @@ final class FakePlatform implements PlatformBindings {
   final MemoryDirectoryRepository repo;
   final MemoryDocumentRepository docs;
   DateTime clock;
+  @override
+  final FakeMonitorBackground monitorBackground = FakeMonitorBackground();
   @override
   DateTime now() => clock;
   @override
@@ -179,6 +190,7 @@ SystemDto fakeSystem(
   String description = '',
   bool sso = false,
   bool pinned = false,
+  bool monitor = false,
   int order = 0,
   String? pack = 'goi-mau',
 }) => SystemDto(
@@ -191,6 +203,7 @@ SystemDto fakeSystem(
   packId: pack,
   sortOrder: order,
   pinned: pinned,
+  monitor: monitor,
 );
 
 List<GroupDto> sampleGroups() => [
@@ -208,7 +221,12 @@ List<SystemDto> sampleSystems() => [
   fakeSystem('riengtu', 'Trang tự thêm của tôi', pack: null, description: 'Mục người dùng tự thêm'),
 ];
 
-PackPreview fakePreview({PackStatus status = PackStatus.first, int serial = 3, int? installed}) => PackPreview(
+PackPreview fakePreview({
+  PackStatus status = PackStatus.first,
+  int serial = 3,
+  int? installed,
+  List<String> privateTargets = const [],
+}) => PackPreview(
   packId: 'goi-moi',
   publisher: 'UBND xã Mẫu Thử',
   unitName: 'UBND xã Mẫu Thử',
@@ -217,10 +235,14 @@ PackPreview fakePreview({PackStatus status = PackStatus.first, int serial = 3, i
   issuedMs: DateTime.utc(2026, 12, 1).millisecondsSinceEpoch,
   expiresMs: DateTime.utc(2027, 12, 1).millisecondsSinceEpoch,
   groupCount: 1,
-  systems: const [PackSystemPreview(name: 'Hệ thống mới (mẫu)', url: 'https://moi.example/')],
+  systems: const [
+    PackSystemPreview(key: 'moi', name: 'Hệ thống mới (mẫu)', url: 'https://moi.example/', monitorSuggested: true),
+    PackSystemPreview(key: 'phu', name: 'Hệ thống phụ (mẫu)', url: 'https://phu.example/', monitorSuggested: false),
+  ],
   fingerprint: fakeFingerprint,
   status: status,
   installedSerial: installed,
+  privateTargets: privateTargets,
 );
 
 MemoryDirectoryRepository sampleRepository({bool empty = false}) => MemoryDirectoryRepository(
@@ -234,6 +256,11 @@ MemoryDirectoryRepository sampleRepository({bool empty = false}) => MemoryDirect
       [fakeSystem('moi', 'Hệ thống mới (mẫu)', group: 'gm', pack: 'goi-moi')],
     ),
     'goi-cap-nhat': (fakePreview(status: PackStatus.update, serial: 4, installed: 3), const [], const []),
+    'goi-noi-bo': (
+      fakePreview(status: PackStatus.update, serial: 5, installed: 3, privateTargets: ['10.1.2.0/24', 'noibo.example']),
+      const [],
+      const [],
+    ),
     'goi-y-het': (fakePreview(status: PackStatus.unchanged), const [], const []),
   },
 );
@@ -475,4 +502,16 @@ Future<MemoryImport> openSampleImport(WidgetTester tester, FakePlatform p) async
   await tester.tap(find.byKey(const ValueKey('import-pick')));
   await tester.pumpAndSettle();
   return draft;
+}
+
+/// Lịch nền giả: ghi lại lần lập/huỷ.
+final class FakeMonitorBackground implements MonitorBackground {
+  @override
+  bool osScheduled = false;
+  final calls = <String>[];
+  @override
+  Future<void> schedule({required int intervalMin, required bool allowMetered}) async =>
+      calls.add('schedule $intervalMin ${allowMetered ? 'metered' : 'wifi'}');
+  @override
+  Future<void> cancel() async => calls.add('cancel');
 }

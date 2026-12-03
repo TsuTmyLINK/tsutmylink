@@ -94,3 +94,19 @@ trường lạ như hiện nay).
 2. Dải IP riêng tối đa gói được khai: **IPv4 `/24`, IPv6 `/64`, tối đa 16 mục**; khai rộng hơn ⇒ **từ chối cả gói**.
 3. "Kiểm ngay" khi công tắc tổng tắt: **cho phép**, coi là đồng ý một lần cho đúng một mục; KHÔNG tạo lịch nền, KHÔNG đổi
    cờ `monitor`.
+
+## 9. Ghi chú thực thi (P6, 03/12/2026)
+
+- Lõi: `netrange.rs` (lớp địa chỉ, `private_targets`), `monitor/net.rs` (chỉ HEAD, UA chung, bộ phân giải có bảo vệ),
+  gói phong bì v2 (`version: 2` chỉ khi có `private_targets`; phong bì v1 mang trường mới bị từ chối), `PackChoice`,
+  công tắc tổng `monitor_enabled` trong kho (riêng thiết bị). Kho đặt `busy_timeout` 5 giây vì tác vụ nền Android và
+  app có thể cùng mở CSDL.
+- Cầu FFI `api/monitor.rs`: `run_due_checks` (chu kỳ 15/30/60/180 phút), `check_now`, sự kiện tính theo CHUYỂN trạng
+  thái so với lượt trước đã lưu (sập, phục hồi, chậm, chứng thư < 14 ngày - báo một lần mỗi chứng thư) ⇒ không báo lặp.
+- Kiểm chứng thư: Windows dùng kho hệ điều hành (`rustls-platform-verifier`); **Android dùng kho gốc Mozilla**
+  (`webpki-root-certs`) vì bộ kiểm của hệ điều hành trên Android cần khởi tạo JNI + thành phần Kotlin riêng - thiếu thì
+  mọi lượt kiểm HTTPS hỏng. Hành vi tương đương: app Android mặc định cũng không tin CA người dùng tự cài.
+- Android: WorkManager định kỳ (ràng buộc mạng không tính phí trừ khi người dùng cho dùng dữ liệu di động, pin không yếu),
+  không dịch vụ tiền cảnh (gỡ `FOREGROUND_SERVICE*` plugin tự chèn), thêm quyền `INTERNET`. Máy tính: hẹn giờ 5 phút trong
+  app khi đang mở; lõi tự chọn hệ thống tới lượt.
+

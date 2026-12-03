@@ -1729,6 +1729,204 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không tải được số liệu'**
   String get dashLoadError;
+
+  /// No description provided for @monitorSetting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giám sát truy cập'**
+  String get monitorSetting;
+
+  /// No description provided for @monitorSettingHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Định kỳ gửi yêu cầu HEAD (chỉ hỏi máy chủ còn trả lời không - không đọc nội dung, không gửi thông tin đăng nhập hay định danh) tới các hệ thống bạn bật giám sát, rồi báo bằng thông báo của máy khi sập, chậm hoặc chứng thư sắp hết hạn. Kết quả chỉ lưu trên máy này. Mặc định tắt.'**
+  String get monitorSettingHelp;
+
+  /// No description provided for @monitorIntervalLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chu kỳ kiểm'**
+  String get monitorIntervalLabel;
+
+  /// No description provided for @monitorIntervalValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'{minutes} phút'**
+  String monitorIntervalValue(int minutes);
+
+  /// No description provided for @monitorSlowLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Coi là chậm khi quá'**
+  String get monitorSlowLabel;
+
+  /// No description provided for @monitorSlowValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'{seconds} giây'**
+  String monitorSlowValue(int seconds);
+
+  /// No description provided for @monitorMetered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép dùng dữ liệu di động'**
+  String get monitorMetered;
+
+  /// No description provided for @monitorMeteredHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mặc định chỉ kiểm khi có Wi-Fi. Android tự hoãn lượt kiểm khi pin yếu hoặc máy đang tiết kiệm pin.'**
+  String get monitorMeteredHelp;
+
+  /// No description provided for @monitorDesktopNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên máy tính, giám sát chỉ chạy khi app đang mở - không chạy nền, không tự khởi động cùng máy.'**
+  String get monitorDesktopNote;
+
+  /// No description provided for @monitorSystemsCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Chưa hệ thống nào bật giám sát - bật cho từng hệ thống bằng nút ⋮ trên thẻ ở Danh bạ.} other{Đang giám sát {count} hệ thống.}}'**
+  String monitorSystemsCount(int count);
+
+  /// No description provided for @monitorDownTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} không truy cập được'**
+  String monitorDownTitle(String name);
+
+  /// No description provided for @monitorRecoveredTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} đã truy cập lại được'**
+  String monitorRecoveredTitle(String name);
+
+  /// No description provided for @monitorSlowTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} phản hồi chậm'**
+  String monitorSlowTitle(String name);
+
+  /// No description provided for @monitorCertTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chứng thư bảo mật của {name} sắp hết hạn'**
+  String monitorCertTitle(String name);
+
+  /// No description provided for @monitorBodyLatency.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phản hồi sau {ms} ms.'**
+  String monitorBodyLatency(int ms);
+
+  /// No description provided for @monitorBodyDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượt kiểm vừa rồi không nhận được trả lời hợp lệ.'**
+  String get monitorBodyDown;
+
+  /// No description provided for @monitorBodyCert.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết hạn ngày {date}. Báo bộ phận quản trị hệ thống.'**
+  String monitorBodyCert(String date);
+
+  /// No description provided for @systemActions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thao tác khác cho {name}'**
+  String systemActions(String name);
+
+  /// No description provided for @systemMonitorOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật giám sát'**
+  String get systemMonitorOn;
+
+  /// No description provided for @systemMonitorOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt giám sát'**
+  String get systemMonitorOff;
+
+  /// No description provided for @systemCheckNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm ngay'**
+  String get systemCheckNow;
+
+  /// No description provided for @systemMonitored.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang giám sát'**
+  String get systemMonitored;
+
+  /// No description provided for @checkNowUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}: truy cập được ({ms} ms)'**
+  String checkNowUp(String name, int ms);
+
+  /// No description provided for @checkNowSlow.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}: truy cập được nhưng chậm ({ms} ms)'**
+  String checkNowSlow(String name, int ms);
+
+  /// No description provided for @checkNowDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}: không truy cập được'**
+  String checkNowDown(String name);
+
+  /// No description provided for @errorMonitorRateLimited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hệ thống này vừa được kiểm. Mỗi hệ thống chỉ kiểm tối đa 5 phút một lần.'**
+  String get errorMonitorRateLimited;
+
+  /// No description provided for @packMonitorHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói gợi ý giám sát {count} hệ thống'**
+  String packMonitorHeading(int count);
+
+  /// No description provided for @packMonitorHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu hệ thống bạn muốn giám sát truy cập (mặc định không chọn). Giám sát chỉ chạy khi bật \"Giám sát truy cập\" trong Cài đặt.'**
+  String get packMonitorHelp;
+
+  /// No description provided for @packPrivateHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói xin quyền kiểm {count} địa chỉ trong mạng nội bộ'**
+  String packPrivateHeading(int count);
+
+  /// No description provided for @packPrivateConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép kiểm các địa chỉ nội bộ này (chỉ đúng các mục trên, thu hồi được trong Cài đặt)'**
+  String get packPrivateConfirm;
+
+  /// No description provided for @packPrivateAllowed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cho phép kiểm {count} địa chỉ nội bộ'**
+  String packPrivateAllowed(int count);
+
+  /// No description provided for @packPrivateRevoke.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu hồi quyền mạng nội bộ'**
+  String get packPrivateRevoke;
+
+  /// No description provided for @errorPackPrivateRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói xin quyền một dải địa chỉ nội bộ quá rộng (rộng hơn /24 hoặc /64) nên bị từ chối. Liên hệ đơn vị phát hành.'**
+  String get errorPackPrivateRange;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

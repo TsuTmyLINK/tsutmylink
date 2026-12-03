@@ -5,6 +5,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' as frb;
 import '../bridge/generated/api/dashboard.dart';
 import '../bridge/generated/api/directory.dart';
 import '../bridge/generated/api/error.dart';
+import '../bridge/generated/api/monitor.dart';
 
 export '../bridge/generated/api/dashboard.dart' show HealthBucketDto, HealthState, ProbeDto, SystemHealthDto;
 export '../bridge/generated/api/directory.dart'
@@ -19,6 +20,7 @@ export '../bridge/generated/api/directory.dart'
         SearchHit,
         SystemDto;
 export '../bridge/generated/api/error.dart' show ApiError;
+export '../bridge/generated/api/monitor.dart' show MonitorEvent, MonitorEventKind, MonitorRunDto;
 
 /// Kích thước tối đa một tệp gói (`docs/GOI_CAU_HINH.md`: lõi từ chối > 1 MiB) - kiểm trước khi đọc tệp.
 const maxPackBytes = 1024 * 1024;
@@ -34,13 +36,33 @@ abstract interface class DirectoryRepository {
 
   /// Kiểm chữ ký + đối chiếu thiết bị, không ghi. Lỗi ⇒ [ApiError] mã `pack.*`.
   Future<PackPreview> checkPack(List<int> bytes);
-  Future<PackReportDto> installPack(List<int> bytes, {String? confirmFingerprint});
+
+  /// [monitor]: khoá hệ thống người dùng chọn bật giám sát (gói chỉ gợi ý); [allowPrivate]: người dùng xác nhận quyền
+  /// kiểm địa chỉ nội bộ gói xin (ADR-0007 mục 3).
+  Future<PackReportDto> installPack(
+    List<int> bytes, {
+    String? confirmFingerprint,
+    List<String> monitor = const [],
+    bool allowPrivate = false,
+  });
+  Future<void> setPackPrivateOk(String packId, {required bool ok});
   Future<List<InstalledPackDto>> installedPacks();
   Future<int> removePack(String packId);
 
   /// Tình trạng giám sát cho trang Tổng quan, gộp theo các mốc tăng dần [bounds] (ms Unix, 2..169 mốc). Chỉ đọc
   /// lịch sử cục bộ - không kiểm mạng.
   Future<List<SystemHealthDto>> monitorOverview(List<int> bounds);
+
+  /// Công tắc tổng "Giám sát truy cập" (lưu trong kho của thiết bị, mặc định TẮT).
+  Future<bool> monitorEnabled();
+  Future<void> setMonitorEnabled(bool on);
+  Future<SystemDto> setSystemMonitor(String id, {required bool on});
+
+  /// Kiểm các hệ thống đã tới lượt (công tắc tổng tắt ⇒ không gửi gì). GỬI YÊU CẦU `HEAD` ra mạng.
+  Future<MonitorRunDto> runDueChecks({required int intervalMin, required int slowMs});
+
+  /// "Kiểm ngay" một hệ thống (đồng ý rõ cho một lượt; tối thiểu 5 phút - `monitor.rate_limited`).
+  Future<MonitorRunDto> checkNow(String id, {required int slowMs});
 }
 
 final class RustDirectoryRepository implements DirectoryRepository {
@@ -58,8 +80,19 @@ final class RustDirectoryRepository implements DirectoryRepository {
   @override
   Future<PackPreview> checkPack(List<int> bytes) => _h.checkPack(bytes: bytes);
   @override
-  Future<PackReportDto> installPack(List<int> bytes, {String? confirmFingerprint}) =>
-      _h.installPack(bytes: bytes, confirmFingerprint: confirmFingerprint);
+  Future<PackReportDto> installPack(
+    List<int> bytes, {
+    String? confirmFingerprint,
+    List<String> monitor = const [],
+    bool allowPrivate = false,
+  }) => _h.installPack(
+    bytes: bytes,
+    confirmFingerprint: confirmFingerprint,
+    monitor: monitor,
+    allowPrivate: allowPrivate,
+  );
+  @override
+  Future<void> setPackPrivateOk(String packId, {required bool ok}) => _h.setPackPrivateOk(packId: packId, ok: ok);
   @override
   Future<List<InstalledPackDto>> installedPacks() => _h.installedPacks();
   @override
@@ -67,6 +100,17 @@ final class RustDirectoryRepository implements DirectoryRepository {
   @override
   Future<List<SystemHealthDto>> monitorOverview(List<int> bounds) =>
       _h.monitorOverview(bounds: frb.Int64List.raw(td.Int64List.fromList(bounds)));
+  @override
+  Future<bool> monitorEnabled() => _h.monitorEnabled();
+  @override
+  Future<void> setMonitorEnabled(bool on) => _h.setMonitorEnabled(enabled: on);
+  @override
+  Future<SystemDto> setSystemMonitor(String id, {required bool on}) => _h.setSystemMonitor(id: id, enabled: on);
+  @override
+  Future<MonitorRunDto> runDueChecks({required int intervalMin, required int slowMs}) =>
+      _h.runDueChecks(intervalMin: intervalMin, slowMs: slowMs);
+  @override
+  Future<MonitorRunDto> checkNow(String id, {required int slowMs}) => _h.checkNow(systemId: id, slowMs: slowMs);
 }
 
 /// So vân tay như lõi (`Fingerprint::matches`): bỏ khoảng trắng và gạch, không phân biệt hoa thường.

@@ -53,6 +53,8 @@ pub struct MonitorRunDto {
     pub checked: u32,
     /// Sự kiện cần báo (có thể rỗng).
     pub events: Vec<MonitorEvent>,
+    /// Lượt kiểm cuối của lần chạy ("Kiểm ngay": chính lượt của hệ thống được chọn).
+    pub last: Option<ProbeDto>,
 }
 
 /// Bộ giám sát dùng lại giữa các lượt (giữ client + bộ đếm tần suất) và runtime riêng cho mạng.
@@ -146,21 +148,21 @@ impl DirectoryHandle {
     }
 
     /// Bật/tắt công tắc tổng. Tắt ⇒ [`Self::run_due_checks`] không gửi yêu cầu nào; giao diện huỷ lịch nền.
-    pub fn set_monitor_enabled(&self, on: bool) -> ApiResult<()> {
-        Ok(self.lock()?.set_monitor_enabled(on)?)
+    pub fn set_monitor_enabled(&self, enabled: bool) -> ApiResult<()> {
+        Ok(self.lock()?.set_monitor_enabled(enabled)?)
     }
 
     /// Bật/tắt giám sát một hệ thống (người dùng chọn rõ). Trả về bản ghi sau khi sửa.
-    pub fn set_system_monitor(&self, id: String, on: bool) -> ApiResult<SystemDto> {
+    pub fn set_system_monitor(&self, id: String, enabled: bool) -> ApiResult<SystemDto> {
         let mut store = self.lock()?;
         let Some(cur) = store.get::<System>(&id)? else {
             return Err(ApiError::new("record.not_found", "không tìm thấy hệ thống"));
         };
-        if cur.data.monitor == on {
+        if cur.data.monitor == enabled {
             return Ok(system_dto(cur));
         }
         let mut data = cur.data;
-        data.monitor = on;
+        data.monitor = enabled;
         Ok(system_dto(store.update(&id, &data)?))
     }
 
@@ -188,6 +190,7 @@ impl DirectoryHandle {
             return Ok(MonitorRunDto {
                 checked: 0,
                 events: Vec::new(),
+                last: None,
             });
         }
         let probes = self.net.run(config(slow_ms), targets)?;
@@ -216,6 +219,7 @@ impl DirectoryHandle {
         Ok(MonitorRunDto {
             checked: u32::try_from(probes.len()).unwrap_or(u32::MAX),
             events,
+            last: probes.last().cloned().map(probe_dto),
         })
     }
 }

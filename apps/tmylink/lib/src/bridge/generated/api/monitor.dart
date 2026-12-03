@@ -69,13 +69,20 @@ class MonitorRunDto {
   /// Sự kiện cần báo (có thể rỗng).
   final List<MonitorEvent> events;
 
-  const MonitorRunDto({required this.checked, required this.events});
+  /// Lượt kiểm cuối của lần chạy ("Kiểm ngay": chính lượt của hệ thống được chọn).
+  final ProbeDto? last;
+
+  const MonitorRunDto({required this.checked, required this.events, this.last});
 
   @override
-  int get hashCode => checked.hashCode ^ events.hashCode;
+  int get hashCode => checked.hashCode ^ events.hashCode ^ last.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is MonitorRunDto && runtimeType == other.runtimeType && checked == other.checked && events == other.events;
+      other is MonitorRunDto &&
+          runtimeType == other.runtimeType &&
+          checked == other.checked &&
+          events == other.events &&
+          last == other.last;
 }

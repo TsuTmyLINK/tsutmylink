@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../data/document_repository.dart';
+import 'monitor_service.dart' show monitorPayloadDashboard;
 import 'settings_store.dart';
 
 /// Số ngày tới (gồm hôm nay) được lập sẵn thông báo. Mỗi lần mở app/đổi dữ liệu lập lại toàn bộ cửa sổ này.
@@ -135,6 +136,9 @@ abstract interface class ReminderNotifier {
   /// Hỏi quyền (Android 13+ hiện hộp thoại hệ thống; Windows luôn được). Chỉ gọi SAU khi app đã giải thích.
   Future<bool> requestPermission();
 
+  /// Hiện ngay một thông báo (giám sát truy cập). Cùng [id] ⇒ thay thông báo cũ.
+  Future<void> show(int id, String title, String body, {required String payload});
+
   /// Huỷ mọi mã trong [slots] rồi lập [notices].
   Future<void> replace(Iterable<int> slots, List<ReminderNotice> notices);
 
@@ -197,6 +201,9 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
   /// Bấm thông báo ⇒ màn chính chuyển sang Sổ văn bản.
   final openDocuments = ValueNotifier<int>(0);
 
+  /// Bấm thông báo giám sát truy cập ⇒ màn chính chuyển sang Tổng quan.
+  final openDashboard = ValueNotifier<int>(0);
+
   void attach() {
     if (_attached) return;
     _attached = true;
@@ -205,6 +212,7 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _taps = notifier.taps.listen((p) {
       if (p == reminderPayloadDocuments) openDocuments.value++;
+      if (p == monitorPayloadDashboard) openDashboard.value++;
     });
     unawaited(reschedule());
   }
@@ -309,6 +317,7 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
     }
     unawaited(_taps?.cancel());
     openDocuments.dispose();
+    openDashboard.dispose();
     super.dispose();
   }
 }

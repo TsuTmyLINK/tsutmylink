@@ -181,7 +181,7 @@ pin/dữ liệu di động. **Mô hình**: Sonnet
 
 - [x] ADR-0007 giám sát `HEAD` (ngoại lệ E5) + `network-egress.json` (cổng egress đạt) - 02/12/2026, **Chấp nhận** 02/12/2026
 - [x] Tổng quan + biểu đồ - 02/12/2026 (lõi `document_stats` + `monitor_overview`, chỉ đọc kho cục bộ; màn `features/dashboard`)
-- [ ] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn (ADR-0007 đã Chấp nhận; gồm sửa lõi theo ADR-0007 mục 2-4: bỏ `GET`, UA chung, chặn IP riêng mặc định + `private_targets`, gói không tự bật `monitor`, công tắc tổng)
+- [x] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn - 03/12/2026 (lõi theo ADR-0007 mục 2-4; FFI `api/monitor.rs`; Windows hẹn giờ khi app mở, Android WorkManager; Cài đặt, menu ⋮ Kiểm ngay, ô chọn ở màn đối chiếu gói; ghi chú ADR-0007 mục 9)
 
 ### Phase P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
 

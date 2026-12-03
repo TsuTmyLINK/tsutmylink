@@ -175,7 +175,10 @@ abstract class RustLibApi extends BaseApi {
     required int limit,
   });
 
-  Future<void> crateApiDirectoryDirectoryHandleSetMonitorEnabled({required DirectoryHandle that, required bool on_});
+  Future<void> crateApiDirectoryDirectoryHandleSetMonitorEnabled({
+    required DirectoryHandle that,
+    required bool enabled,
+  });
 
   Future<void> crateApiDirectoryDirectoryHandleSetPackPrivateOk({
     required DirectoryHandle that,
@@ -192,7 +195,7 @@ abstract class RustLibApi extends BaseApi {
   Future<SystemDto> crateApiDirectoryDirectoryHandleSetSystemMonitor({
     required DirectoryHandle that,
     required String id,
-    required bool on_,
+    required bool enabled,
   });
 
   Future<List<SystemDto>> crateApiDirectoryDirectoryHandleSystems({required DirectoryHandle that});
@@ -807,7 +810,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "DirectoryHandle_search", argNames: ["that", "query", "limit"]);
 
   @override
-  Future<void> crateApiDirectoryDirectoryHandleSetMonitorEnabled({required DirectoryHandle that, required bool on_}) {
+  Future<void> crateApiDirectoryDirectoryHandleSetMonitorEnabled({
+    required DirectoryHandle that,
+    required bool enabled,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -816,19 +822,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          sse_encode_bool(on_, serializer);
+          sse_encode_bool(enabled, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_api_error),
         constMeta: kCrateApiDirectoryDirectoryHandleSetMonitorEnabledConstMeta,
-        argValues: [that, on_],
+        argValues: [that, enabled],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiDirectoryDirectoryHandleSetMonitorEnabledConstMeta =>
-      const TaskConstMeta(debugName: "DirectoryHandle_set_monitor_enabled", argNames: ["that", "on_"]);
+      const TaskConstMeta(debugName: "DirectoryHandle_set_monitor_enabled", argNames: ["that", "enabled"]);
 
   @override
   Future<void> crateApiDirectoryDirectoryHandleSetPackPrivateOk({
@@ -892,7 +898,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<SystemDto> crateApiDirectoryDirectoryHandleSetSystemMonitor({
     required DirectoryHandle that,
     required String id,
-    required bool on_,
+    required bool enabled,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -903,19 +909,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(id, serializer);
-          sse_encode_bool(on_, serializer);
+          sse_encode_bool(enabled, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_system_dto, decodeErrorData: sse_decode_api_error),
         constMeta: kCrateApiDirectoryDirectoryHandleSetSystemMonitorConstMeta,
-        argValues: [that, id, on_],
+        argValues: [that, id, enabled],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiDirectoryDirectoryHandleSetSystemMonitorConstMeta =>
-      const TaskConstMeta(debugName: "DirectoryHandle_set_system_monitor", argNames: ["that", "id", "on_"]);
+      const TaskConstMeta(debugName: "DirectoryHandle_set_system_monitor", argNames: ["that", "id", "enabled"]);
 
   @override
   Future<List<SystemDto>> crateApiDirectoryDirectoryHandleSystems({required DirectoryHandle that}) {
@@ -1711,8 +1717,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MonitorRunDto dco_decode_monitor_run_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return MonitorRunDto(checked: dco_decode_u_32(arr[0]), events: dco_decode_list_monitor_event(arr[1]));
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return MonitorRunDto(
+      checked: dco_decode_u_32(arr[0]),
+      events: dco_decode_list_monitor_event(arr[1]),
+      last: dco_decode_opt_box_autoadd_probe_dto(arr[2]),
+    );
   }
 
   @protected
@@ -2556,7 +2566,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_checked = sse_decode_u_32(deserializer);
     var var_events = sse_decode_list_monitor_event(deserializer);
-    return MonitorRunDto(checked: var_checked, events: var_events);
+    var var_last = sse_decode_opt_box_autoadd_probe_dto(deserializer);
+    return MonitorRunDto(checked: var_checked, events: var_events, last: var_last);
   }
 
   @protected
@@ -3327,6 +3338,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.checked, serializer);
     sse_encode_list_monitor_event(self.events, serializer);
+    sse_encode_opt_box_autoadd_probe_dto(self.last, serializer);
   }
 
   @protected
@@ -3650,8 +3662,8 @@ class DirectoryHandleImpl extends RustOpaque implements DirectoryHandle {
       RustLib.instance.api.crateApiDirectoryDirectoryHandleSearch(that: this, query: query, limit: limit);
 
   /// Bật/tắt công tắc tổng. Tắt ⇒ [`Self::run_due_checks`] không gửi yêu cầu nào; giao diện huỷ lịch nền.
-  Future<void> setMonitorEnabled({required bool on_}) =>
-      RustLib.instance.api.crateApiDirectoryDirectoryHandleSetMonitorEnabled(that: this, on_: on_);
+  Future<void> setMonitorEnabled({required bool enabled}) =>
+      RustLib.instance.api.crateApiDirectoryDirectoryHandleSetMonitorEnabled(that: this, enabled: enabled);
 
   /// Bật/thu hồi quyền kiểm địa chỉ nội bộ của gói đã cài (gói không khai `private_targets` thì luôn tắt).
   Future<void> setPackPrivateOk({required String packId, required bool ok}) =>
@@ -3662,8 +3674,8 @@ class DirectoryHandleImpl extends RustOpaque implements DirectoryHandle {
       RustLib.instance.api.crateApiDirectoryDirectoryHandleSetPinned(that: this, id: id, pinned: pinned);
 
   /// Bật/tắt giám sát một hệ thống (người dùng chọn rõ). Trả về bản ghi sau khi sửa.
-  Future<SystemDto> setSystemMonitor({required String id, required bool on_}) =>
-      RustLib.instance.api.crateApiDirectoryDirectoryHandleSetSystemMonitor(that: this, id: id, on_: on_);
+  Future<SystemDto> setSystemMonitor({required String id, required bool enabled}) =>
+      RustLib.instance.api.crateApiDirectoryDirectoryHandleSetSystemMonitor(that: this, id: id, enabled: enabled);
 
   /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
   Future<List<SystemDto>> systems() => RustLib.instance.api.crateApiDirectoryDirectoryHandleSystems(that: this);

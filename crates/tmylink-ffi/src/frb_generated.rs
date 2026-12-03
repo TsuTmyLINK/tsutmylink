@@ -1069,7 +1069,7 @@ fn wire__crate__api__directory__DirectoryHandle_set_monitor_enabled_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>,
             >>::sse_decode(&mut deserializer);
-            let api_on = <bool>::sse_decode(&mut deserializer);
+            let api_enabled = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::error::ApiError>((move || {
@@ -1087,7 +1087,7 @@ fn wire__crate__api__directory__DirectoryHandle_set_monitor_enabled_impl(
                     let api_that_guard = api_that_guard.unwrap();
                     let output_ok = crate::api::directory::DirectoryHandle::set_monitor_enabled(
                         &*api_that_guard,
-                        api_on,
+                        api_enabled,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -1224,7 +1224,7 @@ fn wire__crate__api__directory__DirectoryHandle_set_system_monitor_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>,
             >>::sse_decode(&mut deserializer);
             let api_id = <String>::sse_decode(&mut deserializer);
-            let api_on = <bool>::sse_decode(&mut deserializer);
+            let api_enabled = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::error::ApiError>((move || {
@@ -1243,7 +1243,7 @@ fn wire__crate__api__directory__DirectoryHandle_set_system_monitor_impl(
                     let output_ok = crate::api::directory::DirectoryHandle::set_system_monitor(
                         &*api_that_guard,
                         api_id,
-                        api_on,
+                        api_enabled,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -2413,9 +2413,11 @@ impl SseDecode for crate::api::monitor::MonitorRunDto {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_checked = <u32>::sse_decode(deserializer);
         let mut var_events = <Vec<crate::api::monitor::MonitorEvent>>::sse_decode(deserializer);
+        let mut var_last = <Option<crate::api::dashboard::ProbeDto>>::sse_decode(deserializer);
         return crate::api::monitor::MonitorRunDto {
             checked: var_checked,
             events: var_events,
+            last: var_last,
         };
     }
 }
@@ -3358,6 +3360,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::monitor::MonitorRunDto {
         [
             self.checked.into_into_dart().into_dart(),
             self.events.into_into_dart().into_dart(),
+            self.last.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4157,6 +4160,7 @@ impl SseEncode for crate::api::monitor::MonitorRunDto {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.checked, serializer);
         <Vec<crate::api::monitor::MonitorEvent>>::sse_encode(self.events, serializer);
+        <Option<crate::api::dashboard::ProbeDto>>::sse_encode(self.last, serializer);
     }
 }
 

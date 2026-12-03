@@ -4,6 +4,7 @@ import 'bootstrap/platform.dart';
 import 'data/directory_repository.dart';
 import 'data/document_repository.dart';
 import 'services/app_lock.dart';
+import 'services/monitor_service.dart';
 import 'services/reminders.dart';
 import 'services/settings_store.dart';
 
@@ -19,6 +20,7 @@ class AppScope extends InheritedWidget {
     required this.changes,
     required this.documentChanges,
     required this.reminders,
+    required this.monitor,
     required super.child,
   });
 
@@ -39,6 +41,9 @@ class AppScope extends InheritedWidget {
   /// Lịch nhắc việc (thông báo hệ điều hành).
   final ReminderScheduler reminders;
 
+  /// Lịch giám sát truy cập (công tắc tổng + hẹn giờ/lịch nền).
+  final MonitorScheduler monitor;
+
   static AppScope of(BuildContext context) {
     final s = context.dependOnInheritedWidgetOfExactType<AppScope>();
     assert(s != null, 'AppScope chưa được đặt ở gốc cây widget');
@@ -51,14 +56,16 @@ class AppScope extends InheritedWidget {
       documents != old.documents ||
       settings != old.settings ||
       lock != old.lock ||
-      reminders != old.reminders;
+      reminders != old.reminders ||
+      monitor != old.monitor;
 }
 
 /// Bộ đếm thay đổi danh bạ.
-class DirectoryChanges extends ChangeNotifier {
+class DirectoryChanges extends ChangeNotifier implements DirectoryChangesLike {
   int _rev = 0;
   int get revision => _rev;
 
+  @override
   void bump() {
     _rev++;
     notifyListeners();

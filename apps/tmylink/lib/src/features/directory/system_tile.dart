@@ -7,13 +7,22 @@ import '../../ui/theme/app_theme.dart';
 /// Chiều cao cố định một thẻ hệ thống (lưới không giật khi cuộn, không chồng lấn ở mọi cỡ - PLAN mục 4).
 const systemTileHeight = 132.0;
 
-/// Thẻ một hệ thống: chạm để mở bằng trình duyệt của hệ điều hành; nút ghim riêng.
+/// Thẻ một hệ thống: chạm để mở bằng trình duyệt của hệ điều hành; nút ghim riêng; nút ⋮ cho giám sát truy cập.
 class SystemTile extends StatelessWidget {
-  const SystemTile({super.key, required this.system, required this.onOpen, required this.onTogglePin});
+  const SystemTile({
+    super.key,
+    required this.system,
+    required this.onOpen,
+    required this.onTogglePin,
+    this.onToggleMonitor,
+    this.onCheckNow,
+  });
 
   final SystemDto system;
   final VoidCallback onOpen;
   final VoidCallback onTogglePin;
+  final VoidCallback? onToggleMonitor;
+  final VoidCallback? onCheckNow;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +75,19 @@ class SystemTile extends StatelessWidget {
                             ),
                           ),
                           if (system.sso) ...[const SizedBox(width: TsSpace.s2), _SsoBadge(label: l.directorySso)],
+                          if (system.monitor) ...[
+                            const SizedBox(width: TsSpace.s2),
+                            Tooltip(
+                              message: l.systemMonitored,
+                              child: Icon(
+                                Icons.monitor_heart_outlined,
+                                key: ValueKey('monitored-${system.id}'),
+                                size: 14,
+                                color: p.textMuted,
+                                semanticLabel: l.systemMonitored,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ],
@@ -86,6 +108,35 @@ class SystemTile extends StatelessWidget {
               onPressed: onTogglePin,
             ),
           ),
+          if (onToggleMonitor != null || onCheckNow != null)
+            Positioned(
+              bottom: 0,
+              right: 0,
+              child: PopupMenuButton<_Action>(
+                key: ValueKey('actions-${system.id}'),
+                tooltip: l.systemActions(system.name),
+                icon: Icon(Icons.more_vert, color: p.textMuted),
+                onSelected: (a) => switch (a) {
+                  _Action.monitor => onToggleMonitor?.call(),
+                  _Action.checkNow => onCheckNow?.call(),
+                },
+                itemBuilder: (_) => [
+                  if (onToggleMonitor != null)
+                    PopupMenuItem(
+                      value: _Action.monitor,
+                      child: ListTile(
+                        leading: Icon(system.monitor ? Icons.visibility_off_outlined : Icons.monitor_heart_outlined),
+                        title: Text(system.monitor ? l.systemMonitorOff : l.systemMonitorOn),
+                      ),
+                    ),
+                  if (onCheckNow != null)
+                    PopupMenuItem(
+                      value: _Action.checkNow,
+                      child: ListTile(leading: const Icon(Icons.network_check), title: Text(l.systemCheckNow)),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -112,3 +163,5 @@ class _SsoBadge extends StatelessWidget {
     );
   }
 }
+
+enum _Action { monitor, checkNow }

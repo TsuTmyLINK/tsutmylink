@@ -726,5 +726,156 @@
     }
   },
   "healthLegend": "Mỗi ô là một ngày, cũ bên trái",
-  "dashLoadError": "Không tải được số liệu"
+  "dashLoadError": "Không tải được số liệu",
+  "monitorSetting": "Giám sát truy cập",
+  "monitorSettingHelp": "Định kỳ gửi yêu cầu HEAD (chỉ hỏi máy chủ còn trả lời không - không đọc nội dung, không gửi thông tin đăng nhập hay định danh) tới các hệ thống bạn bật giám sát, rồi báo bằng thông báo của máy khi sập, chậm hoặc chứng thư sắp hết hạn. Kết quả chỉ lưu trên máy này. Mặc định tắt.",
+  "monitorIntervalLabel": "Chu kỳ kiểm",
+  "monitorIntervalValue": "{minutes} phút",
+  "@monitorIntervalValue": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorSlowLabel": "Coi là chậm khi quá",
+  "monitorSlowValue": "{seconds} giây",
+  "@monitorSlowValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorMetered": "Cho phép dùng dữ liệu di động",
+  "monitorMeteredHelp": "Mặc định chỉ kiểm khi có Wi-Fi. Android tự hoãn lượt kiểm khi pin yếu hoặc máy đang tiết kiệm pin.",
+  "monitorDesktopNote": "Trên máy tính, giám sát chỉ chạy khi app đang mở - không chạy nền, không tự khởi động cùng máy.",
+  "monitorSystemsCount": "{count, plural, =0{Chưa hệ thống nào bật giám sát - bật cho từng hệ thống bằng nút ⋮ trên thẻ ở Danh bạ.} other{Đang giám sát {count} hệ thống.}}",
+  "@monitorSystemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorDownTitle": "{name} không truy cập được",
+  "@monitorDownTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorRecoveredTitle": "{name} đã truy cập lại được",
+  "@monitorRecoveredTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorSlowTitle": "{name} phản hồi chậm",
+  "@monitorSlowTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorCertTitle": "Chứng thư bảo mật của {name} sắp hết hạn",
+  "@monitorCertTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorBodyLatency": "Phản hồi sau {ms} ms.",
+  "@monitorBodyLatency": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorBodyDown": "Lượt kiểm vừa rồi không nhận được trả lời hợp lệ.",
+  "monitorBodyCert": "Hết hạn ngày {date}. Báo bộ phận quản trị hệ thống.",
+  "@monitorBodyCert": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "systemActions": "Thao tác khác cho {name}",
+  "@systemActions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "systemMonitorOn": "Bật giám sát",
+  "systemMonitorOff": "Tắt giám sát",
+  "systemCheckNow": "Kiểm ngay",
+  "systemMonitored": "Đang giám sát",
+  "checkNowUp": "{name}: truy cập được ({ms} ms)",
+  "@checkNowUp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "checkNowSlow": "{name}: truy cập được nhưng chậm ({ms} ms)",
+  "@checkNowSlow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "checkNowDown": "{name}: không truy cập được",
+  "@checkNowDown": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errorMonitorRateLimited": "Hệ thống này vừa được kiểm. Mỗi hệ thống chỉ kiểm tối đa 5 phút một lần.",
+  "packMonitorHeading": "Gói gợi ý giám sát {count} hệ thống",
+  "@packMonitorHeading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "packMonitorHelp": "Đánh dấu hệ thống bạn muốn giám sát truy cập (mặc định không chọn). Giám sát chỉ chạy khi bật \"Giám sát truy cập\" trong Cài đặt.",
+  "packPrivateHeading": "Gói xin quyền kiểm {count} địa chỉ trong mạng nội bộ",
+  "@packPrivateHeading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "packPrivateConfirm": "Cho phép kiểm các địa chỉ nội bộ này (chỉ đúng các mục trên, thu hồi được trong Cài đặt)",
+  "packPrivateAllowed": "Đã cho phép kiểm {count} địa chỉ nội bộ",
+  "@packPrivateAllowed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "packPrivateRevoke": "Thu hồi quyền mạng nội bộ",
+  "errorPackPrivateRange": "Gói xin quyền một dải địa chỉ nội bộ quá rộng (rộng hơn /24 hoặc /64) nên bị từ chối. Liên hệ đơn vị phát hành."
 }

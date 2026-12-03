@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../l10n/app_localizations.dart';
 import 'app_scope.dart';
 import 'bootstrap/platform.dart';
+import 'data/directory_repository.dart';
 import 'data/document_repository.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/shell/home_shell.dart';
 import 'services/app_lock.dart';
+import 'services/monitor_service.dart';
 import 'services/reminders.dart';
 import 'services/settings_store.dart';
 import 'ui/theme/app_theme.dart';
@@ -29,6 +33,7 @@ class TmyApp extends StatefulWidget {
 class _TmyAppState extends State<TmyApp> {
   AppLockController? _lock;
   ReminderScheduler? _reminders;
+  MonitorScheduler? _monitor;
   final _changes = DirectoryChanges();
   final _documentChanges = DirectoryChanges();
   late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
@@ -48,7 +53,10 @@ class _TmyAppState extends State<TmyApp> {
         )..attach());
     _lock = lock;
     final opened = await result;
-    if (opened is DirectoryReady) _startReminders(opened.documents);
+    if (opened is DirectoryReady) {
+      _startReminders(opened.documents);
+      _startMonitor(opened.repository);
+    }
     return (opened, lock);
   }
 
@@ -64,6 +72,19 @@ class _TmyAppState extends State<TmyApp> {
     )..attach();
   }
 
+  /// Lịch giám sát truy cập gắn với kho vừa mở.
+  void _startMonitor(DirectoryRepository repository) {
+    _monitor?.dispose();
+    _monitor = MonitorScheduler(
+      repository: repository,
+      settings: widget.settings,
+      notifier: widget.platform.notifier,
+      background: widget.platform.monitorBackground,
+      changes: _changes,
+    );
+    unawaited(_monitor!.attach());
+  }
+
   void _reopen(Future<DirectoryOpenResult> Function() action) {
     final next = _start(action);
     setState(() {
@@ -75,6 +96,7 @@ class _TmyAppState extends State<TmyApp> {
   void dispose() {
     if (widget.lock == null) _lock?.dispose();
     _reminders?.dispose();
+    _monitor?.dispose();
     _changes.dispose();
     _documentChanges.dispose();
     super.dispose();
@@ -114,6 +136,7 @@ class _TmyAppState extends State<TmyApp> {
               changes: _changes,
               documentChanges: _documentChanges,
               reminders: _reminders!,
+              monitor: _monitor!,
               child: _LockGate(lock: lock, child: navigator!),
             ),
             _ => navigator!,

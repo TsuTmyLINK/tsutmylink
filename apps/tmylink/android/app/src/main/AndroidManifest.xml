@@ -1,7 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Mở khoá app bằng sinh trắc học (local_auth). App KHÔNG xin quyền INTERNET: lõi không gọi mạng; hệ thống được mở
-         bằng trình duyệt của máy (Custom Tabs), giám sát trạng thái (nếu bật ở phase sau) sẽ khai quyền kèm ADR. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Mở khoá app bằng sinh trắc học (local_auth). Hệ thống được mở bằng trình duyệt của máy (Custom Tabs). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Giám sát truy cập (P6, ADR-0007 - ngoại lệ E5 đã duyệt): CHỈ yêu cầu HEAD tới hệ thống người dùng bật, công tắc
+         tổng mặc định tắt. Lõi Rust là thành phần duy nhất gọi mạng (khai trong network-egress.json). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- workmanager tự chèn quyền dịch vụ tiền cảnh cho tác vụ dài/expedited - app không dùng (lượt kiểm ngắn, lịch
+         định kỳ thường) ⇒ gỡ để giữ quyền tối thiểu. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SHORT_SERVICE" tools:node="remove" />
     <!-- Nhắc việc (P5): hiện thông báo (Android 13+ hỏi sau khi app giải thích) + lập lại lịch sau khi khởi động máy.
          KHÔNG xin SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM: nhắc theo ngày dùng báo thức không chính xác (chính sách Play). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

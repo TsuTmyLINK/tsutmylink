@@ -109,7 +109,7 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   Future<List<SearchHit>> search({required String query, required int limit});
 
   /// Bật/tắt công tắc tổng. Tắt ⇒ [`Self::run_due_checks`] không gửi yêu cầu nào; giao diện huỷ lịch nền.
-  Future<void> setMonitorEnabled({required bool on_});
+  Future<void> setMonitorEnabled({required bool enabled});
 
   /// Bật/thu hồi quyền kiểm địa chỉ nội bộ của gói đã cài (gói không khai `private_targets` thì luôn tắt).
   Future<void> setPackPrivateOk({required String packId, required bool ok});
@@ -118,7 +118,7 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   Future<SystemDto> setPinned({required String id, required bool pinned});
 
   /// Bật/tắt giám sát một hệ thống (người dùng chọn rõ). Trả về bản ghi sau khi sửa.
-  Future<SystemDto> setSystemMonitor({required String id, required bool on_});
+  Future<SystemDto> setSystemMonitor({required String id, required bool enabled});
 
   /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
   Future<List<SystemDto>> systems();

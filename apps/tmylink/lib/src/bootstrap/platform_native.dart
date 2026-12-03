@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../bridge/generated/api.dart' as api;
 import '../bridge/generated/api/directory.dart' show DirectoryHandle, generateDbKey, storeExists;
@@ -13,6 +12,8 @@ import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/key_storage.dart';
+import '../services/monitor_background_native.dart';
+import '../services/monitor_service.dart';
 import '../services/pack_picker.dart';
 import '../services/reminder_notifier_native.dart';
 import '../services/reminders.dart';
@@ -20,13 +21,9 @@ import '../services/table_files.dart';
 import '../services/url_opener.dart';
 import 'platform.dart';
 
-/// Tên tệp kho (SQLCipher v4) trong thư mục hỗ trợ của app.
-const _dbFile = 'tmylink.db';
-
 Future<PlatformBindings> loadPlatform() async {
   await RustLib.init();
-  final support = await getApplicationSupportDirectory();
-  return _NativeBindings(SecureKeyStorage(), '${support.path}${Platform.pathSeparator}$_dbFile');
+  return _NativeBindings(SecureKeyStorage(), await dbPath());
 }
 
 final class _NativeBindings implements PlatformBindings {
@@ -43,6 +40,10 @@ final class _NativeBindings implements PlatformBindings {
   final UrlOpener urls = const SystemUrlOpener();
   @override
   final ReminderNotifier notifier = LocalReminderNotifier();
+  @override
+  final MonitorBackground monitorBackground = Platform.isAndroid
+      ? WorkManagerMonitorBackground()
+      : const InAppMonitorBackground();
   @override
   final PackFilePicker packPicker = const SystemPackFilePicker();
   @override

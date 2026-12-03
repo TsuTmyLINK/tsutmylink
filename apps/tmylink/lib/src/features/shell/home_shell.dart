@@ -26,6 +26,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   ValueNotifier<int>? _openDocuments;
+  ValueNotifier<int>? _openDashboard;
 
   @override
   void didChangeDependencies() {
@@ -37,6 +38,17 @@ class _HomeShellState extends State<HomeShell> {
       _openDocuments = next..addListener(_showDocuments);
       if (next.value > 0) _index = 1;
     }
+    // Bấm thông báo giám sát truy cập ⇒ sang Tổng quan.
+    final dash = AppScope.of(context).reminders.openDashboard;
+    if (!identical(dash, _openDashboard)) {
+      _openDashboard?.removeListener(_showDashboard);
+      _openDashboard = dash..addListener(_showDashboard);
+      if (dash.value > 0) _index = 2;
+    }
+  }
+
+  void _showDashboard() {
+    if (mounted && _index != 2) setState(() => _index = 2);
   }
 
   void _showDocuments() {
@@ -46,6 +58,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     _openDocuments?.removeListener(_showDocuments);
+    _openDashboard?.removeListener(_showDashboard);
     super.dispose();
   }
 

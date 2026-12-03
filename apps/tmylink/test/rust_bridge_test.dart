@@ -82,11 +82,14 @@ void main() {
     final preview = await h.checkPack(bytes: pack);
     expect(preview.status, PackStatus.first);
     expect(preview.fingerprint, hasLength(39));
-    expect((await apiError(h.installPack(bytes: pack))).code, 'pack.fingerprint_mismatch');
+    expect(
+      (await apiError(h.installPack(bytes: pack, monitor: const [], allowPrivate: false))).code,
+      'pack.fingerprint_mismatch',
+    );
 
     final typed = preview.fingerprint.toLowerCase().replaceAll('-', ' ');
     expect(fingerprintMatches(typed, preview.fingerprint), isTrue);
-    final report = await h.installPack(bytes: pack, confirmFingerprint: typed);
+    final report = await h.installPack(bytes: pack, confirmFingerprint: typed, monitor: const [], allowPrivate: false);
     expect(report.created, greaterThan(0));
     expect((await h.checkPack(bytes: pack)).status, PackStatus.unchanged);
 

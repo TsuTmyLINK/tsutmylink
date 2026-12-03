@@ -114,6 +114,9 @@ impl Store {
              PRAGMA foreign_keys = OFF; PRAGMA secure_delete = ON; PRAGMA cache_size = -32768;
              -- 32 MiB trang đã giải mã trong RAM: không có thì mỗi truy vấn giải mã lại trang (đo ở ADR-0004 mục 6).",
         )?;
+        // App và tác vụ giám sát nền của Android (WorkManager, isolate riêng) có thể cùng mở kho: chờ khoá ghi thay vì
+        // trả `SQLITE_BUSY` ngay (giao dịch của lõi đều ngắn).
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         migrate(&conn)?;
         let node = if let Some(s) = meta_get(&conn, "node")? {
             s.parse()?

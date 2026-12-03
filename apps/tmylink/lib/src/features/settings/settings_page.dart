@@ -39,6 +39,7 @@ class SettingsPage extends StatelessWidget {
                   _Section(title: l.settingsAppearance, children: [_ThemePicker(), _LanguagePicker()]),
                   _Section(title: l.settingsSecurity, children: const [_LockSettings()]),
                   _Section(title: l.settingsReminders, children: const [_ReminderSettings()]),
+                  _Section(title: l.monitorSetting, children: const [_MonitorSettings()]),
                   _Section(title: l.settingsPacks, children: const [_PackList()]),
                   _Section(
                     title: l.settingsAbout,
@@ -227,6 +228,116 @@ class _ReminderSettings extends StatelessWidget {
   }
 }
 
+/// Giám sát truy cập (ADR-0007): công tắc tổng mặc định TẮT, bật phải qua hộp thoại giải thích; chu kỳ, ngưỡng chậm,
+/// (Android) dữ liệu di động.
+class _MonitorSettings extends StatelessWidget {
+  const _MonitorSettings();
+
+  Future<void> _toggle(BuildContext context, bool on) async {
+    final scope = AppScope.of(context);
+    if (!on) return scope.monitor.setEnabled(false);
+    final l = AppLocalizations.of(context);
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.monitor_heart_outlined),
+        title: Text(l.monitorSetting),
+        content: SizedBox(width: 460, child: Text(l.monitorSettingHelp)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
+          FilledButton(
+            key: const ValueKey('monitor-confirm'),
+            onPressed: () => Navigator.of(c).pop(true),
+            child: Text(l.reminderPermissionContinue),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !context.mounted) return;
+    final notifier = scope.platform.notifier;
+    if (notifier.supported && !await notifier.permitted()) await notifier.requestPermission();
+    try {
+      await scope.monitor.setEnabled(true);
+    } on Object catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scope = AppScope.of(context);
+    final s = scope.settings;
+    final m = scope.monitor;
+    return ListenableBuilder(
+      listenable: Listenable.merge([s, m, scope.changes]),
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            key: const ValueKey('monitor-switch'),
+            title: Text(l.monitorSetting),
+            subtitle: Text(l.monitorSettingHelp),
+            isThreeLine: true,
+            value: m.enabled,
+            onChanged: (v) => unawaited(_toggle(context, v)),
+          ),
+          if (m.enabled) ...[
+            _Row(
+              label: l.monitorIntervalLabel,
+              control: DropdownButton<int>(
+                key: const ValueKey('monitor-interval'),
+                value: s.monitorIntervalMin,
+                items: [
+                  for (final v in SettingsStore.monitorIntervalChoices)
+                    DropdownMenuItem(value: v, child: Text(l.monitorIntervalValue(v))),
+                ],
+                onChanged: (v) => v == null ? null : unawaited(s.setMonitorIntervalMin(v)),
+              ),
+            ),
+            _Row(
+              label: l.monitorSlowLabel,
+              control: DropdownButton<int>(
+                key: const ValueKey('monitor-slow'),
+                value: s.monitorSlowMs,
+                items: [
+                  for (final v in SettingsStore.monitorSlowChoices)
+                    DropdownMenuItem(value: v, child: Text(l.monitorSlowValue(v ~/ 1000))),
+                ],
+                onChanged: (v) => v == null ? null : unawaited(s.setMonitorSlowMs(v)),
+              ),
+            ),
+            if (m.background.osScheduled)
+              SwitchListTile(
+                key: const ValueKey('monitor-metered'),
+                title: Text(l.monitorMetered),
+                subtitle: Text(l.monitorMeteredHelp),
+                value: s.monitorAllowMetered,
+                onChanged: (v) => unawaited(s.setMonitorAllowMetered(v)),
+              )
+            else
+              ListTile(leading: const Icon(Icons.info_outline), title: Text(l.monitorDesktopNote)),
+          ],
+          FutureBuilder<List<SystemDto>>(
+            // Khoá theo lượt thay đổi danh bạ: bật/tắt giám sát từng hệ thống cập nhật số ngay.
+            key: ValueKey(scope.changes.revision),
+            future: scope.repository.systems(),
+            builder: (context, snap) {
+              final n = snap.data?.where((x) => x.monitor).length;
+              if (n == null) return const SizedBox.shrink();
+              return ListTile(
+                key: const ValueKey('monitor-count'),
+                leading: const Icon(Icons.monitor_heart_outlined),
+                title: Text(l.monitorSystemsCount(n)),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ReminderStatus extends StatelessWidget {
   const _ReminderStatus({required this.state, required this.count, required this.onRetry});
   final ReminderState state;
@@ -399,6 +510,16 @@ class _PackListState extends State<_PackList> {
     }
   }
 
+  Future<void> _revokePrivate(InstalledPackDto p) async {
+    final scope = AppScope.of(context);
+    try {
+      await scope.repository.setPackPrivateOk(p.packId, ok: false);
+      scope.changes.bump();
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -432,6 +553,14 @@ class _PackListState extends State<_PackList> {
                   icon: Icon(Icons.delete_outline, color: p.danger),
                   onPressed: () => unawaited(_remove(pk)),
                 ),
+              ),
+            for (final pk in packs.where((x) => x.privateOk))
+              ListTile(
+                key: ValueKey('pack-private-${pk.packId}'),
+                leading: Icon(Icons.lan_outlined, color: p.warning),
+                title: Text(l.packPrivateAllowed(pk.privateTargets.length)),
+                subtitle: Text(pk.privateTargets.join(', ')),
+                trailing: TextButton(onPressed: () => unawaited(_revokePrivate(pk)), child: Text(l.packPrivateRevoke)),
               ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4, vertical: TsSpace.s2),

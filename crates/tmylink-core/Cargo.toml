@@ -25,7 +25,7 @@ rustls = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true }
 x509-parser = { workspace = true, optional = true }
 url = { workspace = true, optional = true }
-# Android: kho gốc Mozilla thay `rustls-platform-verifier` (cần khởi tạo JNI + thành phần Kotlin) - ADR-0007 mục 7.
+# Android: kho gốc Mozilla thay `rustls-platform-verifier` (cần khởi tạo JNI + thành phần Kotlin) - ADR-0007 mục 9.
 webpki-root-certs = { workspace = true, optional = true }
 # Nhập/xuất CSV/XLSX (P5).
 calamine = { workspace = true, optional = true }

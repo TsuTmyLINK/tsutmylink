@@ -32,6 +32,36 @@ Future<void> togglePin(BuildContext context, SystemDto s) async {
   }
 }
 
+/// Bật/tắt giám sát truy cập một hệ thống (người dùng chọn rõ - ADR-0007 mục 2 điều 3).
+Future<void> toggleMonitor(BuildContext context, SystemDto s) async {
+  final scope = AppScope.of(context);
+  try {
+    await scope.repository.setSystemMonitor(s.id, on: !s.monitor);
+    scope.changes.bump();
+  } on Object catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// "Kiểm ngay": đúng một yêu cầu `HEAD` tới đúng hệ thống này, kết quả hiện ngay (không cần công tắc tổng).
+Future<void> checkSystemNow(BuildContext context, SystemDto s) async {
+  final scope = AppScope.of(context);
+  final l = AppLocalizations.of(context);
+  try {
+    final r = await scope.repository.checkNow(s.id, slowMs: scope.settings.monitorSlowMs);
+    scope.changes.bump();
+    final probe = r.last;
+    if (!context.mounted || probe == null) return;
+    showInfo(context, switch (probe.state) {
+      HealthState.up => l.checkNowUp(s.name, probe.latencyMs),
+      HealthState.slow => l.checkNowSlow(s.name, probe.latencyMs),
+      HealthState.down => l.checkNowDown(s.name),
+    });
+  } on Object catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
 /// Màn Danh bạ: mục đã ghim, rồi từng nhóm; tìm nhanh `Ctrl+K`; nhập gói cấu hình đơn vị.
 class DirectoryPage extends StatefulWidget {
   const DirectoryPage({super.key});
@@ -262,6 +292,8 @@ class _DirectoryList extends StatelessWidget {
                 system: systems[i],
                 onOpen: () => unawaited(openSystem(context, systems[i])),
                 onTogglePin: () => unawaited(togglePin(context, systems[i])),
+                onToggleMonitor: () => unawaited(toggleMonitor(context, systems[i])),
+                onCheckNow: () => unawaited(checkSystemNow(context, systems[i])),
               ),
             ),
           ),

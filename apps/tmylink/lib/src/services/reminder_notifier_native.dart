@@ -23,6 +23,7 @@ final class LocalReminderNotifier implements ReminderNotifier {
   Future<void>? _init;
 
   static const _channelId = 'reminders';
+  static const _monitorChannelId = 'monitor';
 
   @override
   bool get supported => Platform.isWindows || Platform.isAndroid;
@@ -71,6 +72,27 @@ final class LocalReminderNotifier implements ReminderNotifier {
     await _ready();
     if (Platform.isAndroid) return await _android?.requestNotificationsPermission() ?? false;
     return true;
+  }
+
+  @override
+  Future<void> show(int id, String title, String body, {required String payload}) async {
+    if (!supported) return;
+    await _ready();
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      payload: payload,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _monitorChannelId,
+          title,
+          visibility: NotificationVisibility.private,
+          category: AndroidNotificationCategory.status,
+        ),
+        windows: const WindowsNotificationDetails(),
+      ),
+    );
   }
 
   @override

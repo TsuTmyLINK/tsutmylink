@@ -966,4 +966,147 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dashLoadError => 'Không tải được số liệu';
+
+  @override
+  String get monitorSetting => 'Giám sát truy cập';
+
+  @override
+  String get monitorSettingHelp =>
+      'Định kỳ gửi yêu cầu HEAD (chỉ hỏi máy chủ còn trả lời không - không đọc nội dung, không gửi thông tin đăng nhập hay định danh) tới các hệ thống bạn bật giám sát, rồi báo bằng thông báo của máy khi sập, chậm hoặc chứng thư sắp hết hạn. Kết quả chỉ lưu trên máy này. Mặc định tắt.';
+
+  @override
+  String get monitorIntervalLabel => 'Chu kỳ kiểm';
+
+  @override
+  String monitorIntervalValue(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String get monitorSlowLabel => 'Coi là chậm khi quá';
+
+  @override
+  String monitorSlowValue(int seconds) {
+    return '$seconds giây';
+  }
+
+  @override
+  String get monitorMetered => 'Cho phép dùng dữ liệu di động';
+
+  @override
+  String get monitorMeteredHelp =>
+      'Mặc định chỉ kiểm khi có Wi-Fi. Android tự hoãn lượt kiểm khi pin yếu hoặc máy đang tiết kiệm pin.';
+
+  @override
+  String get monitorDesktopNote =>
+      'Trên máy tính, giám sát chỉ chạy khi app đang mở - không chạy nền, không tự khởi động cùng máy.';
+
+  @override
+  String monitorSystemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đang giám sát $count hệ thống.',
+      zero: 'Chưa hệ thống nào bật giám sát - bật cho từng hệ thống bằng nút ⋮ trên thẻ ở Danh bạ.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String monitorDownTitle(String name) {
+    return '$name không truy cập được';
+  }
+
+  @override
+  String monitorRecoveredTitle(String name) {
+    return '$name đã truy cập lại được';
+  }
+
+  @override
+  String monitorSlowTitle(String name) {
+    return '$name phản hồi chậm';
+  }
+
+  @override
+  String monitorCertTitle(String name) {
+    return 'Chứng thư bảo mật của $name sắp hết hạn';
+  }
+
+  @override
+  String monitorBodyLatency(int ms) {
+    return 'Phản hồi sau $ms ms.';
+  }
+
+  @override
+  String get monitorBodyDown => 'Lượt kiểm vừa rồi không nhận được trả lời hợp lệ.';
+
+  @override
+  String monitorBodyCert(String date) {
+    return 'Hết hạn ngày $date. Báo bộ phận quản trị hệ thống.';
+  }
+
+  @override
+  String systemActions(String name) {
+    return 'Thao tác khác cho $name';
+  }
+
+  @override
+  String get systemMonitorOn => 'Bật giám sát';
+
+  @override
+  String get systemMonitorOff => 'Tắt giám sát';
+
+  @override
+  String get systemCheckNow => 'Kiểm ngay';
+
+  @override
+  String get systemMonitored => 'Đang giám sát';
+
+  @override
+  String checkNowUp(String name, int ms) {
+    return '$name: truy cập được ($ms ms)';
+  }
+
+  @override
+  String checkNowSlow(String name, int ms) {
+    return '$name: truy cập được nhưng chậm ($ms ms)';
+  }
+
+  @override
+  String checkNowDown(String name) {
+    return '$name: không truy cập được';
+  }
+
+  @override
+  String get errorMonitorRateLimited => 'Hệ thống này vừa được kiểm. Mỗi hệ thống chỉ kiểm tối đa 5 phút một lần.';
+
+  @override
+  String packMonitorHeading(int count) {
+    return 'Gói gợi ý giám sát $count hệ thống';
+  }
+
+  @override
+  String get packMonitorHelp =>
+      'Đánh dấu hệ thống bạn muốn giám sát truy cập (mặc định không chọn). Giám sát chỉ chạy khi bật \"Giám sát truy cập\" trong Cài đặt.';
+
+  @override
+  String packPrivateHeading(int count) {
+    return 'Gói xin quyền kiểm $count địa chỉ trong mạng nội bộ';
+  }
+
+  @override
+  String get packPrivateConfirm =>
+      'Cho phép kiểm các địa chỉ nội bộ này (chỉ đúng các mục trên, thu hồi được trong Cài đặt)';
+
+  @override
+  String packPrivateAllowed(int count) {
+    return 'Đã cho phép kiểm $count địa chỉ nội bộ';
+  }
+
+  @override
+  String get packPrivateRevoke => 'Thu hồi quyền mạng nội bộ';
+
+  @override
+  String get errorPackPrivateRange =>
+      'Gói xin quyền một dải địa chỉ nội bộ quá rộng (rộng hơn /24 hoặc /64) nên bị từ chối. Liên hệ đơn vị phát hành.';
 }
