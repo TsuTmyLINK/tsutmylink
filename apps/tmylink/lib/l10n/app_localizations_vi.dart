@@ -401,4 +401,446 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pinCurrent => 'PIN hiện tại';
+
+  @override
+  String get navDocuments => 'Văn bản';
+
+  @override
+  String get docsTitle => 'Sổ văn bản';
+
+  @override
+  String get docsTabIncoming => 'Văn bản đến';
+
+  @override
+  String get docsTabOutgoing => 'Văn bản đi';
+
+  @override
+  String get docsAdd => 'Thêm văn bản';
+
+  @override
+  String get docsEdit => 'Sửa văn bản';
+
+  @override
+  String get docsSearchHint => 'Tìm số, trích yếu, cơ quan, người xử lý';
+
+  @override
+  String get docsFilterStatus => 'Trạng thái';
+
+  @override
+  String get docsFilterOverdue => 'Quá hạn';
+
+  @override
+  String get docsFilterDueSoon => 'Sắp tới hạn';
+
+  @override
+  String get docsClearFilters => 'Xoá bộ lọc';
+
+  @override
+  String get docsColumns => 'Chọn cột';
+
+  @override
+  String get docsColNumber => 'Số, ký hiệu';
+
+  @override
+  String get docsColIssuedOn => 'Ngày ban hành';
+
+  @override
+  String get docsColReceivedOn => 'Ngày nhận';
+
+  @override
+  String get docsColIssuer => 'Cơ quan ban hành';
+
+  @override
+  String get docsColRecipient => 'Nơi nhận';
+
+  @override
+  String get docsColSummary => 'Trích yếu';
+
+  @override
+  String get docsColAssignee => 'Người xử lý';
+
+  @override
+  String get docsColDepartment => 'Bộ phận';
+
+  @override
+  String get docsColDueOn => 'Hạn xử lý';
+
+  @override
+  String get docsColStatus => 'Trạng thái';
+
+  @override
+  String get docsColPriority => 'Độ ưu tiên';
+
+  @override
+  String get docsColDoneOn => 'Ngày xong';
+
+  @override
+  String get docsDirection => 'Loại văn bản';
+
+  @override
+  String get statusNew => 'Mới';
+
+  @override
+  String get statusInProgress => 'Đang xử lý';
+
+  @override
+  String get statusDone => 'Đã xong';
+
+  @override
+  String get statusCancelled => 'Đã huỷ';
+
+  @override
+  String get priorityNormal => 'Thường';
+
+  @override
+  String get priorityHigh => 'Cao';
+
+  @override
+  String get priorityUrgent => 'Khẩn';
+
+  @override
+  String dueOverdue(int days) {
+    return 'Quá hạn $days ngày';
+  }
+
+  @override
+  String get dueToday => 'Hạn hôm nay';
+
+  @override
+  String dueSoon(int days) {
+    return 'Còn $days ngày';
+  }
+
+  @override
+  String get docsEmptyTitle => 'Chưa có văn bản nào';
+
+  @override
+  String get docsEmptyBody => 'Thêm văn bản để theo dõi trạng thái và hạn xử lý.';
+
+  @override
+  String get docsNoMatch => 'Không có kết quả khớp bộ lọc';
+
+  @override
+  String get docsLoadError => 'Không tải được dữ liệu';
+
+  @override
+  String get docsDeleteTitle => 'Xoá văn bản?';
+
+  @override
+  String docsDeleteBody(String name) {
+    return 'Văn bản \"$name\" sẽ bị xoá khỏi sổ, kể cả trên các thiết bị đồng bộ.';
+  }
+
+  @override
+  String get docsSaved => 'Đã lưu văn bản.';
+
+  @override
+  String get docsDeleted => 'Đã xoá văn bản.';
+
+  @override
+  String get docsSecretWarning =>
+      'Không nhập văn bản mật, tối mật, tuyệt mật. Chỉ ghi thông tin quản lý (số, ngày, trích yếu, người xử lý), không đính kèm nội dung văn bản.';
+
+  @override
+  String get docsNoNumber => '(chưa có số)';
+
+  @override
+  String docsRowActions(String name) {
+    return 'Thao tác cho văn bản $name';
+  }
+
+  @override
+  String docsSortBy(String column) {
+    return 'Sắp xếp theo $column';
+  }
+
+  @override
+  String get formRequired => 'Bắt buộc nhập';
+
+  @override
+  String formTooLong(int max) {
+    return 'Tối đa $max ký tự';
+  }
+
+  @override
+  String get formDateInvalid => 'Ngày không hợp lệ (dd/mm/yyyy)';
+
+  @override
+  String get formDateBeforeIssued => 'Không được trước ngày ban hành';
+
+  @override
+  String get formPickDate => 'Chọn ngày';
+
+  @override
+  String get tablePageSizeLabel => 'Số bản ghi mỗi trang';
+
+  @override
+  String get tablePerPage => '/ trang';
+
+  @override
+  String tableRange(String from, String to, String total) {
+    return '$from-$to / $total';
+  }
+
+  @override
+  String tableRangeFiltered(String from, String to, String total, String all) {
+    return '$from-$to / $total (lọc từ $all)';
+  }
+
+  @override
+  String tableCount(String count) {
+    return '$count mục';
+  }
+
+  @override
+  String tableCountFiltered(String count, String all) {
+    return '$count mục (lọc từ $all)';
+  }
+
+  @override
+  String tableAnnounce(String from, String to, String total) {
+    return 'Đang hiển thị $from đến $to trong $total mục';
+  }
+
+  @override
+  String get tablePagination => 'Phân trang';
+
+  @override
+  String get tablePrev => 'Trước';
+
+  @override
+  String get tableNext => 'Sau';
+
+  @override
+  String tablePage(int page) {
+    return 'Trang $page';
+  }
+
+  @override
+  String get tableGoToPage => 'Tới trang';
+
+  @override
+  String get settingsReminders => 'Nhắc việc';
+
+  @override
+  String get reminderSetting => 'Nhắc hạn xử lý văn bản';
+
+  @override
+  String get reminderSettingHelp =>
+      'Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.';
+
+  @override
+  String get reminderLeadDays => 'Nhắc trước hạn';
+
+  @override
+  String reminderLeadValue(int days) {
+    return '$days ngày';
+  }
+
+  @override
+  String get reminderHourLabel => 'Giờ nhắc';
+
+  @override
+  String reminderHourValue(int hour) {
+    return '$hour giờ';
+  }
+
+  @override
+  String get reminderPermissionTitle => 'Cho phép thông báo?';
+
+  @override
+  String get reminderPermissionBody =>
+      'Để nhắc hạn xử lý, app cần quyền hiện thông báo. Thông báo chỉ ghi số văn bản quá hạn hoặc sắp tới hạn - không ghi trích yếu, số ký hiệu - và không gửi gì ra khỏi máy. Có thể tắt bất cứ lúc nào trong Cài đặt.';
+
+  @override
+  String get reminderPermissionContinue => 'Tiếp tục';
+
+  @override
+  String get reminderBlocked =>
+      'Hệ điều hành đang chặn thông báo của app. Bật lại trong cài đặt thông báo của máy rồi bấm Thử lại.';
+
+  @override
+  String get reminderRetry => 'Thử lại';
+
+  @override
+  String reminderActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã lập $count lời nhắc trong 14 ngày tới.',
+      zero: 'Không có văn bản nào cần nhắc trong 14 ngày tới.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderUnsupported => 'Máy này chưa hỗ trợ nhắc việc bằng thông báo.';
+
+  @override
+  String get reminderFailed => 'Chưa lập được lịch nhắc. Bấm Thử lại; nếu vẫn lỗi, tắt rồi bật lại nhắc việc.';
+
+  @override
+  String get reminderTitle => 'Nhắc việc văn bản';
+
+  @override
+  String reminderOverdue(int count) {
+    return '$count văn bản quá hạn';
+  }
+
+  @override
+  String reminderDueToday(int count) {
+    return '$count tới hạn hôm nay';
+  }
+
+  @override
+  String reminderDueSoon(int count, int days) {
+    return '$count sắp tới hạn trong $days ngày';
+  }
+
+  @override
+  String get docsImport => 'Nhập từ tệp';
+
+  @override
+  String get docsExportCsv => 'Xuất CSV';
+
+  @override
+  String get docsExportXlsx => 'Xuất Excel (XLSX)';
+
+  @override
+  String get docsExported => 'Đã lưu tệp xuất.';
+
+  @override
+  String get docsMoreActions => 'Nhập/xuất tệp';
+
+  @override
+  String get importTitle => 'Nhập sổ văn bản từ tệp';
+
+  @override
+  String get importSecretTitle => 'Trước khi nhập tệp';
+
+  @override
+  String get importSecretBody =>
+      'Tệp KHÔNG được chứa văn bản mật, tối mật, tuyệt mật. Dòng có dấu hiệu độ mật sẽ bị bỏ qua. Chỉ nhập thông tin quản lý: số, ngày, trích yếu, người xử lý, hạn xử lý.';
+
+  @override
+  String get importPickFile => 'Chọn tệp CSV/XLSX';
+
+  @override
+  String get importFileType => 'Bảng tính CSV/Excel';
+
+  @override
+  String importFileInfo(String kind, int rows) {
+    return '$kind · $rows dòng dữ liệu';
+  }
+
+  @override
+  String get importMapping => 'Ghép cột';
+
+  @override
+  String get importMappingHint => 'Chọn trường cho từng cột của tệp. Cột \"Trích yếu\" là bắt buộc.';
+
+  @override
+  String get importSkipColumn => 'Bỏ qua cột này';
+
+  @override
+  String importColumnSample(String value) {
+    return 'Ví dụ: $value';
+  }
+
+  @override
+  String get importDefaultDirection => 'Loại văn bản khi tệp không có cột \"Hướng\"';
+
+  @override
+  String importPreview(int count) {
+    return 'Xem trước $count dòng đầu';
+  }
+
+  @override
+  String importLine(int line) {
+    return 'Dòng $line';
+  }
+
+  @override
+  String get importChecking => 'Đang kiểm tra tệp...';
+
+  @override
+  String importSummary(int valid, int skipped) {
+    return '$valid dòng sẽ được nhập, $skipped dòng bị bỏ qua';
+  }
+
+  @override
+  String get importIssues => 'Dòng bị bỏ qua';
+
+  @override
+  String importIssueEmpty(String field) {
+    return '$field: chưa có giá trị';
+  }
+
+  @override
+  String importIssueTooLong(String field, int max) {
+    return '$field: quá $max ký tự';
+  }
+
+  @override
+  String importIssueFormat(String field) {
+    return '$field: sai định dạng';
+  }
+
+  @override
+  String importIssueOutOfRange(String field) {
+    return '$field: không hợp lệ (ví dụ trước ngày ban hành)';
+  }
+
+  @override
+  String get importIssueConfidential => 'Có dấu hiệu văn bản mật - không nhập';
+
+  @override
+  String get importIssueDuplicate => 'Trùng văn bản đã có (cùng loại, số, ngày ban hành)';
+
+  @override
+  String importMoreIssues(int count) {
+    return '... và $count dòng khác';
+  }
+
+  @override
+  String importCommit(int count) {
+    return 'Nhập $count văn bản';
+  }
+
+  @override
+  String importDone(int count) {
+    return 'Đã nhập $count văn bản.';
+  }
+
+  @override
+  String get importFieldIssuer => 'Cơ quan ban hành / nơi nhận';
+
+  @override
+  String get errorImportTooLarge => 'Tệp quá lớn (tối đa 16 MB).';
+
+  @override
+  String get errorImportTooManyRows => 'Tệp quá nhiều dòng (tối đa 20.000 dòng mỗi lần nhập).';
+
+  @override
+  String get errorImportTooManyColumns => 'Tệp quá nhiều cột (tối đa 64 cột).';
+
+  @override
+  String get errorImportEncoding =>
+      'Tệp CSV không phải UTF-8. Trong Excel chọn Lưu thành \"CSV UTF-8\", hoặc lưu dạng .xlsx.';
+
+  @override
+  String get errorImportEmpty => 'Tệp không có dữ liệu.';
+
+  @override
+  String get errorImportMalformed =>
+      'Tệp hỏng hoặc không phải CSV/XLSX. Tệp .xls cũ hoặc có mật khẩu: mở bằng Excel rồi lưu lại dạng .xlsx.';
+
+  @override
+  String get errorImportSummaryNotMapped => 'Chưa chọn cột \"Trích yếu\".';
+
+  @override
+  String get errorFileUnwritable => 'Không ghi được tệp.';
+
+  @override
+  String get importLineHeader => 'Dòng';
 }

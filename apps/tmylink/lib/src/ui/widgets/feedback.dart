@@ -26,6 +26,14 @@ String describeErrorCode(AppLocalizations l, String code) => switch (code) {
   'pack.not_installed' => l.errorPackNotInstalled,
   'open.failed' => l.errorOpenFailed,
   'file.unreadable' => l.errorFileUnreadable,
+  'file.unwritable' || 'export.failed' => l.errorFileUnwritable,
+  'import.too_large' => l.errorImportTooLarge,
+  'import.too_many_rows' => l.errorImportTooManyRows,
+  'import.too_many_columns' => l.errorImportTooManyColumns,
+  'import.encoding' => l.errorImportEncoding,
+  'import.empty' => l.errorImportEmpty,
+  'import.malformed' => l.errorImportMalformed,
+  'import.summary_not_mapped' => l.errorImportSummaryNotMapped,
   _ => l.errorUnknown,
 };
 

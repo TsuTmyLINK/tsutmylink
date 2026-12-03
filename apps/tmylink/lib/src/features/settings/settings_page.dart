@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/directory_repository.dart';
+import '../../services/reminders.dart';
+import '../../services/settings_store.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../lock/set_pin_dialog.dart';
@@ -36,6 +38,7 @@ class SettingsPage extends StatelessWidget {
                   const SizedBox(height: TsSpace.s4),
                   _Section(title: l.settingsAppearance, children: [_ThemePicker(), _LanguagePicker()]),
                   _Section(title: l.settingsSecurity, children: const [_LockSettings()]),
+                  _Section(title: l.settingsReminders, children: const [_ReminderSettings()]),
                   _Section(title: l.settingsPacks, children: const [_PackList()]),
                   _Section(
                     title: l.settingsAbout,
@@ -138,6 +141,115 @@ class _LanguagePicker extends StatelessWidget {
         selected: {s.locale?.languageCode ?? ''},
         onSelectionChanged: (v) => unawaited(s.setLocale(v.first.isEmpty ? null : Locale(v.first))),
       ),
+    );
+  }
+}
+
+/// Nhắc việc: bật/tắt, nhắc trước mấy ngày, giờ nhắc, tình trạng lịch. Bật lần đầu ⇒ giải thích TRƯỚC rồi mới để hệ
+/// điều hành hỏi quyền thông báo (Android 13+).
+class _ReminderSettings extends StatelessWidget {
+  const _ReminderSettings();
+
+  Future<void> _toggle(BuildContext context, bool on) async {
+    final scope = AppScope.of(context);
+    if (!on) return scope.settings.setRemindersEnabled(false);
+    final notifier = scope.platform.notifier;
+    if (!await notifier.permitted()) {
+      if (!context.mounted) return;
+      final l = AppLocalizations.of(context);
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          icon: const Icon(Icons.notifications_outlined),
+          title: Text(l.reminderPermissionTitle),
+          content: SizedBox(width: 440, child: Text(l.reminderPermissionBody)),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
+            FilledButton(onPressed: () => Navigator.of(c).pop(true), child: Text(l.reminderPermissionContinue)),
+          ],
+        ),
+      );
+      if (go != true) return;
+      // Bị từ chối vẫn ghi "bật": màn hiện tình trạng "bị chặn" + cách bật lại, thay vì công tắc tự nhảy về.
+      await notifier.requestPermission();
+    }
+    await scope.settings.setRemindersEnabled(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scope = AppScope.of(context);
+    final s = scope.settings;
+    final r = scope.reminders;
+    return ListenableBuilder(
+      listenable: Listenable.merge([s, r]),
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            key: const ValueKey('reminder-switch'),
+            title: Text(l.reminderSetting),
+            subtitle: Text(l.reminderSettingHelp),
+            value: s.remindersEnabled,
+            onChanged: r.state == ReminderState.unsupported ? null : (v) => unawaited(_toggle(context, v)),
+          ),
+          if (s.remindersEnabled && r.state != ReminderState.unsupported) ...[
+            _Row(
+              label: l.reminderLeadDays,
+              control: DropdownButton<int>(
+                key: const ValueKey('reminder-lead'),
+                value: s.reminderLeadDays,
+                items: [
+                  for (final d in SettingsStore.reminderLeadChoices)
+                    DropdownMenuItem(value: d, child: Text(l.reminderLeadValue(d))),
+                ],
+                onChanged: (v) => v == null ? null : unawaited(s.setReminderLeadDays(v)),
+              ),
+            ),
+            _Row(
+              label: l.reminderHourLabel,
+              control: DropdownButton<int>(
+                key: const ValueKey('reminder-hour'),
+                value: s.reminderHour,
+                items: [
+                  for (final h in SettingsStore.reminderHourChoices)
+                    DropdownMenuItem(value: h, child: Text(l.reminderHourValue(h))),
+                ],
+                onChanged: (v) => v == null ? null : unawaited(s.setReminderHour(v)),
+              ),
+            ),
+          ],
+          _ReminderStatus(state: r.state, count: r.scheduledCount, onRetry: () => unawaited(r.reschedule())),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReminderStatus extends StatelessWidget {
+  const _ReminderStatus({required this.state, required this.count, required this.onRetry});
+  final ReminderState state;
+  final int count;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final p = context.palette;
+    final (IconData icon, Color color, String text, bool retry) = switch (state) {
+      ReminderState.off => (Icons.notifications_off_outlined, p.textMuted, '', false),
+      ReminderState.unsupported => (Icons.info_outline, p.textMuted, l.reminderUnsupported, false),
+      ReminderState.blocked => (Icons.notifications_paused_outlined, p.warning, l.reminderBlocked, true),
+      ReminderState.active => (Icons.notifications_active_outlined, p.success, l.reminderActive(count), false),
+      ReminderState.failed => (Icons.error_outline, p.danger, l.reminderFailed, true),
+    };
+    if (text.isEmpty) return const SizedBox.shrink();
+    return ListTile(
+      key: const ValueKey('reminder-status'),
+      leading: Icon(icon, color: color),
+      title: Text(text),
+      trailing: retry ? TextButton(onPressed: onRetry, child: Text(l.reminderRetry)) : null,
     );
   }
 }

@@ -1,7 +1,10 @@
 import '../data/directory_repository.dart';
+import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/key_storage.dart';
 import '../services/pack_picker.dart';
+import '../services/reminders.dart';
+import '../services/table_files.dart';
 import '../services/url_opener.dart';
 
 /// Kết quả mở kho.
@@ -10,8 +13,9 @@ sealed class DirectoryOpenResult {
 }
 
 final class DirectoryReady extends DirectoryOpenResult {
-  const DirectoryReady(this.repository);
+  const DirectoryReady(this.repository, this.documents);
   final DirectoryRepository repository;
+  final DocumentRepository documents;
 }
 
 /// Có tệp kho nhưng kho bí mật của máy không còn khoá (cài lại hệ điều hành, khôi phục sao lưu sang máy khác...).
@@ -31,7 +35,13 @@ abstract interface class PlatformBindings {
   PinCrypto get pin;
   BiometricAuth get biometric;
   UrlOpener get urls;
+
+  /// Thông báo nhắc việc của hệ điều hành.
+  ReminderNotifier get notifier;
   String get coreVersion;
+
+  /// Giờ địa phương hiện tại (test cố định để "hôm nay", quá hạn, golden ổn định).
+  DateTime now();
   Future<DirectoryOpenResult> openDirectory();
 
   /// Xoá kho + khoá cũ, tạo kho trống mới.
@@ -39,4 +49,7 @@ abstract interface class PlatformBindings {
 
   /// Chọn tệp gói cấu hình `.tmypack`; `null` khi người dùng huỷ.
   PackFilePicker get packPicker;
+
+  /// Chọn tệp CSV/XLSX để nhập sổ văn bản + lưu tệp xuất.
+  TableFiles get tableFiles;
 }

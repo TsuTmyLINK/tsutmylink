@@ -10,9 +10,13 @@ import '../bridge/generated/api/directory.dart' show DirectoryHandle, generateDb
 import '../bridge/generated/api/pin.dart' as pin_api;
 import '../bridge/generated/frb_generated.dart';
 import '../data/directory_repository.dart';
+import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/key_storage.dart';
 import '../services/pack_picker.dart';
+import '../services/reminder_notifier_native.dart';
+import '../services/reminders.dart';
+import '../services/table_files.dart';
 import '../services/url_opener.dart';
 import 'platform.dart';
 
@@ -38,9 +42,15 @@ final class _NativeBindings implements PlatformBindings {
   @override
   final UrlOpener urls = const SystemUrlOpener();
   @override
+  final ReminderNotifier notifier = LocalReminderNotifier();
+  @override
   final PackFilePicker packPicker = const SystemPackFilePicker();
   @override
+  final TableFiles tableFiles = const SystemTableFiles();
+  @override
   String get coreVersion => api.coreVersion();
+  @override
+  DateTime now() => DateTime.now();
 
   @override
   Future<DirectoryOpenResult> openDirectory() async {
@@ -49,7 +59,7 @@ final class _NativeBindings implements PlatformBindings {
         final stored = await storage.read(SecretKeys.dbKey);
         if (stored == null) return const DirectoryKeyMissing();
         final h = await DirectoryHandle.open(path: _path, dbKey: base64Decode(stored), create: false);
-        return DirectoryReady(RustDirectoryRepository(h));
+        return DirectoryReady(RustDirectoryRepository(h), RustDocumentRepository(h));
       }
       return await _create();
     } on ApiError catch (e) {
@@ -67,7 +77,7 @@ final class _NativeBindings implements PlatformBindings {
     final stored = await storage.read(SecretKeys.dbKey);
     if (stored == null) throw StateError('kho bí mật không lưu được khoá');
     final h = await DirectoryHandle.open(path: _path, dbKey: base64Decode(stored), create: true);
-    return DirectoryReady(RustDirectoryRepository(h));
+    return DirectoryReady(RustDirectoryRepository(h), RustDocumentRepository(h));
   }
 
   @override

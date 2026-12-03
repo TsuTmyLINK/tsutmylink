@@ -169,9 +169,9 @@ thêm/sửa có kiểm hợp lệ, trạng thái + hạn xử lý + nhắc việ
 app đóng nếu nền tảng cho phép), nhập từ CSV/XLSX (ánh xạ cột, xem trước, báo lỗi theo dòng), xuất CSV/XLSX, cảnh báo
 "không nhập văn bản mật"; 10.000 bản ghi vẫn đạt ngân sách. **Mô hình**: Sonnet
 
-- [ ] Bảng + biểu mẫu + trạng thái/hạn
-- [ ] Nhắc việc + thông báo
-- [ ] Nhập/xuất CSV/XLSX (bộ đọc Rust `calamine`, fuzz)
+- [x] Bảng + biểu mẫu + trạng thái/hạn (02/12/2026: `documents.rs` FFI, `DocumentsPage`, `RecordFooter` theo `DATA_TABLE.md`)
+- [x] Nhắc việc + thông báo (02/12/2026: `ReminderScheduler` gộp theo ngày 14 ngày tới, `flutter_local_notifications` Windows toast hẹn giờ + Android báo thức không chính xác, mục Cài đặt "Nhắc việc", THREAT_MODEL T20)
+- [x] Nhập/xuất CSV/XLSX (bộ đọc Rust `calamine`, fuzz) (02/12/2026: `tabular.rs` đọc theo luồng có giới hạn + ghép cột tự đoán + lỗi theo dòng + loại dòng có dấu hiệu mật + chống trùng; xuất CSV chống chèn công thức / XLSX ngày thật; màn ghép cột + xem trước; Android lưu qua SAF; fuzz `table_read`; 10k: đọc+kiểm ~0,5 s, xuất XLSX 0,17 s, THREAT_MODEL T21)
 
 ### Phase P6 - Bảng điều khiển + giám sát (giao diện)
 

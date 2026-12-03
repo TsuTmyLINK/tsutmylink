@@ -330,3 +330,5 @@ fuzz/corpus/
 fuzz/artifacts/
 fuzz/coverage/
 fuzz/target/
+# Ảnh so sánh khi golden lệch (flutter test sinh ra) - không đưa vào git
+apps/tmylink/test/failures/

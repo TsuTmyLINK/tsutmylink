@@ -1,0 +1,138 @@
+import 'dart:typed_data';
+
+import '../bridge/generated/api/directory.dart';
+import '../bridge/generated/api/documents.dart';
+import '../bridge/generated/api/table_io.dart';
+
+export '../bridge/generated/api/documents.dart'
+    show DocDirection, DocSort, DocStatus, DocumentDto, DocumentInput, DocumentPage, DocumentQuery;
+export '../bridge/generated/api/table_io.dart'
+    show DocField, ImportCheck, ImportIssue, ImportIssueKind, ImportPreview, TableKind;
+export 'paging.dart';
+
+/// Tệp nhập đã đọc (bảng giữ ở lõi Rust giữa các bước xem trước → kiểm → ghi).
+abstract interface class DocumentImport {
+  ImportPreview get preview;
+
+  /// Lỗi theo dòng với ánh xạ cột đang chọn.
+  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection);
+
+  /// Ghi mọi dòng hợp lệ trong MỘT giao dịch; trả số đã ghi.
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection);
+
+  /// Giải phóng bảng ở lõi.
+  void dispose();
+}
+
+/// Sổ văn bản đến/đi (bản thật bọc lõi Rust; test/golden dùng `MemoryDocumentRepository`).
+abstract interface class DocumentRepository {
+  /// Lọc + sắp + phân trang (lõi tính tổng thật, không tải sẵn rồi cắt ở máy khách - `DATA_TABLE.md` mục 4).
+  Future<DocumentPage> query(DocumentQuery query);
+  Future<DocumentDto> get(String id);
+
+  /// Lỗi trường ⇒ `ApiError` mã `record.invalid` kèm `field`.
+  Future<DocumentDto> create(DocumentInput input);
+  Future<DocumentDto> update(String id, DocumentInput input);
+  Future<void> delete(String id);
+
+  /// Đọc tệp CSV/XLSX; lỗi `import.*` (quá lớn, sai mã hoá, hỏng...).
+  Future<DocumentImport> openImport(Uint8List bytes);
+
+  /// Mọi văn bản khớp bộ lọc của bảng (bỏ phân trang) thành CSV/XLSX.
+  Future<Uint8List> export(DocumentQuery query, TableKind kind);
+}
+
+final class RustDocumentRepository implements DocumentRepository {
+  RustDocumentRepository(this._h);
+  final DirectoryHandle _h;
+
+  @override
+  Future<DocumentPage> query(DocumentQuery query) => _h.queryDocuments(query: query);
+  @override
+  Future<DocumentDto> get(String id) => _h.getDocument(id: id);
+  @override
+  Future<DocumentDto> create(DocumentInput input) => _h.createDocument(input: input);
+  @override
+  Future<DocumentDto> update(String id, DocumentInput input) => _h.updateDocument(id: id, input: input);
+  @override
+  Future<void> delete(String id) => _h.deleteDocument(id: id);
+  @override
+  Future<DocumentImport> openImport(Uint8List bytes) async => _RustImport(_h, await ImportDraft.open(bytes: bytes));
+  @override
+  Future<Uint8List> export(DocumentQuery query, TableKind kind) => _h.exportDocuments(query: query, kind: kind);
+}
+
+final class _RustImport implements DocumentImport {
+  _RustImport(this._h, this._draft) : preview = _draft.preview();
+  final DirectoryHandle _h;
+  final ImportDraft _draft;
+  @override
+  final ImportPreview preview;
+  @override
+  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection) =>
+      _h.checkImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection);
+  @override
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection) =>
+      _h.commitImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection);
+  @override
+  void dispose() => _draft.dispose();
+}
+
+/// Ngày `YYYY-MM-DD` theo giờ địa phương (lõi không biết múi giờ - "hôm nay" do giao diện quyết).
+String civilDate(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Đọc `YYYY-MM-DD` thành ngày địa phương (0 giờ); sai ⇒ `null`.
+DateTime? parseCivilDate(String? s) {
+  if (s == null) return null;
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(s);
+  if (m == null) return null;
+  final (y, mo, d) = (int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+  final v = DateTime(y, mo, d);
+  return v.year == y && v.month == mo && v.day == d ? v : null;
+}
+
+/// Tình trạng hạn xử lý so với hôm nay (chỉ với văn bản chưa xong/huỷ).
+enum DueState {
+  /// Không có hạn, hoặc đã xong/huỷ.
+  none,
+
+  /// Còn hơn [dueSoonDays] ngày.
+  normal,
+
+  /// Tới hạn trong [dueSoonDays] ngày (gồm hôm nay).
+  soon,
+
+  /// Đã quá hạn.
+  overdue,
+}
+
+/// Số ngày coi là "sắp tới hạn".
+const dueSoonDays = 3;
+
+DueState dueState(DocumentDto d, DateTime today) {
+  if (d.status == DocStatus.done || d.status == DocStatus.cancelled) return DueState.none;
+  final due = parseCivilDate(d.dueOn);
+  if (due == null) return DueState.none;
+  final t = DateTime(today.year, today.month, today.day);
+  final days = due.difference(t).inDays;
+  if (days < 0) return DueState.overdue;
+  if (days < dueSoonDays) return DueState.soon;
+  return DueState.normal;
+}
+
+/// Bản sao [DocumentDto] thành dữ liệu biểu mẫu.
+DocumentInput inputOf(DocumentDto d) => DocumentInput(
+  direction: d.direction,
+  number: d.number,
+  issuedOn: d.issuedOn,
+  receivedOn: d.receivedOn,
+  issuer: d.issuer,
+  summary: d.summary,
+  assignee: d.assignee,
+  department: d.department,
+  dueOn: d.dueOn,
+  status: d.status,
+  priority: d.priority,
+  doneOn: d.doneOn,
+);

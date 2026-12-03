@@ -402,4 +402,455 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinCurrent => 'Current PIN';
+
+  @override
+  String get navDocuments => 'Documents';
+
+  @override
+  String get docsTitle => 'Document register';
+
+  @override
+  String get docsTabIncoming => 'Incoming';
+
+  @override
+  String get docsTabOutgoing => 'Outgoing';
+
+  @override
+  String get docsAdd => 'Add document';
+
+  @override
+  String get docsEdit => 'Edit document';
+
+  @override
+  String get docsSearchHint => 'Search number, summary, issuer, assignee';
+
+  @override
+  String get docsFilterStatus => 'Status';
+
+  @override
+  String get docsFilterOverdue => 'Overdue';
+
+  @override
+  String get docsFilterDueSoon => 'Due soon';
+
+  @override
+  String get docsClearFilters => 'Clear filters';
+
+  @override
+  String get docsColumns => 'Columns';
+
+  @override
+  String get docsColNumber => 'Number';
+
+  @override
+  String get docsColIssuedOn => 'Issued on';
+
+  @override
+  String get docsColReceivedOn => 'Received on';
+
+  @override
+  String get docsColIssuer => 'Issued by';
+
+  @override
+  String get docsColRecipient => 'Recipient';
+
+  @override
+  String get docsColSummary => 'Summary';
+
+  @override
+  String get docsColAssignee => 'Assignee';
+
+  @override
+  String get docsColDepartment => 'Department';
+
+  @override
+  String get docsColDueOn => 'Due date';
+
+  @override
+  String get docsColStatus => 'Status';
+
+  @override
+  String get docsColPriority => 'Priority';
+
+  @override
+  String get docsColDoneOn => 'Completed on';
+
+  @override
+  String get docsDirection => 'Document type';
+
+  @override
+  String get statusNew => 'New';
+
+  @override
+  String get statusInProgress => 'In progress';
+
+  @override
+  String get statusDone => 'Done';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get priorityNormal => 'Normal';
+
+  @override
+  String get priorityHigh => 'High';
+
+  @override
+  String get priorityUrgent => 'Urgent';
+
+  @override
+  String dueOverdue(int days) {
+    return '$days days overdue';
+  }
+
+  @override
+  String get dueToday => 'Due today';
+
+  @override
+  String dueSoon(int days) {
+    return '$days days left';
+  }
+
+  @override
+  String get docsEmptyTitle => 'No documents yet';
+
+  @override
+  String get docsEmptyBody => 'Add a document to track its status and due date.';
+
+  @override
+  String get docsNoMatch => 'No results match the filters';
+
+  @override
+  String get docsLoadError => 'Could not load data';
+
+  @override
+  String get docsDeleteTitle => 'Delete document?';
+
+  @override
+  String docsDeleteBody(String name) {
+    return 'Document \"$name\" will be removed from the register, including on synced devices.';
+  }
+
+  @override
+  String get docsSaved => 'Document saved.';
+
+  @override
+  String get docsDeleted => 'Document deleted.';
+
+  @override
+  String get docsSecretWarning =>
+      'Do not enter classified documents. Record only management details (number, dates, summary, assignee) - never the document content.';
+
+  @override
+  String get docsNoNumber => '(no number)';
+
+  @override
+  String docsRowActions(String name) {
+    return 'Actions for document $name';
+  }
+
+  @override
+  String docsSortBy(String column) {
+    return 'Sort by $column';
+  }
+
+  @override
+  String get formRequired => 'Required';
+
+  @override
+  String formTooLong(int max) {
+    return 'At most $max characters';
+  }
+
+  @override
+  String get formDateInvalid => 'Invalid date (dd/mm/yyyy)';
+
+  @override
+  String get formDateBeforeIssued => 'Cannot be before the issue date';
+
+  @override
+  String get formPickDate => 'Pick a date';
+
+  @override
+  String get tablePageSizeLabel => 'Records per page';
+
+  @override
+  String get tablePerPage => '/ page';
+
+  @override
+  String tableRange(String from, String to, String total) {
+    return '$from-$to of $total';
+  }
+
+  @override
+  String tableRangeFiltered(String from, String to, String total, String all) {
+    return '$from-$to of $total (filtered from $all)';
+  }
+
+  @override
+  String tableCount(String count) {
+    return '$count items';
+  }
+
+  @override
+  String tableCountFiltered(String count, String all) {
+    return '$count items (filtered from $all)';
+  }
+
+  @override
+  String tableAnnounce(String from, String to, String total) {
+    return 'Showing $from to $to of $total items';
+  }
+
+  @override
+  String get tablePagination => 'Pagination';
+
+  @override
+  String get tablePrev => 'Previous';
+
+  @override
+  String get tableNext => 'Next';
+
+  @override
+  String tablePage(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get tableGoToPage => 'Go to page';
+
+  @override
+  String get settingsReminders => 'Reminders';
+
+  @override
+  String get reminderSetting => 'Remind me of document deadlines';
+
+  @override
+  String get reminderSettingHelp =>
+      'System notifications on days with overdue or upcoming documents, even when the app is closed. Notifications only show counts, never document content.';
+
+  @override
+  String get reminderLeadDays => 'Remind before deadline';
+
+  @override
+  String reminderLeadValue(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days days', one: '1 day');
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderHourLabel => 'Reminder time';
+
+  @override
+  String reminderHourValue(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get reminderPermissionTitle => 'Allow notifications?';
+
+  @override
+  String get reminderPermissionBody =>
+      'To remind you of deadlines, the app needs permission to show notifications. Notifications only show how many documents are overdue or due soon - no summaries or reference numbers - and nothing leaves this device. You can turn this off at any time in Settings.';
+
+  @override
+  String get reminderPermissionContinue => 'Continue';
+
+  @override
+  String get reminderBlocked =>
+      'The system is blocking this app\'s notifications. Turn them back on in the device notification settings, then tap Retry.';
+
+  @override
+  String get reminderRetry => 'Retry';
+
+  @override
+  String reminderActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reminders scheduled in the next 14 days.',
+      one: '1 reminder scheduled in the next 14 days.',
+      zero: 'No documents need a reminder in the next 14 days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderUnsupported => 'Notification reminders are not available on this device yet.';
+
+  @override
+  String get reminderFailed =>
+      'Could not schedule reminders. Tap Retry; if it keeps failing, turn reminders off and on again.';
+
+  @override
+  String get reminderTitle => 'Document reminders';
+
+  @override
+  String reminderOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overdue documents',
+      one: '1 overdue document',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderDueToday(int count) {
+    return '$count due today';
+  }
+
+  @override
+  String reminderDueSoon(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days days', one: '1 day');
+    return '$count due within $_temp0';
+  }
+
+  @override
+  String get docsImport => 'Import from file';
+
+  @override
+  String get docsExportCsv => 'Export CSV';
+
+  @override
+  String get docsExportXlsx => 'Export Excel (XLSX)';
+
+  @override
+  String get docsExported => 'Export saved.';
+
+  @override
+  String get docsMoreActions => 'Import/export';
+
+  @override
+  String get importTitle => 'Import documents from file';
+
+  @override
+  String get importSecretTitle => 'Before importing';
+
+  @override
+  String get importSecretBody =>
+      'The file MUST NOT contain classified documents (confidential, secret, top secret). Rows that look classified are skipped. Import management details only: number, dates, summary, assignee, deadline.';
+
+  @override
+  String get importPickFile => 'Choose CSV/XLSX file';
+
+  @override
+  String get importFileType => 'CSV/Excel spreadsheet';
+
+  @override
+  String importFileInfo(String kind, int rows) {
+    return '$kind · $rows data rows';
+  }
+
+  @override
+  String get importMapping => 'Map columns';
+
+  @override
+  String get importMappingHint => 'Choose a field for each file column. \"Summary\" is required.';
+
+  @override
+  String get importSkipColumn => 'Skip this column';
+
+  @override
+  String importColumnSample(String value) {
+    return 'Example: $value';
+  }
+
+  @override
+  String get importDefaultDirection => 'Document type when the file has no \"Direction\" column';
+
+  @override
+  String importPreview(int count) {
+    return 'Preview of the first $count rows';
+  }
+
+  @override
+  String importLine(int line) {
+    return 'Row $line';
+  }
+
+  @override
+  String get importChecking => 'Checking file...';
+
+  @override
+  String importSummary(int valid, int skipped) {
+    return '$valid rows will be imported, $skipped rows skipped';
+  }
+
+  @override
+  String get importIssues => 'Skipped rows';
+
+  @override
+  String importIssueEmpty(String field) {
+    return '$field: missing';
+  }
+
+  @override
+  String importIssueTooLong(String field, int max) {
+    return '$field: longer than $max characters';
+  }
+
+  @override
+  String importIssueFormat(String field) {
+    return '$field: invalid format';
+  }
+
+  @override
+  String importIssueOutOfRange(String field) {
+    return '$field: out of range (e.g. before the issue date)';
+  }
+
+  @override
+  String get importIssueConfidential => 'Looks classified - not imported';
+
+  @override
+  String get importIssueDuplicate => 'Duplicate of an existing document (same type, number, issue date)';
+
+  @override
+  String importMoreIssues(int count) {
+    return '... and $count more rows';
+  }
+
+  @override
+  String importCommit(int count) {
+    return 'Import $count documents';
+  }
+
+  @override
+  String importDone(int count) {
+    return 'Imported $count documents.';
+  }
+
+  @override
+  String get importFieldIssuer => 'Issuer / recipient';
+
+  @override
+  String get errorImportTooLarge => 'File too large (max 16 MB).';
+
+  @override
+  String get errorImportTooManyRows => 'Too many rows (max 20,000 per import).';
+
+  @override
+  String get errorImportTooManyColumns => 'Too many columns (max 64).';
+
+  @override
+  String get errorImportEncoding => 'The CSV file is not UTF-8. In Excel use Save As \"CSV UTF-8\", or save as .xlsx.';
+
+  @override
+  String get errorImportEmpty => 'The file has no data.';
+
+  @override
+  String get errorImportMalformed =>
+      'The file is damaged or not CSV/XLSX. Old .xls or password-protected files: open in Excel and save as .xlsx.';
+
+  @override
+  String get errorImportSummaryNotMapped => 'Choose the \"Summary\" column.';
+
+  @override
+  String get errorFileUnwritable => 'Could not write the file.';
+
+  @override
+  String get importLineHeader => 'Row';
 }

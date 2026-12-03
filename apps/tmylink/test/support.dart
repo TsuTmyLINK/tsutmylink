@@ -1,14 +1,21 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tmylink/src/app.dart';
 import 'package:tmylink/src/bootstrap/platform.dart';
 import 'package:tmylink/src/data/directory_repository.dart';
+import 'package:tmylink/src/data/document_repository.dart';
 import 'package:tmylink/src/data/memory_directory.dart';
+import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
+import 'package:tmylink/src/services/reminders.dart';
 import 'package:tmylink/src/services/settings_store.dart';
+import 'package:tmylink/src/services/table_files.dart';
 import 'package:tmylink/src/services/url_opener.dart';
 
 /// PIN giả: bộ kiểm = `fake$<pin>` (mật mã thật - Argon2id - được test trong crate Rust).
@@ -55,9 +62,74 @@ final class FakePicker implements PackFilePicker {
   }
 }
 
+/// Chọn/lưu tệp bảng giả: trả [next] khi chọn, ghi lại tệp đã lưu.
+final class FakeTableFiles implements TableFiles {
+  Uint8List? next;
+  Object? error;
+  bool cancelSave = false;
+  final saved = <(String, String, Uint8List)>[];
+
+  @override
+  Future<Uint8List?> pick({required String typeLabel}) async {
+    if (error != null) throw error!;
+    return next;
+  }
+
+  @override
+  Future<bool> save({required String suggestedName, required String mimeType, required Uint8List bytes}) async {
+    if (cancelSave) return false;
+    saved.add((suggestedName, mimeType, bytes));
+    return true;
+  }
+}
+
+/// Thông báo giả: ghi lại lịch đã lập.
+final class FakeNotifier implements ReminderNotifier {
+  @override
+  bool supported = true;
+  bool allowed = true;
+
+  /// Trả lời của hộp thoại quyền hệ thống giả.
+  bool grantOnRequest = true;
+  int requests = 0;
+  int replaces = 0;
+  Object? failWith;
+  final scheduled = <int, ReminderNotice>{};
+  final tapController = StreamController<String>();
+
+  @override
+  Future<bool> permitted() async => allowed;
+  @override
+  Future<bool> requestPermission() async {
+    requests++;
+    allowed = grantOnRequest;
+    return allowed;
+  }
+
+  @override
+  Future<void> replace(Iterable<int> slots, List<ReminderNotice> notices) async {
+    if (failWith != null) throw failWith!;
+    replaces++;
+    slots.forEach(scheduled.remove);
+    for (final n in notices) {
+      scheduled[n.id] = n;
+    }
+  }
+
+  @override
+  Stream<String> get taps => tapController.stream;
+}
+
 final class FakePlatform implements PlatformBindings {
-  FakePlatform({MemoryDirectoryRepository? repo}) : repo = repo ?? sampleRepository();
+  FakePlatform({MemoryDirectoryRepository? repo, MemoryDocumentRepository? docs, DateTime? now})
+    : repo = repo ?? sampleRepository(),
+      docs = docs ?? sampleDocuments(),
+      clock = now ?? fakeNow;
   final MemoryDirectoryRepository repo;
+  final MemoryDocumentRepository docs;
+  DateTime clock;
+  @override
+  DateTime now() => clock;
   @override
   final MemoryKeyStorage storage = MemoryKeyStorage();
   @override
@@ -67,20 +139,24 @@ final class FakePlatform implements PlatformBindings {
   @override
   final FakeUrlOpener urls = FakeUrlOpener();
   @override
+  final FakeNotifier notifier = FakeNotifier();
+  @override
   final FakePicker packPicker = FakePicker();
+  @override
+  final FakeTableFiles tableFiles = FakeTableFiles();
   @override
   String get coreVersion => '0.1.0';
   DirectoryOpenResult? result;
   int resets = 0;
 
   @override
-  Future<DirectoryOpenResult> openDirectory() async => result ?? DirectoryReady(repo);
+  Future<DirectoryOpenResult> openDirectory() async => result ?? DirectoryReady(repo, docs);
 
   @override
   Future<DirectoryOpenResult> resetDirectory() async {
     resets++;
     result = null;
-    return DirectoryReady(repo);
+    return DirectoryReady(repo, docs);
   }
 }
 
@@ -161,6 +237,104 @@ MemoryDirectoryRepository sampleRepository({bool empty = false}) => MemoryDirect
   },
 );
 
+/// "Hôm nay" cố định của test/golden: 02/12/2026 09:00 giờ máy.
+final fakeNow = DateTime(2026, 12, 2, 9);
+
+DocumentDto fakeDoc(
+  String id, {
+  DocDirection direction = DocDirection.incoming,
+  String number = '',
+  String summary = 'Văn bản giả',
+  String issuer = 'UBND tỉnh Mẫu',
+  String assignee = '',
+  String? issued,
+  String? due,
+  DocStatus status = DocStatus.new_,
+  int priority = 0,
+  int updated = 0,
+}) => DocumentDto(
+  id: id,
+  direction: direction,
+  number: number,
+  issuedOn: issued,
+  issuer: issuer,
+  summary: summary,
+  assignee: assignee,
+  department: 'Văn phòng (giả)',
+  dueOn: due,
+  status: status,
+  priority: priority,
+  doneOn: status == DocStatus.done ? '2026-11-30' : null,
+  updatedMs: 1_780_000_000_000 + updated,
+);
+
+/// Sổ văn bản GIẢ: đủ các tình trạng hạn so với [fakeNow] (quá hạn, hôm nay, sắp tới, còn xa, đã xong, không hạn).
+MemoryDocumentRepository sampleDocuments({bool empty = false}) => MemoryDocumentRepository(
+  empty
+      ? const []
+      : [
+          fakeDoc(
+            'd1',
+            number: '101/UBND-VP',
+            summary: 'Kế hoạch chuyển đổi số năm 2027 (giả)',
+            assignee: 'Nguyễn Văn Mẫu',
+            issued: '2026-11-20',
+            due: '2026-11-28',
+            status: DocStatus.inProgress,
+            priority: 1,
+            updated: 1,
+          ),
+          fakeDoc(
+            'd2',
+            number: '45/SNV-TCBC',
+            summary: 'Báo cáo số lượng cán bộ, công chức (giả)',
+            issuer: 'Sở Thử Nghiệm',
+            assignee: 'Trần Thị Thử',
+            issued: '2026-11-25',
+            due: '2026-12-02',
+            updated: 2,
+          ),
+          fakeDoc(
+            'd3',
+            number: '12/TB-UBND',
+            summary: 'Thông báo lịch tiếp công dân tháng 12 (giả)',
+            issued: '2026-11-30',
+            due: '2026-12-04',
+            priority: 2,
+            updated: 3,
+          ),
+          fakeDoc(
+            'd4',
+            number: '230/QĐ-UBND',
+            summary: 'Quyết định kiện toàn tổ công tác (giả)',
+            issued: '2026-11-01',
+            due: '2026-12-31',
+            status: DocStatus.new_,
+            updated: 4,
+          ),
+          fakeDoc(
+            'd5',
+            number: '07/CV-VP',
+            summary: 'Công văn đề nghị cung cấp số liệu (giả)',
+            issued: '2026-11-10',
+            due: '2026-11-20',
+            status: DocStatus.done,
+            updated: 5,
+          ),
+          fakeDoc('d6', summary: 'Giấy mời họp giao ban (giả, chưa có số)', issued: '2026-12-01', updated: 6),
+          fakeDoc(
+            'd7',
+            direction: DocDirection.outgoing,
+            number: '88/UBND-VP',
+            summary: 'Báo cáo kết quả cải cách hành chính (giả)',
+            issuer: 'Sở Thử Nghiệm',
+            issued: '2026-11-29',
+            due: '2026-12-05',
+            updated: 7,
+          ),
+        ],
+);
+
 /// Dựng app với nền tảng giả, đợi mở kho xong.
 Future<(FakePlatform, SettingsStore)> pumpApp(
   WidgetTester tester, {
@@ -176,4 +350,60 @@ Future<(FakePlatform, SettingsStore)> pumpApp(
   await tester.pumpWidget(TmyApp(platform: p, settings: s));
   await tester.pumpAndSettle();
   return (p, s);
+}
+
+/// Mở màn Sổ văn bản qua thanh điều hướng.
+Future<void> openDocuments(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.description_outlined).first);
+  await tester.pumpAndSettle();
+}
+
+/// Tệp nhập GIẢ (3 dòng, 1 dòng thiếu trích yếu) cho test + golden màn nhập.
+DocumentInput importInput(String summary, String number) => DocumentInput(
+  direction: DocDirection.incoming,
+  number: number,
+  issuer: 'UBND xã Mẫu',
+  summary: summary,
+  assignee: '',
+  department: '',
+  status: DocStatus.new_,
+  priority: 0,
+);
+
+MemoryImport sampleImport() => MemoryImport(
+  preview: ImportPreview(
+    kind: TableKind.xlsx,
+    headers: ['STT', 'Số, ký hiệu', 'Trích yếu', 'Hạn xử lý'],
+    mapping: [null, DocField.number, DocField.summary, DocField.dueOn],
+    sample: [
+      ['1', '15/GIA', 'Kế hoạch giả nhập từ tệp', '10/12/2026'],
+      ['2', '16/GIA', 'Báo cáo giả nhập từ tệp', ''],
+      ['3', '17/GIA', '', ''],
+    ],
+    sampleLines: Uint32List.fromList([2, 3, 4]),
+    rowCount: 3,
+  ),
+  result: const ImportCheck(
+    valid: 2,
+    issues: [ImportIssue(line: 4, kind: ImportIssueKind.empty, field: 'summary')],
+  ),
+  toInsert: [importInput('Kế hoạch giả nhập từ tệp', '15/GIA'), importInput('Báo cáo giả nhập từ tệp', '16/GIA')],
+);
+
+Future<void> openMenu(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(const ValueKey('doc-transfer')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey(key)));
+  await tester.pumpAndSettle();
+}
+
+/// Mở màn nhập tệp với [sampleImport] (qua hộp cảnh báo văn bản mật).
+Future<MemoryImport> openSampleImport(WidgetTester tester, FakePlatform p) async {
+  final draft = sampleImport();
+  p.docs.nextImport = draft;
+  p.tableFiles.next = Uint8List.fromList([1, 2, 3]);
+  await openMenu(tester, 'doc-import');
+  await tester.tap(find.byKey(const ValueKey('import-pick')));
+  await tester.pumpAndSettle();
+  return draft;
 }

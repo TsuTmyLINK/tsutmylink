@@ -2,7 +2,9 @@ import 'package:flutter/widgets.dart';
 
 import 'bootstrap/platform.dart';
 import 'data/directory_repository.dart';
+import 'data/document_repository.dart';
 import 'services/app_lock.dart';
+import 'services/reminders.dart';
 import 'services/settings_store.dart';
 
 /// Phụ thuộc dùng chung của app, truyền xuống cây widget.
@@ -13,7 +15,10 @@ class AppScope extends InheritedWidget {
     required this.settings,
     required this.lock,
     required this.repository,
+    required this.documents,
     required this.changes,
+    required this.documentChanges,
+    required this.reminders,
     required super.child,
   });
 
@@ -22,8 +27,17 @@ class AppScope extends InheritedWidget {
   final AppLockController lock;
   final DirectoryRepository repository;
 
+  /// Sổ văn bản đến/đi.
+  final DocumentRepository documents;
+
   /// Tăng mỗi khi danh bạ đổi (cài/gỡ gói, ghim) ⇒ các màn đang mở tải lại.
   final DirectoryChanges changes;
+
+  /// Tăng mỗi khi sổ văn bản đổi (thêm/sửa/xoá/nhập tệp).
+  final DirectoryChanges documentChanges;
+
+  /// Lịch nhắc việc (thông báo hệ điều hành).
+  final ReminderScheduler reminders;
 
   static AppScope of(BuildContext context) {
     final s = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -32,7 +46,12 @@ class AppScope extends InheritedWidget {
   }
 
   @override
-  bool updateShouldNotify(AppScope old) => repository != old.repository || settings != old.settings || lock != old.lock;
+  bool updateShouldNotify(AppScope old) =>
+      repository != old.repository ||
+      documents != old.documents ||
+      settings != old.settings ||
+      lock != old.lock ||
+      reminders != old.reminders;
 }
 
 /// Bộ đếm thay đổi danh bạ.

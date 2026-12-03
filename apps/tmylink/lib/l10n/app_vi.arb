@@ -238,5 +238,374 @@
   "errorUnknown": "Đã có lỗi. Hãy thử lại.",
   "actionContinue": "Tiếp tục",
   "pinCurrentTitle": "Xác nhận PIN hiện tại",
-  "pinCurrent": "PIN hiện tại"
+  "pinCurrent": "PIN hiện tại",
+  "navDocuments": "Văn bản",
+  "docsTitle": "Sổ văn bản",
+  "docsTabIncoming": "Văn bản đến",
+  "docsTabOutgoing": "Văn bản đi",
+  "docsAdd": "Thêm văn bản",
+  "docsEdit": "Sửa văn bản",
+  "docsSearchHint": "Tìm số, trích yếu, cơ quan, người xử lý",
+  "docsFilterStatus": "Trạng thái",
+  "docsFilterOverdue": "Quá hạn",
+  "docsFilterDueSoon": "Sắp tới hạn",
+  "docsClearFilters": "Xoá bộ lọc",
+  "docsColumns": "Chọn cột",
+  "docsColNumber": "Số, ký hiệu",
+  "docsColIssuedOn": "Ngày ban hành",
+  "docsColReceivedOn": "Ngày nhận",
+  "docsColIssuer": "Cơ quan ban hành",
+  "docsColRecipient": "Nơi nhận",
+  "docsColSummary": "Trích yếu",
+  "docsColAssignee": "Người xử lý",
+  "docsColDepartment": "Bộ phận",
+  "docsColDueOn": "Hạn xử lý",
+  "docsColStatus": "Trạng thái",
+  "docsColPriority": "Độ ưu tiên",
+  "docsColDoneOn": "Ngày xong",
+  "docsDirection": "Loại văn bản",
+  "statusNew": "Mới",
+  "statusInProgress": "Đang xử lý",
+  "statusDone": "Đã xong",
+  "statusCancelled": "Đã huỷ",
+  "priorityNormal": "Thường",
+  "priorityHigh": "Cao",
+  "priorityUrgent": "Khẩn",
+  "dueOverdue": "Quá hạn {days} ngày",
+  "@dueOverdue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dueToday": "Hạn hôm nay",
+  "dueSoon": "Còn {days} ngày",
+  "@dueSoon": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "docsEmptyTitle": "Chưa có văn bản nào",
+  "docsEmptyBody": "Thêm văn bản để theo dõi trạng thái và hạn xử lý.",
+  "docsNoMatch": "Không có kết quả khớp bộ lọc",
+  "docsLoadError": "Không tải được dữ liệu",
+  "docsDeleteTitle": "Xoá văn bản?",
+  "docsDeleteBody": "Văn bản \"{name}\" sẽ bị xoá khỏi sổ, kể cả trên các thiết bị đồng bộ.",
+  "@docsDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docsSaved": "Đã lưu văn bản.",
+  "docsDeleted": "Đã xoá văn bản.",
+  "docsSecretWarning": "Không nhập văn bản mật, tối mật, tuyệt mật. Chỉ ghi thông tin quản lý (số, ngày, trích yếu, người xử lý), không đính kèm nội dung văn bản.",
+  "docsNoNumber": "(chưa có số)",
+  "docsRowActions": "Thao tác cho văn bản {name}",
+  "@docsRowActions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docsSortBy": "Sắp xếp theo {column}",
+  "@docsSortBy": {
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "formRequired": "Bắt buộc nhập",
+  "formTooLong": "Tối đa {max} ký tự",
+  "@formTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "formDateInvalid": "Ngày không hợp lệ (dd/mm/yyyy)",
+  "formDateBeforeIssued": "Không được trước ngày ban hành",
+  "formPickDate": "Chọn ngày",
+  "tablePageSizeLabel": "Số bản ghi mỗi trang",
+  "tablePerPage": "/ trang",
+  "tableRange": "{from}-{to} / {total}",
+  "@tableRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "tableRangeFiltered": "{from}-{to} / {total} (lọc từ {all})",
+  "@tableRangeFiltered": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "tableCount": "{count} mục",
+  "@tableCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tableCountFiltered": "{count} mục (lọc từ {all})",
+  "@tableCountFiltered": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "tableAnnounce": "Đang hiển thị {from} đến {to} trong {total} mục",
+  "@tableAnnounce": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "tablePagination": "Phân trang",
+  "tablePrev": "Trước",
+  "tableNext": "Sau",
+  "tablePage": "Trang {page}",
+  "@tablePage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "tableGoToPage": "Tới trang",
+  "settingsReminders": "Nhắc việc",
+  "reminderSetting": "Nhắc hạn xử lý văn bản",
+  "reminderSettingHelp": "Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.",
+  "reminderLeadDays": "Nhắc trước hạn",
+  "reminderLeadValue": "{days} ngày",
+  "@reminderLeadValue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderHourLabel": "Giờ nhắc",
+  "reminderHourValue": "{hour} giờ",
+  "@reminderHourValue": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderPermissionTitle": "Cho phép thông báo?",
+  "reminderPermissionBody": "Để nhắc hạn xử lý, app cần quyền hiện thông báo. Thông báo chỉ ghi số văn bản quá hạn hoặc sắp tới hạn - không ghi trích yếu, số ký hiệu - và không gửi gì ra khỏi máy. Có thể tắt bất cứ lúc nào trong Cài đặt.",
+  "reminderPermissionContinue": "Tiếp tục",
+  "reminderBlocked": "Hệ điều hành đang chặn thông báo của app. Bật lại trong cài đặt thông báo của máy rồi bấm Thử lại.",
+  "reminderRetry": "Thử lại",
+  "reminderActive": "{count, plural, =0{Không có văn bản nào cần nhắc trong 14 ngày tới.} other{Đã lập {count} lời nhắc trong 14 ngày tới.}}",
+  "@reminderActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderUnsupported": "Máy này chưa hỗ trợ nhắc việc bằng thông báo.",
+  "reminderFailed": "Chưa lập được lịch nhắc. Bấm Thử lại; nếu vẫn lỗi, tắt rồi bật lại nhắc việc.",
+  "reminderTitle": "Nhắc việc văn bản",
+  "reminderOverdue": "{count} văn bản quá hạn",
+  "@reminderOverdue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderDueToday": "{count} tới hạn hôm nay",
+  "@reminderDueToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderDueSoon": "{count} sắp tới hạn trong {days} ngày",
+  "@reminderDueSoon": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "docsImport": "Nhập từ tệp",
+  "docsExportCsv": "Xuất CSV",
+  "docsExportXlsx": "Xuất Excel (XLSX)",
+  "docsExported": "Đã lưu tệp xuất.",
+  "docsMoreActions": "Nhập/xuất tệp",
+  "importTitle": "Nhập sổ văn bản từ tệp",
+  "importSecretTitle": "Trước khi nhập tệp",
+  "importSecretBody": "Tệp KHÔNG được chứa văn bản mật, tối mật, tuyệt mật. Dòng có dấu hiệu độ mật sẽ bị bỏ qua. Chỉ nhập thông tin quản lý: số, ngày, trích yếu, người xử lý, hạn xử lý.",
+  "importPickFile": "Chọn tệp CSV/XLSX",
+  "importFileType": "Bảng tính CSV/Excel",
+  "importFileInfo": "{kind} · {rows} dòng dữ liệu",
+  "@importFileInfo": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "rows": {
+        "type": "int"
+      }
+    }
+  },
+  "importMapping": "Ghép cột",
+  "importMappingHint": "Chọn trường cho từng cột của tệp. Cột \"Trích yếu\" là bắt buộc.",
+  "importSkipColumn": "Bỏ qua cột này",
+  "importColumnSample": "Ví dụ: {value}",
+  "@importColumnSample": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "importDefaultDirection": "Loại văn bản khi tệp không có cột \"Hướng\"",
+  "importPreview": "Xem trước {count} dòng đầu",
+  "@importPreview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLine": "Dòng {line}",
+  "@importLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "importChecking": "Đang kiểm tra tệp...",
+  "importSummary": "{valid} dòng sẽ được nhập, {skipped} dòng bị bỏ qua",
+  "@importSummary": {
+    "placeholders": {
+      "valid": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "importIssues": "Dòng bị bỏ qua",
+  "importIssueEmpty": "{field}: chưa có giá trị",
+  "@importIssueEmpty": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "importIssueTooLong": "{field}: quá {max} ký tự",
+  "@importIssueTooLong": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "importIssueFormat": "{field}: sai định dạng",
+  "@importIssueFormat": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "importIssueOutOfRange": "{field}: không hợp lệ (ví dụ trước ngày ban hành)",
+  "@importIssueOutOfRange": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "importIssueConfidential": "Có dấu hiệu văn bản mật - không nhập",
+  "importIssueDuplicate": "Trùng văn bản đã có (cùng loại, số, ngày ban hành)",
+  "importMoreIssues": "... và {count} dòng khác",
+  "@importMoreIssues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCommit": "Nhập {count} văn bản",
+  "@importCommit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importDone": "Đã nhập {count} văn bản.",
+  "@importDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importFieldIssuer": "Cơ quan ban hành / nơi nhận",
+  "errorImportTooLarge": "Tệp quá lớn (tối đa 16 MB).",
+  "errorImportTooManyRows": "Tệp quá nhiều dòng (tối đa 20.000 dòng mỗi lần nhập).",
+  "errorImportTooManyColumns": "Tệp quá nhiều cột (tối đa 64 cột).",
+  "errorImportEncoding": "Tệp CSV không phải UTF-8. Trong Excel chọn Lưu thành \"CSV UTF-8\", hoặc lưu dạng .xlsx.",
+  "errorImportEmpty": "Tệp không có dữ liệu.",
+  "errorImportMalformed": "Tệp hỏng hoặc không phải CSV/XLSX. Tệp .xls cũ hoặc có mật khẩu: mở bằng Excel rồi lưu lại dạng .xlsx.",
+  "errorImportSummaryNotMapped": "Chưa chọn cột \"Trích yếu\".",
+  "errorFileUnwritable": "Không ghi được tệp.",
+  "importLineHeader": "Dòng"
 }

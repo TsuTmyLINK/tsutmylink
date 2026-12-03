@@ -1,0 +1,302 @@
+use std::collections::HashSet;
+
+use super::*;
+
+fn code(r: Result<Table>) -> Option<&'static str> {
+    r.err().map(|e| e.code())
+}
+
+fn table(csv: &str) -> Result<Table> {
+    read_table(csv.as_bytes())
+}
+
+fn doc(summary: &str, number: &str) -> Document {
+    Document {
+        direction: Direction::Incoming,
+        number: number.into(),
+        issued_on: Some(CivilDate::new(2026, 12, 1).unwrap_or_else(|_| unreachable!())),
+        summary: summary.into(),
+        issuer: "=HYPERLINK(\"http://x\")".into(),
+        status: Status::Done,
+        priority: 2,
+        done_on: CivilDate::new(2026, 12, 3).ok(),
+        due_on: CivilDate::new(2026, 12, 5).ok(),
+        ..Document::default()
+    }
+}
+
+#[test]
+fn csv_tu_nhan_phan_cach_bom_va_dong_rong() -> Result<()> {
+    let t = table(
+        "\u{feff}Số, ký hiệu;Trích yếu;Hạn xử lý\r\n\r\n12/UBND;\"Kế hoạch; mẫu\";05/12/2026\r\n;;\r\n13/UBND;Báo cáo\r\n",
+    )?;
+    assert_eq!(t.format, TableFormat::Csv);
+    assert_eq!(t.headers, ["Số, ký hiệu", "Trích yếu", "Hạn xử lý"]);
+    assert_eq!(t.rows.len(), 2);
+    assert_eq!(t.rows[0].line, 3, "số dòng tính cả dòng rỗng như bảng tính");
+    assert_eq!(t.rows[0].cells[1], "Kế hoạch; mẫu");
+    assert_eq!(t.rows[1].cells, ["13/UBND", "Báo cáo", ""], "đệm ô thiếu");
+    Ok(())
+}
+
+#[test]
+fn csv_loi_co_ma_on_dinh() {
+    assert_eq!(code(read_table(b"\xff\xfeT\x00")), Some("import.encoding"));
+    assert_eq!(code(table("")), Some("import.empty"));
+    assert_eq!(code(table("Trích yếu\n")), Some("import.empty"));
+    let wide = vec!["a"; MAX_COLS + 1].join(",");
+    assert_eq!(code(table(&wide)), Some("import.too_many_columns"));
+    let tall = format!("Trích yếu\n{}", "x\n".repeat(MAX_ROWS + 1));
+    assert_eq!(code(table(&tall)), Some("import.too_many_rows"));
+    assert!(table(&format!("Trích yếu\n{}", "x\n".repeat(MAX_ROWS))).is_ok());
+    let big = vec![b'a'; MAX_INPUT_BYTES + 1];
+    assert_eq!(code(read_table(&big)), Some("import.too_large"));
+    assert_eq!(code(read_table(b"PK\x03\x04rac")), Some("import.malformed"));
+}
+
+#[test]
+fn doan_anh_xa_theo_tieu_de_co_khong_dau() {
+    let h: Vec<String> = [
+        "STT",
+        "Số, ký hiệu",
+        "Ngay ban hanh",
+        "TRÍCH YẾU",
+        "Nơi gửi",
+        "Hạn",
+        "Trạng thái",
+        "Trích yếu",
+        "Đến/Đi",
+    ]
+    .map(String::from)
+    .to_vec();
+    let m = guess_mapping(&h);
+    assert_eq!(
+        m,
+        [
+            None,
+            Some(Field::Number),
+            Some(Field::IssuedOn),
+            Some(Field::Summary),
+            Some(Field::Issuer),
+            Some(Field::DueOn),
+            Some(Field::Status),
+            None,
+            Some(Field::Direction),
+        ],
+        "mỗi trường một cột - cột trái nhất thắng"
+    );
+}
+
+#[test]
+fn ke_hoach_nhap_bao_loi_theo_dong() -> Result<()> {
+    let t = table(concat!(
+        "\"Số, ký hiệu\",Ngày ban hành,Trích yếu,Hạn xử lý,Trạng thái,Độ ưu tiên,Hướng,Ngày xong\n",
+        "1/UBND,01/12/2026,Hợp lệ,2026-12-10,Đang xử lý,Khẩn,Đi,02/12/2026\n",
+        "2/UBND,31/02/2026,Sai ngày,,,,,\n",
+        "3/UBND,,,,,,,\n",
+        "4/UBND,01/12/2026,Hạn trước ngày ban hành,30/11/2026,,,,\n",
+        "5/UBND,,Trạng thái lạ,,Chờ ký,,,\n",
+        "6/UBND,,Ưu tiên lạ,,,Rất gấp,,\n",
+        "7/MẬT,,Có dấu mật,,,,,\n",
+        "8/UBND,,Báo cáo tuyệt mật về ...,,,,,\n",
+        "1/ubnd,1/12/2026,Trùng dòng 2 (khác hoa thường),,,,đi,\n",
+        "9/UBND,,Đã có trong CSDL,,,,,\n",
+        "10/UBND,,Đổi mật khẩu hệ thống thư điện tử,,Xong,,vb đến,05/12/2026\n",
+        ",,Không số - không xét trùng,,,,,\n",
+        ",,Không số - không xét trùng,,,,,\n",
+    ))?;
+    let m = guess_mapping(&t.headers);
+    assert!(m.iter().all(Option::is_some));
+    let existing: HashSet<_> = [(Direction::Incoming, "9/ubnd".to_owned(), None)].into();
+    let p = plan_import(&t, &m, Direction::Incoming, &existing)?;
+    let lines: Vec<(u32, IssueKind)> = p.issues.iter().map(|i| (i.line, i.kind.clone())).collect();
+    let inv = |field, reason| IssueKind::Invalid { field, reason };
+    assert_eq!(
+        lines,
+        [
+            (3, inv("issued_on", Invalid::Format)),
+            (4, inv("summary", Invalid::Empty)),
+            (5, inv("due_on", Invalid::OutOfRange)),
+            (6, inv("status", Invalid::Format)),
+            (7, inv("priority", Invalid::Format)),
+            (8, IssueKind::Confidential),
+            (9, IssueKind::Confidential),
+            (10, IssueKind::Duplicate),
+            (11, IssueKind::Duplicate),
+        ]
+    );
+    let ok: Vec<u32> = p.documents.iter().map(|(l, _)| *l).collect();
+    assert_eq!(ok, [2, 12, 13, 14]);
+    let (_, first) = &p.documents[0];
+    assert_eq!(first.direction, Direction::Outgoing);
+    assert_eq!(first.priority, 2);
+    assert_eq!(first.status, Status::InProgress);
+    assert_eq!(first.done_on, None, "chưa xong ⇒ bỏ ngày xong");
+    let (_, done) = &p.documents[1];
+    assert_eq!((done.status, done.direction), (Status::Done, Direction::Incoming));
+    assert_eq!(done.done_on.map(|d| d.to_string()).as_deref(), Some("2026-12-05"));
+    Ok(())
+}
+
+#[test]
+fn cot_do_mat_loai_dong_co_gia_tri() -> Result<()> {
+    let t = table("Trích yếu,Độ mật\nA,\nB,Mật\nC,Thường\nD,x\n")?;
+    let p = plan_import(
+        &t,
+        &guess_mapping(&t.headers),
+        Direction::Incoming,
+        &HashSet::new(),
+    )?;
+    assert_eq!(p.documents.len(), 2);
+    assert_eq!(p.issues.iter().map(|i| i.line).collect::<Vec<_>>(), [3, 5]);
+    Ok(())
+}
+
+#[test]
+fn anh_xa_sai_bi_tu_choi() -> Result<()> {
+    let t = table("A,B\nx,y\n")?;
+    let e = |m: &[Option<Field>]| {
+        plan_import(&t, m, Direction::Incoming, &HashSet::new())
+            .err()
+            .map(|e| e.code())
+    };
+    assert_eq!(e(&[None, None]), Some("import.summary_not_mapped"));
+    assert_eq!(e(&[Some(Field::Summary)]), Some("import.mapping_mismatch"));
+    assert_eq!(
+        e(&[Some(Field::Summary), Some(Field::Summary)]),
+        Some("import.duplicate_mapping")
+    );
+    Ok(())
+}
+
+#[test]
+fn xuat_csv_chong_cong_thuc_va_nhap_lai_khu_hoi() -> Result<()> {
+    let docs = [
+        doc("Trích yếu, có dấu phẩy \"ngoặc\"", "12/UBND"),
+        doc("-5 độ", ""),
+    ];
+    let bytes = export_csv(&docs)?;
+    assert!(bytes.starts_with(b"\xEF\xBB\xBF"));
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("'=HYPERLINK"), "chống chèn công thức");
+    assert!(text.contains("01/12/2026"));
+    assert!(text.contains(",Khẩn,"));
+    let t = read_table(&bytes)?;
+    let m = guess_mapping(&t.headers);
+    assert!(
+        m.iter().all(Option::is_some),
+        "tiêu đề xuất nhận lại đủ: {:?}",
+        t.headers
+    );
+    let p = plan_import(&t, &m, Direction::Outgoing, &HashSet::new())?;
+    assert!(p.issues.is_empty(), "{:?}", p.issues);
+    let back: Vec<Document> = p.documents.into_iter().map(|(_, d)| d).collect();
+    assert_eq!(back, docs, "xuất rồi nhập lại giữ nguyên");
+    Ok(())
+}
+
+#[test]
+fn xuat_xlsx_doc_lai_khu_hoi() -> Result<()> {
+    let docs = [
+        doc("Kế hoạch mẫu", "1/KH"),
+        doc("+ Bổ sung", "2/KH"),
+        doc("'@vốn có nháy", "3/KH"),
+    ];
+    let bytes = export_xlsx(&docs)?;
+    let t = read_table(&bytes)?;
+    assert_eq!(t.format, TableFormat::Xlsx);
+    assert_eq!(t.headers.len(), Field::ALL.len());
+    assert_eq!(
+        t.rows[0].cells[2], "2026-12-01",
+        "ô ngày thật đọc thành YYYY-MM-DD"
+    );
+    assert_eq!(
+        t.rows[1].cells[4], "=HYPERLINK(\"http://x\")",
+        "XLSX ghi chuỗi, không phải công thức"
+    );
+    let m = guess_mapping(&t.headers);
+    let p = plan_import(&t, &m, Direction::Outgoing, &HashSet::new())?;
+    let back: Vec<Document> = p.documents.into_iter().map(|(_, d)| d).collect();
+    assert_eq!(back, docs);
+    assert_eq!(export_xlsx(&[]).map(|b| b.is_empty()).ok(), Some(false));
+    Ok(())
+}
+
+#[test]
+fn xlsx_bo_qua_o_xa_khong_cap_phat_day() -> Result<()> {
+    use rust_xlsxwriter::Workbook;
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    let w = |r: std::result::Result<&mut rust_xlsxwriter::Worksheet, _>| {
+        r.map(drop).map_err(|_| TableError::Export)
+    };
+    w(ws.write_string(0, 0, "Trích yếu"))?;
+    w(ws.write_string(1, 0, "A"))?;
+    w(ws.write_number(2, 0, 42.0))?;
+    w(ws.write_string(1_048_575, 0, "dòng cuối"))?;
+    let bytes = wb.save_to_buffer().map_err(|_| TableError::Export)?;
+    let t = read_table(&bytes)?;
+    assert_eq!(t.rows.len(), 3);
+    assert_eq!(t.rows[1].cells[0], "42");
+    assert_eq!(t.rows[2].line, 1_048_576);
+
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    w(ws.write_string(0, 0, "Trích yếu"))?;
+    w(ws.write_string(1, 16_383, "cột XFD"))?;
+    let bytes = wb.save_to_buffer().map_err(|_| TableError::Export)?;
+    assert_eq!(code(read_table(&bytes)), Some("import.too_many_columns"));
+    Ok(())
+}
+
+#[test]
+fn ngay_kieu_viet_nam() {
+    let p = |s| parse_date(s).ok().flatten().map(|d| d.to_string());
+    assert_eq!(p("5/1/2026").as_deref(), Some("2026-01-05"));
+    assert_eq!(p("05-01-2026").as_deref(), Some("2026-01-05"));
+    assert_eq!(p("05.01.2026").as_deref(), Some("2026-01-05"));
+    assert_eq!(p("2026-01-05").as_deref(), Some("2026-01-05"));
+    assert_eq!(parse_date(""), Ok(None));
+    for bad in [
+        "5/1/26",
+        "1/13/2026",
+        "29/02/2026",
+        "a/b/cccc",
+        "1/2/3/2026",
+        "+1/1/2026",
+    ] {
+        assert!(parse_date(bad).is_err(), "{bad}");
+    }
+}
+
+/// Sửa cỡ giải nén khai trong thư mục trung tâm của mục zip đầu tiên có tên chứa `name`.
+fn patch_declared_size(bytes: &mut [u8], name: &[u8], size: u32) -> bool {
+    let mut i = 0;
+    while i + 46 < bytes.len() {
+        if bytes[i..].starts_with(b"PK\x01\x02") {
+            let n = usize::from(u16::from_le_bytes([bytes[i + 28], bytes[i + 29]]));
+            if bytes[i + 46..]
+                .get(..n)
+                .is_some_and(|f| f.windows(name.len()).any(|w| w == name))
+            {
+                bytes[i + 24..i + 28].copy_from_slice(&size.to_le_bytes());
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+#[test]
+fn xlsx_bom_zip_bi_chan_theo_co_khai() -> Result<()> {
+    let good = export_xlsx(&[doc("A", "1")])?;
+    let mut bomb = good.clone();
+    assert!(patch_declared_size(&mut bomb, b"sheet1.xml", u32::MAX));
+    assert_eq!(code(read_table(&bomb)), Some("import.too_large"));
+    // Khai nhỏ hơn thật: bộ đọc zip dừng ở cỡ khai ⇒ hỏng, không đọc vượt.
+    let mut liar = good;
+    assert!(patch_declared_size(&mut liar, b"sheet1.xml", 10));
+    assert_eq!(code(read_table(&liar)), Some("import.malformed"));
+    Ok(())
+}

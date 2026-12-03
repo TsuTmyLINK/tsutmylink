@@ -4,9 +4,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../l10n/app_localizations.dart';
 import 'app_scope.dart';
 import 'bootstrap/platform.dart';
+import 'data/document_repository.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/shell/home_shell.dart';
 import 'services/app_lock.dart';
+import 'services/reminders.dart';
 import 'services/settings_store.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/widgets/feedback.dart';
@@ -26,7 +28,9 @@ class TmyApp extends StatefulWidget {
 
 class _TmyAppState extends State<TmyApp> {
   AppLockController? _lock;
+  ReminderScheduler? _reminders;
   final _changes = DirectoryChanges();
+  final _documentChanges = DirectoryChanges();
   late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
 
   /// Mở kho + đọc trạng thái khoá app (bộ kiểm PIN trong kho bí mật) song song.
@@ -43,7 +47,21 @@ class _TmyAppState extends State<TmyApp> {
           enabled: await AppLockController.readEnabled(widget.platform.storage),
         )..attach());
     _lock = lock;
-    return (await result, lock);
+    final opened = await result;
+    if (opened is DirectoryReady) _startReminders(opened.documents);
+    return (opened, lock);
+  }
+
+  /// Lịch nhắc việc gắn với kho vừa mở (mở lại / tạo kho mới ⇒ thay bộ lập lịch).
+  void _startReminders(DocumentRepository documents) {
+    _reminders?.dispose();
+    _reminders = ReminderScheduler(
+      documents: documents,
+      settings: widget.settings,
+      notifier: widget.platform.notifier,
+      changes: _documentChanges,
+      now: widget.platform.now,
+    )..attach();
   }
 
   void _reopen(Future<DirectoryOpenResult> Function() action) {
@@ -56,7 +74,9 @@ class _TmyAppState extends State<TmyApp> {
   @override
   void dispose() {
     if (widget.lock == null) _lock?.dispose();
+    _reminders?.dispose();
     _changes.dispose();
+    _documentChanges.dispose();
     super.dispose();
   }
 
@@ -85,12 +105,15 @@ class _TmyAppState extends State<TmyApp> {
         builder: (context, navigator) => FutureBuilder<(DirectoryOpenResult, AppLockController)>(
           future: _open,
           builder: (context, snap) => switch (snap.data) {
-            (DirectoryReady(:final repository), final lock) => AppScope(
+            (DirectoryReady(:final repository, :final documents), final lock) => AppScope(
               platform: widget.platform,
               settings: widget.settings,
               lock: lock,
               repository: repository,
+              documents: documents,
               changes: _changes,
+              documentChanges: _documentChanges,
+              reminders: _reminders!,
               child: _LockGate(lock: lock, child: navigator!),
             ),
             _ => navigator!,

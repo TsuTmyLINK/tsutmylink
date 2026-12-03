@@ -279,7 +279,7 @@ impl DirectoryHandle {
         })
     }
 
-    fn lock(&self) -> ApiResult<MutexGuard<'_, Store>> {
+    pub(crate) fn lock(&self) -> ApiResult<MutexGuard<'_, Store>> {
         self.store
             .lock()
             .map_err(|_| ApiError::new("internal.poisoned", "kho bị khoá hỏng sau lỗi trước"))

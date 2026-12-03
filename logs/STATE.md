@@ -13,8 +13,8 @@
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`
 - [x] P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi) (PR #3) - phiếu `logs/handover/20261202-03_*`
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
-- [ ] **P5** - Sổ văn bản + nhắc việc ← **LÀM TIẾP**
-- [ ] P6 - Bảng điều khiển + giám sát (giao diện)
+- [x] P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, chờ PR)
+- [ ] **P6** - Bảng điều khiển + giám sát (giao diện) ← **LÀM TIẾP** (ĐẦU P6: viết ADR giám sát HEAD - mục NB1, chờ duyệt)
 - [ ] P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
@@ -35,12 +35,39 @@
   do agent tạo ở P3: chủ dự án quyết giữ (sao lưu `age -p`) hay tạo lại + ký lại `packs/an-giang-nui-cam.tmypack` (ADR-0005 mục 5).
 - O3 - Token Cloudflare CI tầng 0 cho P10: làm theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md` (Environment `production` đã tạo). O4 - ký mã Windows / Play Console (P8-P9). O5 - duyệt chính sách (P12).
 
+- NB1 (02/12, phiếu bộ quy ước, PR tsumind-standards#184): dữ liệu tuyệt đối ở thiết bị - chỉ GET bản kê + gói cập nhật đã ký.
+  Phiên điều phối trả lời 02/12: đồng bộ TsuLink trong LAN = E4, ĐƯỢC PHÉP (P7). Giám sát HEAD: chủ dự án chọn (a) - ngoại lệ,
+  nhưng PHẢI có ADR riêng của repo (khuôn E5 của ADR-0008 bộ quy ước) + chủ dự án DUYỆT trước khi làm P6 phần giám sát nền.
+  Điều kiện tối thiểu: chỉ HEAD; chỉ URL trong danh bạ/gói đơn vị hoặc người dùng tự nhập; tắt mặc định, bật rõ, tắt được;
+  chặn loopback/link-local/IP riêng + kiểm chuyển hướng; không cookie/header định danh, User-Agent chung; kết quả chỉ lưu máy;
+  khai miền/lớp địa chỉ trong `network-egress.json` (cổng egress v12.0.0). Việc: viết ADR đó ĐẦU P6 → hàng đợi duyệt (AGENT_PROTOCOL 6.2).
+  Lưu ý xung đột: P3 cho phép HEAD tới IP riêng khi gói đã ký khai (mạng chuyên dùng) - ADR phải nêu rõ để chủ dự án quyết.
+  Phiên điều phối đồng ý phương án IP riêng "mặc định chặn, chỉ mở khi gói ĐÃ KÝ (khoá ghim trong app, sai chữ ký ⇒ bỏ cờ)
+  khai rõ host/dải + người dùng xác nhận"; ADR ghi thêm: chỉ đúng host/dải gói khai (không mở cả 10/8); LUÔN chặn
+  loopback/link-local/169.254 metadata; chuyển hướng không được đi từ địa chỉ công khai sang IP riêng. Chủ dự án quyết cuối.
+
+- UT1 (02/12, phiếu `logs/handover/20261202-UT1_*`, bộ quy ước v12.0.0 ADR-0009): thứ tự Website → Windows → Android; Linux/macOS/iOS
+  (P13, P14) DỪNG, hỏi chủ dự án ngày. Repo chưa có job macOS/iOS/đóng gói Linux. Việc: sắp lại PLAN (P10 website lên trước P8) ở
+  ngữ cảnh kế, điền mục Kết quả phiếu. NB1R (`logs/handover/20261202-NB1R_*`): làm cùng ADR giám sát HEAD đầu P6 + khai
+  `network-egress.json` mục exceptions.
+
 ## Đang thực hiện
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
+| P5 XONG - mở PR từ `phase-p5/so-van-ban` vào `main` (chưa mở; CI Windows/Android + fuzz + độ phủ chạy ở PR). Bước kế: P6 - viết ADR giám sát HEAD trước (NB1). | agent-tsutmylink | 02/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 02/12/2026 - P5: sổ văn bản (bảng DATA_TABLE, biểu mẫu, trạng thái + hạn), nhắc việc (Windows toast hẹn giờ / Android
+  báo thức không chính xác, chỉ số đếm - T20), nhập/xuất CSV/XLSX: lõi `tmylink-core::tabular` (tính năng `tabular`:
+  calamine 0.39 + csv 1.4 + rust_xlsxwriter 0.105, zip 9 kiểm cỡ khai) đọc theo luồng có giới hạn 16 MiB / 128 MiB giải nén /
+  20.000 dòng / 64 cột, ghép cột tự đoán (có/không dấu), lỗi theo dòng, LOẠI dòng có dấu hiệu mật, chống trùng; xuất CSV
+  chống chèn công thức + XLSX ngày thật, khứ hồi giữ nguyên; FFI `ImportDraft` (mờ) + `check_import`/`commit_import`/
+  `export_documents` theo bộ lọc; màn ghép cột/xem trước/lỗi; Android lưu qua kênh SAF tự viết (`MainActivity.kt`, KHÔNG dùng
+  `file_saver` vì kéo quyền INTERNET). Fuzz `table_read` 10 phút tại máy không lỗi. Ngân sách 10k (`budget.rs`, release, máy
+  tải 3,4/4 lõi): đọc+kiểm CSV 0,56 s / XLSX 0,50 s, xuất CSV 9 ms / XLSX 0,17 s, ghi lô 3,5 s (< 5 s; cùng mức `fake::fill`
+  P2 - có thể tối ưu sau). 140+ test Rust, 88 test Flutter (golden mới: nhập tệp 360 sáng / 1366 tối). THREAT_MODEL bản 6.
 
 - 02/12/2026 - P1 + gộp P2-P4: repo chuyển thành `TsuTmyLINK/tsutmylink`; bật secret scanning + push protection, Dependabot
   alerts/updates, báo lỗ hổng riêng, CodeQL default; ruleset `main-bao-ve` (check `Quy ước`, `Quét lộ bí mật (gitleaks)`);

@@ -107,3 +107,58 @@ fn budget_10k_documents() {
         "mở kho chiếm phần lớn ngân sách khởi động 1,5 s"
     );
 }
+
+/// Nhập/xuất 10.000 dòng: đọc + kiểm < 1 s, xuất < 1 s mỗi định dạng, ghi một lô < 5 s (≈ 0,25 ms/văn bản như
+/// `fake::fill` ở P2: FTS5 có/không dấu + nhật ký thao tác + mã hoá trang). Chạy ở luồng Rust, giao diện hiện tiến
+/// trình - không chặn khung hình. Sau khi nhập, lọc/tìm vẫn theo ngân sách ở `budget_10k_documents`.
+#[cfg(feature = "tabular")]
+#[test]
+#[ignore = "đo hiệu năng: chạy bằng --release --ignored"]
+fn budget_import_export_10k() {
+    use tmylink_core::tabular::{export_csv, export_xlsx, guess_mapping, plan_import, read_table};
+    let docs: Vec<_> = (0..10_000).map(fake::document).collect();
+    let dir = tempfile::tempdir().unwrap();
+    let keys = MemoryKeyProvider::random().unwrap();
+    let mut s = Store::open(&dir.path().join("kho.tmydb"), &keys, true).unwrap();
+    for (name, bytes) in [
+        ("CSV", export_csv(&docs).unwrap()),
+        ("XLSX", export_xlsx(&docs).unwrap()),
+    ] {
+        let t = Instant::now();
+        let again = if name == "CSV" {
+            export_csv(&docs)
+        } else {
+            export_xlsx(&docs)
+        };
+        let w = t.elapsed();
+        println!(
+            "xuất {name} 10.000 dòng ({} KiB): {w:?}",
+            again.unwrap().len() / 1024
+        );
+        assert!(w < Duration::from_secs(1));
+        let t = Instant::now();
+        let table = read_table(&bytes).unwrap();
+        let plan = plan_import(
+            &table,
+            &guess_mapping(&table.headers),
+            tmylink_core::Direction::Incoming,
+            &s.document_keys().unwrap(),
+        )
+        .unwrap();
+        let w = t.elapsed();
+        println!(
+            "đọc + kiểm {name} 10.000 dòng: {w:?} ({} hợp lệ)",
+            plan.documents.len()
+        );
+        assert!(w < Duration::from_secs(1));
+        if name == "CSV" {
+            assert_eq!(plan.documents.len() + plan.issues.len(), 10_000);
+            let batch: Vec<_> = plan.documents.into_iter().map(|(_, d)| d).collect();
+            let t = Instant::now();
+            s.insert_many(&batch).unwrap();
+            let w = t.elapsed();
+            println!("ghi {} văn bản một lô: {w:?}", batch.len());
+            assert!(w < Duration::from_secs(5));
+        }
+    }
+}

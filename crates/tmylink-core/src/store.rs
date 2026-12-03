@@ -396,6 +396,16 @@ pub(crate) fn read_stored<T: Content>(row: &Row<'_>, entity: Entity) -> Result<S
     })
 }
 
+/// Kiểm nghiệp vụ + độ dài cột của một bản ghi mà không ghi (nhập tệp báo lỗi theo dòng trước khi ghi cả lô).
+/// Không kiểm tham chiếu (cần CSDL) - `insert`/`insert_many` vẫn kiểm lại đầy đủ.
+pub fn validate<T: Content>(data: &T) -> Result<()> {
+    data.check()?;
+    let Value::Object(map) = serde_json::to_value(data)? else {
+        return Err(Error::InvalidChange("fields"));
+    };
+    to_values(T::ENTITY, &map).map(drop)
+}
+
 /// Kiểm và chuyển đối tượng JSON thành giá trị cột (theo thứ tự [`Entity::columns`]). Chuỗi chuẩn hoá NFC.
 pub(crate) fn to_values(entity: Entity, map: &Map<String, Value>) -> Result<Vec<SqlValue>> {
     let cols = entity.columns();

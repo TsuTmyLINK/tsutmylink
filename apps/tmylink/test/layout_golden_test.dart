@@ -42,14 +42,60 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/cai-dat-laptop-1366-toi.png'));
   });
 
+  for (final MapEntry(key: name, value: size) in {
+    'dien-thoai-360': const Size(360, 800),
+    'laptop-1366': const Size(1366, 768),
+  }.entries) {
+    testWidgets('golden sổ văn bản $name (sáng)', (tester) async {
+      await pumpApp(tester, prefs: {'theme': 'light'}, size: size);
+      await openDocuments(tester);
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/so-van-ban-$name-sang.png'));
+    });
+  }
+
+  testWidgets('golden biểu mẫu văn bản laptop-1366 (tối)', (tester) async {
+    await pumpApp(tester, prefs: {'theme': 'dark'}, size: const Size(1366, 768));
+    await openDocuments(tester);
+    await tester.tap(find.byKey(const ValueKey('doc-add')).first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/bieu-mau-van-ban-laptop-1366-toi.png'));
+  });
+
+  for (final (name, size, theme) in const [
+    ('dien-thoai-360', Size(360, 800), 'light'),
+    ('laptop-1366', Size(1366, 768), 'dark'),
+  ]) {
+    testWidgets('golden nhập tệp văn bản $name ($theme)', (tester) async {
+      final p = FakePlatform();
+      await pumpApp(tester, platform: p, prefs: {'theme': theme}, size: size);
+      await openDocuments(tester);
+      await openSampleImport(tester, p);
+      final suffix = theme == 'light' ? 'sang' : 'toi';
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/nhap-tep-$name-$suffix.png'));
+    });
+  }
+
+  testWidgets('không tràn bố cục: màn nhập tệp ở 320×640', (tester) async {
+    final p = FakePlatform();
+    await pumpApp(tester, platform: p, size: const Size(320, 640));
+    await openDocuments(tester);
+    await openSampleImport(tester, p);
+    await tester.ensureVisible(find.byKey(const ValueKey('import-preview')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byKey(const ValueKey('import-preview')), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   for (final size in const [Size(320, 640), Size(3840, 2160)]) {
-    for (final route in const ['danh-ba', 'cai-dat']) {
+    for (final route in const ['danh-ba', 'cai-dat', 'so-van-ban']) {
       testWidgets('không tràn bố cục: $route ở ${size.width.toInt()}×${size.height.toInt()}', (tester) async {
         await pumpApp(tester, size: size);
         if (route == 'cai-dat') {
           await tester.tap(find.byIcon(Icons.settings_outlined).first);
           await tester.pumpAndSettle();
         }
+        if (route == 'so-van-ban') await openDocuments(tester);
         expect(tester.takeException(), isNull);
       });
     }

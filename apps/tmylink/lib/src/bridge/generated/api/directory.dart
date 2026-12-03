@@ -4,9 +4,12 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'documents.dart';
 import 'error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
+import 'table_io.dart';
 
 // These functions are ignored because they are not marked as `pub`: `group_dto`, `installed_dto`, `key_from`, `lock`, `preview`, `read_all`, `system_dto`, `to_i64`, `to_u32`, `utf16_ranges`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `OnceKey`
@@ -25,8 +28,34 @@ List<Highlight> highlightRanges({required String text, required String query}) =
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>>
 abstract class DirectoryHandle implements RustOpaqueInterface {
+  /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. Lỗi ánh xạ: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch`.
+  Future<ImportCheck> checkImport({
+    required ImportDraft draft,
+    required List<DocField?> mapping,
+    required DocDirection defaultDirection,
+  });
+
   /// Kiểm chữ ký + đối chiếu với thiết bị, KHÔNG ghi gì. Gói hỏng/sai chữ ký/hết hạn/nhảy lùi ⇒ lỗi `pack.*`.
   Future<PackPreview> checkPack({required List<int> bytes});
+
+  /// Kiểm lại dưới khoá kho (kho có thể đã đổi từ lúc xem) rồi ghi mọi dòng hợp lệ trong MỘT giao dịch. Trả số đã ghi.
+  Future<int> commitImport({
+    required ImportDraft draft,
+    required List<DocField?> mapping,
+    required DocDirection defaultDirection,
+  });
+
+  /// Thêm văn bản. Sai ⇒ `record.invalid` kèm `field`.
+  Future<DocumentDto> createDocument({required DocumentInput input});
+
+  /// Xoá văn bản (bia mộ - đồng bộ xoá sang thiết bị khác).
+  Future<void> deleteDocument({required String id});
+
+  /// Xuất mọi văn bản khớp bộ lọc của bảng (bỏ phân trang, giữ thứ tự sắp) thành CSV/XLSX.
+  Future<Uint8List> exportDocuments({required DocumentQuery query, required TableKind kind});
+
+  /// Một văn bản; không có ⇒ `record.not_found`.
+  Future<DocumentDto> getDocument({required String id});
 
   /// Mọi nhóm, theo thứ tự hiển thị rồi tên.
   Future<List<GroupDto>> groups();
@@ -40,6 +69,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Mở kho (tạo mới khi `create` và chưa có tệp). Khoá sai ⇒ `db.wrong_key`.
   static Future<DirectoryHandle> open({required String path, required List<int> dbKey, required bool create}) =>
       RustLib.instance.api.crateApiDirectoryDirectoryHandleOpen(path: path, dbKey: dbKey, create: create);
+
+  /// Lọc + sắp + phân trang sổ văn bản.
+  Future<DocumentPage> queryDocuments({required DocumentQuery query});
 
   /// Gỡ gói (xoá mọi mục gói quản lý, bỏ ghim khoá). Trả về số bản ghi đã xoá.
   Future<int> removePack({required String packId});
@@ -55,6 +87,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
 
   /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
   Future<List<SystemDto>> systems();
+
+  /// Sửa văn bản.
+  Future<DocumentDto> updateDocument({required String id, required DocumentInput input});
 }
 
 /// Nhóm hệ thống (DTO).
