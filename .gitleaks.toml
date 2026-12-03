@@ -27,3 +27,12 @@ targetRules = ["generic-api-key"]
 paths = ['''^apps/tmylink/lib/src/bridge/generated/api/link\.dart$''']
 regexTarget = "line"
 regexes = ['''^\s*keyPkcs8Der == other\.keyPkcs8Der &&$''']
+
+# P7 (03/12/2026): `.tsuguard.toml` ghi vân tay băm của phát hiện đã xác minh là dương tính giả (`[[allow]] fingerprint`) -
+# mã băm 32 hex do Tsu Guard tính, không phải bí mật. Ngoại lệ theo dòng/giá trị không ăn ở chế độ `git` của gitleaks 8.30
+# (đã thử `regexTarget` line/match/secret) ⇒ miễn luật `generic-api-key` cho ĐÚNG tệp này; mọi luật khác vẫn quét. Tệp chỉ
+# chứa mẫu loại trừ + vân tay - KHÔNG BAO GIỜ ghi bí mật vào đây.
+[[allowlists]]
+description = "Vân tay phát hiện trong allowlist Tsu Guard"
+targetRules = ["generic-api-key"]
+paths = ['''^\.tsuguard\.toml$''']
