@@ -44,6 +44,13 @@
   `không áp dụng` (không OSI ⇒ không SignPath; không mua chứng thư) - bản GitHub chưa ký Authenticode, Store ký lại MSIX; **duyệt**
   mã winget `tsumind.TmyLINK` + tên Scoop `tsutmylink`; **ủy quyền agent tự duyệt** PR #18 (`release.yml`) và phát hành bản đầu.
 - MSIX `identityName`/`publisher`: thay bằng Product identity của Partner Center khi chủ dự án mở tài khoản Store (cá nhân, miễn phí) - O4.
+- P8 M8 còn lại (04/12):
+  - winget-pkgs: nhánh `tsumind-tsudev/winget-pkgs:tsumind.TmyLINK-26.12.0401` đã có 4 tệp (kèm `$schema`, `winget validate` sạch). Mở PR
+    bị bộ phân loại chặn ⇒ 👤 xác nhận CLA của `tsumind-tsudev` + cài thử `winget install --manifest` rồi mở PR (hoặc giao agent kèm xác nhận).
+  - Scoop: phiếu `HD-0004` ở `scoop-bucket` (MỞ). Website chính: đã báo `tsudev-f4` làm WEB-0002 mục 3b-3c.
+  - Sau khi winget/Scoop có gói: `npm run kenh:cai` + PR deploy; phiếu WEB cho lệnh cài (WEB-0002 mục 3d).
+  - Sync bộ quy ước `13.23.1` (KN-0004 đã xử lý: cổng 5f miễn URL schema winget) rồi bật lại dòng `$schema` trong `sinh_manifest.py` + test -
+    gộp cùng DP-0001 (ngữ cảnh riêng).
 - DP-0001 (phiếu `logs/handover/20261203_DP-0001.*`, hạn 10/12): sync bộ quy ước 13.15.0 + dùng `tsu-phieu` cho phiếu từ 04/12 - ngữ cảnh riêng.
 
 - Phiếu WEB "ra mắt" (sau DNS): phiên website chính `tsudev-f4` đã nhận WEB1 (chưa đăng thẻ `/apps`); lưu ý `eco:contributors`
