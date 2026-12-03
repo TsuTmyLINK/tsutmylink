@@ -7,6 +7,7 @@
     "dev": "node scripts/chep-goi.mjs && astro dev",
     "build": "node scripts/chep-goi.mjs && astro check && astro build && node scripts/check-dist.mjs",
     "preview": "astro preview",
+    "kenh:cai": "node scripts/kenh-cai.mjs",
     "anh": "node scripts/tao-anh.mjs",
     "check:a11y": "node scripts/check-a11y.mjs",
     "check:theme": "node scripts/check-theme.mjs",

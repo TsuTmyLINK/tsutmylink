@@ -29,7 +29,7 @@
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
 - [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
-- [ ] P8 - Phát hành Windows - M1-M6 XONG 03/12 (PR #18 nháp, nhánh `phase-p8/phat-hanh-windows`; M6 CI xanh run 47154213528); bước kế: M7 Scoop/winget, hồ sơ C4/C5/C6, phiếu WEB
+- [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 nháp, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); còn M8 👤 phát hành bản đầu
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
@@ -43,6 +43,8 @@
 - Giấy phép (03/12, P8 M6): repo CHƯA có `LICENSE` - chọn giấy phép trước M7/M8 (SignPath miễn phí chỉ cho giấy phép OSI);
   `packaging/package.json` đang ghi tạm `LicenseRef-TsuMIND-Proprietary`. Mã winget đề xuất `tsumind.TmyLINK` - duyệt trước khi nộp
   (mã đã vào winget-pkgs không đổi được). MSIX `identityName`/`publisher` thay bằng giá trị Partner Center khi có tài khoản Store (O4).
+- Mã winget `tsumind.TmyLINK` + tên Scoop `tsutmylink` (04/12, P8 M7): duyệt trước lần nộp đầu (`docs/store/IDENTITY.md`); khi có tài khoản
+  Partner Center thì chép Product identity vào `packaging/package.json` `msix` (hồ sơ `docs/certification/microsoft-store.md`).
 - `release.yml` (03/12, P8 M6) là tệp nhạy cảm (phát hành) ⇒ chủ dự án duyệt PR #18 trước khi gắn thẻ đầu tiên (M8).
 - DP-0001 (phiếu `logs/handover/20261203_DP-0001.*`, hạn 10/12): sync bộ quy ước 13.15.0 + dùng `tsu-phieu` cho phiếu từ 04/12 - ngữ cảnh riêng.
 

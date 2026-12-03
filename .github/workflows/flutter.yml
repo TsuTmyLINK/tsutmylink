@@ -134,6 +134,9 @@ jobs:
       - name: Kiểm cài thật (cài im lặng, chạy, gỡ sạch, giữ dữ liệu)
         shell: pwsh
         run: ./packaging/windows/test-install.ps1 -Setup "out/tsutmylink_$($env:TMY_V)_windows-x64-setup.exe" -Version $env:TMY_V
+      - name: Manifest winget + Scoop từ tệp vừa đóng gói (tên tệp khớp packaging/package.json)
+        shell: pwsh
+        run: python -I packaging/tools/sinh_manifest.py --version $env:TMY_V --dist out --out out/kenh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tmylink-windows-x64-goi

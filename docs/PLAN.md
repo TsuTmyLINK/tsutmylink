@@ -247,8 +247,15 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       - 03/12: `packaging/windows/{tmylink.nsi,build.ps1,test-install.ps1,msix/}`, FileVersion `26.12.0201.0` (runner CMakeLists đệm DDNN),
       job Windows của `flutter.yml` đóng gói + MSIX thử + kiểm cài thật mỗi PR (ĐẠT run 47154213528), `release.yml` (cổng = gọi lại
       ci/rust/flutter, hai kênh github/msstore, Release NHÁP), `docs/vi/PHAT-HANH.md`. MSIX identity + giấy phép là giá trị TẠM (👤)
-- [ ] M7 - Scoop/winget, hồ sơ C4/C5/C6, phiếu WEB (thêm sản phẩm vào bản kê chung + trang Tải về), cập nhật trang Tải về
-- [ ] M8 - 👤 phát hành bản đầu (O4 ký mã hoặc chấp nhận chưa ký; workflow phát hành là tệp nhạy cảm ⇒ chủ dự án duyệt)
+- [x] M7 - Scoop/winget, hồ sơ C4/C5/C6, phiếu WEB (thêm sản phẩm vào bản kê chung + trang Tải về), cập nhật trang Tải về - 04/12:
+      `packaging/tools/sinh_manifest.py` (winget 1.10.0 bốn tệp + Scoop có `checkver`/`autoupdate`, SHA-256 từ chính tệp) + 5 test
+      (job `Quy ước`), chạy trên tệp thật ở job Windows `flutter.yml`, `release.yml` đính kèm `_winget-manifest.zip` + `_scoop.json`
+      (bản ổn định); `docs/store/IDENTITY.md`; hồ sơ `docs/certification/{microsoft-store,winget-scoop,ky-ma-windows}.md`; trang Tải về
+      sinh từ bản chụp `site/scripts/kenh-cai.mjs` (`npm run kenh:cai`, PACKAGING 8.1 - chưa có Release ⇒ giữ "chưa có"); phiếu
+      `WEB-0002` (website chính), `LO-0001` (lỗi `tsu-phieu`, bộ quy ước)
+- [ ] M8 - 👤 phát hành bản đầu (O4 ký mã hoặc chấp nhận chưa ký; workflow phát hành là tệp nhạy cảm ⇒ chủ dự án duyệt); sau khi công bố:
+      `npm run kenh:cai` + deploy website, báo `WEB-0002` mục 3b-3c, `winget validate` + nộp winget-pkgs (khi 👤 duyệt mã), phiếu thêm
+      `tsutmylink` vào scoop-bucket, rồi phiếu WEB cho lệnh cài (`docs/certification/winget-scoop.md` mục 2-4)
 
 ### Phase P9 - Phát hành Android
 
@@ -289,9 +296,9 @@ Theo `APPLE_CICD.md`; quyền mạng nội bộ cho TsuLink; Keychain; App Store
 | C1 | OpenSSF Best Practices | chưa (Public; trước khai: README/CONTRIBUTING/SECURITY phần English, mẫu Issue báo lỗi, chính sách test viết ra) | `docs/certification/openssf-best-practices.{json,md}` | soạn trong P11; nộp khi được ủy quyền | agent, 👤 đăng nhập |
 | C2 | OpenSSF Scorecard | chưa (chưa có `scorecard.yml`) | `.github/workflows/scorecard.yml` (ghim SHA) | P11 | agent |
 | C3 | Ký + chứng thực bản phát hành (Sigstore, attestation, SBOM) | chưa (chưa có Release) | `docs/APP_INTEGRITY.md` của bộ quy ước | bản đầu tiên P8 | agent (CI) |
-| C4 | Microsoft Partner Center (Store) + IARC | chưa | `docs/certification/microsoft-store.md` | P8 | 👤 tài khoản + agent soạn |
-| C5 | winget-pkgs / Scoop | chưa | `docs/certification/winget-scoop.md` | P8 | agent (CI) |
-| C6 | Ký mã Windows (SignPath Foundation / Certum OSS) | chưa (chờ O4) | `docs/certification/ky-ma-windows.md` | P8 | 👤 |
+| C4 | Microsoft Partner Center (Store) + IARC | đang soạn (hồ sơ 04/12; chờ 👤 tài khoản - O4) | `docs/certification/microsoft-store.md` | P8 | 👤 tài khoản + agent soạn |
+| C5 | winget-pkgs / Scoop | đang soạn (bộ sinh manifest + CI 04/12; nộp sau M8, 👤 duyệt mã winget) | `docs/certification/winget-scoop.md` | P8 | agent (CI) |
+| C6 | Ký mã Windows (chỉ SignPath Foundation; Certum: không áp dụng - có phí) | chưa (chưa có giấy phép OSI - 👤) | `docs/certification/ky-ma-windows.md` | P8 | 👤 |
 | C7 | Microsoft WDSI (báo nhầm) | không áp dụng tới khi có tệp bị gắn cờ | `docs/certification/wdsi.md` | khi phát sinh | agent soạn, 👤 đăng nhập |
 | C8 | Google Play Console (An toàn dữ liệu, IARC, quyền truy cập app) | chưa (khai đúng: quyền `INTERNET` chỉ cho giám sát HEAD người dùng bật, không thu thập dữ liệu) | `docs/certification/google-play.md` | P9 | 👤 tài khoản + agent soạn |
 | C9 | Google Search Console + Bing Webmaster | chưa (cần O3, website P10) | `docs/certification/search-console.md` | P10 | 👤 xác minh DNS, agent theo dõi |

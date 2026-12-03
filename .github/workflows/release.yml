@@ -10,7 +10,8 @@
 # chỉ nâng `latest` SAU khi Release đã công bố và tải được (PACKAGING.md 9, APP_INTEGRITY 8.1).
 #
 # Tệp lên Release (`tsutmylink_<V>_windows-x64-<loại>`): `-setup.exe` (NSIS theo người dùng), `-portable.zip`, `_sbom.cdx.json`,
-# `_provenance.intoto.jsonl`, `SHA256SUMS.txt(.sigstore.json)`. MSIX (chưa ký) chỉ là artifact 30 ngày để nộp Store - không lên
+# `_provenance.intoto.jsonl`, `SHA256SUMS.txt(.sigstore.json)`; bản ổn định thêm `_winget-manifest.zip` + `_scoop.json` (P8 M7, nguyên liệu
+# nộp winget-pkgs/scoop-bucket - repo này KHÔNG giữ token ghi vào kênh, PACKAGING.md 3.1). MSIX (chưa ký) chỉ là artifact 30 ngày để nộp Store - không lên
 # Release (người dùng không cài được MSIX chưa ký).
 #
 # Chưa có chứng thư Authenticode (O4) ⇒ tệp chưa ký, ghi chú phát hành nói thật (DISTRIBUTION_TRUST 1.1 điểm 3). Có chứng thư thì
@@ -148,6 +149,13 @@ jobs:
           output-file: dist/tsutmylink_${{ needs.version.outputs.v }}_sbom.cdx.json
           upload-artifact: false
           upload-release-assets: false
+      - name: Manifest winget + Scoop (chỉ bản ổn định; sinh từ packaging/package.json, ghim SHA-256 của chính tệp - PACKAGING.md 3-4)
+        if: needs.version.outputs.pre == 'false'
+        run: |
+          set -euo pipefail
+          python3 -I packaging/tools/sinh_manifest.py --version "$V" --dist dist --out kenh
+          (cd kenh/winget && zip -qrX "../../dist/tsutmylink_${V}_winget-manifest.zip" manifests)
+          cp kenh/scoop/tsutmylink.json "dist/tsutmylink_${V}_scoop.json"
       - name: SHA256SUMS
         working-directory: dist
         run: |

@@ -49,6 +49,11 @@
     "maxVersionTested": "10.0.26100.0"
   },
   "channels": [],
-  "planned": ["winget", "scoop", "msstore"],
-  "plannedNote": "Đăng ký kênh ở P8 M7 sau bản phát hành đầu (M8). Mã winget chỉ được nộp sau khi chủ dự án duyệt - mã đã vào winget-pkgs KHÔNG BAO GIỜ đổi (PACKAGING.md 2.2)."
+  "planned": [
+    "winget",
+    "scoop",
+    "msstore"
+  ],
+  "plannedNote": "Manifest winget + Scoop sinh bằng packaging/tools/sinh_manifest.py và đính kèm Release ổn định (P8 M7). Nộp winget-pkgs/scoop-bucket SAU bản phát hành đầu (M8) và sau khi chủ dự án duyệt mã winget + tên Scoop - mã đã vào winget-pkgs KHÔNG BAO GIỜ đổi (PACKAGING.md 2.2). Chỉ thêm vào 'channels' khi gói có thật.",
+  "manifestTool": "packaging/tools/sinh_manifest.py"
 }
