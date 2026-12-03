@@ -217,8 +217,10 @@ Mốc (03/12/2026):
 
 ### Phase P8 - Phát hành Windows
 
-**Nghiệm thu**: bộ cài (MSIX + NSIS cài theo người dùng) x64 + ARM64, ký mã (theo O4), cập nhật có ký theo `APP_INTEGRITY.md`
-(cổng phiên bản), SBOM CycloneDX, provenance (`actions/attest-build-provenance`), kênh Scoop/winget theo `PACKAGING.md`;
+**Nghiệm thu**: bộ cài (MSIX + NSIS cài theo người dùng) chỉ **x64** (ADR-0009 mục 2.2.1 bộ quy ước, phiếu KN5R: Windows 11 ARM chạy
+bản x64 qua Prism, không job ARM64 - `docs/vi/PHAT-TRIEN.md`), ký mã (theo O4), cập nhật có ký theo `APP_INTEGRITY.md`
+(cổng phiên bản + huy hiệu chấm than vàng/đỏ "bản cũ" mục 2.6 - phiếu HD9R: biểu tượng ghép bằng `ghep-huy-hieu.mjs`, khay/overlay
+thanh tác vụ + trong app, đếm `k` từ `recent` của bản kê đã kiểm chữ ký, test 4 ca, `app-integrity.json` `update_gate.badge`), SBOM CycloneDX, provenance (`actions/attest-build-provenance`), kênh Scoop/winget theo `PACKAGING.md`;
 bản v0.1.0 trên GitHub Releases. **Mô hình**: Opus
 
 ### Phase P9 - Phát hành Android

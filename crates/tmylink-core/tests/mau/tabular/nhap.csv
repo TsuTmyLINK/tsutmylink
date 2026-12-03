@@ -1,0 +1,10 @@
+STT;Văn bản đến/đi;Số và ký hiệu;Ngày ký;Ngày đến;Nơi gửi;Trích yếu nội dung;Cán bộ xử lý;Phòng ban;Thời hạn;Tình trạng;Mức độ khẩn;Ngày hoàn thành;Độ mật
+1;VB đến;15/BC-UBND;3/11/2026;04.11.2026;UBND xã Mẫu Thử;Báo cáo tình hình "phòng chống thiên tai" quý IV;Nguyễn Văn Giả;Văn phòng;2026-11-20;Đã hoàn thành;Thường;18-11-2026;
+2;VB đi;102/UBND-VP;2026-11-05;;Sở Mẫu, Phòng Thử;"Về việc rà soát danh mục
+(dòng thứ hai trong cùng ô)";Trần Thị Mẫu;Địa chính;31/12/2026;Đang giải quyết;Khẩn;;
+3;Đến;"=SUM(1;2)";06/11/2026;07/11/2026;Đơn vị Ví dụ;+Công thức giả để thử chống chèn;;;;Chưa xử lý;Cao;;
+4;Đi;'=GIU-NGUYEN;06/11/2026;;Nơi nhận ví dụ;Dấu nháy chống công thức được gỡ khi nhập;;;;Hủy;;;
+5;Đến;7/TB-ABC;31/02/2026;;Cơ quan Giả;Ngày ban hành sai - phải báo lỗi dòng;;;;Mới;Thường;;
+6;Đến;9/QĐ-MAU;08/11/2026;;Cơ quan Giả;Dòng có độ mật - phải bị loại;;;;Mới;Thường;;Mật
+7;VB đến;15/BC-UBND;3/11/2026;;UBND xã Mẫu Thử;Trùng dòng 1 (cùng hướng, số, ngày);;;;Mới;Thường;;
+8;Đến;;;;Không có số;Văn bản không số vẫn được nhập;;;;;;;

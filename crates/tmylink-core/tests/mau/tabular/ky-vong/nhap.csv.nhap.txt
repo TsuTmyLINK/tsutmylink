@@ -1,0 +1,154 @@
+Định dạng: Csv
+Tiêu đề (14):
+  [0] "STT" -> None
+  [1] "Văn bản đến/đi" -> Some(Direction)
+  [2] "Số và ký hiệu" -> Some(Number)
+  [3] "Ngày ký" -> Some(IssuedOn)
+  [4] "Ngày đến" -> Some(ReceivedOn)
+  [5] "Nơi gửi" -> Some(Issuer)
+  [6] "Trích yếu nội dung" -> Some(Summary)
+  [7] "Cán bộ xử lý" -> Some(Assignee)
+  [8] "Phòng ban" -> Some(Department)
+  [9] "Thời hạn" -> Some(DueOn)
+  [10] "Tình trạng" -> Some(Status)
+  [11] "Mức độ khẩn" -> Some(Priority)
+  [12] "Ngày hoàn thành" -> Some(DoneOn)
+  [13] "Độ mật" -> None
+Dòng (8):
+  dòng 2: ["1", "VB đến", "15/BC-UBND", "3/11/2026", "04.11.2026", "UBND xã Mẫu Thử", "Báo cáo tình hình \"phòng chống thiên tai\" quý IV", "Nguyễn Văn Giả", "Văn phòng", "2026-11-20", "Đã hoàn thành", "Thường", "18-11-2026", ""]
+  dòng 3: ["2", "VB đi", "102/UBND-VP", "2026-11-05", "", "Sở Mẫu, Phòng Thử", "Về việc rà soát danh mục\r\n(dòng thứ hai trong cùng ô)", "Trần Thị Mẫu", "Địa chính", "31/12/2026", "Đang giải quyết", "Khẩn", "", ""]
+  dòng 5: ["3", "Đến", "=SUM(1;2)", "06/11/2026", "07/11/2026", "Đơn vị Ví dụ", "+Công thức giả để thử chống chèn", "", "", "", "Chưa xử lý", "Cao", "", ""]
+  dòng 6: ["4", "Đi", "=GIU-NGUYEN", "06/11/2026", "", "Nơi nhận ví dụ", "Dấu nháy chống công thức được gỡ khi nhập", "", "", "", "Hủy", "", "", ""]
+  dòng 7: ["5", "Đến", "7/TB-ABC", "31/02/2026", "", "Cơ quan Giả", "Ngày ban hành sai - phải báo lỗi dòng", "", "", "", "Mới", "Thường", "", ""]
+  dòng 8: ["6", "Đến", "9/QĐ-MAU", "08/11/2026", "", "Cơ quan Giả", "Dòng có độ mật - phải bị loại", "", "", "", "Mới", "Thường", "", "Mật"]
+  dòng 9: ["7", "VB đến", "15/BC-UBND", "3/11/2026", "", "UBND xã Mẫu Thử", "Trùng dòng 1 (cùng hướng, số, ngày)", "", "", "", "Mới", "Thường", "", ""]
+  dòng 10: ["8", "Đến", "", "", "", "Không có số", "Văn bản không số vẫn được nhập", "", "", "", "", "", "", ""]
+Lỗi dòng (3):
+  dòng 7: Invalid { field: "issued_on", reason: Format }
+  dòng 8: Confidential
+  dòng 9: Duplicate
+Văn bản nhập (5):
+  dòng 2: Document {
+    direction: Incoming,
+    number: "15/BC-UBND",
+    issued_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 3,
+        },
+    ),
+    received_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 4,
+        },
+    ),
+    issuer: "UBND xã Mẫu Thử",
+    summary: "Báo cáo tình hình \"phòng chống thiên tai\" quý IV",
+    assignee: "Nguyễn Văn Giả",
+    department: "Văn phòng",
+    due_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 20,
+        },
+    ),
+    status: Done,
+    priority: 0,
+    done_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 18,
+        },
+    ),
+}
+  dòng 3: Document {
+    direction: Outgoing,
+    number: "102/UBND-VP",
+    issued_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 5,
+        },
+    ),
+    received_on: None,
+    issuer: "Sở Mẫu, Phòng Thử",
+    summary: "Về việc rà soát danh mục\r\n(dòng thứ hai trong cùng ô)",
+    assignee: "Trần Thị Mẫu",
+    department: "Địa chính",
+    due_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 12,
+            day: 31,
+        },
+    ),
+    status: InProgress,
+    priority: 2,
+    done_on: None,
+}
+  dòng 5: Document {
+    direction: Incoming,
+    number: "=SUM(1;2)",
+    issued_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 6,
+        },
+    ),
+    received_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 7,
+        },
+    ),
+    issuer: "Đơn vị Ví dụ",
+    summary: "+Công thức giả để thử chống chèn",
+    assignee: "",
+    department: "",
+    due_on: None,
+    status: New,
+    priority: 1,
+    done_on: None,
+}
+  dòng 6: Document {
+    direction: Outgoing,
+    number: "=GIU-NGUYEN",
+    issued_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 6,
+        },
+    ),
+    received_on: None,
+    issuer: "Nơi nhận ví dụ",
+    summary: "Dấu nháy chống công thức được gỡ khi nhập",
+    assignee: "",
+    department: "",
+    due_on: None,
+    status: Cancelled,
+    priority: 0,
+    done_on: None,
+}
+  dòng 10: Document {
+    direction: Incoming,
+    number: "",
+    issued_on: None,
+    received_on: None,
+    issuer: "Không có số",
+    summary: "Văn bản không số vẫn được nhập",
+    assignee: "",
+    department: "",
+    due_on: None,
+    status: New,
+    priority: 0,
+    done_on: None,
+}

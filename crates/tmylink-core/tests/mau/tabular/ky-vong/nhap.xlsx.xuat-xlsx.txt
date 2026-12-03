@@ -1,0 +1,18 @@
+Định dạng: Xlsx
+Tiêu đề (12):
+  [0] "Hướng" -> Some(Direction)
+  [1] "Số, ký hiệu" -> Some(Number)
+  [2] "Ngày ban hành" -> Some(IssuedOn)
+  [3] "Ngày nhận" -> Some(ReceivedOn)
+  [4] "Cơ quan ban hành / nơi nhận" -> Some(Issuer)
+  [5] "Trích yếu" -> Some(Summary)
+  [6] "Người xử lý" -> Some(Assignee)
+  [7] "Bộ phận xử lý" -> Some(Department)
+  [8] "Hạn xử lý" -> Some(DueOn)
+  [9] "Trạng thái" -> Some(Status)
+  [10] "Độ ưu tiên" -> Some(Priority)
+  [11] "Ngày xong" -> Some(DoneOn)
+Dòng (3):
+  dòng 2: ["Đến", "21/KH-MAU", "2026-11-10", "2026-11-11", "Ban Chỉ đạo Thử nghiệm", "Kế hoạch kiểm tra định kỳ năm 2027 & phân công", "Lê Văn Mẫu", "Văn phòng", "2026-12-01", "Đang xử lý", "Khẩn", ""]
+  dòng 3: ["Đi", "305/UBND-KT", "2026-11-12", "", "Các phòng, ban <nội bộ>", "Ô chuỗi nội tuyến: tiếng Việt có dấu ẮẰẲẴẶ ửữự", "", "Kinh tế", "", "Đã xong", "Thường", "2026-11-13"]
+  dòng 4: ["Đến", "4512", "2026-11-14", "2026-11-14", "Đơn vị Ví dụ", "Số hiệu là số trong Excel - phải giữ nguyên chữ số", "", "", "2026-11-30", "Mới", "Thường", ""]

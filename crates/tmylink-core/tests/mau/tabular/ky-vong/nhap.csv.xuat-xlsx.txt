@@ -1,0 +1,20 @@
+Định dạng: Xlsx
+Tiêu đề (12):
+  [0] "Hướng" -> Some(Direction)
+  [1] "Số, ký hiệu" -> Some(Number)
+  [2] "Ngày ban hành" -> Some(IssuedOn)
+  [3] "Ngày nhận" -> Some(ReceivedOn)
+  [4] "Cơ quan ban hành / nơi nhận" -> Some(Issuer)
+  [5] "Trích yếu" -> Some(Summary)
+  [6] "Người xử lý" -> Some(Assignee)
+  [7] "Bộ phận xử lý" -> Some(Department)
+  [8] "Hạn xử lý" -> Some(DueOn)
+  [9] "Trạng thái" -> Some(Status)
+  [10] "Độ ưu tiên" -> Some(Priority)
+  [11] "Ngày xong" -> Some(DoneOn)
+Dòng (5):
+  dòng 2: ["Đến", "15/BC-UBND", "2026-11-03", "2026-11-04", "UBND xã Mẫu Thử", "Báo cáo tình hình \"phòng chống thiên tai\" quý IV", "Nguyễn Văn Giả", "Văn phòng", "2026-11-20", "Đã xong", "Thường", "2026-11-18"]
+  dòng 3: ["Đi", "102/UBND-VP", "2026-11-05", "", "Sở Mẫu, Phòng Thử", "Về việc rà soát danh mục\r\n(dòng thứ hai trong cùng ô)", "Trần Thị Mẫu", "Địa chính", "2026-12-31", "Đang xử lý", "Khẩn", ""]
+  dòng 4: ["Đến", "=SUM(1;2)", "2026-11-06", "2026-11-07", "Đơn vị Ví dụ", "+Công thức giả để thử chống chèn", "", "", "", "Mới", "Cao", ""]
+  dòng 5: ["Đi", "=GIU-NGUYEN", "2026-11-06", "", "Nơi nhận ví dụ", "Dấu nháy chống công thức được gỡ khi nhập", "", "", "", "Huỷ", "Thường", ""]
+  dòng 6: ["Đến", "", "", "", "Không có số", "Văn bản không số vẫn được nhập", "", "", "", "Mới", "Thường", ""]

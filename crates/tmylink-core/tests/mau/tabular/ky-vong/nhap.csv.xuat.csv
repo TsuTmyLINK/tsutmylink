@@ -1,0 +1,7 @@
+﻿Hướng,"Số, ký hiệu",Ngày ban hành,Ngày nhận,Cơ quan ban hành / nơi nhận,Trích yếu,Người xử lý,Bộ phận xử lý,Hạn xử lý,Trạng thái,Độ ưu tiên,Ngày xong
+Đến,15/BC-UBND,03/11/2026,04/11/2026,UBND xã Mẫu Thử,"Báo cáo tình hình ""phòng chống thiên tai"" quý IV",Nguyễn Văn Giả,Văn phòng,20/11/2026,Đã xong,Thường,18/11/2026
+Đi,102/UBND-VP,05/11/2026,,"Sở Mẫu, Phòng Thử","Về việc rà soát danh mục
+(dòng thứ hai trong cùng ô)",Trần Thị Mẫu,Địa chính,31/12/2026,Đang xử lý,Khẩn,
+Đến,'=SUM(1;2),06/11/2026,07/11/2026,Đơn vị Ví dụ,'+Công thức giả để thử chống chèn,,,,Mới,Cao,
+Đi,'=GIU-NGUYEN,06/11/2026,,Nơi nhận ví dụ,Dấu nháy chống công thức được gỡ khi nhập,,,,Huỷ,Thường,
+Đến,,,,Không có số,Văn bản không số vẫn được nhập,,,,Mới,Thường,

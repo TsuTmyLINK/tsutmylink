@@ -1,0 +1,113 @@
+Định dạng: Xlsx
+Tiêu đề (13):
+  [0] "STT" -> None
+  [1] "Hướng" -> Some(Direction)
+  [2] "Số, ký hiệu" -> Some(Number)
+  [3] "Ngày văn bản" -> Some(IssuedOn)
+  [4] "Ngày nhận" -> Some(ReceivedOn)
+  [5] "Cơ quan ban hành" -> Some(Issuer)
+  [6] "Trích yếu" -> Some(Summary)
+  [7] "Người thực hiện" -> Some(Assignee)
+  [8] "Bộ phận" -> Some(Department)
+  [9] "Hạn giải quyết" -> Some(DueOn)
+  [10] "Trạng thái" -> Some(Status)
+  [11] "Độ khẩn" -> Some(Priority)
+  [12] "Ngày xong" -> Some(DoneOn)
+Dòng (4):
+  dòng 2: ["1", "Đến", "21/KH-MAU", "2026-11-10", "2026-11-11", "Ban Chỉ đạo Thử nghiệm", "Kế hoạch kiểm tra định kỳ năm 2027 & phân công", "Lê Văn Mẫu", "Văn phòng", "2026-12-01", "Đang xử lý", "Khẩn", ""]
+  dòng 3: ["2", "Đi", "305/UBND-KT", "2026-11-12", "", "Các phòng, ban <nội bộ>", "Ô chuỗi nội tuyến: tiếng Việt có dấu ẮẰẲẴẶ ửữự", "", "Kinh tế", "", "Đã xong", "Thường", "2026-11-13"]
+  dòng 4: ["3", "Đến", "4512", "2026-11-14", "2026-11-14", "Đơn vị Ví dụ", "Số hiệu là số trong Excel - phải giữ nguyên chữ số", "", "", "2026-11-30", "Mới", "", ""]
+  dòng 5: ["4", "Đến", "8/CV-MAU", "2026-11-15", "", "Đơn vị Ví dụ", "Hạn là số thực không định dạng ngày - phải báo lỗi dòng", "", "", "46000.5", "Mới", "", ""]
+Lỗi dòng (1):
+  dòng 5: Invalid { field: "due_on", reason: Format }
+Văn bản nhập (3):
+  dòng 2: Document {
+    direction: Incoming,
+    number: "21/KH-MAU",
+    issued_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 10,
+        },
+    ),
+    received_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 11,
+        },
+    ),
+    issuer: "Ban Chỉ đạo Thử nghiệm",
+    summary: "Kế hoạch kiểm tra định kỳ năm 2027 & phân công",
+    assignee: "Lê Văn Mẫu",
+    department: "Văn phòng",
+    due_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 12,
+            day: 1,
+        },
+    ),
+    status: InProgress,
+    priority: 2,
+    done_on: None,
+}
+  dòng 3: Document {
+    direction: Outgoing,
+    number: "305/UBND-KT",
+    issued_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 12,
+        },
+    ),
+    received_on: None,
+    issuer: "Các phòng, ban <nội bộ>",
+    summary: "Ô chuỗi nội tuyến: tiếng Việt có dấu ẮẰẲẴẶ ửữự",
+    assignee: "",
+    department: "Kinh tế",
+    due_on: None,
+    status: Done,
+    priority: 0,
+    done_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 13,
+        },
+    ),
+}
+  dòng 4: Document {
+    direction: Incoming,
+    number: "4512",
+    issued_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 14,
+        },
+    ),
+    received_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 14,
+        },
+    ),
+    issuer: "Đơn vị Ví dụ",
+    summary: "Số hiệu là số trong Excel - phải giữ nguyên chữ số",
+    assignee: "",
+    department: "",
+    due_on: Some(
+        CivilDate {
+            year: 2026,
+            month: 11,
+            day: 30,
+        },
+    ),
+    status: New,
+    priority: 0,
+    done_on: None,
+}

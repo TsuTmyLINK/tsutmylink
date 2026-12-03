@@ -1,0 +1,2 @@
+# Tệp mẫu của bộ so sánh trước/sau (TESTING_QUALITY.md mục 10): giữ nguyên từng byte (CRLF, BOM) trên mọi máy.
+crates/tmylink-core/tests/mau/** -text
