@@ -16,3 +16,23 @@ paths = ['''^third_party/libsqlite3-sys/sqlite3/sqlite3ext\.h$''']
 description = "Khoá công khai trong gói .tmypack đã ký"
 targetRules = ["generic-api-key"]
 paths = ['''^(packs|fuzz/seeds/pack_read)/[a-z0-9-]+\.tmypack$''']
+
+# P7 (03/12/2026): mã Dart do flutter_rust_bridge sinh cho DTO danh tính thiết bị có dòng so sánh
+# `keyPkcs8Der == other.keyPkcs8Der` - tên trường, không phải giá trị (khoá riêng chỉ nằm trong kho bí mật hệ điều hành).
+# Chỉ miễn đúng luật + đúng tệp + đúng dòng đó (AND).
+[[allowlists]]
+description = "Tên trường khoá trong mã cầu sinh tự động"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^apps/tmylink/lib/src/bridge/generated/api/link\.dart$''']
+regexTarget = "line"
+regexes = ['''^\s*keyPkcs8Der == other\.keyPkcs8Der &&$''']
+
+# P7 (03/12/2026): `.tsuguard.toml` ghi vân tay băm của phát hiện đã xác minh là dương tính giả (`[[allow]] fingerprint`) -
+# mã băm 32 hex do Tsu Guard tính, không phải bí mật. Ngoại lệ theo dòng/giá trị không ăn ở chế độ `git` của gitleaks 8.30
+# (đã thử `regexTarget` line/match/secret) ⇒ miễn luật `generic-api-key` cho ĐÚNG tệp này; mọi luật khác vẫn quét. Tệp chỉ
+# chứa mẫu loại trừ + vân tay - KHÔNG BAO GIỜ ghi bí mật vào đây.
+[[allowlists]]
+description = "Vân tay phát hiện trong allowlist Tsu Guard"
+targetRules = ["generic-api-key"]
+paths = ['''^\.tsuguard\.toml$''']

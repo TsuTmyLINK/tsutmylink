@@ -8,3 +8,9 @@ exclude = [
   # Mã nguồn SQLite vendored (bản vá libsqlite3-sys cho SQLite3MC) - không phải mã của dự án.
   '''^third_party/libsqlite3-sys/sqlite3/''',
 ]
+
+# P7 (03/12/2026): `keyPkcs8Der == other.keyPkcs8Der` trong mã cầu sinh tự động - tên trường, không phải giá trị (khoá
+# riêng thiết bị chỉ nằm trong kho bí mật hệ điều hành). Cùng ngoại lệ hẹp trong `.gitleaks.toml`.
+[[allow]]
+fingerprint = "baba5a0081896fc62afa2e8943df7bc8"
+reason = "Tên trường khoá trong mã Dart do flutter_rust_bridge sinh (apps/tmylink/lib/src/bridge/generated/api/link.dart)"

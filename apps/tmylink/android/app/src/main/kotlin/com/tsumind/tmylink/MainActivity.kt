@@ -1,7 +1,9 @@
 package com.tsumind.tmylink
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.net.wifi.WifiManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -10,9 +12,32 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private var pending: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
+    private var multicast: WifiManager.MulticastLock? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Đồng bộ thiết bị (P7): Android lọc gói multicast khi không có khoá ⇒ không nghe được lời rao TsuLink. Chỉ giữ
+        // khoá khi màn "Đồng bộ thiết bị" mở (L4); rời màn hoặc huỷ activity ⇒ nhả.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/link")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "acquireMulticast" -> {
+                        if (multicast == null) {
+                            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                            multicast = wifi.createMulticastLock("tmylink-tsulink").apply {
+                                setReferenceCounted(false)
+                                acquire()
+                            }
+                        }
+                        result.success(true)
+                    }
+                    "releaseMulticast" -> {
+                        releaseMulticast()
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         // Xuất sổ văn bản (P5): người dùng chọn nơi lưu qua Storage Access Framework; không cần quyền bộ nhớ.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/save_file")
             .setMethodCallHandler { call, result ->
@@ -59,6 +84,16 @@ class MainActivity : FlutterFragmentActivity() {
         } catch (e: Exception) {
             result.error("unwritable", "không ghi được tệp", null)
         }
+    }
+
+    private fun releaseMulticast() {
+        multicast?.let { if (it.isHeld) it.release() }
+        multicast = null
+    }
+
+    override fun onDestroy() {
+        releaseMulticast()
+        super.onDestroy()
     }
 
     private companion object {

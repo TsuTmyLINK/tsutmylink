@@ -36,6 +36,18 @@ String describeErrorCode(AppLocalizations l, String code) => switch (code) {
   'import.empty' => l.errorImportEmpty,
   'import.malformed' => l.errorImportMalformed,
   'import.summary_not_mapped' => l.errorImportSummaryNotMapped,
+  'link.bad_qr' => l.syncErrBadQr,
+  'link.public_address' => l.syncErrPublic,
+  'link.expired' => l.syncErrExpired,
+  'link.no_network' => l.syncErrNoNetwork,
+  'link.network' || 'link.timeout' || 'link.tls' || 'link.protocol' => l.syncErrConnect,
+  'link.locked' => l.syncErrLocked,
+  'link.rejected' => l.syncErrRejected,
+  'link.schema_mismatch' => l.syncErrSchema,
+  'link.clock_skew' => l.syncErrClock,
+  'link.bad_address' => l.syncErrAddress,
+  'link.identity' || 'link.storage' => l.syncErrIdentity,
+  'link.corrupt' => l.syncErrCorrupt,
   _ => l.errorUnknown,
 };
 

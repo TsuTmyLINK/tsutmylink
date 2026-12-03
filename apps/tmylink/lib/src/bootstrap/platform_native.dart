@@ -11,6 +11,7 @@ import '../bridge/generated/frb_generated.dart';
 import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
+import '../services/device_sync.dart';
 import '../services/key_storage.dart';
 import '../services/monitor_background_native.dart';
 import '../services/monitor_service.dart';
@@ -60,7 +61,7 @@ final class _NativeBindings implements PlatformBindings {
         final stored = await storage.read(SecretKeys.dbKey);
         if (stored == null) return const DirectoryKeyMissing();
         final h = await DirectoryHandle.open(path: _path, dbKey: base64Decode(stored), create: false);
-        return DirectoryReady(RustDirectoryRepository(h), RustDocumentRepository(h));
+        return _ready(h);
       }
       return await _create();
     } on ApiError catch (e) {
@@ -70,6 +71,13 @@ final class _NativeBindings implements PlatformBindings {
     }
   }
 
+  DirectoryReady _ready(DirectoryHandle h) => DirectoryReady(
+    RustDirectoryRepository(h),
+    RustDocumentRepository(h),
+    // `devices.json` (vân tay + tên máy đã ghép đôi) cạnh kho; danh tính thiết bị trong kho bí mật.
+    sync: RustDeviceSync(h, storage, '${File(_path).parent.path}${Platform.pathSeparator}tsulink'),
+  );
+
   Future<DirectoryOpenResult> _create() async {
     // Ghi khoá vào kho bí mật TRƯỚC khi tạo kho: ghi lỗi thì chưa có dữ liệu nào bị mã hoá bằng khoá mất.
     final key = await generateDbKey();
@@ -78,7 +86,7 @@ final class _NativeBindings implements PlatformBindings {
     final stored = await storage.read(SecretKeys.dbKey);
     if (stored == null) throw StateError('kho bí mật không lưu được khoá');
     final h = await DirectoryHandle.open(path: _path, dbKey: base64Decode(stored), create: true);
-    return DirectoryReady(RustDirectoryRepository(h), RustDocumentRepository(h));
+    return _ready(h);
   }
 
   @override

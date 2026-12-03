@@ -190,7 +190,7 @@ Android trên cùng Wi-Fi; cổng chỉ mở khi màn đang mở (L4); khác `sc
 (mặc định bật); test hai phiên bản lõi đồng bộ nhau trong CI (loopback). **Mô hình**: Opus
 
 - [x] Tích hợp TsuLink theo ADR-0008: ghim `tsulink` v0.10.0, lược đồ v4 `sync_log`, crate `tmylink-link` (`CoreRowStore` + `open_node`), test hai `Node` (03/12, ADR-0008 mục 5)
-- [ ] Màn đồng bộ + quyền mạng/tường lửa (giải thích trước khi xin)
+- [x] Màn đồng bộ + quyền mạng/tường lửa (giải thích trước khi xin) - 03/12, ADR-0009: API cầu `api/link.rs`, màn `features/sync/` (QR + so mã số, máy đã ghép đôi, đồng bộ bấm tay), L4 đóng tất định, quét QR `camera` + `rqrr` (không ML Kit), test hai máy qua cầu. Chạy thật Windows ↔ Android: kiểm ở bản dựng P8/P9 (P12 nghiệm thu)
 - [ ] `.tsubak` + test khôi phục
 
 ### Phase P10 - Website `tmylink.tsumind.com` (cần O3)
