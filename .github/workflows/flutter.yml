@@ -12,10 +12,13 @@ on:
       - 'Cargo.*'
       - 'rust-toolchain.toml'
       - 'scripts/gen-bridge.sh'
+      - 'packaging/**'
       - '.github/workflows/flutter.yml'
   push:
     branches: [main]
   workflow_dispatch:
+  # release.yml gọi lại làm cổng trước khi dựng bản phát hành (P8 M6).
+  workflow_call:
 permissions: { contents: read }
 concurrency:
   group: flutter-${{ github.ref }}
@@ -96,7 +99,7 @@ jobs:
           ls -l build/app/outputs/flutter-apk/*.apk
 
   windows:
-    name: Windows (release + chạy thử)
+    name: Windows (release, đóng gói, kiểm cài thật)
     # windows-2025 dùng VS 18 (MSVC 14.52) đã bỏ /await + <experimental/coroutine>; local_auth_windows 2.0.2 (bản mới nhất)
     # còn bật /await ⇒ lỗi STL1011. Ghim VS 2022 tới khi plugin bỏ /await (AKB tsutmylink).
     runs-on: windows-2022
@@ -111,20 +114,28 @@ jobs:
           git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Phiên bản từ pubspec.yaml
+        shell: bash
+        run: |
+          set -euo pipefail
+          v=$(sed -nE 's/^version: *([0-9]{2}\.[0-9]{1,2}\.[0-9]{4})\+.*/\1/p' apps/tmylink/pubspec.yaml)
+          [ -n "$v" ] || { echo "::error::Không đọc được version: YY.M.DDNN+... trong pubspec.yaml"; exit 1; }
+          echo "TMY_V=$v" >> "$GITHUB_ENV"
       - name: Build Windows (release, lõi Rust qua cargokit)
         working-directory: apps/tmylink
-        run: flutter build windows --release
-      - name: Chạy thử (khởi động, không thoát sớm)
+        # --build-number=0 ⇒ FileVersion 'YY.M.DDNN.0' (VERSIONING.md 2.2) giống hệt bản phát hành.
+        run: flutter build windows --release --build-name=${{ env.TMY_V }} --build-number=0
+      - name: Đóng gói (NSIS theo người dùng, portable, MSIX thử) và kiểm thông tin phiên bản .exe
         shell: pwsh
-        working-directory: apps/tmylink
+        # MSIX ở PR đóng từ CÙNG bản dựng (kênh github) chỉ để makeappx kiểm manifest; bản nộp Store dựng TMY_CHANNEL=msstore (release.yml).
         run: |
-          $exe = 'build/windows/x64/runner/Release/tmylink.exe'
-          $p = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 25
-          if ($p.HasExited) { Write-Error "App Windows đã thoát sớm (mã $($p.ExitCode))"; exit 1 }
-          Stop-Process -Id $p.Id
+          $rel = 'apps/tmylink/build/windows/x64/runner/Release'
+          ./packaging/windows/build.ps1 -Version $env:TMY_V -Release $rel -Out out -MsixRelease $rel
+      - name: Kiểm cài thật (cài im lặng, chạy, gỡ sạch, giữ dữ liệu)
+        shell: pwsh
+        run: ./packaging/windows/test-install.ps1 -Setup "out/tsutmylink_$($env:TMY_V)_windows-x64-setup.exe" -Version $env:TMY_V
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tmylink-windows-x64
-          path: apps/tmylink/build/windows/x64/runner/Release/
+          name: tmylink-windows-x64-goi
+          path: out/
           retention-days: 7

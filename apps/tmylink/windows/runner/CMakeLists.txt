@@ -22,7 +22,14 @@ add_executable(${BINARY_NAME} WIN32
 apply_standard_settings(${BINARY_NAME})
 
 # Add preprocessor definitions for the build version.
-target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION}\"")
+# tsutmylink: chuỗi FileVersion/ProductVersion 4 phần `YY.M.DDNN.0` (VERSIONING.md 2.2, DISTRIBUTION_TRUST 1.1 điểm 4), không phải
+# "x.y.z+build". Flutter đọc `--build-name=26.12.0201` thành PATCH=201 (số) ⇒ đệm lại 4 chữ số cho chuỗi; phần số (FILEVERSION)
+# giữ 26,12,201,0. Phát hành dựng với `--build-number=0` (packaging/windows/build.ps1 kiểm lại trên .exe thật).
+set(TMY_PATCH4 "000${FLUTTER_VERSION_PATCH}")
+string(LENGTH "${TMY_PATCH4}" TMY_PATCH4_LEN)
+math(EXPR TMY_PATCH4_START "${TMY_PATCH4_LEN} - 4")
+string(SUBSTRING "${TMY_PATCH4}" ${TMY_PATCH4_START} 4 TMY_PATCH4)
+target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION_MAJOR}.${FLUTTER_VERSION_MINOR}.${TMY_PATCH4}.${FLUTTER_VERSION_BUILD}\"")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MAJOR=${FLUTTER_VERSION_MAJOR}")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MINOR=${FLUTTER_VERSION_MINOR}")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_PATCH=${FLUTTER_VERSION_PATCH}")

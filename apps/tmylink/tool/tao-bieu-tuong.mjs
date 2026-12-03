@@ -10,6 +10,7 @@
 //   apps/tmylink/windows/runner/resources/app_icon.ico      .ico nhiều lớp 16/20/24/32/48/64/128/256 (BRAND_ASSETS mục 6)
 //   apps/tmylink/windows/runner/resources/update-badge/     biểu tượng đã ghép huy hiệu (+ -hc) và overlay thanh tác vụ
 //                                                         chép nguyên từ bộ chung .standards/templates/update-badge/ico/
+//   packaging/windows/msix/Assets/*.png                     ảnh tile của gói MSIX (Square44/71/150/310, Wide310x150, StoreLogo)
 // Tái lập được: cùng đầu vào ⇒ cùng byte.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -60,6 +61,24 @@ anh.forEach(([n, b], i) => {
   off += b.length;
 });
 writeFileSync(join(res, 'app_icon.ico'), Buffer.concat([dau, ...anh.map(([, b]) => b)]));
+
+// Ảnh tile gói MSIX (packaging/windows/msix/Assets, P8 M6): vuông = cả biểu tượng; rộng 310x150 = biểu tượng 150 px giữa nền trong.
+const msix = join(goc, 'packaging/windows/msix/Assets');
+rmSync(msix, { recursive: true, force: true });
+mkdirSync(msix, { recursive: true });
+const vuong = { Square44x44Logo: 44, Square71x71Logo: 71, Square150x150Logo: 150, Square310x310Logo: 310, StoreLogo: 50 };
+for (const [ten, n] of Object.entries(vuong)) {
+  const b = await sharp(Buffer.from(svg), { density: (72 * n) / 1024 }).resize(n, n).png({ compressionLevel: 9 }).toBuffer();
+  writeFileSync(join(msix, `${ten}.png`), b);
+}
+const giua = await sharp(Buffer.from(svg), { density: (72 * 150) / 1024 }).resize(150, 150).png().toBuffer();
+writeFileSync(
+  join(msix, 'Wide310x150Logo.png'),
+  await sharp({ create: { width: 310, height: 150, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: giua, left: 80, top: 0 }])
+    .png({ compressionLevel: 9 })
+    .toBuffer(),
+);
 
 // Ghép huy hiệu bằng công cụ chung (KHÔNG tự vẽ huy hiệu - README bộ huy hiệu).
 rmSync(ra, { recursive: true, force: true });
