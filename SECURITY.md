@@ -1,6 +1,6 @@
 # Chính sách bảo mật - Tsu Tmy LINK
 
-Báo lỗ hổng **riêng tư** qua GitHub Security Advisories của repo `Tmy156/LINK` (tab *Security* > *Report a vulnerability*,
+Báo lỗ hổng **riêng tư** qua GitHub Security Advisories của repo `TsuTmyLINK/tsutmylink` (tab *Security* > *Report a vulnerability*,
 bật ở Phase P1). Không mở issue công khai cho lỗ hổng.
 
 - Phản hồi trong 72 giờ, bản vá lỗi nghiêm trọng trong 7 ngày.

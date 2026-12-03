@@ -86,7 +86,7 @@ Không dùng kiểu "hero + lưới khối tính năng". Trang chủ kể chuy�
 3. **10:00 - Hệ thống chậm**: thẻ giám sát chuyển vàng, thông báo (ảnh động).
 4. **14:00 - Nhận văn bản**: thêm vào sổ, đặt hạn, nhắc việc (video).
 5. **17:00 - Về nhà**: quét QR, điện thoại có đủ dữ liệu, không qua internet (video hai màn hình).
-6. Dải cuối: tải về theo nền tảng (tự nhận hệ điều hành), liên kết mã nguồn `github.com/Tmy156/LINK`, cam kết dữ liệu.
+6. Dải cuối: tải về theo nền tảng (tự nhận hệ điều hành), liên kết mã nguồn `github.com/TsuTmyLINK/tsutmylink`, cam kết dữ liệu.
 
 Trang phụ: Tải về, Hướng dẫn, Gói cấu hình, Bảo mật & quyền riêng tư, Điều khoản. Video quay tự động từ integration test;
 ảnh AVIF/WebP có `srcset`; tôn trọng `prefers-reduced-motion`; kiểm bố cục 320 → 3840 px.

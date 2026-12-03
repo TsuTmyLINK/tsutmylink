@@ -46,7 +46,8 @@ xuất tại repo `tsudev-standards` theo `.standards/docs/SYNC.md` mục 1.
 - **Nền tảng theo giai đoạn** (`LANGUAGE_SELECTION.md` 5.3): GĐ1 Windows + Android → GĐ2 Linux → GĐ3 macOS/iOS; đang ở GĐ1.
 - **Website sản phẩm** (`PRODUCT_POLICY.md` 5.1): `tmylink.tsumind.com` (từ P10); bố cục khai ở `docs/ARCHITECTURE.md` mục 4.
 - **Định danh**: slug `tsutmylink`, app `com.tsumind.tmylink`, mã sản phẩm TsuLink `tmylink`.
-- **Repo**: `Tmy156/LINK` (Public, chủ `Tmy156`; `tsudev-tsudev` là collaborator Admin khi được mời) - ADR-0003.
+- **Repo**: `TsuTmyLINK/tsutmylink` (Public, org `TsuTmyLINK`). Dự án cải tiến TÁCH RIÊNG khỏi repo gốc `Tmy156/LINK` của
+  tài khoản cá nhân `Tmy156` (khôi phục 03/12/2026, không liên quan dự án này) - ADR-0003 mục 2c. KHÔNG dùng URL `Tmy156/LINK`.
 - **Mức phân loại dữ liệu cao nhất**: D2 (sổ văn bản có thể chứa tên công dân trong trích yếu) - chỉ trên thiết bị người dùng.
 - **Người liên hệ khi có sự cố**: chủ dự án TsuMIND.
 - **Token nền tảng** (`SECURITY_BASELINE.md` 12.6): tầng 0 cho deploy website (workflow CI + Environment `production`, từ P10);
@@ -79,7 +80,7 @@ cd site && npm ci --ignore-scripts && npm run check && npm run build # website (
 
 | Lệch ở đâu | Vì sao | Kế hoạch |
 | --- | --- | --- |
-| Repo ở `Tmy156/LINK` thay vì `tsumind-org` | Chủ dự án chọn phối hợp với chủ `Tmy156`, giữ lịch sử (PLAN Q2) | ADR-0003; chuyển repo chỉ khi có ADR mới |
+| Repo ở org `TsuTmyLINK` thay vì `tsumind-org` | Repo chuyển từ `Tmy156/LINK` 02/12; repo gốc khôi phục riêng cho `Tmy156` 03/12 | ADR-0003 mục 2a, 2c |
 | Tệp HTML trang link cũ ở gốc repo (tới P1) | Đang được GitHub Pages phục vụ, chưa có quyền ghi để đổi workflow | P1 chuyển vào `legacy/` |
 | Tìm kiếm tách theo âm tiết, chưa tách từ theo nghĩa (`SEARCH_AND_FILTER.md` 3.3) | Chưa có bộ tách từ tiếng Việt Rust ngoại tuyến đủ nhẹ; khớp mọi âm tiết theo tiền tố đủ cho số ký hiệu, tên, trích yếu | ADR-0004 mục 5; xem lại ở P11 |
 | `third_party/libsqlite3-sys` là bản vá của crate ngoài | SQLite3MC thay amalgamation SQLite để mã hoá không cần OpenSSL | ADR-0004 mục 2; nâng cấp theo `TMYLINK.md` |
