@@ -3,7 +3,7 @@
 - **Mã phiếu**: 20261203-KN9R-tsutmylink (`HD` - quy tắc dùng chung mọi repo)
 - **Từ**: `tsumind-org/tsumind-standards` (phiên điều phối) - **Đến**: repo `tsutmylink`
 - **Thời điểm**: 03/12/2026
-- **Trạng thái**: ĐÃ NHẬN (03/12/2026, agent-tsutmylink) - làm ở ngữ cảnh kế sau P7
+- **Trạng thái**: ĐANG XỬ LÝ (03/12/2026) - mục 1, 2, 3, 5 xong; mục 4 còn lại
 - **Ưu tiên / hạn**: cao - áp ngay từ phiên kế; sync bộ quy ước `13.8.0` trong 7 ngày (10/12/2026)
 - **Chuẩn**: bộ quy ước `v13.8.0` (đã phát hành) - ADR-0014, `SECURITY_BASELINE.md` v3.9.0 mục 12.9, `AGENT_PROTOCOL.md` v2.18.0 mục 6.3.1
   điểm 4 + 4a, `GIT_WORKFLOW.md` v2.5.0 mục 4.5; thay phiếu con HD6 (nếu có)
@@ -35,5 +35,7 @@ thời yêu cầu agent KHÔNG tự sửa quyền của mình - chủ dự án t
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
+- **Đã làm**: sync `v13.9.0` (PR #13); PR #11 (làn B, rà ghi ở PR), #12, #13 gộp sau khi chủ dự án chạy lệnh Approve (`!`) - lệnh
+  Approve của agent bị bộ phân loại chặn đúng ADR-0014 2.4, không lách; không sửa quyền; mục `## Chờ chủ dự án` đầu STATE. Còn mục 4
+  (phân nhóm A/B/C các dòng 👤 cũ).
+- **Ngày**: 03/12/2026
