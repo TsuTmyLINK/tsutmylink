@@ -1,6 +1,6 @@
 # ADR-0003 - Phát triển trong repo `Tmy156/LINK`, giữ trang link cũ
 
-- **Trạng thái**: Chấp nhận - 02/12/2026 (chủ dự án chốt PLAN Q2)
+- **Trạng thái**: Chấp nhận - 02/12/2026 (chủ dự án chốt PLAN Q2); bổ sung 2a (02/12), 2c (03/12/2026)
 
 ## 1. Bối cảnh
 
@@ -35,6 +35,20 @@
   UBND, phát triển từ repo gốc trên GitHub. Trang cũ phục vụ ở địa chỉ mặc định `tsutmylink.github.io/tsutmylink/` cho
   tới P10. Gỡ link trang tính "Sổ văn bản đi năm 2026" và nhóm Zalo khỏi `legacy/` (O2 đồng ý; lịch sử git vẫn còn link).
 - CODEOWNERS: `@tsumind-tsudev` theo lựa chọn của chủ dự án (cổng 5c báo lưu ý vì là tên người, chấp nhận).
+
+## 2c. Cập nhật 03/12/2026 - khôi phục repo gốc `Tmy156/LINK`, tách biệt hẳn khỏi tsutmylink (chủ dự án chốt)
+
+- **Chủ dự án chốt 03/12/2026**: tsutmylink là dự án cải tiến **tách riêng** khỏi dự án gốc. Khôi phục repo gốc `Tmy156/LINK`
+  cho tài khoản cá nhân `Tmy156` để lưu trữ, không liên quan dự án này. Thay điểm "bất khả xâm phạm" của mục 2a.
+- Hệ quả đã chấp nhận: khi `Tmy156` tạo lại `Tmy156/LINK`, GitHub **bỏ chuyển hướng** từ tên cũ sang `TsuTmyLINK/tsutmylink`.
+  Trước đó repo này đã đổi mọi chỗ dùng URL cũ (`Cargo.toml`, `SECURITY.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`; remote máy
+  đã trỏ tên mới). Link cũ bên ngoài (nếu có) sẽ mở repo gốc thay vì tsutmylink.
+- Nội dung khôi phục: đúng **67 commit gốc** của `Tmy156`, đỉnh `d43627b` (09/07/2026, "Create CNAME") - không kèm commit nào
+  của tsutmylink. Máy agent không đăng nhập `Tmy156` ⇒ chủ `Tmy156` tạo repo trống, rồi hoặc mời `tsumind-tsudev` (Write) để
+  agent đẩy, hoặc tự đẩy từ tệp bundle (`docs/HUONG_DAN_KHOI_PHUC_REPO_GOC.md`).
+- Lưu ý bảo mật: lịch sử gốc chứa link trang tính "Sổ văn bản đi năm 2026" + nhóm Zalo (mục 2b, O2). Khuyến nghị đặt repo
+  khôi phục **Private** cho tới khi O2 xong; tệp `CNAME` (`xanuicam.vn`) vô hại nếu không bật Pages (không bật lại Pages).
+- Agent tsutmylink KHÔNG đẩy mã tsutmylink lên `Tmy156/LINK`, không tạo/đổi tên repo nào ở tài khoản `Tmy156`.
 
 ## 2b. Lịch sử git còn link trang tính - KHÔNG viết lại (quyết định 02/12/2026, chủ dự án uỷ quyền chọn phương án tối ưu)
 

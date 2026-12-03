@@ -5,7 +5,8 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-> Repo: `TsuTmyLINK/tsutmylink` (tên cũ `Tmy156/LINK` chuyển hướng, BẤT KHẢ XÂM PHẠM - ADR-0003 mục 2a). Đẩy nhánh:
+> Repo: `TsuTmyLINK/tsutmylink`. Tên `Tmy156/LINK` nay dành cho repo GỐC của `Tmy156` (chủ dự án chốt 03/12, ADR-0003 mục 2c) -
+> KHÔNG dùng URL đó cho dự án này, không đẩy mã tsutmylink lên đó. Đẩy nhánh:
 > `GH_TOKEN=$(gh auth token --user tsumind-tsudev) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`
 > (Từ 03/12: `b4djl1h`/`tsudev-tsudev` vai trò `cam` - KHÔNG dùng để ghi; chạy `.standards/scripts/kiem-tai-khoan-may.sh` trước lệnh ghi.)
 
@@ -25,6 +26,10 @@
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
+
+- O9 (03/12, ADR-0003 mục 2c) - khôi phục repo gốc `Tmy156/LINK` (67 commit gốc, đỉnh `d43627b`) cho tài khoản `Tmy156`:
+  chủ `Tmy156` tạo repo TRỐNG `Tmy156/LINK` (khuyến nghị Private tới khi O2 xong) rồi mời `tsumind-tsudev` (Write) để agent đẩy,
+  hoặc tự đẩy từ `~/projects/_khoi-phuc-Tmy156-LINK/LINK-goc-d43627b.bundle`. Hướng dẫn: `docs/HUONG_DAN_KHOI_PHUC_REPO_GOC.md`.
 
 - O7 + O8 - XONG 02/12 23:55: chủ dự án xác nhận duyệt ADR-0007 (trả lời mục 8) và ADR-0008. P7 vẫn chờ tsulink
   `Node::open_with_store` (phiếu `~/projects/tsulink/logs/handover/20261202-HD1_*`).
