@@ -71,10 +71,12 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
     gh = f"https://github.com/{repo}"
     head = f"PackageIdentifier: {ident}\nPackageVersion: {version}\n"
     tail = lambda kind: f"ManifestType: {kind}\nManifestVersion: {WINGET_SCHEMA}\n"  # noqa: E731
+    # Dòng khai schema đứng ĐẦU tệp - thiếu thì `winget validate` cảnh báo "Schema header not found" (kiểm 04/12/2026, winget 1.30).
+    schema = lambda kind: f"# yaml-language-server: $schema=https://aka.ms/winget-manifest.{kind}.{WINGET_SCHEMA}.schema.json\n"  # noqa: E731
 
-    version_yaml = HEADER + head + "DefaultLocale: vi-VN\n" + tail("version")
+    version_yaml = schema("version") + HEADER + head + "DefaultLocale: vi-VN\n" + tail("version")
     installer_yaml = (
-        HEADER + head
+        schema("installer") + HEADER + head
         + f"MinimumOSVersion: {pkg['msix']['minVersion']}\n"
         + "InstallerType: nullsoft\n"
         + f"Scope: {inst['scope']}\n"
@@ -96,7 +98,7 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
     def locale(tag: str, kind: str, lang: str) -> str:
         en = lang == "en"
         return (
-            HEADER + head
+            schema(kind) + HEADER + head
             + f"PackageLocale: {tag}\n"
             + f"Publisher: {yq(pkg['publisher'])}\n"
             + "PublisherUrl: https://tsumind.com\n"
@@ -107,7 +109,8 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
             + f"License: {yq(license_text(pkg['license']))}\n"
             + f"Copyright: {yq('Copyright (c) 2026 ' + pkg['publisher'])}\n"
             + f"ShortDescription: {yq(pkg['description'][lang])}\n"
-            + "Moniker: tmylink\n"
+            # Moniker chỉ có trong lược đồ defaultLocale (locale khác ⇒ winget validate "Unknown field").
+            + ("Moniker: tmylink\n" if kind == "defaultLocale" else "")
             + "Tags:\n  - contacts\n  - directory\n  - documents\n  - offline\n  - reminders\n"
             + f"ReleaseNotesUrl: {gh}/releases/tag/v{version}\n"
             + tail(kind)

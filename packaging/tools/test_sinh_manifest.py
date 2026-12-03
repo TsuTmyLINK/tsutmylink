@@ -68,13 +68,21 @@ class SinhManifest(unittest.TestCase):
         self.assertIn(f"https://github.com/TsuTmyLINK/tsutmylink/releases/download/v{V}/tsutmylink_{V}_windows-x64-setup.exe", inst)
         for p in d.iterdir():
             t = p.read_text(encoding="utf-8")
-            self.assertTrue(t.startswith("# Sinh tự động"), p.name)
+            # Dòng đầu khai schema đúng ManifestType của tệp (winget validate cảnh báo nếu thiếu), rồi dòng "Sinh tự động".
+            kind = top_keys(t)["ManifestType"]
+            first, second = t.splitlines()[:2]
+            self.assertEqual(
+                first,
+                f"# yaml-language-server: $schema=https://aka.ms/winget-manifest.{kind}.{sm.WINGET_SCHEMA}.schema.json",
+                p.name,
+            )
+            self.assertTrue(second.startswith("# Sinh tự động"), p.name)
             self.assertIn(f"ManifestVersion: {sm.WINGET_SCHEMA}", t)
             self.assertNotIn("{version}", t)
         loc = top_keys((d / f"{ident}.locale.vi-VN.yaml").read_text(encoding="utf-8"))
         self.assertEqual(loc["ManifestType"], "defaultLocale")
         self.assertEqual(loc["ShortDescription"], PKG["description"]["vi"])
-        self.assertEqual(loc["License"], "Proprietary")  # LicenseRef-* tạm thời
+        self.assertEqual(loc["License"], "Proprietary")  # LicenseRef-TsuMIND-Proprietary (độc quyền, chốt 04/12/2026)
         self.assertLessEqual(len(loc["ShortDescription"]), 256)  # giới hạn lược đồ winget
 
     def test_yaml_hop_le_khi_co_pyyaml(self):

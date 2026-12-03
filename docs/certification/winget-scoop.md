@@ -19,11 +19,11 @@
 
 | Trường | Giá trị |
 | --- | --- |
-| `PackageIdentifier` | `tsumind.TmyLINK` - **TẠM, 👤 duyệt** (đã gộp vào winget-pkgs thì không bao giờ đổi) |
+| `PackageIdentifier` | `tsumind.TmyLINK` - chốt, chủ dự án duyệt 04/12/2026 (đã gộp vào winget-pkgs thì không bao giờ đổi) |
 | `InstallerType` / `Scope` | `nullsoft` / `user` (cài `%LOCALAPPDATA%\Programs\Tsu Tmy LINK`, không cần quản trị) |
 | `ProductCode` | `TsuTmyLINK` (khoá `HKCU\...\Uninstall\TsuTmyLINK` do NSIS ghi) |
 | `MinimumOSVersion` | `10.0.19041.0` |
-| `License` | `Proprietary` (tạm, theo `LicenseRef-TsuMIND-Proprietary`) |
+| `License` | `Proprietary` (`LicenseRef-TsuMIND-Proprietary`, `LICENSE` độc quyền - chốt 04/12/2026) |
 | `DefaultLocale` | `vi-VN` + bản `en-US` |
 | Lệnh người dùng (khi đã gộp) | `winget install --id tsumind.TmyLINK -e` |
 
@@ -37,7 +37,7 @@ LocalManifestFiles`), sau đó mở PR vào `microsoft/winget-pkgs` từ fork c�
 
 | Trường | Giá trị |
 | --- | --- |
-| Tên gói | `tsutmylink` (đề xuất, duyệt cùng mã winget) |
+| Tên gói | `tsutmylink` (chốt, chủ dự án duyệt 04/12/2026) |
 | Tệp | `tsutmylink_<V>_windows-x64-portable.zip` (thư mục Release ở gốc zip), `bin: tmylink.exe`, lối tắt `Tsu Tmy LINK` |
 | Dữ liệu | `%APPDATA%\TsuMIND\Tsu Tmy LINK` - ngoài thư mục Scoop nên không cần `persist`, `scoop update` không mất dữ liệu |
 | `checkver` / `autoupdate` | API `releases/latest` của `TsuTmyLINK/tsutmylink`; hash lấy từ `SHA256SUMS.txt` của Release |
@@ -48,10 +48,12 @@ LocalManifestFiles`), sau đó mở PR vào `microsoft/winget-pkgs` từ fork c�
 
 ## 4. Checklist công bố (`PACKAGING.md` mục 9)
 
-- [x] `packaging/package.json` hợp lệ, tên gói đúng mục 2 (chờ 👤 duyệt mã winget + tên Scoop)
+- [x] `packaging/package.json` hợp lệ, tên gói đúng mục 2 (chủ dự án duyệt 04/12/2026)
 - [x] Manifest ghim SHA-256, sinh tự động (bộ sinh + test, P8 M7)
-- [ ] `SHA256SUMS.txt` + chứng thực build có trên Release (M8)
-- [ ] `winget validate` + cài thật từ manifest cục bộ trên Windows sạch; gỡ sạch `winget uninstall --id tsumind.TmyLINK`
+- [x] `SHA256SUMS.txt` + chứng thực build có trên Release (M8, `v26.12.0401` công bố 04/12/2026; `sha256sum -c` + `gh attestation verify` đạt)
+- [ ] `winget validate` + cài thật từ manifest cục bộ trên Windows sạch; gỡ sạch `winget uninstall --id tsumind.TmyLINK` - validate
+      ĐẠT 04/12/2026 (winget 1.30, sau khi bộ sinh thêm dòng `$schema` và chỉ ghi `Moniker` ở locale mặc định; zip đính kèm `v26.12.0401`
+      sinh trước bản sửa ⇒ nộp bằng manifest sinh lại); cài thật từ manifest: chưa
 - [ ] Gói có trong `catalog.json` của bucket; website sinh lệnh từ danh mục lúc build (phiếu WEB, `PACKAGING.md` 8.1)
 - [ ] Lệnh trên website chép ra chạy được nguyên văn trên máy sạch
 - [ ] Bản cũ mở lên thấy yêu cầu cập nhật (đã có test P8 M4) và bản kê chỉ nâng `latest` sau khi kênh có bản

@@ -1,7 +1,31 @@
 {
   "schema": 1,
   "nguon": "scripts/kenh-cai.mjs",
-  "release": null,
+  "release": {
+    "phienBan": "26.12.0401",
+    "the": "v26.12.0401",
+    "ngay": "2026-12-03",
+    "url": "https://github.com/TsuTmyLINK/tsutmylink/releases/tag/v26.12.0401",
+    "sums": "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.0401/SHA256SUMS.txt",
+    "tep": [
+      {
+        "ten": "tsutmylink_26.12.0401_windows-x64-portable.zip",
+        "ma": "windows-x64",
+        "loai": "portable",
+        "co": 20695079,
+        "url": "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.0401/tsutmylink_26.12.0401_windows-x64-portable.zip",
+        "sha256": "d554663430d7ebbdfe082f716835de5bc405f6ec7340411c82cac177df5ad123"
+      },
+      {
+        "ten": "tsutmylink_26.12.0401_windows-x64-setup.exe",
+        "ma": "windows-x64-installer",
+        "loai": "installer",
+        "co": 15091968,
+        "url": "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.0401/tsutmylink_26.12.0401_windows-x64-setup.exe",
+        "sha256": "61eea22c42f6932b57abb1ec59c91d5f5a14a4e984322531aef134b76d41e222"
+      }
+    ]
+  },
   "winget": null,
   "scoop": null
 }
