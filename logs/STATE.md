@@ -29,7 +29,9 @@
 
 - HD4R (03/12, phiếu `logs/handover/20261203-HD4R-*`, hạn 10/12): kế hoạch huy hiệu chi phí 0 (C10/C11 `không áp dụng`, C4/C6
   Windows chỉ đường miễn phí, SEO website ở P10) - việc tài liệu của agent, làm cùng HH1 mục 2-4 ở ngữ cảnh riêng.
-  HD3 (tự làm trọn PR của tài khoản trên máy) còn MỞ: sync bộ quy ước trước 10/12.
+  HD3 (tự làm trọn PR của tài khoản trên máy) còn MỞ: sync bộ quy ước trước 10/12. HD6 HOÀN THÀNH (ADR-0014 bộ quy ước):
+  chờ sync bộ quy ước 13.8.0 khi phát hành (gộp cùng 13.5.0 của HD3/HD4R).
+- PR #11 (P7 mục 2) CI xanh toàn bộ (03/12) - chạm `.gitleaks.toml` (cấu hình cổng) ⇒ chờ chủ dự án duyệt + gộp (ADR-0005 2.3).
 
 - O9 (03/12, ADR-0003 mục 2c) - khôi phục repo gốc `Tmy156/LINK` (67 commit gốc, đỉnh `d43627b`) cho tài khoản `Tmy156`:
   chủ `Tmy156` tạo repo TRỐNG `Tmy156/LINK` (khuyến nghị Private tới khi O2 xong) rồi mời `tsumind-tsudev` (Write) để agent đẩy,
