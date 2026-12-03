@@ -1,8 +1,18 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.18.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.20.1)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.20.1** (03/12/2026, bộ quy ước v13.13.1): mục 6.3.1 điểm 4a - "chạy RIÊNG" gồm cả không ống `|`, không `2>&1`, không `; echo $?`
+> (đo 03/12 ở #225: thêm `| tail` ⇒ không khớp quy tắc, bộ phân loại chặn; chạy trần ⇒ Approve được).
+
+> **v2.20.0** (03/12/2026, bộ quy ước v13.12.0, ADR-0015): mục 6.3.1 điểm 4a - agent tự Approve PR của máy CHỈ qua công cụ rào chắn
+> `duyet-pr.py` (chủ dự án ủy quyền 03/12/2026); `--thu` để phát hiện sớm vấn đề trước khi gộp.
+>
+> **v2.19.0** (03/12/2026, bộ quy ước v13.11.0, phiếu KN10): mục 6.3.1 điểm 4a - mẫu quyền phủ cả vòng đời PR (đẩy nhánh, mở PR,
+> `update-branch`, chạy lại check, gộp `--delete-branch`, deploy) + deny đẩy thẳng `main`/ép đẩy trần; điểm 4b thứ tự gộp khi check ghim
+> lượt duyệt theo head SHA.
 >
 > **v2.18.0** (03/12/2026, bộ quy ước v13.8.0, ADR-0014, phiếu KN9): mục 6.3.1 điểm 4 - ủy quyền toàn phần tự Approve + gộp PR
 > của máy kể cả tệp nhạy cảm (rà sâu làn B), chỉ giữ nhóm DỪNG tối thiểu; điểm 4a lớp quyền Claude Code do chủ dự án tự thêm (mẫu hẹp `templates/claude-permissions.json`, hook
@@ -399,7 +409,14 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
 4a. **Lớp quyền Claude Code** (ADR-0014 2.4): bộ phân loại auto mode có thể chặn Approve (`[Undermining Oversight]`). Agent KHÔNG tự thêm
    quy tắc quyền hay lách (`SECURITY_BASELINE.md` 12.9, hook `quyen-guard.py`); chủ dự án tự thêm quy tắc hẹp qua `/permissions` theo mẫu
    `templates/claude-permissions.json`. Lệnh Approve/gộp chạy RIÊNG, không ghép `;`/`&&` (ghép ⇒ không khớp quy tắc, rơi về bộ phân loại). Chưa có ⇒ đưa chủ dự án dòng `! <lệnh>` sẵn chạy cho từng
-   PR, ghi `[OWNER]` STATE, làm tiếp việc khác.
+   PR, ghi `[OWNER]` STATE, làm tiếp việc khác. Mẫu phủ cả vòng đời PR (13.11.0, KN10): tạo nhánh → đẩy → mở PR → chờ CI → cập nhật
+   theo `main` → chạy lại check → duyệt → gộp → deploy → đo; mỗi lệnh đứng RIÊNG để khớp quy tắc.
+   **Từ v2.20.0 (ADR-0015)**: Approve PR của máy = `python3 <thư mục hook máy>/duyet-pr.py --repo <o/r> --pr <n> [--da-ra "<kết luận rà
+   sâu>"]` (chạy RIÊNG một lệnh trần: không `;`/`&&`/`|`/`2>&1`/`; echo $?` - công cụ tự in kết quả) - công cụ tự kiểm PR của máy, check xanh, nhóm DỪNG (thoát 3 ⇒ `[OWNER]`), bắt `--da-ra` khi làn B, gắn
+   đúng head SHA, ghi nhật ký. Trượt (thoát 1) ⇒ sửa nguyên nhân (CI đỏ, xung đột, thiếu `update-branch`) rồi chạy lại - KHÔNG tìm đường
+   Approve khác. Dùng `--thu` trước khi xin gộp để bắt sớm vấn đề. Chưa cài công cụ ⇒ dự phòng dòng `!` như trên.
+4b. **Thứ tự gộp khi check ghim lượt duyệt theo head SHA** (ADR-0014 2.4.1): PR cần người duyệt gộp CUỐI - gộp mọi PR khác trước,
+   `update-branch`, CI xanh, rồi mới Approve, chạy lại riêng check ghim duyệt nếu đỏ, gộp ngay; không gộp xen giữa.
 5. **PR/deploy/push từ tài khoản ngoài máy** (`--pr` thoát 1, deployment/release/tag do login ngoài máy tạo, push lạ lên nhánh mặc
    định): KHÔNG Approve, KHÔNG gộp, KHÔNG deploy, KHÔNG chạy mã của nó trên máy. Báo chủ dự án **NGAY trong lượt trả lời hiện tại**
    (dòng đầu câu trả lời bắt đầu `⚠️ Ngoài máy:`), đồng thời ghi phiếu `logs/handover/YYYYMMDD-NM<n>_<repo>-<so>.md` ở repo đó, theo mẫu:

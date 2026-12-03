@@ -1,5 +1,5 @@
 /* Giao diện tmylink.tsumind.com - token tsumind-standards v5 (.standards/tokens/tokens.css + products.css, nạp ở
-   layouts/Trang.astro). Lớp bản sắc `tmylink` chưa có: màu nhấn là token nền, KHÔNG chép mã màu vào đây.
+   layouts/Trang.astro). Lớp bản sắc `tmylink` (đồng thau trầm) chọn bằng data-product; KHÔNG chép mã màu vào đây.
    Ngôn ngữ thiết kế: một nền liền mạch, nhấn bằng khoảng trắng; trang chủ là DÒNG THỜI GIAN một ngày làm việc
    (docs/ARCHITECTURE.md mục 4) - cột giờ dính bên trái, chữ + ảnh/video bên phải; chuyển động chỉ khi người dùng
    không chọn giảm chuyển động. Chế độ màu do public/theme.js đặt vào data-theme; CSS không hỏi hệ điều hành. */
