@@ -5,7 +5,7 @@
 //! sau khi mở kho - Dart không giữ khoá lâu hơn một lần gọi (ADR-0006 mục 3).
 
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use flutter_rust_bridge::frb;
 use tmylink_core::pack::{self, VerifiedPack};
@@ -281,7 +281,7 @@ fn installed_dto(p: InstalledPack) -> InstalledPackDto {
 /// Kho của app (mã hoá SQLCipher v4) - đối tượng mờ duy nhất Dart giữ.
 #[frb(opaque)]
 pub struct DirectoryHandle {
-    store: Mutex<Store>,
+    pub(crate) store: Arc<Mutex<Store>>,
     pub(crate) net: super::monitor::MonitorNet,
 }
 
@@ -291,7 +291,7 @@ impl DirectoryHandle {
         let key = OnceKey(key_from(db_key)?);
         let store = Store::open(&PathBuf::from(path), &key, create)?;
         Ok(Self {
-            store: Mutex::new(store),
+            store: Arc::new(Mutex::new(store)),
             net: super::monitor::MonitorNet::default(),
         })
     }

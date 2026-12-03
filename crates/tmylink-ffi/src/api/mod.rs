@@ -6,6 +6,7 @@ pub mod dashboard;
 pub mod directory;
 pub mod documents;
 pub mod error;
+pub mod link;
 pub mod monitor;
 pub mod pin;
 pub mod table_io;

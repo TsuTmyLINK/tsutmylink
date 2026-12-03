@@ -23,8 +23,15 @@ argon2 = { version = "0.6.0", default-features = false, features = ["alloc"] }
 subtle = "2.6.1"
 zeroize.workspace = true
 getrandom.workspace = true
+# Đồng bộ thiết bị (P7, ADR-0008): `Node` TsuLink trên kho mã hoá của lõi.
+tmylink-link.workspace = true
+tsulink.workspace = true
+# Mã QR ghép đôi: vẽ (ma trận, Dart tự tô) + quét từ khung camera bằng Rust thuần - KHÔNG ML Kit (ADR-0009).
+qrcode = { version = "0.15.0", default-features = false }
+rqrr = { version = "0.11.0", default-features = false }
 
 [dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 tempfile.workspace = true
 rusqlite.workspace = true
 
