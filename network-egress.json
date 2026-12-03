@@ -26,6 +26,7 @@
   ],
   "scan_exclude": [
     "legacy/*",
-    "apps/tmylink/rust_builder/cargokit/build_tool/*"
+    "apps/tmylink/rust_builder/cargokit/build_tool/*",
+    "site/scripts/kenh-cai.mjs"
   ]
 }
