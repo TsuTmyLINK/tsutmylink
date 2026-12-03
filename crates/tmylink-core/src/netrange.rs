@@ -38,7 +38,11 @@ pub fn ip_class(ip: IpAddr, allow_loopback: bool) -> IpClass {
             }
             let s = v6.segments();
             if v6.is_loopback() {
-                return if allow_loopback { IpClass::Public } else { IpClass::Forbidden };
+                return if allow_loopback {
+                    IpClass::Public
+                } else {
+                    IpClass::Forbidden
+                };
             }
             if v6.is_unspecified()
                 || v6.is_multicast()
@@ -61,7 +65,11 @@ pub fn ip_class(ip: IpAddr, allow_loopback: bool) -> IpClass {
 fn v4_class(v4: Ipv4Addr, allow_loopback: bool) -> IpClass {
     let o = v4.octets();
     if v4.is_loopback() {
-        return if allow_loopback { IpClass::Public } else { IpClass::Forbidden };
+        return if allow_loopback {
+            IpClass::Public
+        } else {
+            IpClass::Forbidden
+        };
     }
     if v4.is_unspecified()
         || v4.is_link_local()
@@ -217,7 +225,12 @@ impl PrivateAllow {
     /// Từ các mục đã lưu (bỏ qua mục không hợp lệ - kho chỉ chứa mục đã kiểm khi cài gói).
     #[must_use]
     pub fn from_entries(entries: &[String]) -> Self {
-        Self(entries.iter().filter_map(|e| PrivateTarget::parse(e).ok()).collect())
+        Self(
+            entries
+                .iter()
+                .filter_map(|e| PrivateTarget::parse(e).ok())
+                .collect(),
+        )
     }
 
     /// Không có quyền nào.
@@ -303,7 +316,13 @@ mod tests {
         ] {
             assert_eq!(ip_class(ip(s), false), IpClass::Private, "{s}");
         }
-        for s in ["203.162.4.190", "172.32.0.1", "100.128.0.1", "2402:800::1", "8.8.8.8"] {
+        for s in [
+            "203.162.4.190",
+            "172.32.0.1",
+            "100.128.0.1",
+            "2402:800::1",
+            "8.8.8.8",
+        ] {
             assert_eq!(ip_class(ip(s), false), IpClass::Public, "{s}");
         }
         assert_eq!(ip_class(ip("127.0.0.1"), true), IpClass::Public);
@@ -314,21 +333,36 @@ mod tests {
     fn target_parsing() {
         assert_eq!(
             PrivateTarget::parse("10.1.2.0/24"),
-            Ok(PrivateTarget::Net { addr: ip("10.1.2.0"), prefix: 24 })
+            Ok(PrivateTarget::Net {
+                addr: ip("10.1.2.0"),
+                prefix: 24
+            })
         );
         assert_eq!(
             PrivateTarget::parse("10.1.2.3"),
-            Ok(PrivateTarget::Net { addr: ip("10.1.2.3"), prefix: 32 })
+            Ok(PrivateTarget::Net {
+                addr: ip("10.1.2.3"),
+                prefix: 32
+            })
         );
         assert_eq!(
             PrivateTarget::parse("fd00:1::/64"),
-            Ok(PrivateTarget::Net { addr: ip("fd00:1::"), prefix: 64 })
+            Ok(PrivateTarget::Net {
+                addr: ip("fd00:1::"),
+                prefix: 64
+            })
         );
         assert_eq!(
             PrivateTarget::parse("vpdt.noibo.gov.vn"),
             Ok(PrivateTarget::Host("vpdt.noibo.gov.vn".to_owned()))
         );
-        for wide in ["10.0.0.0/8", "10.1.0.0/16", "10.1.2.0/23", "fd00::/48", "fd00::/63"] {
+        for wide in [
+            "10.0.0.0/8",
+            "10.1.0.0/16",
+            "10.1.2.0/23",
+            "fd00::/48",
+            "fd00::/63",
+        ] {
             assert_eq!(PrivateTarget::parse(wide), Err(TargetError::TooWide), "{wide}");
         }
         for bad in [

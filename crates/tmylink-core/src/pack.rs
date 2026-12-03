@@ -334,7 +334,11 @@ pub fn read(bytes: &[u8]) -> Result<VerifiedPack, PackError> {
 pub fn sign(payload: &Payload, key: &SigningKey) -> Result<Vec<u8>, PackError> {
     validate(payload)?;
     let raw = serde_json::to_vec(payload).map_err(|_| PackError::Malformed)?;
-    let version = if payload.private_targets.is_empty() { MIN_VERSION } else { VERSION };
+    let version = if payload.private_targets.is_empty() {
+        MIN_VERSION
+    } else {
+        VERSION
+    };
     Ok(envelope_bytes(&raw, key, version))
 }
 

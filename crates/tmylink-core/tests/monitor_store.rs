@@ -44,7 +44,7 @@ fn due_respects_flag_interval_and_jitter() {
     f.store.delete::<System>(&gone).unwrap();
     // Công tắc tổng mặc định TẮT ⇒ không đích nào (ADR-0007 điều 3).
     assert!(!f.store.monitor_enabled().unwrap());
-    assert!(f.store.monitor_due(0).unwrap().is_empty());
+    assert_eq!(f.store.monitor_due(0).unwrap(), Vec::new());
     f.store.set_monitor_enabled(true).unwrap();
     let due = f.store.monitor_due(0).unwrap();
     assert_eq!(due.len(), 1, "chỉ hệ thống bật giám sát, còn sống");

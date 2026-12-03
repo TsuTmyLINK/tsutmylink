@@ -203,7 +203,10 @@ impl Monitor {
             Ok(Err(code)) => probe.error = Some(code.to_owned()),
             Ok(Ok(status)) => {
                 // 405/501: máy chủ đã trả lời nhưng không nhận `HEAD` ⇒ mở được (không thử `GET`).
-                let head_refused = matches!(status, StatusCode::METHOD_NOT_ALLOWED | StatusCode::NOT_IMPLEMENTED);
+                let head_refused = matches!(
+                    status,
+                    StatusCode::METHOD_NOT_ALLOWED | StatusCode::NOT_IMPLEMENTED
+                );
                 probe.state = if status.is_server_error() && !head_refused {
                     probe.error = Some(codes::SERVER_ERROR.to_owned());
                     ProbeState::Down

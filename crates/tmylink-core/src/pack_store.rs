@@ -372,7 +372,9 @@ impl Store {
                 sort_order: i64::try_from(i).unwrap_or(i64::MAX),
                 pinned: old.as_ref().is_some_and(|o| o.pinned),
                 // Gói chỉ gợi ý: mục mới bật giám sát khi người dùng chọn; mục đã có giữ cờ của người dùng.
-                monitor: old.as_ref().map_or_else(|| monitor.contains(&s.key), |o| o.monitor),
+                monitor: old
+                    .as_ref()
+                    .map_or_else(|| monitor.contains(&s.key), |o| o.monitor),
                 monitor_hosts: s.monitor_hosts.join(" "),
             };
             self.plan_one(&id, &data, old, first, writes, report)?;

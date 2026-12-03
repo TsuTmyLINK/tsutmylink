@@ -193,9 +193,12 @@ impl Store {
         for (t, last) in self.monitor_rows(None)? {
             let due = last.is_none_or(|l| {
                 let slot = l / interval;
-                now >= l
-                    .saturating_add(interval)
-                    .saturating_add(jitter_ms(&node, &t.system_id, interval, slot))
+                now >= l.saturating_add(interval).saturating_add(jitter_ms(
+                    &node,
+                    &t.system_id,
+                    interval,
+                    slot,
+                ))
             });
             if due {
                 out.push(t);

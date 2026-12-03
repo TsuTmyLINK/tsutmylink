@@ -59,7 +59,14 @@ async fn up_with_head_only_and_no_credentials() {
     let ua = r.headers.get("user-agent").unwrap().to_str().unwrap();
     assert_eq!(ua, "TsuMIND/tmylink");
     // Đúng tập header tối thiểu: không định danh, không ngôn ngữ, không proxy.
-    for h in ["cookie", "authorization", "accept-language", "proxy-authorization", "referer", "x-forwarded-for"] {
+    for h in [
+        "cookie",
+        "authorization",
+        "accept-language",
+        "proxy-authorization",
+        "referer",
+        "x-forwarded-for",
+    ] {
         assert!(r.headers.get(h).is_none(), "{h}");
     }
 }
@@ -79,7 +86,10 @@ async fn head_refused_405_501_is_up_without_get() {
         let p = monitor(MonitorConfig::default())
             .probe(&target("a", s.uri(), &[]), 0)
             .await;
-        assert_eq!((p.state, p.http_status, p.error.as_deref()), (ProbeState::Up, Some(code), None));
+        assert_eq!(
+            (p.state, p.http_status, p.error.as_deref()),
+            (ProbeState::Up, Some(code), None)
+        );
         let reqs = s.received_requests().await.unwrap();
         let methods: Vec<&str> = reqs.iter().map(|r| r.method.as_str()).collect();
         assert_eq!(methods, ["HEAD"], "máy chủ giả chỉ được thấy HEAD");
@@ -308,7 +318,12 @@ fn allowance_never_opens_forbidden_and_needs_private_class() {
     let v4 = |a, b, c, d| IpAddr::V4(Ipv4Addr::new(a, b, c, d));
     assert!(ip_allowed("x.vn", v4(10, 1, 2, 9), &allow, false));
     assert!(!ip_allowed("x.vn", v4(10, 1, 3, 9), &allow, false));
-    assert!(!ip_allowed("x.vn", v4(10, 1, 2, 9), &PrivateAllow::default(), false));
+    assert!(!ip_allowed(
+        "x.vn",
+        v4(10, 1, 2, 9),
+        &PrivateAllow::default(),
+        false
+    ));
     assert!(!ip_allowed("x.vn", v4(169, 254, 169, 254), &allow, false));
     assert!(ip_allowed("x.vn", v4(8, 8, 8, 8), &allow, false));
 }
@@ -318,7 +333,10 @@ fn hop_classification_drops_private_after_public() {
     let sa = |s: &str| Some(s.parse::<SocketAddr>().unwrap());
     assert!(hop_was_private(sa("10.1.2.3:443"), false));
     assert!(!hop_was_private(sa("203.162.4.190:443"), false));
-    assert!(!hop_was_private(None, false), "không biết địa chỉ ⇒ coi như công khai");
+    assert!(
+        !hop_was_private(None, false),
+        "không biết địa chỉ ⇒ coi như công khai"
+    );
     assert!(!hop_was_private(sa("127.0.0.1:443"), true));
 }
 
