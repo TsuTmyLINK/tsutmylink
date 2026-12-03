@@ -29,7 +29,7 @@
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
 - [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
-- [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 nháp, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); còn phiếu scoop-bucket, nộp winget-pkgs, phiếu WEB bản kê + `/apps`
+- [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 đã gộp, PR #19 trang Tải về đã gộp 04/12, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); còn phiếu scoop-bucket, nộp winget-pkgs, phiếu WEB bản kê + `/apps`
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
@@ -45,8 +45,8 @@
   mã winget `tsumind.TmyLINK` + tên Scoop `tsutmylink`; **ủy quyền agent tự duyệt** PR #18 (`release.yml`) và phát hành bản đầu.
 - MSIX `identityName`/`publisher`: thay bằng Product identity của Partner Center khi chủ dự án mở tài khoản Store (cá nhân, miễn phí) - O4.
 - P8 M8 còn lại (04/12):
-  - winget-pkgs: nhánh `tsumind-tsudev/winget-pkgs:tsumind.TmyLINK-26.12.0401` đã có 4 tệp (kèm `$schema`, `winget validate` sạch). Mở PR
-    bị bộ phân loại chặn ⇒ 👤 xác nhận CLA của `tsumind-tsudev` + cài thử `winget install --manifest` rồi mở PR (hoặc giao agent kèm xác nhận).
+  - winget-pkgs **#496348** mở 04/12 (agent, chủ dự án ủy quyền; CLA đã có - tài khoản từng gộp #486462): chờ moderator. Kiểm:
+    `gh pr view 496348 -R microsoft/winget-pkgs`; gộp xong ⇒ `npm run kenh:cai` in lệnh winget.
   - Scoop: phiếu `HD-0004` ở `scoop-bucket` (MỞ). Website chính: đã báo `tsudev-f4` làm WEB-0002 mục 3b-3c.
   - Sau khi winget/Scoop có gói: `npm run kenh:cai` + PR deploy; phiếu WEB cho lệnh cài (WEB-0002 mục 3d).
   - Sync bộ quy ước `13.23.1` (KN-0004 đã xử lý: cổng 5f miễn URL schema winget) rồi bật lại dòng `$schema` trong `sinh_manifest.py` + test -
