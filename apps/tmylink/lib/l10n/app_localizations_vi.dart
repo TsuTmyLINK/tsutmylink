@@ -1430,4 +1430,32 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorBackupWeakPassword => 'Mật khẩu cần ít nhất 10 ký tự.';
+
+  @override
+  String get updateRequiredTitle => 'Cần cập nhật ứng dụng';
+
+  @override
+  String updateRequiredBody(String latest, String current) {
+    return 'Đã có phiên bản $latest. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản $current không còn được sử dụng. Vui lòng cập nhật lên phiên bản mới nhất.';
+  }
+
+  @override
+  String get updateNow => 'Cập nhật ngay';
+
+  @override
+  String get updateExportData => 'Xuất dữ liệu';
+
+  @override
+  String get updateOpenFailed => 'Không mở được trang tải bản mới. Hãy tải bản mới nhất tại tmylink.tsumind.com.';
+
+  @override
+  String get updateBadgeWarning => 'Có phiên bản mới - cần cập nhật';
+
+  @override
+  String get updateBadgeCritical => 'Đã cũ nhiều phiên bản - cần cập nhật ngay';
+
+  @override
+  String aboutAppVersion(String version) {
+    return 'Phiên bản $version';
+  }
 }

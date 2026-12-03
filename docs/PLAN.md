@@ -234,8 +234,10 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 - [x] M3 - Tải bản kê (E1: một GET, 5 s, ≤ 256 KiB, chỉ header `X-Tsu-App`, UA chung), đệm ~~trong kho~~ ra TỆP (bảng `settings` đồng bộ + ghi kiểm
       toán - không hợp); FFI; `network-egress.json` - 03/12: `integrity::{cache,fetch}` (hai GET song song, 7 test wiremock + 1 test
       `#[ignore]` gọi production thật ĐẠT 1,4 s), FFI `api/integrity.rs` (`update_gate_cached` sync, `update_gate_check`)
-- [ ] M4 - Flutter: modal khoá nguyên văn vi/en (không đóng được, bẫy focus, **Cập nhật ngay** + **Xuất dữ liệu** `.tsubak`), lịch kiểm
-      (mở app, quay lại ≥ 30 phút, mỗi 6 giờ), huy hiệu trong app cạnh số phiên bản; test "bản cũ thấy yêu cầu cập nhật"
+- [x] M4 - Flutter: modal khoá nguyên văn vi/en (không đóng được, bẫy focus, **Cập nhật ngay** + **Xuất dữ liệu** `.tsubak`), lịch kiểm
+      (mở app, quay lại ≥ 30 phút, mỗi 6 giờ), huy hiệu trong app cạnh số phiên bản; test "bản cũ thấy yêu cầu cập nhật" - 03/12:
+      `services/update_gate.dart` (lịch kiểm), `features/update/update_lock.dart` (modal trên Navigator riêng, DƯỚI màn khoá PIN; huy
+      hiệu PNG bộ chung + `-hc`), `app_version.dart` (biến dựng `TMY_APP_VERSION`/`TMY_CHANNEL`), `test/update_gate_test.dart` 19 test
 - [ ] M5 - Biểu tượng ghép huy hiệu (`ghep-huy-hieu.mjs --hc`), overlay thanh tác vụ Windows (`ITaskbarList3::SetOverlayIcon`) + bản
       `-hc`, `app-integrity.json` (`update_gate` + `badge`), cổng 5e ĐẠT
 - [ ] M6 - Đóng gói: thông tin phiên bản tệp `.exe` (`DISTRIBUTION_TRUST` 1.1 điểm 4), NSIS cài theo người dùng + MSIX, chỉ x64;

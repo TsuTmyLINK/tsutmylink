@@ -52,6 +52,9 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    # Huy hiệu "bản cũ" dùng chung (bộ quy ước templates/update-badge/, APP_INTEGRITY.md mục 2.6) - KHÔNG tự vẽ bản riêng.
+    - assets/update-badge/
   fonts:
     - family: Inter
       fonts:

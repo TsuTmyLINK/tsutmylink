@@ -5,14 +5,17 @@ import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
+import '../../app_version.dart';
 import '../../data/directory_repository.dart';
 import '../../services/reminders.dart';
 import '../../services/settings_store.dart';
+import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../lock/set_pin_dialog.dart';
 import '../packs/import_pack.dart';
 import '../sync/sync_page.dart';
+import '../update/update_lock.dart';
 import 'backup_section.dart';
 
 /// Màn Cài đặt: giao diện, ngôn ngữ, khoá app, gói cấu hình đã cài, đồng bộ, sao lưu, giới thiệu.
@@ -65,7 +68,7 @@ class SettingsPage extends StatelessWidget {
                     ),
                   _Section(
                     title: l.settingsAbout,
-                    children: [_About(coreVersion: scope.platform.coreVersion)],
+                    children: [_About(coreVersion: scope.platform.coreVersion, updates: scope.updates)],
                   ),
                 ],
               ),
@@ -603,8 +606,9 @@ class _PackListState extends State<_PackList> {
 }
 
 class _About extends StatelessWidget {
-  const _About({required this.coreVersion});
+  const _About({required this.coreVersion, required this.updates});
   final String coreVersion;
+  final UpdateGateController updates;
 
   @override
   Widget build(BuildContext context) {
@@ -615,7 +619,21 @@ class _About extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.aboutVersion(coreVersion)),
+          // Huy hiệu "bản cũ" cạnh số phiên bản (APP_INTEGRITY.md mục 2.6).
+          ListenableBuilder(
+            listenable: updates,
+            builder: (context, _) => Row(
+              children: [
+                Flexible(child: Text(l.aboutAppVersion(appVersion), key: const ValueKey('about-app-version'))),
+                if (updates.badge != UpdateBadge.none) ...[
+                  const SizedBox(width: TsSpace.s2),
+                  UpdateBadgeIcon(badge: updates.badge, size: 20),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: TsSpace.s1),
+          Text(l.aboutVersion(coreVersion), style: TextStyle(color: p.textSecondary)),
           const SizedBox(height: TsSpace.s2),
           Text(l.aboutPrivacy, style: TextStyle(color: p.textSecondary)),
         ],

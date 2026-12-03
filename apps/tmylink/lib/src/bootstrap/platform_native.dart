@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../app_version.dart';
 import '../bridge/generated/api.dart' as api;
 import '../bridge/generated/api/directory.dart' show DirectoryHandle, generateDbKey, storeExists;
 import '../bridge/generated/api/pin.dart' as pin_api;
@@ -20,16 +21,25 @@ import '../services/pack_picker.dart';
 import '../services/reminder_notifier_native.dart';
 import '../services/reminders.dart';
 import '../services/table_files.dart';
+import '../services/update_gate.dart';
 import '../services/url_opener.dart';
 import 'platform.dart';
 
 Future<PlatformBindings> loadPlatform() async {
   await RustLib.init();
-  return _NativeBindings(SecureKeyStorage(), await dbPath());
+  final db = await dbPath();
+  final updates = RustUpdateChecker(
+    // Bản kê đã kiểm chữ ký + chữ ký, cạnh kho (thư mục hỗ trợ của app) - không nằm trong kho đồng bộ.
+    cacheDir: '${File(db).parent.path}${Platform.pathSeparator}integrity',
+    current: appVersion,
+    channel: appChannel,
+    platform: Platform.isAndroid ? 'android' : Platform.operatingSystem,
+  );
+  return _NativeBindings(SecureKeyStorage(), db, updates);
 }
 
 final class _NativeBindings implements PlatformBindings {
-  _NativeBindings(this.storage, this._path);
+  _NativeBindings(this.storage, this._path, this.updates);
 
   @override
   final KeyStorage storage;
@@ -50,6 +60,8 @@ final class _NativeBindings implements PlatformBindings {
   final PackFilePicker packPicker = const SystemPackFilePicker();
   @override
   final TableFiles tableFiles = const SystemTableFiles();
+  @override
+  final UpdateChecker updates;
   @override
   String get coreVersion => api.coreVersion();
   @override

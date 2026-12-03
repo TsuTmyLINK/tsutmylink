@@ -2485,6 +2485,54 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Mật khẩu cần ít nhất 10 ký tự.'**
   String get errorBackupWeakPassword;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần cập nhật ứng dụng'**
+  String get updateRequiredTitle;
+
+  /// Nguyên văn APP_INTEGRITY.md mục 2.2 - KHÔNG sửa câu chữ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có phiên bản {latest}. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản {current} không còn được sử dụng. Vui lòng cập nhật lên phiên bản mới nhất.'**
+  String updateRequiredBody(String latest, String current);
+
+  /// No description provided for @updateNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cập nhật ngay'**
+  String get updateNow;
+
+  /// No description provided for @updateExportData.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất dữ liệu'**
+  String get updateExportData;
+
+  /// No description provided for @updateOpenFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được trang tải bản mới. Hãy tải bản mới nhất tại tmylink.tsumind.com.'**
+  String get updateOpenFailed;
+
+  /// No description provided for @updateBadgeWarning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có phiên bản mới - cần cập nhật'**
+  String get updateBadgeWarning;
+
+  /// No description provided for @updateBadgeCritical.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cũ nhiều phiên bản - cần cập nhật ngay'**
+  String get updateBadgeCritical;
+
+  /// No description provided for @aboutAppVersion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiên bản {version}'**
+  String aboutAppVersion(String version);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

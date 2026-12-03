@@ -1445,4 +1445,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorBackupWeakPassword => 'The password needs at least 10 characters.';
+
+  @override
+  String get updateRequiredTitle => 'Update required';
+
+  @override
+  String updateRequiredBody(String latest, String current) {
+    return 'Version $latest is available. To keep you and the system safe, version $current can no longer be used. Please update to the latest version.';
+  }
+
+  @override
+  String get updateNow => 'Update now';
+
+  @override
+  String get updateExportData => 'Export data';
+
+  @override
+  String get updateOpenFailed =>
+      'Could not open the download page. Please get the latest version at tmylink.tsumind.com.';
+
+  @override
+  String get updateBadgeWarning => 'Update available - please update';
+
+  @override
+  String get updateBadgeCritical => 'Several versions behind - update now';
+
+  @override
+  String aboutAppVersion(String version) {
+    return 'Version $version';
+  }
 }

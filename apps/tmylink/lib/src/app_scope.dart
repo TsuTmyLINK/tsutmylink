@@ -9,6 +9,7 @@ import 'services/device_sync.dart';
 import 'services/monitor_service.dart';
 import 'services/reminders.dart';
 import 'services/settings_store.dart';
+import 'services/update_gate.dart';
 
 /// Phụ thuộc dùng chung của app, truyền xuống cây widget.
 class AppScope extends InheritedWidget {
@@ -25,6 +26,7 @@ class AppScope extends InheritedWidget {
     required this.monitor,
     this.sync,
     this.backup,
+    required this.updates,
     required super.child,
   });
 
@@ -54,6 +56,9 @@ class AppScope extends InheritedWidget {
   /// Sao lưu / khôi phục `.tsubak` (P7); `null` trên web/test không có lõi Rust ⇒ ẩn mục sao lưu.
   final DataBackup? backup;
 
+  /// Cổng phiên bản + huy hiệu "bản cũ" (P8, `APP_INTEGRITY.md` mục 2.2, 2.6).
+  final UpdateGateController updates;
+
   static AppScope of(BuildContext context) {
     final s = context.dependOnInheritedWidgetOfExactType<AppScope>();
     assert(s != null, 'AppScope chưa được đặt ở gốc cây widget');
@@ -69,7 +74,8 @@ class AppScope extends InheritedWidget {
       reminders != old.reminders ||
       monitor != old.monitor ||
       sync != old.sync ||
-      backup != old.backup;
+      backup != old.backup ||
+      updates != old.updates;
 }
 
 /// Bộ đếm thay đổi danh bạ.
