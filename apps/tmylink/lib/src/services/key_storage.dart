@@ -55,6 +55,11 @@ abstract final class SecretKeys {
   /// xóa tệp cài đặt thường.
   static const pinFailures = 'tmylink.pin_failures.v1';
   static const pinLockedUntil = 'tmylink.pin_locked_until.v1';
+
+  /// Danh tính thiết bị TsuLink (P7, ADR-0008 mục 4): chứng thư DER + khoá riêng P-256 PKCS#8 (base64). Mất ⇒ sinh
+  /// danh tính mới, các máy đã ghép đôi phải ghép lại.
+  static const linkCert = 'tmylink.link_cert.v1';
+  static const linkKey = 'tmylink.link_key.v1';
 }
 
 /// Web không có kho bí mật đáng tin.

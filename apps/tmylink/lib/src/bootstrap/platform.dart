@@ -1,6 +1,7 @@
 import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
+import '../services/device_sync.dart';
 import '../services/key_storage.dart';
 import '../services/monitor_service.dart';
 import '../services/pack_picker.dart';
@@ -14,9 +15,12 @@ sealed class DirectoryOpenResult {
 }
 
 final class DirectoryReady extends DirectoryOpenResult {
-  const DirectoryReady(this.repository, this.documents);
+  const DirectoryReady(this.repository, this.documents, {this.sync});
   final DirectoryRepository repository;
   final DocumentRepository documents;
+
+  /// Đồng bộ thiết bị (P7); `null` khi nền tảng không hỗ trợ (web, test).
+  final DeviceSync? sync;
 }
 
 /// Có tệp kho nhưng kho bí mật của máy không còn khoá (cài lại hệ điều hành, khôi phục sao lưu sang máy khác...).

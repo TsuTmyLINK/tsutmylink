@@ -30,6 +30,8 @@ class SettingsStore extends ChangeNotifier {
   static const _kMonitorInterval = 'monitor.interval_min';
   static const _kMonitorSlow = 'monitor.slow_ms';
   static const _kMonitorMetered = 'monitor.allow_metered';
+  static const _kLinkNetwork = 'link.network_explained';
+  static const _kLinkCamera = 'link.camera_explained';
 
   /// Chu kỳ giám sát (phút) - khớp `INTERVAL_CHOICES_MIN` của lõi; WorkManager không chạy dưới 15 phút.
   static const monitorIntervalChoices = [15, 30, 60, 180];
@@ -82,6 +84,14 @@ class SettingsStore extends ChangeNotifier {
     notifyListeners();
     await _prefs.setInt(_kMonitorSlow, v);
   }
+
+  /// Đã giải thích quyền mạng nội bộ/tường lửa (Windows) trước lần đầu mở cổng đồng bộ.
+  bool get linkNetworkExplained => _prefs.getBool(_kLinkNetwork) ?? false;
+  Future<void> setLinkNetworkExplained() => _prefs.setBool(_kLinkNetwork, true);
+
+  /// Đã giải thích quyền camera trước lần đầu quét mã QR ghép đôi (Android).
+  bool get linkCameraExplained => _prefs.getBool(_kLinkCamera) ?? false;
+  Future<void> setLinkCameraExplained() => _prefs.setBool(_kLinkCamera, true);
 
   Future<void> setMonitorAllowMetered(bool v) async {
     _monitorAllowMetered = v;

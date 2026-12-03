@@ -1927,6 +1927,390 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Gói xin quyền một dải địa chỉ nội bộ quá rộng (rộng hơn /24 hoặc /64) nên bị từ chối. Liên hệ đơn vị phát hành.'**
   String get errorPackPrivateRange;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ thiết bị'**
+  String get syncTitle;
+
+  /// No description provided for @syncSettingsEntry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ với máy khác'**
+  String get syncSettingsEntry;
+
+  /// No description provided for @syncOpenHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ danh bạ, sổ văn bản giữa máy tính và điện thoại trong cùng mạng Wi-Fi - không qua internet.'**
+  String get syncOpenHelp;
+
+  /// No description provided for @syncPrivacyTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu đi thẳng giữa hai thiết bị'**
+  String get syncPrivacyTitle;
+
+  /// No description provided for @syncPrivacyBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ trong cùng mạng nội bộ, mã hoá hai chiều, chỉ với máy đã ghép đôi; không qua internet hay máy chủ nào. Cổng đồng bộ chỉ mở khi màn này đang mở và tự đóng sau 10 phút không dùng.'**
+  String get syncPrivacyBody;
+
+  /// No description provided for @syncStarting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang mở cổng đồng bộ…'**
+  String get syncStarting;
+
+  /// No description provided for @syncOpenNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang sẵn sàng đồng bộ - mở màn này trên máy kia'**
+  String get syncOpenNow;
+
+  /// No description provided for @syncClosedNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cổng đồng bộ đang đóng'**
+  String get syncClosedNow;
+
+  /// No description provided for @syncIdleClosed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đóng cổng sau 10 phút không có thiết bị nào nối tới.'**
+  String get syncIdleClosed;
+
+  /// No description provided for @syncReopen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lại'**
+  String get syncReopen;
+
+  /// No description provided for @syncThisDevice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này: {name} · {fingerprint}'**
+  String syncThisDevice(String name, String fingerprint);
+
+  /// No description provided for @syncPairNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghép đôi thiết bị mới'**
+  String get syncPairNew;
+
+  /// No description provided for @syncShowQr.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện mã QR'**
+  String get syncShowQr;
+
+  /// No description provided for @syncScanQr.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét mã QR'**
+  String get syncScanQr;
+
+  /// No description provided for @syncEnterAddress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập địa chỉ, so mã số'**
+  String get syncEnterAddress;
+
+  /// No description provided for @syncPairedDevices.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết bị đã ghép đôi'**
+  String get syncPairedDevices;
+
+  /// No description provided for @syncNoDevices.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa ghép đôi thiết bị nào.'**
+  String get syncNoDevices;
+
+  /// No description provided for @syncNearby.
+  ///
+  /// In vi, this message translates to:
+  /// **'đang ở gần'**
+  String get syncNearby;
+
+  /// No description provided for @syncNotNearby.
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa thấy trong mạng'**
+  String get syncNotNearby;
+
+  /// No description provided for @syncNeverSynced.
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa đồng bộ lần nào'**
+  String get syncNeverSynced;
+
+  /// No description provided for @syncLastSynced.
+  ///
+  /// In vi, this message translates to:
+  /// **'đồng bộ lúc {time}'**
+  String syncLastSynced(String time);
+
+  /// No description provided for @syncNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ'**
+  String get syncNow;
+
+  /// No description provided for @syncUpToDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã khớp với {name} - không có thay đổi mới.'**
+  String syncUpToDate(String name);
+
+  /// No description provided for @syncDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đồng bộ với {name}: nhận {count} thay đổi.'**
+  String syncDone(String name, int count);
+
+  /// No description provided for @syncPaired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ghép đôi với {name}. Bấm \"Đồng bộ\" khi máy đó mở màn này.'**
+  String syncPaired(String name);
+
+  /// No description provided for @syncRemove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ ghép đôi'**
+  String get syncRemove;
+
+  /// No description provided for @syncRemoveTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ ghép đôi với {name}?'**
+  String syncRemoveTitle(String name);
+
+  /// No description provided for @syncRemoveBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy đó sẽ không đồng bộ được với máy này nữa cho tới khi ghép đôi lại. Dữ liệu trên cả hai máy giữ nguyên.'**
+  String get syncRemoveBody;
+
+  /// No description provided for @syncFirewallTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép trong mạng riêng'**
+  String get syncFirewallTitle;
+
+  /// No description provided for @syncFirewallBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để máy kia nối tới, app mở một cổng trong mạng nội bộ khi màn này mở. Windows có thể hỏi quyền tường lửa: chỉ chọn \"Mạng riêng\" (Private networks), KHÔNG chọn mạng công cộng. App không nhận kết nối từ internet.'**
+  String get syncFirewallBody;
+
+  /// No description provided for @syncCameraTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng camera để quét mã'**
+  String get syncCameraTitle;
+
+  /// No description provided for @syncCameraBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'App cần camera chỉ để đọc mã QR trên màn hình máy kia. Ảnh chỉ xử lý trong bộ nhớ máy này, không lưu, không gửi đi. Không ghi âm.'**
+  String get syncCameraBody;
+
+  /// No description provided for @syncCameraDenied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có quyền camera. Cho phép trong Cài đặt của máy, hoặc dùng \"Nhập địa chỉ, so mã số\".'**
+  String get syncCameraDenied;
+
+  /// No description provided for @syncCameraNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được camera. Dùng \"Nhập địa chỉ, so mã số\".'**
+  String get syncCameraNone;
+
+  /// No description provided for @syncScanHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hướng camera vào mã QR trên màn \"Đồng bộ thiết bị\" của máy kia.'**
+  String get syncScanHelp;
+
+  /// No description provided for @syncQrHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên máy kia, mở Đồng bộ thiết bị → Quét mã QR.'**
+  String get syncQrHelp;
+
+  /// No description provided for @syncQrSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã QR ghép đôi'**
+  String get syncQrSemantics;
+
+  /// No description provided for @syncQrExpiresIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã hết hạn sau {seconds} giây'**
+  String syncQrExpiresIn(int seconds);
+
+  /// No description provided for @syncQrRenew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo mã mới'**
+  String get syncQrRenew;
+
+  /// No description provided for @syncAddressHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy không có camera: chọn \"So mã số\" rồi nhập {addresses} trên máy kia.'**
+  String syncAddressHint(String addresses);
+
+  /// No description provided for @syncUseSas.
+  ///
+  /// In vi, this message translates to:
+  /// **'So mã số'**
+  String get syncUseSas;
+
+  /// No description provided for @syncUseQr.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng mã QR'**
+  String get syncUseQr;
+
+  /// No description provided for @syncSasTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghép đôi bằng so mã số'**
+  String get syncSasTitle;
+
+  /// No description provided for @syncSasHostHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên máy kia, chọn \"Nhập địa chỉ, so mã số\" rồi nhập một trong các địa chỉ:'**
+  String get syncSasHostHelp;
+
+  /// No description provided for @syncSasJoinHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập địa chỉ hiện trên máy kia (Hiện mã QR → So mã số).'**
+  String get syncSasJoinHelp;
+
+  /// No description provided for @syncAddressLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa chỉ (IP:cổng)'**
+  String get syncAddressLabel;
+
+  /// No description provided for @syncConnect.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết nối'**
+  String get syncConnect;
+
+  /// No description provided for @syncSasCompare.
+  ///
+  /// In vi, this message translates to:
+  /// **'So mã dưới đây với mã trên {name}. Chỉ bấm \"Khớp\" khi hai mã GIỐNG HỆT nhau.'**
+  String syncSasCompare(String name);
+
+  /// No description provided for @syncSasCodeSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã so: {digits}'**
+  String syncSasCodeSemantics(String digits);
+
+  /// No description provided for @syncSasMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khớp'**
+  String get syncSasMatch;
+
+  /// No description provided for @syncSasMismatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không khớp'**
+  String get syncSasMismatch;
+
+  /// No description provided for @syncPairing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang ghép đôi…'**
+  String get syncPairing;
+
+  /// No description provided for @syncErrBadQr.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã QR không phải mã ghép đôi của Tsu Tmy LINK.'**
+  String get syncErrBadQr;
+
+  /// No description provided for @syncErrPublic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đồng bộ trong mạng nội bộ - địa chỉ này thuộc internet nên bị từ chối.'**
+  String get syncErrPublic;
+
+  /// No description provided for @syncErrExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã ghép đôi đã hết hạn. Tạo mã mới trên máy kia.'**
+  String get syncErrExpired;
+
+  /// No description provided for @syncErrNoNetwork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này chưa nối mạng nội bộ (Wi-Fi/LAN).'**
+  String get syncErrNoNetwork;
+
+  /// No description provided for @syncErrConnect.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nối được tới máy kia. Kiểm tra hai máy cùng Wi-Fi, màn Đồng bộ thiết bị đang mở, và tường lửa cho phép mạng riêng.'**
+  String get syncErrConnect;
+
+  /// No description provided for @syncErrLocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sai quá nhiều lần - ghép đôi tạm khoá 10 phút.'**
+  String get syncErrLocked;
+
+  /// No description provided for @syncErrRejected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghép đôi bị từ chối, hoặc máy kia đã gỡ ghép đôi với máy này.'**
+  String get syncErrRejected;
+
+  /// No description provided for @syncErrSchema.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hai máy khác phiên bản dữ liệu - cập nhật app trên cả hai máy rồi thử lại.'**
+  String get syncErrSchema;
+
+  /// No description provided for @syncErrClock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng hồ hai máy lệch quá 1 giờ - chỉnh giờ rồi đồng bộ lại.'**
+  String get syncErrClock;
+
+  /// No description provided for @syncErrAddress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa chỉ phải có dạng IP:cổng, ví dụ 192.168.1.20:41234.'**
+  String get syncErrAddress;
+
+  /// No description provided for @syncErrIdentity.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không dùng được danh tính thiết bị trong kho bí mật của máy.'**
+  String get syncErrIdentity;
+
+  /// No description provided for @syncErrCorrupt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu nhận về không hợp lệ nên đã bị bỏ qua.'**
+  String get syncErrCorrupt;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

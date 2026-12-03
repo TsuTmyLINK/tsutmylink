@@ -12,6 +12,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../lock/set_pin_dialog.dart';
 import '../packs/import_pack.dart';
+import '../sync/sync_page.dart';
 
 /// Màn Cài đặt: giao diện, ngôn ngữ, khoá app, gói cấu hình đã cài, giới thiệu.
 class SettingsPage extends StatelessWidget {
@@ -41,6 +42,21 @@ class SettingsPage extends StatelessWidget {
                   _Section(title: l.settingsReminders, children: const [_ReminderSettings()]),
                   _Section(title: l.monitorSetting, children: const [_MonitorSettings()]),
                   _Section(title: l.settingsPacks, children: const [_PackList()]),
+                  if (scope.sync != null)
+                    _Section(
+                      title: l.syncTitle,
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.devices),
+                          title: Text(l.syncSettingsEntry),
+                          subtitle: Text(l.syncOpenHelp),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () =>
+                              Navigator.of(context)
+                                  .push(MaterialPageRoute<void>(builder: (_) => SyncPage(sync: scope.sync!))),
+                        ),
+                      ],
+                    ),
                   _Section(
                     title: l.settingsAbout,
                     children: [_About(coreVersion: scope.platform.coreVersion)],

@@ -17,7 +17,7 @@
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
 - [x] P5 - Sổ văn bản + nhắc việc (PR #7 đã gộp 03/12)
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
-- [ ] **P7** - Đồng bộ thiết bị + sao lưu (TsuLink) - mục 1 XONG 03/12 (PR P7 nhánh `phase-p7/dong-bo-tsulink`); KẾ TIẾP mục 2: màn đồng bộ + FFI
+- [ ] **P7** - Đồng bộ thiết bị + sao lưu (TsuLink) - mục 1 XONG (PR #10), mục 2 XONG 03/12 (nhánh `phase-p7/man-dong-bo`); KẾ TIẾP mục 3: `.tsubak` + test khôi phục
 - [ ] P10 - Website `tmylink.tsumind.com` (cần O3) - lên trước P8 theo UT1/ADR-0009
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
@@ -26,6 +26,10 @@
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
+
+- HD4R (03/12, phiếu `logs/handover/20261203-HD4R-*`, hạn 10/12): kế hoạch huy hiệu chi phí 0 (C10/C11 `không áp dụng`, C4/C6
+  Windows chỉ đường miễn phí, SEO website ở P10) - việc tài liệu của agent, làm cùng HH1 mục 2-4 ở ngữ cảnh riêng.
+  HD3 (tự làm trọn PR của tài khoản trên máy) còn MỞ: sync bộ quy ước trước 10/12.
 
 - O9 (03/12, ADR-0003 mục 2c) - khôi phục repo gốc `Tmy156/LINK` (67 commit gốc, đỉnh `d43627b`) cho tài khoản `Tmy156`:
   chủ `Tmy156` tạo repo TRỐNG `Tmy156/LINK` (khuyến nghị Private tới khi O2 xong) rồi mời `tsumind-tsudev` (Write) để agent đẩy,
@@ -70,9 +74,18 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P7 mục 1 XONG 03/12. Bước kế: P7 mục 2 - FFI `api/link.rs` (`Mutex<Store>` → `Arc<Mutex<Store>>`, danh tính thiết bị trong kho bí mật, `open_node`), màn đồng bộ, khai E4 `network-egress.json`. | agent-tsutmylink | 03/12/2026 |
+| P7 mục 2 XONG 03/12 (ADR-0009). Bước kế: P7 mục 3 - `.tsubak` (xuất/nhập mã hoá mặc định bật, `tsulink::tsubak`) + test khôi phục. | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - P7 mục 2 (ADR-0009): FFI `api/link.rs` (`DirectoryHandle` giữ `Arc<Mutex<Store>>`; `LinkHandle`, cổng ghép đôi
+  QR/so mã số, `LinkListener`, `LinkDiscovery`, `LinkCancel`; lỗi `link.*` không lộ địa chỉ), QR vẽ bằng `qrcode` + quét bằng
+  `rqrr` (Rust thuần, KHÔNG ML Kit); Dart `services/device_sync.dart` (danh tính thiết bị trong kho bí mật), màn
+  `features/sync/` (L4 đóng tất định khi rời màn/khoá app/10 phút; giải thích tường lửa Windows + camera Android trước khi
+  xin), mục trong Cài đặt, 64 chuỗi vi/en; Android: `CHANGE_WIFI_MULTICAST_STATE` + kênh khoá multicast, `CAMERA`, gỡ
+  `RECORD_AUDIO`/`WRITE_EXTERNAL_STORAGE`. Ngoại lệ hẹp gitleaks/Tsu Guard cho tên trường `keyPkcs8Der` trong mã cầu sinh.
+  Test: Rust 5 đơn vị + 3 tích hợp hai máy (`tmylink-ffi/tests/link_api.rs`), Flutter 111 xanh (thêm cầu QR/Node +
+  `device_sync_test.dart`), clippy/fmt/deny/egress đạt. CHƯA chạy thật trên thiết bị (Windows ↔ Android) - kiểm ở P8/P9/P12.
 
 - 03/12/2026 - P7 mục 1 (ADR-0008 mục 5): ghim `tsulink` thẻ `v0.10.0` (`8afaf74`, `deny.toml` cho phép nguồn git);
   lõi lược đồ v4 `sync_log`/`sync_seq`/`sync_cursors` - `seq` do trigger cấp = max(mốc cao + 1, giờ µs), một dòng mỗi bản

@@ -9,6 +9,7 @@ import 'package:tmylink/src/bridge/generated/api.dart';
 import 'package:tmylink/src/bridge/generated/api/directory.dart';
 import 'package:tmylink/src/bridge/generated/api/documents.dart';
 import 'package:tmylink/src/bridge/generated/api/error.dart';
+import 'package:tmylink/src/bridge/generated/api/link.dart';
 import 'package:tmylink/src/bridge/generated/api/pin.dart';
 import 'package:tmylink/src/bridge/generated/frb_generated.dart';
 import 'package:tmylink/src/data/directory_repository.dart' show RustDirectoryRepository, fingerprintMatches;
@@ -160,5 +161,52 @@ void main() {
   test('tô sáng trả vị trí UTF-16 cho chữ có dấu', () {
     final r = highlightRanges(text: 'Cổng Dịch vụ công', query: 'cong');
     expect(r.map((h) => 'Cổng Dịch vụ công'.substring(h.start, h.end)), ['Cổng', 'công']);
+  }, skip: skip);
+
+  test('đồng bộ thiết bị: danh tính mới, mở Node trên kho, QR mã hoá rồi quét lại (P7)', () async {
+    final h = await DirectoryHandle.open(path: '${tmp.path}/dong-bo.db', dbKey: await generateDbKey(), create: true);
+    final id = await linkGenerateIdentity();
+    expect(id.fingerprint, matches(RegExp(r'^[0-9A-F]{64}$')));
+    final link = await LinkHandle.open(
+      directory: h,
+      dataDir: '${tmp.path}/tsulink',
+      alias: 'Máy thử',
+      certDer: id.certDer,
+      keyPkcs8Der: id.keyPkcs8Der,
+    );
+    expect(link.fingerprint(), id.fingerprint);
+    expect(link.alias(), 'Máy thử');
+    expect(link.schemaVersion(), greaterThanOrEqualTo(4));
+    expect(await link.devices(), isEmpty);
+    // Khoá không khớp chứng thư ⇒ link.identity, không mở được.
+    final other = await linkGenerateIdentity();
+    expect(
+      (await apiError(
+        LinkHandle.open(
+          directory: h,
+          dataDir: '${tmp.path}/tsulink2',
+          alias: 'x',
+          certDer: id.certDer,
+          keyPkcs8Der: other.keyPkcs8Der,
+        ),
+      )).code,
+      'link.identity',
+    );
+
+    const uri = 'tsulink:1?app=tmylink&fp=AB&a=192.168.1.5:4000&t=abc&exp=1';
+    final m = qrEncode(text: uri);
+    expect(m.modules.length, m.size * m.size);
+    const scale = 4, quiet = 4;
+    final side = (m.size + 2 * quiet) * scale;
+    final img = Uint8List(side * side)..fillRange(0, side * side, 255);
+    for (var y = 0; y < side; y++) {
+      for (var x = 0; x < side; x++) {
+        final cx = x ~/ scale - quiet, cy = y ~/ scale - quiet;
+        if (cx >= 0 && cy >= 0 && cx < m.size && cy < m.size && m.modules[cy * m.size + cx] == 1) img[y * side + x] = 0;
+      }
+    }
+    expect(await qrScanLuma(width: side, height: side, rowStride: side, luma: img), uri);
+    expect(await qrScanLuma(width: side, height: side, rowStride: side, luma: Uint8List(10)), isNull);
+    expect((await apiError(link.joinSas(addr: 'abc', cancel: LinkCancel()))).code, 'link.bad_address');
   }, skip: skip);
 }

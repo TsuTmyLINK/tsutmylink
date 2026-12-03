@@ -1121,4 +1121,224 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorPackPrivateRange =>
       'The pack asks for an internal address range that is too wide (wider than /24 or /64), so it was rejected. Contact the publisher.';
+
+  @override
+  String get syncTitle => 'Device sync';
+
+  @override
+  String get syncSettingsEntry => 'Sync with another device';
+
+  @override
+  String get syncOpenHelp =>
+      'Sync the directory and document register between your computer and phone on the same Wi-Fi - never through the internet.';
+
+  @override
+  String get syncPrivacyTitle => 'Data goes straight between the two devices';
+
+  @override
+  String get syncPrivacyBody =>
+      'Only within the same local network, encrypted both ways, only with paired devices; never through the internet or any server. The sync port is open only while this screen is open and closes after 10 idle minutes.';
+
+  @override
+  String get syncStarting => 'Opening the sync port…';
+
+  @override
+  String get syncOpenNow => 'Ready to sync - open this screen on the other device';
+
+  @override
+  String get syncClosedNow => 'The sync port is closed';
+
+  @override
+  String get syncIdleClosed => 'Closed the port after 10 minutes without any device connecting.';
+
+  @override
+  String get syncReopen => 'Reopen';
+
+  @override
+  String syncThisDevice(String name, String fingerprint) {
+    return 'This device: $name · $fingerprint';
+  }
+
+  @override
+  String get syncPairNew => 'Pair a new device';
+
+  @override
+  String get syncShowQr => 'Show QR code';
+
+  @override
+  String get syncScanQr => 'Scan QR code';
+
+  @override
+  String get syncEnterAddress => 'Enter address, compare code';
+
+  @override
+  String get syncPairedDevices => 'Paired devices';
+
+  @override
+  String get syncNoDevices => 'No paired devices yet.';
+
+  @override
+  String get syncNearby => 'nearby';
+
+  @override
+  String get syncNotNearby => 'not seen on the network';
+
+  @override
+  String get syncNeverSynced => 'never synced';
+
+  @override
+  String syncLastSynced(String time) {
+    return 'synced at $time';
+  }
+
+  @override
+  String get syncNow => 'Sync';
+
+  @override
+  String syncUpToDate(String name) {
+    return 'In sync with $name - nothing new.';
+  }
+
+  @override
+  String syncDone(String name, int count) {
+    return 'Synced with $name: received $count changes.';
+  }
+
+  @override
+  String syncPaired(String name) {
+    return 'Paired with $name. Tap \"Sync\" while that device has this screen open.';
+  }
+
+  @override
+  String get syncRemove => 'Unpair';
+
+  @override
+  String syncRemoveTitle(String name) {
+    return 'Unpair $name?';
+  }
+
+  @override
+  String get syncRemoveBody =>
+      'That device can no longer sync with this one until you pair again. Data on both devices is kept.';
+
+  @override
+  String get syncFirewallTitle => 'Allow on private networks';
+
+  @override
+  String get syncFirewallBody =>
+      'So the other device can connect, the app opens a port on the local network while this screen is open. Windows may ask for firewall access: choose \"Private networks\" only, NOT public networks. The app never accepts connections from the internet.';
+
+  @override
+  String get syncCameraTitle => 'Use the camera to scan';
+
+  @override
+  String get syncCameraBody =>
+      'The app needs the camera only to read the QR code on the other device\'s screen. Frames are processed in this device\'s memory, never saved or sent. No audio is recorded.';
+
+  @override
+  String get syncCameraDenied =>
+      'No camera permission. Allow it in the device settings, or use \"Enter address, compare code\".';
+
+  @override
+  String get syncCameraNone => 'Couldn\'t open the camera. Use \"Enter address, compare code\".';
+
+  @override
+  String get syncScanHelp => 'Point the camera at the QR code on the other device\'s \"Device sync\" screen.';
+
+  @override
+  String get syncQrHelp => 'On the other device, open Device sync → Scan QR code.';
+
+  @override
+  String get syncQrSemantics => 'Pairing QR code';
+
+  @override
+  String syncQrExpiresIn(int seconds) {
+    return 'Code expires in $seconds s';
+  }
+
+  @override
+  String get syncQrRenew => 'New code';
+
+  @override
+  String syncAddressHint(String addresses) {
+    return 'No camera? Choose \"Compare code\" and enter $addresses on the other device.';
+  }
+
+  @override
+  String get syncUseSas => 'Compare code';
+
+  @override
+  String get syncUseQr => 'Use QR code';
+
+  @override
+  String get syncSasTitle => 'Pair by comparing a code';
+
+  @override
+  String get syncSasHostHelp =>
+      'On the other device, choose \"Enter address, compare code\" and enter one of these addresses:';
+
+  @override
+  String get syncSasJoinHelp => 'Enter the address shown on the other device (Show QR code → Compare code).';
+
+  @override
+  String get syncAddressLabel => 'Address (IP:port)';
+
+  @override
+  String get syncConnect => 'Connect';
+
+  @override
+  String syncSasCompare(String name) {
+    return 'Compare the code below with the one on $name. Tap \"Match\" only if both are EXACTLY the same.';
+  }
+
+  @override
+  String syncSasCodeSemantics(String digits) {
+    return 'Code: $digits';
+  }
+
+  @override
+  String get syncSasMatch => 'Match';
+
+  @override
+  String get syncSasMismatch => 'Doesn\'t match';
+
+  @override
+  String get syncPairing => 'Pairing…';
+
+  @override
+  String get syncErrBadQr => 'This QR code isn\'t a Tsu Tmy LINK pairing code.';
+
+  @override
+  String get syncErrPublic => 'Sync works only on the local network - this address is on the internet and was refused.';
+
+  @override
+  String get syncErrExpired => 'The pairing code has expired. Create a new one on the other device.';
+
+  @override
+  String get syncErrNoNetwork => 'This device isn\'t on a local network (Wi-Fi/LAN).';
+
+  @override
+  String get syncErrConnect =>
+      'Couldn\'t reach the other device. Check both are on the same Wi-Fi, the Device sync screen is open, and the firewall allows private networks.';
+
+  @override
+  String get syncErrLocked => 'Too many failed attempts - pairing is locked for 10 minutes.';
+
+  @override
+  String get syncErrRejected => 'Pairing was refused, or the other device has unpaired this one.';
+
+  @override
+  String get syncErrSchema => 'The two devices use different data versions - update the app on both and try again.';
+
+  @override
+  String get syncErrClock => 'The clocks differ by more than an hour - fix the time and sync again.';
+
+  @override
+  String get syncErrAddress => 'The address must look like IP:port, e.g. 192.168.1.20:41234.';
+
+  @override
+  String get syncErrIdentity => 'The device identity in the system keystore can\'t be used.';
+
+  @override
+  String get syncErrCorrupt => 'Received data was invalid and was ignored.';
 }

@@ -4,6 +4,7 @@ import 'bootstrap/platform.dart';
 import 'data/directory_repository.dart';
 import 'data/document_repository.dart';
 import 'services/app_lock.dart';
+import 'services/device_sync.dart';
 import 'services/monitor_service.dart';
 import 'services/reminders.dart';
 import 'services/settings_store.dart';
@@ -21,6 +22,7 @@ class AppScope extends InheritedWidget {
     required this.documentChanges,
     required this.reminders,
     required this.monitor,
+    this.sync,
     required super.child,
   });
 
@@ -44,6 +46,9 @@ class AppScope extends InheritedWidget {
   /// Lịch giám sát truy cập (công tắc tổng + hẹn giờ/lịch nền).
   final MonitorScheduler monitor;
 
+  /// Đồng bộ thiết bị TsuLink (P7); `null` trên web/test ⇒ ẩn mục đồng bộ.
+  final DeviceSync? sync;
+
   static AppScope of(BuildContext context) {
     final s = context.dependOnInheritedWidgetOfExactType<AppScope>();
     assert(s != null, 'AppScope chưa được đặt ở gốc cây widget');
@@ -57,7 +62,8 @@ class AppScope extends InheritedWidget {
       settings != old.settings ||
       lock != old.lock ||
       reminders != old.reminders ||
-      monitor != old.monitor;
+      monitor != old.monitor ||
+      sync != old.sync;
 }
 
 /// Bộ đếm thay đổi danh bạ.

@@ -127,7 +127,7 @@ class _TmyAppState extends State<TmyApp> {
         builder: (context, navigator) => FutureBuilder<(DirectoryOpenResult, AppLockController)>(
           future: _open,
           builder: (context, snap) => switch (snap.data) {
-            (DirectoryReady(:final repository, :final documents), final lock) => AppScope(
+            (DirectoryReady(:final repository, :final documents, :final sync), final lock) => AppScope(
               platform: widget.platform,
               settings: widget.settings,
               lock: lock,
@@ -137,6 +137,7 @@ class _TmyAppState extends State<TmyApp> {
               documentChanges: _documentChanges,
               reminders: _reminders!,
               monitor: _monitor!,
+              sync: sync,
               child: _LockGate(lock: lock, child: navigator!),
             ),
             _ => navigator!,

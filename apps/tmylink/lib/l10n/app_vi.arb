@@ -877,5 +877,145 @@
     }
   },
   "packPrivateRevoke": "Thu hồi quyền mạng nội bộ",
-  "errorPackPrivateRange": "Gói xin quyền một dải địa chỉ nội bộ quá rộng (rộng hơn /24 hoặc /64) nên bị từ chối. Liên hệ đơn vị phát hành."
+  "errorPackPrivateRange": "Gói xin quyền một dải địa chỉ nội bộ quá rộng (rộng hơn /24 hoặc /64) nên bị từ chối. Liên hệ đơn vị phát hành.",
+  "syncTitle": "Đồng bộ thiết bị",
+  "syncSettingsEntry": "Đồng bộ với máy khác",
+  "syncOpenHelp": "Đồng bộ danh bạ, sổ văn bản giữa máy tính và điện thoại trong cùng mạng Wi-Fi - không qua internet.",
+  "syncPrivacyTitle": "Dữ liệu đi thẳng giữa hai thiết bị",
+  "syncPrivacyBody": "Chỉ trong cùng mạng nội bộ, mã hoá hai chiều, chỉ với máy đã ghép đôi; không qua internet hay máy chủ nào. Cổng đồng bộ chỉ mở khi màn này đang mở và tự đóng sau 10 phút không dùng.",
+  "syncStarting": "Đang mở cổng đồng bộ…",
+  "syncOpenNow": "Đang sẵn sàng đồng bộ - mở màn này trên máy kia",
+  "syncClosedNow": "Cổng đồng bộ đang đóng",
+  "syncIdleClosed": "Đã đóng cổng sau 10 phút không có thiết bị nào nối tới.",
+  "syncReopen": "Mở lại",
+  "syncThisDevice": "Máy này: {name} · {fingerprint}",
+  "@syncThisDevice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPairNew": "Ghép đôi thiết bị mới",
+  "syncShowQr": "Hiện mã QR",
+  "syncScanQr": "Quét mã QR",
+  "syncEnterAddress": "Nhập địa chỉ, so mã số",
+  "syncPairedDevices": "Thiết bị đã ghép đôi",
+  "syncNoDevices": "Chưa ghép đôi thiết bị nào.",
+  "syncNearby": "đang ở gần",
+  "syncNotNearby": "chưa thấy trong mạng",
+  "syncNeverSynced": "chưa đồng bộ lần nào",
+  "syncLastSynced": "đồng bộ lúc {time}",
+  "@syncLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNow": "Đồng bộ",
+  "syncUpToDate": "Đã khớp với {name} - không có thay đổi mới.",
+  "@syncUpToDate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDone": "Đã đồng bộ với {name}: nhận {count} thay đổi.",
+  "@syncDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPaired": "Đã ghép đôi với {name}. Bấm \"Đồng bộ\" khi máy đó mở màn này.",
+  "@syncPaired": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncRemove": "Gỡ ghép đôi",
+  "syncRemoveTitle": "Gỡ ghép đôi với {name}?",
+  "@syncRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncRemoveBody": "Máy đó sẽ không đồng bộ được với máy này nữa cho tới khi ghép đôi lại. Dữ liệu trên cả hai máy giữ nguyên.",
+  "syncFirewallTitle": "Cho phép trong mạng riêng",
+  "syncFirewallBody": "Để máy kia nối tới, app mở một cổng trong mạng nội bộ khi màn này mở. Windows có thể hỏi quyền tường lửa: chỉ chọn \"Mạng riêng\" (Private networks), KHÔNG chọn mạng công cộng. App không nhận kết nối từ internet.",
+  "syncCameraTitle": "Dùng camera để quét mã",
+  "syncCameraBody": "App cần camera chỉ để đọc mã QR trên màn hình máy kia. Ảnh chỉ xử lý trong bộ nhớ máy này, không lưu, không gửi đi. Không ghi âm.",
+  "syncCameraDenied": "Chưa có quyền camera. Cho phép trong Cài đặt của máy, hoặc dùng \"Nhập địa chỉ, so mã số\".",
+  "syncCameraNone": "Không mở được camera. Dùng \"Nhập địa chỉ, so mã số\".",
+  "syncScanHelp": "Hướng camera vào mã QR trên màn \"Đồng bộ thiết bị\" của máy kia.",
+  "syncQrHelp": "Trên máy kia, mở Đồng bộ thiết bị → Quét mã QR.",
+  "syncQrSemantics": "Mã QR ghép đôi",
+  "syncQrExpiresIn": "Mã hết hạn sau {seconds} giây",
+  "@syncQrExpiresIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "syncQrRenew": "Tạo mã mới",
+  "syncAddressHint": "Máy không có camera: chọn \"So mã số\" rồi nhập {addresses} trên máy kia.",
+  "@syncAddressHint": {
+    "placeholders": {
+      "addresses": {
+        "type": "String"
+      }
+    }
+  },
+  "syncUseSas": "So mã số",
+  "syncUseQr": "Dùng mã QR",
+  "syncSasTitle": "Ghép đôi bằng so mã số",
+  "syncSasHostHelp": "Trên máy kia, chọn \"Nhập địa chỉ, so mã số\" rồi nhập một trong các địa chỉ:",
+  "syncSasJoinHelp": "Nhập địa chỉ hiện trên máy kia (Hiện mã QR → So mã số).",
+  "syncAddressLabel": "Địa chỉ (IP:cổng)",
+  "syncConnect": "Kết nối",
+  "syncSasCompare": "So mã dưới đây với mã trên {name}. Chỉ bấm \"Khớp\" khi hai mã GIỐNG HỆT nhau.",
+  "@syncSasCompare": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSasCodeSemantics": "Mã so: {digits}",
+  "@syncSasCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSasMatch": "Khớp",
+  "syncSasMismatch": "Không khớp",
+  "syncPairing": "Đang ghép đôi…",
+  "syncErrBadQr": "Mã QR không phải mã ghép đôi của Tsu Tmy LINK.",
+  "syncErrPublic": "Chỉ đồng bộ trong mạng nội bộ - địa chỉ này thuộc internet nên bị từ chối.",
+  "syncErrExpired": "Mã ghép đôi đã hết hạn. Tạo mã mới trên máy kia.",
+  "syncErrNoNetwork": "Máy này chưa nối mạng nội bộ (Wi-Fi/LAN).",
+  "syncErrConnect": "Không nối được tới máy kia. Kiểm tra hai máy cùng Wi-Fi, màn Đồng bộ thiết bị đang mở, và tường lửa cho phép mạng riêng.",
+  "syncErrLocked": "Sai quá nhiều lần - ghép đôi tạm khoá 10 phút.",
+  "syncErrRejected": "Ghép đôi bị từ chối, hoặc máy kia đã gỡ ghép đôi với máy này.",
+  "syncErrSchema": "Hai máy khác phiên bản dữ liệu - cập nhật app trên cả hai máy rồi thử lại.",
+  "syncErrClock": "Đồng hồ hai máy lệch quá 1 giờ - chỉnh giờ rồi đồng bộ lại.",
+  "syncErrAddress": "Địa chỉ phải có dạng IP:cổng, ví dụ 192.168.1.20:41234.",
+  "syncErrIdentity": "Không dùng được danh tính thiết bị trong kho bí mật của máy.",
+  "syncErrCorrupt": "Dữ liệu nhận về không hợp lệ nên đã bị bỏ qua."
 }
