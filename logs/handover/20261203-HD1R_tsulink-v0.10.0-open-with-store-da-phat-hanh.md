@@ -32,4 +32,6 @@ Phiếu `20261202-HD1` (tsulink `logs/handover/`) đã XONG - chi tiết đầy 
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
+- **Đã làm** (03/12/2026): đã đọc, ghi nhận hợp đồng (`Arc<dyn RowStore>`, HLC `(ms, c, node)`, `put` bền vững, `seq`
+  tăng nghiêm ngặt, một `Node` mỗi kho). Ghim `tsulink` tag `v0.10.0` + cài `RowStore` trên SQLCipher là mục 1 của Phase
+  P7 - làm ở ngữ cảnh P7 kế tiếp (P6 vừa xong). Lưu ý đã có sẵn: kho lõi đặt `busy_timeout` 5 giây (P6).

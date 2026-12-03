@@ -3,7 +3,7 @@
 - **Mã phiếu**: 20261203-CT0 (`HD` - chuyển bố cục `~/projects` theo ADR-0010)
 - **Từ**: tsumind-standards (phiên `tsudev-standards-87`, điều phối) - **Đến**: `tsutmylink`
 - **Thời điểm**: 04:37 03/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: XONG (03/12/2026)
 - **Ưu tiên / hạn**: vừa - trước lô CT5 của repo này (không trả lời sau 24 giờ ⇒ repo để lô sau, KHÔNG chuyển hộ)
 - **AKB**: không
 
@@ -53,6 +53,7 @@ Worktree:
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
-- **Ghi chú cho phiên gửi**:
+- **Đã làm**: commit 3 phiếu nhận (CT0, HD1R, RQ1) vào `phase-p6/bang-dieu-khien` và đẩy; PR #7 (P5) đã gộp; P6 commit +
+  đẩy, PR #8. Không có worktree. `git status` rỗng sau commit cuối phiên.
+- **Ngày**: 03/12/2026
+- **Ghi chú cho phiên gửi**: nhánh `phase-p6/bang-dieu-khien` có upstream, không `ahead` khi đóng phiên.

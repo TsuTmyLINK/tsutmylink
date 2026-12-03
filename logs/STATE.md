@@ -6,16 +6,17 @@
 ## Hàng đợi task (làm từ trên xuống)
 
 > Repo: `TsuTmyLINK/tsutmylink` (tên cũ `Tmy156/LINK` chuyển hướng, BẤT KHẢ XÂM PHẠM - ADR-0003 mục 2a). Đẩy nhánh:
-> `GH_TOKEN=$(gh auth token --user b4djl1h) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`
+> `GH_TOKEN=$(gh auth token --user tsumind-tsudev) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`
+> (Từ 03/12: `b4djl1h`/`tsudev-tsudev` vai trò `cam` - KHÔNG dùng để ghi; chạy `.standards/scripts/kiem-tai-khoan-may.sh` trước lệnh ghi.)
 
 - [x] P0 - Khởi tạo dự án + kế hoạch
 - [x] P1 - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (PR #1-#5 đã gộp vào `main`) - phiếu `logs/handover/20261202-05_*`
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`
 - [x] P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi) (PR #3) - phiếu `logs/handover/20261202-03_*`
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
-- [x] P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, chờ PR)
-- [ ] **P6** - Bảng điều khiển + giám sát (giao diện) - "Tổng quan + biểu đồ" XONG 02/12 (nhánh `phase-p6/bang-dieu-khien`). Còn mục "Lịch giám sát nền" ⇒ CHỜ chủ dự án duyệt ADR-0007 (O7); chưa duyệt thì làm P7 trước
-- [ ] P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
+- [x] P5 - Sổ văn bản + nhắc việc (PR #7 đã gộp 03/12)
+- [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
+- [ ] **P7** - Đồng bộ thiết bị + sao lưu (TsuLink) - KẾ TIẾP: tsulink `v0.10.0` đã có `Node::open_with_store` (phiếu HD1R)
 - [ ] P10 - Website `tmylink.tsumind.com` (cần O3) - lên trước P8 theo UT1/ADR-0009
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
@@ -60,27 +61,22 @@
   ngữ cảnh kế, điền mục Kết quả phiếu. NB1R (`logs/handover/20261202-NB1R_*`): làm cùng ADR giám sát HEAD đầu P6 + khai
   `network-egress.json` mục exceptions.
 
-## Tiến độ P6 "Lịch giám sát nền" (dừng do hết hạn mức 03/12 ~00:30)
-
-- XONG (chưa đẩy): `netrange.rs` (lớp địa chỉ công khai/riêng/cấm, `private_targets` <= /24 /64, 16 mục), `net.rs` chỉ HEAD (405/501 = mở
-  được), UA `TsuMIND/tmylink`, `no_proxy`, chặn IP riêng mặc định + client riêng theo quyền, bỏ quyền riêng sau bước công khai;
-  lược đồ v3 (`packs.private_targets`, `private_ok`); công tắc tổng `monitor_enabled` (meta, mặc định tắt); `monitor_target` (Kiểm ngay,
-  `Error::MonitorRateLimited`); gói phong bì v2 + `PackError::PrivateRangeTooWide`; `PackChoice` + `install_pack_with` (gói chỉ gợi ý
-  `monitor`; quyền riêng cần xác nhận, mất khi gói xin thêm/đổi khoá ký); `set_pack_private_ok`.
-- CÒN ĐỎ: `tests/pack.rs` `envelope_must_be_exact` (dòng 102 - kỳ vọng cũ "version != 1 bị từ chối") và
-  `records_are_created_with_deterministic_ids` (dòng 410 - kỳ vọng cũ gói bật `monitor`) ⇒ sửa kỳ vọng + thêm test v2/private/PackChoice.
-- CÒN LÀM: FFI (`install_pack` thêm lựa chọn, công tắc tổng, Kiểm ngay, quyền riêng), CLI ký gói v2, fuzz, clippy; THREAT_MODEL T6/T17,
-  ADR-0005 mục 6 trỏ ADR-0007; Flutter: Cài đặt (công tắc tổng, chu kỳ, dữ liệu di động), màn đối chiếu gói (ô chọn giám sát + ô quyền
-  nội bộ), nút Kiểm ngay, lịch nền (Windows: hẹn giờ khi app mở; Android: WorkManager + `INTERNET`), thông báo sập/chậm/chứng thư < 14 ngày;
-  phiếu KN "gói bật cờ hộ người dùng" cho bộ quy ước.
-
 ## Đang thực hiện
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P6 "Tổng quan + biểu đồ" XONG. 02/12 23:45: khảo sát P7 ⇒ ADR-0008 (đề xuất) + phiếu tsulink HD1. Bước kế: P6 "Lịch giám sát nền" (O7 đã duyệt) (sửa lõi theo ADR-0007 mục 2-4 trước, kể cả `pack_store.rs:318`); P7 chờ O8 + HD1. PR P5 + P6 chưa mở. | agent-tsutmylink | 02/12/2026 |
+| P6 XONG 03/12 (PR #8). Bước kế: P7 mục 1 - ghim `tsulink` tag `v0.10.0`, `RowStore` trên SQLCipher (ADR-0008, phiếu HD1R). | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - P6 "Lịch giám sát nền" theo ADR-0007: lõi (chỉ HEAD, UA chung, IP riêng chặn mặc định + `private_targets`
+  gói v2, `PackChoice`, công tắc tổng, Kiểm ngay, `busy_timeout`); Android kiểm chứng thư bằng kho gốc Mozilla
+  (`rustls-platform-verifier` cần JNI); FFI `api/monitor.rs` (sự kiện theo chuyển trạng thái); Flutter `MonitorScheduler`
+  (máy tính hẹn giờ khi app mở, Android WorkManager chỉ Wi-Fi mặc định), Cài đặt, menu ⋮ Kiểm ngay, ô chọn ở màn đối chiếu
+  gói, thu hồi quyền nội bộ; Android `INTERNET`, gỡ `FOREGROUND_SERVICE*`. 116 test Flutter + Rust xanh, cổng ĐẠT.
+  RQ1: 0 cảnh báo, tsuguard 5 dương tính giả ⇒ `.tsuguard.toml`. PR #7 (P5) gộp; PR #8 (P6).
+  Còn ngỏ (không chặn): CLI chưa có test ký gói v2 riêng (lõi `pack::sign` tự chọn v2 - đã test); fuzz chưa chạy lại
+  sau đổi phong bì (CI job fuzz chạy trên PR).
 
 - 02/12/2026 - P6 "Tổng quan + biểu đồ": lõi `Store::document_stats` (đếm theo hướng × trạng thái, quá hạn, hạn theo ngày
   `today..today+N`, N kẹp 1..31, ngày do giao diện truyền - lõi không biết múi giờ) + `Store::monitor_overview(bounds)` (hệ

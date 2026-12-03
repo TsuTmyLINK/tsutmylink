@@ -1,0 +1,10 @@
+# Cấu hình Tsu Guard cho repo này (cú pháp: `tsuguard --help`). Chỉ loại trừ dương tính giả ĐÃ XÁC MINH (RQ1, 03/12/2026).
+
+[scan]
+exclude = [
+  # Gói cấu hình `.tmypack`: phong bì JSON chứa khoá CÔNG KHAI Ed25519 + chữ ký base64url - dữ liệu công khai, luật
+  # `generic-api-key` nhận nhầm. Khoá ký riêng nằm ngoài repo (`~/.config/tsumind/`, ADR-0005 mục 5).
+  '''\.tmypack$''',
+  # Mã nguồn SQLite vendored (bản vá libsqlite3-sys cho SQLite3MC) - không phải mã của dự án.
+  '''^third_party/libsqlite3-sys/sqlite3/''',
+]

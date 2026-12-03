@@ -3,7 +3,7 @@
 - **Mã phiếu**: 20261203-RQ1-tsutmylink (`HD` + yêu cầu chủ dự án; phiếu mẹ `20261203-RQ1` ở bộ quy ước)
 - **Từ**: `tsumind-org/tsumind-standards` (phiên điều phối `tsudev-standards-87`) - **Đến**: `TsuTmyLINK/tsutmylink` (`~/projects/tsutmylink`)
 - **Thời điểm**: 10:44 03/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: XONG phần repo (03/12/2026) - ruleset chờ chủ tài khoản `TsuTmyLINK`
 - **Ưu tiên / hạn**: cao - chủ dự án yêu cầu trực tiếp 03/12/2026; báo về trong 48 giờ (ADR-0011 mục 2.5)
 - **AKB**: `tsudisk#LES-20261203-0154`
 
@@ -62,8 +62,17 @@ Script: `.standards/scripts/gh-ra-quet.sh` sau khi sync `v13.0.0`; trước đó
 ## 7. Kết quả (phiên nhận điền)
 
 - **Trước / sau** (code scanning · Dependabot · secret · PR Dependabot · workflow đỏ · audit · gitleaks · tsuguard):
-- **PR**:
-- **Dismiss có lý do** (số cảnh báo + mục `THREAT_MODEL.md`):
-- **Điều kiện ADR-0011 2.4** (`nguoi-duyet` có `write`? PR mở bị ảnh hưởng?):
-- **Ngày**:
-- **Ghi chú cho phiên gửi**:
+  trước 0 · 0 · 0 · 0 · 1 (+1 PR P5 chưa gộp) · cargo 0 (gốc + fuzz) · 0 · 5 ⇒ sau 0 · 0 · 0 · 0 · 1* · 0 · 0 · 0.
+  *Workflow đỏ duy nhất là lượt "Dependabot Updates" 02/12 12:13 (`/apps/tmylink/pubspec.yaml not found` - chạy 1 phút
+  TRƯỚC khi PR #4 đưa app Flutter vào `main`); GitHub không cho chạy lại lượt Dependabot ⇒ tự xanh ở lượt lịch kế.
+- **tsuguard 5 ⇒ 0**: cả 5 mức thấp `generic-api-key`, đã xác minh dương tính giả (2 tệp `.tmypack` chứa khoá CÔNG KHAI +
+  chữ ký base64url; 3 dòng trong mã nguồn SQLite vendored) ⇒ thêm `.tsuguard.toml` loại trừ có chú thích (PR #8).
+- **PR**: #7 (P5) gộp; #8 (P6 + `.tsuguard.toml`).
+- **Dismiss có lý do**: 0 (không có cảnh báo code scanning nào).
+- **Cấu hình**: secret scanning + push protection + Dependabot security updates BẬT; CodeQL default; báo lỗ hổng riêng BẬT từ P1.
+- **Điều kiện ADR-0011 2.4**: ruleset `main-bao-ve` hiện 0 người duyệt, 1 bypass_actor - KHÔNG tự sửa (repo tài khoản khách).
+  `nguyentrangtinhsu` (vai trò `nguoi-duyet`) chưa kiểm quyền `write` trên `TsuTmyLINK/tsutmylink` - chủ tài khoản quyết.
+  Nếu áp "1 người duyệt": PR do agent mở (như #8) cần `nguyentrangtinhsu` duyệt trước khi gộp.
+- **Ngày**: 03/12/2026
+- **Ghi chú cho phiên gửi**: tài khoản `b4djl1h`/`tsudev-tsudev` (vai trò `cam`) đã được dùng ĐẨY nhánh một lần đầu phiên
+  03/12 theo hướng dẫn cũ trong STATE; từ đó chuyển sang `tsumind-tsudev`, STATE đã sửa hướng dẫn.
