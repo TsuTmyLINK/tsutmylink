@@ -94,7 +94,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| KN5R XONG 03/12 (nhánh `kn5r/x64-phat-trien-so-sanh`). Kế: P8 Windows (gồm HD9R huy hiệu, sync 13.14.0); KN9R mục 4, HD4R (5i: C11 'không áp dụng: có phí'); PR riêng thêm `workflow_dispatch` cho `rust.yml` (5h). | agent-tsutmylink | 03/12/2026 |
+| P8 đang làm (nhánh `phase-p8/phat-hanh-windows`): M1 sync 13.14.0 + M2 lõi `integrity` XONG 03/12. Kế: M3 tải bản kê E1 + đệm + FFI + `network-egress.json`. Việc phụ còn treo: KN9R mục 4, HD4R (5i: C11), `workflow_dispatch` cho `rust.yml` (5h). | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 

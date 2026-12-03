@@ -227,9 +227,10 @@ Mốc (lập 03/12/2026; bản kê chung `https://tsumind.com/.well-known/tsudev
 JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 
 - [x] M1 - Sync bộ quy ước 13.14.0 (phiếu HD9R), checklist mốc này
-- [ ] M2 - Lõi Rust `tmylink-core::integrity`: kiểm JWS tách (khoá ghim + test khớp `data/versions/jwks.json`), cửa sổ ≤ 7 ngày, chống
+- [x] M2 - Lõi Rust `tmylink-core::integrity`: kiểm JWS tách (khoá ghim + test khớp `data/versions/jwks.json`), cửa sổ ≤ 7 ngày, chống
       phát lại theo bản đệm, chọn kênh + `platforms.windows`/`android` (`paused`), so `YY.M.DDNN`, đếm `k` từ `recent` (thiếu ⇒ 1);
-      test đủ `APP_INTEGRITY.md` mục 6 + 4 ca huy hiệu
+      test đủ `APP_INTEGRITY.md` mục 6 + 4 ca huy hiệu - 03/12: `tests/integrity.rs` 19 test (gồm bản kê production thật), fuzz
+      `manifest_verify`, THREAT_MODEL T25
 - [ ] M3 - Tải bản kê (E1: một GET, 5 s, ≤ 256 KiB, chỉ header `X-Tsu-App`, UA chung), đệm trong kho; FFI; `network-egress.json`
 - [ ] M4 - Flutter: modal khoá nguyên văn vi/en (không đóng được, bẫy focus, **Cập nhật ngay** + **Xuất dữ liệu** `.tsubak`), lịch kiểm
       (mở app, quay lại ≥ 30 phút, mỗi 6 giờ), huy hiệu trong app cạnh số phiên bản; test "bản cũ thấy yêu cầu cập nhật"

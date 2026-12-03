@@ -9,6 +9,7 @@
 
 pub mod error;
 pub mod hlc;
+pub mod integrity;
 pub mod key;
 pub mod model;
 pub mod monitor;
