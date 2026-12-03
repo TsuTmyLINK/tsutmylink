@@ -242,8 +242,11 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       `-hc`, `app-integrity.json` (`update_gate` + `badge`), cổng 5e ĐẠT - 03/12: `apps/tmylink/tool/tao-bieu-tuong.mjs` (biểu tượng
       app TẠM từ `tmylink-mark.svg` - logo riêng chờ chủ dự án duyệt, BRAND_ASSETS mục 15; `app_icon.ico` 8 lớp), runner
       `update_badge.cpp` (kênh `tmylink/update_badge`, overlay + biểu tượng cửa sổ đã ghép, `-hc`), Dart `SystemBadge`, 6 test (PR #18 nháp)
-- [ ] M6 - Đóng gói: thông tin phiên bản tệp `.exe` (`DISTRIBUTION_TRUST` 1.1 điểm 4), NSIS cài theo người dùng + MSIX, chỉ x64;
+- [x] M6 - Đóng gói: thông tin phiên bản tệp `.exe` (`DISTRIBUTION_TRUST` 1.1 điểm 4), NSIS cài theo người dùng + MSIX, chỉ x64;
       `packaging/package.json`; workflow phát hành (thẻ `v*`: test cổng, `SHA256SUMS.txt` + Sigstore, attestation, SBOM CycloneDX, Release nháp)
+      - 03/12: `packaging/windows/{tmylink.nsi,build.ps1,test-install.ps1,msix/}`, FileVersion `26.12.0201.0` (runner CMakeLists đệm DDNN),
+      job Windows của `flutter.yml` đóng gói + MSIX thử + kiểm cài thật mỗi PR (ĐẠT run 47154213528), `release.yml` (cổng = gọi lại
+      ci/rust/flutter, hai kênh github/msstore, Release NHÁP), `docs/vi/PHAT-HANH.md`. MSIX identity + giấy phép là giá trị TẠM (👤)
 - [ ] M7 - Scoop/winget, hồ sơ C4/C5/C6, phiếu WEB (thêm sản phẩm vào bản kê chung + trang Tải về), cập nhật trang Tải về
 - [ ] M8 - 👤 phát hành bản đầu (O4 ký mã hoặc chấp nhận chưa ký; workflow phát hành là tệp nhạy cảm ⇒ chủ dự án duyệt)
 
