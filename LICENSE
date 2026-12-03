@@ -1,0 +1,20 @@
+Copyright (c) 2026 TsuMIND. Mọi quyền được bảo lưu.
+
+Mã nguồn, tài liệu, hình ảnh và mọi tài nguyên trong kho này là tài sản riêng của TsuMIND. Kho được công khai để
+minh bạch và kiểm chứng (đối chiếu bản dựng, SBOM, chứng thực nguồn gốc), KHÔNG cấp giấy phép sao chép, sửa đổi,
+phân phối lại hay dùng mã nguồn cho mục đích khác khi chưa có văn bản đồng ý của TsuMIND.
+
+Người dùng được cài đặt và sử dụng bản phát hành chính thức của Tsu Tmy LINK (GitHub Releases, Microsoft Store,
+winget, Scoop) theo điều khoản tại https://tmylink.tsumind.com/terms/.
+
+Các thành phần của bên thứ ba (thư mục third_party/, phụ thuộc trong Cargo.lock và apps/tmylink/pubspec.lock) thuộc
+giấy phép riêng của chúng; danh sách đầy đủ có trong SBOM CycloneDX đính kèm mỗi bản phát hành.
+
+---
+
+Copyright (c) 2026 TsuMIND. All rights reserved.
+
+This repository is published for transparency and verification only. No licence is granted to copy, modify,
+redistribute or otherwise use the source code without written permission from TsuMIND. Official releases may be
+installed and used under the terms at https://tmylink.tsumind.com/en/terms/. Third-party components remain under
+their own licences (see the CycloneDX SBOM attached to each release).

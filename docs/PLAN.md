@@ -256,6 +256,8 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 - [ ] M8 - 👤 phát hành bản đầu (O4 ký mã hoặc chấp nhận chưa ký; workflow phát hành là tệp nhạy cảm ⇒ chủ dự án duyệt); sau khi công bố:
       `npm run kenh:cai` + deploy website, báo `WEB-0002` mục 3b-3c, `winget validate` + nộp winget-pkgs (khi 👤 duyệt mã), phiếu thêm
       `tsutmylink` vào scoop-bucket, rồi phiếu WEB cho lệnh cài (`docs/certification/winget-scoop.md` mục 2-4)
+      - 04/12: chủ dự án chốt độc quyền (`LICENSE`), chi phí 0 ⇒ không ký Authenticode (C6 `không áp dụng`), duyệt `tsumind.TmyLINK`/`tsutmylink`,
+        ủy quyền agent duyệt PR #18 + phát hành; phiên bản `26.12.0401`
 
 ### Phase P9 - Phát hành Android
 

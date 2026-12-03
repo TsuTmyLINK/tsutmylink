@@ -5,7 +5,7 @@
   "publisher": "TsuMIND",
   "homepage": "https://tmylink.tsumind.com",
   "license": "LicenseRef-TsuMIND-Proprietary",
-  "licenseNote": "TẠM: repo chưa có tệp LICENSE (mặc định giữ mọi quyền). Chủ dự án chọn giấy phép trước P8 M7/M8 - ký SignPath miễn phí chỉ áp cho giấy phép OSI (DISTRIBUTION_TRUST 1.1 điểm 2).",
+  "licenseNote": "Chủ dự án chốt 04/12/2026: độc quyền TsuMIND, tệp LICENSE ở gốc repo. Không OSI ⇒ không đủ điều kiện SignPath; nguyên tắc chi phí 0 ⇒ bản GitHub chưa ký Authenticode (docs/certification/ky-ma-windows.md).",
   "description": {
     "vi": "Danh bạ, sổ văn bản, nhắc việc và giám sát truy cập cho đơn vị - dữ liệu mã hoá, chỉ nằm trên thiết bị",
     "en": "Directory, document register, reminders and access monitoring for organisations - encrypted, on-device data only"

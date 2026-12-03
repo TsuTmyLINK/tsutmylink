@@ -38,11 +38,13 @@ Gỡ cài đặt KHÔNG xoá dữ liệu người dùng ở `%APPDATA%\TsuMIND\T
 
 ## 4. Chưa có / giới hạn (nói thật)
 
-- **Chưa ký Authenticode** (O4): SmartScreen có thể hỏi; ghi chú phát hành nói rõ, kèm cách kiểm SHA-256. Có chứng thư ⇒ thêm bước ký
-  TRƯỚC `SHA256SUMS` (bí mật ở Environment có người duyệt).
+- **Không ký Authenticode** (chủ dự án chốt 04/12/2026: giấy phép độc quyền + chi phí 0 ⇒ C6 `không áp dụng`,
+  `docs/certification/ky-ma-windows.md`): SmartScreen có thể hỏi; ghi chú phát hành nói rõ, kèm cách kiểm SHA-256 + Sigstore +
+  attestation. Chữ ký Windows đến từ Microsoft Store (Store ký lại MSIX). Nếu sau này đủ điều kiện ký ⇒ thêm bước ký TRƯỚC
+  `SHA256SUMS` (bí mật ở Environment có người duyệt).
 - MSIX: `identityName`/`publisher` trong `packaging/package.json` là giá trị TẠM - thay bằng giá trị Partner Center cấp khi có tài
   khoản Store.
-- Giấy phép: repo chưa có `LICENSE` - `packaging/package.json` ghi tạm, chủ dự án chọn trước M7/M8.
+- Giấy phép: độc quyền TsuMIND (`LICENSE`, chủ dự án chốt 04/12/2026); winget/Scoop hiện "Proprietary".
 
 ## 5. Kiểm chứng tệp tải về (cho người dùng)
 
