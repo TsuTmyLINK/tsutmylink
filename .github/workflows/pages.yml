@@ -1,6 +1,8 @@
 name: Trang link cũ (GitHub Pages)
 
-# ADR-0003 mục 3: chỉ xuất bản thư mục legacy/ cho tới khi website tmylink.tsumind.com chạy (P10).
+# ADR-0003 mục 3: website tmylink.tsumind.com đã chạy (P10, 03/12/2026) ⇒ trang link cũ chỉ còn CHUYỂN HƯỚNG: mỗi tệp HTML
+# trong legacy/ (và 404) sinh thành một trang tĩnh meta refresh + canonical + liên kết tới website mới. Mã nguồn legacy/ giữ
+# nguyên trong repo làm lưu trữ; không xuất bản nội dung cũ nữa.
 on:
   push:
     branches: [main]
@@ -23,8 +25,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Sinh trang chuyển hướng
+        run: |
+          set -euo pipefail
+          dich="https://tmylink.tsumind.com/"
+          mkdir -p "$RUNNER_TEMP/site"
+          for f in $(cd legacy && ls *.html) 404.html; do
+            cat > "$RUNNER_TEMP/site/$f" <<HTML
+          <!doctype html>
+          <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Đã chuyển tới Tsu Tmy LINK</title><meta name="robots" content="noindex">
+          <link rel="canonical" href="$dich"><meta http-equiv="refresh" content="0; url=$dich"></head>
+          <body><p>Trang này đã chuyển tới <a href="$dich">tmylink.tsumind.com</a>.</p></body></html>
+          HTML
+          done
+          ls "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with: { path: legacy }
+        with: { path: "${{ runner.temp }}/site" }
 
   deploy:
     name: Xuất bản

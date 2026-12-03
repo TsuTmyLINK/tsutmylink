@@ -3,9 +3,8 @@
 // canonical, hreflang vi/en khi có bản dịch), đầu trang, chân trang nối về trang chủ TsuMIND (PRODUCT_POLICY 4.4).
 import '../styles/fonts.css';
 import '../styles/fonts-mono.css';
-// Token nền v5 nạp thẳng từ bản sao .standards/ - KHÔNG chép mã màu vào CSS riêng (DESIGN_SYSTEM 1.2.1). Lớp bản sắc
-// `tokens/products/tmylink.json` chưa có ở bộ quy ước (phiếu HD gửi 03/12/2026): products.css nạp sẵn, khi lớp có thì
-// chỉ cần thêm data-product="tmylink" vào <html>.
+// Token nền v5 + lớp bản sắc `tmylink` (đồng thau trầm H 87, bộ quy ước v13.13.0) nạp thẳng từ bản sao .standards/ -
+// KHÔNG chép mã màu vào CSS riêng (DESIGN_SYSTEM 1.2.1); chọn lớp bằng data-product="tmylink" trên <html>.
 import '../../../.standards/tokens/tokens.css';
 import '../../../.standards/tokens/products.css';
 import '../styles/site.css';
@@ -56,7 +55,7 @@ const taiVe = en ? '/en/download/' : '/tai-ve/';
 const lienKetNgu = en ? (dich?.vi ?? '/') : (dich?.en ?? '/en/');
 ---
 <!doctype html>
-<html lang={lang} data-theme="dark">
+<html lang={lang} data-theme="dark" data-product="tmylink">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

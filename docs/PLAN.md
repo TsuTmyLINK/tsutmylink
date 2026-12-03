@@ -211,8 +211,8 @@ Mốc (03/12/2026):
       thêm văn bản, vi + en (`site/scripts/tao-video.mjs`, ffmpeg chủ dự án cài 03/12)
 - [x] M5 - SEO (canonical, OG `/og-image.png`, sitemap, robots, JSON-LD `SoftwareApplication`), `security.txt`
 - [x] M6 - Cổng: check-dist (CSP, liên kết), a11y axe Sáng/Tối, theme, tốc độ (LCP/JS/CLS), bố cục 320 → 3840 px
-- [ ] M7 - CI `website.yml` (build mỗi PR, deploy tầng 0 `environment: production`) XONG - dự án Pages `tsutmylink` đã tạo;
-      còn `legacy/` trỏ sang website mới: chờ DNS `tmylink.tsumind.com` (phiếu HD8 bộ quy ước)
+- [x] M7 - CI `website.yml` (build mỗi PR, deploy tầng 0 `environment: production`) - deploy đầu 03/12 (PR #15, `e40d629`),
+      `tmylink.tsumind.com` 200; `legacy/` (GitHub Pages) chỉ còn trang chuyển hướng (ADR-0003 mục 3)
 - [x] M8 - ARCHITECTURE "Website sản phẩm", phiếu WEB cho website chính, phiếu HD lớp bản sắc `tmylink` cho bộ quy ước
 
 ### Phase P8 - Phát hành Windows

@@ -480,7 +480,12 @@ WFPY
   }
   apple_wf="$(grep -lE 'runs-on:.*macos|xcodebuild|xcrun +(notarytool|altool)|flutter build (ios|ipa|macos)|--target +[a-z0-9_]+-apple-' \
               .github/workflows/*.yml .github/workflows/*.yaml 2>/dev/null || true)"
+  apple_tat=""
+  for f in $apple_wf; do [[ -n "$(wf_bat "$f")" ]] || apple_tat+="$f "; done
   apple_wf="$( [[ -n "$apple_wf" ]] && wf_bat $apple_wf | tr '\n' ' ' || true)"
+  if [[ -n "$apple_tat" ]] && ! lich_ok macOS && ! lich_ok iOS; then
+    warn "workflow nền tảng đã dừng chỉ để chạy tay (${apple_tat% }) - XOÁ tệp, ghi lệnh khôi phục 'git show <commit>:<đường dẫn>' vào ADR repo (ADR-0009 mục 2.2.1 điểm 4)"
+  fi
   if [[ -n "$apple_wf" ]]; then
     if lich_ok macOS || lich_ok iOS; then
       pass "job macOS/iOS có lịch chủ dự án ấn định ($arch_doc)"
@@ -537,6 +542,38 @@ if [[ -f docs/PLAN.md ]]; then
     else
       pass "có Kế hoạch huy hiệu; C10/C11 (nếu có) ghi không áp dụng"
     fi
+  fi
+fi
+
+# 5j. Kiến trúc phụ trong CI chỉ chạy tay (ADR-0009 mục 2.2.1, phiếu KN5 03/12/2026): job Windows ARM64 (runner `windows-11-arm`,
+#     đích `win-arm64`/`aarch64-pc-windows-msvc`...) tự chạy theo push/PR/tag mà không khai `Ngoại lệ ARM64:` ⇒ TRƯỢT;
+#     runner ARM không phải Windows ⇒ LƯU Ý. Logic + 24 ca test: scripts/check-kien-truc-phu.sh, test-check-kien-truc-phu.sh.
+#     13.10.1 (phiếu LO5): cổng là vỏ .sh nhúng Python - sync cũ (v12.1.1-v13.10.0) chỉ chép `*.sh` nên bản .py 13.10.0 không tới repo
+#     con. Bản ghim >= 13.10.1 mà thiếu cổng = sync hỏng ⇒ TRƯỢT (không còn che bằng LƯU Ý); bản ghim cũ hơn ⇒ LƯU Ý.
+if compgen -G ".github/workflows/*.y*ml" >/dev/null; then
+  echo
+  echo "5j. Kiến trúc phụ (ARM64) chỉ chạy tay (ADR-0009 mục 2.2.1)"
+  KTP_GATE="$STD_DIR/scripts/check-kien-truc-phu.sh"
+  [[ -f "$KTP_GATE" ]] || KTP_GATE="$STD_DIR/scripts/check-kien-truc-phu.py"
+  ktp_ver="$(tr -d '[:space:]' < "$STD_DIR/VERSION" 2>/dev/null || true)"
+  if [[ ! -f "$KTP_GATE" ]]; then
+    if [[ -n "$ktp_ver" && "$(printf '%s\n%s\n' 13.10.1 "$ktp_ver" | sort -V | head -n1)" == "13.10.1" ]]; then
+      fail "thiếu $STD_DIR/scripts/check-kien-truc-phu.sh dù bộ quy ước ghim $ktp_ver - sync hỏng; chạy lại ./scripts/sync-standards.sh"
+    else
+      warn "thiếu $STD_DIR/scripts/check-kien-truc-phu.sh - chạy ./scripts/sync-standards.sh (bộ quy ước >= 13.10.1)"
+    fi
+  else
+    case "$KTP_GATE" in
+      *.sh) ktp_out="$(bash "$KTP_GATE" --root "$ROOT" 2>&1)"; ktp_rc=$? ;;
+      *)    ktp_out="$(python3 -I "$KTP_GATE" --root "$ROOT" 2>&1)"; ktp_rc=$? ;;
+    esac
+    case "$ktp_rc" in
+      0) pass "không có job Windows ARM64 tự chạy (hoặc đã khai ngoại lệ có ADR)"
+         [[ -n "$ktp_out" ]] && printf '%s\n' "$ktp_out" | sed 's/^/        /' ;;
+      1) fail "job kiến trúc phụ tự chạy: $(printf '%s' "$ktp_out" | grep -E '^TRƯỢT' | sed 's/^TRƯỢT: //' | tr '\n' ';')"
+         printf '%s\n' "$ktp_out" | grep -E '^Sửa' | sed 's/^/        /' ;;
+      *) while IFS= read -r ln; do [[ -n "$ln" ]] && warn "${ln#LƯU Ý: }"; done <<< "$ktp_out" ;;
+    esac
   fi
 fi
 
@@ -683,6 +720,13 @@ if [[ $IS_CENTRAL == 1 ]]; then
         pass "quyen-guard.py: agent không tự sửa quyền - mọi ca kiểm thử đạt (SECURITY_BASELINE 12.9)"
       else
         fail "quyen-guard.py trượt kiểm thử - chạy: python3 scripts/agent-hooks/test-quyen-guard.py"
+      fi
+    fi
+    if [[ -f scripts/agent-hooks/test-duyet-pr.py ]]; then
+      if python3 scripts/agent-hooks/test-duyet-pr.py >/dev/null 2>&1; then
+        pass "duyet-pr.py: rào chắn tự Approve (ADR-0015) - mọi ca kiểm thử đạt"
+      else
+        fail "duyet-pr.py trượt kiểm thử - chạy: python3 scripts/agent-hooks/test-duyet-pr.py"
       fi
     fi
   else

@@ -40,7 +40,7 @@ function kiemTra(tep, html) {
   const viTriChon = html.indexOf('id="giao-dien"');
   if (viTriChon < html.indexOf('<footer') || !/id="giao-dien" role="radiogroup" aria-label="(Giao diện|Theme)"/.test(html)) loi.push(`${ten}: bộ chọn giao diện phải là radiogroup trong <footer>`);
   const lang = ten.startsWith('/en/') ? 'en' : 'vi';
-  if (!new RegExp(`<html lang="${lang}" data-theme="dark">`).test(html)) loi.push(`${ten}: thẻ html phải có lang="${lang}" và data-theme="dark" (dự phòng khi tắt JS)`);
+  if (!new RegExp(`<html lang="${lang}" data-theme="dark" data-product="tmylink">`).test(html)) loi.push(`${ten}: thẻ html phải có lang="${lang}" data-theme="dark" (dự phòng khi tắt JS), data-product="tmylink" (lớp bản sắc)`);
   if (/<style[\s>]/.test(html) || / style="/.test(html)) loi.push(`${ten}: có CSS nội tuyến (CSP chặn)`);
   for (const a of html.matchAll(/<a [^>]*target="_blank"[^>]*>/g)) {
     if (!a[0].includes('rel="noopener noreferrer"')) loi.push(`${ten}: thiếu rel noopener noreferrer: ${a[0]}`);

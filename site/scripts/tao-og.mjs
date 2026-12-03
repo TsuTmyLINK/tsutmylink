@@ -19,7 +19,7 @@ html, body { margin: 0; width: 1200px; height: 630px; background: #0A0A0A; color
 .dau img { width: 56px; height: 56px; background: #F8FAFC; border-radius: 14px; padding: 6px; box-sizing: border-box; }
 h1 { font-size: 50px; line-height: 1.12; letter-spacing: -1.5px; margin: 44px 0 22px; }
 p { font-size: 23px; line-height: 1.45; color: #B4B4B4; margin: 0; }
-.mien { position: absolute; left: 72px; bottom: 60px; font-size: 22px; color: #38BDF8; }
+.mien { position: absolute; left: 72px; bottom: 60px; font-size: 22px; color: #C4B491; }
 .anh { position: absolute; left: 640px; top: 86px; width: 860px; border-radius: 14px; border: 1px solid #2C323C; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
 </style></head><body>
 <div class="chu"><div class="dau"><img src="${pub}/brand/tmylink-mark.svg" alt="">Tsu Tmy LINK</div>
