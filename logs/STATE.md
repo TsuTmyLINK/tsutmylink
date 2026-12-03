@@ -29,13 +29,18 @@
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
 - [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
-- [ ] P8 - Phát hành Windows
+- [ ] P8 - Phát hành Windows - M1-M5 XONG 03/12 (PR #18 nháp, nhánh `phase-p8/phat-hanh-windows`); bước kế: M6 đóng gói (NSIS/MSIX x64, workflow phát hành)
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
+
+- Logo riêng app (03/12, P8 M5): biểu tượng Windows hiện dựng TẠM từ dấu `site/public/brand/tmylink-mark.svg` trên ô sáng bo góc
+  (`apps/tmylink/tool/tao-bieu-tuong.mjs`). Chủ dự án duyệt dấu này làm logo chính thức hoặc giao logo khác (BRAND_ASSETS mục 15) -
+  đổi nguồn xong chạy lại script, mọi biểu tượng ghép huy hiệu sinh lại theo.
+- DP-0001 (phiếu `logs/handover/20261203_DP-0001.*`, hạn 10/12): sync bộ quy ước 13.15.0 + dùng `tsu-phieu` cho phiếu từ 04/12 - ngữ cảnh riêng.
 
 - Phiếu WEB "ra mắt" (sau DNS): phiên website chính `tsudev-f4` đã nhận WEB1 (chưa đăng thẻ `/apps`); lưu ý `eco:contributors`
   phải đọc được repo ở tổ chức `TsuTmyLINK` (repo công khai - đã đạt), ghi rõ trong phiếu ra mắt.

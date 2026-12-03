@@ -114,17 +114,18 @@ void UpdateBadge::Apply() {
   }
 
   // Biểu tượng cửa sổ: đặt cái mới trước, huỷ cái cũ sau (cửa sổ không bao giờ trỏ vào biểu tượng đã huỷ).
-  HICON big = LoadIconSized(app_id, SM_CXICON);
-  HICON small = LoadIconSized(app_id, SM_CXSMICON);
-  if (big) ::SendMessageW(hwnd_, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(big));
-  if (small) ::SendMessageW(hwnd_, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(small));
-  if (big) {
+  // Tên biến tránh `small`: rpcndr.h của Windows SDK có `#define small char`.
+  HICON new_big = LoadIconSized(app_id, SM_CXICON);
+  HICON new_small = LoadIconSized(app_id, SM_CXSMICON);
+  if (new_big) ::SendMessageW(hwnd_, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(new_big));
+  if (new_small) ::SendMessageW(hwnd_, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(new_small));
+  if (new_big) {
     if (icon_big_) ::DestroyIcon(icon_big_);
-    icon_big_ = big;
+    icon_big_ = new_big;
   }
-  if (small) {
+  if (new_small) {
     if (icon_small_) ::DestroyIcon(icon_small_);
-    icon_small_ = small;
+    icon_small_ = new_small;
   }
 
   // Overlay thanh tác vụ. Trước khi nút được tạo lời gọi thất bại - áp lại khi nhận TaskbarButtonCreated.

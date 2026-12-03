@@ -238,8 +238,10 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       (mở app, quay lại ≥ 30 phút, mỗi 6 giờ), huy hiệu trong app cạnh số phiên bản; test "bản cũ thấy yêu cầu cập nhật" - 03/12:
       `services/update_gate.dart` (lịch kiểm), `features/update/update_lock.dart` (modal trên Navigator riêng, DƯỚI màn khoá PIN; huy
       hiệu PNG bộ chung + `-hc`), `app_version.dart` (biến dựng `TMY_APP_VERSION`/`TMY_CHANNEL`), `test/update_gate_test.dart` 19 test
-- [ ] M5 - Biểu tượng ghép huy hiệu (`ghep-huy-hieu.mjs --hc`), overlay thanh tác vụ Windows (`ITaskbarList3::SetOverlayIcon`) + bản
-      `-hc`, `app-integrity.json` (`update_gate` + `badge`), cổng 5e ĐẠT
+- [x] M5 - Biểu tượng ghép huy hiệu (`ghep-huy-hieu.mjs --hc`), overlay thanh tác vụ Windows (`ITaskbarList3::SetOverlayIcon`) + bản
+      `-hc`, `app-integrity.json` (`update_gate` + `badge`), cổng 5e ĐẠT - 03/12: `apps/tmylink/tool/tao-bieu-tuong.mjs` (biểu tượng
+      app TẠM từ `tmylink-mark.svg` - logo riêng chờ chủ dự án duyệt, BRAND_ASSETS mục 15; `app_icon.ico` 8 lớp), runner
+      `update_badge.cpp` (kênh `tmylink/update_badge`, overlay + biểu tượng cửa sổ đã ghép, `-hc`), Dart `SystemBadge`, 6 test (PR #18 nháp)
 - [ ] M6 - Đóng gói: thông tin phiên bản tệp `.exe` (`DISTRIBUTION_TRUST` 1.1 điểm 4), NSIS cài theo người dùng + MSIX, chỉ x64;
       `packaging/package.json`; workflow phát hành (thẻ `v*`: test cổng, `SHA256SUMS.txt` + Sigstore, attestation, SBOM CycloneDX, Release nháp)
 - [ ] M7 - Scoop/winget, hồ sơ C4/C5/C6, phiếu WEB (thêm sản phẩm vào bản kê chung + trang Tải về), cập nhật trang Tải về
