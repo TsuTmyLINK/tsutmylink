@@ -221,7 +221,24 @@ Mốc (03/12/2026):
 bản x64 qua Prism, không job ARM64 - `docs/vi/PHAT-TRIEN.md`), ký mã (theo O4), cập nhật có ký theo `APP_INTEGRITY.md`
 (cổng phiên bản + huy hiệu chấm than vàng/đỏ "bản cũ" mục 2.6 - phiếu HD9R: biểu tượng ghép bằng `ghep-huy-hieu.mjs`, khay/overlay
 thanh tác vụ + trong app, đếm `k` từ `recent` của bản kê đã kiểm chữ ký, test 4 ca, `app-integrity.json` `update_gate.badge`), SBOM CycloneDX, provenance (`actions/attest-build-provenance`), kênh Scoop/winget theo `PACKAGING.md`;
-bản v0.1.0 trên GitHub Releases. **Mô hình**: Opus
+bản đầu tiên trên GitHub Releases, số phiên bản khuôn `YY.M.DDNN` (`VERSIONING.md` mục 2 - KHÔNG phải SemVer `0.1.0`). **Mô hình**: Opus
+
+Mốc (lập 03/12/2026; bản kê chung `https://tsumind.com/.well-known/tsudev/versions.json` + `.sig`, khoá `tsu-versions-2026` - đối chiếu
+JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
+
+- [x] M1 - Sync bộ quy ước 13.14.0 (phiếu HD9R), checklist mốc này
+- [ ] M2 - Lõi Rust `tmylink-core::integrity`: kiểm JWS tách (khoá ghim + test khớp `data/versions/jwks.json`), cửa sổ ≤ 7 ngày, chống
+      phát lại theo bản đệm, chọn kênh + `platforms.windows`/`android` (`paused`), so `YY.M.DDNN`, đếm `k` từ `recent` (thiếu ⇒ 1);
+      test đủ `APP_INTEGRITY.md` mục 6 + 4 ca huy hiệu
+- [ ] M3 - Tải bản kê (E1: một GET, 5 s, ≤ 256 KiB, chỉ header `X-Tsu-App`, UA chung), đệm trong kho; FFI; `network-egress.json`
+- [ ] M4 - Flutter: modal khoá nguyên văn vi/en (không đóng được, bẫy focus, **Cập nhật ngay** + **Xuất dữ liệu** `.tsubak`), lịch kiểm
+      (mở app, quay lại ≥ 30 phút, mỗi 6 giờ), huy hiệu trong app cạnh số phiên bản; test "bản cũ thấy yêu cầu cập nhật"
+- [ ] M5 - Biểu tượng ghép huy hiệu (`ghep-huy-hieu.mjs --hc`), overlay thanh tác vụ Windows (`ITaskbarList3::SetOverlayIcon`) + bản
+      `-hc`, `app-integrity.json` (`update_gate` + `badge`), cổng 5e ĐẠT
+- [ ] M6 - Đóng gói: thông tin phiên bản tệp `.exe` (`DISTRIBUTION_TRUST` 1.1 điểm 4), NSIS cài theo người dùng + MSIX, chỉ x64;
+      `packaging/package.json`; workflow phát hành (thẻ `v*`: test cổng, `SHA256SUMS.txt` + Sigstore, attestation, SBOM CycloneDX, Release nháp)
+- [ ] M7 - Scoop/winget, hồ sơ C4/C5/C6, phiếu WEB (thêm sản phẩm vào bản kê chung + trang Tải về), cập nhật trang Tải về
+- [ ] M8 - 👤 phát hành bản đầu (O4 ký mã hoặc chấp nhận chưa ký; workflow phát hành là tệp nhạy cảm ⇒ chủ dự án duyệt)
 
 ### Phase P9 - Phát hành Android
 

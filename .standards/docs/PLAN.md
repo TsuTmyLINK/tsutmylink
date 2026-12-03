@@ -722,3 +722,15 @@ Nghiệm thu: PR của máy ngoài nhóm DỪNG được agent Approve không c�
 - [x] PR #225 ⇒ agent tự Approve qua `duyet-pr.py` (làn B, lần 2 chạy lệnh trần), gộp `6713728` ⇒ tag + release `v13.13.0`
 
 Nghiệm thu: `check-products.mjs` + `check-standards.sh` đạt; CI xanh; `tmylink.json` có trong bản phát hành; tên miền trả 200.
+
+## Phase HD9 - Huy hiệu "bản cũ" chấm than vàng/đỏ + bộ biểu tượng dùng chung (phiếu `20261203-HD9` từ tsuguard) - mã XONG 03/12/2026 (`13.14.0`)
+
+- [x] `APP_INTEGRITY.md` v2.1.0 mục 2.6 (`MUST`, cách đếm `k` bằng trường `recent`, nơi hiện, ngoại lệ, nhãn trợ năng, test), 8, 8.1 `update_gate.badge`
+- [x] Bộ biểu tượng `templates/update-badge/` (SVG kính/small/hc, PNG 8 cỡ, ICO nhúng PNG) sinh từ `scripts/build-update-badge.mjs`; đã mở ảnh xem nền sáng/tối + phóng 8x cỡ 16-24
+- [x] `ghep-huy-hieu.mjs` (tái lập được - chạy 2 lần cùng byte), tương phản dấu/thân đo WCAG ghi README
+- [x] Cổng 5e + `test-check-app-integrity.sh` (10 ca đạt), CI chạy `--check` + test
+- [x] Phiếu con `HD9R` (23 repo) + `HD9B` (website chính: `recent`), mục 7 phiếu HD9
+- [ ] PR ⇒ chủ dự án Approve (chạm cổng + workflow = nhóm DỪNG) ⇒ gộp ⇒ tag + release `v13.14.0` ⇒ nhắn tsuguard + website chính
+
+Nghiệm thu: `build-update-badge.mjs --check` + `test-check-app-integrity.sh` + `check-standards.sh` đạt; CI xanh; bản phát hành có `templates/update-badge/`.
+

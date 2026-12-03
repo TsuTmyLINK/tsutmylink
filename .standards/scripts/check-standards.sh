@@ -400,6 +400,19 @@ g = d.get("update_gate") or {}
 t = g.get("test") if isinstance(g, dict) else None
 if not isinstance(t, str) or not t: loi.append('thiếu "update_gate.test"')
 elif not os.path.exists(t): loi.append(f'"update_gate.test" trỏ tới {t} - không tồn tại')
+# 13.14.0 (HD9, APP_INTEGRITY 2.6): huy hiệu "bản cũ" vàng/đỏ - {"icons","test"} hoặc {"na": lý do}.
+b = g.get("badge") if isinstance(g, dict) else None
+if b is None:
+    loi.append('thiếu "update_gate.badge" (huy hiệu bản cũ vàng/đỏ, APP_INTEGRITY.md mục 2.6 - hạn bản phát hành kế tiếp)')
+elif not isinstance(b, dict):
+    loi.append('"update_gate.badge" phải là object')
+elif isinstance(b.get("na"), str) and b["na"].strip():
+    pass
+else:
+    for k in ("icons", "test"):
+        v = b.get(k)
+        if not isinstance(v, str) or not v: loi.append(f'thiếu "update_gate.badge.{k}"')
+        elif not os.path.exists(v): loi.append(f'"update_gate.badge.{k}" trỏ tới {v} - không tồn tại')
 if loi: sys.exit("; ".join(loi))
 PY
 )"; then
