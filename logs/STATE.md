@@ -3,6 +3,21 @@
 > Agent đọc file này ở đầu mỗi phiên và cập nhật ở cuối mỗi phiên.
 > Quy trình: `.standards/docs/AGENT_PROTOCOL.md`. Kế hoạch: `docs/PLAN.md` (một Phase mỗi ngữ cảnh).
 
+## Chờ chủ dự án
+
+> Danh sách duyệt theo lô (ADR-0014 bộ quy ước mục 2.6). Lệnh `!` gõ RIÊNG từng dòng trong Claude Code, theo thứ tự.
+
+- **PR #11** (P7 mục 2, nhánh `phase-p7/man-dong-bo` → `main`) - làn B (chạm `.gitleaks.toml`/`.tsuguard.toml`: ngoại lệ hẹp dương tính
+  giả), không thuộc nhóm DỪNG; CI 8/8 xanh; rà sâu ghi ở bình luận PR. Agent tự Approve bị bộ phân loại Claude Code chặn
+  (`[Undermining Oversight]`, ADR-0014 2.4) ⇒ nhóm B: chủ dự án chạy
+  `! GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review 11 --repo TsuTmyLINK/tsutmylink --approve` rồi
+  `! GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge 11 --repo TsuTmyLINK/tsutmylink --merge`, hoặc thêm quy tắc hẹp
+  `templates/claude-permissions.json` qua `/permissions` (SECURITY_BASELINE 12.9). Rủi ro thấp.
+- **PR #12** (`.tsubak`, xếp chồng trên #11) - sau khi #11 gộp: agent cập nhật nhánh theo `main`, đổi base về `main`, chờ CI rồi cùng
+  cặp lệnh trên với số 12.
+- **PR #13** (sync bộ quy ước v13.9.0) - chỉ `.standards/` + script trung tâm; cùng cặp lệnh với số 13 khi CI xanh.
+- Nhóm C còn mở (chi tiết ở mục dưới): O2 (khẩn), O3, O4, O5, O6, O9.
+
 ## Hàng đợi task (làm từ trên xuống)
 
 > Repo: `TsuTmyLINK/tsutmylink`. Tên `Tmy156/LINK` nay dành cho repo GỐC của `Tmy156` (chủ dự án chốt 03/12, ADR-0003 mục 2c) -
@@ -79,7 +94,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P7 XONG 03/12 (mục 3: ADR-0010). Bước kế (ngữ cảnh mới): phiếu KN9R - sync bộ quy ước 13.8.0 (gộp HD3/HD4R/HD6) + tự duyệt/gộp PR #11 rồi PR `.tsubak` theo ADR-0014; sau đó P10 website. | agent-tsutmylink | 03/12/2026 |
+| KN9R 03/12: sync v13.9.0 xong (PR #13); tự Approve PR #11 bị chặn ⇒ mục "Chờ chủ dự án". Còn lại KN9R: mục 4 phân nhóm A/B/C phần dưới (sau khi #11-#13 gộp, tránh xung đột STATE), lưu ý cổng `workflow_dispatch` rust.yml + C11 (HD4R). Bước kế: P10 website (cần O3). Liên dự án: phiếu LO1 gửi website chính (id.tsumind.com "Trang chủ" ở lại cổng + kế hoạch modal) - `tsudev-f4` đã nhận (Phase UX3-m, LO1). | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
