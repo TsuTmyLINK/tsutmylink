@@ -3,6 +3,7 @@
   "product": "tsutmylink",
   "channels": ["github", "winget", "scoop", "play"],
   "platforms": ["windows", "android"],
+  "install_scope": "per-user",
   "update_gate": {
     "since": "26.12.0201",
     "test": "apps/tmylink/test/update_gate_test.dart",

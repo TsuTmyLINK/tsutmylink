@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm tsudev (v3.12.1)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.14.1)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -299,7 +299,7 @@ Phần lớn mã chạy trong sản phẩm là mã của người khác. Đối 
 
 ### 7.1. Đối chiếu OWASP Top 10 (2021)
 
-| Mã | Rủi ro | Biện pháp bắt buộc trong hệ sinh thái tsudev |
+| Mã | Rủi ro | Biện pháp bắt buộc trong hệ sinh thái TsuMIND |
 | --- | --- | --- |
 | A01 | Hỏng kiểm soát truy cập | Mục 6.3. Có test tự động cho ít nhất một ca IDOR |
 | A02 | Hỏng mật mã | TLS 1.2+ bắt buộc, băm mật khẩu theo 6.1, mã hóa D2/D3 khi lưu |
@@ -492,7 +492,7 @@ cho bảo mật; đề xuất bảo mật chỉ dùng tính năng/công cụ mi�
 ## 12. Yêu cầu riêng cho agent AI
 
 Agent AI (Claude, Copilot, Cursor, hay agent tự động khác) khi làm việc trên bất
-kỳ repo tsudev nào `MUST`:
+kỳ repo TsuMIND nào `MUST`:
 
 1. **Đọc file này trước khi viết dòng mã đầu tiên** đụng tới xác thực, phân
    quyền, tải file lên, truy vấn database, hay xử lý dữ liệu người dùng.
@@ -566,7 +566,7 @@ không theo `KEY=VALUE`, cảnh báo tệp mang tên bí mật đang bị git th
 1. Agent phát hiện bí mật **có nguy cơ lộ hoặc bị lạm dụng** - lộ trong output/chat/log/git/tin nhắn, quyền tệp mở, bản rõ
    trên ổ Windows/đám mây, token phạm vi quá rộng hoặc không hạn, khoá dùng chung nhiều dịch vụ - `MUST` báo **ngay** chủ
    dự án: tên bí mật (không giá trị), nơi lưu, nơi lộ, thời điểm, mức độ, đề xuất xoay.
-2. Cùng lúc `MUST` tạo phiếu `logs/handover/YYYYMMDD-XK<n>_xoay-<tên>.md` theo mẫu
+2. Cùng lúc `MUST` tạo phiếu `logs/handover/YYYYMMDD_XK-<NNNN>_xoay-<nen-tang>.md` (mã cấp bằng `tsu-phieu moi XK xoay-<nen-tang>`, ADR-0017; khuôn cũ `YYYYMMDD-XK<n>` vẫn được hook nhắc) theo mẫu
    [`templates/XOAY_KHOA.md`](templates/XOAY_KHOA.md) ở repo sở hữu bí mật. Phiếu `XK` còn `MỞ` thì hook `SessionStart`
    nhắc **mọi** phiên của repo đó; agent `MUST` nhắc chủ dự án trước khi làm task, cho tới khi chủ dự án xác nhận đã xoay
    (`ĐÓNG`).
@@ -692,6 +692,23 @@ mạng ngoài danh sách ⇒ dừng, báo chủ dự án (thay đổi làm yếu
    `pages project|deployment delete`, `kv namespace delete`, `queues delete`. Đường chuẩn cho thay đổi production vẫn là CI tầng 0 khi gộp
    `main` (ADR-0003) - không cần `ask`. Áp mẫu: chủ dự án chạy `scripts/agent-hooks/ap-mau-quyen.py` (xem trước) rồi `--ghi` (sao lưu,
    kiểm JSON, chỉ đăng ký hook khi tệp hook đã cài).
+2a. **Khuôn quy tắc + kiểm trước khi thêm** (v3.13.0, sự cố 04/12/2026): quy tắc `MUST` có dạng `Tool` hoặc `Tool(chỉ định)` - lệnh shell
+   viết `Bash(<lệnh> *)`, kể cả tiền tố `GH_TOKEN=$(...)` nằm TRONG ngoặc; chuỗi trần (vd. `GH_TOKEN=$(gh auth token --user ...)` nhập thẳng
+   vào `/permissions`) không khớp lệnh nào, chỉ là rác. Agent đề xuất quy tắc nào cũng `MUST` chạy
+   `python3 scripts/kiem-quyen-claude.py --quy-tac "<quy tắc>"` (thoát 0) trước khi đưa cho chủ dự án. Công cụ còn bắt quy tắc trùng,
+   `allow`/`ask` trùng `deny` (vô tác dụng), cùng quy tắc ở `allow` và `ask`; quét tệp cấu hình quyền cấp người dùng và cấp dự án từ thư
+   mục hiện tại lên `$HOME`. Chỉ chủ dự án chạy `--sua` (sao lưu `<tệp>.bak-<giờ>`, chỉ đụng khoá `permissions`); nên chạy sau mỗi lần
+   sửa `/permissions`. Test: `scripts/test-kiem-quyen-claude.py`.
+2b. **Một công cụ áp, một dòng `!`** (v3.14.0, phiếu HD-0002): uỷ quyền bằng lời trong phiên KHÔNG mở được lớp quyền máy (bộ phân loại
+   chặn `[Undermining Oversight]` là đúng thiết kế). Thiếu quyền cho vòng đời PR ⇒ agent sửa MẪU trong repo (qua PR) rồi đưa chủ dự án
+   đúng một dòng `! python3 <bộ quy ước>/scripts/agent-hooks/ap-mau-quyen.py --ghi`, không tự đề xuất từng quy tắc rời. Công cụ từ chối
+   mẫu có quy tắc lỗi (thoát 2), dọn `SAI-KHUON`/`TRUNG`/`CHET`/`QUA-RONG` (`allow` trọn công cụ có tác dụng: `Bash`, `Bash(*)`,
+   `Edit(**)`...), chỉ báo `MO-HO`; `--kiem` chỉ đọc (thoát 1 khi lệch mẫu, kèm đúng dòng `!`). `allow` rộng hơn một `deny` (vd.
+   `gh pr merge * --merge` với `deny` `--admin`) là khắc chế hợp lệ vì `deny` thắng - không coi là lỗi. Test:
+   `scripts/agent-hooks/test-ap-mau-quyen.py` (cổng 6d). Mẫu `allow` vòng PR khớp cách agent gọi - lệnh đơn, không ghép `&&`.
+   Mẫu `MUST` phủ mọi kiểu gộp mà repo cho phép (v3.14.1, phiếu HD-0003): `gh pr merge <n> --merge|--squash` cùng các biến thể
+   `--match-head-commit`/`--delete-branch`/`--auto` - repo chỉ nhận squash (tsuguard, tsudisk, tsuscan, tsutramon, qulythuchi) mà mẫu chỉ có
+   `--merge` thì "tự gộp" chỉ có trên giấy.
 3. **Hook bắt buộc** (bản gốc `scripts/agent-hooks/`, chủ dự án cài): `quyen-guard.py` (chặn tất định điểm 1 + nhóm DỪNG máy nhận diện được
    của ADR-0014 2.3: `--admin`, ghi ruleset/bảo vệ nhánh/collaborators, xoá/đổi tên/đổi visibility repo, tạo/fork vào org/tên cũ),
    `ghi-github-guard.py` (đúng nhãn cho đúng lệnh), `noleak-guard.py` (12.1). Hook chỉ là lưới an toàn: không thay việc đọc diff, không

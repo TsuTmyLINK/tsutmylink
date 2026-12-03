@@ -77,6 +77,25 @@ Lược đồ v2: `systems.monitor_hosts` (đồng bộ), `packs` + `monitor_che
 Khởi động: đọc khoá CSDL trong kho bảo mật → chưa có CSDL thì sinh khoá, **cất khoá trước** rồi tạo → mở `DirectoryHandle`
 → dựng `AppScope`; có bộ kiểm PIN thì vào màn khoá trước. CSDL ở `<application support>/tmylink.db`.
 
+## 3d. Vị trí cài đặt (đối chiếu `INSTALL_LOCATIONS.md` v1.0.0 mục 2-3, 04/12/2026, bản `v26.12.0401`)
+
+`<Sp>` = `Tsu Tmy LINK` (Runner.rc `CompanyName` = `TsuMIND`, `ProductName` = `Tsu Tmy LINK`). Bộ cài NSIS `packaging/windows/tmylink.nsi`
+chạy `RequestExecutionLevel user` (không UAC); `app-integrity.json` khai `install_scope: "per-user"`.
+
+| Mục | Chuẩn | Bản đang phát hành | Kết quả |
+| --- | --- | --- | --- |
+| Chương trình (Windows) | `%LOCALAPPDATA%\Programs\TsuMIND\<Sp>` (`SHOULD`) | `%LOCALAPPDATA%\Programs\Tsu Tmy LINK` | lệch `SHOULD` ⇒ Phase DP-0003 |
+| Dữ liệu người dùng (Windows) | `%APPDATA%\TsuMIND\<Sp>` (`MUST`) | `%APPDATA%\TsuMIND\Tsu Tmy LINK\tmylink.db` (`getApplicationSupportDirectory`) | đạt |
+| Bộ đệm (Windows) | `%LOCALAPPDATA%\TsuMIND\<Sp>\Cache` | bản kê phiên bản đã đệm ở `%APPDATA%\TsuMIND\Tsu Tmy LINK\integrity` | lệch ⇒ Phase DP-0003 |
+| Nhật ký | `%LOCALAPPDATA%\TsuMIND\<Sp>\Logs` | không ghi tệp nhật ký | không áp dụng |
+| Lối tắt | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\TsuMIND\<Sp>.lnk` (`SHOULD`) | gốc Start Menu theo người dùng (`$SMPROGRAMS\Tsu Tmy LINK.lnk`) | lệch `SHOULD` ⇒ Phase DP-0003 |
+| winget | `Scope: user`, cài im lặng | manifest `Scope: user`, `InstallerType: nullsoft` (winget tự dùng `/S`) | đạt |
+| Scoop | dữ liệu ngoài thư mục Scoop | dữ liệu ở `%APPDATA%` như trên | đạt |
+| Android | hộp cát | `getApplicationSupportDirectory` (hộp cát) | đạt |
+
+Gỡ cài đặt KHÔNG xoá dữ liệu (ADR-0008). Đổi thư mục chương trình chỉ áp cho bản cài mới; bản đã cài giữ chỗ cũ nhờ
+`InstallDirRegKey HKCU` (không di chuyển dữ liệu nên không cần bước chuyển `INSTALL_LOCATIONS.md` mục 6).
+
 ## 4. Website sản phẩm `tmylink.tsumind.com` (P10)
 
 Khai báo theo PRODUCT_POLICY 5.1 điểm 3 (đối chiếu toàn hệ: `logs/NN1_TRACKER.md` của bộ quy ước).

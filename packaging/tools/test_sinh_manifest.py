@@ -68,7 +68,17 @@ class SinhManifest(unittest.TestCase):
         self.assertIn(f"https://github.com/TsuTmyLINK/tsutmylink/releases/download/v{V}/tsutmylink_{V}_windows-x64-setup.exe", inst)
         for p in d.iterdir():
             t = p.read_text(encoding="utf-8")
-            self.assertTrue(t.startswith("# Sinh tự động"), p.name)
+            # Dòng đầu khai schema đúng ManifestType của tệp (winget validate cảnh báo nếu thiếu), rồi dòng "Sinh tự động".
+            kind = top_keys(t)["ManifestType"]
+            first, second = t.splitlines()[:2]
+            self.assertEqual(
+                first,
+                f"# yaml-language-server: $schema={sm.WINGET_SCHEMA_URL[kind]}",
+                p.name,
+            )
+            self.assertTrue(second.startswith("# Sinh tự động"), p.name)
+            # Bảng URL viết nguyên văn phải khớp loại tệp + WINGET_SCHEMA.
+            self.assertEqual(sm.WINGET_SCHEMA_URL[kind].split("/")[-1], f"winget-manifest.{kind}.{sm.WINGET_SCHEMA}.schema.json")
             self.assertIn(f"ManifestVersion: {sm.WINGET_SCHEMA}", t)
             self.assertNotIn("{version}", t)
         loc = top_keys((d / f"{ident}.locale.vi-VN.yaml").read_text(encoding="utf-8"))

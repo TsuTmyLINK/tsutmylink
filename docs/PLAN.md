@@ -259,8 +259,28 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       - 04/12: chủ dự án chốt độc quyền (`LICENSE`), chi phí 0 ⇒ không ký Authenticode (C6 `không áp dụng`), duyệt `tsumind.TmyLINK`/`tsutmylink`,
         ủy quyền agent duyệt PR #18 + phát hành; phiên bản `26.12.0401`
         - 04/12: PR #18 gộp (`8d6748c`), thẻ `v26.12.0401`, workflow Phát hành xanh 9/9, Release CÔNG BỐ; kiểm ngoài CI: `sha256sum -c`,
-          `gh attestation verify`, `winget validate` đạt (sửa `Moniker`; `$schema` chờ bộ quy ước miễn trong cổng egress); `npm run kenh:cai` (release=26.12.0401). Còn: phiếu
+          `gh attestation verify`, `winget validate` đạt (sửa `Moniker`; `$schema` bật lại 04/12 sau sync bộ quy ước 13.23.1 - KN-0004); `npm run kenh:cai` (release=26.12.0401). Còn: phiếu
           scoop-bucket, nộp winget-pkgs, phiếu WEB bản kê/`/apps`
+
+### Phase DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn (phiếu DP-0003, hạn: trước bản phát hành kế tiếp)
+
+Đối chiếu 04/12/2026 (`docs/ARCHITECTURE.md` mục 3d): nút **Cập nhật ngay** của modal khoá hiện chỉ MỞ trang tải trên trình duyệt
+(`update_lock.dart`) - trái `APP_INTEGRITY.md` mục 2.7 (`MUST NOT` mở trình duyệt). Kênh của app đều cài ngầm được ⇒ không được khai
+`silent_update: {"na"}`; `app-integrity.json` để trống `silent_update` (cổng 5e LƯU Ý) tới khi Phase này xong.
+
+- [ ] ADR chọn cơ chế cài ngầm Windows - GitHub (Velopack theo bảng 2.7, hay NSIS `/S` theo người dùng hiện có) + cách nhận biết kênh
+      cài (GitHub/winget/Scoop/Store) lúc chạy
+- [ ] Luồng trong modal: tiến trình tải + **Huỷ**; kiểm SHA-256 theo bản kê ⇒ chữ ký gói ⇒ phiên bản lớn hơn; cài ngầm; tự mở lại đúng
+      màn hình; lỗi ⇒ **Thử lại** + **Tải thủ công**. winget/Scoop: gọi `winget upgrade --id tsumind.TmyLINK --silent ...` /
+      `scoop update tsutmylink` (không ghi đè tệp trình quản lý gói); Android GitHub: `PackageInstaller`; Play: In-App Updates `IMMEDIATE`
+- [ ] Test năm ca (a)-(e) mục 2.7; kiểm tay một lần trên Windows thật (không UAC, không cửa sổ trình cài)
+- [ ] `app-integrity.json` `silent_update: true`; cổng 5e hết LƯU Ý
+- [ ] Vị trí cài: NSIS `InstallDir "$LOCALAPPDATA\Programs\TsuMIND\${PRODUCT}"` (bản cài mới; bản cũ giữ chỗ qua `InstallDirRegKey`),
+      lối tắt `$SMPROGRAMS\TsuMIND\${PRODUCT}.lnk` (gỡ cài xoá cả lối tắt cũ ở gốc), bộ đệm bản kê sang
+      `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Cache\integrity` (bản kê đệm cũ bỏ được - lần chạy sau tải lại); cập nhật bảng mục 3d
+
+**Nghiệm thu**: test (a)-(e) xanh trong CI, `check-standards.sh` mục 5e ĐẠT không lưu ý, bảng `ARCHITECTURE.md` mục 3d toàn "đạt"/"không
+áp dụng". **Mô hình**: Opus (cập nhật, chữ ký, cài đặt)
 
 ### Phase P9 - Phát hành Android
 
@@ -303,12 +323,12 @@ Theo `APPLE_CICD.md`; quyền mạng nội bộ cho TsuLink; Keychain; App Store
 | C3 | Ký + chứng thực bản phát hành (Sigstore, attestation, SBOM) | chưa (chưa có Release) | `docs/APP_INTEGRITY.md` của bộ quy ước | bản đầu tiên P8 | agent (CI) |
 | C4 | Microsoft Partner Center (Store) + IARC | đang soạn (hồ sơ 04/12; chờ 👤 tài khoản - O4) | `docs/certification/microsoft-store.md` | P8 | 👤 tài khoản + agent soạn |
 | C5 | winget-pkgs / Scoop | đang soạn (bộ sinh manifest + CI 04/12; nộp sau M8, 👤 duyệt mã winget) | `docs/certification/winget-scoop.md` | P8 | agent (CI) |
-| C6 | Ký mã Windows (chỉ SignPath Foundation; Certum: không áp dụng - có phí) | chưa (chưa có giấy phép OSI - 👤) | `docs/certification/ky-ma-windows.md` | P8 | 👤 |
+| C6 | Ký mã Windows (chỉ SignPath Foundation; Certum: không áp dụng - có phí) | không áp dụng: giấy phép độc quyền (không OSI ⇒ không SignPath), chi phí 0 ⇒ không mua chứng thư (chủ dự án chốt 04/12) | `docs/certification/ky-ma-windows.md` | - | - |
 | C7 | Microsoft WDSI (báo nhầm) | không áp dụng tới khi có tệp bị gắn cờ | `docs/certification/wdsi.md` | khi phát sinh | agent soạn, 👤 đăng nhập |
 | C8 | Google Play Console (An toàn dữ liệu, IARC, quyền truy cập app) | chưa (khai đúng: quyền `INTERNET` chỉ cho giám sát HEAD người dùng bật, không thu thập dữ liệu) | `docs/certification/google-play.md` | P9 | 👤 tài khoản + agent soạn |
 | C9 | Google Search Console + Bing Webmaster | chưa (cần O3, website P10) | `docs/certification/search-console.md` | P10 | 👤 xác minh DNS, agent theo dõi |
 | C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: thuộc thương hiệu TsuMIND do phiên điều phối lập | - | - | - |
-| C11 | Quyền tác giả phần mềm | chủ dự án quyết (repo khách) | - | - | 👤 |
+| C11 | Quyền tác giả phần mềm | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
 
 ## 8. Quy tắc chung cho mọi phiên
 

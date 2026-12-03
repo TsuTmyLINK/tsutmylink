@@ -27,6 +27,15 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WINGET_SCHEMA = "1.10.0"
 VERSION_RE = re.compile(r"^[0-9]{2}\.[1-9][0-9]?\.[0-3][0-9][0-9]{2}$")  # VERSIONING.md 2: YY.M.DDNN (bản ổn định)
+# URL khai schema đầu manifest winget, viết NGUYÊN VĂN từng loại: cổng egress (5f, bộ quy ước >= 13.23.1) chỉ miễn đúng khuôn
+# `https://aka.ms/winget-manifest.<loại>.<số>.schema.json` dạng chữ cố định, không nhận URL ghép bằng f-string. Đổi WINGET_SCHEMA
+# thì sửa cả bảng này (test kiểm khớp).
+WINGET_SCHEMA_URL = {
+    "version": "https://aka.ms/winget-manifest.version.1.10.0.schema.json",
+    "installer": "https://aka.ms/winget-manifest.installer.1.10.0.schema.json",
+    "defaultLocale": "https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json",
+    "locale": "https://aka.ms/winget-manifest.locale.1.10.0.schema.json",
+}
 HEADER = "# Sinh tự động từ packaging/package.json bởi packaging/tools/sinh_manifest.py - KHÔNG sửa tay.\n"
 
 
@@ -71,12 +80,12 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
     gh = f"https://github.com/{repo}"
     head = f"PackageIdentifier: {ident}\nPackageVersion: {version}\n"
     tail = lambda kind: f"ManifestType: {kind}\nManifestVersion: {WINGET_SCHEMA}\n"  # noqa: E731
-    # CHƯA ghi dòng khai `$schema` đầu tệp (winget validate chỉ CẢNH BÁO khi thiếu): máy chủ schema của winget chưa có trong danh
-    # sách miễn của cổng egress bộ quy ước - đã gửi phiếu cho tsumind-standards; bộ quy ước thêm xong thì bật lại (test đi kèm).
+    # Dòng khai schema đứng ĐẦU tệp - thiếu thì `winget validate` cảnh báo "Schema header not found" (kiểm 04/12/2026, winget 1.30).
+    schema = lambda kind: f"# yaml-language-server: $schema={WINGET_SCHEMA_URL[kind]}\n"  # noqa: E731
 
-    version_yaml = HEADER + head + "DefaultLocale: vi-VN\n" + tail("version")
+    version_yaml = schema("version") + HEADER + head + "DefaultLocale: vi-VN\n" + tail("version")
     installer_yaml = (
-        HEADER + head
+        schema("installer") + HEADER + head
         + f"MinimumOSVersion: {pkg['msix']['minVersion']}\n"
         + "InstallerType: nullsoft\n"
         + f"Scope: {inst['scope']}\n"
@@ -98,7 +107,7 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
     def locale(tag: str, kind: str, lang: str) -> str:
         en = lang == "en"
         return (
-            HEADER + head
+            schema(kind) + HEADER + head
             + f"PackageLocale: {tag}\n"
             + f"Publisher: {yq(pkg['publisher'])}\n"
             + "PublisherUrl: https://tsumind.com\n"

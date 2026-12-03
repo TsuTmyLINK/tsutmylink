@@ -30,6 +30,7 @@
 - [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
 - [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 đã gộp, PR #19 trang Tải về đã gộp 04/12, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); còn phiếu scoop-bucket, nộp winget-pkgs, phiếu WEB bản kê + `/apps`
+- [ ] DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn (chặn bản phát hành kế tiếp)
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
@@ -49,9 +50,10 @@
     `gh pr view 496348 -R microsoft/winget-pkgs`; gộp xong ⇒ `npm run kenh:cai` in lệnh winget.
   - Scoop: phiếu `HD-0004` ở `scoop-bucket` (MỞ). Website chính: đã báo `tsudev-f4` làm WEB-0002 mục 3b-3c.
   - Sau khi winget/Scoop có gói: `npm run kenh:cai` + PR deploy; phiếu WEB cho lệnh cài (WEB-0002 mục 3d).
-  - Sync bộ quy ước `13.23.1` (KN-0004 đã xử lý: cổng 5f miễn URL schema winget) rồi bật lại dòng `$schema` trong `sinh_manifest.py` + test -
-    gộp cùng DP-0001 (ngữ cảnh riêng).
-- DP-0001 (phiếu `logs/handover/20261203_DP-0001.*`, hạn 10/12): sync bộ quy ước 13.15.0 + dùng `tsu-phieu` cho phiếu từ 04/12 - ngữ cảnh riêng.
+  - XONG 04/12 (nhánh `chore/sync-13.23.1-dp-0001`): sync bộ quy ước `13.23.1`, dòng `$schema` bật lại (bảng `WINGET_SCHEMA_URL` viết
+    nguyên văn - cổng 5f không nhận URL ghép f-string), C6/C11 `không áp dụng`.
+- DP-0001 XONG 04/12 (cổng 5k ĐẠT, 0 phiếu dọn). DP-0003 ĐANG XỬ LÝ: `install_scope` + bảng `ARCHITECTURE.md` 3d xong; **Phase DP-0003**
+  (cập nhật một chạm + vị trí cài) PHẢI xong TRƯỚC bản phát hành kế tiếp - cổng 5e còn LƯU Ý `silent_update`.
 
 - Phiếu WEB "ra mắt" (sau DNS): phiên website chính `tsudev-f4` đã nhận WEB1 (chưa đăng thẻ `/apps`); lưu ý `eco:contributors`
   phải đọc được repo ở tổ chức `TsuTmyLINK` (repo công khai - đã đạt), ghi rõ trong phiếu ra mắt.

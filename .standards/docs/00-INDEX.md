@@ -1,4 +1,4 @@
-# BẢN ĐỒ BỘ QUY ƯỚC TSUDEV (v3.1.0)
+# BẢN ĐỒ BỘ QUY ƯỚC TSUMIND (v3.1.0)
 
 > Đọc theo nhu cầu, không cần đọc tuần tự. Bắt đầu từ
 > [`../AGENTS.md`](../AGENTS.md) - đó là điểm vào bắt buộc của mọi phiên.
@@ -25,7 +25,9 @@
   Dọn sạch cảnh báo: [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) mục 4.5, `scripts/gh-ra-quet.sh`.
 - [ADR-0012](adr/0012-chuong-trinh-huy-hieu-chung-nhan.md) - **mọi repo có "Kế hoạch huy hiệu"** trong `docs/PLAN.md` + hồ sơ
   `docs/certification/`; trả lời trung thực có bằng chứng; agent điền trên trình duyệt, 👤 đăng nhập. Chi tiết: [`CERTIFICATION.md`](CERTIFICATION.md).
-- Các ADR khác: [`adr/`](adr/) (0001-0007).
+- [ADR-0018](adr/0018-agent-tu-chon-phuong-an-toi-uu.md) - **agent tự chọn phương án tối ưu, không hỏi lại**; chỉ hỏi chủ dự án về
+  giao diện/bố cục (G) và lựa chọn quan trọng (Q). Chi tiết: [`AGENT_PROTOCOL.md`](AGENT_PROTOCOL.md) mục 6.5.
+- Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò
 
@@ -125,7 +127,8 @@
 | [`PACKAGING.md`](PACKAGING.md) | Phân phối, cài bằng lệnh, ký gói | Bất khả xâm phạm |
 | [`DISTRIBUTION_TRUST.md`](DISTRIBUTION_TRUST.md) | Cài không bị chặn: cửa hàng, ký mã, notarize, chống báo nhầm, hồ sơ nền tảng | Bất khả xâm phạm |
 | [`PRODUCT_POLICY.md`](PRODUCT_POLICY.md) | Chính sách sản phẩm: mặc định theo hệ thống, không quảng cáo, Pro/Ủng hộ, huy hiệu, iOS, website có hình/video, dữ liệu chỉ ở thiết bị, mục đích đăng nhập | Bất khả xâm phạm |
-| [`APP_INTEGRITY.md`](APP_INTEGRITY.md) | Toàn vẹn ứng dụng: máy chủ tự quyết, bắt buộc cập nhật (modal khoá), chứng thực app, làm rối mã PRIVATE an toàn với antivirus | Bất khả xâm phạm |
+| [`APP_INTEGRITY.md`](APP_INTEGRITY.md) | Toàn vẹn ứng dụng: bản kê có chữ ký, bắt buộc cập nhật (modal khoá), huy hiệu bản cũ, cập nhật một chạm, làm rối mã PRIVATE an toàn với antivirus | Bất khả xâm phạm |
+| [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md) | Vị trí cài đặt và dữ liệu chuẩn: cài theo người dùng (không UAC), thư mục `TsuMIND\<Sp>` theo hệ điều hành, cấm Documents/OneDrive, tắt sao lưu đám mây | Bất khả xâm phạm |
 | [`CONTROL_PLANE.md`](CONTROL_PLANE.md) | Trạm điều hành `console.tsudev.com` (Cloudflare Access + 7 lớp khoá) và cổng xác thực tập trung `id.tsudev.com`; website công khai chỉ đọc; hợp đồng điều hành website sản phẩm | Bất khả xâm phạm |
 | [`DISK_AND_WSL_SAFETY.md`](DISK_AND_WSL_SAFETY.md) | An toàn ổ đĩa/VHDX/WSL: tiền kiểm, chờ có điều kiện, nhật ký TRƯỚC/SAU; agent không tắt WSL của chính mình | Bất khả xâm phạm |
 | [`LOCAL_SYNC.md`](LOCAL_SYNC.md) | TsuLink: đồng bộ trực tiếp giữa thiết bị qua Wi-Fi nội bộ/Bluetooth/QR, không internet; sao lưu `.tsubak` | Bất khả xâm phạm |
