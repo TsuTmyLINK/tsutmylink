@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Mẫu AppxManifest của gói MSIX nộp Microsoft Store (DISTRIBUTION_TRUST.md 1.1 điểm 1). packaging/windows/build.ps1 thay các ô
+  @@...@@ bằng giá trị ở khoá "msix" của packaging/package.json + phiên bản từ thẻ. KHÔNG sửa tay tệp đã sinh.
+
+  - Ứng dụng desktop Win32 (Flutter) ⇒ `runFullTrust` là bắt buộc; KHÔNG `allowElevation` (app chạy asInvoker, không cần quản trị).
+  - Không khai capability mạng: app full-trust không bị AppContainer chặn mạng, mạng app dùng chỉ là E1 (bản kê phiên bản) và E4
+    (đồng bộ TsuLink trong LAN) - khai ở network-egress.json (ADR-0008 bộ quy ước), không phải ở đây.
+  - Version 4 phần là SỐ, lược đồ cấm số 0 đầu ⇒ 26.12.0201 thành 26.12.201.0 (VERSIONING.md 2.2).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity Name="@@IDENTITY@@" Publisher="@@PUBLISHER@@" Version="@@VERSION4@@" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>@@DISPLAYNAME@@</DisplayName>
+    <PublisherDisplayName>@@PUBLISHER_DISPLAY@@</PublisherDisplayName>
+    <Description>@@DESCRIPTION@@</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="@@MINVERSION@@" MaxVersionTested="@@MAXVERSION@@" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="vi-VN" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="TmyLINK" Executable="tmylink.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="@@DISPLAYNAME@@"
+        Description="@@DESCRIPTION@@"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+          Wide310x150Logo="Assets\Wide310x150Logo.png"
+          Square310x310Logo="Assets\Square310x310Logo.png"
+          Square71x71Logo="Assets\Square71x71Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

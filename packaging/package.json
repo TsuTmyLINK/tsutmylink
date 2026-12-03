@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "name": "tsutmylink",
+  "winget": "tsumind.TmyLINK",
+  "publisher": "TsuMIND",
+  "homepage": "https://tmylink.tsumind.com",
+  "license": "LicenseRef-TsuMIND-Proprietary",
+  "licenseNote": "Chủ dự án chốt 04/12/2026: độc quyền TsuMIND, tệp LICENSE ở gốc repo. Không OSI ⇒ không đủ điều kiện SignPath; nguyên tắc chi phí 0 ⇒ bản GitHub chưa ký Authenticode (docs/certification/ky-ma-windows.md).",
+  "description": {
+    "vi": "Danh bạ, sổ văn bản, nhắc việc và giám sát truy cập cho đơn vị - dữ liệu mã hoá, chỉ nằm trên thiết bị",
+    "en": "Directory, document register, reminders and access monitoring for organisations - encrypted, on-device data only"
+  },
+  "release": {
+    "repo": "TsuTmyLINK/tsutmylink",
+    "tagRegex": "^v(?<version>[0-9]{2}\\.[1-9][0-9]?\\.[0-3][0-9][0-9]{2})(?:-(?:beta|rc)\\.[0-9]+)?$",
+    "sums": "SHA256SUMS.txt",
+    "version": {
+      "from": "tag",
+      "rule": "VERSIONING.md 2.2: thẻ vYY.M.DDNN = version: của apps/tmylink/pubspec.yaml; FileVersion 'YY.M.DDNN.0'; MSIX Version bỏ số 0 đầu của DDNN (26.12.0201 -> 26.12.201.0, lược đồ AppxManifest cấm số 0 đầu)"
+    }
+  },
+  "assets": {
+    "windows-x64-installer": {
+      "file": "tsutmylink_{version}_windows-x64-setup.exe",
+      "kind": "installer",
+      "installer": "nullsoft",
+      "scope": "user",
+      "silent": "/S",
+      "installDir": "%LOCALAPPDATA%\\Programs\\Tsu Tmy LINK",
+      "bin": "tmylink.exe",
+      "productCode": "TsuTmyLINK"
+    },
+    "windows-x64": {
+      "file": "tsutmylink_{version}_windows-x64-portable.zip",
+      "kind": "portable",
+      "bin": "tmylink.exe",
+      "shortcut": "Tsu Tmy LINK"
+    }
+  },
+  "msix": {
+    "file": "tsutmylink_{version}_windows-x64.msix",
+    "release": false,
+    "note": "Chưa ký - chỉ là artifact CI để nộp Microsoft Store (Store ký lại). identityName/publisher là giá trị TẠM: thay bằng giá trị Partner Center cấp khi có tài khoản Store (O4, DISTRIBUTION_TRUST 1.1 điểm 1).",
+    "identityName": "TsuMIND.TsuTmyLINK",
+    "publisher": "CN=TsuMIND",
+    "publisherDisplayName": "TsuMIND",
+    "displayName": "Tsu Tmy LINK",
+    "minVersion": "10.0.19041.0",
+    "maxVersionTested": "10.0.26100.0"
+  },
+  "channels": [],
+  "planned": [
+    "winget",
+    "scoop",
+    "msstore"
+  ],
+  "plannedNote": "Manifest winget + Scoop sinh bằng packaging/tools/sinh_manifest.py và đính kèm Release ổn định (P8 M7). Nộp winget-pkgs/scoop-bucket SAU bản phát hành đầu (M8) và sau khi chủ dự án duyệt mã winget + tên Scoop - mã đã vào winget-pkgs KHÔNG BAO GIỜ đổi (PACKAGING.md 2.2). Chỉ thêm vào 'channels' khi gói có thật.",
+  "manifestTool": "packaging/tools/sinh_manifest.py"
+}

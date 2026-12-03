@@ -29,13 +29,22 @@
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
 - [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
-- [ ] P8 - Phát hành Windows
+- [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 nháp, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: chủ dự án chốt giấy phép/ký mã/định danh, ủy quyền agent phát hành `v26.12.0401`
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
+
+- Logo riêng app (03/12, P8 M5): biểu tượng Windows hiện dựng TẠM từ dấu `site/public/brand/tmylink-mark.svg` trên ô sáng bo góc
+  (`apps/tmylink/tool/tao-bieu-tuong.mjs`). Chủ dự án duyệt dấu này làm logo chính thức hoặc giao logo khác (BRAND_ASSETS mục 15) -
+  đổi nguồn xong chạy lại script, mọi biểu tượng ghép huy hiệu sinh lại theo.
+- XONG 04/12 (chủ dự án chốt trong phiên P8 M8): giấy phép **độc quyền TsuMIND** (`LICENSE`); ký mã theo **chi phí 0** ⇒ C6
+  `không áp dụng` (không OSI ⇒ không SignPath; không mua chứng thư) - bản GitHub chưa ký Authenticode, Store ký lại MSIX; **duyệt**
+  mã winget `tsumind.TmyLINK` + tên Scoop `tsutmylink`; **ủy quyền agent tự duyệt** PR #18 (`release.yml`) và phát hành bản đầu.
+- MSIX `identityName`/`publisher`: thay bằng Product identity của Partner Center khi chủ dự án mở tài khoản Store (cá nhân, miễn phí) - O4.
+- DP-0001 (phiếu `logs/handover/20261203_DP-0001.*`, hạn 10/12): sync bộ quy ước 13.15.0 + dùng `tsu-phieu` cho phiếu từ 04/12 - ngữ cảnh riêng.
 
 - Phiếu WEB "ra mắt" (sau DNS): phiên website chính `tsudev-f4` đã nhận WEB1 (chưa đăng thẻ `/apps`); lưu ý `eco:contributors`
   phải đọc được repo ở tổ chức `TsuTmyLINK` (repo công khai - đã đạt), ghi rõ trong phiếu ra mắt.
@@ -94,7 +103,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| KN5R XONG 03/12 (nhánh `kn5r/x64-phat-trien-so-sanh`). Kế: P8 Windows (gồm HD9R huy hiệu, sync 13.14.0); KN9R mục 4, HD4R (5i: C11 'không áp dụng: có phí'); PR riêng thêm `workflow_dispatch` cho `rust.yml` (5h). | agent-tsutmylink | 03/12/2026 |
+| P8 đang làm (nhánh `phase-p8/phat-hanh-windows`): M1 sync 13.14.0, M2 lõi `integrity`, M3 tải + đệm tệp + FFI, M4 Flutter (modal khoá, lịch kiểm, huy hiệu trong app, test bản cũ) XONG 03/12. Kế: M5 biểu tượng ghép + overlay thanh tác vụ + `app-integrity.json`. Phiếu DP-0001 (sync 13.15.0, `tsu-phieu`, hạn 10/12) chưa làm. Việc phụ còn treo: KN9R mục 4, HD4R (5i: C11), `workflow_dispatch` cho `rust.yml` (5h). | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 

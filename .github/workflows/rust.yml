@@ -10,6 +10,9 @@ on:
   # Fuzz dài theo lịch (PLAN mục 4: >= 10 phút/đích): thứ Hai 02:17 UTC.
   schedule:
     - cron: '17 2 * * 1'
+  workflow_dispatch:
+  # release.yml gọi lại làm cổng trước khi dựng bản phát hành (P8 M6).
+  workflow_call:
 permissions: { contents: read }
 concurrency:
   group: rust-${{ github.ref }}

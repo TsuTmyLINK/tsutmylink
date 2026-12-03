@@ -53,6 +53,14 @@ END
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
 IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
+IDI_BADGE_WARNING       ICON                    "resources\\update-badge\\badge-update-warning.ico"
+IDI_BADGE_CRITICAL      ICON                    "resources\\update-badge\\badge-update-critical.ico"
+IDI_BADGE_WARNING_HC    ICON                    "resources\\update-badge\\badge-update-warning-hc.ico"
+IDI_BADGE_CRITICAL_HC   ICON                    "resources\\update-badge\\badge-update-critical-hc.ico"
+IDI_APP_WARNING         ICON                    "resources\\update-badge\\tmylink-warning.ico"
+IDI_APP_CRITICAL        ICON                    "resources\\update-badge\\tmylink-critical.ico"
+IDI_APP_WARNING_HC      ICON                    "resources\\update-badge\\tmylink-warning-hc.ico"
+IDI_APP_CRITICAL_HC     ICON                    "resources\\update-badge\\tmylink-critical-hc.ico"
 
 
 /////////////////////////////////////////////////////////////////////////////

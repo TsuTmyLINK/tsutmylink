@@ -2,4 +2,5 @@ node_modules/
 dist/
 .astro/
 src/data/*.generated.json
+!src/data/kenh-cai.generated.json
 public/goi/

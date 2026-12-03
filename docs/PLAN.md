@@ -221,7 +221,43 @@ Mốc (03/12/2026):
 bản x64 qua Prism, không job ARM64 - `docs/vi/PHAT-TRIEN.md`), ký mã (theo O4), cập nhật có ký theo `APP_INTEGRITY.md`
 (cổng phiên bản + huy hiệu chấm than vàng/đỏ "bản cũ" mục 2.6 - phiếu HD9R: biểu tượng ghép bằng `ghep-huy-hieu.mjs`, khay/overlay
 thanh tác vụ + trong app, đếm `k` từ `recent` của bản kê đã kiểm chữ ký, test 4 ca, `app-integrity.json` `update_gate.badge`), SBOM CycloneDX, provenance (`actions/attest-build-provenance`), kênh Scoop/winget theo `PACKAGING.md`;
-bản v0.1.0 trên GitHub Releases. **Mô hình**: Opus
+bản đầu tiên trên GitHub Releases, số phiên bản khuôn `YY.M.DDNN` (`VERSIONING.md` mục 2 - KHÔNG phải SemVer `0.1.0`). **Mô hình**: Opus
+
+Mốc (lập 03/12/2026; bản kê chung `https://tsumind.com/.well-known/tsudev/versions.json` + `.sig`, khoá `tsu-versions-2026` - đối chiếu
+JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
+
+- [x] M1 - Sync bộ quy ước 13.14.0 (phiếu HD9R), checklist mốc này
+- [x] M2 - Lõi Rust `tmylink-core::integrity`: kiểm JWS tách (khoá ghim + test khớp `data/versions/jwks.json`), cửa sổ ≤ 7 ngày, chống
+      phát lại theo bản đệm, chọn kênh + `platforms.windows`/`android` (`paused`), so `YY.M.DDNN`, đếm `k` từ `recent` (thiếu ⇒ 1);
+      test đủ `APP_INTEGRITY.md` mục 6 + 4 ca huy hiệu - 03/12: `tests/integrity.rs` 19 test (gồm bản kê production thật), fuzz
+      `manifest_verify`, THREAT_MODEL T25
+- [x] M3 - Tải bản kê (E1: một GET, 5 s, ≤ 256 KiB, chỉ header `X-Tsu-App`, UA chung), đệm ~~trong kho~~ ra TỆP (bảng `settings` đồng bộ + ghi kiểm
+      toán - không hợp); FFI; `network-egress.json` - 03/12: `integrity::{cache,fetch}` (hai GET song song, 7 test wiremock + 1 test
+      `#[ignore]` gọi production thật ĐẠT 1,4 s), FFI `api/integrity.rs` (`update_gate_cached` sync, `update_gate_check`)
+- [x] M4 - Flutter: modal khoá nguyên văn vi/en (không đóng được, bẫy focus, **Cập nhật ngay** + **Xuất dữ liệu** `.tsubak`), lịch kiểm
+      (mở app, quay lại ≥ 30 phút, mỗi 6 giờ), huy hiệu trong app cạnh số phiên bản; test "bản cũ thấy yêu cầu cập nhật" - 03/12:
+      `services/update_gate.dart` (lịch kiểm), `features/update/update_lock.dart` (modal trên Navigator riêng, DƯỚI màn khoá PIN; huy
+      hiệu PNG bộ chung + `-hc`), `app_version.dart` (biến dựng `TMY_APP_VERSION`/`TMY_CHANNEL`), `test/update_gate_test.dart` 19 test
+- [x] M5 - Biểu tượng ghép huy hiệu (`ghep-huy-hieu.mjs --hc`), overlay thanh tác vụ Windows (`ITaskbarList3::SetOverlayIcon`) + bản
+      `-hc`, `app-integrity.json` (`update_gate` + `badge`), cổng 5e ĐẠT - 03/12: `apps/tmylink/tool/tao-bieu-tuong.mjs` (biểu tượng
+      app TẠM từ `tmylink-mark.svg` - logo riêng chờ chủ dự án duyệt, BRAND_ASSETS mục 15; `app_icon.ico` 8 lớp), runner
+      `update_badge.cpp` (kênh `tmylink/update_badge`, overlay + biểu tượng cửa sổ đã ghép, `-hc`), Dart `SystemBadge`, 6 test (PR #18 nháp)
+- [x] M6 - Đóng gói: thông tin phiên bản tệp `.exe` (`DISTRIBUTION_TRUST` 1.1 điểm 4), NSIS cài theo người dùng + MSIX, chỉ x64;
+      `packaging/package.json`; workflow phát hành (thẻ `v*`: test cổng, `SHA256SUMS.txt` + Sigstore, attestation, SBOM CycloneDX, Release nháp)
+      - 03/12: `packaging/windows/{tmylink.nsi,build.ps1,test-install.ps1,msix/}`, FileVersion `26.12.0201.0` (runner CMakeLists đệm DDNN),
+      job Windows của `flutter.yml` đóng gói + MSIX thử + kiểm cài thật mỗi PR (ĐẠT run 47154213528), `release.yml` (cổng = gọi lại
+      ci/rust/flutter, hai kênh github/msstore, Release NHÁP), `docs/vi/PHAT-HANH.md`. MSIX identity + giấy phép là giá trị TẠM (👤)
+- [x] M7 - Scoop/winget, hồ sơ C4/C5/C6, phiếu WEB (thêm sản phẩm vào bản kê chung + trang Tải về), cập nhật trang Tải về - 04/12:
+      `packaging/tools/sinh_manifest.py` (winget 1.10.0 bốn tệp + Scoop có `checkver`/`autoupdate`, SHA-256 từ chính tệp) + 5 test
+      (job `Quy ước`), chạy trên tệp thật ở job Windows `flutter.yml`, `release.yml` đính kèm `_winget-manifest.zip` + `_scoop.json`
+      (bản ổn định); `docs/store/IDENTITY.md`; hồ sơ `docs/certification/{microsoft-store,winget-scoop,ky-ma-windows}.md`; trang Tải về
+      sinh từ bản chụp `site/scripts/kenh-cai.mjs` (`npm run kenh:cai`, PACKAGING 8.1 - chưa có Release ⇒ giữ "chưa có"); phiếu
+      `WEB-0002` (website chính), `LO-0001` (lỗi `tsu-phieu`, bộ quy ước)
+- [ ] M8 - 👤 phát hành bản đầu (O4 ký mã hoặc chấp nhận chưa ký; workflow phát hành là tệp nhạy cảm ⇒ chủ dự án duyệt); sau khi công bố:
+      `npm run kenh:cai` + deploy website, báo `WEB-0002` mục 3b-3c, `winget validate` + nộp winget-pkgs (khi 👤 duyệt mã), phiếu thêm
+      `tsutmylink` vào scoop-bucket, rồi phiếu WEB cho lệnh cài (`docs/certification/winget-scoop.md` mục 2-4)
+      - 04/12: chủ dự án chốt độc quyền (`LICENSE`), chi phí 0 ⇒ không ký Authenticode (C6 `không áp dụng`), duyệt `tsumind.TmyLINK`/`tsutmylink`,
+        ủy quyền agent duyệt PR #18 + phát hành; phiên bản `26.12.0401`
 
 ### Phase P9 - Phát hành Android
 
@@ -262,9 +298,9 @@ Theo `APPLE_CICD.md`; quyền mạng nội bộ cho TsuLink; Keychain; App Store
 | C1 | OpenSSF Best Practices | chưa (Public; trước khai: README/CONTRIBUTING/SECURITY phần English, mẫu Issue báo lỗi, chính sách test viết ra) | `docs/certification/openssf-best-practices.{json,md}` | soạn trong P11; nộp khi được ủy quyền | agent, 👤 đăng nhập |
 | C2 | OpenSSF Scorecard | chưa (chưa có `scorecard.yml`) | `.github/workflows/scorecard.yml` (ghim SHA) | P11 | agent |
 | C3 | Ký + chứng thực bản phát hành (Sigstore, attestation, SBOM) | chưa (chưa có Release) | `docs/APP_INTEGRITY.md` của bộ quy ước | bản đầu tiên P8 | agent (CI) |
-| C4 | Microsoft Partner Center (Store) + IARC | chưa | `docs/certification/microsoft-store.md` | P8 | 👤 tài khoản + agent soạn |
-| C5 | winget-pkgs / Scoop | chưa | `docs/certification/winget-scoop.md` | P8 | agent (CI) |
-| C6 | Ký mã Windows (SignPath Foundation / Certum OSS) | chưa (chờ O4) | `docs/certification/ky-ma-windows.md` | P8 | 👤 |
+| C4 | Microsoft Partner Center (Store) + IARC | đang soạn (hồ sơ 04/12; chờ 👤 tài khoản - O4) | `docs/certification/microsoft-store.md` | P8 | 👤 tài khoản + agent soạn |
+| C5 | winget-pkgs / Scoop | đang soạn (bộ sinh manifest + CI 04/12; nộp sau M8, 👤 duyệt mã winget) | `docs/certification/winget-scoop.md` | P8 | agent (CI) |
+| C6 | Ký mã Windows (chỉ SignPath Foundation; Certum: không áp dụng - có phí) | chưa (chưa có giấy phép OSI - 👤) | `docs/certification/ky-ma-windows.md` | P8 | 👤 |
 | C7 | Microsoft WDSI (báo nhầm) | không áp dụng tới khi có tệp bị gắn cờ | `docs/certification/wdsi.md` | khi phát sinh | agent soạn, 👤 đăng nhập |
 | C8 | Google Play Console (An toàn dữ liệu, IARC, quyền truy cập app) | chưa (khai đúng: quyền `INTERNET` chỉ cho giám sát HEAD người dùng bật, không thu thập dữ liệu) | `docs/certification/google-play.md` | P9 | 👤 tài khoản + agent soạn |
 | C9 | Google Search Console + Bing Webmaster | chưa (cần O3, website P10) | `docs/certification/search-console.md` | P10 | 👤 xác minh DNS, agent theo dõi |

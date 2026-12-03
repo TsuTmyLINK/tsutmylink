@@ -1373,6 +1373,8 @@ dependencies = [
 name = "tmylink-fuzz"
 version = "0.0.0"
 dependencies = [
+ "base64",
+ "ed25519-dalek",
  "libfuzzer-sys",
  "tmylink-core",
  "tmylink-link",

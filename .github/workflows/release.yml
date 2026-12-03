@@ -1,0 +1,206 @@
+# Tsu Tmy LINK: phát hành Windows x64 khi đẩy thẻ `vYY.M.DDNN` (hoặc `-beta.N`/`-rc.N` ⇒ Pre-release) - P8 M6.
+# Chuẩn: VERSIONING.md 2.2, PACKAGING.md 4 + 7, DISTRIBUTION_TRUST.md 1.1 + 2, APP_INTEGRITY.md 8.1, ADR-0009 bộ quy ước (Windows
+# chỉ x64 - KHÔNG job ARM64/Linux/macOS).
+#
+# Luồng: thẻ khớp `version:` của apps/tmylink/pubspec.yaml → cổng (ci.yml, rust.yml, flutter.yml - gọi lại nguyên bản) → dựng
+# Windows hai kênh (github cho bộ cài/portable, msstore cho MSIX) → đóng gói + kiểm thông tin phiên bản + KIỂM CÀI THẬT → SBOM
+# CycloneDX, SHA256SUMS.txt + chữ ký Sigstore keyless, chứng thực nguồn gốc SLSA → GitHub Release NHÁP.
+#
+# Release luôn là NHÁP: chủ dự án quét VirusTotal, đọc ghi chú rồi tự công bố (PLAN P8 M8; DISTRIBUTION_TRUST 3). Bản kê chung
+# chỉ nâng `latest` SAU khi Release đã công bố và tải được (PACKAGING.md 9, APP_INTEGRITY 8.1).
+#
+# Tệp lên Release (`tsutmylink_<V>_windows-x64-<loại>`): `-setup.exe` (NSIS theo người dùng), `-portable.zip`, `_sbom.cdx.json`,
+# `_provenance.intoto.jsonl`, `SHA256SUMS.txt(.sigstore.json)`; bản ổn định thêm `_winget-manifest.zip` + `_scoop.json` (P8 M7, nguyên liệu
+# nộp winget-pkgs/scoop-bucket - repo này KHÔNG giữ token ghi vào kênh, PACKAGING.md 3.1). MSIX (chưa ký) chỉ là artifact 30 ngày để nộp Store - không lên
+# Release (người dùng không cài được MSIX chưa ký).
+#
+# Chưa có chứng thư Authenticode (O4) ⇒ tệp chưa ký, ghi chú phát hành nói thật (DISTRIBUTION_TRUST 1.1 điểm 3). Có chứng thư thì
+# thêm bước ký TRƯỚC khi tính SHA256SUMS, bí mật ở Environment có người duyệt - tệp này là tệp nhạy cảm, chủ dự án duyệt.
+name: Phát hành
+on:
+  push: { tags: ['v*'] }
+permissions: { contents: read }
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  # Cùng bản ghim với flutter.yml - đổi cả hai cùng lúc.
+  FLUTTER_VERSION: '3.47.8'
+  FLUTTER_COMMIT: '737ba8f885dc774b53b442759999a312c9461e4e'
+
+jobs:
+  version:
+    name: Phiên bản từ thẻ
+    runs-on: ubuntu-24.04
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+      base: ${{ steps.v.outputs.base }}
+      pre: ${{ steps.v.outputs.pre }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: v
+        run: |
+          set -euo pipefail
+          t="$GITHUB_REF_NAME"
+          [[ "$t" =~ ^v([0-9]{2})\.([1-9][0-9]?)\.([0-3][0-9])([0-9]{2})(-(beta|rc)\.[0-9]+)?$ ]] \
+            || { echo "::error::Thẻ sai khuôn vYY.M.DDNN[-beta.N|-rc.N] (VERSIONING.md 2.2): $t"; exit 1; }
+          base="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}${BASH_REMATCH[4]}"
+          pub=$(sed -nE 's/^version: *([0-9]{2}\.[0-9]{1,2}\.[0-9]{4})\+.*/\1/p' apps/tmylink/pubspec.yaml)
+          [ "$pub" = "$base" ] || { echo "::error::Thẻ $t ≠ version: $pub của apps/tmylink/pubspec.yaml (và appVersion của app_version.dart)"; exit 1; }
+          {
+            echo "v=${t#v}"
+            echo "base=$base"
+            echo "pre=$([ -n "${BASH_REMATCH[5]}" ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+  cong-ci:
+    name: Cổng - quy ước + gitleaks
+    needs: version
+    permissions: { contents: read }
+    uses: ./.github/workflows/ci.yml
+  cong-rust:
+    name: Cổng - lõi Rust
+    needs: version
+    permissions: { contents: read }
+    uses: ./.github/workflows/rust.yml
+  cong-flutter:
+    name: Cổng - app Flutter
+    needs: version
+    permissions: { contents: read }
+    uses: ./.github/workflows/flutter.yml
+
+  windows:
+    name: Dựng + đóng gói Windows x64
+    needs: [version, cong-ci, cong-rust, cong-flutter]
+    # VS 2022: xem chú thích job windows của flutter.yml (local_auth_windows còn bật /await).
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      V: ${{ needs.version.outputs.v }}
+      BASE: ${{ needs.version.outputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Flutter (ghim tag + commit)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Dựng kênh github (bộ cài, portable, winget, Scoop) và kênh msstore (MSIX)
+        shell: pwsh
+        working-directory: apps/tmylink
+        # --build-number=0 ⇒ FileVersion 'YY.M.DDNN.0'. Kênh biết lúc dựng (app_version.dart) ⇒ hai lần dựng; lần hai dùng lại
+        # thư viện Rust đã dựng.
+        run: |
+          $rel = 'build/windows/x64/runner/Release'
+          foreach ($kenh in 'github', 'msstore') {
+            flutter build windows --release --build-name=$env:BASE --build-number=0 `
+              --dart-define=TMY_APP_VERSION=$env:BASE --dart-define=TMY_CHANNEL=$kenh
+            if ($LASTEXITCODE -ne 0) { throw "flutter build windows ($kenh) lỗi" }
+            $dst = Join-Path $env:RUNNER_TEMP "rel-$kenh"
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $dst
+            Copy-Item -Recurse $rel $dst
+          }
+      - name: Ký Authenticode (chưa có chứng thư - O4)
+        shell: bash
+        run: echo "::notice::Chưa có chứng thư Authenticode (O4) - tệp Windows chưa ký; ghi chú phát hành nói rõ (DISTRIBUTION_TRUST 1.1 điểm 3)."
+      - name: Đóng gói + kiểm thông tin phiên bản .exe
+        shell: pwsh
+        run: |
+          ./packaging/windows/build.ps1 -Version $env:BASE -Release "$env:RUNNER_TEMP/rel-github" -Out out `
+            -MsixRelease "$env:RUNNER_TEMP/rel-msstore"
+      - name: Kiểm cài thật (cài im lặng, chạy, gỡ sạch, giữ dữ liệu)
+        shell: pwsh
+        run: ./packaging/windows/test-install.ps1 -Setup "out/tsutmylink_$($env:BASE)_windows-x64-setup.exe" -Version $env:BASE
+      - name: Tên tệp bản thử (-beta.N/-rc.N) và tách MSIX
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p store
+          mv out/*.msix store/
+          if [ "$V" != "$BASE" ]; then for f in out/* store/*; do mv "$f" "${f//_${BASE}_/_${V}_}"; done; fi
+          ls -l out store
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: build-windows, path: out/*, if-no-files-found: error }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: store-msix, path: store/*.msix, if-no-files-found: error, retention-days: 30 }
+
+  publish:
+    name: SBOM, ký, chứng thực, tạo Release nháp
+    needs: [version, windows]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write, id-token: write, attestations: write }
+    env:
+      V: ${{ needs.version.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: dist, pattern: 'build-*', merge-multiple: true }
+      - name: SBOM CycloneDX (Cargo.lock + pubspec.lock của mã nguồn)
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: dist/tsutmylink_${{ needs.version.outputs.v }}_sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Manifest winget + Scoop (chỉ bản ổn định; sinh từ packaging/package.json, ghim SHA-256 của chính tệp - PACKAGING.md 3-4)
+        if: needs.version.outputs.pre == 'false'
+        run: |
+          set -euo pipefail
+          python3 -I packaging/tools/sinh_manifest.py --version "$V" --dist dist --out kenh
+          (cd kenh/winget && zip -qrX "../../dist/tsutmylink_${V}_winget-manifest.zip" manifests)
+          cp kenh/scoop/tsutmylink.json "dist/tsutmylink_${V}_scoop.json"
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - name: Ký SHA256SUMS bằng Sigstore (keyless, danh tính = workflow này)
+        working-directory: dist
+        run: cosign sign-blob --yes --bundle SHA256SUMS.txt.sigstore.json SHA256SUMS.txt
+      - name: Chứng thực nguồn gốc bản dựng (SLSA)
+        id: prov
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with: { subject-path: 'dist/tsutmylink_*' }
+      - name: Bundle chứng thực để kiểm ngoại tuyến
+        env: { B: '${{ steps.prov.outputs.bundle-path }}' }
+        run: cp "$B" "dist/tsutmylink_${V}_provenance.intoto.jsonl"
+      - name: Tạo bản phát hành (NHÁP - chủ dự án công bố)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRE: ${{ needs.version.outputs.pre }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<EOF
+          Tsu Tmy LINK $V - danh bạ, sổ văn bản, nhắc việc, giám sát truy cập cho đơn vị. Dữ liệu mã hoá, chỉ nằm trên thiết bị.
+
+          **Tải về (Windows 10/11 x64; Windows 11 ARM chạy bản x64)**
+          - \`tsutmylink_${V}_windows-x64-setup.exe\` - bộ cài theo người dùng, không cần quyền quản trị.
+          - \`tsutmylink_${V}_windows-x64-portable.zip\` - giải nén rồi chạy \`tmylink.exe\`.
+
+          **Kiểm chứng tệp tải về**
+          - \`sha256sum -c SHA256SUMS.txt --ignore-missing\` (PowerShell: \`Get-FileHash <tệp> -Algorithm SHA256\`, đối chiếu SHA256SUMS.txt)
+          - \`cosign verify-blob SHA256SUMS.txt --bundle SHA256SUMS.txt.sigstore.json --certificate-identity-regexp '^https://github.com/TsuTmyLINK/tsutmylink/.github/workflows/release.yml@refs/tags/v' --certificate-oidc-issuer https://token.actions.githubusercontent.com\`
+          - \`gh attestation verify <tệp> --repo TsuTmyLINK/tsutmylink\`
+
+          **Trạng thái ký (nói thật)**: tệp Windows CHƯA ký Authenticode - Windows SmartScreen có thể hỏi khi chạy lần đầu. Hãy đối
+          chiếu SHA-256 ở trên trước khi chạy; không cần và không nên tắt SmartScreen hay Defender.
+
+          Gỡ cài đặt (Cài đặt > Ứng dụng) GIỮ dữ liệu của bạn ở \`%APPDATA%\\TsuMIND\\Tsu Tmy LINK\`.
+
+          English: Tsu Tmy LINK $V for Windows 10/11 x64 (per-user installer or portable zip). Verify downloads with SHA256SUMS.txt
+          (Sigstore-signed) and \`gh attestation verify <file> --repo TsuTmyLINK/tsutmylink\`. The Windows build is not
+          Authenticode-signed yet, so SmartScreen may prompt on first run. Uninstalling keeps your data.
+          EOF
+          sed -i 's/^          //' notes.md
+          args=(--draft --title "Tsu Tmy LINK $V" --notes-file notes.md --verify-tag)
+          [ "$PRE" = true ] && args+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${args[@]}"

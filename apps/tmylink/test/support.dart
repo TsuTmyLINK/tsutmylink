@@ -17,7 +17,9 @@ import 'package:tmylink/src/services/monitor_service.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
 import 'package:tmylink/src/services/reminders.dart';
 import 'package:tmylink/src/services/settings_store.dart';
+import 'package:tmylink/src/services/system_badge.dart';
 import 'package:tmylink/src/services/table_files.dart';
+import 'package:tmylink/src/services/update_gate.dart';
 import 'package:tmylink/src/services/url_opener.dart';
 
 /// PIN giả: bộ kiểm = `fake$<pin>` (mật mã thật - Argon2id - được test trong crate Rust).
@@ -166,6 +168,10 @@ final class FakePlatform implements PlatformBindings {
   @override
   final FakeTableFiles tableFiles = FakeTableFiles();
   @override
+  final FakeUpdateChecker updates = FakeUpdateChecker();
+  @override
+  final FakeSystemBadge systemBadge = FakeSystemBadge();
+  @override
   String get coreVersion => '0.1.0';
   DirectoryOpenResult? result;
   int resets = 0;
@@ -183,6 +189,45 @@ final class FakePlatform implements PlatformBindings {
     return DirectoryReady(repo, docs, backup: backup);
   }
 }
+
+/// Huy hiệu hệ điều hành giả: ghi lại mọi lần đặt (mức, nhãn).
+final class FakeSystemBadge implements SystemBadge {
+  final calls = <(UpdateBadge, String)>[];
+  (UpdateBadge, String)? get last => calls.isEmpty ? null : calls.last;
+
+  @override
+  Future<void> show(UpdateBadge badge, String label) async => calls.add((badge, label));
+}
+
+/// Cổng phiên bản giả: mặc định "không biết" (không khoá) ⇒ các test khác không bị modal che.
+final class FakeUpdateChecker implements UpdateChecker {
+  UpdateGateDto cachedResult = unknownUpdateGate;
+  UpdateGateDto? checkResult;
+  int checks = 0;
+
+  @override
+  UpdateGateDto cached() => cachedResult;
+
+  @override
+  Future<UpdateGateDto> check() async {
+    checks++;
+    return checkResult ?? cachedResult;
+  }
+}
+
+/// Quyết định cổng giả (bản kê đã kiểm chữ ký - phần kiểm chữ ký test ở `crates/tmylink-core/tests/integrity.rs`).
+UpdateGateDto fakeGate({required int behind, String latest = '26.12.1501'}) => UpdateGateDto(
+  locked: behind > 0,
+  latest: behind > 0 ? latest : null,
+  updateUrl: 'https://github.com/TsuTmyLINK/tsutmylink/releases/latest',
+  behind: behind,
+  badge: switch (behind) {
+    0 => UpdateBadge.none,
+    1 => UpdateBadge.warning,
+    _ => UpdateBadge.critical,
+  },
+  fresh: true,
+);
 
 Future<SettingsStore> freshSettings([Map<String, Object> values = const {}]) async {
   SharedPreferences.setMockInitialValues(values);

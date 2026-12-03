@@ -7,6 +7,7 @@ pub mod dashboard;
 pub mod directory;
 pub mod documents;
 pub mod error;
+pub mod integrity;
 pub mod link;
 pub mod monitor;
 pub mod pin;

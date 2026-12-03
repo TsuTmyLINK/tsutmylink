@@ -420,6 +420,6 @@ fn read_probe(r: &rusqlite::Row<'_>) -> rusqlite::Result<Probe> {
 }
 
 #[cfg(feature = "monitor")]
-mod net;
+pub(crate) mod net;
 #[cfg(feature = "monitor")]
 pub use net::{Monitor, MonitorConfig, USER_AGENT, cert_not_after_ms, check_all, is_blocked_ip};

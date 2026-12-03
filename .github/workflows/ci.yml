@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # release.yml gọi lại làm cổng trước khi dựng bản phát hành (P8 M6).
+  workflow_call:
 
 permissions:
   contents: read
@@ -26,6 +28,8 @@ jobs:
           # Chỉ để mục 5c gọi GET codeowners/errors (đọc); quyền vẫn là contents: read
           GH_TOKEN: ${{ github.token }}
       - run: ./scripts/sync-standards.sh --check
+      - name: Test bộ sinh manifest winget/Scoop (PACKAGING.md 3-4)
+        run: python3 -I -m unittest discover -s packaging/tools -p 'test_*.py'
 
   gitleaks:
     name: Quét lộ bí mật (gitleaks)

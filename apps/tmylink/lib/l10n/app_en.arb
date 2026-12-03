@@ -398,5 +398,13 @@
   "errorBackupTooLarge": "The backup file is too large.",
   "errorBackupDamaged": "The backup is damaged or has been modified - nothing on this device was changed.",
   "errorBackupWrongPassword": "Wrong password.",
-  "errorBackupWeakPassword": "The password needs at least 10 characters."
+  "errorBackupWeakPassword": "The password needs at least 10 characters.",
+  "updateRequiredTitle": "Update required",
+  "updateRequiredBody": "Version {latest} is available. To keep you and the system safe, version {current} can no longer be used. Please update to the latest version.",
+  "updateNow": "Update now",
+  "updateExportData": "Export data",
+  "updateOpenFailed": "Could not open the download page. Please get the latest version at tmylink.tsumind.com.",
+  "updateBadgeWarning": "Update available - please update",
+  "updateBadgeCritical": "Several versions behind - update now",
+  "aboutAppVersion": "Version {version}"
 }

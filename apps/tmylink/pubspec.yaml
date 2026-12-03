@@ -3,7 +3,7 @@ description: "Tsu Tmy LINK - bàn làm việc số cho cán bộ, công chức U
 publish_to: 'none'
 
 # YY.M.DDNN+mã bản dựng (DESIGN_SYSTEM.md mục 6). Chưa phát hành: phát hành đầu tiên ở P8.
-version: 26.12.0201+26120201
+version: 26.12.0401+26120401
 
 environment:
   sdk: ^3.13.7
@@ -52,6 +52,9 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    # Huy hiệu "bản cũ" dùng chung (bộ quy ước templates/update-badge/, APP_INTEGRITY.md mục 2.6) - KHÔNG tự vẽ bản riêng.
+    - assets/update-badge/
   fonts:
     - family: Inter
       fonts:

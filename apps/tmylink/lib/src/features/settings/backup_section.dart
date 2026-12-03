@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
+import '../../bootstrap/platform.dart';
 import '../../services/data_backup.dart';
 import '../../services/table_files.dart';
 import '../../ui/theme/app_theme.dart';
@@ -38,15 +39,11 @@ class _BackupSectionState extends State<BackupSection> {
   Future<void> _export() async {
     final l = AppLocalizations.of(context);
     final scope = AppScope.of(context);
-    final choice = await showDialog<_ExportChoice>(context: context, builder: (_) => const BackupExportDialog());
+    final choice = await askBackupExport(context);
     if (choice == null || !mounted) return;
     await _run(() async {
-      final file = await widget.backup.export(password: choice.password);
-      final now = scope.platform.now();
-      String two(int n) => n.toString().padLeft(2, '0');
-      final name = 'tmylink-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.tsubak';
-      final saved = await scope.platform.tableFiles.save(suggestedName: name, mimeType: backupMime, bytes: file.bytes);
-      if (saved && mounted) showInfo(context, l.backupSaved(file.records));
+      final records = await writeBackupFile(widget.backup, scope.platform, choice);
+      if (records != null && mounted) showInfo(context, l.backupSaved(records));
     });
   }
 
@@ -124,9 +121,24 @@ class _BackupSectionState extends State<BackupSection> {
 }
 
 /// Lựa chọn khi xuất: `password` = `null` ⇒ người dùng chủ động tắt mã hoá.
-final class _ExportChoice {
-  const _ExportChoice(this.password);
+final class BackupExportChoice {
+  const BackupExportChoice(this.password);
   final String? password;
+}
+
+/// Hộp thoại chọn mã hoá + mật khẩu; `null` khi huỷ.
+Future<BackupExportChoice?> askBackupExport(BuildContext context) =>
+    showDialog<BackupExportChoice>(context: context, builder: (_) => const BackupExportDialog());
+
+/// Xuất toàn bộ dữ liệu rồi lưu qua hộp thoại của hệ điều hành; trả số bản ghi khi đã lưu, `null` khi người dùng huỷ
+/// hộp thoại lưu. Dùng ở Cài đặt và ở modal khoá cập nhật (`APP_INTEGRITY.md` mục 2.2, nút **Xuất dữ liệu**).
+Future<int?> writeBackupFile(DataBackup backup, PlatformBindings platform, BackupExportChoice choice) async {
+  final file = await backup.export(password: choice.password);
+  final now = platform.now();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final name = 'tmylink-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.tsubak';
+  final saved = await platform.tableFiles.save(suggestedName: name, mimeType: backupMime, bytes: file.bytes);
+  return saved ? file.records : null;
 }
 
 /// Hộp thoại xuất: mã hoá mặc định BẬT, mật khẩu nhập hai lần (≥ 10 ký tự); tắt mã hoá hiện cảnh báo.
@@ -153,7 +165,7 @@ class _BackupExportDialogState extends State<BackupExportDialog> {
   void _submit() {
     final l = AppLocalizations.of(context);
     if (!_encrypt) {
-      Navigator.of(context).pop(const _ExportChoice(null));
+      Navigator.of(context).pop(const BackupExportChoice(null));
       return;
     }
     if (_a.text.runes.length < minBackupPasswordLength) {
@@ -164,7 +176,7 @@ class _BackupExportDialogState extends State<BackupExportDialog> {
       setState(() => _error = l.backupPasswordMismatch);
       return;
     }
-    Navigator.of(context).pop(_ExportChoice(_a.text));
+    Navigator.of(context).pop(BackupExportChoice(_a.text));
   }
 
   @override

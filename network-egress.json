@@ -12,6 +12,7 @@
   ],
   "local_network": true,
   "allow_open_in_browser": [
+    "play.google.com",
     "tmylink.tsumind.com"
   ],
   "exceptions": [
@@ -25,6 +26,7 @@
   ],
   "scan_exclude": [
     "legacy/*",
-    "apps/tmylink/rust_builder/cargokit/build_tool/*"
+    "apps/tmylink/rust_builder/cargokit/build_tool/*",
+    "site/scripts/kenh-cai.mjs"
   ]
 }

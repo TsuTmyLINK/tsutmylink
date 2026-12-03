@@ -200,6 +200,7 @@ html[data-os="ios"] li[data-nen-tang="ios"] .nen-tang__may-nay { display: block;
 .bang { overflow-x: auto; margin: 1.2rem 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); }
 .bang table { border-collapse: collapse; width: 100%; font-size: 0.94rem; }
 .bang th, .bang td { padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.bang code.bam { word-break: break-all; font-size: 0.8rem; }
 .bang th { background: var(--bg-subtle); font-weight: 600; }
 .bang tr:last-child td { border-bottom: 0; }
 .buoc { counter-reset: buoc; list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.9rem; }

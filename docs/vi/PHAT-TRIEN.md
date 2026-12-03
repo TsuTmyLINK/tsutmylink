@@ -15,7 +15,7 @@
 | Việc | Lệnh |
 | --- | --- |
 | Chạy app trên Windows | `cd apps/tmylink && flutter run -d windows` (Debug; lõi Rust dựng qua cargokit) |
-| Trước phát hành | chạy thử gói x64 do CI dựng (job "Windows" của `flutter.yml`, `build/windows/x64/runner/Release/tmylink.exe`) |
+| Trước phát hành | chạy thử gói x64 do CI dựng (artifact `tmylink-windows-x64-goi` của job "Windows" trong `flutter.yml`: bộ cài, portable, MSIX thử) |
 | Sửa API cầu FFI | `./scripts/gen-bridge.sh` rồi chạy lại app |
 
 Test:

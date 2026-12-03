@@ -1,2 +1,3 @@
-# Ngoại lệ cổng "một cổng đăng nhập" (.standards/scripts/check-central-login.sh). Mỗi dòng: <LUẬT> <glob>  # lý do
-L1-o-mat-khau apps/tmylink/lib/src/features/lock/*  # ô PIN khoá app CỤC BỘ (Argon2id trên máy), không phải đăng nhập tài khoản; app không có tài khoản
+# Ngoại lệ cổng "một cổng đăng nhập" (AUTH_AND_ACCOUNT.md mục 2.1). Mỗi dòng: <LUẬT> <glob>  # lý do
+L1-o-mat-khau apps/tmylink/lib/src/features/settings/backup_section.dart  # mật khẩu mã hoá tệp sao lưu .tsubak (ADR-0010), không phải đăng nhập - app không có tài khoản (ADR-0008)
+L1-o-mat-khau apps/tmylink/lib/src/features/lock/*  # PIN khoá app cục bộ Argon2id (ADR-0006), không phải đăng nhập - app không có tài khoản (ADR-0008)

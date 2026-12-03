@@ -1063,5 +1063,31 @@
   "errorBackupTooLarge": "Tệp sao lưu quá lớn.",
   "errorBackupDamaged": "Bản sao lưu bị hỏng hoặc đã bị sửa - dữ liệu trên máy không bị thay đổi.",
   "errorBackupWrongPassword": "Mật khẩu không đúng.",
-  "errorBackupWeakPassword": "Mật khẩu cần ít nhất 10 ký tự."
+  "errorBackupWeakPassword": "Mật khẩu cần ít nhất 10 ký tự.",
+  "updateRequiredTitle": "Cần cập nhật ứng dụng",
+  "updateRequiredBody": "Đã có phiên bản {latest}. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản {current} không còn được sử dụng. Vui lòng cập nhật lên phiên bản mới nhất.",
+  "@updateRequiredBody": {
+    "description": "Nguyên văn APP_INTEGRITY.md mục 2.2 - KHÔNG sửa câu chữ.",
+    "placeholders": {
+      "latest": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNow": "Cập nhật ngay",
+  "updateExportData": "Xuất dữ liệu",
+  "updateOpenFailed": "Không mở được trang tải bản mới. Hãy tải bản mới nhất tại tmylink.tsumind.com.",
+  "updateBadgeWarning": "Có phiên bản mới - cần cập nhật",
+  "updateBadgeCritical": "Đã cũ nhiều phiên bản - cần cập nhật ngay",
+  "aboutAppVersion": "Phiên bản {version}",
+  "@aboutAppVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }
