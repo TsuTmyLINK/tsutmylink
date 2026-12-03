@@ -29,4 +29,4 @@ pub use model::{
 };
 pub use query::{DocumentFilter, DocumentSort, DocumentStats, Page, PageResult, StatusCounts};
 pub use store::Store;
-pub use sync::{ApplyReport, AuditEntry, Change};
+pub use sync::{AUDIT_TABLE, ApplyReport, AuditEntry, Change, LogRow, SyncCursor};

@@ -17,7 +17,7 @@
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
 - [x] P5 - Sổ văn bản + nhắc việc (PR #7 đã gộp 03/12)
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
-- [ ] **P7** - Đồng bộ thiết bị + sao lưu (TsuLink) - KẾ TIẾP: tsulink `v0.10.0` đã có `Node::open_with_store` (phiếu HD1R)
+- [ ] **P7** - Đồng bộ thiết bị + sao lưu (TsuLink) - mục 1 XONG 03/12 (PR P7 nhánh `phase-p7/dong-bo-tsulink`); KẾ TIẾP mục 2: màn đồng bộ + FFI
 - [ ] P10 - Website `tmylink.tsumind.com` (cần O3) - lên trước P8 theo UT1/ADR-0009
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
@@ -70,9 +70,16 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P6 XONG 03/12 (PR #8). Bước kế: P7 mục 1 - ghim `tsulink` tag `v0.10.0`, `RowStore` trên SQLCipher (ADR-0008, phiếu HD1R). | agent-tsutmylink | 03/12/2026 |
+| P7 mục 1 XONG 03/12. Bước kế: P7 mục 2 - FFI `api/link.rs` (`Mutex<Store>` → `Arc<Mutex<Store>>`, danh tính thiết bị trong kho bí mật, `open_node`), màn đồng bộ, khai E4 `network-egress.json`. | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - P7 mục 1 (ADR-0008 mục 5): ghim `tsulink` thẻ `v0.10.0` (`8afaf74`, `deny.toml` cho phép nguồn git);
+  lõi lược đồ v4 `sync_log`/`sync_seq`/`sync_cursors` - `seq` do trigger cấp = max(mốc cao + 1, giờ µs), một dòng mỗi bản
+  ghi, backfill theo HLC; API `log_id/row_seq/log_get/log_after/max_hlc/sync_cursor/purge_tombstones`; crate mới
+  `tmylink-link` (`CoreRowStore` cài `RowStore`, HLC 1-1 khuôn lõi, giá trị JSON v1, `open_node`). Test: 6 test lõi
+  `sync_log.rs`, 4 test `row_store.rs` (gồm hai `Node` ghép QR + đồng bộ hai chiều, không `rows.jsonl`). clippy/deny/cổng ĐẠT.
+  Song song: PR #9 tách repo gốc `Tmy156/LINK` (ADR-0003 mục 2c) đã gộp; chờ chủ `Tmy156` (O9). Phiếu HD3 áp từ phiên này.
 
 - 03/12/2026 - P6 "Lịch giám sát nền" theo ADR-0007: lõi (chỉ HEAD, UA chung, IP riêng chặn mặc định + `private_targets`
   gói v2, `PackChoice`, công tắc tổng, Kiểm ngay, `busy_timeout`); Android kiểm chứng thư bằng kho gốc Mozilla

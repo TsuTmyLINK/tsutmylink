@@ -189,7 +189,7 @@ pin/dữ liệu di động. **Mô hình**: Sonnet
 Android trên cùng Wi-Fi; cổng chỉ mở khi màn đang mở (L4); khác `schema_version` thì từ chối; xuất/nhập `.tsubak` mã hoá
 (mặc định bật); test hai phiên bản lõi đồng bộ nhau trong CI (loopback). **Mô hình**: Opus
 
-- [ ] Tích hợp TsuLink theo ADR-0008 (Chấp nhận 02/12: crate `tsulink` + `RowStore` trên kho mã hoá, HLC lõi ↔ `Hlc` 1-1; chờ tsulink `Node::open_with_store` phiếu HD1)
+- [x] Tích hợp TsuLink theo ADR-0008: ghim `tsulink` v0.10.0, lược đồ v4 `sync_log`, crate `tmylink-link` (`CoreRowStore` + `open_node`), test hai `Node` (03/12, ADR-0008 mục 5)
 - [ ] Màn đồng bộ + quyền mạng/tường lửa (giải thích trước khi xin)
 - [ ] `.tsubak` + test khôi phục
 

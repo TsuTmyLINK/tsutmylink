@@ -40,10 +40,15 @@ const MIGRATIONS: &[Migration] = &[
         name: "0003_monitor_e5",
         sql: include_str!("../migrations/0003_monitor_e5.sql"),
     },
+    Migration {
+        version: 4,
+        name: "0004_sync_log",
+        sql: include_str!("../migrations/0004_sync_log.sql"),
+    },
 ];
 
 /// Phiên bản lược đồ cao nhất bản này hiểu.
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 /// Thao tác ghi trong nhật ký.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
