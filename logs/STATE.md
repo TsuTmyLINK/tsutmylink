@@ -17,7 +17,7 @@
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
 - [x] P5 - Sổ văn bản + nhắc việc (PR #7 đã gộp 03/12)
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
-- [ ] **P7** - Đồng bộ thiết bị + sao lưu (TsuLink) - mục 1 XONG (PR #10), mục 2 XONG 03/12 (nhánh `phase-p7/man-dong-bo`); KẾ TIẾP mục 3: `.tsubak` + test khôi phục
+- [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, nhánh `phase-p7/tsubak` xếp chồng trên #11). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [ ] P10 - Website `tmylink.tsumind.com` (cần O3) - lên trước P8 theo UT1/ADR-0009
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
@@ -26,6 +26,9 @@
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
+
+- KN9R (03/12, phiếu `logs/handover/20261203-KN9R-*`, hạn 10/12): ĐÃ NHẬN - làm ở ngữ cảnh kế (sync 13.8.0, phân nhóm A/B/C việc 👤,
+  tự duyệt/gộp PR của máy theo ADR-0014 2.2). Có thể thay dòng PR #11 bên dưới (chạm `.gitleaks.toml`) khi đủ rào chắn.
 
 - HD4R (03/12, phiếu `logs/handover/20261203-HD4R-*`, hạn 10/12): kế hoạch huy hiệu chi phí 0 (C10/C11 `không áp dụng`, C4/C6
   Windows chỉ đường miễn phí, SEO website ở P10) - việc tài liệu của agent, làm cùng HH1 mục 2-4 ở ngữ cảnh riêng.
@@ -76,7 +79,7 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P7 mục 2 XONG 03/12 (ADR-0009). Bước kế: P7 mục 3 - `.tsubak` (xuất/nhập mã hoá mặc định bật, `tsulink::tsubak`) + test khôi phục. | agent-tsutmylink | 03/12/2026 |
+| P7 XONG 03/12 (mục 3: ADR-0010). Bước kế (ngữ cảnh mới): phiếu KN9R - sync bộ quy ước 13.8.0 (gộp HD3/HD4R/HD6) + tự duyệt/gộp PR #11 rồi PR `.tsubak` theo ADR-0014; sau đó P10 website. | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
 

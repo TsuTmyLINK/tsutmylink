@@ -17,6 +17,8 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4.12"
 # Không bật `monitor` (mạng) - bộ đọc gói/bảng không cần.
 tmylink-core = { path = "../crates/tmylink-core", default-features = false, features = ["tabular"] }
+# Bộ đọc bản sao lưu `.tsubak` (THREAT_MODEL T5, ADR-0010).
+tmylink-link = { path = "../crates/tmylink-link" }
 
 [[bin]]
 name = "pack_read"
@@ -35,6 +37,13 @@ bench = false
 [[bin]]
 name = "table_read"
 path = "fuzz_targets/table_read.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "backup_parse"
+path = "fuzz_targets/backup_parse.rs"
 test = false
 doc = false
 bench = false

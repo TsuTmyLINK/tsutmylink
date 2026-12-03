@@ -11,6 +11,7 @@ import '../bridge/generated/frb_generated.dart';
 import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
+import '../services/data_backup.dart';
 import '../services/device_sync.dart';
 import '../services/key_storage.dart';
 import '../services/monitor_background_native.dart';
@@ -76,6 +77,7 @@ final class _NativeBindings implements PlatformBindings {
     RustDocumentRepository(h),
     // `devices.json` (vân tay + tên máy đã ghép đôi) cạnh kho; danh tính thiết bị trong kho bí mật.
     sync: RustDeviceSync(h, storage, '${File(_path).parent.path}${Platform.pathSeparator}tsulink'),
+    backup: RustDataBackup(h),
   );
 
   Future<DirectoryOpenResult> _create() async {

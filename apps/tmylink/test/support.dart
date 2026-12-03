@@ -11,6 +11,7 @@ import 'package:tmylink/src/data/document_repository.dart';
 import 'package:tmylink/src/data/memory_directory.dart';
 import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
+import 'package:tmylink/src/services/data_backup.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/monitor_service.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
@@ -74,6 +75,15 @@ final class FakeTableFiles implements TableFiles {
   Future<Uint8List?> pick({required String typeLabel}) async {
     if (error != null) throw error!;
     return next;
+  }
+
+  /// Tệp `.tsubak` trả về ở lần chọn kế.
+  Uint8List? nextBackup;
+
+  @override
+  Future<Uint8List?> pickBackup({required String typeLabel}) async {
+    if (error != null) throw error!;
+    return nextBackup;
   }
 
   @override
@@ -160,14 +170,17 @@ final class FakePlatform implements PlatformBindings {
   DirectoryOpenResult? result;
   int resets = 0;
 
+  /// Sao lưu giả (P7); `null` ⇒ ẩn mục sao lưu như trên web.
+  DataBackup? backup;
+
   @override
-  Future<DirectoryOpenResult> openDirectory() async => result ?? DirectoryReady(repo, docs);
+  Future<DirectoryOpenResult> openDirectory() async => result ?? DirectoryReady(repo, docs, backup: backup);
 
   @override
   Future<DirectoryOpenResult> resetDirectory() async {
     resets++;
     result = null;
-    return DirectoryReady(repo, docs);
+    return DirectoryReady(repo, docs, backup: backup);
   }
 }
 

@@ -48,6 +48,15 @@ String describeErrorCode(AppLocalizations l, String code) => switch (code) {
   'link.bad_address' => l.syncErrAddress,
   'link.identity' || 'link.storage' => l.syncErrIdentity,
   'link.corrupt' => l.syncErrCorrupt,
+  'sync.clock_drift' => l.syncErrClock,
+  'backup.not_tsubak' => l.errorBackupNotTsubak,
+  'backup.newer_format' || 'backup.schema_newer' => l.errorBackupNewer,
+  'backup.schema_older' => l.errorBackupOlder,
+  'backup.wrong_app' => l.errorBackupWrongApp,
+  'backup.too_large' => l.errorBackupTooLarge,
+  'backup.damaged' => l.errorBackupDamaged,
+  'backup.wrong_password' => l.errorBackupWrongPassword,
+  'backup.weak_password' => l.errorBackupWeakPassword,
   _ => l.errorUnknown,
 };
 
