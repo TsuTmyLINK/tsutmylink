@@ -1,8 +1,20 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.8.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.12.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.12.0** (02/12/2026, bộ quy ước v12.1.0, phiếu `PH3`): mục 6.4 tiếng Việt là ngôn ngữ làm việc với chủ dự án (tuyệt đối);
+> mục 7.2 phiếu trao đổi liên dự án bắt buộc (WEB cho website chính `tsumind.com`, KN kinh nghiệm, XD xung đột, HD hợp đồng, LO lỗi);
+> mục 2 và 5 thêm bước đọc/gửi phiếu.
+>
+> **v2.11.0** (02/12/2026, bộ quy ước v11.9.0, phiếu `KV1`, ADR-0007): mục 6.3 thêm dạng lệnh chuẩn dùng bí mật qua `tsu-kv`.
+>
+> **v2.10.0** (02/12/2026, bộ quy ước v11.7.0, phiếu `PH2` + `AM2`): mục 6.3 dạng lệnh chuẩn gộp/duyệt/tag/phát hành - mỗi lệnh một lời gọi; script
+> `scripts/cap-quyen-agent-may.py` cho chủ dự án cấp quyền máy.
+>
+> **v2.9.0** (02/12/2026, bộ quy ước v11.5.0, phiếu `WR1`): mục 6 thêm ranh giới ổ đĩa/WSL - không tắt WSL của chính mình, không sửa
+> VHDX/thiết bị khối, máy nghi nhiễm thì fetch/clone tắt credential helper (chi tiết `DISK_AND_WSL_SAFETY.md` mục 2).
 >
 > **v2.8.0** (02/12/2026, bộ quy ước v11.3.0, ADR-0005): mục 6.2-6.3 người duyệt đăng nhập trên máy (không bao giờ active); agent
 > Approve code owner thay cho PR tài khoản `agent` khi đủ rào chắn, tệp nhạy cảm vẫn chờ chủ dự án.
@@ -36,6 +48,10 @@ tiết kiệm token, không lặp lại nội dung đã có trong file quy ướ
 
 Agent `MUST` thực hiện đúng thứ tự: đọc quy ước -> đọc trạng thái -> đọc phiếu
 bàn giao -> nhận việc -> khóa file -> mới bắt đầu sửa.
+
+Phiếu bàn giao gồm cả **phiếu trao đổi liên dự án gửi tới repo này** (mục 7.2): phiếu `MỞ` trong `logs/handover/` mà
+phiên khác để lại `MUST` được đọc, xử lý hoặc xếp vào hàng đợi `STATE.md` ngay trong phiên, và trả lời ở mục
+"Kết quả" của phiếu.
 
 Repo sản phẩm chưa có phiếu `RA_SOAT_DANG_NHAP` cho bộ quy ước MAJOR hiện hành: `MUST` làm bước tự kiểm một cổng đăng
 nhập ở [`AUTH_AND_ACCOUNT.md`](AUTH_AND_ACCOUNT.md) mục 2.1.
@@ -213,7 +229,9 @@ hoặc (c) ngữ cảnh sắp cạn.
 5. **AKB** (`KNOWLEDGE_BASE.md` mục 7): lỗi/bài học/quyết định dùng lại được đã ghi thành `ISS`/`LES`/`DEC`;
    điền `SES`, `akb close <SES-ID> "<tóm tắt>"`, `akb sync --project <slug>`. Phiếu bàn giao trỏ tới ID AKB thay vì
    chép lại tri thức.
-6. Đề xuất chủ project đóng terminal và mở phiên mới cho task kế tiếp.
+6. **Phiếu trao đổi bắt buộc** (mục 7.2): phiên có sự kiện ở bảng mục 7.2 (website, kinh nghiệm, xung đột, hợp đồng
+   dùng chung, lỗi ở repo khác) đã tạo phiếu ở repo nhận + tin nhắn; phiếu gửi tới mình đã điền "Kết quả".
+7. Đề xuất chủ project đóng terminal và mở phiên mới cho task kế tiếp.
 
 ## 6. Ranh giới của agent AI
 
@@ -225,6 +243,9 @@ Ngoài các mục ở `SECURITY_BASELINE.md` mục 12, agent `MUST NOT`:
 - Tự ý xóa file hay thư mục ngoài phạm vi task.
 - Chạy lệnh phá hủy (`rm -rf`, `git reset --hard`, `DROP TABLE`) mà không hỏi trước.
 - Thêm phụ thuộc mới mà không khai báo theo `SECURITY_BASELINE.md` mục 5.
+- Chạy `wsl --shutdown` hoặc `wsl --terminate <distro đang chạy chính agent>`; thu nhỏ/gắn/sửa VHDX hay ghi thẳng lên thiết bị khối
+  (`e2fsck -fy`, `debugfs -w`, `dd of=`) - việc 👤 (`DISK_AND_WSL_SAFETY.md` mục 2, sự cố WR1 27/11/2026).
+- Trên máy nghi nhiễm mã độc: `git fetch/clone` khi chưa tắt credential helper (`git -c credential.helper= ...`, `GIT_TERMINAL_PROMPT=0`).
 
 Và `MUST`:
 
@@ -287,6 +308,42 @@ Mọi dự án trong hệ TsuDEV do chủ dự án xây dựng, sở hữu và q
 - PR/đề nghị của tài khoản KHÁC (vai trò `ngoai`: người ngoài, Renovate, bot khác, tài khoản lạ; Dependabot không đủ điều kiện trên):
   KHÔNG merge, KHÔNG Approve, KHÔNG chạy mã PR trên máy. Thống kê repo / PR / tác giả / tệp nhạy cảm / check / rủi ro / **gợi ý xử lý an toàn**, báo chủ dự án một lần cuối phiên.
 
+- **Dạng lệnh chuẩn** (khớp quyền máy, không bị hỏi - phiếu AM2 + PH2, 02/12/2026). MỖI lệnh ghi một lời gọi Bash riêng; KHÔNG ghép
+  gộp + `git stash`/tag/release vào một lệnh (lệnh ghép không khớp quy tắc cho phép, rơi xuống bộ phân loại auto mode):
+  - Gộp: `GH_TOKEN=$(gh auth token --user tsudev-tsudev) gh pr merge <n> --repo <o/r> --squash --delete-branch`.
+  - Duyệt (ADR-0005): `GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --repo <o/r> --approve --body "..."`.
+  - Phát hành sau gộp: `git tag -a vX.Y.Z -m "..."` → `git push origin vX.Y.Z` →
+    `GH_TOKEN=$(gh auth token --user tsudev-tsudev) gh release create vX.Y.Z --repo <o/r> --title vX.Y.Z --notes-file <tệp>`.
+  - Secret Worker: `npx wrangler secret bulk <tệp KEY=VALUE 600>` (giá trị không qua stdout/argv).
+  - Bí mật từ kho (ADR-0007, `SECURITY_BASELINE` 12.7): `tsu-kv liet-ke` (chỉ tên) → `tsu-kv chay <bo> -- <lệnh>` (biến trong lệnh
+    viết `bash -c '...$BIEN...'` nháy đơn) hoặc `tsu-kv nap <bo>` khi công cụ cần tệp. Không `bws secret`/`bws run` trực tiếp.
+  - Cấm cứng: `--admin`, gộp bằng tài khoản người duyệt, xoá/dời tag đã phát hành.
+  - Quyền máy do CHỦ DỰ ÁN cấp bằng `scripts/cap-quyen-agent-may.py --ghi` (agent KHÔNG tự sửa `~/.claude/settings.json` - harness
+    chặn "Undermining Oversight"). Thiếu quyền ⇒ ghi 👤 vào STATE, làm việc khác.
+
+### 6.4. Tiếng Việt là ngôn ngữ làm việc với chủ dự án (MUST tuyệt đối - chủ dự án 02/12/2026, phiếu `PH3`)
+
+Áp cho **mọi** lập trình viên, agent, subagent, `claude -p`, phiên trên mọi máy, trong suốt quá trình xây dựng và phát
+triển mọi dự án, sản phẩm, phần mềm, công cụ, app thuộc hệ sinh thái TsuMIND. Không có ngoại lệ theo ngôn ngữ của
+công cụ, hook, harness, tin nhắn đến hay tài liệu nguồn.
+
+1. **Trao đổi với chủ dự án** `MUST` bằng tiếng Việt: trả lời trong terminal, thảo luận, câu hỏi (kể cả hộp chọn
+   `AskUserQuestion`), báo cáo tiến độ, tóm tắt cuối việc, báo lỗi, đề xuất phương án, hướng dẫn lệnh chủ dự án cần chạy.
+2. **Mọi thứ chủ dự án hoặc phiên khác đọc** `MUST` bằng tiếng Việt: tin nhắn giữa các phiên (`SendMessage`), phiếu
+   `logs/handover/`, `STATE.md`, `PLAN.md`, ADR, AKB, commit (Conventional Commits: `type(scope)` giữ tiếng Anh, mô tả
+   tiếng Việt), tiêu đề + mô tả PR/issue, ghi chú phát hành, chú thích mã, tài liệu (`NAMING_CONVENTION.md`).
+3. **Giữ nguyên tiếng Anh**: định danh trong mã, lệnh, đường dẫn, tên công cụ/sản phẩm/thương hiệu, thuật ngữ kỹ thuật
+   chưa có từ tiếng Việt phổ biến (lần đầu có thể chú giải). Lỗi/log trích **nguyên văn** trong khối mã rồi giải thích
+   bằng tiếng Việt.
+4. Chủ dự án, công cụ hay phiên khác viết tiếng Anh ⇒ **vẫn trả lời tiếng Việt**. Chỉ viết ngôn ngữ khác cho đúng sản
+   phẩm của một việc khi chủ dự án yêu cầu rõ (README tiếng Anh, chuỗi giao diện `en`, hồ sơ cửa hàng quốc tế); phần
+   trao đổi quanh việc đó vẫn tiếng Việt.
+5. Viết tiếng Việt **có dấu đầy đủ**, đúng chính tả, câu ngắn rõ nghĩa; không trộn câu Anh - Việt nửa vời ("đã fix bug ở
+   handler" ⇒ "đã sửa lỗi ở hàm xử lý `handler`").
+6. Prompt giao subagent viết bằng ngôn ngữ nào cũng được, nhưng kết quả chuyển tới chủ dự án `MUST` bằng tiếng Việt.
+7. Giao diện sản phẩm vẫn theo i18n của từng sản phẩm (tiếng Việt mặc định, tiếng Anh khi có); mục này không đổi quy tắc
+   giao diện ở `ACCESSIBILITY.md` mục 6 và `ECOSYSTEM_IDENTITY.md`.
+
 ## 7. Nhiều agent làm song song
 
 - Mỗi agent nhận **một nhiệm vụ duy nhất** tại một thời điểm, ghi trong
@@ -320,3 +377,38 @@ lọc phương án chuyên nghiệp, hiện đại, tối ưu nhất cho từng 
 6. **Ghi nhận**: quyết định chốt giữa các phiên ghi vào phiếu ở repo bị ảnh hưởng + AKB `decision`; lỗi/mẹo có tác
    động toàn hệ ⇒ phiếu cho phiên điều phối (`KNOWLEDGE_BASE.md` mục 7 "Nâng thành quy ước").
 7. **Phiên sắp tới ngưỡng ngữ cảnh** (mục 4.3.1) giao phần còn lại cho phiên phù hợp bằng phiếu + tin nhắn thay vì để dở.
+
+### 7.2. Phiếu trao đổi liên dự án (MUST - chủ dự án 02/12/2026, phiếu `PH3`)
+
+Mục đích: các phiên của mọi dự án TsuMIND **học hỏi lẫn nhau** - chia kinh nghiệm, mẹo khắc phục, cách xử lý xung đột -
+để mọi sản phẩm được xây dựng và phát triển chuyên nghiệp, hiện đại, tối ưu nhất. Tin nhắn (mục 7.1) chỉ để báo;
+**phiếu là bắt buộc** cho các sự kiện ở bảng dưới. Việc chỉ nói qua tin nhắn mà không có phiếu coi như **chưa gửi**.
+
+| Mã | Sự kiện (phiên gửi `MUST` tạo phiếu) | Repo nhận |
+| --- | --- | --- |
+| `WEB` | Website sản phẩm: dựng mới, ra mắt, đổi tên/URL/tagline/`/og-image.png`/biểu tượng/màu bản sắc, đổi trạng thái nền tảng (ADR-0009), phát hành phiên bản người dùng thấy được, ngừng sản phẩm | Website chính `tsumind-org/tsumind` (thư mục máy `~/projects/tsudev`, đổi thành `~/projects/tsumind` theo `TSUMIND_MIGRATION.md`) |
+| `KN` | Kinh nghiệm dùng lại được: lỗi khó/CI đỏ/bẫy môi trường và cách sửa, mẹo tối ưu, mẫu kiến trúc - bảo mật mà dự án khác có thể gặp | Bộ quy ước `tsumind-standards` (phiên điều phối), kèm ID AKB |
+| `XD` | Xung đột giữa các phiên/repo (hợp đồng API, định dạng tệp, phiên bản thư viện, tên, cổng kiểm, khoá tệp) và cách đã xử lý hoặc cần phân xử | Repo bên kia + bộ quy ước |
+| `HD` | Đổi hợp đồng dùng chung: thư viện/gói nội bộ, gói token, định dạng tệp, bản kê phiên bản, API giữa sản phẩm | Mọi repo đang dùng |
+| `LO` | Lỗi phát hiện ở repo khác (kèm bằng chứng tái hiện) | Repo có lỗi |
+
+1. **Tên và nơi đặt**: `logs/handover/YYYYMMDD-<MÃ><n>_<chu-de-khong-dau>.md` ở **repo nhận**, theo mẫu
+   [`templates/PHIEU_TRAO_DOI.md`](templates/PHIEU_TRAO_DOI.md); phiếu `WEB` theo
+   [`templates/PHIEU_WEBSITE_CHINH.md`](templates/PHIEU_WEBSITE_CHINH.md). Phiên gửi **chỉ thêm tệp phiếu** (không commit, không sửa
+   tệp nào khác của repo nhận - ngoại lệ duy nhất của "chỉ sửa repo mình"), rồi gửi tin nhắn một dòng trỏ tới phiếu; phiên
+   nhận commit phiếu cùng thay đổi của mình. Phiếu ghi tiếng Việt (mục 6.4), không chứa bí mật/dữ liệu cá nhân.
+2. **Nội dung tối thiểu**: bối cảnh; việc/đề xuất cụ thể; bằng chứng (commit, đường dẫn, lệnh tái hiện); **bài học rút ra**
+   (điều gì nên làm giống/tránh ở dự án khác); mức ưu tiên + hạn nếu có; tiêu chí xong; mục "Kết quả" để phiên nhận điền.
+3. **Vòng đời**: `MỞ` → `ĐANG XỬ LÝ` → `HOÀN THÀNH` hoặc `KHÔNG LÀM` (kèm lý do). Phiên nhận đọc phiếu lúc mở phiên
+   (mục 2), trả lời ở "Kết quả" + tin nhắn. Phiên gửi đối chiếu "Kết quả" trước khi đánh xong việc liên quan của mình;
+   quá 7 ngày chưa xử lý ⇒ báo phiên điều phối.
+4. **Website chính**: phiên của `tsumind-org/tsumind` `MUST` đưa phiếu `WEB` lên `tsumind.com` (trang `/apps`, trang/thẻ sản
+   phẩm, nhật ký, khối hệ sinh thái) sau khi đối chiếu với website sản phẩm thật (không chép mù số liệu), giữ bố cục và bản
+   sắc của trang chủ hệ sinh thái, rồi ghi "Kết quả" kèm URL đã cập nhật. Phiên sản phẩm `MUST NOT` tự sửa repo website
+   chính; website chính `MUST NOT` tự đổi nội dung sản phẩm khi chưa có phiếu hoặc khi phiếu mâu thuẫn website sản phẩm
+   (hỏi lại phiên gửi bằng phiếu `XD`).
+5. **Kinh nghiệm và xung đột**: phiếu `KN`/`XD` đồng thời ghi AKB (`issue`/`lesson`/`decision`), phiếu trỏ ID AKB thay vì chép
+   lại. Phiên điều phối gom phiếu `KN`/`XD` có tác động toàn hệ vào bản quy ước kế tiếp (`KNOWLEDGE_BASE.md` mục 7 "Nâng thành
+   quy ước") hoặc ghi lý do không đưa.
+6. Trước khi tự mò một lỗi/việc lạ, phiên `SHOULD` `akb search` và xem phiếu `KN` trong `logs/handover/` của bộ quy ước - có
+   cách đã kiểm chứng thì dùng lại và ghi nguồn.

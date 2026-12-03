@@ -6,25 +6,28 @@
 ## Hàng đợi task (làm từ trên xuống)
 
 > Repo: `TsuTmyLINK/tsutmylink` (tên cũ `Tmy156/LINK` chuyển hướng, BẤT KHẢ XÂM PHẠM - ADR-0003 mục 2a). Đẩy nhánh:
-> `GH_TOKEN=$(gh auth token --user b4djl1h) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`
+> `GH_TOKEN=$(gh auth token --user tsumind-tsudev) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`
+> (Từ 03/12: `b4djl1h`/`tsudev-tsudev` vai trò `cam` - KHÔNG dùng để ghi; chạy `.standards/scripts/kiem-tai-khoan-may.sh` trước lệnh ghi.)
 
 - [x] P0 - Khởi tạo dự án + kế hoạch
 - [x] P1 - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (PR #1-#5 đã gộp vào `main`) - phiếu `logs/handover/20261202-05_*`
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`
 - [x] P3 - Gói cấu hình đơn vị + giám sát truy cập (lõi) (PR #3) - phiếu `logs/handover/20261202-03_*`
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
-- [x] P5 - Sổ văn bản + nhắc việc (nhánh `phase-p5/so-van-ban`, chờ PR)
-- [ ] **P6** - Bảng điều khiển + giám sát (giao diện) ← **LÀM TIẾP** (ĐẦU P6: viết ADR giám sát HEAD - mục NB1, chờ duyệt)
-- [ ] P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
+- [x] P5 - Sổ văn bản + nhắc việc (PR #7 đã gộp 03/12)
+- [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
+- [ ] **P7** - Đồng bộ thiết bị + sao lưu (TsuLink) - KẾ TIẾP: tsulink `v0.10.0` đã có `Node::open_with_store` (phiếu HD1R)
+- [ ] P10 - Website `tmylink.tsumind.com` (cần O3) - lên trước P8 theo UT1/ADR-0009
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
-- [ ] P10 - Website `tmylink.tsumind.com` (cần O3)
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
-- [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS
+- [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
 
+- O7 + O8 - XONG 02/12 23:55: chủ dự án xác nhận duyệt ADR-0007 (trả lời mục 8) và ADR-0008. P7 vẫn chờ tsulink
+  `Node::open_with_store` (phiếu `~/projects/tsulink/logs/handover/20261202-HD1_*`).
 - O1 - XONG 02/12 (admin org `TsuTmyLINK`).
 - O2 - **Khẩn - còn mở (kiểm 02/12 20 giờ: trang tính vẫn HTTP 200 không đăng nhập)**: mở trang tính "Sổ văn bản đi năm 2026"
   bằng tài khoản Google chủ sở hữu → nút **Chia sẻ** → mục **Quyền truy cập chung** đổi "Bất kỳ ai có đường liên kết" thành
@@ -46,6 +49,13 @@
   khai rõ host/dải + người dùng xác nhận"; ADR ghi thêm: chỉ đúng host/dải gói khai (không mở cả 10/8); LUÔN chặn
   loopback/link-local/169.254 metadata; chuyển hướng không được đi từ địa chỉ công khai sang IP riêng. Chủ dự án quyết cuối.
 
+- Bộ quy ước v12.1.0 (tin nhắn phiên tsudev-standards 02/12, PR #191): mọi trao đổi tiếng Việt có dấu (kể cả commit/PR);
+  sự kiện liên dự án (WEB/KN/XD/HD/LO) PHẢI có phiếu ở `logs/handover/` repo nhận rồi mới nhắn. Việc của repo: khi P10
+  website ra mắt ⇒ phiếu WEB (mẫu `PHIEU_WEBSITE_CHINH.md`) gửi `~/projects/tsudev`. Đã sync v12.1.0 (03/12).
+
+- Egress: XONG 03/12 - sync bộ quy ước v12.1.0 (thay cả `scripts/sync-standards.sh` theo bản trung tâm - bản cũ không chép
+  `check-network-egress.sh`), gỡ `scan_exclude` test Rust, cổng ĐẠT (5 lưu ý).
+
 - UT1 (02/12, phiếu `logs/handover/20261202-UT1_*`, bộ quy ước v12.0.0 ADR-0009): thứ tự Website → Windows → Android; Linux/macOS/iOS
   (P13, P14) DỪNG, hỏi chủ dự án ngày. Repo chưa có job macOS/iOS/đóng gói Linux. Việc: sắp lại PLAN (P10 website lên trước P8) ở
   ngữ cảnh kế, điền mục Kết quả phiếu. NB1R (`logs/handover/20261202-NB1R_*`): làm cùng ADR giám sát HEAD đầu P6 + khai
@@ -55,9 +65,27 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P5 XONG - mở PR từ `phase-p5/so-van-ban` vào `main` (chưa mở; CI Windows/Android + fuzz + độ phủ chạy ở PR). Bước kế: P6 - viết ADR giám sát HEAD trước (NB1). | agent-tsutmylink | 02/12/2026 |
+| P6 XONG 03/12 (PR #8). Bước kế: P7 mục 1 - ghim `tsulink` tag `v0.10.0`, `RowStore` trên SQLCipher (ADR-0008, phiếu HD1R). | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - P6 "Lịch giám sát nền" theo ADR-0007: lõi (chỉ HEAD, UA chung, IP riêng chặn mặc định + `private_targets`
+  gói v2, `PackChoice`, công tắc tổng, Kiểm ngay, `busy_timeout`); Android kiểm chứng thư bằng kho gốc Mozilla
+  (`rustls-platform-verifier` cần JNI); FFI `api/monitor.rs` (sự kiện theo chuyển trạng thái); Flutter `MonitorScheduler`
+  (máy tính hẹn giờ khi app mở, Android WorkManager chỉ Wi-Fi mặc định), Cài đặt, menu ⋮ Kiểm ngay, ô chọn ở màn đối chiếu
+  gói, thu hồi quyền nội bộ; Android `INTERNET`, gỡ `FOREGROUND_SERVICE*`. 116 test Flutter + Rust xanh, cổng ĐẠT.
+  RQ1: 0 cảnh báo, tsuguard 5 dương tính giả ⇒ `.tsuguard.toml`. PR #7 (P5) gộp; PR #8 (P6).
+  Còn ngỏ (không chặn): CLI chưa có test ký gói v2 riêng (lõi `pack::sign` tự chọn v2 - đã test); fuzz chưa chạy lại
+  sau đổi phong bì (CI job fuzz chạy trên PR).
+
+- 02/12/2026 - P6 "Tổng quan + biểu đồ": lõi `Store::document_stats` (đếm theo hướng × trạng thái, quá hạn, hạn theo ngày
+  `today..today+N`, N kẹp 1..31, ngày do giao diện truyền - lõi không biết múi giờ) + `Store::monitor_overview(bounds)` (hệ
+  thống bật giám sát hoặc còn lịch sử, gộp lượt kiểm theo mốc tăng dần 2..169, TB phản hồi chỉ tính lượt mở được); FFI
+  `api/dashboard.rs`; màn `features/dashboard/dashboard_page.dart` (mục điều hướng thứ 3 "Tổng quan"): 4 ô số liệu, thanh
+  xếp đoạn theo trạng thái (đến/đi, nhãn đọc màn hình đủ số), cột hạn 7 ngày tới, tình trạng hệ thống (nhãn chữ + icon, ms,
+  giờ kiểm, chứng thư < 14 ngày, dải 7 ngày mốc 0 giờ địa phương theo lịch). CHỈ đọc kho - không gọi mạng (giám sát nền vẫn
+  chờ ADR-0007). Golden mới `tong-quan-*` + sinh lại golden cũ (thanh điều hướng thêm mục) bằng Flutter 3.47.8 ghim CI.
+  Rust: clippy sạch, test `tests/dashboard.rs`; Flutter 100 test xanh (kể cả cầu FFI thật); cổng bộ quy ước ĐẠT.
 
 - 02/12/2026 - P5: sổ văn bản (bảng DATA_TABLE, biểu mẫu, trạng thái + hạn), nhắc việc (Windows toast hẹn giờ / Android
   báo thức không chính xác, chỉ số đếm - T20), nhập/xuất CSV/XLSX: lõi `tmylink-core::tabular` (tính năng `tabular`:

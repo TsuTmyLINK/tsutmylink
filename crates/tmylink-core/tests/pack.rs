@@ -8,7 +8,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
 use common::{T0, open};
 use serde_json::Value;
 use tmylink_core::pack::{self, PackError, PackGroup, PackSystem, PackUnit, Payload, SigningKey};
-use tmylink_core::pack_store::{PackCheck, PackReport, record_id};
+use tmylink_core::pack_store::{PackCheck, PackChoice, PackReport, record_id};
 use tmylink_core::{Error, Group, Page, System, Unit};
 
 const DAY: i64 = 24 * 3600 * 1000;
@@ -65,6 +65,7 @@ fn payload(serial: u64, signers: &[&SigningKey]) -> Payload {
                 monitor_hosts: vec!["sso.example.gov.vn".into()],
             },
         ],
+        private_targets: vec![],
     }
 }
 
@@ -164,7 +165,8 @@ fn envelope_must_be_exact() {
     let env = envelope(&signed(&payload(1, &[&k]), &k));
     for (f, v, want) in [
         ("format", Value::from("tmypack2"), PackError::Unsupported),
-        ("version", Value::from(2), PackError::Unsupported),
+        ("version", Value::from(0), PackError::Unsupported),
+        ("version", Value::from(3), PackError::Unsupported),
         ("alg", Value::from("ed25519"), PackError::Unsupported),
         ("alg", Value::from("none"), PackError::Unsupported),
         ("version", Value::from("1"), PackError::Malformed),
@@ -406,7 +408,9 @@ fn records_are_created_with_deterministic_ids() {
     );
     assert_eq!(vpdt.data.monitor_hosts, "sso.example.gov.vn");
     assert!(vpdt.data.sso);
-    assert!(systems.items[0].data.monitor);
+    // Gói chỉ GỢI Ý `monitor` (ADR-0007 mục 2 điều 3): không chọn gì ở màn đối chiếu ⇒ hệ thống mới tạo không bật giám sát.
+    assert!(!systems.items[0].data.monitor);
+    assert!(!systems.items[1].data.monitor);
     // Nhật ký thao tác ghi đủ 5 lần tạo.
     let audit = f.store.audit_since(None, 100).unwrap();
     assert_eq!(audit.len(), 5);
@@ -677,4 +681,160 @@ fn shipped_sample_pack_is_valid_and_has_no_sensitive_links() {
     f.clock.set(u64::try_from(v.payload().issued_ms).unwrap());
     let r = f.store.install_pack(&v, Some(v.fingerprint().as_str())).unwrap();
     assert_eq!(r.created, 1 + 5 + 10);
+}
+
+// ---------- v2: private_targets + lựa chọn của người dùng (ADR-0007) ----------
+
+fn payload_v2(serial: u64, signers: &[&SigningKey], targets: &[&str]) -> Payload {
+    let mut p = payload(serial, signers);
+    p.private_targets = targets.iter().map(|t| (*t).to_owned()).collect();
+    p
+}
+
+fn choice(monitor: &[&str], allow_private: bool) -> PackChoice {
+    PackChoice {
+        monitor: monitor.iter().map(|m| (*m).to_owned()).collect(),
+        allow_private,
+    }
+}
+
+#[test]
+fn version_follows_private_targets() {
+    let k = key(1);
+    let v1 = envelope(&signed(&payload(1, &[&k]), &k));
+    assert_eq!(v1["version"], Value::from(1));
+    let p2 = payload_v2(1, &[&k], &["10.1.2.0/24", "noibo.example.gov.vn"]);
+    let bytes = signed(&p2, &k);
+    assert_eq!(envelope(&bytes)["version"], Value::from(2));
+    assert_eq!(pack::read(&bytes).unwrap().payload(), &p2);
+    // Hạ phong bì xuống v1 (không được ký) - app cũ phải từ chối gói dùng trường mới, bản này cũng vậy.
+    let mut e = envelope(&bytes);
+    e["version"] = Value::from(1);
+    assert_eq!(read_err(&reencode(&e)), PackError::Unsupported);
+    // Phong bì v2 bọc payload không dùng trường mới: đọc được.
+    let mut e = v1;
+    e["version"] = Value::from(2);
+    assert!(pack::read(&reencode(&e)).is_ok());
+}
+
+#[test]
+fn private_targets_are_validated() {
+    let k = key(1);
+    for (t, want) in [
+        ("10.0.0.0/8", PackError::PrivateRangeTooWide),
+        ("192.168.0.0/16", PackError::PrivateRangeTooWide),
+        ("fd00::/48", PackError::PrivateRangeTooWide),
+    ] {
+        assert_eq!(
+            pack::sign(&payload_v2(1, &[&k], &[t]), &k).unwrap_err(),
+            want,
+            "{t}"
+        );
+    }
+    for t in [
+        "127.0.0.1",
+        "169.254.169.254",
+        "8.8.8.0/24",
+        "10.1.2.1/24",
+        "10.1.2.0/33",
+        "10.1.2.0/",
+        "fe80::/64",
+    ] {
+        assert!(
+            matches!(
+                pack::sign(&payload_v2(1, &[&k], &[t]), &k),
+                Err(PackError::Invalid(_))
+            ),
+            "{t}"
+        );
+    }
+    assert!(matches!(
+        pack::sign(&payload_v2(1, &[&k], &["10.1.2.0/24", "10.1.2.0/24"]), &k),
+        Err(PackError::Invalid(_))
+    ));
+    assert!(
+        pack::sign(
+            &payload_v2(1, &[&k], &["10.1.2.0/24", "fd00:1::/64", "10.9.9.9"]),
+            &k
+        )
+        .is_ok()
+    );
+}
+
+#[test]
+fn user_choice_decides_monitor_on_create_only() {
+    let mut f = open();
+    let k = key(1);
+    let p = pack::read(&signed(&payload(1, &[&k]), &k)).unwrap();
+    let fp = p.fingerprint();
+    // Chọn bật "vpdt" (gói gợi ý tắt) - lựa chọn của người dùng thắng gợi ý.
+    f.store
+        .install_pack_with(&p, Some(fp.as_str()), &choice(&["vpdt"], false))
+        .unwrap();
+    let motcua = record_id("vn.demo.xa-mau", "system", "motcua");
+    let vpdt = record_id("vn.demo.xa-mau", "system", "vpdt");
+    assert!(!f.store.get::<System>(&motcua).unwrap().unwrap().data.monitor);
+    assert!(f.store.get::<System>(&vpdt).unwrap().unwrap().data.monitor);
+    // Bản kế: hệ thống đã có giữ cờ người dùng dù lựa chọn lần này khác.
+    let p2 = pack::read(&signed(&payload(2, &[&k]), &k)).unwrap();
+    f.store
+        .install_pack_with(&p2, None, &choice(&["motcua"], false))
+        .unwrap();
+    assert!(!f.store.get::<System>(&motcua).unwrap().unwrap().data.monitor);
+    assert!(f.store.get::<System>(&vpdt).unwrap().unwrap().data.monitor);
+}
+
+#[test]
+fn private_permission_needs_confirmation_and_is_dropped_on_change() {
+    let mut f = open();
+    let k = key(1);
+    let k2 = key(2);
+    let id = "vn.demo.xa-mau";
+    let ok = |f: &common::Fixture| f.store.installed_pack(id).unwrap().unwrap().private_ok;
+
+    let p1 = pack::read(&signed(&payload_v2(1, &[&k], &["10.1.2.0/24", "10.1.3.4"]), &k)).unwrap();
+    let fp = p1.fingerprint();
+    f.store
+        .install_pack_with(&p1, Some(fp.as_str()), &choice(&[], false))
+        .unwrap();
+    assert!(!ok(&f), "không đánh dấu ô ⇒ không có quyền");
+    let inst = f.store.installed_pack(id).unwrap().unwrap();
+    assert_eq!(inst.private_targets, ["10.1.2.0/24", "10.1.3.4"]);
+    f.store.set_pack_private_ok(id, true).unwrap();
+    assert!(ok(&f));
+
+    // Bản kế thu hẹp danh sách, cùng khoá ký ⇒ giữ xác nhận.
+    let p2 = pack::read(&signed(&payload_v2(2, &[&k], &["10.1.2.0/24"]), &k)).unwrap();
+    f.store.install_pack_with(&p2, None, &choice(&[], false)).unwrap();
+    assert!(ok(&f));
+    // Gói xin thêm địa chỉ ⇒ mất quyền tới khi người dùng xác nhận lại.
+    let p3 = pack::read(&signed(
+        &payload_v2(3, &[&k], &["10.1.2.0/24", "10.1.4.0/24"]),
+        &k,
+    ))
+    .unwrap();
+    f.store.install_pack_with(&p3, None, &choice(&[], false)).unwrap();
+    assert!(!ok(&f));
+    let p4 = pack::read(&signed(
+        &payload_v2(4, &[&k], &["10.1.2.0/24", "10.1.4.0/24"]),
+        &k,
+    ))
+    .unwrap();
+    f.store.install_pack_with(&p4, None, &choice(&[], true)).unwrap();
+    assert!(ok(&f));
+    // Đổi danh sách khoá ký (xoay khoá) ⇒ mất quyền.
+    let p5 = pack::read(&signed(&payload_v2(5, &[&k, &k2], &["10.1.2.0/24"]), &k)).unwrap();
+    f.store.install_pack_with(&p5, None, &choice(&[], false)).unwrap();
+    assert!(!ok(&f));
+    // Gói bỏ hết private_targets ⇒ quyền luôn tắt, bật thủ công cũng không có tác dụng.
+    f.store.set_pack_private_ok(id, true).unwrap();
+    let p6 = pack::read(&signed(&payload(6, &[&k, &k2]), &k)).unwrap();
+    f.store.install_pack_with(&p6, None, &choice(&[], true)).unwrap();
+    assert!(!ok(&f));
+    f.store.set_pack_private_ok(id, true).unwrap();
+    assert!(!ok(&f));
+    assert!(matches!(
+        f.store.set_pack_private_ok("khong.co", true),
+        Err(Error::Pack(PackError::NotInstalled))
+    ));
 }

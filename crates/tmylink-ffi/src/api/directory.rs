@@ -9,7 +9,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use flutter_rust_bridge::frb;
 use tmylink_core::pack::{self, VerifiedPack};
-use tmylink_core::pack_store::{InstalledPack, PackCheck};
+use tmylink_core::pack_store::{InstalledPack, PackCheck, PackChoice};
 use tmylink_core::{DbKey, Group, KeyProvider, Page, Store, Stored, System};
 use zeroize::Zeroizing;
 
@@ -58,6 +58,8 @@ pub struct SystemDto {
     pub sort_order: i64,
     /// Đã ghim.
     pub pinned: bool,
+    /// Người dùng bật giám sát truy cập cho hệ thống này (chỉ chạy khi công tắc tổng bật).
+    pub monitor: bool,
 }
 
 /// Khoảng tô sáng tính theo **đơn vị mã UTF-16** của chuỗi Dart (`String.substring` dùng được ngay).
@@ -94,10 +96,14 @@ pub enum PackStatus {
 /// Một hệ thống trong gói (xem trước khi cài - người dùng thấy địa chỉ trước khi tin).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PackSystemPreview {
+    /// Khoá trong gói (dùng cho lựa chọn giám sát khi cài).
+    pub key: String,
     /// Tên.
     pub name: String,
     /// Địa chỉ.
     pub url: String,
+    /// Gói GỢI Ý giám sát hệ thống này (ô chọn vẫn mặc định không chọn - ADR-0007 mục 2 điều 3).
+    pub monitor_suggested: bool,
 }
 
 /// Xem trước một gói đã kiểm chữ ký (chưa ghi gì vào kho).
@@ -127,6 +133,8 @@ pub struct PackPreview {
     pub status: PackStatus,
     /// Số thứ tự đang cài (khi `Update`).
     pub installed_serial: Option<i64>,
+    /// (v2) Địa chỉ trong mạng nội bộ gói xin quyền kiểm (máy chủ hoặc dải <= /24, /64). Rỗng = không xin.
+    pub private_targets: Vec<String>,
 }
 
 /// Kết quả cài gói.
@@ -157,6 +165,10 @@ pub struct InstalledPackDto {
     pub installed_ms: i64,
     /// Vân tay các khoá ký đang ghim.
     pub signer_fingerprints: Vec<String>,
+    /// (v2) Địa chỉ mạng nội bộ gói xin quyền kiểm.
+    pub private_targets: Vec<String>,
+    /// Người dùng đã xác nhận quyền kiểm địa chỉ nội bộ.
+    pub private_ok: bool,
 }
 
 /// Khoá dùng một lần cho [`Store::open`]: giữ bản sao đã xoá-khi-huỷ.
@@ -216,7 +228,7 @@ pub fn highlight_ranges(text: String, query: String) -> Vec<Highlight> {
     utf16_ranges(&text, &tmylink_core::text::highlight(&text, &query))
 }
 
-fn system_dto(s: Stored<System>) -> SystemDto {
+pub(crate) fn system_dto(s: Stored<System>) -> SystemDto {
     SystemDto {
         id: s.id,
         group_id: s.data.group_id,
@@ -227,6 +239,7 @@ fn system_dto(s: Stored<System>) -> SystemDto {
         pack_id: s.data.pack_id,
         sort_order: s.data.sort_order,
         pinned: s.data.pinned,
+        monitor: s.data.monitor,
     }
 }
 
@@ -260,6 +273,8 @@ fn installed_dto(p: InstalledPack) -> InstalledPackDto {
             .iter()
             .filter_map(|k| pack::fingerprint_of(k).ok().map(|f| f.to_string()))
             .collect(),
+        private_targets: p.private_targets,
+        private_ok: p.private_ok,
     }
 }
 
@@ -267,6 +282,7 @@ fn installed_dto(p: InstalledPack) -> InstalledPackDto {
 #[frb(opaque)]
 pub struct DirectoryHandle {
     store: Mutex<Store>,
+    pub(crate) net: super::monitor::MonitorNet,
 }
 
 impl DirectoryHandle {
@@ -276,6 +292,7 @@ impl DirectoryHandle {
         let store = Store::open(&PathBuf::from(path), &key, create)?;
         Ok(Self {
             store: Mutex::new(store),
+            net: super::monitor::MonitorNet::default(),
         })
     }
 
@@ -355,13 +372,23 @@ impl DirectoryHandle {
     }
 
     /// Cài/cập nhật gói. Lần cài đầu BẮT BUỘC `confirm_fingerprint` khớp vân tay (người dùng đã đối chiếu).
+    /// `monitor`: khoá các hệ thống người dùng chọn bật giám sát (chỉ áp cho hệ thống mới tạo); `allow_private`: người
+    /// dùng đánh dấu ô cho phép kiểm địa chỉ nội bộ gói xin (ADR-0007 mục 3).
     pub fn install_pack(
         &self,
         bytes: Vec<u8>,
         confirm_fingerprint: Option<String>,
+        monitor: Vec<String>,
+        allow_private: bool,
     ) -> ApiResult<PackReportDto> {
         let pack = pack::read(&bytes)?;
-        let r = self.lock()?.install_pack(&pack, confirm_fingerprint.as_deref())?;
+        let choice = PackChoice {
+            monitor,
+            allow_private,
+        };
+        let r = self
+            .lock()?
+            .install_pack_with(&pack, confirm_fingerprint.as_deref(), &choice)?;
         Ok(PackReportDto {
             created: to_u32(r.created),
             updated: to_u32(r.updated),
@@ -378,6 +405,11 @@ impl DirectoryHandle {
             .into_iter()
             .map(installed_dto)
             .collect())
+    }
+
+    /// Bật/thu hồi quyền kiểm địa chỉ nội bộ của gói đã cài (gói không khai `private_targets` thì luôn tắt).
+    pub fn set_pack_private_ok(&self, pack_id: String, ok: bool) -> ApiResult<()> {
+        Ok(self.lock()?.set_pack_private_ok(&pack_id, ok)?)
     }
 
     /// Gỡ gói (xoá mọi mục gói quản lý, bỏ ghim khoá). Trả về số bản ghi đã xoá.
@@ -419,13 +451,16 @@ fn preview(pack: &VerifiedPack, check: &PackCheck) -> PackPreview {
             .systems
             .iter()
             .map(|s| PackSystemPreview {
+                key: s.key.clone(),
                 name: s.name.clone(),
                 url: s.url.clone(),
+                monitor_suggested: s.monitor,
             })
             .collect(),
         fingerprint: pack.fingerprint().as_str().to_owned(),
         status,
         installed_serial,
+        private_targets: p.private_targets.clone(),
     }
 }
 
@@ -471,20 +506,20 @@ mod tests {
         );
 
         assert_eq!(
-            code(h.install_pack(SAMPLE.to_vec(), None)),
+            code(h.install_pack(SAMPLE.to_vec(), None, vec![], false)),
             "pack.fingerprint_mismatch"
         );
         assert_eq!(
-            code(h.install_pack(SAMPLE.to_vec(), Some("0000-0000".into()))),
+            code(h.install_pack(SAMPLE.to_vec(), Some("0000-0000".into()), vec![], false)),
             "pack.fingerprint_mismatch"
         );
         let typed = p.fingerprint.to_lowercase().replace('-', " ");
-        let r = h.install_pack(SAMPLE.to_vec(), Some(typed))?;
+        let r = h.install_pack(SAMPLE.to_vec(), Some(typed), vec![], false)?;
         assert!(r.created as usize >= p.systems.len());
         assert_eq!(h.check_pack(SAMPLE.to_vec())?.status, PackStatus::Unchanged);
         // Cài lại bản y hệt: không đổi gì.
         assert_eq!(
-            h.install_pack(SAMPLE.to_vec(), None)?,
+            h.install_pack(SAMPLE.to_vec(), None, vec![], false)?,
             PackReportDto {
                 created: 0,
                 updated: 0,
@@ -531,7 +566,7 @@ mod tests {
         let dir = tempfile::tempdir().map_err(|_| ApiError::new("test", "tempdir"))?;
         let (h, _, _) = open_new(&dir)?;
         let fp = h.check_pack(SAMPLE.to_vec())?.fingerprint;
-        h.install_pack(SAMPLE.to_vec(), Some(fp))?;
+        h.install_pack(SAMPLE.to_vec(), Some(fp), vec![], false)?;
         let all = h.systems()?;
         let target = all.last().ok_or_else(|| ApiError::new("test", "rỗng"))?.clone();
 

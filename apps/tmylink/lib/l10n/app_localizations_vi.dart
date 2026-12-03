@@ -843,4 +843,270 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get importLineHeader => 'Dòng';
+
+  @override
+  String get navDashboard => 'Tổng quan';
+
+  @override
+  String get dashTitle => 'Tổng quan';
+
+  @override
+  String get dashRefresh => 'Tải lại';
+
+  @override
+  String get dashLocalOnly => 'Số liệu đọc từ dữ liệu trên máy này, không gửi đi đâu.';
+
+  @override
+  String get dashOpenDocs => 'Đang xử lý';
+
+  @override
+  String get dashOpenDocsHint => 'Mới + đang xử lý';
+
+  @override
+  String get dashOverdue => 'Quá hạn';
+
+  @override
+  String get dashDueSoon => 'Sắp tới hạn';
+
+  @override
+  String dashDueSoonHint(int days) {
+    return 'Trong $days ngày tới';
+  }
+
+  @override
+  String get dashDone => 'Đã xong';
+
+  @override
+  String get dashByStatus => 'Văn bản theo trạng thái';
+
+  @override
+  String get dashNoDocs => 'Chưa có văn bản nào trong sổ.';
+
+  @override
+  String dashDueNext(int days) {
+    return 'Hạn xử lý $days ngày tới';
+  }
+
+  @override
+  String dashDueNextEmpty(int days) {
+    return 'Không có văn bản nào tới hạn trong $days ngày tới.';
+  }
+
+  @override
+  String dashDueBar(String date, int count) {
+    return '$date: $count văn bản tới hạn';
+  }
+
+  @override
+  String get dashToday => 'Hôm nay';
+
+  @override
+  String get dashHealth => 'Tình trạng hệ thống';
+
+  @override
+  String get dashHealthHint => 'Kết quả kiểm tra truy cập 7 ngày gần nhất, chỉ lưu trên máy này.';
+
+  @override
+  String get dashHealthEmpty => 'Chưa có hệ thống nào được giám sát';
+
+  @override
+  String get dashHealthEmptyBody =>
+      'Giám sát truy cập tắt mặc định. Khi bật trong Cài đặt, kết quả kiểm tra sẽ hiện ở đây.';
+
+  @override
+  String get healthUp => 'Hoạt động';
+
+  @override
+  String get healthSlow => 'Chậm';
+
+  @override
+  String get healthDown => 'Không truy cập được';
+
+  @override
+  String get healthUnknown => 'Chưa kiểm tra';
+
+  @override
+  String get healthPaused => 'Đã tắt giám sát';
+
+  @override
+  String healthLatency(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String healthChecked(String time) {
+    return 'Kiểm lúc $time';
+  }
+
+  @override
+  String healthCertSoon(int days) {
+    return 'Chứng thư hết hạn sau $days ngày';
+  }
+
+  @override
+  String get healthCertExpired => 'Chứng thư đã hết hạn';
+
+  @override
+  String healthDay(String date, int total, int up, int slow, int down) {
+    return '$date: $total lượt kiểm - $up tốt, $slow chậm, $down lỗi';
+  }
+
+  @override
+  String healthDayAvg(int ms) {
+    return 'phản hồi TB $ms ms';
+  }
+
+  @override
+  String healthDayEmpty(String date) {
+    return '$date: chưa có lượt kiểm';
+  }
+
+  @override
+  String get healthLegend => 'Mỗi ô là một ngày, cũ bên trái';
+
+  @override
+  String get dashLoadError => 'Không tải được số liệu';
+
+  @override
+  String get monitorSetting => 'Giám sát truy cập';
+
+  @override
+  String get monitorSettingHelp =>
+      'Định kỳ gửi yêu cầu HEAD (chỉ hỏi máy chủ còn trả lời không - không đọc nội dung, không gửi thông tin đăng nhập hay định danh) tới các hệ thống bạn bật giám sát, rồi báo bằng thông báo của máy khi sập, chậm hoặc chứng thư sắp hết hạn. Kết quả chỉ lưu trên máy này. Mặc định tắt.';
+
+  @override
+  String get monitorIntervalLabel => 'Chu kỳ kiểm';
+
+  @override
+  String monitorIntervalValue(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String get monitorSlowLabel => 'Coi là chậm khi quá';
+
+  @override
+  String monitorSlowValue(int seconds) {
+    return '$seconds giây';
+  }
+
+  @override
+  String get monitorMetered => 'Cho phép dùng dữ liệu di động';
+
+  @override
+  String get monitorMeteredHelp =>
+      'Mặc định chỉ kiểm khi có Wi-Fi. Android tự hoãn lượt kiểm khi pin yếu hoặc máy đang tiết kiệm pin.';
+
+  @override
+  String get monitorDesktopNote =>
+      'Trên máy tính, giám sát chỉ chạy khi app đang mở - không chạy nền, không tự khởi động cùng máy.';
+
+  @override
+  String monitorSystemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đang giám sát $count hệ thống.',
+      zero: 'Chưa hệ thống nào bật giám sát - bật cho từng hệ thống bằng nút ⋮ trên thẻ ở Danh bạ.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String monitorDownTitle(String name) {
+    return '$name không truy cập được';
+  }
+
+  @override
+  String monitorRecoveredTitle(String name) {
+    return '$name đã truy cập lại được';
+  }
+
+  @override
+  String monitorSlowTitle(String name) {
+    return '$name phản hồi chậm';
+  }
+
+  @override
+  String monitorCertTitle(String name) {
+    return 'Chứng thư bảo mật của $name sắp hết hạn';
+  }
+
+  @override
+  String monitorBodyLatency(int ms) {
+    return 'Phản hồi sau $ms ms.';
+  }
+
+  @override
+  String get monitorBodyDown => 'Lượt kiểm vừa rồi không nhận được trả lời hợp lệ.';
+
+  @override
+  String monitorBodyCert(String date) {
+    return 'Hết hạn ngày $date. Báo bộ phận quản trị hệ thống.';
+  }
+
+  @override
+  String systemActions(String name) {
+    return 'Thao tác khác cho $name';
+  }
+
+  @override
+  String get systemMonitorOn => 'Bật giám sát';
+
+  @override
+  String get systemMonitorOff => 'Tắt giám sát';
+
+  @override
+  String get systemCheckNow => 'Kiểm ngay';
+
+  @override
+  String get systemMonitored => 'Đang giám sát';
+
+  @override
+  String checkNowUp(String name, int ms) {
+    return '$name: truy cập được ($ms ms)';
+  }
+
+  @override
+  String checkNowSlow(String name, int ms) {
+    return '$name: truy cập được nhưng chậm ($ms ms)';
+  }
+
+  @override
+  String checkNowDown(String name) {
+    return '$name: không truy cập được';
+  }
+
+  @override
+  String get errorMonitorRateLimited => 'Hệ thống này vừa được kiểm. Mỗi hệ thống chỉ kiểm tối đa 5 phút một lần.';
+
+  @override
+  String packMonitorHeading(int count) {
+    return 'Gói gợi ý giám sát $count hệ thống';
+  }
+
+  @override
+  String get packMonitorHelp =>
+      'Đánh dấu hệ thống bạn muốn giám sát truy cập (mặc định không chọn). Giám sát chỉ chạy khi bật \"Giám sát truy cập\" trong Cài đặt.';
+
+  @override
+  String packPrivateHeading(int count) {
+    return 'Gói xin quyền kiểm $count địa chỉ trong mạng nội bộ';
+  }
+
+  @override
+  String get packPrivateConfirm =>
+      'Cho phép kiểm các địa chỉ nội bộ này (chỉ đúng các mục trên, thu hồi được trong Cài đặt)';
+
+  @override
+  String packPrivateAllowed(int count) {
+    return 'Đã cho phép kiểm $count địa chỉ nội bộ';
+  }
+
+  @override
+  String get packPrivateRevoke => 'Thu hồi quyền mạng nội bộ';
+
+  @override
+  String get errorPackPrivateRange =>
+      'Gói xin quyền một dải địa chỉ nội bộ quá rộng (rộng hơn /24 hoặc /64) nên bị từ chối. Liên hệ đơn vị phát hành.';
 }

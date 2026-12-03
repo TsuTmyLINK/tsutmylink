@@ -11,7 +11,7 @@ import 'package:tmylink/src/bridge/generated/api/documents.dart';
 import 'package:tmylink/src/bridge/generated/api/error.dart';
 import 'package:tmylink/src/bridge/generated/api/pin.dart';
 import 'package:tmylink/src/bridge/generated/frb_generated.dart';
-import 'package:tmylink/src/data/directory_repository.dart' show fingerprintMatches;
+import 'package:tmylink/src/data/directory_repository.dart' show RustDirectoryRepository, fingerprintMatches;
 
 String? _libPath() {
   final name = Platform.isWindows
@@ -82,11 +82,14 @@ void main() {
     final preview = await h.checkPack(bytes: pack);
     expect(preview.status, PackStatus.first);
     expect(preview.fingerprint, hasLength(39));
-    expect((await apiError(h.installPack(bytes: pack))).code, 'pack.fingerprint_mismatch');
+    expect(
+      (await apiError(h.installPack(bytes: pack, monitor: const [], allowPrivate: false))).code,
+      'pack.fingerprint_mismatch',
+    );
 
     final typed = preview.fingerprint.toLowerCase().replaceAll('-', ' ');
     expect(fingerprintMatches(typed, preview.fingerprint), isTrue);
-    final report = await h.installPack(bytes: pack, confirmFingerprint: typed);
+    final report = await h.installPack(bytes: pack, confirmFingerprint: typed, monitor: const [], allowPrivate: false);
     expect(report.created, greaterThan(0));
     expect((await h.checkPack(bytes: pack)).status, PackStatus.unchanged);
 
@@ -142,6 +145,14 @@ void main() {
     final overdue = await h.queryDocuments(query: q(overdue: '2026-12-05'));
     expect(overdue.items.map((d) => d.id), [a.id]);
     expect(overdue.unfilteredTotal, 2);
+    final st = await h.documentStats(today: '2026-12-02', days: 7);
+    expect((st.incoming.new_, st.overdue), (2, 0));
+    expect(st.dueByDay, [0, 1, 0, 0, 0, 0, 0]);
+    expect((await apiError(h.documentStats(today: '02/12/2026', days: 7))).field, 'today');
+    // Tổng quan giám sát: chưa có hệ thống nào ⇒ rỗng; mốc sai ⇒ `record.invalid`.
+    final bounds = RustDirectoryRepository(h);
+    expect(await bounds.monitorOverview([0, 86400000]), isEmpty);
+    expect((await apiError(bounds.monitorOverview([5, 5]))).code, 'record.invalid');
     await h.deleteDocument(id: a.id);
     expect((await apiError(h.getDocument(id: a.id))).code, 'record.not_found');
   }, skip: skip);

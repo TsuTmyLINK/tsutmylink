@@ -4,9 +4,11 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'api/dashboard.dart';
 import 'api/directory.dart';
 import 'api/documents.dart';
 import 'api/error.dart';
+import 'api/monitor.dart';
 import 'api/pin.dart';
 import 'api/table_io.dart';
 
@@ -32,6 +34,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_ImportDraftPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerImportDraftPtr;
 
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MonitorNetPtr =>
+      wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNetPtr;
+
   @protected
   DirectoryHandle dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDirectoryHandle(
     dynamic raw,
@@ -39,6 +44,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImportDraft dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerImportDraft(
+    dynamic raw,
+  );
+
+  @protected
+  MonitorNet dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(
     dynamic raw,
   );
 
@@ -57,6 +67,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImportDraft dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerImportDraft(dynamic raw);
+
+  @protected
+  MonitorNet dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(dynamic raw);
 
   @protected
   String dco_decode_String(dynamic raw);
@@ -81,6 +94,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  ProbeDto dco_decode_box_autoadd_probe_dto(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_16(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
@@ -110,7 +129,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DocumentQuery dco_decode_document_query(dynamic raw);
 
   @protected
+  DocumentStatsDto dco_decode_document_stats_dto(dynamic raw);
+
+  @protected
   GroupDto dco_decode_group_dto(dynamic raw);
+
+  @protected
+  HealthBucketDto dco_decode_health_bucket_dto(dynamic raw);
+
+  @protected
+  HealthState dco_decode_health_state(dynamic raw);
 
   @protected
   Highlight dco_decode_highlight(dynamic raw);
@@ -149,6 +177,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GroupDto> dco_decode_list_group_dto(dynamic raw);
 
   @protected
+  List<HealthBucketDto> dco_decode_list_health_bucket_dto(dynamic raw);
+
+  @protected
   List<Highlight> dco_decode_list_highlight(dynamic raw);
 
   @protected
@@ -161,10 +192,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<List<String>> dco_decode_list_list_String(dynamic raw);
 
   @protected
+  List<MonitorEvent> dco_decode_list_monitor_event(dynamic raw);
+
+  @protected
   List<DocField?> dco_decode_list_opt_box_autoadd_doc_field(dynamic raw);
 
   @protected
   List<PackSystemPreview> dco_decode_list_pack_system_preview(dynamic raw);
+
+  @protected
+  Int64List dco_decode_list_prim_i_64_strict(dynamic raw);
 
   @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
@@ -182,6 +219,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SystemDto> dco_decode_list_system_dto(dynamic raw);
 
   @protected
+  List<SystemHealthDto> dco_decode_list_system_health_dto(dynamic raw);
+
+  @protected
+  MonitorEvent dco_decode_monitor_event(dynamic raw);
+
+  @protected
+  MonitorEventKind dco_decode_monitor_event_kind(dynamic raw);
+
+  @protected
+  MonitorRunDto dco_decode_monitor_run_dto(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
@@ -192,6 +241,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  ProbeDto? dco_decode_opt_box_autoadd_probe_dto(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -209,13 +264,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PackSystemPreview dco_decode_pack_system_preview(dynamic raw);
 
   @protected
+  ProbeDto dco_decode_probe_dto(dynamic raw);
+
+  @protected
   SearchHit dco_decode_search_hit(dynamic raw);
+
+  @protected
+  StatusCountsDto dco_decode_status_counts_dto(dynamic raw);
 
   @protected
   SystemDto dco_decode_system_dto(dynamic raw);
 
   @protected
+  SystemHealthDto dco_decode_system_health_dto(dynamic raw);
+
+  @protected
   TableKind dco_decode_table_kind(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -240,6 +307,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MonitorNet sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DirectoryHandle sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDirectoryHandle(
     SseDeserializer deserializer,
   );
@@ -256,6 +328,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImportDraft sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerImportDraft(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MonitorNet sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(
     SseDeserializer deserializer,
   );
 
@@ -282,6 +359,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  ProbeDto sse_decode_box_autoadd_probe_dto(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -311,7 +394,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DocumentQuery sse_decode_document_query(SseDeserializer deserializer);
 
   @protected
+  DocumentStatsDto sse_decode_document_stats_dto(SseDeserializer deserializer);
+
+  @protected
   GroupDto sse_decode_group_dto(SseDeserializer deserializer);
+
+  @protected
+  HealthBucketDto sse_decode_health_bucket_dto(SseDeserializer deserializer);
+
+  @protected
+  HealthState sse_decode_health_state(SseDeserializer deserializer);
 
   @protected
   Highlight sse_decode_highlight(SseDeserializer deserializer);
@@ -350,6 +442,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GroupDto> sse_decode_list_group_dto(SseDeserializer deserializer);
 
   @protected
+  List<HealthBucketDto> sse_decode_list_health_bucket_dto(SseDeserializer deserializer);
+
+  @protected
   List<Highlight> sse_decode_list_highlight(SseDeserializer deserializer);
 
   @protected
@@ -362,10 +457,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<List<String>> sse_decode_list_list_String(SseDeserializer deserializer);
 
   @protected
+  List<MonitorEvent> sse_decode_list_monitor_event(SseDeserializer deserializer);
+
+  @protected
   List<DocField?> sse_decode_list_opt_box_autoadd_doc_field(SseDeserializer deserializer);
 
   @protected
   List<PackSystemPreview> sse_decode_list_pack_system_preview(SseDeserializer deserializer);
+
+  @protected
+  Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer);
 
   @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
@@ -383,6 +484,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SystemDto> sse_decode_list_system_dto(SseDeserializer deserializer);
 
   @protected
+  List<SystemHealthDto> sse_decode_list_system_health_dto(SseDeserializer deserializer);
+
+  @protected
+  MonitorEvent sse_decode_monitor_event(SseDeserializer deserializer);
+
+  @protected
+  MonitorEventKind sse_decode_monitor_event_kind(SseDeserializer deserializer);
+
+  @protected
+  MonitorRunDto sse_decode_monitor_run_dto(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -393,6 +506,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  ProbeDto? sse_decode_opt_box_autoadd_probe_dto(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
@@ -410,13 +529,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PackSystemPreview sse_decode_pack_system_preview(SseDeserializer deserializer);
 
   @protected
+  ProbeDto sse_decode_probe_dto(SseDeserializer deserializer);
+
+  @protected
   SearchHit sse_decode_search_hit(SseDeserializer deserializer);
+
+  @protected
+  StatusCountsDto sse_decode_status_counts_dto(SseDeserializer deserializer);
 
   @protected
   SystemDto sse_decode_system_dto(SseDeserializer deserializer);
 
   @protected
+  SystemHealthDto sse_decode_system_health_dto(SseDeserializer deserializer);
+
+  @protected
   TableKind sse_decode_table_kind(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -439,6 +570,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerImportDraft(
     ImportDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(
+    MonitorNet self,
     SseSerializer serializer,
   );
 
@@ -467,6 +604,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(
+    MonitorNet self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -489,6 +632,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_probe_dto(ProbeDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -518,7 +667,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_document_query(DocumentQuery self, SseSerializer serializer);
 
   @protected
+  void sse_encode_document_stats_dto(DocumentStatsDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_group_dto(GroupDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_health_bucket_dto(HealthBucketDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_health_state(HealthState self, SseSerializer serializer);
 
   @protected
   void sse_encode_highlight(Highlight self, SseSerializer serializer);
@@ -557,6 +715,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_group_dto(List<GroupDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_health_bucket_dto(List<HealthBucketDto> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_highlight(List<Highlight> self, SseSerializer serializer);
 
   @protected
@@ -569,10 +730,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_list_String(List<List<String>> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_monitor_event(List<MonitorEvent> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_opt_box_autoadd_doc_field(List<DocField?> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_pack_system_preview(List<PackSystemPreview> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_i_64_strict(Int64List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_32_strict(Uint32List self, SseSerializer serializer);
@@ -590,6 +757,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_system_dto(List<SystemDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_system_health_dto(List<SystemHealthDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_monitor_event(MonitorEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_monitor_event_kind(MonitorEventKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_monitor_run_dto(MonitorRunDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -600,6 +779,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_probe_dto(ProbeDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
@@ -617,13 +802,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_pack_system_preview(PackSystemPreview self, SseSerializer serializer);
 
   @protected
+  void sse_encode_probe_dto(ProbeDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_search_hit(SearchHit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_status_counts_dto(StatusCountsDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_system_dto(SystemDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_system_health_dto(SystemHealthDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_table_kind(TableKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -711,5 +908,37 @@ class RustLibWire implements BaseWire {
       );
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerImportDraft =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerImportDraftPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNetPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_tmylink_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNetPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNetPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_tmylink_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNet =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMonitorNetPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }

@@ -21,14 +21,16 @@ Future<bool> importPack(BuildContext context) async {
       showInfo(context, l.packUnchanged(preview.publisher, preview.serial));
       return false;
     }
-    final confirm = await showDialog<String>(
+    final confirm = await showDialog<PackDecision>(
       context: context,
       builder: (_) => PackPreviewDialog(preview: preview),
     );
     if (confirm == null || !context.mounted) return false;
     final r = await scope.repository.installPack(
       bytes,
-      confirmFingerprint: preview.status == PackStatus.first ? confirm : null,
+      confirmFingerprint: preview.status == PackStatus.first ? confirm.fingerprint : null,
+      monitor: confirm.monitor,
+      allowPrivate: confirm.allowPrivate,
     );
     scope.changes.bump();
     if (context.mounted) showInfo(context, l.packInstalled(r.created, r.updated, r.removed));
@@ -39,7 +41,11 @@ Future<bool> importPack(BuildContext context) async {
   }
 }
 
-/// Xem trước gói; trả vân tay người dùng đã gõ (lần đầu) hoặc chuỗi rỗng (cập nhật); `null` khi huỷ.
+/// Quyết định của người dùng ở màn đối chiếu gói.
+typedef PackDecision = ({String fingerprint, List<String> monitor, bool allowPrivate});
+
+/// Xem trước gói; trả vân tay người dùng đã gõ (lần đầu; rỗng khi cập nhật), hệ thống chọn giám sát và quyền mạng nội
+/// bộ; `null` khi huỷ. Gói chỉ GỢI Ý giám sát: mọi ô mặc định KHÔNG chọn (ADR-0007 mục 2 điều 3, mục 3 điểm 4).
 class PackPreviewDialog extends StatefulWidget {
   const PackPreviewDialog({super.key, required this.preview});
   final PackPreview preview;
@@ -50,6 +56,8 @@ class PackPreviewDialog extends StatefulWidget {
 
 class _PackPreviewDialogState extends State<PackPreviewDialog> {
   final _typed = TextEditingController();
+  final _monitor = <String>{};
+  bool _allowPrivate = false;
 
   bool get _first => widget.preview.status == PackStatus.first;
   bool get _ok => !_first || fingerprintMatches(widget.preview.fingerprint, _typed.text);
@@ -66,6 +74,10 @@ class _PackPreviewDialogState extends State<PackPreviewDialog> {
     final p = context.palette;
     final t = Theme.of(context).textTheme;
     final pv = widget.preview;
+    final suggested = [
+      for (final sys in pv.systems)
+        if (sys.monitorSuggested) sys,
+    ];
     final date = DateFormat.yMd(Localizations.localeOf(context).toLanguageTag());
     String day(int ms) => date.format(DateTime.fromMillisecondsSinceEpoch(ms));
     final rows = <(String, String)>[
@@ -133,6 +145,42 @@ class _PackPreviewDialogState extends State<PackPreviewDialog> {
                   ],
                 ),
               ),
+              if (suggested.isNotEmpty) ...[
+                const SizedBox(height: TsSpace.s3),
+                Text(l.packMonitorHeading(suggested.length), style: t.titleSmall),
+                Text(
+                  l.packMonitorHelp,
+                  style: TextStyle(color: p.textSecondary, fontSize: TsFontSize.sm),
+                ),
+                for (final sys in suggested)
+                  CheckboxListTile(
+                    key: ValueKey('pack-monitor-${sys.key}'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(sys.name),
+                    value: _monitor.contains(sys.key),
+                    onChanged: (v) => setState(() => v ?? false ? _monitor.add(sys.key) : _monitor.remove(sys.key)),
+                  ),
+              ],
+              if (pv.privateTargets.isNotEmpty) ...[
+                const SizedBox(height: TsSpace.s3),
+                Text(l.packPrivateHeading(pv.privateTargets.length), style: t.titleSmall),
+                const SizedBox(height: TsSpace.s1),
+                SelectableText(
+                  pv.privateTargets.join('\n'),
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: TsFontSize.sm),
+                ),
+                CheckboxListTile(
+                  key: const ValueKey('pack-allow-private'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(l.packPrivateConfirm),
+                  value: _allowPrivate,
+                  onChanged: (v) => setState(() => _allowPrivate = v ?? false),
+                ),
+              ],
               const SizedBox(height: TsSpace.s4),
               if (_first) ...[
                 _Notice(text: l.packFirstNotice),
@@ -169,7 +217,16 @@ class _PackPreviewDialogState extends State<PackPreviewDialog> {
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
         FilledButton(
           key: const ValueKey('pack-install'),
-          onPressed: _ok ? () => Navigator.of(context).pop(_first ? _typed.text : '') : null,
+          onPressed: _ok
+              ? () => Navigator.of(context).pop<PackDecision>((
+                  fingerprint: _first ? _typed.text : '',
+                  monitor: [
+                    for (final sys in pv.systems)
+                      if (_monitor.contains(sys.key)) sys.key,
+                  ],
+                  allowPrivate: _allowPrivate && pv.privateTargets.isNotEmpty,
+                ))
+              : null,
           child: Text(_first ? l.packInstall : l.packUpdate),
         ),
       ],

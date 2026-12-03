@@ -2,6 +2,7 @@ import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/key_storage.dart';
+import '../services/monitor_service.dart';
 import '../services/pack_picker.dart';
 import '../services/reminders.dart';
 import '../services/table_files.dart';
@@ -38,6 +39,9 @@ abstract interface class PlatformBindings {
 
   /// Thông báo nhắc việc của hệ điều hành.
   ReminderNotifier get notifier;
+
+  /// Lịch giám sát nền của hệ điều hành (Android WorkManager; máy tính: không có).
+  MonitorBackground get monitorBackground;
   String get coreVersion;
 
   /// Giờ địa phương hiện tại (test cố định để "hôm nay", quá hạn, golden ổn định).

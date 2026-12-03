@@ -35,6 +35,18 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/bang-lenh-dien-thoai-360-sang.png'));
   });
 
+  for (final (name, size, theme) in const [
+    ('dien-thoai-360', Size(360, 800), 'light'),
+    ('laptop-1366', Size(1366, 768), 'dark'),
+  ]) {
+    testWidgets('golden tổng quan $name ($theme)', (tester) async {
+      await pumpApp(tester, prefs: {'theme': theme}, size: size);
+      await openDashboard(tester);
+      final suffix = theme == 'light' ? 'sang' : 'toi';
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/tong-quan-$name-$suffix.png'));
+    });
+  }
+
   testWidgets('golden cài đặt laptop-1366 (tối)', (tester) async {
     await pumpApp(tester, prefs: {'theme': 'dark'}, size: const Size(1366, 768));
     await tester.tap(find.byIcon(Icons.settings_outlined).first);

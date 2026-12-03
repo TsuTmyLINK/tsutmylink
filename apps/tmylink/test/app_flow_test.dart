@@ -179,6 +179,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('UBND xã Mẫu Thử'), findsOneWidget);
     expect(find.textContaining(fakeFingerprint), findsOneWidget);
+    // Mục Giám sát truy cập (P6) đẩy danh sách gói xuống dưới - cuộn tới trước khi bấm.
+    await tester.ensureVisible(find.byTooltip('Gỡ gói của UBND xã Mẫu Thử'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Gỡ gói của UBND xã Mẫu Thử'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Gỡ gói'));

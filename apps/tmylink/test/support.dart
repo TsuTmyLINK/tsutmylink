@@ -12,6 +12,7 @@ import 'package:tmylink/src/data/memory_directory.dart';
 import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
 import 'package:tmylink/src/services/key_storage.dart';
+import 'package:tmylink/src/services/monitor_service.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
 import 'package:tmylink/src/services/reminders.dart';
 import 'package:tmylink/src/services/settings_store.dart';
@@ -118,6 +119,14 @@ final class FakeNotifier implements ReminderNotifier {
 
   @override
   Stream<String> get taps => tapController.stream;
+
+  /// Thông báo tức thì đã hiện (giám sát).
+  final shown = <int, (String, String, String)>{};
+
+  @override
+  Future<void> show(int id, String title, String body, {required String payload}) async {
+    shown[id] = (title, body, payload);
+  }
 }
 
 final class FakePlatform implements PlatformBindings {
@@ -128,6 +137,8 @@ final class FakePlatform implements PlatformBindings {
   final MemoryDirectoryRepository repo;
   final MemoryDocumentRepository docs;
   DateTime clock;
+  @override
+  final FakeMonitorBackground monitorBackground = FakeMonitorBackground();
   @override
   DateTime now() => clock;
   @override
@@ -179,6 +190,7 @@ SystemDto fakeSystem(
   String description = '',
   bool sso = false,
   bool pinned = false,
+  bool monitor = false,
   int order = 0,
   String? pack = 'goi-mau',
 }) => SystemDto(
@@ -191,6 +203,7 @@ SystemDto fakeSystem(
   packId: pack,
   sortOrder: order,
   pinned: pinned,
+  monitor: monitor,
 );
 
 List<GroupDto> sampleGroups() => [
@@ -208,7 +221,12 @@ List<SystemDto> sampleSystems() => [
   fakeSystem('riengtu', 'Trang tự thêm của tôi', pack: null, description: 'Mục người dùng tự thêm'),
 ];
 
-PackPreview fakePreview({PackStatus status = PackStatus.first, int serial = 3, int? installed}) => PackPreview(
+PackPreview fakePreview({
+  PackStatus status = PackStatus.first,
+  int serial = 3,
+  int? installed,
+  List<String> privateTargets = const [],
+}) => PackPreview(
   packId: 'goi-moi',
   publisher: 'UBND xã Mẫu Thử',
   unitName: 'UBND xã Mẫu Thử',
@@ -217,15 +235,20 @@ PackPreview fakePreview({PackStatus status = PackStatus.first, int serial = 3, i
   issuedMs: DateTime.utc(2026, 12, 1).millisecondsSinceEpoch,
   expiresMs: DateTime.utc(2027, 12, 1).millisecondsSinceEpoch,
   groupCount: 1,
-  systems: const [PackSystemPreview(name: 'Hệ thống mới (mẫu)', url: 'https://moi.example/')],
+  systems: const [
+    PackSystemPreview(key: 'moi', name: 'Hệ thống mới (mẫu)', url: 'https://moi.example/', monitorSuggested: true),
+    PackSystemPreview(key: 'phu', name: 'Hệ thống phụ (mẫu)', url: 'https://phu.example/', monitorSuggested: false),
+  ],
   fingerprint: fakeFingerprint,
   status: status,
   installedSerial: installed,
+  privateTargets: privateTargets,
 );
 
 MemoryDirectoryRepository sampleRepository({bool empty = false}) => MemoryDirectoryRepository(
   groups: empty ? const [] : sampleGroups(),
   systems: empty ? const [] : sampleSystems(),
+  health: empty ? const [] : sampleHealth(),
   packs: {
     'goi-moi': (
       fakePreview(),
@@ -233,9 +256,76 @@ MemoryDirectoryRepository sampleRepository({bool empty = false}) => MemoryDirect
       [fakeSystem('moi', 'Hệ thống mới (mẫu)', group: 'gm', pack: 'goi-moi')],
     ),
     'goi-cap-nhat': (fakePreview(status: PackStatus.update, serial: 4, installed: 3), const [], const []),
+    'goi-noi-bo': (
+      fakePreview(status: PackStatus.update, serial: 5, installed: 3, privateTargets: ['10.1.2.0/24', 'noibo.example']),
+      const [],
+      const [],
+    ),
     'goi-y-het': (fakePreview(status: PackStatus.unchanged), const [], const []),
   },
 );
+
+HealthBucketDto fakeBucket(int up, [int slow = 0, int down = 0, int? ms]) =>
+    HealthBucketDto(up: up, slow: slow, down: down, avgLatencyMs: up + slow > 0 ? (ms ?? 240) : null);
+
+/// Tình trạng giám sát GIẢ 7 ngày tới [fakeNow]: tốt, chậm + chứng thư sắp hết hạn, sập, chưa kiểm, đã tắt.
+List<SystemHealthDto> sampleHealth() {
+  final at = fakeNow.subtract(const Duration(minutes: 12)).millisecondsSinceEpoch;
+  ProbeDto probe(HealthState s, int ms, {int certDays = 90, String? error}) => ProbeDto(
+    checkedMs: at,
+    state: s,
+    httpStatus: s == HealthState.down ? null : 200,
+    latencyMs: ms,
+    certExpiresMs: fakeNow.add(Duration(days: certDays)).millisecondsSinceEpoch,
+    error: error,
+  );
+  return [
+    SystemHealthDto(
+      systemId: 'motcua',
+      name: 'Hệ thống Một cửa điện tử (mẫu)',
+      monitor: true,
+      latest: probe(HealthState.up, 180),
+      buckets: [for (var i = 0; i < 7; i++) fakeBucket(288, 0, 0, 170 + i * 5)],
+    ),
+    SystemHealthDto(
+      systemId: 'dvc',
+      name: 'Cổng Dịch vụ công thử nghiệm',
+      monitor: true,
+      latest: probe(HealthState.slow, 4200, certDays: 9),
+      buckets: [
+        fakeBucket(288),
+        fakeBucket(280, 8),
+        fakeBucket(288),
+        fakeBucket(270, 12, 6),
+        fakeBucket(288),
+        fakeBucket(260, 28),
+        fakeBucket(80, 30),
+      ],
+    ),
+    SystemHealthDto(
+      systemId: 'hotich',
+      name: 'Hộ tịch điện tử (mẫu)',
+      monitor: true,
+      latest: probe(HealthState.down, 15000, error: 'monitor.connect'),
+      buckets: [
+        fakeBucket(288),
+        fakeBucket(288),
+        fakeBucket(288),
+        fakeBucket(288),
+        fakeBucket(200, 0, 88),
+        fakeBucket(0, 0, 288),
+        fakeBucket(0, 0, 110),
+      ],
+    ),
+    const SystemHealthDto(systemId: 'vanban', name: 'Quản lý văn bản và điều hành', monitor: true, buckets: []),
+    SystemHealthDto(
+      systemId: 'riengtu',
+      name: 'Trang tự thêm của tôi',
+      monitor: false,
+      buckets: [fakeBucket(100), fakeBucket(60), for (var i = 0; i < 5; i++) fakeBucket(0)],
+    ),
+  ];
+}
 
 /// "Hôm nay" cố định của test/golden: 02/12/2026 09:00 giờ máy.
 final fakeNow = DateTime(2026, 12, 2, 9);
@@ -358,6 +448,12 @@ Future<void> openDocuments(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Mở trang Tổng quan qua thanh điều hướng.
+Future<void> openDashboard(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.space_dashboard_outlined).first);
+  await tester.pumpAndSettle();
+}
+
 /// Tệp nhập GIẢ (3 dòng, 1 dòng thiếu trích yếu) cho test + golden màn nhập.
 DocumentInput importInput(String summary, String number) => DocumentInput(
   direction: DocDirection.incoming,
@@ -406,4 +502,16 @@ Future<MemoryImport> openSampleImport(WidgetTester tester, FakePlatform p) async
   await tester.tap(find.byKey(const ValueKey('import-pick')));
   await tester.pumpAndSettle();
   return draft;
+}
+
+/// Lịch nền giả: ghi lại lần lập/huỷ.
+final class FakeMonitorBackground implements MonitorBackground {
+  @override
+  bool osScheduled = false;
+  final calls = <String>[];
+  @override
+  Future<void> schedule({required int intervalMin, required bool allowMetered}) async =>
+      calls.add('schedule $intervalMin ${allowMetered ? 'metered' : 'wifi'}');
+  @override
+  Future<void> cancel() async => calls.add('cancel');
 }

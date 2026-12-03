@@ -35,10 +35,15 @@ const MIGRATIONS: &[Migration] = &[
         name: "0002_packs_monitor",
         sql: include_str!("../migrations/0002_packs_monitor.sql"),
     },
+    Migration {
+        version: 3,
+        name: "0003_monitor_e5",
+        sql: include_str!("../migrations/0003_monitor_e5.sql"),
+    },
 ];
 
 /// Phiên bản lược đồ cao nhất bản này hiểu.
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 /// Thao tác ghi trong nhật ký.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +114,9 @@ impl Store {
              PRAGMA foreign_keys = OFF; PRAGMA secure_delete = ON; PRAGMA cache_size = -32768;
              -- 32 MiB trang đã giải mã trong RAM: không có thì mỗi truy vấn giải mã lại trang (đo ở ADR-0004 mục 6).",
         )?;
+        // App và tác vụ giám sát nền của Android (WorkManager, isolate riêng) có thể cùng mở kho: chờ khoá ghi thay vì
+        // trả `SQLITE_BUSY` ngay (giao dịch của lõi đều ngắn).
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         migrate(&conn)?;
         let node = if let Some(s) = meta_get(&conn, "node")? {
             s.parse()?

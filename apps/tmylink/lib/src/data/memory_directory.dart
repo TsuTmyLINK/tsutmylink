@@ -3,9 +3,13 @@ import 'directory_repository.dart';
 
 /// Danh bạ trong bộ nhớ - CHỈ cho test, golden và ảnh chụp màn hình (dữ liệu giả). Bản thật: lõi Rust.
 final class MemoryDirectoryRepository implements DirectoryRepository {
-  MemoryDirectoryRepository({List<GroupDto>? groups, List<SystemDto>? systems, this.packs = const {}})
-    : _groups = [...?groups],
-      _systems = [...?systems];
+  MemoryDirectoryRepository({
+    List<GroupDto>? groups,
+    List<SystemDto>? systems,
+    this.packs = const {},
+    this.health = const [],
+  }) : _groups = [...?groups],
+       _systems = [...?systems];
 
   final List<GroupDto> _groups;
   final List<SystemDto> _systems;
@@ -14,8 +18,25 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
   final Map<String, (PackPreview, List<GroupDto>, List<SystemDto>)> packs;
   final List<InstalledPackDto> _installed = [];
 
+  /// Tình trạng giám sát giả (trang Tổng quan); khoảng thiếu/thừa so với mốc được đệm rỗng/cắt bớt.
+  List<SystemHealthDto> health;
+
+  /// Mốc của lần đọc tình trạng cuối.
+  List<int>? lastBounds;
+
   /// Đếm số lần mở danh bạ (test kiểm tải lại sau khi cài gói).
   int loads = 0;
+
+  /// Công tắc tổng giám sát (giả).
+  bool monitorOn = false;
+
+  /// Lựa chọn của lần cài gói cuối (test kiểm ô chọn ở màn đối chiếu).
+  ({List<String> monitor, bool allowPrivate})? lastPackChoice;
+
+  /// Kết quả giả cho lượt kiểm kế tiếp; ghi lại số lần gọi (KHÔNG có mạng).
+  MonitorRunDto nextRun = const MonitorRunDto(checked: 0, events: [], last: null);
+  int dueRuns = 0;
+  final List<String> checkedNow = [];
 
   @override
   Future<List<GroupDto>> groups() async => [..._groups]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
@@ -44,7 +65,9 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
   }
 
   @override
-  Future<SystemDto> setPinned(String id, {required bool pinned}) async {
+  Future<SystemDto> setPinned(String id, {required bool pinned}) async => _edit(id, pinned: pinned);
+
+  SystemDto _edit(String id, {bool? pinned, bool? monitor}) {
     final i = _systems.indexWhere((s) => s.id == id);
     if (i < 0) throw const ApiError(code: 'record.not_found', detail: 'không tìm thấy hệ thống');
     final s = _systems[i];
@@ -57,7 +80,8 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
       sso: s.sso,
       packId: s.packId,
       sortOrder: s.sortOrder,
-      pinned: pinned,
+      pinned: pinned ?? s.pinned,
+      monitor: monitor ?? s.monitor,
     );
     _systems[i] = next;
     return next;
@@ -73,8 +97,14 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
   Future<PackPreview> checkPack(List<int> bytes) async => _pack(bytes).$1;
 
   @override
-  Future<PackReportDto> installPack(List<int> bytes, {String? confirmFingerprint}) async {
+  Future<PackReportDto> installPack(
+    List<int> bytes, {
+    String? confirmFingerprint,
+    List<String> monitor = const [],
+    bool allowPrivate = false,
+  }) async {
     final (p, groups, systems) = _pack(bytes);
+    lastPackChoice = (monitor: monitor, allowPrivate: allowPrivate);
     if (p.status == PackStatus.unchanged) {
       return const PackReportDto(created: 0, updated: 0, removed: 0, unchanged: 0);
     }
@@ -97,6 +127,8 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
           expiresMs: p.expiresMs,
           installedMs: p.issuedMs,
           signerFingerprints: [p.fingerprint],
+          privateTargets: p.privateTargets,
+          privateOk: allowPrivate && p.privateTargets.isNotEmpty,
         ),
       );
     return PackReportDto(created: groups.length + systems.length + 1, updated: 0, removed: 0, unchanged: 0);
@@ -115,5 +147,73 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
     _groups.removeWhere((g) => g.unitId == packId);
     _installed.removeWhere((x) => x.packId == packId);
     return before - _systems.length - _groups.length + 1;
+  }
+
+  @override
+  Future<List<SystemHealthDto>> monitorOverview(List<int> bounds) async {
+    if (bounds.length < 2) throw const ApiError(code: 'record.invalid', detail: 'bounds');
+    lastBounds = bounds;
+    final n = bounds.length - 1;
+    const empty = HealthBucketDto(up: 0, slow: 0, down: 0);
+    return [
+      for (final h in health)
+        SystemHealthDto(
+          systemId: h.systemId,
+          name: h.name,
+          monitor: h.monitor,
+          latest: h.latest,
+          buckets: [for (var i = 0; i < n; i++) i < h.buckets.length ? h.buckets[i] : empty],
+        ),
+    ];
+  }
+
+  @override
+  Future<void> setPackPrivateOk(String packId, {required bool ok}) async {
+    final i = _installed.indexWhere((x) => x.packId == packId);
+    if (i < 0) throw const ApiError(code: 'pack.not_installed', detail: 'chưa cài');
+    final x = _installed[i];
+    _installed[i] = InstalledPackDto(
+      packId: x.packId,
+      publisher: x.publisher,
+      serial: x.serial,
+      expiresMs: x.expiresMs,
+      installedMs: x.installedMs,
+      signerFingerprints: x.signerFingerprints,
+      privateTargets: x.privateTargets,
+      privateOk: ok && x.privateTargets.isNotEmpty,
+    );
+  }
+
+  @override
+  Future<bool> monitorEnabled() async => monitorOn;
+
+  @override
+  Future<void> setMonitorEnabled(bool on) async => monitorOn = on;
+
+  @override
+  Future<SystemDto> setSystemMonitor(String id, {required bool on}) async => _edit(id, monitor: on);
+
+  @override
+  Future<MonitorRunDto> runDueChecks({required int intervalMin, required int slowMs}) async {
+    if (!monitorOn) return const MonitorRunDto(checked: 0, events: [], last: null);
+    dueRuns++;
+    final r = nextRun;
+    nextRun = const MonitorRunDto(checked: 0, events: [], last: null);
+    return r;
+  }
+
+  @override
+  Future<MonitorRunDto> checkNow(String id, {required int slowMs}) async {
+    if (!_systems.any((s) => s.id == id)) throw const ApiError(code: 'record.not_found', detail: 'không có');
+    checkedNow.add(id);
+    final r = nextRun;
+    nextRun = const MonitorRunDto(checked: 0, events: [], last: null);
+    return r.checked == 0
+        ? MonitorRunDto(
+            checked: 1,
+            events: const [],
+            last: ProbeDto(checkedMs: 0, state: HealthState.up, latencyMs: 120),
+          )
+        : r;
   }
 }

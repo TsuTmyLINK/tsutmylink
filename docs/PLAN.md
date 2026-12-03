@@ -84,7 +84,7 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 ## 7. Lộ trình Phase
 
 Ký hiệu mô hình: **Opus** = kiến trúc/bảo mật/mật mã/phát hành; **Sonnet** = thực thi theo kế hoạch.
-Thứ tự nền tảng: Windows + Android (GĐ1) → Linux (GĐ2) → macOS + iOS (GĐ3, sau khi có Apple Developer 02/2027).
+Thứ tự TUYỆT ĐỐI (bộ quy ước v12.0.0 ADR-0009, phiếu UT1 02/12/2026): **Website (P10) → Windows (P8) → Android (P9)**; P10 làm ngay sau P7, trước P8. Linux (P13), macOS + iOS (P14) **DỪNG** - không dựng/ký/phát hành, không job CI `macos-*`; tới lúc cần thì hỏi chủ dự án ngày. Mạng: chỉ E1-E5 (ADR-0008 bộ quy ước), khai ở `network-egress.json`; giám sát `HEAD` là E5 (ADR-0007).
 
 ### Phase P0 - Khởi tạo dự án + kế hoạch
 
@@ -179,8 +179,9 @@ app đóng nếu nền tảng cho phép), nhập từ CSV/XLSX (ánh xạ cột,
 gian phản hồi, lịch sử 7 ngày cục bộ), biểu đồ nhẹ; giám sát chạy nền có giới hạn, tắt được, tôn trọng chế độ tiết kiệm
 pin/dữ liệu di động. **Mô hình**: Sonnet
 
-- [ ] Tổng quan + biểu đồ
-- [ ] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn
+- [x] ADR-0007 giám sát `HEAD` (ngoại lệ E5) + `network-egress.json` (cổng egress đạt) - 02/12/2026, **Chấp nhận** 02/12/2026
+- [x] Tổng quan + biểu đồ - 02/12/2026 (lõi `document_stats` + `monitor_overview`, chỉ đọc kho cục bộ; màn `features/dashboard`)
+- [x] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn - 03/12/2026 (lõi theo ADR-0007 mục 2-4; FFI `api/monitor.rs`; Windows hẹn giờ khi app mở, Android WorkManager; Cài đặt, menu ⋮ Kiểm ngay, ô chọn ở màn đối chiếu gói; ghi chú ADR-0007 mục 9)
 
 ### Phase P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
 
@@ -188,9 +189,17 @@ pin/dữ liệu di động. **Mô hình**: Sonnet
 Android trên cùng Wi-Fi; cổng chỉ mở khi màn đang mở (L4); khác `schema_version` thì từ chối; xuất/nhập `.tsubak` mã hoá
 (mặc định bật); test hai phiên bản lõi đồng bộ nhau trong CI (loopback). **Mô hình**: Opus
 
-- [ ] Tích hợp `tsulink_dart` (ghim tag) + bộ chuyển HLC ↔ khung đồng bộ
+- [ ] Tích hợp TsuLink theo ADR-0008 (Chấp nhận 02/12: crate `tsulink` + `RowStore` trên kho mã hoá, HLC lõi ↔ `Hlc` 1-1; chờ tsulink `Node::open_with_store` phiếu HD1)
 - [ ] Màn đồng bộ + quyền mạng/tường lửa (giải thích trước khi xin)
 - [ ] `.tsubak` + test khôi phục
+
+### Phase P10 - Website `tmylink.tsumind.com` (cần O3)
+
+**Nghiệm thu**: `site/` Astro, bố cục trang chủ riêng (không kiểu hero + khối tính năng): dải "một ngày làm việc của cán bộ"
+cuộn kể chuyện, ảnh chụp màn hình thật của app với **dữ liệu giả**, video demo (quay tự động từ integration test, WebM/MP4
+AV1/H.264 có phụ đề), trang tải về (liên kết Releases của `TsuTmyLINK/tsutmylink`), hướng dẫn, chính sách quyền riêng tư, gói cấu
+hình mẫu đã ký; responsive 320 → 3840 px; deploy qua CI tầng 0 (`environment: production`); trang cũ (Pages `legacy/`)
+trỏ sang website mới; không biểu mẫu, không CDN lúc chạy. **Mô hình**: Sonnet
 
 ### Phase P8 - Phát hành Windows
 
@@ -201,17 +210,9 @@ bản v0.1.0 trên GitHub Releases. **Mô hình**: Opus
 ### Phase P9 - Phát hành Android
 
 **Nghiệm thu**: APK/AAB theo ABI, minSdk 23, targetSdk mới nhất Play yêu cầu, keystore ở GitHub Secrets (không bao giờ
-ở repo), Play Integrity theo `APP_INTEGRITY.md`, quyền tối thiểu (`POST_NOTIFICATIONS`, `NEARBY_WIFI_DEVICES` khi đồng bộ,
+ở repo), KHÔNG chứng thực gửi máy chủ (Play Integrity bị cấm - ADR-0008 2.2/2.5), toàn vẹn theo `APP_INTEGRITY.md` v2, quyền tối thiểu (`POST_NOTIFICATIONS`, `NEARBY_WIFI_DEVICES` khi đồng bộ,
 `CAMERA` khi quét QR), mục Data safety khai đúng (không thu dữ liệu), hồ sơ cửa hàng theo `STORE_SUBMISSION.md`; kiểm
 OWASP MASVS L2. **Mô hình**: Opus
-
-### Phase P10 - Website `tmylink.tsumind.com` (cần O3)
-
-**Nghiệm thu**: `site/` Astro, bố cục trang chủ riêng (không kiểu hero + khối tính năng): dải "một ngày làm việc của cán bộ"
-cuộn kể chuyện, ảnh chụp màn hình thật của app với **dữ liệu giả**, video demo (quay tự động từ integration test, WebM/MP4
-AV1/H.264 có phụ đề), trang tải về (liên kết Releases của `Tmy156/LINK`), hướng dẫn, chính sách quyền riêng tư, gói cấu
-hình mẫu đã ký; responsive 320 → 3840 px; deploy qua CI tầng 0 (`environment: production`); trang cũ `Tmy156/LINK` Pages
-trỏ sang website mới. **Mô hình**: Sonnet
 
 ### Phase P11 - Gia cố bảo mật + pháp lý
 
@@ -226,13 +227,33 @@ sạch; chính sách quyền riêng tư + điều khoản theo Luật An ninh m�
 việc, giám sát, đồng bộ, sao lưu/khôi phục, đổi ngôn ngữ, khoá app) trên Windows + Android thật; mọi lỗi tìm thấy có
 issue + bản sửa + test hồi quy; phát hành v1.0.0. **Mô hình**: Opus → Sonnet
 
-### GĐ2 - Phase P13 - Linux
+### GĐ2 - Phase P13 - Linux - ⏸ DỪNG (ADR-0009, chờ chủ dự án chốt ngày)
 
 AppImage + `.deb`/`.rpm` qua kho `linux-packages`, Flatpak tuỳ chọn; secret service cho khoá.
 
-### GĐ3 - Phase P14 - macOS + iOS (sau 02/2027)
+### GĐ3 - Phase P14 - macOS + iOS - ⏸ DỪNG (ADR-0009, chờ chủ dự án chốt ngày)
 
 Theo `APPLE_CICD.md`; quyền mạng nội bộ cho TsuLink; Keychain; App Store Connect.
+
+## Kế hoạch huy hiệu
+
+> Theo bộ quy ước `13.2.0` ADR-0012 + `docs/CERTIFICATION.md` (phiếu `logs/handover/20261203-HH1-*`, 03/12/2026). Repo thuộc tài khoản
+> khách `TsuTmyLINK` ⇒ agent chỉ lập kế hoạch + soạn hồ sơ; NỘP chỉ khi chủ dự án ủy quyền cho đúng repo này (ADR-0012 mục 2.5).
+> Sản phẩm: website (P10) + app Windows (P8) + app Android (P9) ⇒ C1-C9. Linux/macOS/iOS DỪNG (ADR-0009) ⇒ không lập hồ sơ.
+
+| Mã | Huy hiệu | Trạng thái | Hồ sơ | Hạn | Người làm |
+| --- | --- | --- | --- | --- | --- |
+| C1 | OpenSSF Best Practices | chưa (Public; trước khai: README/CONTRIBUTING/SECURITY phần English, mẫu Issue báo lỗi, chính sách test viết ra) | `docs/certification/openssf-best-practices.{json,md}` | soạn trong P11; nộp khi được ủy quyền | agent, 👤 đăng nhập |
+| C2 | OpenSSF Scorecard | chưa (chưa có `scorecard.yml`) | `.github/workflows/scorecard.yml` (ghim SHA) | P11 | agent |
+| C3 | Ký + chứng thực bản phát hành (Sigstore, attestation, SBOM) | chưa (chưa có Release) | `docs/APP_INTEGRITY.md` của bộ quy ước | bản đầu tiên P8 | agent (CI) |
+| C4 | Microsoft Partner Center (Store) + IARC | chưa | `docs/certification/microsoft-store.md` | P8 | 👤 tài khoản + agent soạn |
+| C5 | winget-pkgs / Scoop | chưa | `docs/certification/winget-scoop.md` | P8 | agent (CI) |
+| C6 | Ký mã Windows (SignPath Foundation / Certum OSS) | chưa (chờ O4) | `docs/certification/ky-ma-windows.md` | P8 | 👤 |
+| C7 | Microsoft WDSI (báo nhầm) | không áp dụng tới khi có tệp bị gắn cờ | `docs/certification/wdsi.md` | khi phát sinh | agent soạn, 👤 đăng nhập |
+| C8 | Google Play Console (An toàn dữ liệu, IARC, quyền truy cập app) | chưa (khai đúng: quyền `INTERNET` chỉ cho giám sát HEAD người dùng bật, không thu thập dữ liệu) | `docs/certification/google-play.md` | P9 | 👤 tài khoản + agent soạn |
+| C9 | Google Search Console + Bing Webmaster | chưa (cần O3, website P10) | `docs/certification/search-console.md` | P10 | 👤 xác minh DNS, agent theo dõi |
+| C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: thuộc thương hiệu TsuMIND do phiên điều phối lập | - | - | - |
+| C11 | Quyền tác giả phần mềm | chủ dự án quyết (repo khách) | - | - | 👤 |
 
 ## 8. Quy tắc chung cho mọi phiên
 

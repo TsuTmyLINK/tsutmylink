@@ -20,6 +20,9 @@ final class MemoryDocumentRepository implements DocumentRepository {
   /// Đặt lỗi cho lần truy vấn kế (test trạng thái lỗi).
   Object? failNext;
 
+  /// Đặt lỗi cho lần đếm Tổng quan kế.
+  Object? failStatsNext;
+
   /// Đặt lỗi cho lần ghi kế (test lỗi trường lõi trả về).
   Object? failNextWrite;
 
@@ -178,6 +181,45 @@ final class MemoryDocumentRepository implements DocumentRepository {
       priority: i.priority,
       doneOn: done,
       updatedMs: 1_800_000_000_000 + _seq++,
+    );
+  }
+
+  @override
+  Future<DocumentStatsDto> stats(String today, {int days = 7}) async {
+    if (failStatsNext case final e?) {
+      failStatsNext = null;
+      throw e;
+    }
+    final n = days.clamp(1, 31);
+    final t = parseCivilDate(today);
+    if (t == null) throw const ApiError(code: 'record.invalid', detail: 'today');
+    final counts = {DocDirection.incoming: <DocStatus, int>{}, DocDirection.outgoing: <DocStatus, int>{}};
+    var overdue = 0;
+    final due = Uint32List(n);
+    for (final d in _docs) {
+      final c = counts[d.direction]!;
+      c[d.status] = (c[d.status] ?? 0) + 1;
+      final open = d.status == DocStatus.new_ || d.status == DocStatus.inProgress;
+      final on = parseCivilDate(d.dueOn);
+      if (!open || on == null) continue;
+      final k = on.difference(t).inDays;
+      if (k < 0) {
+        overdue++;
+      } else if (k < n) {
+        due[k]++;
+      }
+    }
+    StatusCountsDto dto(Map<DocStatus, int> c) => StatusCountsDto(
+      new_: c[DocStatus.new_] ?? 0,
+      inProgress: c[DocStatus.inProgress] ?? 0,
+      done: c[DocStatus.done] ?? 0,
+      cancelled: c[DocStatus.cancelled] ?? 0,
+    );
+    return DocumentStatsDto(
+      incoming: dto(counts[DocDirection.incoming]!),
+      outgoing: dto(counts[DocDirection.outgoing]!),
+      overdue: overdue,
+      dueByDay: due,
     );
   }
 }

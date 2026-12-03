@@ -12,6 +12,7 @@ pub mod hlc;
 pub mod key;
 pub mod model;
 pub mod monitor;
+pub mod netrange;
 pub mod pack;
 pub mod pack_store;
 pub mod query;
@@ -26,6 +27,6 @@ pub use key::{DbKey, KeyProvider, MemoryKeyProvider};
 pub use model::{
     CivilDate, Content, Direction, Document, Entity, Group, Note, Reminder, Status, Stored, System, Unit,
 };
-pub use query::{DocumentFilter, DocumentSort, Page, PageResult};
+pub use query::{DocumentFilter, DocumentSort, DocumentStats, Page, PageResult, StatusCounts};
 pub use store::Store;
 pub use sync::{ApplyReport, AuditEntry, Change};

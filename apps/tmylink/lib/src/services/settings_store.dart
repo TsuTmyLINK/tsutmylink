@@ -15,7 +15,10 @@ class SettingsStore extends ChangeNotifier {
       _biometricEnabled = _prefs.getBool(_kBiometric) ?? false,
       _remindersEnabled = _prefs.getBool(_kReminders) ?? false,
       _reminderLeadDays = _pick(_prefs.getInt(_kReminderLead), reminderLeadChoices, 3),
-      _reminderHour = _pick(_prefs.getInt(_kReminderHour), reminderHourChoices, 8);
+      _reminderHour = _pick(_prefs.getInt(_kReminderHour), reminderHourChoices, 8),
+      _monitorIntervalMin = _pick(_prefs.getInt(_kMonitorInterval), monitorIntervalChoices, 30),
+      _monitorSlowMs = _pick(_prefs.getInt(_kMonitorSlow), monitorSlowChoices, 3000),
+      _monitorAllowMetered = _prefs.getBool(_kMonitorMetered) ?? false;
 
   static const _kTheme = 'theme';
   static const _kLocale = 'locale';
@@ -23,6 +26,19 @@ class SettingsStore extends ChangeNotifier {
   static const _kReminders = 'reminders.enabled';
   static const _kReminderLead = 'reminders.lead_days';
   static const _kReminderHour = 'reminders.hour';
+  // Khoá đọc cả từ tác vụ nền Android (isolate riêng) - đổi tên phải đổi cả `monitor_background.dart`.
+  static const _kMonitorInterval = 'monitor.interval_min';
+  static const _kMonitorSlow = 'monitor.slow_ms';
+  static const _kMonitorMetered = 'monitor.allow_metered';
+
+  /// Chu kỳ giám sát (phút) - khớp `INTERVAL_CHOICES_MIN` của lõi; WorkManager không chạy dưới 15 phút.
+  static const monitorIntervalChoices = [15, 30, 60, 180];
+
+  /// Ngưỡng "chậm" (ms).
+  static const monitorSlowChoices = [1000, 2000, 3000, 5000, 10000];
+
+  static int readMonitorInterval(SharedPreferences p) => _pick(p.getInt(_kMonitorInterval), monitorIntervalChoices, 30);
+  static int readMonitorSlow(SharedPreferences p) => _pick(p.getInt(_kMonitorSlow), monitorSlowChoices, 3000);
 
   /// Nhắc trước hạn bao nhiêu ngày.
   static const reminderLeadChoices = [1, 2, 3, 5, 7];
@@ -43,6 +59,35 @@ class SettingsStore extends ChangeNotifier {
   bool _remindersEnabled;
   int _reminderLeadDays;
   int _reminderHour;
+  int _monitorIntervalMin;
+  int _monitorSlowMs;
+  bool _monitorAllowMetered;
+
+  int get monitorIntervalMin => _monitorIntervalMin;
+  int get monitorSlowMs => _monitorSlowMs;
+
+  /// Android: cho chạy trên dữ liệu di động (mặc định chỉ Wi-Fi - ADR-0007 mục 2).
+  bool get monitorAllowMetered => _monitorAllowMetered;
+
+  Future<void> setMonitorIntervalMin(int v) async {
+    if (!monitorIntervalChoices.contains(v)) return;
+    _monitorIntervalMin = v;
+    notifyListeners();
+    await _prefs.setInt(_kMonitorInterval, v);
+  }
+
+  Future<void> setMonitorSlowMs(int v) async {
+    if (!monitorSlowChoices.contains(v)) return;
+    _monitorSlowMs = v;
+    notifyListeners();
+    await _prefs.setInt(_kMonitorSlow, v);
+  }
+
+  Future<void> setMonitorAllowMetered(bool v) async {
+    _monitorAllowMetered = v;
+    notifyListeners();
+    await _prefs.setBool(_kMonitorMetered, v);
+  }
 
   ThemeChoice get theme => _theme;
 

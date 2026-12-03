@@ -853,4 +853,272 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importLineHeader => 'Row';
+
+  @override
+  String get navDashboard => 'Overview';
+
+  @override
+  String get dashTitle => 'Overview';
+
+  @override
+  String get dashRefresh => 'Refresh';
+
+  @override
+  String get dashLocalOnly => 'Figures are read from data on this device and never sent anywhere.';
+
+  @override
+  String get dashOpenDocs => 'Open';
+
+  @override
+  String get dashOpenDocsHint => 'New + in progress';
+
+  @override
+  String get dashOverdue => 'Overdue';
+
+  @override
+  String get dashDueSoon => 'Due soon';
+
+  @override
+  String dashDueSoonHint(int days) {
+    return 'Within $days days';
+  }
+
+  @override
+  String get dashDone => 'Done';
+
+  @override
+  String get dashByStatus => 'Documents by status';
+
+  @override
+  String get dashNoDocs => 'No documents yet.';
+
+  @override
+  String dashDueNext(int days) {
+    return 'Due in the next $days days';
+  }
+
+  @override
+  String dashDueNextEmpty(int days) {
+    return 'Nothing due in the next $days days.';
+  }
+
+  @override
+  String dashDueBar(String date, int count) {
+    return '$date: $count due';
+  }
+
+  @override
+  String get dashToday => 'Today';
+
+  @override
+  String get dashHealth => 'System status';
+
+  @override
+  String get dashHealthHint => 'Access checks from the last 7 days, stored only on this device.';
+
+  @override
+  String get dashHealthEmpty => 'No systems are monitored';
+
+  @override
+  String get dashHealthEmptyBody =>
+      'Access monitoring is off by default. Once enabled in Settings, results appear here.';
+
+  @override
+  String get healthUp => 'Up';
+
+  @override
+  String get healthSlow => 'Slow';
+
+  @override
+  String get healthDown => 'Unreachable';
+
+  @override
+  String get healthUnknown => 'Not checked yet';
+
+  @override
+  String get healthPaused => 'Monitoring off';
+
+  @override
+  String healthLatency(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String healthChecked(String time) {
+    return 'Checked $time';
+  }
+
+  @override
+  String healthCertSoon(int days) {
+    return 'Certificate expires in $days days';
+  }
+
+  @override
+  String get healthCertExpired => 'Certificate expired';
+
+  @override
+  String healthDay(String date, int total, int up, int slow, int down) {
+    return '$date: $total checks - $up ok, $slow slow, $down failed';
+  }
+
+  @override
+  String healthDayAvg(int ms) {
+    return 'avg $ms ms';
+  }
+
+  @override
+  String healthDayEmpty(String date) {
+    return '$date: no checks';
+  }
+
+  @override
+  String get healthLegend => 'One cell per day, oldest on the left';
+
+  @override
+  String get dashLoadError => 'Could not load figures';
+
+  @override
+  String get monitorSetting => 'Access monitoring';
+
+  @override
+  String get monitorSettingHelp =>
+      'Periodically sends a HEAD request (only asks whether the server answers - reads no content, sends no login or identifying data) to the systems you choose, then shows a device notification when one is down, slow or its certificate is about to expire. Results stay on this device. Off by default.';
+
+  @override
+  String get monitorIntervalLabel => 'Check every';
+
+  @override
+  String monitorIntervalValue(int minutes) {
+    return '$minutes minutes';
+  }
+
+  @override
+  String get monitorSlowLabel => 'Slow when over';
+
+  @override
+  String monitorSlowValue(int seconds) {
+    return '$seconds seconds';
+  }
+
+  @override
+  String get monitorMetered => 'Allow mobile data';
+
+  @override
+  String get monitorMeteredHelp =>
+      'By default checks only run on Wi-Fi. Android postpones checks when the battery is low or battery saver is on.';
+
+  @override
+  String get monitorDesktopNote =>
+      'On computers, monitoring only runs while the app is open - no background service, no start with the system.';
+
+  @override
+  String monitorSystemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Monitoring $count systems.',
+      one: 'Monitoring 1 system.',
+      zero: 'No system is monitored yet - turn it on per system with the ⋮ button on its card in Directory.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String monitorDownTitle(String name) {
+    return '$name is unreachable';
+  }
+
+  @override
+  String monitorRecoveredTitle(String name) {
+    return '$name is reachable again';
+  }
+
+  @override
+  String monitorSlowTitle(String name) {
+    return '$name is responding slowly';
+  }
+
+  @override
+  String monitorCertTitle(String name) {
+    return 'The certificate of $name expires soon';
+  }
+
+  @override
+  String monitorBodyLatency(int ms) {
+    return 'Responded after $ms ms.';
+  }
+
+  @override
+  String get monitorBodyDown => 'The last check got no valid answer.';
+
+  @override
+  String monitorBodyCert(String date) {
+    return 'Expires on $date. Tell the system administrators.';
+  }
+
+  @override
+  String systemActions(String name) {
+    return 'More actions for $name';
+  }
+
+  @override
+  String get systemMonitorOn => 'Monitor';
+
+  @override
+  String get systemMonitorOff => 'Stop monitoring';
+
+  @override
+  String get systemCheckNow => 'Check now';
+
+  @override
+  String get systemMonitored => 'Monitored';
+
+  @override
+  String checkNowUp(String name, int ms) {
+    return '$name: reachable ($ms ms)';
+  }
+
+  @override
+  String checkNowSlow(String name, int ms) {
+    return '$name: reachable but slow ($ms ms)';
+  }
+
+  @override
+  String checkNowDown(String name) {
+    return '$name: unreachable';
+  }
+
+  @override
+  String get errorMonitorRateLimited =>
+      'This system was just checked. Each system is checked at most once every 5 minutes.';
+
+  @override
+  String packMonitorHeading(int count) {
+    return 'The pack suggests monitoring $count systems';
+  }
+
+  @override
+  String get packMonitorHelp =>
+      'Tick the systems you want to monitor (none are ticked by default). Monitoring only runs when \"Access monitoring\" is on in Settings.';
+
+  @override
+  String packPrivateHeading(int count) {
+    return 'The pack asks to check $count addresses on the internal network';
+  }
+
+  @override
+  String get packPrivateConfirm =>
+      'Allow checking these internal addresses (only the entries above; can be revoked in Settings)';
+
+  @override
+  String packPrivateAllowed(int count) {
+    return 'Checking of $count internal addresses allowed';
+  }
+
+  @override
+  String get packPrivateRevoke => 'Revoke internal network permission';
+
+  @override
+  String get errorPackPrivateRange =>
+      'The pack asks for an internal address range that is too wide (wider than /24 or /64), so it was rejected. Contact the publisher.';
 }

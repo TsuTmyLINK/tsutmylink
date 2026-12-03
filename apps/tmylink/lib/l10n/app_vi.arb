@@ -607,5 +607,275 @@
   "errorImportMalformed": "Tệp hỏng hoặc không phải CSV/XLSX. Tệp .xls cũ hoặc có mật khẩu: mở bằng Excel rồi lưu lại dạng .xlsx.",
   "errorImportSummaryNotMapped": "Chưa chọn cột \"Trích yếu\".",
   "errorFileUnwritable": "Không ghi được tệp.",
-  "importLineHeader": "Dòng"
+  "importLineHeader": "Dòng",
+  "navDashboard": "Tổng quan",
+  "dashTitle": "Tổng quan",
+  "dashRefresh": "Tải lại",
+  "dashLocalOnly": "Số liệu đọc từ dữ liệu trên máy này, không gửi đi đâu.",
+  "dashOpenDocs": "Đang xử lý",
+  "dashOpenDocsHint": "Mới + đang xử lý",
+  "dashOverdue": "Quá hạn",
+  "dashDueSoon": "Sắp tới hạn",
+  "dashDueSoonHint": "Trong {days} ngày tới",
+  "@dashDueSoonHint": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDone": "Đã xong",
+  "dashByStatus": "Văn bản theo trạng thái",
+  "dashNoDocs": "Chưa có văn bản nào trong sổ.",
+  "dashDueNext": "Hạn xử lý {days} ngày tới",
+  "@dashDueNext": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDueNextEmpty": "Không có văn bản nào tới hạn trong {days} ngày tới.",
+  "@dashDueNextEmpty": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDueBar": "{date}: {count} văn bản tới hạn",
+  "@dashDueBar": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashToday": "Hôm nay",
+  "dashHealth": "Tình trạng hệ thống",
+  "dashHealthHint": "Kết quả kiểm tra truy cập 7 ngày gần nhất, chỉ lưu trên máy này.",
+  "dashHealthEmpty": "Chưa có hệ thống nào được giám sát",
+  "dashHealthEmptyBody": "Giám sát truy cập tắt mặc định. Khi bật trong Cài đặt, kết quả kiểm tra sẽ hiện ở đây.",
+  "healthUp": "Hoạt động",
+  "healthSlow": "Chậm",
+  "healthDown": "Không truy cập được",
+  "healthUnknown": "Chưa kiểm tra",
+  "healthPaused": "Đã tắt giám sát",
+  "healthLatency": "{ms} ms",
+  "@healthLatency": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthChecked": "Kiểm lúc {time}",
+  "@healthChecked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "healthCertSoon": "Chứng thư hết hạn sau {days} ngày",
+  "@healthCertSoon": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCertExpired": "Chứng thư đã hết hạn",
+  "healthDay": "{date}: {total} lượt kiểm - {up} tốt, {slow} chậm, {down} lỗi",
+  "@healthDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      },
+      "up": {
+        "type": "int"
+      },
+      "slow": {
+        "type": "int"
+      },
+      "down": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDayAvg": "phản hồi TB {ms} ms",
+  "@healthDayAvg": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDayEmpty": "{date}: chưa có lượt kiểm",
+  "@healthDayEmpty": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "healthLegend": "Mỗi ô là một ngày, cũ bên trái",
+  "dashLoadError": "Không tải được số liệu",
+  "monitorSetting": "Giám sát truy cập",
+  "monitorSettingHelp": "Định kỳ gửi yêu cầu HEAD (chỉ hỏi máy chủ còn trả lời không - không đọc nội dung, không gửi thông tin đăng nhập hay định danh) tới các hệ thống bạn bật giám sát, rồi báo bằng thông báo của máy khi sập, chậm hoặc chứng thư sắp hết hạn. Kết quả chỉ lưu trên máy này. Mặc định tắt.",
+  "monitorIntervalLabel": "Chu kỳ kiểm",
+  "monitorIntervalValue": "{minutes} phút",
+  "@monitorIntervalValue": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorSlowLabel": "Coi là chậm khi quá",
+  "monitorSlowValue": "{seconds} giây",
+  "@monitorSlowValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorMetered": "Cho phép dùng dữ liệu di động",
+  "monitorMeteredHelp": "Mặc định chỉ kiểm khi có Wi-Fi. Android tự hoãn lượt kiểm khi pin yếu hoặc máy đang tiết kiệm pin.",
+  "monitorDesktopNote": "Trên máy tính, giám sát chỉ chạy khi app đang mở - không chạy nền, không tự khởi động cùng máy.",
+  "monitorSystemsCount": "{count, plural, =0{Chưa hệ thống nào bật giám sát - bật cho từng hệ thống bằng nút ⋮ trên thẻ ở Danh bạ.} other{Đang giám sát {count} hệ thống.}}",
+  "@monitorSystemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorDownTitle": "{name} không truy cập được",
+  "@monitorDownTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorRecoveredTitle": "{name} đã truy cập lại được",
+  "@monitorRecoveredTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorSlowTitle": "{name} phản hồi chậm",
+  "@monitorSlowTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorCertTitle": "Chứng thư bảo mật của {name} sắp hết hạn",
+  "@monitorCertTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorBodyLatency": "Phản hồi sau {ms} ms.",
+  "@monitorBodyLatency": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorBodyDown": "Lượt kiểm vừa rồi không nhận được trả lời hợp lệ.",
+  "monitorBodyCert": "Hết hạn ngày {date}. Báo bộ phận quản trị hệ thống.",
+  "@monitorBodyCert": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "systemActions": "Thao tác khác cho {name}",
+  "@systemActions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "systemMonitorOn": "Bật giám sát",
+  "systemMonitorOff": "Tắt giám sát",
+  "systemCheckNow": "Kiểm ngay",
+  "systemMonitored": "Đang giám sát",
+  "checkNowUp": "{name}: truy cập được ({ms} ms)",
+  "@checkNowUp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "checkNowSlow": "{name}: truy cập được nhưng chậm ({ms} ms)",
+  "@checkNowSlow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "checkNowDown": "{name}: không truy cập được",
+  "@checkNowDown": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errorMonitorRateLimited": "Hệ thống này vừa được kiểm. Mỗi hệ thống chỉ kiểm tối đa 5 phút một lần.",
+  "packMonitorHeading": "Gói gợi ý giám sát {count} hệ thống",
+  "@packMonitorHeading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "packMonitorHelp": "Đánh dấu hệ thống bạn muốn giám sát truy cập (mặc định không chọn). Giám sát chỉ chạy khi bật \"Giám sát truy cập\" trong Cài đặt.",
+  "packPrivateHeading": "Gói xin quyền kiểm {count} địa chỉ trong mạng nội bộ",
+  "@packPrivateHeading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "packPrivateConfirm": "Cho phép kiểm các địa chỉ nội bộ này (chỉ đúng các mục trên, thu hồi được trong Cài đặt)",
+  "packPrivateAllowed": "Đã cho phép kiểm {count} địa chỉ nội bộ",
+  "@packPrivateAllowed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "packPrivateRevoke": "Thu hồi quyền mạng nội bộ",
+  "errorPackPrivateRange": "Gói xin quyền một dải địa chỉ nội bộ quá rộng (rộng hơn /24 hoặc /64) nên bị từ chối. Liên hệ đơn vị phát hành."
 }

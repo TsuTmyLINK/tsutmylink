@@ -240,6 +240,106 @@ fn text_nfc(s: &str) -> String {
     s.nfc().collect()
 }
 
+/// Trần số ngày của [`DocumentStats::due_by_day`].
+pub const MAX_STATS_DAYS: u32 = 31;
+
+/// Đếm theo trạng thái.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StatusCounts {
+    /// Mới.
+    pub new: u64,
+    /// Đang xử lý.
+    pub in_progress: u64,
+    /// Đã xong.
+    pub done: u64,
+    /// Huỷ.
+    pub cancelled: u64,
+}
+
+impl StatusCounts {
+    /// Tổng mọi trạng thái.
+    #[must_use]
+    pub fn total(&self) -> u64 {
+        self.new + self.in_progress + self.done + self.cancelled
+    }
+
+    fn add(&mut self, status: &str, n: u64) {
+        match status {
+            "new" => self.new += n,
+            "in_progress" => self.in_progress += n,
+            "done" => self.done += n,
+            _ => self.cancelled += n,
+        }
+    }
+}
+
+/// Số liệu trang Tổng quan (P6) - chỉ đếm, đọc từ kho cục bộ.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DocumentStats {
+    /// Văn bản đến theo trạng thái.
+    pub incoming: StatusCounts,
+    /// Văn bản đi theo trạng thái.
+    pub outgoing: StatusCounts,
+    /// Chưa xong/huỷ và hạn trước `today`.
+    pub overdue: u64,
+    /// Chưa xong/huỷ, hạn đúng ngày `today + i` (i = 0..days).
+    pub due_by_day: Vec<u64>,
+}
+
+impl Store {
+    /// Đếm văn bản cho trang Tổng quan. `today` do giao diện quyết theo giờ địa phương; `days` kẹp 1..=31.
+    pub fn document_stats(&self, today: CivilDate, days: u32) -> Result<DocumentStats> {
+        let days = days.clamp(1, MAX_STATS_DAYS);
+        let mut out = DocumentStats {
+            due_by_day: vec![0; days as usize],
+            ..DocumentStats::default()
+        };
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT direction, status, count(*) FROM documents WHERE deleted = 0 GROUP BY direction, status",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, i64>(2)?,
+            ))
+        })?;
+        for row in rows {
+            let (dir, status, n) = row?;
+            let n = u64::try_from(n).unwrap_or(0);
+            if dir == Direction::Outgoing.as_str() {
+                out.outgoing.add(&status, n);
+            } else {
+                out.incoming.add(&status, n);
+            }
+        }
+        let today_s = today.to_string();
+        out.overdue = u64::try_from(self.conn.query_row(
+            "SELECT count(*) FROM documents
+             WHERE deleted = 0 AND status IN ('new', 'in_progress') AND due_on < ?1",
+            [&today_s],
+            |r| r.get::<_, i64>(0),
+        )?)
+        .unwrap_or(0);
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT CAST(julianday(due_on) - julianday(?1) AS INTEGER), count(*) FROM documents
+             WHERE deleted = 0 AND status IN ('new', 'in_progress')
+               AND due_on >= ?1 AND due_on < date(?1, '+' || ?2 || ' days')
+             GROUP BY 1",
+        )?;
+        let rows = stmt.query_map(rusqlite::params![today_s, days], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))
+        })?;
+        for row in rows {
+            let (k, n) = row?;
+            if let Some(slot) = usize::try_from(k).ok().and_then(|k| out.due_by_day.get_mut(k)) {
+                *slot += u64::try_from(n).unwrap_or(0);
+            }
+        }
+        Ok(out)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

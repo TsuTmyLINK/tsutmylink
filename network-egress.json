@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "product": "tsutmylink",
+  "update_hosts": [
+    "tsumind.com",
+    "github.com",
+    "objects.githubusercontent.com"
+  ],
+  "store": [
+    "play",
+    "msstore"
+  ],
+  "local_network": true,
+  "allow_open_in_browser": [
+    "tmylink.tsumind.com"
+  ],
+  "exceptions": [
+    {
+      "adr": "docs/adr/ADR-0007-giam-sat-head-ngoai-le-e5.md",
+      "methods": [
+        "HEAD"
+      ],
+      "hosts": "user-provided"
+    }
+  ],
+  "scan_exclude": [
+    "legacy/*",
+    "apps/tmylink/rust_builder/cargokit/build_tool/*"
+  ]
+}

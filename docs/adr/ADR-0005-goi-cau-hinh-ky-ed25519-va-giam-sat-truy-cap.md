@@ -51,6 +51,10 @@ tin sẵn; chủ dự án quyết giữ (sao lưu mã hoá `age -p`) hay tạo l
 
 ## 6. Giám sát truy cập
 
+> **Đã thay một phần bởi ADR-0007** (Chấp nhận 02/12/2026, thực thi P6 03/12/2026): chỉ `HEAD` (không rơi về `GET`),
+> IP riêng chặn mặc định (mở theo `private_targets` của gói đã ký + xác nhận), User-Agent `TsuMIND/tmylink`, công tắc
+> tổng mặc định tắt, gói chỉ gợi ý `monitor`. Các dòng bảng dưới mâu thuẫn ADR-0007 thì ADR-0007 thắng.
+
 | Quyết định | Lý do |
 | --- | --- |
 | `reqwest` 0.13 + rustls (ring) + kiểm chứng thư bằng kho gốc hệ điều hành (`rustls-platform-verifier`), client RIÊNG không cookie, không header xác thực | T7: không chạm phiên đăng nhập của trình duyệt; kiểm chứng thư như trình duyệt của máy |

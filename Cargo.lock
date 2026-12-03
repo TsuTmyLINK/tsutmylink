@@ -2472,6 +2472,7 @@ dependencies = [
  "unicode-normalization",
  "url",
  "uuid",
+ "webpki-root-certs",
  "wiremock",
  "x509-parser",
  "zeroize",
@@ -2489,6 +2490,7 @@ dependencies = [
  "subtle",
  "tempfile",
  "tmylink-core",
+ "tokio",
  "zeroize",
 ]
 
