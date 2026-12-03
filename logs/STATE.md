@@ -94,9 +94,13 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| P10 XONG 03/12. Kế: (1) khi bộ quy ước phát hành v13.13.0 (PR tsumind-standards #225): sync + `data-product="tmylink"` trên `<html>` + PR nhỏ; (2) KN5R (hạn 10/12, chỉ x64) rồi P8 Windows; KN9R mục 4, HD4R. | agent-tsutmylink | 03/12/2026 |
+| KN5R XONG 03/12 (nhánh `kn5r/x64-phat-trien-so-sanh`). Kế: P8 Windows (gồm HD9R huy hiệu, sync 13.14.0); KN9R mục 4, HD4R (5i: C11 'không áp dụng: có phí'); PR riêng thêm `workflow_dispatch` cho `rust.yml` (5h). | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - KN5R: Windows chỉ x64 (PLAN P8), `docs/vi/PHAT-TRIEN.md`, bộ so sánh trước/sau nhập/xuất CSV/XLSX
+  (`crates/tmylink-core/tests/tabular_golden.rs`, mẫu + kỳ vọng `tests/mau/tabular/`), cổng 5j ĐẠT. HD9R ghi vào P8.
+  WEB2 (tin phiên `tsudev-f4`): `Tmy156` vào OWNER_LOGINS ⇒ Tsu Tmy LINK "Tự phát triển", chờ gộp tsumind-org/tsumind#479.
 
 - 03/12/2026 - P10 XONG: PR #15 gộp (`e40d629`, chủ dự án duyệt - 7 tệp nhạy cảm), deploy Cloudflare Pages `tsutmylink` qua CI tầng 0,
   `https://tmylink.tsumind.com/` + `/en/` + gói mẫu + video + sitemap + security.txt trả 200, CSP/HSTS đúng. Video demo 08:00/14:00
