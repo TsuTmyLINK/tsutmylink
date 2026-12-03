@@ -235,6 +235,26 @@ AppImage + `.deb`/`.rpm` qua kho `linux-packages`, Flatpak tuỳ chọn; secret 
 
 Theo `APPLE_CICD.md`; quyền mạng nội bộ cho TsuLink; Keychain; App Store Connect.
 
+## Kế hoạch huy hiệu
+
+> Theo bộ quy ước `13.2.0` ADR-0012 + `docs/CERTIFICATION.md` (phiếu `logs/handover/20261203-HH1-*`, 03/12/2026). Repo thuộc tài khoản
+> khách `TsuTmyLINK` ⇒ agent chỉ lập kế hoạch + soạn hồ sơ; NỘP chỉ khi chủ dự án ủy quyền cho đúng repo này (ADR-0012 mục 2.5).
+> Sản phẩm: website (P10) + app Windows (P8) + app Android (P9) ⇒ C1-C9. Linux/macOS/iOS DỪNG (ADR-0009) ⇒ không lập hồ sơ.
+
+| Mã | Huy hiệu | Trạng thái | Hồ sơ | Hạn | Người làm |
+| --- | --- | --- | --- | --- | --- |
+| C1 | OpenSSF Best Practices | chưa (Public; trước khai: README/CONTRIBUTING/SECURITY phần English, mẫu Issue báo lỗi, chính sách test viết ra) | `docs/certification/openssf-best-practices.{json,md}` | soạn trong P11; nộp khi được ủy quyền | agent, 👤 đăng nhập |
+| C2 | OpenSSF Scorecard | chưa (chưa có `scorecard.yml`) | `.github/workflows/scorecard.yml` (ghim SHA) | P11 | agent |
+| C3 | Ký + chứng thực bản phát hành (Sigstore, attestation, SBOM) | chưa (chưa có Release) | `docs/APP_INTEGRITY.md` của bộ quy ước | bản đầu tiên P8 | agent (CI) |
+| C4 | Microsoft Partner Center (Store) + IARC | chưa | `docs/certification/microsoft-store.md` | P8 | 👤 tài khoản + agent soạn |
+| C5 | winget-pkgs / Scoop | chưa | `docs/certification/winget-scoop.md` | P8 | agent (CI) |
+| C6 | Ký mã Windows (SignPath Foundation / Certum OSS) | chưa (chờ O4) | `docs/certification/ky-ma-windows.md` | P8 | 👤 |
+| C7 | Microsoft WDSI (báo nhầm) | không áp dụng tới khi có tệp bị gắn cờ | `docs/certification/wdsi.md` | khi phát sinh | agent soạn, 👤 đăng nhập |
+| C8 | Google Play Console (An toàn dữ liệu, IARC, quyền truy cập app) | chưa (khai đúng: quyền `INTERNET` chỉ cho giám sát HEAD người dùng bật, không thu thập dữ liệu) | `docs/certification/google-play.md` | P9 | 👤 tài khoản + agent soạn |
+| C9 | Google Search Console + Bing Webmaster | chưa (cần O3, website P10) | `docs/certification/search-console.md` | P10 | 👤 xác minh DNS, agent theo dõi |
+| C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: thuộc thương hiệu TsuMIND do phiên điều phối lập | - | - | - |
+| C11 | Quyền tác giả phần mềm | chủ dự án quyết (repo khách) | - | - | 👤 |
+
 ## 8. Quy tắc chung cho mọi phiên
 
 - Đầu phiên: đọc `CLAUDE.md` → `AGENTS.md` → `logs/STATE.md` → phiếu mới nhất → Phase đầu tiên còn `- [ ]`; `akb start`.
