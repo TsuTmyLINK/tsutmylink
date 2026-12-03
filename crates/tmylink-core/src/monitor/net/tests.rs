@@ -377,3 +377,13 @@ fn certificate_expiry_from_der() {
 fn blocked_address_error_text() {
     assert_eq!(BlockedAddress.to_string(), codes::BLOCKED_ADDRESS);
 }
+
+#[test]
+fn mozilla_roots_load_and_build_android_style_client() {
+    let roots = mozilla_roots();
+    // Toàn bộ kho phải đọc được (một mục hỏng sẽ âm thầm làm mất CA thật).
+    assert_eq!(roots.len(), webpki_root_certs::TLS_SERVER_ROOT_CERTS.len());
+    assert!(roots.len() > 100);
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    assert!(reqwest::Client::builder().tls_certs_only(roots).build().is_ok());
+}

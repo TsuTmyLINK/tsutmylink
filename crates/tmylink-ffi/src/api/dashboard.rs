@@ -103,7 +103,7 @@ fn counts(c: StatusCounts) -> StatusCountsDto {
     }
 }
 
-fn probe(p: Probe) -> ProbeDto {
+pub(crate) fn probe_dto(p: Probe) -> ProbeDto {
     ProbeDto {
         checked_ms: p.checked_ms,
         state: match p.state {
@@ -132,7 +132,7 @@ fn health(h: SystemHealth) -> SystemHealthDto {
         system_id: h.system_id,
         name: h.name,
         monitor: h.monitor,
-        latest: h.latest.map(probe),
+        latest: h.latest.map(probe_dto),
         buckets: h.buckets.into_iter().map(bucket).collect(),
     }
 }

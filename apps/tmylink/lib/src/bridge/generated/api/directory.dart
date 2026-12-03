@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 import 'dashboard.dart';
 import 'documents.dart';
 import 'error.dart';
+import 'monitor.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -35,6 +36,10 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
   });
+
+  /// "Kiểm ngay" một hệ thống: đồng ý rõ cho đúng một lượt, không cần công tắc tổng; vẫn giữ tối thiểu 5 phút
+  /// (`monitor.rate_limited`, `retry_ms` trong chi tiết lỗi).
+  Future<MonitorRunDto> checkNow({required String systemId, required int slowMs});
 
   /// Kiểm chữ ký + đối chiếu với thiết bị, KHÔNG ghi gì. Gói hỏng/sai chữ ký/hết hạn/nhảy lùi ⇒ lỗi `pack.*`.
   Future<PackPreview> checkPack({required List<int> bytes});
@@ -65,10 +70,20 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   Future<List<GroupDto>> groups();
 
   /// Cài/cập nhật gói. Lần cài đầu BẮT BUỘC `confirm_fingerprint` khớp vân tay (người dùng đã đối chiếu).
-  Future<PackReportDto> installPack({required List<int> bytes, String? confirmFingerprint});
+  /// `monitor`: khoá các hệ thống người dùng chọn bật giám sát (chỉ áp cho hệ thống mới tạo); `allow_private`: người
+  /// dùng đánh dấu ô cho phép kiểm địa chỉ nội bộ gói xin (ADR-0007 mục 3).
+  Future<PackReportDto> installPack({
+    required List<int> bytes,
+    String? confirmFingerprint,
+    required List<String> monitor,
+    required bool allowPrivate,
+  });
 
   /// Gói đã cài.
   Future<List<InstalledPackDto>> installedPacks();
+
+  /// Công tắc tổng "Giám sát truy cập" (cài đặt của thiết bị, mặc định TẮT, không đồng bộ).
+  Future<bool> monitorEnabled();
 
   /// Tình trạng giám sát gộp theo các mốc tăng dần (2..=169 mốc); mốc lỗi ⇒ `record.invalid`.
   Future<List<SystemHealthDto>> monitorOverview({required Int64List bounds});
@@ -83,14 +98,27 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Gỡ gói (xoá mọi mục gói quản lý, bỏ ghim khoá). Trả về số bản ghi đã xoá.
   Future<int> removePack({required String packId});
 
+  /// Kiểm các hệ thống đã tới lượt theo chu kỳ `interval_min` (kẹp về [`INTERVAL_CHOICES_MIN`]), ngưỡng chậm `slow_ms`.
+  /// Công tắc tổng tắt ⇒ không gửi gì, trả 0. Chạy đồng bộ trên luồng của cầu (không chặn giao diện).
+  Future<MonitorRunDto> runDueChecks({required int intervalMin, required int slowMs});
+
   /// Phiên bản lược đồ CSDL.
   Future<PlatformInt64> schemaVersion();
 
   /// Tìm cho bảng lệnh `Ctrl+K`: mục ghim trước, rồi theo độ liên quan; ô trống ⇒ mục ghim + thứ tự.
   Future<List<SearchHit>> search({required String query, required int limit});
 
+  /// Bật/tắt công tắc tổng. Tắt ⇒ [`Self::run_due_checks`] không gửi yêu cầu nào; giao diện huỷ lịch nền.
+  Future<void> setMonitorEnabled({required bool on_});
+
+  /// Bật/thu hồi quyền kiểm địa chỉ nội bộ của gói đã cài (gói không khai `private_targets` thì luôn tắt).
+  Future<void> setPackPrivateOk({required String packId, required bool ok});
+
   /// Ghim / bỏ ghim một hệ thống. Trả về bản ghi sau khi sửa.
   Future<SystemDto> setPinned({required String id, required bool pinned});
+
+  /// Bật/tắt giám sát một hệ thống (người dùng chọn rõ). Trả về bản ghi sau khi sửa.
+  Future<SystemDto> setSystemMonitor({required String id, required bool on_});
 
   /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
   Future<List<SystemDto>> systems();
@@ -172,6 +200,12 @@ class InstalledPackDto {
   /// Vân tay các khoá ký đang ghim.
   final List<String> signerFingerprints;
 
+  /// (v2) Địa chỉ mạng nội bộ gói xin quyền kiểm.
+  final List<String> privateTargets;
+
+  /// Người dùng đã xác nhận quyền kiểm địa chỉ nội bộ.
+  final bool privateOk;
+
   const InstalledPackDto({
     required this.packId,
     required this.publisher,
@@ -179,6 +213,8 @@ class InstalledPackDto {
     required this.expiresMs,
     required this.installedMs,
     required this.signerFingerprints,
+    required this.privateTargets,
+    required this.privateOk,
   });
 
   @override
@@ -188,7 +224,9 @@ class InstalledPackDto {
       serial.hashCode ^
       expiresMs.hashCode ^
       installedMs.hashCode ^
-      signerFingerprints.hashCode;
+      signerFingerprints.hashCode ^
+      privateTargets.hashCode ^
+      privateOk.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -200,7 +238,9 @@ class InstalledPackDto {
           serial == other.serial &&
           expiresMs == other.expiresMs &&
           installedMs == other.installedMs &&
-          signerFingerprints == other.signerFingerprints;
+          signerFingerprints == other.signerFingerprints &&
+          privateTargets == other.privateTargets &&
+          privateOk == other.privateOk;
 }
 
 /// Xem trước một gói đã kiểm chữ ký (chưa ghi gì vào kho).
@@ -241,6 +281,9 @@ class PackPreview {
   /// Số thứ tự đang cài (khi `Update`).
   final PlatformInt64? installedSerial;
 
+  /// (v2) Địa chỉ trong mạng nội bộ gói xin quyền kiểm (máy chủ hoặc dải <= /24, /64). Rỗng = không xin.
+  final List<String> privateTargets;
+
   const PackPreview({
     required this.packId,
     required this.publisher,
@@ -254,6 +297,7 @@ class PackPreview {
     required this.fingerprint,
     required this.status,
     this.installedSerial,
+    required this.privateTargets,
   });
 
   @override
@@ -269,7 +313,8 @@ class PackPreview {
       systems.hashCode ^
       fingerprint.hashCode ^
       status.hashCode ^
-      installedSerial.hashCode;
+      installedSerial.hashCode ^
+      privateTargets.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -287,7 +332,8 @@ class PackPreview {
           systems == other.systems &&
           fingerprint == other.fingerprint &&
           status == other.status &&
-          installedSerial == other.installedSerial;
+          installedSerial == other.installedSerial &&
+          privateTargets == other.privateTargets;
 }
 
 /// Kết quả cài gói.
@@ -334,21 +380,32 @@ enum PackStatus {
 
 /// Một hệ thống trong gói (xem trước khi cài - người dùng thấy địa chỉ trước khi tin).
 class PackSystemPreview {
+  /// Khoá trong gói (dùng cho lựa chọn giám sát khi cài).
+  final String key;
+
   /// Tên.
   final String name;
 
   /// Địa chỉ.
   final String url;
 
-  const PackSystemPreview({required this.name, required this.url});
+  /// Gói GỢI Ý giám sát hệ thống này (ô chọn vẫn mặc định không chọn - ADR-0007 mục 2 điều 3).
+  final bool monitorSuggested;
+
+  const PackSystemPreview({required this.key, required this.name, required this.url, required this.monitorSuggested});
 
   @override
-  int get hashCode => name.hashCode ^ url.hashCode;
+  int get hashCode => key.hashCode ^ name.hashCode ^ url.hashCode ^ monitorSuggested.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is PackSystemPreview && runtimeType == other.runtimeType && name == other.name && url == other.url;
+      other is PackSystemPreview &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          url == other.url &&
+          monitorSuggested == other.monitorSuggested;
 }
 
 /// Một kết quả của bảng lệnh.
@@ -406,6 +463,9 @@ class SystemDto {
   /// Đã ghim.
   final bool pinned;
 
+  /// Người dùng bật giám sát truy cập cho hệ thống này (chỉ chạy khi công tắc tổng bật).
+  final bool monitor;
+
   const SystemDto({
     required this.id,
     this.groupId,
@@ -416,6 +476,7 @@ class SystemDto {
     this.packId,
     required this.sortOrder,
     required this.pinned,
+    required this.monitor,
   });
 
   @override
@@ -428,7 +489,8 @@ class SystemDto {
       sso.hashCode ^
       packId.hashCode ^
       sortOrder.hashCode ^
-      pinned.hashCode;
+      pinned.hashCode ^
+      monitor.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -443,5 +505,6 @@ class SystemDto {
           sso == other.sso &&
           packId == other.packId &&
           sortOrder == other.sortOrder &&
-          pinned == other.pinned;
+          pinned == other.pinned &&
+          monitor == other.monitor;
 }

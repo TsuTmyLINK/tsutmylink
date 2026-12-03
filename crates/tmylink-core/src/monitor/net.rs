@@ -1,4 +1,7 @@
-//! Phần mạng của giám sát: client `reqwest` + rustls (ring, kiểm chứng thư bằng kho gốc của hệ điều hành).
+//! Phần mạng của giám sát: client `reqwest` + rustls (ring). Kiểm chứng thư: Windows/Linux dùng kho gốc của hệ điều hành
+//! (`rustls-platform-verifier`, tôn trọng CA cơ quan cài vào máy); Android dùng kho gốc Mozilla (`webpki-root-certs`) vì
+//! bộ kiểm của hệ điều hành trên Android cần khởi tạo JNI + thành phần Kotlin - và app Android mặc định cũng không tin CA
+//! người dùng tự cài, nên hai cách cho cùng kết quả.
 
 use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, SocketAddr};
@@ -322,7 +325,10 @@ fn hop_was_private(remote: Option<SocketAddr>, allow_loopback: bool) -> bool {
 
 fn build_client(cfg: &MonitorConfig, policy: Policy, allow: PrivateAllow) -> Result<reqwest::Client> {
     let timeout = Duration::from_millis(cfg.timeout_ms);
-    reqwest::Client::builder()
+    let builder = reqwest::Client::builder();
+    #[cfg(target_os = "android")]
+    let builder = builder.tls_certs_only(mozilla_roots());
+    builder
         .redirect(reqwest::redirect::Policy::none())
         .https_only(policy.https_only)
         .tls_info(true)
@@ -337,6 +343,16 @@ fn build_client(cfg: &MonitorConfig, policy: Policy, allow: PrivateAllow) -> Res
         .pool_max_idle_per_host(1)
         .build()
         .map_err(|_| Error::InvalidChange("monitor client"))
+}
+
+/// Kho gốc Mozilla (chỉ chứng thư gốc cho TLS máy chủ) dạng `reqwest::Certificate`. Mục hỏng (không thể với dữ liệu
+/// đóng gói sẵn) bị bỏ qua thay vì làm hỏng cả client.
+#[cfg(any(target_os = "android", test))]
+fn mozilla_roots() -> Vec<reqwest::Certificate> {
+    webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .filter_map(|c| reqwest::Certificate::from_der(c.as_ref()).ok())
+        .collect()
 }
 
 fn classify(e: &reqwest::Error) -> &'static str {
