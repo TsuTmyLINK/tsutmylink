@@ -21,6 +21,12 @@ pub const PRODUCTION: &[PinnedKey] = &[(
     ],
 )];
 
+/// Khoá updater của Tsu Tmy LINK (ADR-0011 mục 2.3, 5): ký mô tả gói `_update-<nền tảng>-<kiến trúc>.json` của từng Release.
+/// RỖNG tới khi chủ dự án chạy `scripts/tao-khoa-updater.sh` và khoá công khai `tmylink-updater-2026` được ghim ở đây - khi rỗng,
+/// mọi mô tả gói bị từ chối (cập nhật một chạm dừng ở bước kiểm, giao diện đưa **Tải thủ công**): thà không cập nhật hơn chạy
+/// một tệp chưa kiểm được.
+pub const UPDATER: &[PinnedKey] = &[];
+
 /// Khoá của `kid`, nếu đã ghim.
 #[must_use]
 pub fn find<'a>(keys: &'a [PinnedKey], kid: &str) -> Option<&'a [u8; 32]> {

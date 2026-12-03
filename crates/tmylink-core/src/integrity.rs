@@ -12,6 +12,8 @@ pub mod cache;
 pub mod fetch;
 pub mod keys;
 pub mod manifest;
+#[cfg(feature = "monitor")]
+pub mod update;
 
 pub use manifest::{ChannelEntry, Manifest, PlatformEntry, Rejected, verify};
 

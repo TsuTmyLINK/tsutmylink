@@ -268,11 +268,22 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 (`update_lock.dart`) - trái `APP_INTEGRITY.md` mục 2.7 (`MUST NOT` mở trình duyệt). Kênh của app đều cài ngầm được ⇒ không được khai
 `silent_update: {"na"}`; `app-integrity.json` để trống `silent_update` (cổng 5e LƯU Ý) tới khi Phase này xong.
 
-- [ ] ADR chọn cơ chế cài ngầm Windows - GitHub (Velopack theo bảng 2.7, hay NSIS `/S` theo người dùng hiện có) + cách nhận biết kênh
-      cài (GitHub/winget/Scoop/Store) lúc chạy
-- [ ] Luồng trong modal: tiến trình tải + **Huỷ**; kiểm SHA-256 theo bản kê ⇒ chữ ký gói ⇒ phiên bản lớn hơn; cài ngầm; tự mở lại đúng
-      màn hình; lỗi ⇒ **Thử lại** + **Tải thủ công**. winget/Scoop: gọi `winget upgrade --id tsumind.TmyLINK --silent ...` /
-      `scoop update tsutmylink` (không ghi đè tệp trình quản lý gói); Android GitHub: `PackageInstaller`; Play: In-App Updates `IMMEDIATE`
+- [x] ADR chọn cơ chế cài ngầm Windows + nhận biết kênh - `docs/adr/ADR-0011-cap-nhat-mot-cham-windows.md` (04/12): giữ NSIS `/S /UPDATE`
+      (không Velopack), mô tả gói `_update-windows-x64.json` ký Ed25519 bằng khoá updater riêng, winget dùng luồng `github`, Scoop
+      `scoop update`, MSIX mở Store (chưa phát hành)
+- [x] M1 - Lõi Rust `integrity::update`: dựng URL từ hằng số + `V`, kiểm mô tả gói (chữ ký, sản phẩm/nền tảng, phiên bản = `latest` >
+      bản chạy, trần cỡ), tải gói có tiến trình + huỷ + trần cỡ + chỉ chuyển hướng trong danh sách host, SHA-256, dọn tệp tạm; test (a)-(e)
+      trong `crates/tmylink-core/src/integrity/update.rs` (8 test xanh 04/12); `network-egress.json` thêm `release-assets.githubusercontent.com`;
+      `keys::UPDATER` RỖNG tới 👤 khoá (mọi mô tả gói bị từ chối - fail closed)
+- [ ] M2 - Cầu nối FFI (tải có tiến trình/huỷ dạng stream) + nhận biết kênh lúc chạy (MSIX/Scoop/NSIS) + chạy bộ cài tách rời (Windows)
+- [ ] M3 - Modal: tiến trình (% + dung lượng) + **Huỷ**; lỗi ⇒ một câu + **Thử lại** + **Tải thủ công**; lưu `resume_route` rồi thoát;
+      `--after-update` mở lại đúng màn hình + dọn tệp tạm; vi/en; test `apps/tmylink/test/update_install_test.dart`
+- [ ] M4 - NSIS: `/UPDATE` chờ app đóng (60 giây), chống hạ cấp theo `DisplayVersion`, cài nguyên tử `$INSTDIR.new`/`.old` có bản lùi,
+      `/RELAUNCH`; `test-install.ps1` thêm ca cập nhật N → N+1 + ca cùng phiên bản bị từ chối
+- [ ] M5 - Workflow phát hành (tệp nhạy cảm ⇒ 👤 duyệt): sinh + ký mô tả gói bằng `TMYLINK_UPDATER_KEY` (Environment `release`), đính
+      vào Release; `scripts/tao-khoa-updater.sh` cho chủ dự án; 👤 chạy script + agent ghim khoá công khai `tmylink-updater-2026`
+- [ ] Android (GitHub APK `PackageInstaller`, Play In-App Updates `IMMEDIATE`): làm trong Phase P9 - kênh Android chưa phát hành, P9 không
+      được phát hành khi thiếu luồng này
 - [ ] Test năm ca (a)-(e) mục 2.7; kiểm tay một lần trên Windows thật (không UAC, không cửa sổ trình cài)
 - [ ] `app-integrity.json` `silent_update: true`; cổng 5e hết LƯU Ý
 - [ ] Vị trí cài: NSIS `InstallDir "$LOCALAPPDATA\Programs\TsuMIND\${PRODUCT}"` (bản cài mới; bản cũ giữ chỗ qua `InstallDirRegKey`),
