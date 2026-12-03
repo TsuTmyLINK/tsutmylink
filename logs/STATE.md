@@ -17,7 +17,7 @@
 - [x] P4 - App Flutter: khung, giao diện, danh bạ (PR #4, build Windows xanh) - phiếu `logs/handover/20261202-04_*`
 - [x] P5 - Sổ văn bản + nhắc việc (PR #7 đã gộp 03/12)
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
-- [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, nhánh `phase-p7/tsubak` xếp chồng trên #11). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
+- [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [ ] P10 - Website `tmylink.tsumind.com` (cần O3) - lên trước P8 theo UT1/ADR-0009
 - [ ] P8 - Phát hành Windows
 - [ ] P9 - Phát hành Android
