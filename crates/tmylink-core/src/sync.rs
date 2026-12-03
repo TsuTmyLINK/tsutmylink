@@ -90,7 +90,16 @@ impl Store {
         if changes.len() > MAX_BATCH {
             return Err(Error::InvalidChange("batch too large"));
         }
-        // Kiểm toàn bộ trước khi ghi.
+        let prepared = self.prepare_changes(changes)?;
+        let tx = self.conn.transaction()?;
+        let report = write_changes(&tx, &prepared)?;
+        crate::store::meta_set(&tx, "hlc", &self.hlc.last().to_string())?;
+        tx.commit()?;
+        Ok(report)
+    }
+
+    /// Kiểm toàn bộ lô (HLC, mã, nội dung, lệch đồng hồ) rồi cho đồng hồ lõi ghi nhận các mốc - chưa ghi gì vào CSDL.
+    fn prepare_changes<'c>(&mut self, changes: &'c [Change]) -> Result<Vec<Prepared<'c>>> {
         let mut prepared = Vec::with_capacity(changes.len());
         for c in changes {
             let ts: Timestamp = c.hlc.parse().map_err(|_| Error::InvalidChange("hlc"))?;
@@ -104,50 +113,68 @@ impl Store {
                 check_content(c.entity, &c.fields)?;
                 Some(to_values(c.entity, &c.fields)?)
             };
-            prepared.push((c, ts, values));
+            prepared.push(Prepared {
+                change: c,
+                ts,
+                values,
+            });
         }
-        let mut report = ApplyReport::default();
         // Đồng hồ: lệch quá ngưỡng ở bất kỳ thay đổi nào ⇒ từ chối cả lô trước khi đổi trạng thái HLC.
         let pt = self.hlc.wall_ms();
         if let Some(ts) = prepared
             .iter()
-            .map(|x| x.1)
+            .map(|x| x.ts)
             .find(|ts| ts.wall_ms > pt.saturating_add(MAX_DRIFT_MS))
         {
             return Err(Error::ClockDrift {
                 drift_ms: ts.wall_ms - pt,
             });
         }
-        for (_, ts, _) in &prepared {
-            self.hlc.observe(*ts)?;
+        for p in &prepared {
+            self.hlc.observe(p.ts)?;
         }
+        Ok(prepared)
+    }
+
+    /// Mọi bản ghi (kể cả bia mộ) của một loại, tăng dần theo HLC - dùng cho sao lưu `.tsubak`.
+    pub fn all_changes(&self, entity: Entity) -> Result<Vec<Change>> {
+        let sql = format!(
+            "SELECT {} FROM {} ORDER BY hlc",
+            change_columns(entity),
+            entity.table()
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        let mut rows = stmt.query([])?;
+        let mut out = Vec::new();
+        while let Some(r) = rows.next()? {
+            out.push(read_change(r, entity)?);
+        }
+        Ok(out)
+    }
+
+    /// Toàn bộ nhật ký thao tác, tăng dần theo HLC - dùng cho sao lưu `.tsubak`.
+    pub fn all_audit(&self) -> Result<Vec<AuditEntry>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT hlc, device, entity, row_id, action, at_ms FROM audit_log ORDER BY hlc")?;
+        let rows = stmt.query_map([], read_audit)?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    /// Khôi phục từ bản sao lưu: hợp `changes` theo đúng luật LWW của đồng bộ (bản cục bộ mới hơn được giữ, bia mộ
+    /// không bị làm sống lại) và hợp `audit` (chỉ thêm) trong MỘT giao dịch, không giới hạn [`MAX_BATCH`]. Kiểm toàn
+    /// bộ trước khi ghi: một mục hỏng ⇒ không ghi gì. Mã nút của kho này giữ nguyên (ADR-0004 mục 4.7) nên các ghi sau
+    /// khôi phục không trùng HLC với thiết bị đã tạo bản sao lưu. Bản ghi được ghi lại đi vào nhật ký đồng bộ như mọi
+    /// lần ghi khác (thiết bị đã ghép đôi nhận ở lần đồng bộ kế). Trả (kết quả hợp bản ghi, số dòng nhật ký mới).
+    pub fn restore(&mut self, changes: &[Change], audit: &[AuditEntry]) -> Result<(ApplyReport, usize)> {
+        check_audit(audit)?;
+        let prepared = self.prepare_changes(changes)?;
         let tx = self.conn.transaction()?;
-        for (c, _, values) in &prepared {
-            let local: Option<String> = tx
-                .query_row(
-                    &format!("SELECT hlc FROM {} WHERE id = ?1", c.entity.table()),
-                    [&c.id],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            if local.as_deref().is_some_and(|l| l >= c.hlc.as_str()) {
-                report.skipped += 1;
-                continue;
-            }
-            upsert(
-                &tx,
-                c.entity,
-                &c.id,
-                &c.hlc,
-                values.as_deref(),
-                c.created_ms,
-                c.updated_ms,
-            )?;
-            report.applied += 1;
-        }
+        let report = write_changes(&tx, &prepared)?;
+        let added = write_audit(&tx, audit)?;
         crate::store::meta_set(&tx, "hlc", &self.hlc.last().to_string())?;
         tx.commit()?;
-        Ok(report)
+        Ok((report, added))
     }
 
     /// Nhật ký thao tác có HLC > `since`, tăng dần.
@@ -193,27 +220,86 @@ impl Store {
         if entries.len() > MAX_BATCH {
             return Err(Error::InvalidChange("batch too large"));
         }
-        for e in entries {
-            let ts: Timestamp = e.hlc.parse().map_err(|_| Error::InvalidChange("hlc"))?;
-            let ent = Entity::from_name(&e.entity)?;
-            check_id(ent, &e.row_id)?;
-            if e.device != ts.node.to_string() || !matches!(e.action.as_str(), "create" | "update" | "delete")
-            {
-                return Err(Error::InvalidChange("audit"));
-            }
-        }
+        check_audit(entries)?;
         let tx = self.conn.transaction()?;
-        let mut n = 0;
-        for e in entries {
-            n += tx.execute(
-                "INSERT OR IGNORE INTO audit_log (hlc, device, entity, row_id, action, at_ms)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![e.hlc, e.device, e.entity, e.row_id, e.action, e.at_ms],
-            )?;
-        }
+        let n = write_audit(&tx, entries)?;
         tx.commit()?;
         Ok(n)
     }
+}
+
+/// Một thay đổi đã kiểm, chờ ghi.
+struct Prepared<'c> {
+    change: &'c Change,
+    ts: Timestamp,
+    values: Option<Vec<rusqlite::types::Value>>,
+}
+
+/// Ghi các thay đổi đã kiểm theo LWW trong giao dịch `tx`.
+fn write_changes(tx: &rusqlite::Transaction<'_>, prepared: &[Prepared<'_>]) -> Result<ApplyReport> {
+    let mut report = ApplyReport::default();
+    for p in prepared {
+        let c = p.change;
+        let local: Option<String> = tx
+            .query_row(
+                &format!("SELECT hlc FROM {} WHERE id = ?1", c.entity.table()),
+                [&c.id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if local.as_deref().is_some_and(|l| l >= c.hlc.as_str()) {
+            report.skipped += 1;
+            continue;
+        }
+        upsert(
+            tx,
+            c.entity,
+            &c.id,
+            &c.hlc,
+            p.values.as_deref(),
+            c.created_ms,
+            c.updated_ms,
+        )?;
+        report.applied += 1;
+    }
+    Ok(report)
+}
+
+/// Kiểm dòng nhật ký: HLC, loại bản ghi, mã, thiết bị trùng nút trong HLC, hành động.
+fn check_audit(entries: &[AuditEntry]) -> Result<()> {
+    for e in entries {
+        let ts: Timestamp = e.hlc.parse().map_err(|_| Error::InvalidChange("hlc"))?;
+        let ent = Entity::from_name(&e.entity)?;
+        check_id(ent, &e.row_id)?;
+        if e.device != ts.node.to_string() || !matches!(e.action.as_str(), "create" | "update" | "delete") {
+            return Err(Error::InvalidChange("audit"));
+        }
+    }
+    Ok(())
+}
+
+/// Thêm dòng nhật ký (trùng HLC bỏ qua); trả số dòng mới.
+fn write_audit(tx: &rusqlite::Transaction<'_>, entries: &[AuditEntry]) -> Result<usize> {
+    let mut n = 0;
+    for e in entries {
+        n += tx.execute(
+            "INSERT OR IGNORE INTO audit_log (hlc, device, entity, row_id, action, at_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![e.hlc, e.device, e.entity, e.row_id, e.action, e.at_ms],
+        )?;
+    }
+    Ok(n)
+}
+
+fn read_audit(r: &Row<'_>) -> rusqlite::Result<AuditEntry> {
+    Ok(AuditEntry {
+        hlc: r.get(0)?,
+        device: r.get(1)?,
+        entity: r.get(2)?,
+        row_id: r.get(3)?,
+        action: r.get(4)?,
+        at_ms: r.get(5)?,
+    })
 }
 
 fn check_id(entity: Entity, id: &str) -> Result<()> {

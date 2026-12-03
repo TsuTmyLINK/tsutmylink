@@ -1017,5 +1017,51 @@
   "syncErrClock": "Đồng hồ hai máy lệch quá 1 giờ - chỉnh giờ rồi đồng bộ lại.",
   "syncErrAddress": "Địa chỉ phải có dạng IP:cổng, ví dụ 192.168.1.20:41234.",
   "syncErrIdentity": "Không dùng được danh tính thiết bị trong kho bí mật của máy.",
-  "syncErrCorrupt": "Dữ liệu nhận về không hợp lệ nên đã bị bỏ qua."
+  "syncErrCorrupt": "Dữ liệu nhận về không hợp lệ nên đã bị bỏ qua.",
+  "backupTitle": "Sao lưu dữ liệu",
+  "backupExport": "Xuất bản sao lưu",
+  "backupExportHelp": "Lưu toàn bộ danh bạ, sổ văn bản, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.",
+  "backupRestore": "Khôi phục từ bản sao lưu",
+  "backupRestoreHelp": "Gộp dữ liệu trong tệp .tsubak vào máy này - bản ghi trên máy mới hơn được giữ nguyên.",
+  "backupEncrypt": "Mã hoá bằng mật khẩu (khuyên dùng)",
+  "backupEncryptOff": "Không mã hoá: ai có tệp đều đọc được toàn bộ sổ văn bản. Chỉ tắt khi bạn tự cất tệp ở nơi an toàn.",
+  "backupPassword": "Mật khẩu sao lưu",
+  "backupPasswordConfirm": "Nhập lại mật khẩu",
+  "backupPasswordHelp": "Ít nhất 10 ký tự. App không lưu mật khẩu này - quên mật khẩu là không mở được bản sao lưu.",
+  "backupPasswordShort": "Mật khẩu cần ít nhất 10 ký tự.",
+  "backupPasswordMismatch": "Hai lần nhập không khớp.",
+  "backupCreate": "Tạo bản sao lưu",
+  "backupWorking": "Đang xử lý - mã hoá/giải mã có thể mất vài giây…",
+  "backupSaved": "{count, plural, =0{Đã lưu bản sao lưu (chưa có bản ghi nào).} other{Đã lưu bản sao lưu ({count} bản ghi).}}",
+  "@backupSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupFileType": "Bản sao lưu Tsu Tmy LINK (.tsubak)",
+  "backupUnlockTitle": "Nhập mật khẩu bản sao lưu",
+  "backupRestoreTitle": "Khôi phục dữ liệu?",
+  "backupRestoreBody": "Bản ghi trong tệp sẽ được gộp vào máy này. Bản nào trên máy mới hơn được giữ nguyên; bản ghi đã xoá không sống lại. Thiết bị đã ghép đôi nhận các thay đổi ở lần đồng bộ kế.",
+  "backupRestoreAction": "Khôi phục",
+  "backupRestored": "Đã khôi phục {applied} bản ghi, giữ nguyên {skipped} bản ghi trên máy.",
+  "@backupRestored": {
+    "placeholders": {
+      "applied": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "errorBackupNotTsubak": "Tệp này không phải bản sao lưu .tsubak.",
+  "errorBackupNewer": "Bản sao lưu được tạo từ phiên bản app mới hơn - hãy cập nhật app rồi khôi phục lại.",
+  "errorBackupOlder": "Bản sao lưu được tạo từ phiên bản app cũ mà phiên bản này chưa đọc được.",
+  "errorBackupWrongApp": "Đây là bản sao lưu của ứng dụng khác.",
+  "errorBackupTooLarge": "Tệp sao lưu quá lớn.",
+  "errorBackupDamaged": "Bản sao lưu bị hỏng hoặc đã bị sửa - dữ liệu trên máy không bị thay đổi.",
+  "errorBackupWrongPassword": "Mật khẩu không đúng.",
+  "errorBackupWeakPassword": "Mật khẩu cần ít nhất 10 ký tự."
 }

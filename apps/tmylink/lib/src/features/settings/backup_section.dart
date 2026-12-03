@@ -1,0 +1,282 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../../app_scope.dart';
+import '../../services/data_backup.dart';
+import '../../services/table_files.dart';
+import '../../ui/theme/app_theme.dart';
+import '../../ui/widgets/feedback.dart';
+
+/// Mục "Sao lưu dữ liệu" ở Cài đặt (P7, ADR-0010): xuất `.tsubak` (mã hoá mặc định BẬT) và khôi phục (gộp theo bản
+/// mới hơn). Tệp đi qua hộp thoại lưu/mở của hệ điều hành - không gửi đi đâu.
+class BackupSection extends StatefulWidget {
+  const BackupSection({required this.backup, super.key});
+
+  final DataBackup backup;
+
+  @override
+  State<BackupSection> createState() => _BackupSectionState();
+}
+
+class _BackupSectionState extends State<BackupSection> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() job) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await job();
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _export() async {
+    final l = AppLocalizations.of(context);
+    final scope = AppScope.of(context);
+    final choice = await showDialog<_ExportChoice>(context: context, builder: (_) => const BackupExportDialog());
+    if (choice == null || !mounted) return;
+    await _run(() async {
+      final file = await widget.backup.export(password: choice.password);
+      final now = scope.platform.now();
+      String two(int n) => n.toString().padLeft(2, '0');
+      final name = 'tmylink-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.tsubak';
+      final saved = await scope.platform.tableFiles.save(suggestedName: name, mimeType: backupMime, bytes: file.bytes);
+      if (saved && mounted) showInfo(context, l.backupSaved(file.records));
+    });
+  }
+
+  Future<void> _restore() async {
+    final l = AppLocalizations.of(context);
+    final scope = AppScope.of(context);
+    Uint8List? bytes;
+    var locked = false;
+    await _run(() async {
+      final picked = await scope.platform.tableFiles.pickBackup(typeLabel: l.backupFileType);
+      if (picked == null) return;
+      locked = await widget.backup.needsPassword(picked);
+      bytes = picked;
+    });
+    if (bytes == null || !mounted) return;
+    String? password;
+    if (locked) {
+      password = await showDialog<String>(context: context, builder: (_) => const BackupUnlockDialog());
+      if (password == null || !mounted) return;
+    }
+    final ok = await confirmDanger(
+      context,
+      title: l.backupRestoreTitle,
+      body: l.backupRestoreBody,
+      action: l.backupRestoreAction,
+    );
+    if (!ok || !mounted) return;
+    await _run(() async {
+      final r = await widget.backup.restore(bytes!, password: password);
+      scope.changes.bump();
+      scope.documentChanges.bump();
+      if (mounted) showInfo(context, l.backupRestored(r.applied, r.skipped));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          key: const ValueKey('backup-export'),
+          enabled: !_busy,
+          leading: const Icon(Icons.save_alt),
+          title: Text(l.backupExport),
+          subtitle: Text(l.backupExportHelp),
+          onTap: _export,
+        ),
+        ListTile(
+          key: const ValueKey('backup-restore'),
+          enabled: !_busy,
+          leading: const Icon(Icons.settings_backup_restore),
+          title: Text(l.backupRestore),
+          subtitle: Text(l.backupRestoreHelp),
+          onTap: _restore,
+        ),
+        if (_busy)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4, vertical: TsSpace.s2),
+            child: Semantics(
+              liveRegion: true,
+              child: Row(
+                children: [
+                  const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: TsSpace.s3),
+                  Expanded(child: Text(l.backupWorking)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Lựa chọn khi xuất: `password` = `null` ⇒ người dùng chủ động tắt mã hoá.
+final class _ExportChoice {
+  const _ExportChoice(this.password);
+  final String? password;
+}
+
+/// Hộp thoại xuất: mã hoá mặc định BẬT, mật khẩu nhập hai lần (≥ 10 ký tự); tắt mã hoá hiện cảnh báo.
+class BackupExportDialog extends StatefulWidget {
+  const BackupExportDialog({super.key});
+
+  @override
+  State<BackupExportDialog> createState() => _BackupExportDialogState();
+}
+
+class _BackupExportDialogState extends State<BackupExportDialog> {
+  final _a = TextEditingController();
+  final _b = TextEditingController();
+  bool _encrypt = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _a.dispose();
+    _b.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final l = AppLocalizations.of(context);
+    if (!_encrypt) {
+      Navigator.of(context).pop(const _ExportChoice(null));
+      return;
+    }
+    if (_a.text.runes.length < minBackupPasswordLength) {
+      setState(() => _error = l.backupPasswordShort);
+      return;
+    }
+    if (_a.text != _b.text) {
+      setState(() => _error = l.backupPasswordMismatch);
+      return;
+    }
+    Navigator.of(context).pop(_ExportChoice(_a.text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final p = context.palette;
+    return AlertDialog(
+      title: Text(l.backupExport),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SwitchListTile(
+                key: const ValueKey('backup-encrypt'),
+                contentPadding: EdgeInsets.zero,
+                value: _encrypt,
+                title: Text(l.backupEncrypt),
+                onChanged: (v) => setState(() {
+                  _encrypt = v;
+                  _error = null;
+                }),
+              ),
+              if (_encrypt) ...[
+                Text(l.backupPasswordHelp),
+                const SizedBox(height: TsSpace.s3),
+                TextField(
+                  key: const ValueKey('backup-password'),
+                  controller: _a,
+                  autofocus: true,
+                  obscureText: true,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  decoration: InputDecoration(labelText: l.backupPassword),
+                ),
+                const SizedBox(height: TsSpace.s3),
+                TextField(
+                  key: const ValueKey('backup-password-confirm'),
+                  controller: _b,
+                  obscureText: true,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  decoration: InputDecoration(labelText: l.backupPasswordConfirm, errorText: _error),
+                  onSubmitted: (_) => _submit(),
+                ),
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.warning_amber_outlined, color: p.warning),
+                    const SizedBox(width: TsSpace.s2),
+                    Expanded(child: Text(l.backupEncryptOff)),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
+        FilledButton(key: const ValueKey('backup-create'), onPressed: _submit, child: Text(l.backupCreate)),
+      ],
+    );
+  }
+}
+
+/// Hộp thoại nhập mật khẩu khi khôi phục bản sao lưu có mã hoá. Trả mật khẩu, `null` khi huỷ.
+class BackupUnlockDialog extends StatefulWidget {
+  const BackupUnlockDialog({super.key});
+
+  @override
+  State<BackupUnlockDialog> createState() => _BackupUnlockDialogState();
+}
+
+class _BackupUnlockDialogState extends State<BackupUnlockDialog> {
+  final _pw = TextEditingController();
+
+  @override
+  void dispose() {
+    _pw.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_pw.text.isEmpty) return;
+    Navigator.of(context).pop(_pw.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l.backupUnlockTitle),
+      content: SizedBox(
+        width: 400,
+        child: TextField(
+          key: const ValueKey('backup-unlock'),
+          controller: _pw,
+          autofocus: true,
+          obscureText: true,
+          enableSuggestions: false,
+          autocorrect: false,
+          decoration: InputDecoration(labelText: l.backupPassword),
+          onSubmitted: (_) => _submit(),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
+        FilledButton(key: const ValueKey('backup-unlock-ok'), onPressed: _submit, child: Text(l.backupRestoreAction)),
+      ],
+    );
+  }
+}

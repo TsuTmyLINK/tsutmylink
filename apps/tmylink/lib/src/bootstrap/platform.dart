@@ -1,6 +1,7 @@
 import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
+import '../services/data_backup.dart';
 import '../services/device_sync.dart';
 import '../services/key_storage.dart';
 import '../services/monitor_service.dart';
@@ -15,12 +16,15 @@ sealed class DirectoryOpenResult {
 }
 
 final class DirectoryReady extends DirectoryOpenResult {
-  const DirectoryReady(this.repository, this.documents, {this.sync});
+  const DirectoryReady(this.repository, this.documents, {this.sync, this.backup});
   final DirectoryRepository repository;
   final DocumentRepository documents;
 
   /// Đồng bộ thiết bị (P7); `null` khi nền tảng không hỗ trợ (web, test).
   final DeviceSync? sync;
+
+  /// Sao lưu / khôi phục `.tsubak` (P7); `null` khi không có lõi Rust.
+  final DataBackup? backup;
 }
 
 /// Có tệp kho nhưng kho bí mật của máy không còn khoá (cài lại hệ điều hành, khôi phục sao lưu sang máy khác...).

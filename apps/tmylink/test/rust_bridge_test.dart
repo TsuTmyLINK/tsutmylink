@@ -13,6 +13,7 @@ import 'package:tmylink/src/bridge/generated/api/link.dart';
 import 'package:tmylink/src/bridge/generated/api/pin.dart';
 import 'package:tmylink/src/bridge/generated/frb_generated.dart';
 import 'package:tmylink/src/data/directory_repository.dart' show RustDirectoryRepository, fingerprintMatches;
+import 'package:tmylink/src/services/data_backup.dart';
 
 String? _libPath() {
   final name = Platform.isWindows
@@ -209,4 +210,38 @@ void main() {
     expect(await qrScanLuma(width: side, height: side, rowStride: side, luma: Uint8List(10)), isNull);
     expect((await apiError(link.joinSas(addr: 'abc', cancel: LinkCancel()))).code, 'link.bad_address');
   }, skip: skip);
+
+  test(
+    'sao lưu .tsubak: mã hoá, sai mật khẩu bị từ chối, khôi phục sang kho khác, lặp lại không tạo bản sao (P7)',
+    () async {
+      final a = await DirectoryHandle.open(path: '${tmp.path}/sao-a.db', dbKey: await generateDbKey(), create: true);
+      await a.createDocument(
+        input: const DocumentInput(
+          direction: DocDirection.incoming,
+          number: '2/GIA',
+          issuedOn: '2026-12-01',
+          issuer: 'UBND tỉnh Mẫu',
+          summary: 'Công văn sao lưu (giả)',
+          assignee: '',
+          department: '',
+          status: DocStatus.new_,
+          priority: 0,
+        ),
+      );
+      final file = await RustDataBackup(a).export(password: 'mat-khau-gia-test');
+      expect(file.encrypted, isTrue);
+      expect(file.records, greaterThan(0));
+
+      final b = RustDataBackup(
+        await DirectoryHandle.open(path: '${tmp.path}/sao-b.db', dbKey: await generateDbKey(), create: true),
+      );
+      expect(await b.needsPassword(file.bytes), isTrue);
+      expect((await apiError(b.restore(file.bytes, password: 'sai-mat-khau-gia'))).code, 'backup.wrong_password');
+      final r = await b.restore(file.bytes, password: 'mat-khau-gia-test');
+      expect(r.applied, file.records);
+      expect((await b.restore(file.bytes, password: 'mat-khau-gia-test')).applied, 0);
+      expect((await apiError(b.needsPassword(Uint8List.fromList([1, 2, 3])))).code, 'backup.not_tsubak');
+    },
+    skip: skip,
+  );
 }

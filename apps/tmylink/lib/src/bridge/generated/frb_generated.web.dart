@@ -7,6 +7,7 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api.dart';
+import 'api/backup.dart';
 import 'api/dashboard.dart';
 import 'api/directory.dart';
 import 'api/documents.dart';
@@ -167,6 +168,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiError dco_decode_api_error(dynamic raw);
+
+  @protected
+  BackupFile dco_decode_backup_file(dynamic raw);
+
+  @protected
+  BackupInfo dco_decode_backup_info(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
@@ -379,6 +386,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   QrMatrix dco_decode_qr_matrix(dynamic raw);
 
   @protected
+  RestoreResult dco_decode_restore_result(dynamic raw);
+
+  @protected
   SearchHit dco_decode_search_hit(dynamic raw);
 
   @protected
@@ -549,6 +559,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiError sse_decode_api_error(SseDeserializer deserializer);
+
+  @protected
+  BackupFile sse_decode_backup_file(SseDeserializer deserializer);
+
+  @protected
+  BackupInfo sse_decode_backup_info(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -761,6 +777,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   QrMatrix sse_decode_qr_matrix(SseDeserializer deserializer);
 
   @protected
+  RestoreResult sse_decode_restore_result(SseDeserializer deserializer);
+
+  @protected
   SearchHit sse_decode_search_hit(SseDeserializer deserializer);
 
   @protected
@@ -957,6 +976,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_api_error(ApiError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_backup_file(BackupFile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_backup_info(BackupInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -1167,6 +1192,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_qr_matrix(QrMatrix self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_restore_result(RestoreResult self, SseSerializer serializer);
 
   @protected
   void sse_encode_search_hit(SearchHit self, SseSerializer serializer);

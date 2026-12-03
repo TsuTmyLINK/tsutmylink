@@ -13,8 +13,9 @@ import '../../ui/widgets/feedback.dart';
 import '../lock/set_pin_dialog.dart';
 import '../packs/import_pack.dart';
 import '../sync/sync_page.dart';
+import 'backup_section.dart';
 
-/// Màn Cài đặt: giao diện, ngôn ngữ, khoá app, gói cấu hình đã cài, giới thiệu.
+/// Màn Cài đặt: giao diện, ngôn ngữ, khoá app, gói cấu hình đã cài, đồng bộ, sao lưu, giới thiệu.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -56,6 +57,11 @@ class SettingsPage extends StatelessWidget {
                                   .push(MaterialPageRoute<void>(builder: (_) => SyncPage(sync: scope.sync!))),
                         ),
                       ],
+                    ),
+                  if (scope.backup != null)
+                    _Section(
+                      title: l.backupTitle,
+                      children: [BackupSection(backup: scope.backup!)],
                     ),
                   _Section(
                     title: l.settingsAbout,

@@ -1341,4 +1341,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncErrCorrupt => 'Received data was invalid and was ignored.';
+
+  @override
+  String get backupTitle => 'Data backup';
+
+  @override
+  String get backupExport => 'Export a backup';
+
+  @override
+  String get backupExportHelp =>
+      'Save the whole directory, document register, reminders and notes to one .tsubak file wherever you choose. The file is never sent anywhere.';
+
+  @override
+  String get backupRestore => 'Restore from a backup';
+
+  @override
+  String get backupRestoreHelp =>
+      'Merge the data in a .tsubak file into this device - records that are newer on this device are kept.';
+
+  @override
+  String get backupEncrypt => 'Encrypt with a password (recommended)';
+
+  @override
+  String get backupEncryptOff =>
+      'Not encrypted: anyone with the file can read the whole document register. Only turn this off if you keep the file somewhere safe.';
+
+  @override
+  String get backupPassword => 'Backup password';
+
+  @override
+  String get backupPasswordConfirm => 'Repeat the password';
+
+  @override
+  String get backupPasswordHelp =>
+      'At least 10 characters. The app does not store this password - if you forget it, the backup cannot be opened.';
+
+  @override
+  String get backupPasswordShort => 'The password needs at least 10 characters.';
+
+  @override
+  String get backupPasswordMismatch => 'The two entries don\'t match.';
+
+  @override
+  String get backupCreate => 'Create backup';
+
+  @override
+  String get backupWorking => 'Working - encryption may take a few seconds…';
+
+  @override
+  String backupSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Backup saved ($count records).',
+      one: 'Backup saved (1 record).',
+      zero: 'Backup saved (no records yet).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupFileType => 'Tsu Tmy LINK backup (.tsubak)';
+
+  @override
+  String get backupUnlockTitle => 'Enter the backup password';
+
+  @override
+  String get backupRestoreTitle => 'Restore data?';
+
+  @override
+  String get backupRestoreBody =>
+      'Records in the file will be merged into this device. Records that are newer on this device are kept; deleted records stay deleted. Paired devices receive the changes at the next sync.';
+
+  @override
+  String get backupRestoreAction => 'Restore';
+
+  @override
+  String backupRestored(int applied, int skipped) {
+    return 'Restored $applied records, kept $skipped records already on this device.';
+  }
+
+  @override
+  String get errorBackupNotTsubak => 'This file is not a .tsubak backup.';
+
+  @override
+  String get errorBackupNewer => 'The backup was made by a newer version of the app - update the app and try again.';
+
+  @override
+  String get errorBackupOlder =>
+      'The backup was made by an older version of the app that this version cannot read yet.';
+
+  @override
+  String get errorBackupWrongApp => 'This backup belongs to another app.';
+
+  @override
+  String get errorBackupTooLarge => 'The backup file is too large.';
+
+  @override
+  String get errorBackupDamaged => 'The backup is damaged or has been modified - nothing on this device was changed.';
+
+  @override
+  String get errorBackupWrongPassword => 'Wrong password.';
+
+  @override
+  String get errorBackupWeakPassword => 'The password needs at least 10 characters.';
 }

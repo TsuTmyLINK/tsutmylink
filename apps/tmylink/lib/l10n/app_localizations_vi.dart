@@ -1328,4 +1328,106 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get syncErrCorrupt => 'Dữ liệu nhận về không hợp lệ nên đã bị bỏ qua.';
+
+  @override
+  String get backupTitle => 'Sao lưu dữ liệu';
+
+  @override
+  String get backupExport => 'Xuất bản sao lưu';
+
+  @override
+  String get backupExportHelp =>
+      'Lưu toàn bộ danh bạ, sổ văn bản, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.';
+
+  @override
+  String get backupRestore => 'Khôi phục từ bản sao lưu';
+
+  @override
+  String get backupRestoreHelp =>
+      'Gộp dữ liệu trong tệp .tsubak vào máy này - bản ghi trên máy mới hơn được giữ nguyên.';
+
+  @override
+  String get backupEncrypt => 'Mã hoá bằng mật khẩu (khuyên dùng)';
+
+  @override
+  String get backupEncryptOff =>
+      'Không mã hoá: ai có tệp đều đọc được toàn bộ sổ văn bản. Chỉ tắt khi bạn tự cất tệp ở nơi an toàn.';
+
+  @override
+  String get backupPassword => 'Mật khẩu sao lưu';
+
+  @override
+  String get backupPasswordConfirm => 'Nhập lại mật khẩu';
+
+  @override
+  String get backupPasswordHelp =>
+      'Ít nhất 10 ký tự. App không lưu mật khẩu này - quên mật khẩu là không mở được bản sao lưu.';
+
+  @override
+  String get backupPasswordShort => 'Mật khẩu cần ít nhất 10 ký tự.';
+
+  @override
+  String get backupPasswordMismatch => 'Hai lần nhập không khớp.';
+
+  @override
+  String get backupCreate => 'Tạo bản sao lưu';
+
+  @override
+  String get backupWorking => 'Đang xử lý - mã hoá/giải mã có thể mất vài giây…';
+
+  @override
+  String backupSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã lưu bản sao lưu ($count bản ghi).',
+      zero: 'Đã lưu bản sao lưu (chưa có bản ghi nào).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupFileType => 'Bản sao lưu Tsu Tmy LINK (.tsubak)';
+
+  @override
+  String get backupUnlockTitle => 'Nhập mật khẩu bản sao lưu';
+
+  @override
+  String get backupRestoreTitle => 'Khôi phục dữ liệu?';
+
+  @override
+  String get backupRestoreBody =>
+      'Bản ghi trong tệp sẽ được gộp vào máy này. Bản nào trên máy mới hơn được giữ nguyên; bản ghi đã xoá không sống lại. Thiết bị đã ghép đôi nhận các thay đổi ở lần đồng bộ kế.';
+
+  @override
+  String get backupRestoreAction => 'Khôi phục';
+
+  @override
+  String backupRestored(int applied, int skipped) {
+    return 'Đã khôi phục $applied bản ghi, giữ nguyên $skipped bản ghi trên máy.';
+  }
+
+  @override
+  String get errorBackupNotTsubak => 'Tệp này không phải bản sao lưu .tsubak.';
+
+  @override
+  String get errorBackupNewer => 'Bản sao lưu được tạo từ phiên bản app mới hơn - hãy cập nhật app rồi khôi phục lại.';
+
+  @override
+  String get errorBackupOlder => 'Bản sao lưu được tạo từ phiên bản app cũ mà phiên bản này chưa đọc được.';
+
+  @override
+  String get errorBackupWrongApp => 'Đây là bản sao lưu của ứng dụng khác.';
+
+  @override
+  String get errorBackupTooLarge => 'Tệp sao lưu quá lớn.';
+
+  @override
+  String get errorBackupDamaged => 'Bản sao lưu bị hỏng hoặc đã bị sửa - dữ liệu trên máy không bị thay đổi.';
+
+  @override
+  String get errorBackupWrongPassword => 'Mật khẩu không đúng.';
+
+  @override
+  String get errorBackupWeakPassword => 'Mật khẩu cần ít nhất 10 ký tự.';
 }

@@ -2311,6 +2311,180 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Dữ liệu nhận về không hợp lệ nên đã bị bỏ qua.'**
   String get syncErrCorrupt;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao lưu dữ liệu'**
+  String get backupTitle;
+
+  /// No description provided for @backupExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất bản sao lưu'**
+  String get backupExport;
+
+  /// No description provided for @backupExportHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu toàn bộ danh bạ, sổ văn bản, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.'**
+  String get backupExportHelp;
+
+  /// No description provided for @backupRestore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khôi phục từ bản sao lưu'**
+  String get backupRestore;
+
+  /// No description provided for @backupRestoreHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gộp dữ liệu trong tệp .tsubak vào máy này - bản ghi trên máy mới hơn được giữ nguyên.'**
+  String get backupRestoreHelp;
+
+  /// No description provided for @backupEncrypt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã hoá bằng mật khẩu (khuyên dùng)'**
+  String get backupEncrypt;
+
+  /// No description provided for @backupEncryptOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mã hoá: ai có tệp đều đọc được toàn bộ sổ văn bản. Chỉ tắt khi bạn tự cất tệp ở nơi an toàn.'**
+  String get backupEncryptOff;
+
+  /// No description provided for @backupPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu sao lưu'**
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập lại mật khẩu'**
+  String get backupPasswordConfirm;
+
+  /// No description provided for @backupPasswordHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ít nhất 10 ký tự. App không lưu mật khẩu này - quên mật khẩu là không mở được bản sao lưu.'**
+  String get backupPasswordHelp;
+
+  /// No description provided for @backupPasswordShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu cần ít nhất 10 ký tự.'**
+  String get backupPasswordShort;
+
+  /// No description provided for @backupPasswordMismatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hai lần nhập không khớp.'**
+  String get backupPasswordMismatch;
+
+  /// No description provided for @backupCreate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo bản sao lưu'**
+  String get backupCreate;
+
+  /// No description provided for @backupWorking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xử lý - mã hoá/giải mã có thể mất vài giây…'**
+  String get backupWorking;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Đã lưu bản sao lưu (chưa có bản ghi nào).} other{Đã lưu bản sao lưu ({count} bản ghi).}}'**
+  String backupSaved(int count);
+
+  /// No description provided for @backupFileType.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản sao lưu Tsu Tmy LINK (.tsubak)'**
+  String get backupFileType;
+
+  /// No description provided for @backupUnlockTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mật khẩu bản sao lưu'**
+  String get backupUnlockTitle;
+
+  /// No description provided for @backupRestoreTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khôi phục dữ liệu?'**
+  String get backupRestoreTitle;
+
+  /// No description provided for @backupRestoreBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản ghi trong tệp sẽ được gộp vào máy này. Bản nào trên máy mới hơn được giữ nguyên; bản ghi đã xoá không sống lại. Thiết bị đã ghép đôi nhận các thay đổi ở lần đồng bộ kế.'**
+  String get backupRestoreBody;
+
+  /// No description provided for @backupRestoreAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khôi phục'**
+  String get backupRestoreAction;
+
+  /// No description provided for @backupRestored.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã khôi phục {applied} bản ghi, giữ nguyên {skipped} bản ghi trên máy.'**
+  String backupRestored(int applied, int skipped);
+
+  /// No description provided for @errorBackupNotTsubak.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp này không phải bản sao lưu .tsubak.'**
+  String get errorBackupNotTsubak;
+
+  /// No description provided for @errorBackupNewer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản sao lưu được tạo từ phiên bản app mới hơn - hãy cập nhật app rồi khôi phục lại.'**
+  String get errorBackupNewer;
+
+  /// No description provided for @errorBackupOlder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản sao lưu được tạo từ phiên bản app cũ mà phiên bản này chưa đọc được.'**
+  String get errorBackupOlder;
+
+  /// No description provided for @errorBackupWrongApp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là bản sao lưu của ứng dụng khác.'**
+  String get errorBackupWrongApp;
+
+  /// No description provided for @errorBackupTooLarge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp sao lưu quá lớn.'**
+  String get errorBackupTooLarge;
+
+  /// No description provided for @errorBackupDamaged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản sao lưu bị hỏng hoặc đã bị sửa - dữ liệu trên máy không bị thay đổi.'**
+  String get errorBackupDamaged;
+
+  /// No description provided for @errorBackupWrongPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu không đúng.'**
+  String get errorBackupWrongPassword;
+
+  /// No description provided for @errorBackupWeakPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu cần ít nhất 10 ký tự.'**
+  String get errorBackupWeakPassword;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

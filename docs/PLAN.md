@@ -191,7 +191,7 @@ Android trên cùng Wi-Fi; cổng chỉ mở khi màn đang mở (L4); khác `sc
 
 - [x] Tích hợp TsuLink theo ADR-0008: ghim `tsulink` v0.10.0, lược đồ v4 `sync_log`, crate `tmylink-link` (`CoreRowStore` + `open_node`), test hai `Node` (03/12, ADR-0008 mục 5)
 - [x] Màn đồng bộ + quyền mạng/tường lửa (giải thích trước khi xin) - 03/12, ADR-0009: API cầu `api/link.rs`, màn `features/sync/` (QR + so mã số, máy đã ghép đôi, đồng bộ bấm tay), L4 đóng tất định, quét QR `camera` + `rqrr` (không ML Kit), test hai máy qua cầu. Chạy thật Windows ↔ Android: kiểm ở bản dựng P8/P9 (P12 nghiệm thu)
-- [ ] `.tsubak` + test khôi phục
+- [x] `.tsubak` + test khôi phục - 03/12, ADR-0010: `tmylink-link::backup` (JSON đúng khuôn đồng bộ, mã hoá mặc định bật qua `tsulink::tsubak`), khôi phục = gộp LWW một giao dịch (`Store::restore`), mục Cài đặt "Sao lưu dữ liệu", test Rust/cầu/Dart + fuzz `backup_parse`
 
 ### Phase P10 - Website `tmylink.tsumind.com` (cần O3)
 

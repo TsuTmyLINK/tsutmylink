@@ -8,6 +8,8 @@
 //! - Ghi nhận về đi qua `Store::apply_changes` / `apply_audit` của lõi: cùng đường kiểm (kiểu, mã, nội dung, lệch đồng
 //!   hồ) và đồng hồ lõi ghi nhận mốc nhận về.
 
+pub mod backup;
+
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 

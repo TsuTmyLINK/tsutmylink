@@ -1,0 +1,288 @@
+//! Sao lưu `.tsubak` + khôi phục (P7 mục 3, ADR-0010): khứ hồi đủ mọi bảng, mã hoá mặc định, sai mật khẩu, LWW khi
+//! khôi phục, lặp lại không tạo bản sao, tệp bị sửa / sai app / khác lược đồ / sai khuôn bị từ chối mà kho không đổi.
+#![allow(missing_docs, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use tmylink_core::store::SCHEMA_VERSION;
+use tmylink_core::{Document, Entity, MemoryKeyProvider, Note, Store, Unit};
+use tmylink_link::APP_ID;
+use tmylink_link::backup::{
+    AUDIT_PATH, BackupError, entity_path, export_backup, inspect_backup, parse_backup, restore_backup,
+};
+use tsulink::tsubak::{self, Entry, Fault};
+
+/// Mật khẩu giả cho test (đủ 10 ký tự sau NFKC).
+const PW: &str = "mat-khau-gia-test";
+const NOW: u64 = 1_764_720_000;
+
+struct Kho {
+    store: Store,
+    _dir: tempfile::TempDir,
+}
+
+fn kho() -> Kho {
+    let dir = tempfile::tempdir().unwrap();
+    let keys = MemoryKeyProvider::random().unwrap();
+    let store = Store::open(&dir.path().join("kho.tmydb"), &keys, true).unwrap();
+    Kho { store, _dir: dir }
+}
+
+fn doc(summary: &str) -> Document {
+    Document {
+        summary: summary.into(),
+        ..Document::default()
+    }
+}
+
+/// Kho mẫu: đủ loại bản ghi, có sửa (nhật ký `update`) và xoá (bia mộ).
+fn kho_mau() -> (Kho, String, String) {
+    let mut k = kho();
+    let s = &mut k.store;
+    s.insert(&Unit {
+        name: "Đơn vị giả".into(),
+        ..Unit::default()
+    })
+    .unwrap();
+    let d = s.insert(&doc("Công văn giả số 1")).unwrap();
+    s.update(&d.id, &doc("Công văn giả số 1 (đã sửa)")).unwrap();
+    let gone = s.insert(&doc("Văn bản giả sẽ xoá")).unwrap();
+    s.delete::<Document>(&gone.id).unwrap();
+    s.insert(&Note {
+        body: "Ghi chú giả".into(),
+        ..Note::default()
+    })
+    .unwrap();
+    s.set_setting("ui.theme", "dark").unwrap();
+    (k, d.id, gone.id)
+}
+
+fn snapshot(s: &Store) -> Vec<Vec<tmylink_core::Change>> {
+    Entity::ALL.iter().map(|e| s.all_changes(*e).unwrap()).collect()
+}
+
+fn summary(s: &Store, id: &str) -> Option<String> {
+    s.get::<Document>(id).unwrap().map(|d| d.data.summary)
+}
+
+#[test]
+fn khu_hoi_ma_hoa_du_moi_bang() {
+    let (a, _, _) = kho_mau();
+    let (bytes, sum) = export_backup(&a.store, Some(PW), NOW).unwrap();
+    assert_eq!(sum.tombstones, 1);
+    assert_eq!(sum.records, 4);
+    assert!(sum.audit >= 6);
+
+    // Phần công khai: có mã hoá, không lộ lược đồ.
+    let info = inspect_backup(&bytes).unwrap();
+    assert!(info.encrypted);
+    assert_eq!(info.schema_version, None);
+    // Bản rõ không lộ trong tệp mã hoá.
+    let needle = "Công văn giả".as_bytes();
+    assert!(!bytes.windows(needle.len()).any(|w| w == needle));
+
+    let mut b = kho();
+    let r = restore_backup(&mut b.store, &bytes, Some(PW)).unwrap();
+    assert_eq!(r.applied, 5);
+    assert_eq!(r.skipped, 0);
+    assert_eq!(r.audit_added, sum.audit);
+    assert_eq!(snapshot(&b.store), snapshot(&a.store));
+    assert_eq!(b.store.all_audit().unwrap(), a.store.all_audit().unwrap());
+    assert_eq!(b.store.setting("ui.theme").unwrap().as_deref(), Some("dark"));
+
+    // Kho khôi phục giữ mã nút riêng: lần ghi kế mang nút của B, không trùng HLC với A (ADR-0004 mục 4.7).
+    assert_ne!(a.store.node(), b.store.node());
+    let n = b.store.insert(&doc("Ghi sau khôi phục")).unwrap();
+    let hlc = b
+        .store
+        .all_changes(Entity::Document)
+        .unwrap()
+        .into_iter()
+        .find(|c| c.id == n.id)
+        .unwrap()
+        .hlc;
+    assert!(hlc.ends_with(&b.store.node().to_string()));
+
+    // Lặp lại không tạo bản sao.
+    let again = restore_backup(&mut b.store, &bytes, Some(PW)).unwrap();
+    assert_eq!(again.applied, 0);
+    assert_eq!(again.audit_added, 0);
+}
+
+#[test]
+fn sai_mat_khau_va_mat_khau_yeu() {
+    let (a, _, _) = kho_mau();
+    assert!(matches!(
+        export_backup(&a.store, Some("ngan"), NOW),
+        Err(BackupError::Link(tsulink::Error::WeakPassword))
+    ));
+    let (bytes, _) = export_backup(&a.store, Some(PW), NOW).unwrap();
+    let mut b = kho();
+    for pw in [Some("mat-khau-sai-hoan-toan"), None] {
+        assert!(matches!(
+            restore_backup(&mut b.store, &bytes, pw),
+            Err(BackupError::Link(tsulink::Error::WrongPassword))
+        ));
+    }
+    assert!(snapshot(&b.store).iter().all(Vec::is_empty));
+}
+
+#[test]
+fn khong_ma_hoa_doc_duoc_va_khoi_phuc_theo_lww() {
+    let (mut a, id, gone) = kho_mau();
+    let (bytes, _) = export_backup(&a.store, None, NOW).unwrap();
+    let info = inspect_backup(&bytes).unwrap();
+    assert!(!info.encrypted);
+    assert_eq!(info.schema_version, Some(u32::try_from(SCHEMA_VERSION).unwrap()));
+
+    // Sau khi sao lưu: sửa tiếp ở A ⇒ khôi phục bản cũ KHÔNG đè bản mới hơn.
+    a.store.update(&id, &doc("Bản mới hơn bản sao lưu")).unwrap();
+    let r = restore_backup(&mut a.store, &bytes, None).unwrap();
+    assert_eq!(r.applied, 0);
+    assert_eq!(summary(&a.store, &id).as_deref(), Some("Bản mới hơn bản sao lưu"));
+    // Bia mộ không sống lại.
+    assert_eq!(summary(&a.store, &gone), None);
+
+    // Xoá ở A sau sao lưu ⇒ khôi phục bản cũ không làm sống lại.
+    a.store.delete::<Document>(&id).unwrap();
+    restore_backup(&mut a.store, &bytes, None).unwrap();
+    assert_eq!(summary(&a.store, &id), None);
+}
+
+/// Bản sao lưu do test tự đóng (khuôn hợp lệ, nội dung tuỳ ý).
+fn dong(schema: u32, entries: &[Entry]) -> Vec<u8> {
+    tsubak::export(APP_ID, schema, entries, None, NOW).unwrap()
+}
+
+fn du_bang(a: &Store) -> Vec<Entry> {
+    let mut v: Vec<Entry> = Entity::ALL
+        .iter()
+        .map(|e| Entry {
+            path: entity_path(*e),
+            data: serde_json::to_vec(&a.all_changes(*e).unwrap()).unwrap(),
+        })
+        .collect();
+    v.push(Entry {
+        path: AUDIT_PATH.into(),
+        data: serde_json::to_vec(&a.all_audit().unwrap()).unwrap(),
+    });
+    v
+}
+
+#[test]
+fn tu_choi_khac_luoc_do_sai_app_sai_khuon() {
+    let (a, _, _) = kho_mau();
+    let local = u32::try_from(SCHEMA_VERSION).unwrap();
+
+    // Khác lược đồ: báo ngay ở bước xem trước (không mã hoá) và ở bước khôi phục.
+    let newer = dong(local + 1, &du_bang(&a.store));
+    assert!(matches!(
+        inspect_backup(&newer),
+        Err(BackupError::SchemaMismatch { backup, local: l }) if backup == local + 1 && l == local
+    ));
+    assert!(matches!(
+        parse_backup(&newer, None),
+        Err(BackupError::SchemaMismatch { .. })
+    ));
+
+    // Sai app.
+    let other = tsubak::export("app-khac", local, &du_bang(&a.store), None, NOW).unwrap();
+    assert!(matches!(
+        inspect_backup(&other),
+        Err(BackupError::Link(tsulink::Error::Backup(Fault::WrongApp)))
+    ));
+
+    // Tệp lạ, thiếu bảng, bản ghi nằm sai bảng, JSON hỏng.
+    let mut la = du_bang(&a.store);
+    la.push(Entry {
+        path: "data/la.json".into(),
+        data: b"[]".to_vec(),
+    });
+    let mut thieu = du_bang(&a.store);
+    thieu.retain(|e| e.path != entity_path(Entity::Note));
+    let mut sai_bang = du_bang(&a.store);
+    let docs = sai_bang
+        .iter()
+        .find(|e| e.path == entity_path(Entity::Document))
+        .unwrap()
+        .data
+        .clone();
+    sai_bang
+        .iter_mut()
+        .find(|e| e.path == entity_path(Entity::Unit))
+        .unwrap()
+        .data = docs;
+    let mut hong = du_bang(&a.store);
+    hong[0].data = b"{khong phai json".to_vec();
+    let mut b = kho();
+    for entries in [la, thieu, sai_bang, hong] {
+        assert!(matches!(
+            restore_backup(&mut b.store, &dong(local, &entries), None),
+            Err(BackupError::Format(_))
+        ));
+    }
+
+    // Một bản ghi hỏng ⇒ cả bản sao lưu bị từ chối, kho không đổi (một giao dịch).
+    let mut mot_hong = du_bang(&a.store);
+    let mut rows: Vec<serde_json::Value> = serde_json::from_slice(&mot_hong[3].data).unwrap();
+    rows.last_mut().unwrap()["id"] = "khong-phai-uuid".into();
+    mot_hong[3].data = serde_json::to_vec(&rows).unwrap();
+    assert!(matches!(
+        restore_backup(&mut b.store, &dong(local, &mot_hong), None),
+        Err(BackupError::Core(_))
+    ));
+    assert!(snapshot(&b.store).iter().all(Vec::is_empty));
+    assert_eq!(b.store.all_audit().unwrap(), vec![]);
+}
+
+#[test]
+fn tep_bi_sua_khong_bao_gio_doi_du_lieu_im_lang() {
+    let (a, _, _) = kho_mau();
+    let goc = snapshot(&a.store);
+
+    // Không mã hoá: sửa từng byte (bước 7) ⇒ hoặc bị từ chối, hoặc (byte không mang dữ liệu, vd. giờ sửa tệp trong
+    // tiêu đề zip) dữ liệu khôi phục khớp từng bản ghi với bản gốc. Không bao giờ ra dữ liệu khác mà không báo.
+    let (bytes, _) = export_backup(&a.store, None, NOW).unwrap();
+    let mut tu_choi = 0;
+    for i in (0..bytes.len()).step_by(7) {
+        let mut t = bytes.clone();
+        t[i] ^= 0x55;
+        match parse_backup(&t, None) {
+            Err(BackupError::Link(_) | BackupError::Format(_) | BackupError::SchemaMismatch { .. }) => {
+                tu_choi += 1;
+            }
+            Err(e) => panic!("byte {i}: lỗi lạ {e:?}"),
+            Ok(p) => {
+                let mut b = kho();
+                b.store.restore(&p.changes, &p.audit).unwrap();
+                assert_eq!(
+                    snapshot(&b.store),
+                    goc,
+                    "byte {i} đổi dữ liệu mà không bị phát hiện"
+                );
+            }
+        }
+    }
+    assert!(tu_choi > bytes.len() / 7 / 2);
+
+    // Có mã hoá: byte giữa tệp thuộc bản mã (AEAD) ⇒ luôn bị từ chối, kho không đổi.
+    let (mut enc, _) = export_backup(&a.store, Some(PW), NOW).unwrap();
+    let mid = enc.len() / 2;
+    enc[mid] ^= 0x55;
+    let mut b = kho();
+    assert!(matches!(
+        restore_backup(&mut b.store, &enc, Some(PW)),
+        Err(BackupError::Link(tsulink::Error::Backup(_)))
+    ));
+    assert!(snapshot(&b.store).iter().all(Vec::is_empty));
+}
+
+/// Hạt giống fuzz `backup_parse` (tệp rỗng hợp lệ, dữ liệu giả) phải được nhận - nếu không, fuzz chỉ chạm nhánh từ chối.
+#[test]
+fn hat_giong_fuzz_hop_le() {
+    let seed = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fuzz/seeds/backup_parse/rong-khong-du-lieu"
+    ))
+    .unwrap();
+    let p = parse_backup(&seed, None).unwrap();
+    assert_eq!((p.changes.len(), p.audit.len()), (0, 0));
+}

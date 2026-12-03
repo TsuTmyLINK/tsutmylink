@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'backup.dart';
 import 'dashboard.dart';
 import 'documents.dart';
 import 'error.dart';
@@ -30,6 +31,14 @@ List<Highlight> highlightRanges({required String text, required String query}) =
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>>
 abstract class DirectoryHandle implements RustOpaqueInterface {
+  /// Tạo bản sao lưu. `password` = `None` ⇒ không mã hoá (giao diện chỉ cho khi người dùng chủ động tắt, có cảnh
+  /// báo). Mật khẩu < 10 ký tự ⇒ `backup.weak_password`. Argon2id mất vài giây - Dart hiện vòng chờ.
+  Future<BackupFile> backupExport({String? password});
+
+  /// Khôi phục: hợp mọi bản ghi theo LWW trong MỘT giao dịch - lỗi ⇒ kho không đổi. Bản ghi được ghi lại sẽ tới
+  /// các thiết bị đã ghép đôi ở lần đồng bộ kế.
+  Future<RestoreResult> backupRestore({required List<int> bytes, String? password});
+
   /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. Lỗi ánh xạ: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch`.
   Future<ImportCheck> checkImport({
     required ImportDraft draft,
