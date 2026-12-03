@@ -61,7 +61,11 @@ void main() {
       changes = DirectoryChanges();
     });
 
-    Future<MonitorScheduler> start(DirectoryRepository repo, {bool os = false, Map<String, Object> prefs = const {}}) async {
+    Future<MonitorScheduler> start(
+      DirectoryRepository repo, {
+      bool os = false,
+      Map<String, Object> prefs = const {},
+    }) async {
       bg.osScheduled = os;
       final s = await freshSettings({'locale': 'vi', ...prefs});
       final m = MonitorScheduler(repository: repo, settings: s, notifier: notifier, background: bg, changes: changes);
