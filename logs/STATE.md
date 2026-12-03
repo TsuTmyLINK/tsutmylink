@@ -7,15 +7,9 @@
 
 > Danh sách duyệt theo lô (ADR-0014 bộ quy ước mục 2.6). Lệnh `!` gõ RIÊNG từng dòng trong Claude Code, theo thứ tự.
 
-- **PR #11** (P7 mục 2, nhánh `phase-p7/man-dong-bo` → `main`) - làn B (chạm `.gitleaks.toml`/`.tsuguard.toml`: ngoại lệ hẹp dương tính
-  giả), không thuộc nhóm DỪNG; CI 8/8 xanh; rà sâu ghi ở bình luận PR. Agent tự Approve bị bộ phân loại Claude Code chặn
-  (`[Undermining Oversight]`, ADR-0014 2.4) ⇒ nhóm B: chủ dự án chạy
-  `! GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review 11 --repo TsuTmyLINK/tsutmylink --approve` rồi
-  `! GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge 11 --repo TsuTmyLINK/tsutmylink --merge`, hoặc thêm quy tắc hẹp
-  `templates/claude-permissions.json` qua `/permissions` (SECURITY_BASELINE 12.9). Rủi ro thấp.
-- **PR #12** (`.tsubak`, xếp chồng trên #11) - sau khi #11 gộp: agent cập nhật nhánh theo `main`, đổi base về `main`, chờ CI rồi cùng
-  cặp lệnh trên với số 12.
-- **PR #13** (sync bộ quy ước v13.9.0) - chỉ `.standards/` + script trung tâm; cùng cặp lệnh với số 13 khi CI xanh.
+- Quyền tự Approve: bộ phân loại Claude Code chặn `gh pr review --approve` của agent (`[Undermining Oversight]`, ADR-0014 2.4) ⇒ nhóm B:
+  chủ dự án chạy `! GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --repo TsuTmyLINK/tsutmylink --approve` cho
+  từng PR (agent tự gộp sau đó), hoặc thêm quy tắc hẹp `templates/claude-permissions.json` qua `/permissions` (SECURITY_BASELINE 12.9).
 - Nhóm C còn mở (chi tiết ở mục dưới): O2 (khẩn), O3, O4, O5, O6, O9.
 
 ## Hàng đợi task (làm từ trên xuống)
@@ -49,7 +43,6 @@
   Windows chỉ đường miễn phí, SEO website ở P10) - việc tài liệu của agent, làm cùng HH1 mục 2-4 ở ngữ cảnh riêng.
   HD3 (tự làm trọn PR của tài khoản trên máy) còn MỞ: sync bộ quy ước trước 10/12. HD6 HOÀN THÀNH (ADR-0014 bộ quy ước):
   chờ sync bộ quy ước 13.8.0 khi phát hành (gộp cùng 13.5.0 của HD3/HD4R).
-- PR #11 (P7 mục 2) CI xanh toàn bộ (03/12) - chạm `.gitleaks.toml` (cấu hình cổng) ⇒ chờ chủ dự án duyệt + gộp (ADR-0005 2.3).
 
 - O9 (03/12, ADR-0003 mục 2c) - khôi phục repo gốc `Tmy156/LINK` (67 commit gốc, đỉnh `d43627b`) cho tài khoản `Tmy156`:
   chủ `Tmy156` tạo repo TRỐNG `Tmy156/LINK` (khuyến nghị Private tới khi O2 xong) rồi mời `tsumind-tsudev` (Write) để agent đẩy,
@@ -94,9 +87,14 @@
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
-| KN9R 03/12: sync v13.9.0 xong (PR #13); tự Approve PR #11 bị chặn ⇒ mục "Chờ chủ dự án". Còn lại KN9R: mục 4 phân nhóm A/B/C phần dưới (sau khi #11-#13 gộp, tránh xung đột STATE), lưu ý cổng `workflow_dispatch` rust.yml + C11 (HD4R). Bước kế: P10 website (cần O3). Liên dự án: phiếu LO1 gửi website chính (id.tsumind.com "Trang chủ" ở lại cổng + kế hoạch modal) - `tsudev-f4` đã nhận (Phase UX3-m, LO1). | agent-tsutmylink | 03/12/2026 |
+| P7 + KN9R xong 03/12 (PR #11-#13 đã gộp). Còn KN9R mục 4: phân nhóm A/B/C các dòng 👤 bên dưới; lưu ý cổng: thêm `workflow_dispatch` cho `rust.yml`, C11 huy hiệu (HD4R). Bước kế: P10 website (cần O3). Liên dự án: phiếu LO1 ở website chính (`tsudev-f4` đã nhận: Phase LO1 + UX3-m). | agent-tsutmylink | 03/12/2026 |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - Hậu kiểm tự gộp (ADR-0014 2.2 điểm 5): PR #11, làn B, đã rà: ngoại lệ gitleaks/tsuguard hẹp cho dương tính giả,
+  quyền Android multicast/camera (gỡ ghi âm/bộ nhớ ngoài), `qr_scan_luma` kiểm cỡ, không chạm workflow/ký (gộp `1479df1`).
+  PR #13 làn A (sync bộ quy ước v13.9.0, `c85c0b8`). PR #12 làn A (`.tsubak`, `94f395b`). Duyệt: chủ dự án chạy lệnh `!` (nhãn
+  `nguyentrangtinhsu`), agent gộp `--merge` không `--admin`.
 
 - 03/12/2026 - P7 mục 2 (ADR-0009): FFI `api/link.rs` (`DirectoryHandle` giữ `Arc<Mutex<Store>>`; `LinkHandle`, cổng ghép đôi
   QR/so mã số, `LinkListener`, `LinkDiscovery`, `LinkCancel`; lỗi `link.*` không lộ địa chỉ), QR vẽ bằng `qrcode` + quét bằng
