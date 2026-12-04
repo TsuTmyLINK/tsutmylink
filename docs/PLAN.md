@@ -296,12 +296,14 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 - [x] M5 (04/12) - `release.yml` job `ky-cap-nhat` (Environment `release`) sinh + ký mô tả gói bằng `packaging/tools/mo_ta_goi.py`, đính vào
       Release; `scripts/tao-khoa-updater.sh` cho chủ dự án; mẫu ký từ công cụ qua được bộ kiểm của app (test Rust); phiếu DP-0005 không
       áp dụng (chưa có khoá nào từng phát hành); sync bộ quy ước 13.26.0
-- [ ] M6 - 👤 chạy `scripts/tao-khoa-updater.sh`; agent ghim khoá công khai `tmylink-updater-2026` vào `integrity/keys.rs`; 👤 duyệt PR #22
-      (chạm `release.yml` - tệp nhạy cảm)
+- [x] M6 (04/12) - khoá updater tạo theo ủy quyền của chủ dự án (chưa có bản sao lưu), khoá công khai `tmylink-updater-2026` ghim vào `integrity/keys.rs`
+- [ ] 👤 Duyệt PR #22 (chạm `release.yml` - tệp nhạy cảm), rồi agent gộp
 - [ ] Android (GitHub APK `PackageInstaller`, Play In-App Updates `IMMEDIATE`): làm trong Phase P9 - kênh Android chưa phát hành, P9 không
       được phát hành khi thiếu luồng này
-- [ ] Test năm ca (a)-(e) mục 2.7; kiểm tay một lần trên Windows thật (không UAC, không cửa sổ trình cài)
-- [ ] `app-integrity.json` `silent_update: true`; cổng 5e hết LƯU Ý
+- [x] Test năm ca (a)-(e) mục 2.7; kiểm trên Windows thật (04/12, Windows 11, tài khoản thường, UAC bật, gói CI của `f26b0ae`): `test-install.ps1`
+      đạt, không hộp thoại UAC, không cửa sổ trình cài. Chưa kiểm được: bấm **Cập nhật ngay** tải gói ký thật từ Release - cần hai bản phát
+      hành có luồng này, kiểm ở bản thứ hai
+- [x] `app-integrity.json` `silent_update: true`; cổng 5e hết LƯU Ý (04/12)
 - [x] Vị trí cài (04/12, CI Windows xanh): NSIS `InstallDir "$LOCALAPPDATA\Programs\TsuMIND\${PRODUCT}"` (bản cài mới; bản cũ giữ chỗ qua `InstallDirRegKey`),
       lối tắt `$SMPROGRAMS\TsuMIND\${PRODUCT}.lnk` (gỡ cài xoá cả lối tắt cũ ở gốc), bộ đệm bản kê sang
       `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Cache\integrity` (bản kê đệm cũ bỏ được - lần chạy sau tải lại); cập nhật bảng mục 3d
