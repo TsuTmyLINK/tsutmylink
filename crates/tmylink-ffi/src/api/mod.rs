@@ -12,6 +12,7 @@ pub mod link;
 pub mod monitor;
 pub mod pin;
 pub mod table_io;
+pub mod update;
 
 /// Khởi tạo cầu nối (flutter_rust_bridge gọi một lần khi Dart nạp thư viện).
 #[flutter_rust_bridge::frb(init)]

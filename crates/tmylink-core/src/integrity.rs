@@ -10,6 +10,8 @@
 pub mod cache;
 #[cfg(feature = "monitor")]
 pub mod fetch;
+#[cfg(feature = "monitor")]
+pub mod install;
 pub mod keys;
 pub mod manifest;
 #[cfg(feature = "monitor")]

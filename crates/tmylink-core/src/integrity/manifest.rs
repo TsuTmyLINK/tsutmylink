@@ -220,7 +220,11 @@ pub fn verify(
     })
 }
 
-pub(super) fn verify_signature(manifest: &[u8], signature: &[u8], keys: &[PinnedKey]) -> Result<(), Rejected> {
+pub(super) fn verify_signature(
+    manifest: &[u8],
+    signature: &[u8],
+    keys: &[PinnedKey],
+) -> Result<(), Rejected> {
     let text = std::str::from_utf8(signature).map_err(|_| Rejected::MalformedSignature)?;
     // Dòng mới ở cuối là độ lỏng duy nhất cho phép (tệp lưu tay).
     let text = text.trim_end_matches(['\n', '\r']);

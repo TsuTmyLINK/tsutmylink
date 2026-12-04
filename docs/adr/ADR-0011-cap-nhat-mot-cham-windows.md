@@ -42,7 +42,7 @@ chứng thư Authenticode hoặc gói vượt 100 MB.
 
 | Dấu hiệu (theo thứ tự) | Kênh | Cách cập nhật |
 | --- | --- | --- |
-| Có định danh gói MSIX (`GetCurrentPackageFullName` thành công) | `msstore` | mở trang sản phẩm Store (giới hạn nền tảng; chưa phát hành kênh này - O4) |
+| Đường dẫn chương trình chứa `\WindowsApps\` (gói MSIX luôn chạy từ đó, ổ nào cũng vậy) | `msstore` | mở trang sản phẩm Store (giới hạn nền tảng; chưa phát hành kênh này - O4) |
 | Đường dẫn chương trình chứa `\scoop\apps\tsutmylink\` | `scoop` | chạy ẩn `scoop update tsutmylink` rồi mở lại; không tự ghi đè tệp của Scoop |
 | Còn lại (bộ cài NSIS - kể cả cài bằng winget) | `github` | luồng mục 2.1 |
 
@@ -50,6 +50,11 @@ winget với `InstallerType: nullsoft` chỉ chạy đúng bộ cài này, khôn
 nên `winget list/upgrade` thấy đúng bản mới. Vì vậy bản cài bằng winget dùng luồng `github` (không gọi `winget upgrade`: kho winget trễ
 bản kê nhiều ngày và lệnh có thể bật UAC nếu máy cấu hình `--scope machine`). Không có dấu hiệu tin cậy nào phân biệt hai cách cài này mà
 không ghi thêm dữ liệu - và không cần.
+
+Nhận biết theo **đường dẫn tệp chạy** (`integrity::install::route_for_exe`, hàm thuần có test trên Linux) thay vì gọi
+`GetCurrentPackageFullName`: lớp cầu nối cấm `unsafe` (`api/mod.rs`) và dấu hiệu đường dẫn đủ tin cậy cho việc chọn luồng - chọn sai
+chỉ dẫn tới **Tải thủ công**/bộ cài tự từ chối, không bỏ qua bước kiểm nào. Bản chạy từ `build\windows\` (bản dựng lập trình viên) ⇒
+**Tải thủ công**. (Sửa 04/12/2026, M2.)
 
 ### 2.3. Nguồn tin cậy của gói: mô tả gói ký Ed25519 bằng khoá updater ghim trong app
 

@@ -275,7 +275,11 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       bản chạy, trần cỡ), tải gói có tiến trình + huỷ + trần cỡ + chỉ chuyển hướng trong danh sách host, SHA-256, dọn tệp tạm; test (a)-(e)
       trong `crates/tmylink-core/src/integrity/update.rs` (8 test xanh 04/12); `network-egress.json` thêm `release-assets.githubusercontent.com`;
       `keys::UPDATER` RỖNG tới 👤 khoá (mọi mô tả gói bị từ chối - fail closed)
-- [ ] M2 - Cầu nối FFI (tải có tiến trình/huỷ dạng stream) + nhận biết kênh lúc chạy (MSIX/Scoop/NSIS) + chạy bộ cài tách rời (Windows)
+- [x] M2 - Cầu nối FFI (tải có tiến trình/huỷ dạng stream) + nhận biết kênh lúc chạy (MSIX/Scoop/NSIS) + chạy bộ cài tách rời (Windows) -
+      04/12: `integrity::install` (kênh theo đường dẫn tệp chạy - ADR-0011 2.2 sửa, kiểm lại SHA-256 ngay trước khi chạy, `setup.exe /S
+      /UPDATE /RELAUNCH` tách rời, Scoop qua PowerShell ẩn chờ app thoát rồi mở lại `current\`), `api/update.rs` (`update_route`,
+      `update_download` luồng `UpdateEvent` + `UpdateCancel`, `update_install`, `update_install_scoop`, `update_clean`; mã lỗi `update.*`);
+      nhánh `cfg(windows)` do job build Windows của CI kiểm (máy agent không có target MSVC)
 - [ ] M3 - Modal: tiến trình (% + dung lượng) + **Huỷ**; lỗi ⇒ một câu + **Thử lại** + **Tải thủ công**; lưu `resume_route` rồi thoát;
       `--after-update` mở lại đúng màn hình + dọn tệp tạm; vi/en; test `apps/tmylink/test/update_install_test.dart`
 - [ ] M4 - NSIS: `/UPDATE` chờ app đóng (60 giây), chống hạ cấp theo `DisplayVersion`, cài nguyên tử `$INSTDIR.new`/`.old` có bản lùi,

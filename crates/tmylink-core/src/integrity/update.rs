@@ -223,7 +223,7 @@ pub fn verify_file(path: &Path, pkg: &Package) -> Result<(), UpdateError> {
     }
 }
 
-fn to_hex(b: &[u8]) -> String {
+pub(super) fn to_hex(b: &[u8]) -> String {
     use std::fmt::Write as _;
     b.iter().fold(String::with_capacity(b.len() * 2), |mut s, x| {
         let _ = write!(s, "{x:02x}");
@@ -267,6 +267,20 @@ pub async fn fetch_package(
     cancel: &AtomicBool,
     progress: &mut (dyn FnMut(u64, u64) + Send),
 ) -> Result<PathBuf, UpdateError> {
+    fetch_verified(dir, target, latest, current, cancel, progress)
+        .await
+        .map(|(p, _)| p)
+}
+
+/// Như [`fetch_package`], trả kèm mô tả gói đã kiểm (để kiểm lại ngay trước khi chạy - [`super::install`]).
+pub async fn fetch_verified(
+    dir: &Path,
+    target: Target,
+    latest: &str,
+    current: &str,
+    cancel: &AtomicBool,
+    progress: &mut (dyn FnMut(u64, u64) + Send),
+) -> Result<(PathBuf, Package), UpdateError> {
     fetch_with(&PRODUCTION, dir, target, latest, current, cancel, progress).await
 }
 
@@ -278,7 +292,7 @@ async fn fetch_with(
     current: &str,
     cancel: &AtomicBool,
     progress: &mut (dyn FnMut(u64, u64) + Send),
-) -> Result<PathBuf, UpdateError> {
+) -> Result<(PathBuf, Package), UpdateError> {
     let latest = checked_latest(latest, current)?;
     let r = run(ep, dir, target, &latest, current, cancel, progress).await;
     if r.is_err() {
@@ -295,7 +309,7 @@ async fn run(
     current: &str,
     cancel: &AtomicBool,
     progress: &mut (dyn FnMut(u64, u64) + Send),
-) -> Result<PathBuf, UpdateError> {
+) -> Result<(PathBuf, Package), UpdateError> {
     let client = client(ep.https_only)?;
     let (d_url, s_url, a_url) = urls(ep.base, target, latest);
     let body = get_small(&client, &d_url).await?;
@@ -309,7 +323,7 @@ async fn run(
     verify_file(&part, &pkg)?;
     let done = dir.join(&pkg.asset);
     std::fs::rename(&part, &done).map_err(|_| UpdateError::Io)?;
-    Ok(done)
+    Ok((done, pkg))
 }
 
 fn client(https_only: bool) -> Result<reqwest::Client, UpdateError> {
@@ -317,7 +331,9 @@ fn client(https_only: bool) -> Result<reqwest::Client, UpdateError> {
     let policy = reqwest::redirect::Policy::custom(move |a| {
         let ok = a.previous().len() < 5
             && (!https_only || a.url().scheme() == "https")
-            && a.url().host_str().is_some_and(|h| ALLOWED_HOSTS.contains(&h) || !https_only);
+            && a.url()
+                .host_str()
+                .is_some_and(|h| ALLOWED_HOSTS.contains(&h) || !https_only);
         if ok { a.follow() } else { a.stop() }
     });
     let builder = reqwest::Client::builder();
@@ -442,7 +458,12 @@ mod tests {
         let pkg: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
         let descriptor = descriptor(version, &pkg, &sha(&pkg));
         let sig = sign(&descriptor, &sk(7), "u");
-        Release { version, descriptor, sig, pkg }
+        Release {
+            version,
+            descriptor,
+            sig,
+            pkg,
+        }
     }
 
     async fn serve(r: &Release, delay: Option<Duration>) -> MockServer {
@@ -459,11 +480,20 @@ mod tests {
         if let Some(d) = delay {
             resp = resp.set_delay(d);
         }
-        Mock::given(method("GET")).and(path(a)).respond_with(resp).mount(&s).await;
+        Mock::given(method("GET"))
+            .and(path(a))
+            .respond_with(resp)
+            .mount(&s)
+            .await;
         s
     }
 
-    async fn go(s: &MockServer, dir: &Path, latest: &str, cancel: &AtomicBool) -> Result<PathBuf, UpdateError> {
+    async fn go(
+        s: &MockServer,
+        dir: &Path,
+        latest: &str,
+        cancel: &AtomicBool,
+    ) -> Result<PathBuf, UpdateError> {
         let base = s.uri();
         let keys = pinned();
         let ep = Endpoints {
@@ -473,15 +503,24 @@ mod tests {
         };
         let mut last = (0, 0);
         let r = fetch_with(&ep, dir, T, latest, CUR, cancel, &mut |a, b| last = (a, b)).await;
-        if r.is_ok() {
+        if let Ok((p, pkg)) = &r {
             assert_eq!(last.0, last.1, "tiến trình tới 100%");
+            // Mô tả trả về khớp tệp trên đĩa ⇒ bước kiểm lại trước khi chạy dùng được ngay.
+            assert_eq!(
+                super::super::install::checked_installer(dir, T, pkg).as_ref(),
+                Ok(p)
+            );
         }
-        r
+        r.map(|(p, _)| p)
     }
 
     fn files(dir: &Path) -> Vec<String> {
         std::fs::read_dir(dir)
-            .map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+            .map(|rd| {
+                rd.flatten()
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .collect()
+            })
             .unwrap_or_default()
     }
 
@@ -506,7 +545,9 @@ mod tests {
         r.pkg[1000] ^= 0xff; // gói bị tráo trên đường, mô tả vẫn đúng chữ ký
         let s = serve(&r, None).await;
         let dir = tempfile::tempdir().unwrap();
-        let e = go(&s, dir.path(), NEW, &AtomicBool::new(false)).await.unwrap_err();
+        let e = go(&s, dir.path(), NEW, &AtomicBool::new(false))
+            .await
+            .unwrap_err();
         assert_eq!(e, UpdateError::HashMismatch);
         assert_eq!(files(dir.path()), Vec::<String>::new());
     }
@@ -517,22 +558,40 @@ mod tests {
         r.sig = sign(&r.descriptor, &sk(8), "u"); // khoá lạ, cùng kid
         let s = serve(&r, None).await;
         let dir = tempfile::tempdir().unwrap();
-        let e = go(&s, dir.path(), NEW, &AtomicBool::new(false)).await.unwrap_err();
+        let e = go(&s, dir.path(), NEW, &AtomicBool::new(false))
+            .await
+            .unwrap_err();
         assert_eq!(e, UpdateError::BadSignature);
         assert_eq!(files(dir.path()), Vec::<String>::new());
         let got = s.received_requests().await.unwrap();
-        assert!(got.iter().all(|q| !q.url.path().to_ascii_lowercase().ends_with(".exe")), "không tải gói khi chữ ký sai");
+        assert!(
+            got.iter()
+                .all(|q| !q.url.path().to_ascii_lowercase().ends_with(".exe")),
+            "không tải gói khi chữ ký sai"
+        );
         // kid chưa ghim, chữ ký hỏng ⇒ cũng dừng.
         let k = pinned();
         assert_eq!(
-            verify_descriptor(&r.descriptor, &sign(&r.descriptor, &sk(7), "khac"), &k, T, NEW, CUR),
+            verify_descriptor(
+                &r.descriptor,
+                &sign(&r.descriptor, &sk(7), "khac"),
+                &k,
+                T,
+                NEW,
+                CUR
+            ),
             Err(UpdateError::BadSignature)
         );
-        assert_eq!(verify_descriptor(&r.descriptor, b"x..y", &k, T, NEW, CUR), Err(UpdateError::BadSignature));
+        assert_eq!(
+            verify_descriptor(&r.descriptor, b"x..y", &k, T, NEW, CUR),
+            Err(UpdateError::BadSignature)
+        );
         // Khoá production rỗng (chưa ghim khoá updater) ⇒ không bao giờ chạy tệp nào.
         assert_eq!(
             verify_descriptor(&r.descriptor, &r.sig, keys::UPDATER, T, NEW, CUR).is_ok(),
-            keys::UPDATER.iter().any(|(_, k)| *k == sk(7).verifying_key().to_bytes())
+            keys::UPDATER
+                .iter()
+                .any(|(_, k)| *k == sk(7).verifying_key().to_bytes())
         );
     }
 
@@ -555,7 +614,12 @@ mod tests {
         );
         // Mô tả gói khác sản phẩm/nền tảng/tên tệp ⇒ dừng.
         let pkg = b"x";
-        for patch in [("product", "tsufiles"), ("platform", "linux"), ("asset", "evil.exe"), ("arch", "arm64")] {
+        for patch in [
+            ("product", "tsufiles"),
+            ("platform", "linux"),
+            ("asset", "evil.exe"),
+            ("arch", "arm64"),
+        ] {
             let mut j: serde_json::Value = serde_json::from_slice(&descriptor(NEW, pkg, &sha(pkg))).unwrap();
             j[patch.0] = patch.1.into();
             let b = serde_json::to_vec(&j).unwrap();
@@ -605,7 +669,9 @@ mod tests {
         let s = MockServer::start().await; // không có tệp nào ⇒ 404
         let dir = tempfile::tempdir().unwrap();
         assert_eq!(
-            go(&s, dir.path(), NEW, &AtomicBool::new(false)).await.unwrap_err(),
+            go(&s, dir.path(), NEW, &AtomicBool::new(false))
+                .await
+                .unwrap_err(),
             UpdateError::Network
         );
         assert_eq!(files(dir.path()), Vec::<String>::new());
@@ -625,7 +691,12 @@ mod tests {
     #[test]
     fn don_tep_tam_chi_xoa_tep_cua_app() {
         let dir = tempfile::tempdir().unwrap();
-        for n in ["tsutmylink_1_windows-x64-setup.exe", "tsutmylink_1.exe.part", "khac.exe", "ghi-chu.txt"] {
+        for n in [
+            "tsutmylink_1_windows-x64-setup.exe",
+            "tsutmylink_1.exe.part",
+            "khac.exe",
+            "ghi-chu.txt",
+        ] {
             std::fs::write(dir.path().join(n), b"x").unwrap();
         }
         clean(dir.path());
