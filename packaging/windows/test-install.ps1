@@ -68,10 +68,10 @@ $exe = Join-Path $dir 'tmylink.exe'
 $old = '26.1.0101'
 $oldLnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Tsu Tmy LINK.lnk'
 
-function Get-App { @(Get-Process -Name tmylink -ErrorAction SilentlyContinue) }
+function Get-App { Get-Process -Name tmylink -ErrorAction SilentlyContinue }
 function Stop-App {
   Get-App | Stop-Process -Force
-  Wait-Until { (Get-App).Count -eq 0 } 15 'app dừng'
+  Wait-Until { @(Get-App).Count -eq 0 } 15 'app dừng'
 }
 function Start-Update { Start-Process -FilePath $setupPath -ArgumentList '/S /UPDATE /RELAUNCH' -WorkingDirectory $dir -PassThru }
 function Wait-Setup($proc, [int] $code, [string] $what) {
@@ -97,7 +97,7 @@ if ($u.HasExited) { throw "Bộ cài không chờ app đóng (mã $($u.ExitCode)
 if ((Get-ItemProperty $key).DisplayVersion -ne $old) { throw 'Bộ cài thay bản cài khi app còn chạy' }
 Stop-App
 Wait-Setup $u 0 'cập nhật N -> N+1'
-Wait-Until { (Get-App).Count -gt 0 } 30 'app tự mở lại'
+Wait-Until { @(Get-App).Count -gt 0 } 30 'app tự mở lại'
 $cmd = (Get-CimInstance Win32_Process -Filter "Name='tmylink.exe'" | Select-Object -First 1).CommandLine
 if ($cmd -notmatch '--after-update') { throw "App mở lại thiếu --after-update: $cmd" }
 $reg = Get-ItemProperty $key
@@ -110,7 +110,7 @@ Stop-App
 
 Write-Host '== Cập nhật: cùng phiên bản bị từ chối, app vẫn mở lại'
 Wait-Setup (Start-Update) 4 'cùng phiên bản'
-Wait-Until { (Get-App).Count -gt 0 } 30 'app mở lại sau khi từ chối'
+Wait-Until { @(Get-App).Count -gt 0 } 30 'app mở lại sau khi từ chối'
 Stop-App
 
 Write-Host '== Cập nhật: tệp bị khoá => giữ bản cũ'
@@ -118,7 +118,7 @@ Set-ItemProperty $key DisplayVersion $old
 $lock = [IO.File]::Open((Join-Path $dir 'data\app.so'), 'Open', 'Read', 'Read')
 try { Wait-Setup (Start-Update) 5 'tệp bị khoá' } finally { $lock.Dispose() }
 if (-not (Test-Path $exe) -or (Get-ItemProperty $key).DisplayVersion -ne $old) { throw 'Cài lỗi nhưng bản cũ không còn nguyên' }
-Wait-Until { (Get-App).Count -gt 0 } 30 'bản cũ mở lại sau khi cài lỗi'
+Wait-Until { @(Get-App).Count -gt 0 } 30 'bản cũ mở lại sau khi cài lỗi'
 Assert-NoLeftover
 Stop-App
 
