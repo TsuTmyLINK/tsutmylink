@@ -12,6 +12,7 @@ import '../bridge/generated/frb_generated.dart';
 import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
+import '../services/app_updater.dart';
 import '../services/data_backup.dart';
 import '../services/device_sync.dart';
 import '../services/key_storage.dart';
@@ -63,6 +64,8 @@ final class _NativeBindings implements PlatformBindings {
   final TableFiles tableFiles = const SystemTableFiles();
   @override
   final UpdateChecker updates;
+  @override
+  final AppUpdater updater = RustAppUpdater(current: appVersion, tempDir: RustAppUpdater.defaultTempDir());
   @override
   final SystemBadge systemBadge = Platform.isWindows ? ChannelSystemBadge() : const NoSystemBadge();
   @override

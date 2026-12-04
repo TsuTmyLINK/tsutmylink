@@ -59,6 +59,9 @@ class AppScope extends InheritedWidget {
   /// Cổng phiên bản + huy hiệu "bản cũ" (P8, `APP_INTEGRITY.md` mục 2.2, 2.6).
   final UpdateGateController updates;
 
+  /// `null` khi kho chưa mở được (modal cập nhật vẫn hiện khi kho hỏng).
+  static AppScope? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>();
+
   static AppScope of(BuildContext context) {
     final s = context.dependOnInheritedWidgetOfExactType<AppScope>();
     assert(s != null, 'AppScope chưa được đặt ở gốc cây widget');

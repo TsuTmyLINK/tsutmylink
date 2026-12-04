@@ -28,9 +28,17 @@ class _HomeShellState extends State<HomeShell> {
   ValueNotifier<int>? _openDocuments;
   ValueNotifier<int>? _openDashboard;
 
+  bool _resumed = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_resumed) {
+      _resumed = true;
+      // Mở lại sau cập nhật một chạm ⇒ về đúng thẻ đã lưu.
+      final tab = AppScope.of(context).settings.takeResumeTab();
+      if (tab != null && tab >= 0 && tab < 4) _index = tab;
+    }
     // Bấm thông báo nhắc việc ⇒ sang Sổ văn bản (màn khoá app, nếu bật, vẫn che phía trên).
     final next = AppScope.of(context).reminders.openDocuments;
     if (!identical(next, _openDocuments)) {
@@ -46,6 +54,8 @@ class _HomeShellState extends State<HomeShell> {
       if (dash.value > 0) _index = 2;
     }
   }
+
+  void _select(int i) => setState(() => _index = i);
 
   void _showDashboard() {
     if (mounted && _index != 2) setState(() => _index = 2);
@@ -64,6 +74,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    AppScope.of(context).settings.shellTab = _index;
     final l = AppLocalizations.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final destinations = [
@@ -82,7 +93,7 @@ class _HomeShellState extends State<HomeShell> {
         body: SafeArea(child: body),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
+          onDestinationSelected: _select,
           destinations: [
             for (final (icon, selected, label) in destinations)
               NavigationDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: label),
@@ -100,7 +111,7 @@ class _HomeShellState extends State<HomeShell> {
                 minExtendedWidth: 220,
                 labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
                 selectedIndex: _index,
-                onDestinationSelected: (i) => setState(() => _index = i),
+                onDestinationSelected: _select,
                 leading: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: _Brand(extended: extended),

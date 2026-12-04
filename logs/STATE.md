@@ -30,7 +30,7 @@
 - [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
 - [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 đã gộp, PR #19 trang Tải về đã gộp 04/12, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); còn phiếu scoop-bucket, nộp winget-pkgs, phiếu WEB bản kê + `/apps`
-- [ ] DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn (chặn bản phát hành kế tiếp) - nhánh `phase-dp-0003/cap-nhat-mot-cham`: ADR-0011 + M1 lõi Rust + M2 cầu FFI/nhận biết kênh/chạy bộ cài XONG 04/12; tiếp M3 (modal tiến trình + Huỷ/Thử lại/Tải thủ công + `--after-update`)
+- [ ] DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn (chặn bản phát hành kế tiếp) - nhánh `phase-dp-0003/cap-nhat-mot-cham`: ADR-0011 + M1 lõi Rust + M2 cầu FFI/nhận biết kênh/chạy bộ cài + M3 modal một chạm XONG 04/12 (PR nháp #22); tiếp M3b (nháp biểu mẫu sửa dở) rồi M4 (NSIS `/UPDATE`). Bộ quy ước v13.24.0 (04/12) chuẩn hoá mô tả gói ký theo ADR-0011 (APP_INTEGRITY 2.3.0 mục 2.7.1) ⇒ sync + đối chiếu ở M5
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0

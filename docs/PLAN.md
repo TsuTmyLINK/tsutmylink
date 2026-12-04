@@ -280,8 +280,12 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       /UPDATE /RELAUNCH` tách rời, Scoop qua PowerShell ẩn chờ app thoát rồi mở lại `current\`), `api/update.rs` (`update_route`,
       `update_download` luồng `UpdateEvent` + `UpdateCancel`, `update_install`, `update_install_scoop`, `update_clean`; mã lỗi `update.*`);
       nhánh `cfg(windows)` do job build Windows của CI kiểm (máy agent không có target MSVC)
-- [ ] M3 - Modal: tiến trình (% + dung lượng) + **Huỷ**; lỗi ⇒ một câu + **Thử lại** + **Tải thủ công**; lưu `resume_route` rồi thoát;
-      `--after-update` mở lại đúng màn hình + dọn tệp tạm; vi/en; test `apps/tmylink/test/update_install_test.dart`
+- [x] M3 - Modal: tiến trình (% + dung lượng) + **Huỷ**; lỗi ⇒ một câu + **Thử lại** + **Tải thủ công**; lưu `resume_route` rồi thoát;
+      `--after-update` mở lại đúng màn hình + dọn tệp tạm; vi/en; test `apps/tmylink/test/update_install_test.dart` - 04/12: `AppUpdater`
+      (`services/app_updater.dart`, tệp tạm `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Cache\update`), modal 4 bước (chờ/tải/cài/lỗi), kênh
+      Store/không cài tại chỗ ⇒ mở trang; lưu thẻ khung chính `update.resume_tab` (đọc một lần); 9 test mới xanh
+- [ ] M3b - Biểu mẫu đang sửa dở (2.7 bước 4): modal khoá che biểu mẫu nên người dùng không lưu được ⇒ tự lưu nháp biểu mẫu (danh bạ,
+      văn bản) trước khi chạy bộ cài và mở lại sau `--after-update`, hoặc hỏi bỏ thay đổi; test
 - [ ] M4 - NSIS: `/UPDATE` chờ app đóng (60 giây), chống hạ cấp theo `DisplayVersion`, cài nguyên tử `$INSTDIR.new`/`.old` có bản lùi,
       `/RELAUNCH`; `test-install.ps1` thêm ca cập nhật N → N+1 + ca cùng phiên bản bị từ chối
 - [ ] M5 - Workflow phát hành (tệp nhạy cảm ⇒ 👤 duyệt): sinh + ký mô tả gói bằng `TMYLINK_UPDATER_KEY` (Environment `release`), đính

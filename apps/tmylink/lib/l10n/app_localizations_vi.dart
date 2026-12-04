@@ -1455,6 +1455,35 @@ class AppLocalizationsVi extends AppLocalizations {
   String get updateBadgeCritical => 'Đã cũ nhiều phiên bản - cần cập nhật ngay';
 
   @override
+  String updateDownloading(int percent, String received, String total) {
+    return 'Đang tải bản cập nhật: $percent% ($received / $total)';
+  }
+
+  @override
+  String get updateCancel => 'Huỷ';
+
+  @override
+  String get updateInstalling => 'Đang cài đặt - ứng dụng sẽ tự mở lại.';
+
+  @override
+  String get updateRetry => 'Thử lại';
+
+  @override
+  String get updateManualDownload => 'Tải thủ công';
+
+  @override
+  String get updateErrorNetwork => 'Không tải được bản cập nhật - hãy kiểm tra kết nối mạng rồi thử lại.';
+
+  @override
+  String get updateErrorVerify => 'Bản cập nhật tải về không qua được bước kiểm tra an toàn nên chưa được cài.';
+
+  @override
+  String get updateErrorIo => 'Không ghi được tệp cập nhật - ổ đĩa có thể đã đầy hoặc tệp đang bị khoá.';
+
+  @override
+  String get updateErrorNotNewer => 'Bản cập nhật không mới hơn phiên bản đang chạy nên chưa được cài.';
+
+  @override
   String aboutAppVersion(String version) {
     return 'Phiên bản $version';
   }

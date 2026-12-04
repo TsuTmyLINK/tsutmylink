@@ -8,6 +8,7 @@ import 'package:tmylink/src/app_version.dart';
 import 'package:tmylink/src/bootstrap/platform.dart';
 import 'package:tmylink/src/features/lock/lock_screen.dart';
 import 'package:tmylink/src/features/update/update_lock.dart';
+import 'package:tmylink/src/services/app_updater.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/system_badge.dart';
 import 'package:tmylink/src/services/update_gate.dart';
@@ -113,8 +114,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Cập nhật ngay ⇒ mở trang phát hành chính thức', (tester) async {
+  testWidgets('không cài tại chỗ được: Cập nhật ngay ⇒ mở trang phát hành chính thức', (tester) async {
     final p = await _pumpLocked(tester);
+    p.updater.route = UpdateRoute.manual;
     await tester.tap(find.text(_viNow));
     await tester.pumpAndSettle();
     expect(p.urls.opened, ['https://github.com/TsuTmyLINK/tsutmylink/releases/latest']);
@@ -123,6 +125,7 @@ void main() {
 
   testWidgets('Cập nhật ngay không mở được ⇒ báo, modal giữ nguyên', (tester) async {
     final p = await _pumpLocked(tester);
+    p.updater.route = UpdateRoute.manual;
     p.urls.ok = false;
     await tester.tap(find.text(_viNow));
     await tester.pumpAndSettle();

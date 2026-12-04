@@ -1471,6 +1471,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateBadgeCritical => 'Several versions behind - update now';
 
   @override
+  String updateDownloading(int percent, String received, String total) {
+    return 'Downloading update: $percent% ($received / $total)';
+  }
+
+  @override
+  String get updateCancel => 'Cancel';
+
+  @override
+  String get updateInstalling => 'Installing - the app will reopen by itself.';
+
+  @override
+  String get updateRetry => 'Try again';
+
+  @override
+  String get updateManualDownload => 'Download manually';
+
+  @override
+  String get updateErrorNetwork => 'Couldn\'t download the update - check your network connection and try again.';
+
+  @override
+  String get updateErrorVerify => 'The downloaded update failed the safety check, so it wasn\'t installed.';
+
+  @override
+  String get updateErrorIo => 'Couldn\'t write the update file - the disk may be full or the file is locked.';
+
+  @override
+  String get updateErrorNotNewer => 'The update isn\'t newer than the running version, so it wasn\'t installed.';
+
+  @override
   String aboutAppVersion(String version) {
     return 'Version $version';
   }
