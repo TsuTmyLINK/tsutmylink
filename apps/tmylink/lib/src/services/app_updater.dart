@@ -49,16 +49,19 @@ abstract interface class AppUpdater {
   Future<void> quit();
 }
 
+/// Thư mục bộ đệm chuẩn trên Windows `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Cache\<name>`; nền tảng khác `null`.
+String? windowsCacheDir(String name) {
+  final local = Platform.isWindows ? Platform.environment['LOCALAPPDATA'] : null;
+  if (local == null || local.isEmpty) return null;
+  return [local, 'TsuMIND', 'Tsu Tmy LINK', 'Cache', name].join(Platform.pathSeparator);
+}
+
 /// Bản thật trên lõi Rust. Tệp tạm ở `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Cache\update` (`INSTALL_LOCATIONS.md` mục 2).
 final class RustAppUpdater implements AppUpdater {
   RustAppUpdater({required this.current, required this.tempDir});
 
   /// Thư mục tạm chuẩn trên Windows; nền tảng khác `null` (đi đường **Tải thủ công**).
-  static String? defaultTempDir() {
-    final local = Platform.isWindows ? Platform.environment['LOCALAPPDATA'] : null;
-    if (local == null || local.isEmpty) return null;
-    return [local, 'TsuMIND', 'Tsu Tmy LINK', 'Cache', 'update'].join(Platform.pathSeparator);
-  }
+  static String? defaultTempDir() => windowsCacheDir('update');
 
   final String current;
   final String? tempDir;

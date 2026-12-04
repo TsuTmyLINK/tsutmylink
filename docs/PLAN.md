@@ -291,15 +291,15 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       cài, ghi lỗi ⇒ không cài (`update.draft`), cài lỗi ⇒ bỏ nháp; mở app ⇒ `HomeShell` lấy nháp một lần, mở lại biểu mẫu + dải báo
       "chưa được lưu"; biểu mẫu bí mật (PIN, mật khẩu sao lưu, mã ghép) không ghi nháp; test `tests/draft.rs` (4) +
       `test/update_draft_test.dart` (7)
-- [ ] M4 - NSIS: `/UPDATE` chờ app đóng (60 giây), chống hạ cấp theo `DisplayVersion`, cài nguyên tử `$INSTDIR.new`/`.old` có bản lùi,
+- [ ] M4 (mã xong 04/12, chờ CI Windows chạy `test-install.ps1`) - NSIS: `/UPDATE` chờ app đóng (60 giây), chống hạ cấp theo `DisplayVersion`, cài nguyên tử `$INSTDIR.new`/`.old` có bản lùi,
       `/RELAUNCH`; `test-install.ps1` thêm ca cập nhật N → N+1 + ca cùng phiên bản bị từ chối
-- [ ] M5 - Workflow phát hành (tệp nhạy cảm ⇒ 👤 duyệt): sinh + ký mô tả gói bằng `TMYLINK_UPDATER_KEY` (Environment `release`), đính
+- [ ] M5 (kèm phiếu DP-0005 tuyên bố liên tục khoá, hạn 18/12) - Workflow phát hành (tệp nhạy cảm ⇒ 👤 duyệt): sinh + ký mô tả gói bằng `TMYLINK_UPDATER_KEY` (Environment `release`), đính
       vào Release; `scripts/tao-khoa-updater.sh` cho chủ dự án; 👤 chạy script + agent ghim khoá công khai `tmylink-updater-2026`
 - [ ] Android (GitHub APK `PackageInstaller`, Play In-App Updates `IMMEDIATE`): làm trong Phase P9 - kênh Android chưa phát hành, P9 không
       được phát hành khi thiếu luồng này
 - [ ] Test năm ca (a)-(e) mục 2.7; kiểm tay một lần trên Windows thật (không UAC, không cửa sổ trình cài)
 - [ ] `app-integrity.json` `silent_update: true`; cổng 5e hết LƯU Ý
-- [ ] Vị trí cài: NSIS `InstallDir "$LOCALAPPDATA\Programs\TsuMIND\${PRODUCT}"` (bản cài mới; bản cũ giữ chỗ qua `InstallDirRegKey`),
+- [ ] Vị trí cài (mã xong 04/12, chờ CI Windows): NSIS `InstallDir "$LOCALAPPDATA\Programs\TsuMIND\${PRODUCT}"` (bản cài mới; bản cũ giữ chỗ qua `InstallDirRegKey`),
       lối tắt `$SMPROGRAMS\TsuMIND\${PRODUCT}.lnk` (gỡ cài xoá cả lối tắt cũ ở gốc), bộ đệm bản kê sang
       `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Cache\integrity` (bản kê đệm cũ bỏ được - lần chạy sau tải lại); cập nhật bảng mục 3d
 

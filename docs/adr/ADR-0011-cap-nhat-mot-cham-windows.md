@@ -26,8 +26,9 @@ App tải `tsutmylink_<V>_windows-x64-setup.exe` của chính Release, kiểm (m
 
 - chờ app đóng (tối đa 60 giây; quá ⇒ mã thoát riêng, không cài) thay vì thoát ngay như `/S` thường;
 - **chống hạ cấp lần hai**: so `VERSION` của mình với `DisplayVersion` trong khoá gỡ cài đặt, không lớn hơn ⇒ không cài;
-- **cài nguyên tử có bản lùi**: giải nén vào `$INSTDIR.new`, đổi `$INSTDIR` → `$INSTDIR.old`, `$INSTDIR.new` → `$INSTDIR`; lỗi ở bước nào thì
-  đổi tên ngược lại - bản cũ luôn chạy được (2.7 bước 5); xong mới xoá `.old`;
+- **cài nguyên tử có bản lùi**: giải nén vào `$INSTDIR.tmylink-new`, đổi `$INSTDIR` → `$INSTDIR.tmylink-old`, `.tmylink-new` → `$INSTDIR`;
+  lỗi ở bước nào thì đổi tên ngược lại và mở lại bản cũ (2.7 bước 5); xong mới xoá bản lùi. Hậu tố riêng vì `.old`/`.new` trơn có thể trùng
+  thư mục của người dùng; tệp người dùng để chung thư mục cài được chuyển sang bản mới trước khi xoá (sửa 04/12/2026, M4);
 - chạy lại `tmylink.exe --after-update` (app mở lại đúng màn hình đã lưu).
 
 `RequestExecutionLevel user` + thư mục theo người dùng ⇒ không UAC; `/S` ⇒ không cửa sổ trình cài.
@@ -91,7 +92,7 @@ hướng trong danh sách host này, không header định danh ngoài User-Agen
 ### 2.5. Trạng thái + dữ liệu
 
 - Trước khi chạy bộ cài: app lưu tuyến đường hiện tại vào cài đặt (`resume_route`); dữ liệu đã ghi ngay khi sửa (kho SQLite mã hoá giao dịch)
-  nên không có "dữ liệu sửa dở" ngoài biểu mẫu đang mở - biểu mẫu chưa lưu ⇒ hỏi lưu trước (2.7 bước 4).
+  nên không có "dữ liệu sửa dở" ngoài biểu mẫu đang mở - biểu mẫu chưa lưu ⇒ tự ghi nháp vào kho mã hoá, mở lại sau cập nhật (M3b).
 - Tệp tạm: `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Cache\update\` (bộ đệm, `INSTALL_LOCATIONS` mục 2); dọn khi huỷ/lỗi và lần mở sau cập nhật.
 
 ## 3. Hệ quả

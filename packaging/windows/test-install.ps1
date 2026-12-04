@@ -1,6 +1,8 @@
 # Kiểm cài thật bộ cài NSIS (PACKAGING.md mục 7 `verify-install`, mục 9 "gỡ cài đặt sạch") - chạy trên runner Windows sạch:
 #   cài im lặng theo người dùng → có tệp + khoá gỡ cài đặt HKCU đúng phiên bản → app khởi động, không thoát sớm → gỡ im lặng
 #   → không còn khoá, lối tắt, tệp app; thư mục dữ liệu người dùng KHÔNG bị xoá.
+# Rồi cập nhật một chạm (ADR-0011 mục 2.1, APP_INTEGRITY.md 2.7) trên bản cài ở CHỖ CŨ: chờ app đóng → thay → mở lại;
+#   cùng phiên bản bị từ chối; tệp bị khoá ⇒ trả lại bản cũ. "Bản N" = cùng bộ cài với DisplayVersion hạ xuống.
 #
 #   pwsh packaging/windows/test-install.ps1 -Setup out/tsutmylink_26.12.0201_windows-x64-setup.exe -Version 26.12.0201
 [CmdletBinding()]
@@ -12,8 +14,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TsuTmyLINK'
-$dir = Join-Path $env:LOCALAPPDATA 'Programs\Tsu Tmy LINK'
-$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Tsu Tmy LINK.lnk'
+$dir = Join-Path $env:LOCALAPPDATA 'Programs\TsuMIND\Tsu Tmy LINK'
+$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'TsuMIND\Tsu Tmy LINK.lnk'
 # Dữ liệu người dùng giả lập: gỡ cài đặt phải giữ nguyên (ADR-0008).
 $data = Join-Path $env:APPDATA 'TsuMIND\Tsu Tmy LINK'
 $canary = Join-Path $data 'kiem-cai-giu-lai.txt'
@@ -58,5 +60,71 @@ foreach ($f in @($lnk, (Join-Path $dir 'data'), (Join-Path $dir 'flutter_windows
   if (Test-Path $f) { throw "Còn sót sau khi gỡ: $f" }
 }
 if (-not (Test-Path $canary)) { throw "Gỡ cài đặt đã xoá dữ liệu người dùng: $data" }
+
+# ---- Cập nhật một chạm ----
+$setupPath = (Resolve-Path $Setup).Path
+$dir = Join-Path $env:LOCALAPPDATA 'Programs\Tsu Tmy LINK' # chỗ cài của bản 26.12.0401 - cập nhật phải giữ nguyên chỗ
+$exe = Join-Path $dir 'tmylink.exe'
+$old = '26.1.0101'
+$oldLnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Tsu Tmy LINK.lnk'
+
+function Get-App { @(Get-Process -Name tmylink -ErrorAction SilentlyContinue) }
+function Stop-App {
+  Get-App | Stop-Process -Force
+  Wait-Until { (Get-App).Count -eq 0 } 15 'app dừng'
+}
+function Start-Update { Start-Process -FilePath $setupPath -ArgumentList '/S /UPDATE /RELAUNCH' -WorkingDirectory $dir -PassThru }
+function Wait-Setup($proc, [int] $code, [string] $what) {
+  if (-not $proc.WaitForExit(120000)) { throw "$what`: bộ cài không kết thúc sau 120 giây" }
+  if ($proc.ExitCode -ne $code) { throw "$what`: mã thoát $($proc.ExitCode), cần $code" }
+}
+function Assert-NoLeftover {
+  foreach ($x in 'new', 'old') { if (Test-Path "$dir.tmylink-$x") { throw "Còn sót thư mục tạm: $dir.tmylink-$x" } }
+}
+
+Write-Host '== Cập nhật: cài bản N ở chỗ cũ, app đang chạy'
+$p = Start-Process -FilePath $setupPath -ArgumentList "/S /D=$dir" -Wait -PassThru
+if ($p.ExitCode -ne 0 -or -not (Test-Path $exe)) { throw "Cài ở chỗ cũ lỗi (mã $($p.ExitCode))" }
+Set-ItemProperty $key DisplayVersion $old
+Set-Content -Path $oldLnk -Value 'x'                                  # lối tắt của bản cũ ở gốc Start Menu
+Set-Content -Path (Join-Path $dir 'data\tep-thua.txt') -Value 'x'     # tệp mã của bản cũ: phải mất
+Set-Content -Path (Join-Path $dir 'tep-nguoi-dung.txt') -Value 'giu'  # tệp người dùng để chung: phải còn
+$first = Start-Process -FilePath $exe -PassThru
+Wait-Until { $first.Refresh(); $first.MainWindowHandle -ne 0 } 60 'cửa sổ app'
+$u = Start-Update
+Start-Sleep -Seconds 5
+if ($u.HasExited) { throw "Bộ cài không chờ app đóng (mã $($u.ExitCode))" }
+if ((Get-ItemProperty $key).DisplayVersion -ne $old) { throw 'Bộ cài thay bản cài khi app còn chạy' }
+Stop-App
+Wait-Setup $u 0 'cập nhật N -> N+1'
+Wait-Until { (Get-App).Count -gt 0 } 30 'app tự mở lại'
+$cmd = (Get-CimInstance Win32_Process -Filter "Name='tmylink.exe'" | Select-Object -First 1).CommandLine
+if ($cmd -notmatch '--after-update') { throw "App mở lại thiếu --after-update: $cmd" }
+$reg = Get-ItemProperty $key
+if ($reg.DisplayVersion -ne $Version -or $reg.InstallLocation -ne $dir) { throw "Sau cập nhật: $($reg.DisplayVersion) / $($reg.InstallLocation)" }
+if (Test-Path (Join-Path $dir 'data\tep-thua.txt')) { throw 'Còn tệp mã của bản cũ' }
+if (-not (Test-Path (Join-Path $dir 'tep-nguoi-dung.txt'))) { throw 'Cập nhật làm mất tệp người dùng để chung thư mục' }
+if ((Test-Path $oldLnk) -or -not (Test-Path $lnk)) { throw 'Lối tắt chưa chuyển sang nhóm TsuMIND' }
+Assert-NoLeftover
+Stop-App
+
+Write-Host '== Cập nhật: cùng phiên bản bị từ chối, app vẫn mở lại'
+Wait-Setup (Start-Update) 4 'cùng phiên bản'
+Wait-Until { (Get-App).Count -gt 0 } 30 'app mở lại sau khi từ chối'
+Stop-App
+
+Write-Host '== Cập nhật: tệp bị khoá => giữ bản cũ'
+Set-ItemProperty $key DisplayVersion $old
+$lock = [IO.File]::Open((Join-Path $dir 'data\app.so'), 'Open', 'Read', 'Read')
+try { Wait-Setup (Start-Update) 5 'tệp bị khoá' } finally { $lock.Dispose() }
+if (-not (Test-Path $exe) -or (Get-ItemProperty $key).DisplayVersion -ne $old) { throw 'Cài lỗi nhưng bản cũ không còn nguyên' }
+Wait-Until { (Get-App).Count -gt 0 } 30 'bản cũ mở lại sau khi cài lỗi'
+Assert-NoLeftover
+Stop-App
+
+Remove-Item -Force (Join-Path $dir 'tep-nguoi-dung.txt')
+Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+Wait-Until { -not (Test-Path $key) } 60 'gỡ bản vừa cập nhật'
+if (-not (Test-Path $canary)) { throw "Cập nhật/gỡ đã xoá dữ liệu người dùng: $data" }
 Remove-Item -Force $canary
-Write-Host 'Kiểm cài thật ĐẠT: cài, chạy, gỡ sạch, giữ dữ liệu người dùng.'
+Write-Host 'Kiểm cài thật ĐẠT: cài, chạy, cập nhật một chạm, gỡ sạch, giữ dữ liệu người dùng.'

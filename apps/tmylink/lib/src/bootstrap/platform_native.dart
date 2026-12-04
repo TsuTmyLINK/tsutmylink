@@ -31,8 +31,9 @@ Future<PlatformBindings> loadPlatform() async {
   await RustLib.init();
   final db = await dbPath();
   final updates = RustUpdateChecker(
-    // Bản kê đã kiểm chữ ký + chữ ký, cạnh kho (thư mục hỗ trợ của app) - không nằm trong kho đồng bộ.
-    cacheDir: '${File(db).parent.path}${Platform.pathSeparator}integrity',
+    // Bản kê đã kiểm chữ ký + chữ ký: bộ đệm, không nằm trong kho đồng bộ. Windows ở %LOCALAPPDATA% (INSTALL_LOCATIONS.md
+    // mục 2; bản đệm cũ ở %APPDATA% bỏ được, lần kiểm sau tải lại); nền tảng khác trong hộp cát của app.
+    cacheDir: windowsCacheDir('integrity') ?? '${File(db).parent.path}${Platform.pathSeparator}integrity',
     current: appVersion,
     channel: appChannel,
     platform: Platform.isAndroid ? 'android' : Platform.operatingSystem,

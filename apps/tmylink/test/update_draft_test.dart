@@ -85,7 +85,9 @@ void main() {
     expect(find.text('Kế hoạch giả đang gõ dở', skipOffstage: false), findsOneWidget);
   });
 
-  testWidgets('mở lại sau cập nhật ⇒ sang Sổ văn bản, biểu mẫu đúng nội dung + dải báo; Lưu ghi vào kho', (tester) async {
+  testWidgets('mở lại sau cập nhật ⇒ sang Sổ văn bản, biểu mẫu đúng nội dung + dải báo; Lưu ghi vào kho', (
+    tester,
+  ) async {
     final docs = sampleDocuments();
     final doc = docs.all.first;
     final p = FakePlatform(docs: docs);
@@ -123,7 +125,10 @@ void main() {
     ).toJson();
     await pumpApp(tester, platform: p);
     expect(_key('doc-draft-restored'), findsNothing);
-    expect(find.text('Không mở lại được văn bản đang sửa trước khi cập nhật (văn bản có thể đã bị xoá).'), findsOneWidget);
+    expect(
+      find.text('Không mở lại được văn bản đang sửa trước khi cập nhật (văn bản có thể đã bị xoá).'),
+      findsOneWidget,
+    );
   });
 
   test('nháp hỏng/định dạng lạ ⇒ bỏ qua', () {
