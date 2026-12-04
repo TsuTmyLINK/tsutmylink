@@ -677,6 +677,21 @@ mod tests {
         assert_eq!(files(dir.path()), Vec::<String>::new());
     }
 
+    /// Mô tả gói do chính `packaging/tools/mo_ta_goi.py` (workflow phát hành) sinh + ký phải qua được bộ kiểm của app. Mẫu ký bằng
+    /// khoá dùng một lần đã bỏ, chỉ giữ khoá công khai.
+    #[test]
+    fn mo_ta_cua_workflow_phat_hanh_duoc_chap_nhan() {
+        let body = include_bytes!("../../../../data/updater/mau/mo-ta.json");
+        let sig = include_bytes!("../../../../data/updater/mau/mo-ta.json.sig");
+        let jwks: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../data/updater/mau/jwks.json")).unwrap();
+        let x = B64.decode(jwks["keys"][0]["x"].as_str().unwrap()).unwrap();
+        let keys: [PinnedKey; 1] = [("thu", x.try_into().unwrap())];
+        let pkg = verify_descriptor(body, sig, &keys, T, NEW, CUR).unwrap();
+        assert_eq!((pkg.version.as_str(), pkg.size), (NEW, 7000));
+        assert_eq!(pkg.sha256, sha(&b"goi thu".repeat(1000)));
+    }
+
     #[test]
     fn url_dung_tu_hang_so() {
         let (d, g, a) = urls(RELEASE_BASE, T, NEW);

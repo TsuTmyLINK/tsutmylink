@@ -30,7 +30,7 @@
 - [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
 - [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 đã gộp, PR #19 trang Tải về đã gộp 04/12, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); còn phiếu scoop-bucket, nộp winget-pkgs, phiếu WEB bản kê + `/apps`
-- [ ] DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn (chặn bản phát hành kế tiếp) - nhánh `phase-dp-0003/cap-nhat-mot-cham`: ADR-0011 + M1 lõi Rust + M2 cầu FFI/nhận biết kênh/chạy bộ cài + M3 modal một chạm + M3b nháp biểu mẫu sửa dở (kho SQLCipher) XONG 04/12 (PR nháp #22); M4 bộ cài NSIS `/UPDATE` + vị trí cài XONG 04/12 (CI xanh 10/10, `4c60c38`); **bước tiếp: M5** (sync bộ quy ước >= 13.25.0, mô tả gói ký trong `release.yml`, `scripts/tao-khoa-updater.sh`, phiếu DP-0005 hạn 18/12). Bộ quy ước v13.24.0 (04/12) chuẩn hoá mô tả gói ký theo ADR-0011 (APP_INTEGRITY 2.3.0 mục 2.7.1) ⇒ sync + đối chiếu ở M5
+- [ ] DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn (chặn bản phát hành kế tiếp) - nhánh `phase-dp-0003/cap-nhat-mot-cham`: ADR-0011 + M1 lõi Rust + M2 cầu FFI/nhận biết kênh/chạy bộ cài + M3 modal một chạm + M3b nháp biểu mẫu sửa dở (kho SQLCipher) XONG 04/12 (PR nháp #22); M4 bộ cài NSIS `/UPDATE` + vị trí cài XONG 04/12 (CI xanh 10/10, `4c60c38`); M5 ký mô tả gói trong `release.yml` + script tạo khoá + sync 13.26.0 XONG 04/12, phiếu DP-0005 đóng (không áp dụng); **bước tiếp: M6** - chờ 👤 chạy `scripts/tao-khoa-updater.sh`, rồi agent ghim khoá, kiểm tay trên Windows thật, `silent_update: true`
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
@@ -54,8 +54,8 @@
     nguyên văn - cổng 5f không nhận URL ghép f-string), C6/C11 `không áp dụng`.
 - DP-0001 XONG 04/12 (cổng 5k ĐẠT, 0 phiếu dọn). DP-0003 ĐANG XỬ LÝ: `install_scope` + bảng `ARCHITECTURE.md` 3d xong; **Phase DP-0003**
   (cập nhật một chạm + vị trí cài) PHẢI xong TRƯỚC bản phát hành kế tiếp - cổng 5e còn LƯU Ý `silent_update`.
-- 👤 DP-0003 (ADR-0011 mục 5): khoá updater Ed25519 `tmylink-updater-2026` - chủ dự án chạy `scripts/tao-khoa-updater.sh` (agent soạn ở M5)
-  để đưa khoá riêng vào GitHub Environment `release`; tới lúc đó `keys::UPDATER` rỗng ⇒ cập nhật một chạm luôn rơi về **Tải thủ công**.
+- 👤 DP-0003 (ADR-0011 mục 5): khoá updater Ed25519 `tmylink-updater-2026` - chủ dự án chạy `./scripts/tao-khoa-updater.sh` trong cửa sổ terminal
+  thật (không qua `!`, script từ chối), trên nhánh `phase-dp-0003/cap-nhat-mot-cham`, để đưa khoá riêng vào GitHub Environment `release`; tới lúc đó `keys::UPDATER` rỗng ⇒ cập nhật một chạm luôn rơi về **Tải thủ công**.
 
 - Phiếu WEB "ra mắt" (sau DNS): phiên website chính `tsudev-f4` đã nhận WEB1 (chưa đăng thẻ `/apps`); lưu ý `eco:contributors`
   phải đọc được repo ở tổ chức `TsuTmyLINK` (repo công khai - đã đạt), ghi rõ trong phiếu ra mắt.

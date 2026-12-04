@@ -293,8 +293,11 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       `test/update_draft_test.dart` (7)
 - [x] M4 (04/12, CI Windows xanh) - NSIS: `/UPDATE` chờ app đóng (60 giây), chống hạ cấp theo `DisplayVersion`, cài nguyên tử `$INSTDIR.tmylink-new`/`.tmylink-old` có bản lùi,
       `/RELAUNCH`; `test-install.ps1` thêm ca cập nhật N → N+1 + ca cùng phiên bản bị từ chối
-- [ ] M5 (kèm phiếu DP-0005 tuyên bố liên tục khoá, hạn 18/12) - Workflow phát hành (tệp nhạy cảm ⇒ 👤 duyệt): sinh + ký mô tả gói bằng `TMYLINK_UPDATER_KEY` (Environment `release`), đính
-      vào Release; `scripts/tao-khoa-updater.sh` cho chủ dự án; 👤 chạy script + agent ghim khoá công khai `tmylink-updater-2026`
+- [x] M5 (04/12) - `release.yml` job `ky-cap-nhat` (Environment `release`) sinh + ký mô tả gói bằng `packaging/tools/mo_ta_goi.py`, đính vào
+      Release; `scripts/tao-khoa-updater.sh` cho chủ dự án; mẫu ký từ công cụ qua được bộ kiểm của app (test Rust); phiếu DP-0005 không
+      áp dụng (chưa có khoá nào từng phát hành); sync bộ quy ước 13.26.0
+- [ ] M6 - 👤 chạy `scripts/tao-khoa-updater.sh`; agent ghim khoá công khai `tmylink-updater-2026` vào `integrity/keys.rs`; 👤 duyệt PR #22
+      (chạm `release.yml` - tệp nhạy cảm)
 - [ ] Android (GitHub APK `PackageInstaller`, Play In-App Updates `IMMEDIATE`): làm trong Phase P9 - kênh Android chưa phát hành, P9 không
       được phát hành khi thiếu luồng này
 - [ ] Test năm ca (a)-(e) mục 2.7; kiểm tay một lần trên Windows thật (không UAC, không cửa sổ trình cài)

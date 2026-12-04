@@ -60,6 +60,29 @@ mod tests {
         }
     }
 
+    /// `data/updater/jwks.json` (do `scripts/tao-khoa-updater.sh` ghi) là danh sách workflow phát hành dùng để chặn khoá lạ: lệch với
+    /// khoá ghim ở đây nghĩa là Release ký xong mà không bản app nào cập nhật được.
+    #[test]
+    fn khoa_updater_ghim_khop_jwks() {
+        let jwks: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../data/updater/jwks.json")).unwrap();
+        let keys = jwks["keys"].as_array().unwrap();
+        assert_eq!(
+            keys.len(),
+            UPDATER.len(),
+            "khoá updater công bố và khoá ghim lệch nhau"
+        );
+        for jwk in keys {
+            let x = URL_SAFE_NO_PAD.decode(jwk["x"].as_str().unwrap()).unwrap();
+            let kid = jwk["kid"].as_str().unwrap();
+            assert_eq!(
+                find(UPDATER, kid).map(<[u8; 32]>::as_slice),
+                Some(x.as_slice()),
+                "{kid}"
+            );
+        }
+    }
+
     #[test]
     fn kid_la_khong_co_khoa() {
         assert!(find(PRODUCTION, "tsu-versions-2025").is_none());

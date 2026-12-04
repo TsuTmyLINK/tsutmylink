@@ -117,3 +117,9 @@ sót. App (`apps/tmylink/test/update_install_test.dart`): tiến trình + **Hu�
 Chủ dự án chạy `./scripts/tao-khoa-updater.sh` (một lần): sinh cặp Ed25519 trong bộ nhớ, đưa khoá riêng thẳng vào GitHub Environment
 `release` (secret `TMYLINK_UPDATER_KEY`, qua stdin, không ghi đĩa, không in) và in khoá công khai để ghim vào `integrity/keys.rs`. Bản sao lưu
 khoá riêng chỉ khi chủ dự án chọn (`age -p`, ngoài máy agent). Agent KHÔNG tạo, đọc hay xoay khoá này (khoá ký phát hành).
+
+Cách làm (M5, 04/12/2026): job `ky-cap-nhat` của `release.yml` chạy `packaging/tools/mo_ta_goi.py`; khoá công khai suy ra từ secret phải
+có trong `data/updater/jwks.json` (test `keys.rs` giữ tệp này khớp khoá ghim trong app), lệch thì dừng, không có Release. Dùng Environment
+`release` riêng thay vì `production` như chữ của `APP_INTEGRITY.md` 2.7.1: `production` của repo này giữ token Cloudflare của website và chỉ
+nhận nhánh `main`; gộp vào thì job website đọc được khoá ký và ngược lại. `release` chỉ nhận thẻ `v*` và có người duyệt, nên mỗi lần phát
+hành chủ dự án bấm duyệt một lần.

@@ -1,2 +1,5 @@
 # Tệp mẫu của bộ so sánh trước/sau (TESTING_QUALITY.md mục 10): giữ nguyên từng byte (CRLF, BOM) trên mọi máy.
 crates/tmylink-core/tests/mau/** -text
+
+# Mô tả gói mẫu có chữ ký: đổi một byte (CRLF) là chữ ký sai.
+data/updater/mau/** -text
