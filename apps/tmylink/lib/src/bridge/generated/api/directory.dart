@@ -53,6 +53,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Kiểm chữ ký + đối chiếu với thiết bị, KHÔNG ghi gì. Gói hỏng/sai chữ ký/hết hạn/nhảy lùi ⇒ lỗi `pack.*`.
   Future<PackPreview> checkPack({required List<int> bytes});
 
+  /// Xoá nháp (cài đặt lỗi ⇒ biểu mẫu vẫn mở, nháp đã ghi thành cũ).
+  Future<void> clearDraft({required String slot});
+
   /// Kiểm lại dưới khoá kho (kho có thể đã đổi từ lúc xem) rồi ghi mọi dòng hợp lệ trong MỘT giao dịch. Trả số đã ghi.
   Future<int> commitImport({
     required ImportDraft draft,
@@ -101,6 +104,10 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   static Future<DirectoryHandle> open({required String path, required List<int> dbKey, required bool create}) =>
       RustLib.instance.api.crateApiDirectoryDirectoryHandleOpen(path: path, dbKey: dbKey, create: create);
 
+  /// Ghi (đè) nháp biểu mẫu đang sửa dở ngay trước khi chạy bộ cài (`APP_INTEGRITY.md` 2.7 bước 4). Nháp nằm trong kho
+  /// SQLCipher, không đồng bộ, không vào `.tsubak`. Lỗi `record.invalid` (`draft_slot`/`draft`) khi tên ô sai/quá cỡ.
+  Future<void> putDraft({required String slot, required String content});
+
   /// Lọc + sắp + phân trang sổ văn bản.
   Future<DocumentPage> queryDocuments({required DocumentQuery query});
 
@@ -131,6 +138,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
 
   /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
   Future<List<SystemDto>> systems();
+
+  /// Lấy nháp rồi xoá (đọc một lần, ở lần mở đầu sau cập nhật).
+  Future<String?> takeDraft({required String slot});
 
   /// Sửa văn bản.
   Future<DocumentDto> updateDocument({required String id, required DocumentInput input});

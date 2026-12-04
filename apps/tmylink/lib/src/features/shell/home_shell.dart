@@ -3,9 +3,12 @@ import 'package:flutter/services.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
+import '../../data/document_repository.dart';
+import '../../ui/widgets/feedback.dart';
 import '../dashboard/dashboard_page.dart';
 import '../directory/command_palette.dart';
 import '../directory/directory_page.dart';
+import '../documents/document_form.dart';
 import '../documents/documents_page.dart';
 import '../settings/settings_page.dart';
 
@@ -38,6 +41,8 @@ class _HomeShellState extends State<HomeShell> {
       // Mở lại sau cập nhật một chạm ⇒ về đúng thẻ đã lưu.
       final tab = AppScope.of(context).settings.takeResumeTab();
       if (tab != null && tab >= 0 && tab < 4) _index = tab;
+      // Biểu mẫu đang sửa dở khi app tự cập nhật (APP_INTEGRITY 2.7 bước 4) ⇒ mở lại đúng nội dung.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _restoreDraft());
     }
     // Bấm thông báo nhắc việc ⇒ sang Sổ văn bản (màn khoá app, nếu bật, vẫn che phía trên).
     final next = AppScope.of(context).reminders.openDocuments;
@@ -56,6 +61,33 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _select(int i) => setState(() => _index = i);
+
+  /// Nháp đọc một lần: bỏ qua (Huỷ) thì mất, giống đóng biểu mẫu chưa lưu.
+  Future<void> _restoreDraft() async {
+    if (!mounted) return;
+    final documents = AppScope.of(context).documents;
+    final String? raw;
+    try {
+      raw = await documents.takeDraft(documentFormDraftSlot);
+    } on Object {
+      return;
+    }
+    final draft = raw == null ? null : DocumentDraft.fromJson(raw);
+    if (draft == null || !mounted) return;
+    DocumentDto? existing;
+    if (draft.id case final id?) {
+      try {
+        existing = await documents.get(id);
+      } on Object {
+        if (mounted) showWarning(context, AppLocalizations.of(context).docsDraftLost);
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _index = 1);
+    final saved = await showDocumentForm(context, existing: existing, draft: draft);
+    if (saved != null && mounted) showInfo(context, AppLocalizations.of(context).docsSaved);
+  }
 
   void _showDashboard() {
     if (mounted && _index != 2) setState(() => _index = 2);

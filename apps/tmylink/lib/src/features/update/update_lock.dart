@@ -11,6 +11,7 @@ import '../../bootstrap/platform.dart';
 import '../../services/app_updater.dart';
 import '../../services/data_backup.dart';
 import '../../services/system_badge.dart';
+import '../../services/unsaved_work.dart';
 import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
@@ -26,6 +27,7 @@ class UpdateGateLayer extends StatelessWidget {
     required this.controller,
     required this.platform,
     required this.backup,
+    this.unsaved,
     required this.child,
   });
 
@@ -34,6 +36,9 @@ class UpdateGateLayer extends StatelessWidget {
 
   /// `null` khi kho chưa mở được ⇒ nút **Xuất dữ liệu** vẫn hiện nhưng vô hiệu (không có gì để xuất).
   final DataBackup? backup;
+
+  /// Biểu mẫu sửa dở cần ghi nháp trước khi chạy bộ cài; `null` khi kho chưa mở (không có biểu mẫu nào).
+  final UnsavedWork? unsaved;
   final Widget child;
 
   @override
@@ -50,7 +55,7 @@ class UpdateGateLayer extends StatelessWidget {
             ),
             if (locked)
               Positioned.fill(
-                child: _UpdateLockHost(controller: controller, platform: platform, backup: backup),
+                child: _UpdateLockHost(controller: controller, platform: platform, backup: backup, unsaved: unsaved),
               ),
           ],
         );
@@ -63,10 +68,11 @@ class UpdateGateLayer extends StatelessWidget {
 
 /// Navigator riêng cho modal: hộp thoại xuất dữ liệu (mật khẩu) mở được PHÍA TRÊN modal, Navigator gốc nằm dưới.
 class _UpdateLockHost extends StatelessWidget {
-  const _UpdateLockHost({required this.controller, required this.platform, required this.backup});
+  const _UpdateLockHost({required this.controller, required this.platform, required this.backup, this.unsaved});
   final UpdateGateController controller;
   final PlatformBindings platform;
   final DataBackup? backup;
+  final UnsavedWork? unsaved;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +80,8 @@ class _UpdateLockHost extends StatelessWidget {
       child: HeroControllerScope.none(
         child: Navigator(
           onGenerateRoute: (_) => PageRouteBuilder<void>(
-            pageBuilder: (_, _, _) => UpdateLockModal(controller: controller, platform: platform, backup: backup),
+            pageBuilder: (_, _, _) =>
+                UpdateLockModal(controller: controller, platform: platform, backup: backup, unsaved: unsaved),
           ),
         ),
       ),
@@ -84,12 +91,19 @@ class _UpdateLockHost extends StatelessWidget {
 
 /// Modal khoá: không đóng được (Quay lại/Esc vô hiệu), đúng hai nút, nội dung nguyên văn vi/en.
 class UpdateLockModal extends StatefulWidget {
-  const UpdateLockModal({super.key, required this.controller, required this.platform, required this.backup});
+  const UpdateLockModal({
+    super.key,
+    required this.controller,
+    required this.platform,
+    required this.backup,
+    this.unsaved,
+  });
 
   /// Đọc trạng thái mới nhất (route của Navigator riêng chỉ dựng một lần).
   final UpdateGateController controller;
   final PlatformBindings platform;
   final DataBackup? backup;
+  final UnsavedWork? unsaved;
 
   @override
   State<UpdateLockModal> createState() => _UpdateLockModalState();
@@ -167,13 +181,23 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
 
   Future<void> _install(UpdatePackage? pkg) async {
     setState(() => _step = _Step.installing);
+    final unsaved = widget.unsaved;
+    final settings = AppScope.maybeOf(context)?.settings;
     try {
-      // Lưu màn hình đang mở TRƯỚC khi chạy bộ cài (bước 4); dữ liệu bản ghi đã ghi ngay khi lưu biểu mẫu.
-      await AppScope.maybeOf(context)?.settings.saveResumeTab();
+      // Bước 4 (TRƯỚC bước 3): ghi nháp biểu mẫu đang sửa dở (modal che biểu mẫu nên người dùng không tự lưu được) +
+      // màn hình đang mở. Không ghi được nháp ⇒ KHÔNG chạy bộ cài.
+      try {
+        await unsaved?.saveAll();
+      } on Object {
+        throw const UpdateFailure('update.draft');
+      }
+      await settings?.saveResumeTab();
       await _updater.install(pkg);
       await _updater.quit();
     } on Object catch (e) {
       _updater.clean();
+      // Bản đang chạy chạy tiếp với biểu mẫu còn mở ⇒ nháp vừa ghi thành cũ, bỏ để lần mở sau không mở lại bản cũ.
+      await unsaved?.discardSaved();
       if (mounted) {
         setState(() {
           _step = _Step.failed;
@@ -194,6 +218,7 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
     'update.network' => l.updateErrorNetwork,
     'update.io' => l.updateErrorIo,
     'update.not_newer' => l.updateErrorNotNewer,
+    'update.draft' => l.updateErrorDraft,
     _ => l.updateErrorVerify,
   };
 

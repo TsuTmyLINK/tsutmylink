@@ -9,6 +9,7 @@ import 'services/device_sync.dart';
 import 'services/monitor_service.dart';
 import 'services/reminders.dart';
 import 'services/settings_store.dart';
+import 'services/unsaved_work.dart';
 import 'services/update_gate.dart';
 
 /// Phụ thuộc dùng chung của app, truyền xuống cây widget.
@@ -27,6 +28,7 @@ class AppScope extends InheritedWidget {
     this.sync,
     this.backup,
     required this.updates,
+    required this.unsaved,
     required super.child,
   });
 
@@ -59,6 +61,9 @@ class AppScope extends InheritedWidget {
   /// Cổng phiên bản + huy hiệu "bản cũ" (P8, `APP_INTEGRITY.md` mục 2.2, 2.6).
   final UpdateGateController updates;
 
+  /// Biểu mẫu đang sửa dở - modal cập nhật ghi nháp trước khi chạy bộ cài (`APP_INTEGRITY.md` 2.7 bước 4).
+  final UnsavedWork unsaved;
+
   /// `null` khi kho chưa mở được (modal cập nhật vẫn hiện khi kho hỏng).
   static AppScope? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>();
 
@@ -78,7 +83,8 @@ class AppScope extends InheritedWidget {
       monitor != old.monitor ||
       sync != old.sync ||
       backup != old.backup ||
-      updates != old.updates;
+      updates != old.updates ||
+      unsaved != old.unsaved;
 }
 
 /// Bộ đếm thay đổi danh bạ.

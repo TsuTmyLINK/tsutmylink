@@ -1484,6 +1484,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get updateErrorNotNewer => 'Bản cập nhật không mới hơn phiên bản đang chạy nên chưa được cài.';
 
   @override
+  String get updateErrorDraft => 'Không lưu tạm được biểu mẫu đang sửa nên chưa cài bản cập nhật.';
+
+  @override
+  String get docsDraftRestored =>
+      'Đây là nội dung bạn đang sửa dở trước khi app cập nhật - chưa được lưu. Kiểm tra rồi bấm Lưu.';
+
+  @override
+  String get docsDraftLost => 'Không mở lại được văn bản đang sửa trước khi cập nhật (văn bản có thể đã bị xoá).';
+
+  @override
   String aboutAppVersion(String version) {
     return 'Phiên bản $version';
   }

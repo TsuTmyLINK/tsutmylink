@@ -291,6 +291,22 @@ pub(crate) fn query_filter(q: &DocumentQuery) -> ApiResult<(DocumentFilter, Docu
 }
 
 impl DirectoryHandle {
+    /// Ghi (đè) nháp biểu mẫu đang sửa dở ngay trước khi chạy bộ cài (`APP_INTEGRITY.md` 2.7 bước 4). Nháp nằm trong kho
+    /// SQLCipher, không đồng bộ, không vào `.tsubak`. Lỗi `record.invalid` (`draft_slot`/`draft`) khi tên ô sai/quá cỡ.
+    pub fn put_draft(&self, slot: String, content: String) -> ApiResult<()> {
+        Ok(self.lock()?.put_draft(&slot, &content)?)
+    }
+
+    /// Lấy nháp rồi xoá (đọc một lần, ở lần mở đầu sau cập nhật).
+    pub fn take_draft(&self, slot: String) -> ApiResult<Option<String>> {
+        Ok(self.lock()?.take_draft(&slot)?)
+    }
+
+    /// Xoá nháp (cài đặt lỗi ⇒ biểu mẫu vẫn mở, nháp đã ghi thành cũ).
+    pub fn clear_draft(&self, slot: String) -> ApiResult<()> {
+        Ok(self.lock()?.clear_draft(&slot)?)
+    }
+
     /// Lọc + sắp + phân trang sổ văn bản.
     pub fn query_documents(&self, query: DocumentQuery) -> ApiResult<DocumentPage> {
         let size = normalize_page_size(query.page_size);

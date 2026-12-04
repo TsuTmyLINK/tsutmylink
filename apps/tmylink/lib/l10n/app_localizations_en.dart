@@ -1500,6 +1500,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateErrorNotNewer => 'The update isn\'t newer than the running version, so it wasn\'t installed.';
 
   @override
+  String get updateErrorDraft => 'Couldn\'t keep the form you were editing, so the update wasn\'t installed.';
+
+  @override
+  String get docsDraftRestored =>
+      'These are the unsaved changes you were making before the app updated. Check them, then select Save.';
+
+  @override
+  String get docsDraftLost =>
+      'Couldn\'t reopen the document you were editing before the update (it may have been deleted).';
+
+  @override
   String aboutAppVersion(String version) {
     return 'Version $version';
   }
