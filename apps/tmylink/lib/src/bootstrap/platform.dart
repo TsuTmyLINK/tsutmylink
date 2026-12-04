@@ -1,6 +1,7 @@
 import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
+import '../services/app_updater.dart';
 import '../services/data_backup.dart';
 import '../services/device_sync.dart';
 import '../services/key_storage.dart';
@@ -69,6 +70,9 @@ abstract interface class PlatformBindings {
 
   /// Cổng phiên bản (P8, `APP_INTEGRITY.md` mục 2.2): bản kê có chữ ký, đệm ở thư mục hỗ trợ của app.
   UpdateChecker get updates;
+
+  /// Cập nhật một chạm (DP-0003, `APP_INTEGRITY.md` mục 2.7): tải, kiểm, cài ngầm, mở lại.
+  AppUpdater get updater;
 
   /// Huy hiệu "bản cũ" ở biểu tượng hệ điều hành vẽ (Windows: overlay thanh tác vụ - mục 2.6).
   SystemBadge get systemBadge;

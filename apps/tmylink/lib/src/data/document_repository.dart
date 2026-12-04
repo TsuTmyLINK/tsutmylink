@@ -45,6 +45,16 @@ abstract interface class DocumentRepository {
 
   /// Đếm cho trang Tổng quan: [today] `YYYY-MM-DD` giờ địa phương, [days] số ngày tới (lõi kẹp 1..31).
   Future<DocumentStatsDto> stats(String today, {int days = 7});
+
+  /// Nháp biểu mẫu sửa dở ghi ngay trước khi tự cập nhật (`APP_INTEGRITY.md` 2.7 bước 4) - trong kho mã hoá, không
+  /// đồng bộ. [slot] là hằng số của giao diện (chữ thường, số, `_`, `.`).
+  Future<void> putDraft(String slot, String content);
+
+  /// Lấy nháp rồi xoá (đọc một lần).
+  Future<String?> takeDraft(String slot);
+
+  /// Xoá nháp (cài đặt lỗi ⇒ nháp đã ghi thành cũ).
+  Future<void> clearDraft(String slot);
 }
 
 final class RustDocumentRepository implements DocumentRepository {
@@ -67,6 +77,12 @@ final class RustDocumentRepository implements DocumentRepository {
   Future<Uint8List> export(DocumentQuery query, TableKind kind) => _h.exportDocuments(query: query, kind: kind);
   @override
   Future<DocumentStatsDto> stats(String today, {int days = 7}) => _h.documentStats(today: today, days: days);
+  @override
+  Future<void> putDraft(String slot, String content) => _h.putDraft(slot: slot, content: content);
+  @override
+  Future<String?> takeDraft(String slot) => _h.takeDraft(slot: slot);
+  @override
+  Future<void> clearDraft(String slot) => _h.clearDraft(slot: slot);
 }
 
 final class _RustImport implements DocumentImport {

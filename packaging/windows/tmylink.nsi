@@ -7,6 +7,12 @@
 ;
 ; Dữ liệu người dùng (kho mã hoá, cài đặt) ở %APPDATA%\TsuMIND\Tsu Tmy LINK - gỡ cài đặt KHÔNG xoá (ADR-0008: dữ liệu ở thiết bị,
 ; người dùng tự quyết; xoá hẳn bằng tay hoặc bằng chức năng trong app).
+;
+; Cập nhật một chạm (ADR-0011 mục 2.1) - app chạy `setup.exe /S /UPDATE /RELAUNCH` rồi thoát:
+;   /UPDATE    chờ app đóng (tối đa 60 giây), từ chối bản không mới hơn bản đã cài
+;   /RELAUNCH  mở lại app với --after-update (kể cả khi cài lỗi: bản cũ được giữ nguyên và mở lại)
+; Mã thoát: 1 không phải Windows 64-bit · 2 app đang chạy (/S thường) hoặc giải nén lỗi · 3 chờ app đóng quá lâu ·
+;           4 không mới hơn bản đã cài · 5 không thay được thư mục cài (đã trả lại bản cũ)
 Unicode true
 ManifestDPIAware true
 SetCompressor /SOLID lzma
@@ -15,6 +21,7 @@ RequestExecutionLevel user
 !include "x64.nsh"
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
+!include "WordFunc.nsh"
 
 !ifndef VERSION | VERSION4 | SRC | ICON | OUTFILE
   !error "Thiếu /DVERSION /DVERSION4 /DSRC /DICON /DOUTFILE - dựng bằng packaging/windows/build.ps1"
@@ -29,9 +36,17 @@ RequestExecutionLevel user
 
 Name "${PRODUCT}"
 OutFile "${OUTFILE}"
-InstallDir "$LOCALAPPDATA\Programs\${PRODUCT}"
+; INSTALL_LOCATIONS.md mục 2. Bản đã cài ở chỗ cũ giữ nguyên chỗ nhờ InstallDirRegKey.
+InstallDir "$LOCALAPPDATA\Programs\${COMPANY}\${PRODUCT}"
 InstallDirRegKey HKCU "${UNINST_KEY}" "InstallLocation"
 BrandingText "${COMPANY}"
+; Không giải nén được một tệp ⇒ dừng hẳn (mặc định của /S là bỏ qua tệp đó rồi báo thành công).
+AllowSkipFiles off
+
+Var CapNhat ; 1 = /UPDATE
+Var MoLai   ; 1 = còn phải mở lại app (/RELAUNCH)
+Var BanMoi  ; thư mục giải nén tạm, cạnh $INSTDIR (cùng ổ ⇒ đổi tên được)
+Var BanCu   ; bản đang cài, giữ làm bản lùi tới khi thay xong
 
 VIProductVersion "${VERSION4}"
 VIFileVersion "${VERSION4}"
@@ -63,6 +78,8 @@ LangString MsgRunning ${LANG_VIETNAMESE} "${PRODUCT} đang chạy. Hãy đóng a
 LangString MsgRunning ${LANG_ENGLISH} "${PRODUCT} is running. Close the app, then click Retry."
 LangString MsgNeed64 ${LANG_VIETNAMESE} "${PRODUCT} chỉ chạy trên Windows 10/11 64-bit."
 LangString MsgNeed64 ${LANG_ENGLISH} "${PRODUCT} requires 64-bit Windows 10/11."
+LangString MsgSwapFailed ${LANG_VIETNAMESE} "Không thay được bản đang cài (tệp đang bị khoá). Bản cũ được giữ nguyên."
+LangString MsgSwapFailed ${LANG_ENGLISH} "Couldn't replace the installed version (files are locked). The old version was kept."
 LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã hoá) được GIỮ LẠI ở %APPDATA%\${COMPANY}\${PRODUCT}."
 LangString MsgKeepData ${LANG_ENGLISH} "Your data (encrypted vault) is KEPT in %APPDATA%\${COMPANY}\${PRODUCT}."
 
@@ -81,6 +98,67 @@ LangString MsgKeepData ${LANG_ENGLISH} "Your data (encrypted vault) is KEPT in %
   ${Loop}
 !macroend
 
+; Mở lại app đúng một lần.
+Function MoLaiApp
+  ${If} $MoLai = 1
+  ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
+    StrCpy $MoLai 0
+    SetOutPath "$INSTDIR"
+    Exec '"$INSTDIR\${EXE}" --after-update'
+  ${EndIf}
+FunctionEnd
+
+; Đổi tên thư mục $R1 → $R2, thử lại 20 giây (app vừa thoát hoặc trình diệt virus còn giữ tệp). $R0 = 1 khi xong.
+Function DoiTenThuMuc
+  StrCpy $R0 0
+  ${For} $R3 1 40
+    ClearErrors
+    Rename "$R1" "$R2"
+    ${IfNot} ${Errors}
+      StrCpy $R0 1
+      ${Break}
+    ${EndIf}
+    Sleep 500
+  ${Next}
+FunctionEnd
+
+; Xoá bản lùi. Tệp người dùng để chung thư mục (không thuộc app) được chuyển sang bản mới TRƯỚC; chuyển không được ⇒ giữ
+; nguyên bản lùi, lần cài sau dọn tiếp.
+Function DonBanCu
+  StrCpy $R4 0
+  FindFirst $R0 $R1 "$BanCu\*.*"
+  ${DoWhile} $R1 != ""
+    StrCpy $R2 $R1 "" -4
+    ${If} $R1 != "."
+    ${AndIf} $R1 != ".."
+    ${AndIf} $R1 != "data"
+    ${AndIf} $R2 != ".dll"
+    ${AndIfNot} ${FileExists} "$INSTDIR\$R1"
+      ClearErrors
+      Rename "$BanCu\$R1" "$INSTDIR\$R1"
+      ${If} ${Errors}
+        StrCpy $R4 1
+      ${EndIf}
+    ${EndIf}
+    FindNext $R0 $R1
+  ${Loop}
+  FindClose $R0
+  ${If} $R4 = 0
+    RMDir /r "$BanCu"
+  ${EndIf}
+FunctionEnd
+
+; Giải nén lỗi (hết chỗ...): chưa đụng bản đang cài ⇒ chỉ dọn tạm rồi mở lại bản cũ.
+Function .onInstFailed
+  SetOutPath "$TEMP"
+  RMDir /r "$BanMoi"
+  Call MoLaiApp
+FunctionEnd
+
+Function .onInstSuccess
+  Call MoLaiApp
+FunctionEnd
+
 Function .onInit
   ${IfNot} ${RunningX64}
     MessageBox MB_OK|MB_ICONSTOP "$(MsgNeed64)" /SD IDOK
@@ -88,6 +166,20 @@ Function .onInit
     Quit
   ${EndIf}
   SetRegView 64
+  StrCpy $CapNhat 0
+  StrCpy $MoLai 0
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/UPDATE" $R1
+  ${IfNot} ${Errors}
+    StrCpy $CapNhat 1
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $R0 "/RELAUNCH" $R1
+  ${IfNot} ${Errors}
+    StrCpy $MoLai 1
+  ${EndIf}
+  ClearErrors
 FunctionEnd
 
 Function un.onInit
@@ -95,17 +187,94 @@ Function un.onInit
 FunctionEnd
 
 Section "Install"
-  !insertmacro DoiAppDong
-  SetOutPath "$INSTDIR"
-  ; Cài đè bản cũ: xoá thư mục mã cũ trước (tệp thừa của bản trước không được nạp nhầm); chỉ khi thư mục đúng là bản cài trước
-  ; (có ${EXE}) - người dùng chọn nhầm thư mục có sẵn `data\` thì không đụng. Dữ liệu người dùng KHÔNG nằm ở đây.
-  ${If} ${FileExists} "$INSTDIR\${EXE}"
-    RMDir /r "$INSTDIR\data"
-  ${EndIf}
-  File /r "${SRC}\*.*"
-  WriteUninstaller "$INSTDIR\uninstall.exe"
+  ; Hậu tố riêng của app: `.old`/`.new` trơn có thể trùng thư mục người dùng tự đặt cạnh đó.
+  StrCpy $BanMoi "$INSTDIR.tmylink-new"
+  StrCpy $BanCu "$INSTDIR.tmylink-old"
 
-  CreateShortCut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  ${If} $CapNhat = 1
+    StrCpy $R5 0
+    ${Do}
+      FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
+      ${If} $0 = 0
+        ${Break}
+      ${EndIf}
+      ${If} $R5 >= 120
+        SetErrorLevel 3
+        Quit
+      ${EndIf}
+      Sleep 500
+      IntOp $R5 $R5 + 1
+    ${Loop}
+  ${Else}
+    !insertmacro DoiAppDong
+  ${EndIf}
+
+  ; App gọi bộ cài với thư mục làm việc = thư mục cài ⇒ rời đi, không thì chính bộ cài khoá việc đổi tên.
+  SetOutPath "$TEMP"
+
+  ; Lần cài trước bị cắt ngang (mất điện) giữa hai lần đổi tên ⇒ trả lại bản cũ; thay xong mà chưa dọn ⇒ dọn.
+  ${If} ${FileExists} "$BanCu\*.*"
+    ${If} ${FileExists} "$INSTDIR\${EXE}"
+      Call DonBanCu
+    ${Else}
+      RMDir "$INSTDIR"
+      Rename "$BanCu" "$INSTDIR"
+    ${EndIf}
+  ${EndIf}
+  RMDir /r "$BanMoi"
+  ClearErrors
+
+  ; Chống hạ cấp lần hai (app đã kiểm phiên bản trong mô tả gói có chữ ký).
+  ${If} $CapNhat = 1
+  ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
+    ReadRegStr $0 HKCU "${UNINST_KEY}" "DisplayVersion"
+    ${If} $0 != ""
+      ${VersionCompare} "${VERSION}" "$0" $1
+      ${If} $1 <> 1
+        Call MoLaiApp
+        SetErrorLevel 4
+        Quit
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+
+  ${If} ${FileExists} "$INSTDIR\${EXE}"
+    ; Cài đè: giải nén đủ ra cạnh bên rồi mới đổi chỗ hai thư mục - lỗi ở bước nào bản cũ vẫn chạy được.
+    SetOutPath "$BanMoi"
+    File /r "${SRC}\*.*"
+    WriteUninstaller "$BanMoi\uninstall.exe"
+    SetOutPath "$TEMP"
+    StrCpy $R1 "$INSTDIR"
+    StrCpy $R2 "$BanCu"
+    Call DoiTenThuMuc
+    ${If} $R0 = 1
+      StrCpy $R1 "$BanMoi"
+      StrCpy $R2 "$INSTDIR"
+      Call DoiTenThuMuc
+      ${If} $R0 = 0
+        StrCpy $R1 "$BanCu"
+        Call DoiTenThuMuc
+        StrCpy $R0 0
+      ${EndIf}
+    ${EndIf}
+    ${If} $R0 = 0
+      RMDir /r "$BanMoi"
+      Call MoLaiApp
+      SetErrorLevel 5
+      Abort "$(MsgSwapFailed)"
+    ${EndIf}
+    Call DonBanCu
+  ${Else}
+    SetOutPath "$INSTDIR"
+    File /r "${SRC}\*.*"
+    WriteUninstaller "$INSTDIR\uninstall.exe"
+  ${EndIf}
+  SetOutPath "$INSTDIR"
+
+  ; Lối tắt ở nhóm TsuMIND (INSTALL_LOCATIONS.md mục 2); bản cũ để ở gốc Start Menu.
+  Delete "$SMPROGRAMS\${PRODUCT}.lnk"
+  CreateDirectory "$SMPROGRAMS\${COMPANY}"
+  CreateShortCut "$SMPROGRAMS\${COMPANY}\${PRODUCT}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
 
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${PRODUCT}"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
@@ -125,6 +294,9 @@ SectionEnd
 Section "Uninstall"
   !insertmacro DoiAppDong
   Delete "$SMPROGRAMS\${PRODUCT}.lnk"
+  Delete "$SMPROGRAMS\${COMPANY}\${PRODUCT}.lnk"
+  ; Chỉ xoá khi rỗng (sản phẩm TsuMIND khác dùng chung nhóm).
+  RMDir "$SMPROGRAMS\${COMPANY}"
   ; Chỉ xoá tệp của app trong $INSTDIR, KHÔNG `RMDir /r $INSTDIR` (thư mục do người dùng chọn có thể chứa tệp khác).
   ${If} ${FileExists} "$INSTDIR\${EXE}"
     RMDir /r "$INSTDIR\data"

@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../app_scope.dart';
 import '../../app_version.dart';
 import '../../bootstrap/platform.dart';
+import '../../services/app_updater.dart';
 import '../../services/data_backup.dart';
 import '../../services/system_badge.dart';
+import '../../services/unsaved_work.dart';
 import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
@@ -21,6 +27,7 @@ class UpdateGateLayer extends StatelessWidget {
     required this.controller,
     required this.platform,
     required this.backup,
+    this.unsaved,
     required this.child,
   });
 
@@ -29,6 +36,9 @@ class UpdateGateLayer extends StatelessWidget {
 
   /// `null` khi kho chưa mở được ⇒ nút **Xuất dữ liệu** vẫn hiện nhưng vô hiệu (không có gì để xuất).
   final DataBackup? backup;
+
+  /// Biểu mẫu sửa dở cần ghi nháp trước khi chạy bộ cài; `null` khi kho chưa mở (không có biểu mẫu nào).
+  final UnsavedWork? unsaved;
   final Widget child;
 
   @override
@@ -45,7 +55,7 @@ class UpdateGateLayer extends StatelessWidget {
             ),
             if (locked)
               Positioned.fill(
-                child: _UpdateLockHost(controller: controller, platform: platform, backup: backup),
+                child: _UpdateLockHost(controller: controller, platform: platform, backup: backup, unsaved: unsaved),
               ),
           ],
         );
@@ -58,10 +68,11 @@ class UpdateGateLayer extends StatelessWidget {
 
 /// Navigator riêng cho modal: hộp thoại xuất dữ liệu (mật khẩu) mở được PHÍA TRÊN modal, Navigator gốc nằm dưới.
 class _UpdateLockHost extends StatelessWidget {
-  const _UpdateLockHost({required this.controller, required this.platform, required this.backup});
+  const _UpdateLockHost({required this.controller, required this.platform, required this.backup, this.unsaved});
   final UpdateGateController controller;
   final PlatformBindings platform;
   final DataBackup? backup;
+  final UnsavedWork? unsaved;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +80,8 @@ class _UpdateLockHost extends StatelessWidget {
       child: HeroControllerScope.none(
         child: Navigator(
           onGenerateRoute: (_) => PageRouteBuilder<void>(
-            pageBuilder: (_, _, _) => UpdateLockModal(controller: controller, platform: platform, backup: backup),
+            pageBuilder: (_, _, _) =>
+                UpdateLockModal(controller: controller, platform: platform, backup: backup, unsaved: unsaved),
           ),
         ),
       ),
@@ -79,24 +91,212 @@ class _UpdateLockHost extends StatelessWidget {
 
 /// Modal khoá: không đóng được (Quay lại/Esc vô hiệu), đúng hai nút, nội dung nguyên văn vi/en.
 class UpdateLockModal extends StatefulWidget {
-  const UpdateLockModal({super.key, required this.controller, required this.platform, required this.backup});
+  const UpdateLockModal({
+    super.key,
+    required this.controller,
+    required this.platform,
+    required this.backup,
+    this.unsaved,
+  });
 
   /// Đọc trạng thái mới nhất (route của Navigator riêng chỉ dựng một lần).
   final UpdateGateController controller;
   final PlatformBindings platform;
   final DataBackup? backup;
+  final UnsavedWork? unsaved;
 
   @override
   State<UpdateLockModal> createState() => _UpdateLockModalState();
 }
 
+/// Bước của luồng cập nhật một chạm trong modal (`APP_INTEGRITY.md` mục 2.7).
+enum _Step { idle, downloading, installing, failed }
+
 class _UpdateLockModalState extends State<UpdateLockModal> {
   bool _busy = false;
+  _Step _step = _Step.idle;
+  int _received = 0;
+  int _total = 0;
+  String? _error;
+  StreamSubscription<UpdateProgressEvent>? _sub;
 
+  AppUpdater get _updater => widget.platform.updater;
+
+  @override
+  void dispose() {
+    unawaited(_sub?.cancel());
+    super.dispose();
+  }
+
+  /// **Cập nhật ngay**: NSIS ⇒ tải + kiểm + cài ngầm; Scoop ⇒ `scoop update` ẩn; Store/không cài tại chỗ được ⇒ mở trang
+  /// (giới hạn nền tảng - mục 2.7 bảng kênh).
   Future<void> _update() async {
+    switch (_updater.route) {
+      case UpdateRoute.nsis:
+        _download();
+      case UpdateRoute.scoop:
+        await _install(null);
+      case UpdateRoute.store || UpdateRoute.manual:
+        await _manual();
+    }
+  }
+
+  void _download() {
+    final latest = widget.controller.status.latest;
+    if (latest == null || _step == _Step.downloading) return;
+    setState(() {
+      _step = _Step.downloading;
+      _received = 0;
+      _total = 0;
+      _error = null;
+    });
+    _sub = _updater
+        .download(latest)
+        .listen(
+          (e) {
+            if (!mounted) return;
+            setState(() {
+              _received = e.received;
+              _total = e.total;
+            });
+            final pkg = e.package;
+            if (pkg != null) unawaited(_install(pkg));
+          },
+          onError: (Object e) {
+            if (!mounted) return;
+            final code = e is UpdateFailure ? e.code : 'update.io';
+            // Huỷ ⇒ về modal (vẫn khoá), không báo lỗi.
+            setState(() {
+              _step = code == 'update.cancelled' ? _Step.idle : _Step.failed;
+              _error = code;
+            });
+          },
+          cancelOnError: true,
+        );
+  }
+
+  void _cancel() {
+    _updater.cancel();
+  }
+
+  Future<void> _install(UpdatePackage? pkg) async {
+    setState(() => _step = _Step.installing);
+    final unsaved = widget.unsaved;
+    final settings = AppScope.maybeOf(context)?.settings;
+    try {
+      // Bước 4 (TRƯỚC bước 3): ghi nháp biểu mẫu đang sửa dở (modal che biểu mẫu nên người dùng không tự lưu được) +
+      // màn hình đang mở. Không ghi được nháp ⇒ KHÔNG chạy bộ cài.
+      try {
+        await unsaved?.saveAll();
+      } on Object {
+        throw const UpdateFailure('update.draft');
+      }
+      await settings?.saveResumeTab();
+      await _updater.install(pkg);
+      await _updater.quit();
+    } on Object catch (e) {
+      _updater.clean();
+      // Bản đang chạy chạy tiếp với biểu mẫu còn mở ⇒ nháp vừa ghi thành cũ, bỏ để lần mở sau không mở lại bản cũ.
+      await unsaved?.discardSaved();
+      if (mounted) {
+        setState(() {
+          _step = _Step.failed;
+          _error = e is UpdateFailure ? e.code : 'update.io';
+        });
+      }
+    }
+  }
+
+  /// **Tải thủ công** (và kênh không cài tại chỗ được): trang Release/cửa hàng trên trình duyệt.
+  Future<void> _manual() async {
     final l = AppLocalizations.of(context);
     final ok = await widget.platform.urls.open(widget.controller.status.updateUrl);
     if (!ok && mounted) showWarning(context, l.updateOpenFailed);
+  }
+
+  String _errorText(AppLocalizations l) => switch (_error) {
+    'update.network' => l.updateErrorNetwork,
+    'update.io' => l.updateErrorIo,
+    'update.not_newer' => l.updateErrorNotNewer,
+    'update.draft' => l.updateErrorDraft,
+    _ => l.updateErrorVerify,
+  };
+
+  String _size(BuildContext context, int bytes) {
+    final f = NumberFormat('0.0', Localizations.localeOf(context).languageCode);
+    return '${f.format(bytes / (1024 * 1024))} MB';
+  }
+
+  List<Widget> _actions(BuildContext context, AppLocalizations l) {
+    final export = OutlinedButton(
+      key: const ValueKey('update-export'),
+      onPressed: widget.backup == null || _busy ? null : _export,
+      child: Text(l.updateExportData),
+    );
+    const gap = SizedBox(height: TsSpace.s2);
+    switch (_step) {
+      case _Step.idle:
+        return [
+          FilledButton(
+            key: const ValueKey('update-now'),
+            autofocus: true,
+            onPressed: _update,
+            child: Text(l.updateNow),
+          ),
+          gap,
+          export,
+        ];
+      case _Step.downloading:
+        final value = _total > 0 ? _received / _total : null;
+        final percent = value == null ? 0 : (value * 100).floor();
+        return [
+          LinearProgressIndicator(key: const ValueKey('update-progress'), value: value),
+          const SizedBox(height: TsSpace.s2),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l.updateDownloading(percent, _size(context, _received), _size(context, _total)),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: TsSpace.s4),
+          OutlinedButton(
+            key: const ValueKey('update-cancel'),
+            autofocus: true,
+            onPressed: _cancel,
+            child: Text(l.updateCancel),
+          ),
+        ];
+      case _Step.installing:
+        return [
+          const LinearProgressIndicator(key: ValueKey('update-installing')),
+          const SizedBox(height: TsSpace.s2),
+          Semantics(liveRegion: true, child: Text(l.updateInstalling, textAlign: TextAlign.center)),
+        ];
+      case _Step.failed:
+        return [
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _errorText(l),
+              key: const ValueKey('update-error'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+          const SizedBox(height: TsSpace.s4),
+          FilledButton(
+            key: const ValueKey('update-retry'),
+            autofocus: true,
+            onPressed: _update,
+            child: Text(l.updateRetry),
+          ),
+          gap,
+          TextButton(key: const ValueKey('update-manual'), onPressed: _manual, child: Text(l.updateManualDownload)),
+          gap,
+          export,
+        ];
+    }
   }
 
   Future<void> _export() async {
@@ -162,18 +362,7 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: TsSpace.s6),
-                            FilledButton(
-                              key: const ValueKey('update-now'),
-                              autofocus: true,
-                              onPressed: _update,
-                              child: Text(l.updateNow),
-                            ),
-                            const SizedBox(height: TsSpace.s2),
-                            OutlinedButton(
-                              key: const ValueKey('update-export'),
-                              onPressed: widget.backup == null || _busy ? null : _export,
-                              child: Text(l.updateExportData),
-                            ),
+                            ..._actions(context, l),
                             if (_busy) ...[
                               const SizedBox(height: TsSpace.s3),
                               Semantics(liveRegion: true, child: Text(l.backupWorking, textAlign: TextAlign.center)),

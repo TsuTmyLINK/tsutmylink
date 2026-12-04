@@ -2528,6 +2528,78 @@ abstract class AppLocalizations {
   /// **'Đã cũ nhiều phiên bản - cần cập nhật ngay'**
   String get updateBadgeCritical;
 
+  /// No description provided for @updateDownloading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải bản cập nhật: {percent}% ({received} / {total})'**
+  String updateDownloading(int percent, String received, String total);
+
+  /// No description provided for @updateCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ'**
+  String get updateCancel;
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang cài đặt - ứng dụng sẽ tự mở lại.'**
+  String get updateInstalling;
+
+  /// No description provided for @updateRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get updateRetry;
+
+  /// No description provided for @updateManualDownload.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải thủ công'**
+  String get updateManualDownload;
+
+  /// No description provided for @updateErrorNetwork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được bản cập nhật - hãy kiểm tra kết nối mạng rồi thử lại.'**
+  String get updateErrorNetwork;
+
+  /// No description provided for @updateErrorVerify.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản cập nhật tải về không qua được bước kiểm tra an toàn nên chưa được cài.'**
+  String get updateErrorVerify;
+
+  /// No description provided for @updateErrorIo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không ghi được tệp cập nhật - ổ đĩa có thể đã đầy hoặc tệp đang bị khoá.'**
+  String get updateErrorIo;
+
+  /// No description provided for @updateErrorNotNewer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản cập nhật không mới hơn phiên bản đang chạy nên chưa được cài.'**
+  String get updateErrorNotNewer;
+
+  /// No description provided for @updateErrorDraft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lưu tạm được biểu mẫu đang sửa nên chưa cài bản cập nhật.'**
+  String get updateErrorDraft;
+
+  /// No description provided for @docsDraftRestored.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là nội dung bạn đang sửa dở trước khi app cập nhật - chưa được lưu. Kiểm tra rồi bấm Lưu.'**
+  String get docsDraftRestored;
+
+  /// No description provided for @docsDraftLost.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở lại được văn bản đang sửa trước khi cập nhật (văn bản có thể đã bị xoá).'**
+  String get docsDraftLost;
+
   /// No description provided for @aboutAppVersion.
   ///
   /// In vi, this message translates to:

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,6 +34,7 @@ class SettingsStore extends ChangeNotifier {
   static const _kMonitorMetered = 'monitor.allow_metered';
   static const _kLinkNetwork = 'link.network_explained';
   static const _kLinkCamera = 'link.camera_explained';
+  static const _kResumeTab = 'update.resume_tab';
 
   /// Chu kỳ giám sát (phút) - khớp `INTERVAL_CHOICES_MIN` của lõi; WorkManager không chạy dưới 15 phút.
   static const monitorIntervalChoices = [15, 30, 60, 180];
@@ -64,6 +67,19 @@ class SettingsStore extends ChangeNotifier {
   int _monitorIntervalMin;
   int _monitorSlowMs;
   bool _monitorAllowMetered;
+
+  /// Thẻ đang mở của khung chính (không lưu thường xuyên - chỉ ghi khi sắp cập nhật, [saveResumeTab]).
+  int shellTab = 0;
+
+  /// Lưu màn hình đang mở trước khi chạy bộ cài (`APP_INTEGRITY.md` mục 2.7 bước 4).
+  Future<void> saveResumeTab() => _prefs.setInt(_kResumeTab, shellTab);
+
+  /// Màn hình đã lưu trước khi cập nhật - đọc một lần rồi xoá.
+  int? takeResumeTab() {
+    final v = _prefs.getInt(_kResumeTab);
+    if (v != null) unawaited(_prefs.remove(_kResumeTab));
+    return v;
+  }
 
   int get monitorIntervalMin => _monitorIntervalMin;
   int get monitorSlowMs => _monitorSlowMs;

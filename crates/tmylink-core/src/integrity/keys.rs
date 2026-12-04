@@ -21,6 +21,17 @@ pub const PRODUCTION: &[PinnedKey] = &[(
     ],
 )];
 
+/// Khoá updater của Tsu Tmy LINK (ADR-0011 mục 2.3, 5): ký mô tả gói `_update-<nền tảng>-<kiến trúc>.json` của từng Release.
+/// Khoá riêng chỉ nằm ở GitHub Environment `release` (tạo 04/12/2026); `data/updater/jwks.json` là bản chép khoá công khai. Mô tả gói
+/// ký bằng khoá khác bị từ chối, giao diện đưa **Tải thủ công**: thà không cập nhật hơn chạy một tệp chưa kiểm được.
+pub const UPDATER: &[PinnedKey] = &[(
+    "tmylink-updater-2026",
+    [
+        0xe2, 0x33, 0x35, 0x38, 0x30, 0x65, 0x15, 0x61, 0x1e, 0x86, 0x54, 0x17, 0x6b, 0xaa, 0xfb, 0x97, 0xd8,
+        0x65, 0x91, 0x9c, 0xb7, 0x83, 0xe1, 0xc4, 0xac, 0x81, 0x92, 0x11, 0x56, 0xc9, 0x0e, 0x8f,
+    ],
+)];
+
 /// Khoá của `kid`, nếu đã ghim.
 #[must_use]
 pub fn find<'a>(keys: &'a [PinnedKey], kid: &str) -> Option<&'a [u8; 32]> {
@@ -50,6 +61,29 @@ mod tests {
                 find(PRODUCTION, kid).map(<[u8; 32]>::as_slice),
                 Some(x.as_slice()),
                 "khoá ghim cho `{kid}` lệch data/versions/jwks.json"
+            );
+        }
+    }
+
+    /// `data/updater/jwks.json` (do `scripts/tao-khoa-updater.sh` ghi) là danh sách workflow phát hành dùng để chặn khoá lạ: lệch với
+    /// khoá ghim ở đây nghĩa là Release ký xong mà không bản app nào cập nhật được.
+    #[test]
+    fn khoa_updater_ghim_khop_jwks() {
+        let jwks: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../data/updater/jwks.json")).unwrap();
+        let keys = jwks["keys"].as_array().unwrap();
+        assert_eq!(
+            keys.len(),
+            UPDATER.len(),
+            "khoá updater công bố và khoá ghim lệch nhau"
+        );
+        for jwk in keys {
+            let x = URL_SAFE_NO_PAD.decode(jwk["x"].as_str().unwrap()).unwrap();
+            let kid = jwk["kid"].as_str().unwrap();
+            assert_eq!(
+                find(UPDATER, kid).map(<[u8; 32]>::as_slice),
+                Some(x.as_slice()),
+                "{kid}"
             );
         }
     }

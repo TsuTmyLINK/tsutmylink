@@ -35,6 +35,27 @@ final class MemoryDocumentRepository implements DocumentRepository {
 
   List<DocumentDto> get all => List.unmodifiable(_docs);
 
+  /// Nháp biểu mẫu (mô phỏng bảng `meta` của lõi).
+  final drafts = <String, String>{};
+
+  /// Đặt lỗi cho lần ghi nháp kế.
+  Object? failNextDraft;
+
+  @override
+  Future<void> putDraft(String slot, String content) async {
+    if (failNextDraft case final e?) {
+      failNextDraft = null;
+      throw e;
+    }
+    drafts[slot] = content;
+  }
+
+  @override
+  Future<String?> takeDraft(String slot) async => drafts.remove(slot);
+
+  @override
+  Future<void> clearDraft(String slot) async => drafts.remove(slot);
+
   @override
   Future<DocumentPage> query(DocumentQuery q) async {
     queries++;

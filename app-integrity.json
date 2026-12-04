@@ -4,6 +4,7 @@
   "channels": ["github", "winget", "scoop", "play"],
   "platforms": ["windows", "android"],
   "install_scope": "per-user",
+  "silent_update": true,
   "update_gate": {
     "since": "26.12.0201",
     "test": "apps/tmylink/test/update_gate_test.dart",

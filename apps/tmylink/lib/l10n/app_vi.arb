@@ -1082,6 +1082,31 @@
   "updateOpenFailed": "Không mở được trang tải bản mới. Hãy tải bản mới nhất tại tmylink.tsumind.com.",
   "updateBadgeWarning": "Có phiên bản mới - cần cập nhật",
   "updateBadgeCritical": "Đã cũ nhiều phiên bản - cần cập nhật ngay",
+  "updateDownloading": "Đang tải bản cập nhật: {percent}% ({received} / {total})",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCancel": "Huỷ",
+  "updateInstalling": "Đang cài đặt - ứng dụng sẽ tự mở lại.",
+  "updateRetry": "Thử lại",
+  "updateManualDownload": "Tải thủ công",
+  "updateErrorNetwork": "Không tải được bản cập nhật - hãy kiểm tra kết nối mạng rồi thử lại.",
+  "updateErrorVerify": "Bản cập nhật tải về không qua được bước kiểm tra an toàn nên chưa được cài.",
+  "updateErrorIo": "Không ghi được tệp cập nhật - ổ đĩa có thể đã đầy hoặc tệp đang bị khoá.",
+  "updateErrorNotNewer": "Bản cập nhật không mới hơn phiên bản đang chạy nên chưa được cài.",
+  "updateErrorDraft": "Không lưu tạm được biểu mẫu đang sửa nên chưa cài bản cập nhật.",
+  "docsDraftRestored": "Đây là nội dung bạn đang sửa dở trước khi app cập nhật - chưa được lưu. Kiểm tra rồi bấm Lưu.",
+  "docsDraftLost": "Không mở lại được văn bản đang sửa trước khi cập nhật (văn bản có thể đã bị xoá).",
   "aboutAppVersion": "Phiên bản {version}",
   "@aboutAppVersion": {
     "placeholders": {

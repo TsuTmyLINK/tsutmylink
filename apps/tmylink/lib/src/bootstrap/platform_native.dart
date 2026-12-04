@@ -12,6 +12,7 @@ import '../bridge/generated/frb_generated.dart';
 import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
+import '../services/app_updater.dart';
 import '../services/data_backup.dart';
 import '../services/device_sync.dart';
 import '../services/key_storage.dart';
@@ -30,8 +31,9 @@ Future<PlatformBindings> loadPlatform() async {
   await RustLib.init();
   final db = await dbPath();
   final updates = RustUpdateChecker(
-    // Bản kê đã kiểm chữ ký + chữ ký, cạnh kho (thư mục hỗ trợ của app) - không nằm trong kho đồng bộ.
-    cacheDir: '${File(db).parent.path}${Platform.pathSeparator}integrity',
+    // Bản kê đã kiểm chữ ký + chữ ký: bộ đệm, không nằm trong kho đồng bộ. Windows ở %LOCALAPPDATA% (INSTALL_LOCATIONS.md
+    // mục 2; bản đệm cũ ở %APPDATA% bỏ được, lần kiểm sau tải lại); nền tảng khác trong hộp cát của app.
+    cacheDir: windowsCacheDir('integrity') ?? '${File(db).parent.path}${Platform.pathSeparator}integrity',
     current: appVersion,
     channel: appChannel,
     platform: Platform.isAndroid ? 'android' : Platform.operatingSystem,
@@ -63,6 +65,8 @@ final class _NativeBindings implements PlatformBindings {
   final TableFiles tableFiles = const SystemTableFiles();
   @override
   final UpdateChecker updates;
+  @override
+  final AppUpdater updater = RustAppUpdater(current: appVersion, tempDir: RustAppUpdater.defaultTempDir());
   @override
   final SystemBadge systemBadge = Platform.isWindows ? ChannelSystemBadge() : const NoSystemBadge();
   @override

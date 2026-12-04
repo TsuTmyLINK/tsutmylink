@@ -1471,6 +1471,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateBadgeCritical => 'Several versions behind - update now';
 
   @override
+  String updateDownloading(int percent, String received, String total) {
+    return 'Downloading update: $percent% ($received / $total)';
+  }
+
+  @override
+  String get updateCancel => 'Cancel';
+
+  @override
+  String get updateInstalling => 'Installing - the app will reopen by itself.';
+
+  @override
+  String get updateRetry => 'Try again';
+
+  @override
+  String get updateManualDownload => 'Download manually';
+
+  @override
+  String get updateErrorNetwork => 'Couldn\'t download the update - check your network connection and try again.';
+
+  @override
+  String get updateErrorVerify => 'The downloaded update failed the safety check, so it wasn\'t installed.';
+
+  @override
+  String get updateErrorIo => 'Couldn\'t write the update file - the disk may be full or the file is locked.';
+
+  @override
+  String get updateErrorNotNewer => 'The update isn\'t newer than the running version, so it wasn\'t installed.';
+
+  @override
+  String get updateErrorDraft => 'Couldn\'t keep the form you were editing, so the update wasn\'t installed.';
+
+  @override
+  String get docsDraftRestored =>
+      'These are the unsaved changes you were making before the app updated. Check them, then select Save.';
+
+  @override
+  String get docsDraftLost =>
+      'Couldn\'t reopen the document you were editing before the update (it may have been deleted).';
+
+  @override
   String aboutAppVersion(String version) {
     return 'Version $version';
   }

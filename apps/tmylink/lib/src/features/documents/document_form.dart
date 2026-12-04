@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/directory_repository.dart' show ApiError;
 import '../../data/document_repository.dart';
+import '../../services/unsaved_work.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'document_labels.dart';
@@ -15,10 +18,81 @@ abstract final class DocLimits {
   static const summary = 4000;
 }
 
-/// Mở biểu mẫu thêm (khi [existing] `null`) hoặc sửa văn bản. Trả về bản ghi đã lưu, `null` khi huỷ.
-Future<DocumentDto?> showDocumentForm(BuildContext context, {DocumentDto? existing, DocDirection? direction}) {
+/// Ô nháp của biểu mẫu văn bản trong kho (`DocumentRepository.putDraft`).
+const documentFormDraftSlot = 'document_form';
+
+/// Nội dung biểu mẫu văn bản đang sửa dở, ghi trước khi app tự cập nhật (`APP_INTEGRITY.md` 2.7 bước 4) và mở lại sau
+/// đó. Ngày giữ nguyên chữ người dùng gõ (kể cả chưa hợp lệ) - mở lại đúng như lúc dừng.
+final class DocumentDraft {
+  const DocumentDraft({
+    this.id,
+    required this.direction,
+    required this.status,
+    required this.priority,
+    required this.texts,
+  });
+
+  /// Phiên bản định dạng nháp (đổi trường ⇒ tăng; bản lạ ⇒ bỏ nháp).
+  static const version = 1;
+
+  /// Tên các ô chữ (khớp khoá `doc-<tên>` của biểu mẫu).
+  static const fields = ['number', 'issuer', 'summary', 'assignee', 'department', 'issued', 'received', 'due', 'done'];
+
+  /// Id văn bản đang sửa; `null` = đang thêm mới.
+  final String? id;
+  final DocDirection direction;
+  final DocStatus status;
+  final int priority;
+  final Map<String, String> texts;
+
+  String toJson() => jsonEncode({
+    'v': version,
+    'id': id,
+    'direction': direction.name,
+    'status': status.name,
+    'priority': priority,
+    'texts': texts,
+  });
+
+  /// Nháp hỏng/lạ ⇒ `null` (bỏ qua, không làm hỏng lần mở app).
+  static DocumentDraft? fromJson(String raw) {
+    try {
+      final m = jsonDecode(raw);
+      if (m is! Map<String, Object?> || m['v'] != version) return null;
+      final texts = m['texts'];
+      if (texts is! Map<String, Object?>) return null;
+      final id = m['id'];
+      final priority = m['priority'];
+      return DocumentDraft(
+        id: id is String ? id : null,
+        direction: DocDirection.values.byName(m['direction']! as String),
+        status: DocStatus.values.byName(m['status']! as String),
+        priority: priority is int && priority >= 0 && priority <= 2 ? priority : 0,
+        texts: {
+          for (final f in fields)
+            if (texts[f] case final String v) f: v,
+        },
+      );
+    } on Object {
+      return null;
+    }
+  }
+}
+
+/// Mở biểu mẫu thêm (khi [existing] `null`) hoặc sửa văn bản. Trả về bản ghi đã lưu, `null` khi huỷ. [draft] (mở lại
+/// sau cập nhật) đè nội dung ban đầu.
+Future<DocumentDto?> showDocumentForm(
+  BuildContext context, {
+  DocumentDto? existing,
+  DocDirection? direction,
+  DocumentDraft? draft,
+}) {
   final narrow = MediaQuery.sizeOf(context).width < 600;
-  final form = DocumentForm(existing: existing, direction: direction ?? existing?.direction ?? DocDirection.incoming);
+  final form = DocumentForm(
+    existing: existing,
+    direction: draft?.direction ?? direction ?? existing?.direction ?? DocDirection.incoming,
+    draft: draft,
+  );
   return showDialog<DocumentDto>(
     context: context,
     barrierDismissible: false,
@@ -31,9 +105,12 @@ Future<DocumentDto?> showDocumentForm(BuildContext context, {DocumentDto? existi
 }
 
 class DocumentForm extends StatefulWidget {
-  const DocumentForm({super.key, this.existing, required this.direction});
+  const DocumentForm({super.key, this.existing, required this.direction, this.draft});
   final DocumentDto? existing;
   final DocDirection direction;
+
+  /// Nội dung sửa dở trước khi app cập nhật (đè [existing]); hiện dải báo "chưa được lưu".
+  final DocumentDraft? draft;
 
   @override
   State<DocumentForm> createState() => _DocumentFormState();
@@ -44,15 +121,35 @@ class _DocumentFormState extends State<DocumentForm> {
   late DocDirection _direction;
   late DocStatus _status;
   late int _priority;
-  late final _number = TextEditingController(text: widget.existing?.number);
-  late final _issuer = TextEditingController(text: widget.existing?.issuer);
-  late final _summary = TextEditingController(text: widget.existing?.summary);
-  late final _assignee = TextEditingController(text: widget.existing?.assignee);
-  late final _department = TextEditingController(text: widget.existing?.department);
-  late final _issued = TextEditingController(text: displayDate(widget.existing?.issuedOn));
-  late final _received = TextEditingController(text: displayDate(widget.existing?.receivedOn));
-  late final _due = TextEditingController(text: displayDate(widget.existing?.dueOn));
-  late final _done = TextEditingController(text: displayDate(widget.existing?.doneOn));
+  late final _number = _controller('number', widget.existing?.number);
+  late final _issuer = _controller('issuer', widget.existing?.issuer);
+  late final _summary = _controller('summary', widget.existing?.summary);
+  late final _assignee = _controller('assignee', widget.existing?.assignee);
+  late final _department = _controller('department', widget.existing?.department);
+  late final _issued = _controller('issued', displayDate(widget.existing?.issuedOn));
+  late final _received = _controller('received', displayDate(widget.existing?.receivedOn));
+  late final _due = _controller('due', displayDate(widget.existing?.dueOn));
+  late final _done = _controller('done', displayDate(widget.existing?.doneOn));
+
+  TextEditingController _controller(String field, String? saved) =>
+      TextEditingController(text: widget.draft?.texts[field] ?? saved);
+
+  Map<String, TextEditingController> get _texts => {
+    'number': _number,
+    'issuer': _issuer,
+    'summary': _summary,
+    'assignee': _assignee,
+    'department': _department,
+    'issued': _issued,
+    'received': _received,
+    'due': _due,
+    'done': _done,
+  };
+
+  /// Nội dung lúc mở ⇒ so để biết có sửa dở không (không có gì đổi thì không ghi nháp).
+  late final String _initial;
+  UnsavedWork? _unsaved;
+  DocumentRepository? _repo;
 
   /// Lỗi lõi trả về theo tên trường (`record.invalid` + `field`) - hiện ngay dưới đúng ô.
   final _serverErrors = <String, String>{};
@@ -62,13 +159,43 @@ class _DocumentFormState extends State<DocumentForm> {
   void initState() {
     super.initState();
     _direction = widget.direction;
-    _status = widget.existing?.status ?? DocStatus.new_;
-    _priority = widget.existing?.priority ?? 0;
+    _status = widget.draft?.status ?? widget.existing?.status ?? DocStatus.new_;
+    _priority = widget.draft?.priority ?? widget.existing?.priority ?? 0;
+    // Mở lại từ nháp ⇒ coi như đang sửa dở (cập nhật tiếp lần nữa vẫn giữ).
+    _initial = widget.draft == null ? _snapshot().toJson() : '';
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = AppScope.maybeOf(context);
+    if (_unsaved == null && scope != null) {
+      _repo = scope.documents;
+      _unsaved = scope.unsaved..register(this, save: _saveDraft, discard: _discardDraft);
+    }
+  }
+
+  DocumentDraft _snapshot() => DocumentDraft(
+    id: widget.existing?.id,
+    direction: _direction,
+    status: _status,
+    priority: _priority,
+    texts: {for (final e in _texts.entries) e.key: e.value.text},
+  );
+
+  /// Ghi nháp khi có sửa dở (modal cập nhật gọi ngay trước khi chạy bộ cài).
+  Future<void> _saveDraft() async {
+    final now = _snapshot().toJson();
+    if (now == _initial) return;
+    await _repo!.putDraft(documentFormDraftSlot, now);
+  }
+
+  Future<void> _discardDraft() => _repo!.clearDraft(documentFormDraftSlot);
+
+  @override
   void dispose() {
-    for (final c in [_number, _issuer, _summary, _assignee, _department, _issued, _received, _due, _done]) {
+    _unsaved?.unregister(this);
+    for (final c in _texts.values) {
       c.dispose();
     }
     super.dispose();
@@ -243,6 +370,29 @@ class _DocumentFormState extends State<DocumentForm> {
                       ],
                     ),
                   ),
+                  if (widget.draft != null) ...[
+                    const SizedBox(height: TsSpace.s3),
+                    Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        key: const ValueKey('doc-draft-restored'),
+                        padding: const EdgeInsets.all(TsSpace.s3),
+                        decoration: BoxDecoration(
+                          color: p.info.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(TsRadius.md),
+                          border: Border.all(color: p.info),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.restore, color: p.info),
+                            const SizedBox(width: TsSpace.s2),
+                            Expanded(child: Text(l.docsDraftRestored, style: t.bodyMedium)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: TsSpace.s4),
                   Text(l.docsDirection, style: t.labelLarge),
                   const SizedBox(height: TsSpace.s2),

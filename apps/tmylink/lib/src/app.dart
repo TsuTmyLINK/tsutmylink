@@ -15,6 +15,7 @@ import 'services/app_lock.dart';
 import 'services/monitor_service.dart';
 import 'services/reminders.dart';
 import 'services/settings_store.dart';
+import 'services/unsaved_work.dart';
 import 'services/update_gate.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/widgets/feedback.dart';
@@ -41,6 +42,7 @@ class _TmyAppState extends State<TmyApp> {
 
   /// Cổng phiên bản (P8): kiểm từ lúc mở app, độc lập với kho - kho hỏng vẫn khoá khi có bản mới.
   late final UpdateGateController _updates;
+  final _unsaved = UnsavedWork();
   late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
 
   /// Mở kho + đọc trạng thái khoá app (bộ kiểm PIN trong kho bí mật) song song.
@@ -152,6 +154,7 @@ class _TmyAppState extends State<TmyApp> {
               sync: sync,
               backup: backup,
               updates: _updates,
+              unsaved: _unsaved,
               // Màn khoá app TRÊN modal cập nhật: chưa mở khoá PIN thì không xuất được dữ liệu.
               child: _LockGate(
                 lock: lock,
@@ -159,6 +162,7 @@ class _TmyAppState extends State<TmyApp> {
                   controller: _updates,
                   platform: widget.platform,
                   backup: backup,
+                  unsaved: _unsaved,
                   child: navigator!,
                 ),
               ),

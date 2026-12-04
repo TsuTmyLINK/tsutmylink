@@ -26,7 +26,7 @@
       "installer": "nullsoft",
       "scope": "user",
       "silent": "/S",
-      "installDir": "%LOCALAPPDATA%\\Programs\\Tsu Tmy LINK",
+      "installDir": "%LOCALAPPDATA%\\Programs\\TsuMIND\\Tsu Tmy LINK",
       "bin": "tmylink.exe",
       "productCode": "TsuTmyLINK"
     },

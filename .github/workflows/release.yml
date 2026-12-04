@@ -3,13 +3,14 @@
 # chỉ x64 - KHÔNG job ARM64/Linux/macOS).
 #
 # Luồng: thẻ khớp `version:` của apps/tmylink/pubspec.yaml → cổng (ci.yml, rust.yml, flutter.yml - gọi lại nguyên bản) → dựng
-# Windows hai kênh (github cho bộ cài/portable, msstore cho MSIX) → đóng gói + kiểm thông tin phiên bản + KIỂM CÀI THẬT → SBOM
-# CycloneDX, SHA256SUMS.txt + chữ ký Sigstore keyless, chứng thực nguồn gốc SLSA → GitHub Release NHÁP.
+# Windows hai kênh (github cho bộ cài/portable, msstore cho MSIX) → đóng gói + kiểm thông tin phiên bản + KIỂM CÀI THẬT → ký mô tả gói
+# cập nhật một chạm (Environment `release`, có người duyệt) → SBOM CycloneDX, SHA256SUMS.txt + chữ ký Sigstore keyless, chứng thực nguồn gốc SLSA → GitHub Release NHÁP.
 #
 # Release luôn là NHÁP: chủ dự án quét VirusTotal, đọc ghi chú rồi tự công bố (PLAN P8 M8; DISTRIBUTION_TRUST 3). Bản kê chung
 # chỉ nâng `latest` SAU khi Release đã công bố và tải được (PACKAGING.md 9, APP_INTEGRITY 8.1).
 #
-# Tệp lên Release (`tsutmylink_<V>_windows-x64-<loại>`): `-setup.exe` (NSIS theo người dùng), `-portable.zip`, `_sbom.cdx.json`,
+# Tệp lên Release (`tsutmylink_<V>_windows-x64-<loại>`): `-setup.exe` (NSIS theo người dùng), `-portable.zip`,
+# `_update-windows-x64.json(.sig)` (mô tả gói cho cập nhật một chạm), `_sbom.cdx.json`,
 # `_provenance.intoto.jsonl`, `SHA256SUMS.txt(.sigstore.json)`; bản ổn định thêm `_winget-manifest.zip` + `_scoop.json` (P8 M7, nguyên liệu
 # nộp winget-pkgs/scoop-bucket - repo này KHÔNG giữ token ghi vào kênh, PACKAGING.md 3.1). MSIX (chưa ký) chỉ là artifact 30 ngày để nộp Store - không lên
 # Release (người dùng không cài được MSIX chưa ký).
@@ -129,9 +130,31 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: store-msix, path: store/*.msix, if-no-files-found: error, retention-days: 30 }
 
+  # Khoá updater (ADR-0011 mục 5) chỉ lộ cho job này: Environment `release` chỉ nhận thẻ v* và có người duyệt. Tách khỏi `production`
+  # (token Cloudflare của website) để mỗi job chỉ đọc được đúng bí mật của mình. Không chạy mã bên thứ ba nào ngoài action tải/đẩy tệp.
+  ky-cap-nhat:
+    name: Ký mô tả gói cập nhật (chờ duyệt)
+    needs: [version, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: dist, name: build-windows }
+      - name: Sinh + ký mô tả gói (APP_INTEGRITY 2.7.1)
+        env:
+          V: ${{ needs.version.outputs.v }}
+          TMYLINK_UPDATER_KEY: ${{ secrets.TMYLINK_UPDATER_KEY }}
+        run: python3 -I packaging/tools/mo_ta_goi.py --version "$V" --dist dist --out mo-ta
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: build-mo-ta, path: mo-ta/*, if-no-files-found: error }
+
   publish:
     name: SBOM, ký, chứng thực, tạo Release nháp
-    needs: [version, windows]
+    needs: [version, windows, ky-cap-nhat]
     runs-on: ubuntu-24.04
     permissions: { contents: write, id-token: write, attestations: write }
     env:

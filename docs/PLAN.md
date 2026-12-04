@@ -268,14 +268,43 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 (`update_lock.dart`) - trái `APP_INTEGRITY.md` mục 2.7 (`MUST NOT` mở trình duyệt). Kênh của app đều cài ngầm được ⇒ không được khai
 `silent_update: {"na"}`; `app-integrity.json` để trống `silent_update` (cổng 5e LƯU Ý) tới khi Phase này xong.
 
-- [ ] ADR chọn cơ chế cài ngầm Windows - GitHub (Velopack theo bảng 2.7, hay NSIS `/S` theo người dùng hiện có) + cách nhận biết kênh
-      cài (GitHub/winget/Scoop/Store) lúc chạy
-- [ ] Luồng trong modal: tiến trình tải + **Huỷ**; kiểm SHA-256 theo bản kê ⇒ chữ ký gói ⇒ phiên bản lớn hơn; cài ngầm; tự mở lại đúng
-      màn hình; lỗi ⇒ **Thử lại** + **Tải thủ công**. winget/Scoop: gọi `winget upgrade --id tsumind.TmyLINK --silent ...` /
-      `scoop update tsutmylink` (không ghi đè tệp trình quản lý gói); Android GitHub: `PackageInstaller`; Play: In-App Updates `IMMEDIATE`
-- [ ] Test năm ca (a)-(e) mục 2.7; kiểm tay một lần trên Windows thật (không UAC, không cửa sổ trình cài)
-- [ ] `app-integrity.json` `silent_update: true`; cổng 5e hết LƯU Ý
-- [ ] Vị trí cài: NSIS `InstallDir "$LOCALAPPDATA\Programs\TsuMIND\${PRODUCT}"` (bản cài mới; bản cũ giữ chỗ qua `InstallDirRegKey`),
+- [x] ADR chọn cơ chế cài ngầm Windows + nhận biết kênh - `docs/adr/ADR-0011-cap-nhat-mot-cham-windows.md` (04/12): giữ NSIS `/S /UPDATE`
+      (không Velopack), mô tả gói `_update-windows-x64.json` ký Ed25519 bằng khoá updater riêng, winget dùng luồng `github`, Scoop
+      `scoop update`, MSIX mở Store (chưa phát hành)
+- [x] M1 - Lõi Rust `integrity::update`: dựng URL từ hằng số + `V`, kiểm mô tả gói (chữ ký, sản phẩm/nền tảng, phiên bản = `latest` >
+      bản chạy, trần cỡ), tải gói có tiến trình + huỷ + trần cỡ + chỉ chuyển hướng trong danh sách host, SHA-256, dọn tệp tạm; test (a)-(e)
+      trong `crates/tmylink-core/src/integrity/update.rs` (8 test xanh 04/12); `network-egress.json` thêm `release-assets.githubusercontent.com`;
+      `keys::UPDATER` RỖNG tới 👤 khoá (mọi mô tả gói bị từ chối - fail closed)
+- [x] M2 - Cầu nối FFI (tải có tiến trình/huỷ dạng stream) + nhận biết kênh lúc chạy (MSIX/Scoop/NSIS) + chạy bộ cài tách rời (Windows) -
+      04/12: `integrity::install` (kênh theo đường dẫn tệp chạy - ADR-0011 2.2 sửa, kiểm lại SHA-256 ngay trước khi chạy, `setup.exe /S
+      /UPDATE /RELAUNCH` tách rời, Scoop qua PowerShell ẩn chờ app thoát rồi mở lại `current\`), `api/update.rs` (`update_route`,
+      `update_download` luồng `UpdateEvent` + `UpdateCancel`, `update_install`, `update_install_scoop`, `update_clean`; mã lỗi `update.*`);
+      nhánh `cfg(windows)` do job build Windows của CI kiểm (máy agent không có target MSVC)
+- [x] M3 - Modal: tiến trình (% + dung lượng) + **Huỷ**; lỗi ⇒ một câu + **Thử lại** + **Tải thủ công**; lưu `resume_route` rồi thoát;
+      `--after-update` mở lại đúng màn hình + dọn tệp tạm; vi/en; test `apps/tmylink/test/update_install_test.dart` - 04/12: `AppUpdater`
+      (`services/app_updater.dart`, tệp tạm `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Cache\update`), modal 4 bước (chờ/tải/cài/lỗi), kênh
+      Store/không cài tại chỗ ⇒ mở trang; lưu thẻ khung chính `update.resume_tab` (đọc một lần); 9 test mới xanh
+- [x] M3b - Biểu mẫu đang sửa dở (2.7 bước 4): modal khoá che biểu mẫu nên người dùng không lưu được ⇒ tự lưu nháp biểu mẫu (danh bạ,
+      văn bản) trước khi chạy bộ cài và mở lại sau `--after-update`, hoặc hỏi bỏ thay đổi; test - 04/12: biểu mẫu ghi được duy nhất là
+      văn bản (danh bạ chỉ nhập từ gói, không có biểu mẫu sửa); nháp nằm trong bảng `meta` của kho SQLCipher (`draft.rs`, không đồng bộ,
+      không vào `.tsubak`, trần 64 KiB, tên ô chữ thường) - KHÔNG SharedPreferences bản rõ; `UnsavedWork` (AppScope) ghi nháp TRƯỚC bộ
+      cài, ghi lỗi ⇒ không cài (`update.draft`), cài lỗi ⇒ bỏ nháp; mở app ⇒ `HomeShell` lấy nháp một lần, mở lại biểu mẫu + dải báo
+      "chưa được lưu"; biểu mẫu bí mật (PIN, mật khẩu sao lưu, mã ghép) không ghi nháp; test `tests/draft.rs` (4) +
+      `test/update_draft_test.dart` (7)
+- [x] M4 (04/12, CI Windows xanh) - NSIS: `/UPDATE` chờ app đóng (60 giây), chống hạ cấp theo `DisplayVersion`, cài nguyên tử `$INSTDIR.tmylink-new`/`.tmylink-old` có bản lùi,
+      `/RELAUNCH`; `test-install.ps1` thêm ca cập nhật N → N+1 + ca cùng phiên bản bị từ chối
+- [x] M5 (04/12) - `release.yml` job `ky-cap-nhat` (Environment `release`) sinh + ký mô tả gói bằng `packaging/tools/mo_ta_goi.py`, đính vào
+      Release; `scripts/tao-khoa-updater.sh` cho chủ dự án; mẫu ký từ công cụ qua được bộ kiểm của app (test Rust); phiếu DP-0005 không
+      áp dụng (chưa có khoá nào từng phát hành); sync bộ quy ước 13.26.0
+- [x] M6 (04/12) - khoá updater tạo theo ủy quyền của chủ dự án (chưa có bản sao lưu), khoá công khai `tmylink-updater-2026` ghim vào `integrity/keys.rs`
+- [ ] 👤 Duyệt PR #22 (chạm `release.yml` - tệp nhạy cảm), rồi agent gộp
+- [ ] Android (GitHub APK `PackageInstaller`, Play In-App Updates `IMMEDIATE`): làm trong Phase P9 - kênh Android chưa phát hành, P9 không
+      được phát hành khi thiếu luồng này
+- [x] Test năm ca (a)-(e) mục 2.7; kiểm trên Windows thật (04/12, Windows 11, tài khoản thường, UAC bật, gói CI của `f26b0ae`): `test-install.ps1`
+      đạt, không hộp thoại UAC, không cửa sổ trình cài. Chưa kiểm được: bấm **Cập nhật ngay** tải gói ký thật từ Release - cần hai bản phát
+      hành có luồng này, kiểm ở bản thứ hai
+- [x] `app-integrity.json` `silent_update: true`; cổng 5e hết LƯU Ý (04/12)
+- [x] Vị trí cài (04/12, CI Windows xanh): NSIS `InstallDir "$LOCALAPPDATA\Programs\TsuMIND\${PRODUCT}"` (bản cài mới; bản cũ giữ chỗ qua `InstallDirRegKey`),
       lối tắt `$SMPROGRAMS\TsuMIND\${PRODUCT}.lnk` (gỡ cài xoá cả lối tắt cũ ở gốc), bộ đệm bản kê sang
       `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Cache\integrity` (bản kê đệm cũ bỏ được - lần chạy sau tải lại); cập nhật bảng mục 3d
 

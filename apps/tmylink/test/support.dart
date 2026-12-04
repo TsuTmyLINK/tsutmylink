@@ -11,6 +11,7 @@ import 'package:tmylink/src/data/document_repository.dart';
 import 'package:tmylink/src/data/memory_directory.dart';
 import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
+import 'package:tmylink/src/services/app_updater.dart';
 import 'package:tmylink/src/services/data_backup.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/monitor_service.dart';
@@ -169,6 +170,8 @@ final class FakePlatform implements PlatformBindings {
   final FakeTableFiles tableFiles = FakeTableFiles();
   @override
   final FakeUpdateChecker updates = FakeUpdateChecker();
+  @override
+  final FakeAppUpdater updater = FakeAppUpdater();
   @override
   final FakeSystemBadge systemBadge = FakeSystemBadge();
   @override
@@ -572,4 +575,44 @@ final class FakeMonitorBackground implements MonitorBackground {
       calls.add('schedule $intervalMin ${allowMetered ? 'metered' : 'wifi'}');
   @override
   Future<void> cancel() async => calls.add('cancel');
+}
+
+/// Cập nhật một chạm giả: test điều khiển luồng tải bằng [events] và ghi lại lời gọi.
+final class FakeAppUpdater implements AppUpdater {
+  @override
+  UpdateRoute route = UpdateRoute.nsis;
+  StreamController<UpdateProgressEvent>? events;
+  final downloads = <String>[];
+  final installed = <UpdatePackage?>[];
+  int cancels = 0;
+  int cleans = 0;
+  int quits = 0;
+
+  /// Lỗi ném ra ở [install] (vd. `update.hash_mismatch` khi kiểm lại).
+  UpdateFailure? installError;
+
+  @override
+  Stream<UpdateProgressEvent> download(String latest) {
+    downloads.add(latest);
+    return (events = StreamController<UpdateProgressEvent>()).stream;
+  }
+
+  @override
+  void cancel() {
+    cancels++;
+    events?.addError(const UpdateFailure('update.cancelled'));
+  }
+
+  @override
+  Future<void> install(UpdatePackage? package) async {
+    installed.add(package);
+    final e = installError;
+    if (e != null) throw e;
+  }
+
+  @override
+  void clean() => cleans++;
+
+  @override
+  Future<void> quit() async => quits++;
 }
