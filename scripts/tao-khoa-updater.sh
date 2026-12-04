@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
-# tao-khoa-updater.sh - CHỦ DỰ ÁN chạy MỘT LẦN, trong cửa sổ terminal thật (ADR-0011 mục 5). Agent KHÔNG chạy tệp này.
+# tao-khoa-updater.sh - CHỦ DỰ ÁN chạy MỘT LẦN, trong cửa sổ terminal thật (ADR-0011 mục 5).
 #
 #   ./scripts/tao-khoa-updater.sh
+#   ./scripts/tao-khoa-updater.sh --uy-quyen   # agent chạy, CHỈ khi chủ dự án ủy quyền rõ cho đúng khoá này; không sao lưu
 #
 # 1. Tạo GitHub Environment `release`: chỉ thẻ `v*`, có người duyệt (mỗi lần ký mô tả gói phải được bấm duyệt).
 # 2. Sinh cặp khoá Ed25519 TRONG BỘ NHỚ; khoá riêng đi thẳng vào secret `TMYLINK_UPDATER_KEY` qua stdin - không ghi đĩa, không in.
@@ -24,7 +25,13 @@ NGUOI_DUYET="${NGUOI_DUYET:-nguyentrangtinhsu}"
 
 dung() { echo "DỪNG: $*" >&2; exit 1; }
 
-[[ -t 0 && -t 1 ]] || dung "chạy trong cửa sổ terminal thật (không qua agent, không qua ống)."
+UY_QUYEN=0
+case "${1:-}" in
+  "") ;;
+  --uy-quyen) UY_QUYEN=1 ;;
+  *) dung "tham số không hiểu: $1" ;;
+esac
+[[ $UY_QUYEN == 1 || ( -t 0 && -t 1 ) ]] || dung "chạy trong cửa sổ terminal thật (không qua agent, không qua ống)."
 for c in gh openssl python3; do command -v "$c" >/dev/null || dung "thiếu lệnh $c"; done
 GH_TOKEN="$(gh auth token --user "$TAI_KHOAN")" || dung "gh chưa đăng nhập tài khoản $TAI_KHOAN"
 export GH_TOKEN
@@ -37,8 +44,10 @@ if gh api "repos/$REPO/environments/$MOI_TRUONG" >/dev/null 2>&1; then
 fi
 
 echo "Sẽ tạo khoá ký cập nhật '$KID' cho $REPO (Environment '$MOI_TRUONG', người duyệt: $NGUOI_DUYET)."
-read -r -p "Gõ TAO KHOA để tiếp tục: " tra_loi
-[[ "$tra_loi" == "TAO KHOA" ]] || dung "không tạo gì"
+if [[ $UY_QUYEN == 0 ]]; then
+  read -r -p "Gõ TAO KHOA để tiếp tục: " tra_loi
+  [[ "$tra_loi" == "TAO KHOA" ]] || dung "không tạo gì"
+fi
 
 id=$(gh api "users/$NGUOI_DUYET" --jq .id)
 printf '{"wait_timer":0,"prevent_self_review":true,"reviewers":[{"type":"User","id":%s}],"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' "$id" \
@@ -53,7 +62,9 @@ trap 'unset khoa' EXIT
 x="$(printf '%s\n' "$khoa" | openssl pkey -in /dev/stdin -pubout -outform DER | tail -c 32 | base64 -w0 | tr '+/' '-_' | tr -d '=')"
 [[ ${#x} -eq 43 ]] || dung "khoá công khai sai độ dài"
 
-if command -v age >/dev/null; then
+if [[ $UY_QUYEN == 1 ]]; then
+  echo "(Chạy theo ủy quyền - không sao lưu: mật khẩu sao lưu chỉ chủ dự án được biết.)"
+elif command -v age >/dev/null; then
   read -r -p "Sao lưu khoá riêng, mã hoá bằng mật khẩu (age -p)? [c/K] " sl
   if [[ "$sl" == [cC] ]]; then
     read -r -p "Đường dẫn tệp .age (NGOÀI repo, nên là ổ rời): " tep

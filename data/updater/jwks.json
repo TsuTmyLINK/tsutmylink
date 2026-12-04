@@ -1,1 +1,1 @@
-{"keys":[]}
+{"keys":[{"kty":"OKP","crv":"Ed25519","x":"4jM1ODBlFWEehlQXa6r7l9hlkZy3g-HErIGSEVbJDo8","use":"sig","alg":"EdDSA","kid":"tmylink-updater-2026"}]}

@@ -586,13 +586,13 @@ mod tests {
             verify_descriptor(&r.descriptor, b"x..y", &k, T, NEW, CUR),
             Err(UpdateError::BadSignature)
         );
-        // Khoá production rỗng (chưa ghim khoá updater) ⇒ không bao giờ chạy tệp nào.
-        assert_eq!(
-            verify_descriptor(&r.descriptor, &r.sig, keys::UPDATER, T, NEW, CUR).is_ok(),
-            keys::UPDATER
-                .iter()
-                .any(|(_, k)| *k == sk(7).verifying_key().to_bytes())
-        );
+        // Khoá updater thật không nhận mô tả ký bằng khoá thử; không ghim khoá nào ⇒ không nhận gì.
+        for keys in [keys::UPDATER, &[]] {
+            assert_eq!(
+                verify_descriptor(&r.descriptor, &r.sig, keys, T, NEW, CUR),
+                Err(UpdateError::BadSignature)
+            );
+        }
     }
 
     #[tokio::test]

@@ -22,10 +22,15 @@ pub const PRODUCTION: &[PinnedKey] = &[(
 )];
 
 /// Khoá updater của Tsu Tmy LINK (ADR-0011 mục 2.3, 5): ký mô tả gói `_update-<nền tảng>-<kiến trúc>.json` của từng Release.
-/// RỖNG tới khi chủ dự án chạy `scripts/tao-khoa-updater.sh` và khoá công khai `tmylink-updater-2026` được ghim ở đây - khi rỗng,
-/// mọi mô tả gói bị từ chối (cập nhật một chạm dừng ở bước kiểm, giao diện đưa **Tải thủ công**): thà không cập nhật hơn chạy
-/// một tệp chưa kiểm được.
-pub const UPDATER: &[PinnedKey] = &[];
+/// Khoá riêng chỉ nằm ở GitHub Environment `release` (tạo 04/12/2026); `data/updater/jwks.json` là bản chép khoá công khai. Mô tả gói
+/// ký bằng khoá khác bị từ chối, giao diện đưa **Tải thủ công**: thà không cập nhật hơn chạy một tệp chưa kiểm được.
+pub const UPDATER: &[PinnedKey] = &[(
+    "tmylink-updater-2026",
+    [
+        0xe2, 0x33, 0x35, 0x38, 0x30, 0x65, 0x15, 0x61, 0x1e, 0x86, 0x54, 0x17, 0x6b, 0xaa, 0xfb, 0x97, 0xd8,
+        0x65, 0x91, 0x9c, 0xb7, 0x83, 0xe1, 0xc4, 0xac, 0x81, 0x92, 0x11, 0x56, 0xc9, 0x0e, 0x8f,
+    ],
+)];
 
 /// Khoá của `kid`, nếu đã ghim.
 #[must_use]
