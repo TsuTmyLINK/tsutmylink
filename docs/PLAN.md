@@ -297,9 +297,7 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       Release; `scripts/tao-khoa-updater.sh` cho chủ dự án; mẫu ký từ công cụ qua được bộ kiểm của app (test Rust); phiếu DP-0005 không
       áp dụng (chưa có khoá nào từng phát hành); sync bộ quy ước 13.26.0
 - [x] M6 (04/12) - khoá updater tạo theo ủy quyền của chủ dự án (chưa có bản sao lưu), khoá công khai `tmylink-updater-2026` ghim vào `integrity/keys.rs`
-- [ ] 👤 Duyệt PR #22 (chạm `release.yml` - tệp nhạy cảm), rồi agent gộp
-- [ ] Android (GitHub APK `PackageInstaller`, Play In-App Updates `IMMEDIATE`): làm trong Phase P9 - kênh Android chưa phát hành, P9 không
-      được phát hành khi thiếu luồng này
+- [x] PR #22 chủ dự án duyệt, gộp 04/12 (`f562b3c`)
 - [x] Test năm ca (a)-(e) mục 2.7; kiểm trên Windows thật (04/12, Windows 11, tài khoản thường, UAC bật, gói CI của `f26b0ae`): `test-install.ps1`
       đạt, không hộp thoại UAC, không cửa sổ trình cài. Chưa kiểm được: bấm **Cập nhật ngay** tải gói ký thật từ Release - cần hai bản phát
       hành có luồng này, kiểm ở bản thứ hai
@@ -312,6 +310,9 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 áp dụng". **Mô hình**: Opus (cập nhật, chữ ký, cài đặt)
 
 ### Phase P9 - Phát hành Android
+
+- [ ] Cập nhật một chạm Android (chuyển từ Phase DP-0003): GitHub APK `PackageInstaller`, Play In-App Updates `IMMEDIATE` - không được phát
+      hành khi thiếu luồng này
 
 **Nghiệm thu**: APK/AAB theo ABI, minSdk 23, targetSdk mới nhất Play yêu cầu, keystore ở GitHub Secrets (không bao giờ
 ở repo), KHÔNG chứng thực gửi máy chủ (Play Integrity bị cấm - ADR-0008 2.2/2.5), toàn vẹn theo `APP_INTEGRITY.md` v2, quyền tối thiểu (`POST_NOTIFICATIONS`, `NEARBY_WIFI_DEVICES` khi đồng bộ,
