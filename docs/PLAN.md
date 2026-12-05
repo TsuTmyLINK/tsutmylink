@@ -332,7 +332,8 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 
 - [x] Chủ dự án chọn bảng màu 05/12: **hồng san hô** `#C9304F` (tối `#FF8FA3`, OKLCH H 14.8) (ưu tiên ý tưởng nữ tính của người lập ý tưởng `Tmy156`); kiểm tương phản WCAG AA (>= 4.5:1) sáng + tối,
       không trùng sắc độ sản phẩm khác (`contact` #AB437B, `files`, `lotus`, `compass`...)
-- [ ] Phiếu `HD-0037` ĐÃ GỬI 05/12 (`tsumind-standards/logs/handover/20261205_HD-0037_*`, nhắn `tsudev-standards-22`): đổi lớp `tmylink` (sáng + tối) + ghi chú bản sắc; chờ phát hành bộ quy ước
+- [x] Phiếu `HD-0037` XỬ LÝ 05/12 ở bộ quy ước `v13.44.0`: hồng san hô trượt cổng `check-products.mjs` (tối sát `danger`, sát TsuContact) ⇒
+      chủ dự án chọn **hồng phấn trầm** sáng `#8A5D66` / tối `#CA98A1` (bảng sinh tự động). Lịch sử: phiếu ĐÃ GỬI 05/12 (`tsumind-standards/logs/handover/20261205_HD-0037_*`, nhắn `tsudev-standards-22`): đổi lớp `tmylink` (sáng + tối) + ghi chú bản sắc; chờ phát hành bộ quy ước
 - [ ] Sync bộ quy ước, kiểm website (`site/`) + app Flutter (bảng màu app lấy cùng mã), ảnh chụp trước/sau, deploy qua CI
 - [ ] Phiếu `WEB` cho website chính nếu thẻ `/apps` dùng màu sản phẩm
 
