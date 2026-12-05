@@ -92,6 +92,43 @@ fn ban_ke_that_tu_tsumind_com_xac_minh_bang_khoa_ghim() {
     );
 }
 
+/// Xoay khoá (phiếu HD-0029): bản dựng ghim cả `tsu-versions-2026` lẫn `tsu-versions-2026b`. Không có khoá riêng production nên
+/// kiểm hai mặt: (1) danh sách nhiều khoá nhận chữ ký của khoá thứ hai, từ chối kid lạ; (2) với khoá production, header kid
+/// `tsu-versions-2026b` đi tới bước kiểm chữ ký (`BadSignature`, không phải `UnknownKey`) - tức kid đã được ghim.
+#[test]
+fn xoay_khoa_ghim_ca_hai_kid() {
+    let body = body_with(gh(serde_json::json!({ "latest": "26.12.0101" })));
+    let other = SigningKey::from_bytes(&[9u8; 32]);
+    let keys: Vec<PinnedKey> = vec![
+        (KID, signer().verifying_key().to_bytes()),
+        (keys::KID_2026B, other.verifying_key().to_bytes()),
+    ];
+    let h = B64.encode(format!(r#"{{"alg":"EdDSA","kid":"{}"}}"#, keys::KID_2026B));
+    let sig = other.sign(format!("{h}.{}", B64.encode(&body)).as_bytes());
+    let jws = format!("{h}..{}", B64.encode(sig.to_bytes())).into_bytes();
+    assert!(
+        verify(&body, &jws, NOW, None, &keys).is_ok(),
+        "khoá thứ hai phải được nhận"
+    );
+    assert!(
+        verify(&body, &sign(&body), NOW, None, &keys).is_ok(),
+        "khoá cũ vẫn được nhận"
+    );
+
+    let la = sign_header(r#"{"alg":"EdDSA","kid":"tsu-versions-2026c"}"#, &body);
+    assert_eq!(verify(&body, &la, NOW, None, &keys), Err(Rejected::UnknownKey));
+
+    for kid in [keys::KID_2026, keys::KID_2026B] {
+        assert!(keys::find(keys::PRODUCTION, kid).is_some(), "chưa ghim `{kid}`");
+        let jws = sign_header(&format!(r#"{{"alg":"EdDSA","kid":"{kid}"}}"#), &body);
+        assert_eq!(
+            verify(&body, &jws, NOW, None, keys::PRODUCTION),
+            Err(Rejected::BadSignature)
+        );
+    }
+    assert_eq!(keys::PRODUCTION.len(), 2);
+}
+
 #[test]
 fn chu_ky_sai_thi_bo() {
     let body = body_with(gh(serde_json::json!({ "latest": "26.12.0101" })));

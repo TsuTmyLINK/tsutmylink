@@ -7,19 +7,33 @@
 /// Một khoá Ed25519 ghim: `kid` và 32 byte khoá thô (trường `x` của JWK).
 pub type PinnedKey = (&'static str, [u8; 32]);
 
-/// `kid` bản kê đang được ký hôm nay.
+/// `kid` bản kê đang được ký hôm nay. Khoá này nằm trên máy trước 29/11/2026 nên coi như đã lộ (XK-0001 của tsumind): GỠ khỏi
+/// [`PRODUCTION`] ở bản phát hành đầu tiên sau khi tsumind.com báo đã chuyển sang ký bằng [`KID_2026B`] (phiếu HD-0029 mục 2).
 pub const KID_2026: &str = "tsu-versions-2026";
 
-/// Khoá production. `tsu-versions-2026` là `x` của `https://tsumind.com/.well-known/tsudev/versions-jwks.json`
-/// (đọc 03/12/2026; trùng khoá `tsucwico` ghim từ 27/11). `data/versions/jwks.json` là bản chép tệp đó - test đỏ khi
-/// hai nơi lệch nhau.
-pub const PRODUCTION: &[PinnedKey] = &[(
-    KID_2026,
-    [
-        0x95, 0xdd, 0x5f, 0x16, 0x80, 0x5d, 0x5a, 0x66, 0x14, 0xfe, 0x24, 0xca, 0x12, 0xaf, 0x3f, 0xd3, 0x1f,
-        0xb4, 0x28, 0x15, 0x8e, 0xa3, 0x65, 0x36, 0x28, 0x92, 0x15, 0x2c, 0xbf, 0x13, 0x54, 0x12,
-    ],
-)];
+/// `kid` khoá xoay thay [`KID_2026`] (công bố trong JWKS 05/12/2026, phiếu HD-0029). Máy chủ chưa ký bằng khoá này cho tới khi các
+/// app đã phát hành bản ghim cả hai.
+pub const KID_2026B: &str = "tsu-versions-2026b";
+
+/// Khoá production: `x` của `https://tsumind.com/.well-known/tsudev/versions-jwks.json` (`tsu-versions-2026` đọc 03/12/2026, trùng
+/// khoá `tsucwico` ghim từ 27/11; `tsu-versions-2026b` đọc 05/12/2026, khớp phiếu HD-0029). `data/versions/jwks.json` là bản chép
+/// tệp đó - test đỏ khi hai nơi lệch nhau.
+pub const PRODUCTION: &[PinnedKey] = &[
+    (
+        KID_2026,
+        [
+            0x95, 0xdd, 0x5f, 0x16, 0x80, 0x5d, 0x5a, 0x66, 0x14, 0xfe, 0x24, 0xca, 0x12, 0xaf, 0x3f, 0xd3,
+            0x1f, 0xb4, 0x28, 0x15, 0x8e, 0xa3, 0x65, 0x36, 0x28, 0x92, 0x15, 0x2c, 0xbf, 0x13, 0x54, 0x12,
+        ],
+    ),
+    (
+        KID_2026B,
+        [
+            0xe9, 0x62, 0xfe, 0xc2, 0x87, 0x26, 0x84, 0x92, 0xbf, 0x50, 0xb2, 0x30, 0xcb, 0xd5, 0x14, 0x71,
+            0xe7, 0x40, 0x29, 0x3e, 0x63, 0x25, 0x9d, 0xed, 0x10, 0x89, 0x62, 0xca, 0xd5, 0x64, 0xe2, 0xad,
+        ],
+    ),
+];
 
 /// Khoá updater của Tsu Tmy LINK (ADR-0011 mục 2.3, 5): ký mô tả gói `_update-<nền tảng>-<kiến trúc>.json` của từng Release.
 /// Khoá riêng chỉ nằm ở GitHub Environment `release` (tạo 04/12/2026); `data/updater/jwks.json` là bản chép khoá công khai. Mô tả gói
