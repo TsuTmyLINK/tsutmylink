@@ -1,78 +1,71 @@
 ---
-// Nội dung trang Tải về (dùng chung /tai-ve/ và /en/download/). Trạng thái nền tảng lấy từ NEN_TANG (lib/noi-dung.ts) -
+// Nội dung trang Tải về. Trạng thái nền tảng lấy từ NEN_TANG (lib/noi-dung.ts) -
 // ghi ĐÚNG sự thật. Tệp tải + lệnh cài CHỈ lấy từ bản chụp kênh cài (KENH_CAI, `npm run kenh:cai` - PACKAGING 8.1): kênh chưa có
 // gói thật thì không hiện lệnh, chưa có Release thì không có nút tải.
-import { KENH_CAI, NEN_TANG, NHAN_TRANG_THAI, RELEASES_URL, REPO, REPO_URL, type NgonNgu } from '../lib/noi-dung';
-interface Props { lang: NgonNgu }
-const { lang } = Astro.props;
-const en = lang === 'en';
+import { KENH_CAI, NEN_TANG, NHAN_TRANG_THAI, RELEASES_URL, REPO, REPO_URL } from '../lib/noi-dung';
 const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
 const { release, winget, scoop } = KENH_CAI;
-const mb = (co: number) => `${(co / 1_048_576).toLocaleString(en ? 'en' : 'vi', { maximumFractionDigits: 1 })} MB`;
-const nhanTep: Record<string, [string, string]> = {
-  installer: ['Bộ cài theo người dùng (không cần quyền quản trị)', 'Per-user installer (no admin rights)'],
-  portable: ['Bản giải nén chạy ngay (chạy tmylink.exe)', 'Portable zip (run tmylink.exe)'],
+const mb = (co: number) => `${(co / 1_048_576).toLocaleString('vi', { maximumFractionDigits: 1 })} MB`;
+const nhanTep: Record<string, string> = {
+  installer: 'Bộ cài theo người dùng (không cần quyền quản trị)',
+  portable: 'Bản giải nén chạy ngay (chạy tmylink.exe)',
 };
-const moTa: Record<string, [string, string]> = {
+const moTa: Record<string, string> = {
   windows: release
-    ? [`Phiên bản ${release.phienBan}: bộ cài theo người dùng và bản giải nén, Windows 10 và 11, x64.`, `Version ${release.phienBan}: per-user installer and portable zip, Windows 10 and 11, x64.`]
-    : ['Bộ cài theo người dùng (không cần quyền quản trị), Windows 10 và 11, x64. Sau đó có winget và Scoop.', 'Per-user installer (no admin rights), Windows 10 and 11, x64. winget and Scoop to follow.'],
-  android: ['Android 6.0 trở lên. Sẽ có trên Google Play và tệp APK ký số trên GitHub.', 'Android 6.0 and later. Will be on Google Play and as a signed APK on GitHub.'],
-  linux: ['Tạm dừng theo thứ tự nền tảng của TsuMIND (Windows, rồi Android).', 'Paused under the TsuMIND platform order (Windows first, then Android).'],
-  macos: ['Tạm dừng theo thứ tự nền tảng của TsuMIND.', 'Paused under the TsuMIND platform order.'],
-  ios: ['Tạm dừng theo thứ tự nền tảng của TsuMIND.', 'Paused under the TsuMIND platform order.'],
+    ? `Phiên bản ${release.phienBan}: bộ cài theo người dùng và bản giải nén, Windows 10 và 11, x64.`
+    : 'Bộ cài theo người dùng (không cần quyền quản trị), Windows 10 và 11, x64. Sau đó có winget và Scoop.',
+  android: 'Android 6.0 trở lên. Sẽ có trên Google Play và tệp APK ký số trên GitHub.',
+  linux: 'Tạm dừng theo thứ tự nền tảng của TsuMIND (Windows, rồi Android).',
+  macos: 'Tạm dừng theo thứ tự nền tảng của TsuMIND.',
+  ios: 'Tạm dừng theo thứ tự nền tảng của TsuMIND.',
 };
 ---
 <div class="khung tai-lieu">
   <article class="van-ban">
-    <h1>{en ? 'Download' : 'Tải về'}</h1>
+    <h1>Tải về</h1>
     {release && (
       <section aria-labelledby="ban-moi">
-        <h2 id="ban-moi">{en ? `Windows - version ${release.phienBan}` : `Windows - phiên bản ${release.phienBan}`}</h2>
-        <p>{en ? 'Windows 10 and 11, x64 (Windows 11 on ARM runs the x64 build). Released ' : 'Windows 10 và 11, x64 (Windows 11 ARM chạy bản x64). Phát hành ngày '}{release.ngay}.</p>
+        <h2 id="ban-moi">{`Windows - phiên bản ${release.phienBan}`}</h2>
+        <p>Windows 10 và 11, x64 (Windows 11 ARM chạy bản x64). Phát hành ngày {release.ngay}.</p>
         <div class="bang"><table>
-          <thead><tr><th scope="col">{en ? 'File' : 'Tệp'}</th><th scope="col">{en ? 'Size' : 'Cỡ'}</th><th scope="col">SHA-256</th></tr></thead>
+          <thead><tr><th scope="col">Tệp</th><th scope="col">Cỡ</th><th scope="col">SHA-256</th></tr></thead>
           <tbody>{release.tep.map((t) => (
-            <tr><th scope="row"><a href={t.url}>{nhanTep[t.loai]?.[en ? 1 : 0] ?? t.ten}</a><br /><code>{t.ten}</code></th><td>{mb(t.co)}</td><td><code class="bam">{t.sha256 ?? (en ? 'see SHA256SUMS.txt' : 'xem SHA256SUMS.txt')}</code></td></tr>
+            <tr><th scope="row"><a href={t.url}>{nhanTep[t.loai] ?? t.ten}</a><br /><code>{t.ten}</code></th><td>{mb(t.co)}</td><td><code class="bam">{t.sha256 ?? 'xem SHA256SUMS.txt'}</code></td></tr>
           ))}</tbody>
         </table></div>
-        {(winget || scoop) && <h3>{en ? 'Install from the command line' : 'Cài bằng lệnh'}</h3>}
+        {(winget || scoop) && <h3>Cài bằng lệnh</h3>}
         {winget && <><p>winget</p><pre><code>{winget.cai}</code></pre></>}
         {scoop && <><p>Scoop</p><pre><code>{scoop.caiDu.replace('; ', '\n')}</code></pre></>}
-        <h3>{en ? 'Verify your download' : 'Kiểm chứng tệp tải về'}</h3>
-        <p>{en
-          ? 'The Windows files are not Authenticode-signed yet, so SmartScreen may ask on first run. Check the SHA-256 against SHA256SUMS.txt (signed with Sigstore) before running; do not turn off SmartScreen or Defender.'
-          : 'Tệp Windows chưa ký Authenticode nên SmartScreen có thể hỏi khi chạy lần đầu. Hãy đối chiếu SHA-256 với SHA256SUMS.txt (ký bằng Sigstore) trước khi chạy; không cần và không nên tắt SmartScreen hay Defender.'}</p>
+        <h3>Kiểm chứng tệp tải về</h3>
+        <p>Tệp Windows chưa ký Authenticode nên SmartScreen có thể hỏi khi chạy lần đầu. Hãy đối chiếu SHA-256 với SHA256SUMS.txt (ký bằng Sigstore) trước khi chạy; không cần và không nên tắt SmartScreen hay Defender.</p>
         <pre><code>{`Get-FileHash .\\${release.tep[0]!.ten} -Algorithm SHA256\ngh attestation verify ${release.tep[0]!.ten} --repo ${REPO}`}</code></pre>
-        <p><a href={release.url} {...ngoai}>{en ? 'Release notes and all files ↗' : 'Ghi chú phát hành và mọi tệp ↗'}</a>{release.sums && <> · <a href={release.sums}>SHA256SUMS.txt</a></>}</p>
+        <p><a href={release.url} {...ngoai}>Ghi chú phát hành và mọi tệp ↗</a>{release.sums && <> · <a href={release.sums}>SHA256SUMS.txt</a></>}</p>
       </section>
     )}
     {!release && <div class="chu-y">
-      <p><b>{en ? 'No public release yet.' : 'Chưa có bản phát hành công khai.'}</b></p>
-      <p>{en
-        ? 'Tsu Tmy LINK is being finished for Windows first, then Android. Releases will be published on GitHub, signed, with checksums and build provenance. This page will list the files and install commands on release day.'
-        : 'Tsu Tmy LINK đang hoàn thiện cho Windows trước, rồi Android. Bản phát hành sẽ đăng trên GitHub, có chữ ký số, mã băm và chứng thực nguồn gốc bản dựng. Ngày phát hành, trang này sẽ có tệp tải và lệnh cài.'}</p>
+      <p><b>Chưa có bản phát hành công khai.</b></p>
+      <p>Tsu Tmy LINK đang hoàn thiện cho Windows trước, rồi Android. Bản phát hành sẽ đăng trên GitHub, có chữ ký số, mã băm và chứng thực nguồn gốc bản dựng. Ngày phát hành, trang này sẽ có tệp tải và lệnh cài.</p>
     </div>}
     <ul class="nen-tang">
       {NEN_TANG.map((n) => (
         <li data-nen-tang={n.ma} data-trang-thai={n.trangThai}>
           <b>{n.ten}</b>
-          <span class="nen-tang__trang-thai">{NHAN_TRANG_THAI[lang][n.trangThai]}</span>
-          <span class="nen-tang__may-nay">{en ? 'Your device' : 'Máy bạn đang dùng'}</span>
+          <span class="nen-tang__trang-thai">{NHAN_TRANG_THAI[n.trangThai]}</span>
+          <span class="nen-tang__may-nay">Máy bạn đang dùng</span>
         </li>
       ))}
     </ul>
     <div class="bang"><table>
-      <thead><tr><th scope="col">{en ? 'Platform' : 'Nền tảng'}</th><th scope="col">{en ? 'Status' : 'Trạng thái'}</th><th scope="col">{en ? 'Notes' : 'Ghi chú'}</th></tr></thead>
-      <tbody>{NEN_TANG.map((n) => <tr><th scope="row">{n.ten}</th><td>{NHAN_TRANG_THAI[lang][n.trangThai]}</td><td>{moTa[n.ma]![en ? 1 : 0]}</td></tr>)}</tbody>
+      <thead><tr><th scope="col">Nền tảng</th><th scope="col">Trạng thái</th><th scope="col">Ghi chú</th></tr></thead>
+      <tbody>{NEN_TANG.map((n) => <tr><th scope="row">{n.ten}</th><td>{NHAN_TRANG_THAI[n.trangThai]}</td><td>{moTa[n.ma]}</td></tr>)}</tbody>
     </table></div>
-    <h2>{en ? 'Follow releases' : 'Theo dõi bản phát hành'}</h2>
-    <p>{en ? 'Watch the repository on GitHub (Watch → Custom → Releases), or check ' : 'Bấm Watch → Custom → Releases trên GitHub để được báo, hoặc xem '}
-      <a href={RELEASES_URL} {...ngoai}>{en ? 'the Releases page ↗' : 'trang Releases ↗'}</a>.
-      {en ? 'Only download from this site or from that page.' : 'Chỉ tải từ trang này hoặc trang đó.'}</p>
-    <h2>{en ? 'Build from source' : 'Dựng từ mã nguồn'}</h2>
-    <p>{en ? 'Developers can build the app today: Rust core plus Flutter app, instructions in the ' : 'Lập trình viên có thể dựng app ngay: lõi Rust và app Flutter, hướng dẫn trong '}
+    <h2>Theo dõi bản phát hành</h2>
+    <p>Bấm Watch → Custom → Releases trên GitHub để được báo, hoặc xem 
+      <a href={RELEASES_URL} {...ngoai}>trang Releases ↗</a>.
+      Chỉ tải từ trang này hoặc trang đó.</p>
+    <h2>Dựng từ mã nguồn</h2>
+    <p>Lập trình viên có thể dựng app ngay: lõi Rust và app Flutter, hướng dẫn trong 
       <a href={`${REPO_URL}/blob/main/apps/tmylink/README.md`} {...ngoai}>apps/tmylink/README.md ↗</a>.</p>
-    {!en && <p>Danh bạ để thử: tải <a href="/goi-cau-hinh/">gói cấu hình mẫu</a>.</p>}
+    <p>Danh bạ để thử: tải <a href="/goi-cau-hinh/">gói cấu hình mẫu</a>.</p>
   </article>
 </div>

@@ -42,7 +42,7 @@ for (const cheDo of ['light', 'dark']) {
       if (kq.cuon > 0) { loi++; console.error(`[bo-cuc] LỖI ${nhan}: cuộn ngang ${kq.cuon}px`); }
       if (kq.tran.length) { loi++; console.error(`[bo-cuc] LỖI ${nhan}: tràn khung: ${kq.tran.join(', ')}`); }
       if (kq.hong.length) { loi++; console.error(`[bo-cuc] LỖI ${nhan}: ảnh hỏng: ${kq.hong.join(', ')}`); }
-      if (anhDir && (path === '/' || path === '/en/' || w === 360)) {
+      if (anhDir && (path === '/' || w === 360)) {
         mkdirSync(anhDir, { recursive: true });
         await page.screenshot({ path: join(anhDir, `${cheDo}-${w}${path.replace(/\//g, '_')}.png`), fullPage: true });
       }

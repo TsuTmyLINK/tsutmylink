@@ -1,0 +1,8 @@
+# Trang tiếng Anh cũ (đã gỡ - sản phẩm chỉ tiếng Việt, ADR-0021 bộ quy ước) chuyển hẳn về trang tiếng Việt tương ứng.
+/en/download/ /tai-ve/ 301
+/en/download /tai-ve/ 301
+/en/privacy/ /privacy/ 301
+/en/privacy /privacy/ 301
+/en/terms/ /terms/ 301
+/en/terms /terms/ 301
+/en/* / 301

@@ -18,7 +18,7 @@ import '../sync/sync_page.dart';
 import '../update/update_lock.dart';
 import 'backup_section.dart';
 
-/// Màn Cài đặt: giao diện, ngôn ngữ, khoá app, gói cấu hình đã cài, đồng bộ, sao lưu, giới thiệu.
+/// Màn Cài đặt: giao diện, khoá app, gói cấu hình đã cài, đồng bộ, sao lưu, giới thiệu.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -41,7 +41,7 @@ class SettingsPage extends StatelessWidget {
                 children: [
                   Semantics(header: true, child: Text(l.settingsTitle, style: t.headlineSmall)),
                   const SizedBox(height: TsSpace.s4),
-                  _Section(title: l.settingsAppearance, children: [_ThemePicker(), _LanguagePicker()]),
+                  _Section(title: l.settingsAppearance, children: [_ThemePicker()]),
                   _Section(title: l.settingsSecurity, children: const [_LockSettings()]),
                   _Section(title: l.settingsReminders, children: const [_ReminderSettings()]),
                   _Section(title: l.monitorSetting, children: const [_MonitorSettings()]),
@@ -144,28 +144,6 @@ class _ThemePicker extends StatelessWidget {
         ],
         selected: {s.theme},
         onSelectionChanged: (v) => unawaited(s.setTheme(v.first)),
-      ),
-    );
-  }
-}
-
-class _LanguagePicker extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final s = AppScope.of(context).settings;
-    return _Row(
-      label: l.settingsLanguage,
-      control: SegmentedButton<String>(
-        showSelectedIcon: false,
-        segments: [
-          ButtonSegment(value: '', label: Text(l.languageSystem)),
-          // Tên ngôn ngữ viết bằng chính ngôn ngữ đó (không dịch).
-          ButtonSegment(value: 'vi', label: Text(l.languageVi)),
-          ButtonSegment(value: 'en', label: Text(l.languageEn)),
-        ],
-        selected: {s.locale?.languageCode ?? ''},
-        onSelectionChanged: (v) => unawaited(s.setLocale(v.first.isEmpty ? null : Locale(v.first))),
       ),
     );
   }

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
 
@@ -263,7 +262,7 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
         leadDays: lead,
         hour: settings.reminderHour,
       );
-      final l = lookupAppLocalizations(settings.locale ?? _systemLocale());
+      final l = lookupAppLocalizations(SettingsStore.appLocale);
       await notifier.replace(reminderSlotIds, [for (final r in plan) describeReminder(l, r, lead)]);
       _lastError = null;
       _set(ReminderState.active, plan.length);
@@ -321,6 +320,3 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
     super.dispose();
   }
 }
-
-Locale _systemLocale() =>
-    PlatformDispatcher.instance.locale.languageCode == 'vi' ? const Locale('vi') : const Locale('en');

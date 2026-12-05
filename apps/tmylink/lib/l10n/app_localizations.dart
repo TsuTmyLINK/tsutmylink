@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
-import 'app_localizations_en.dart';
 import 'app_localizations_vi.dart';
 
 // ignore_for_file: type=lint
@@ -90,7 +89,7 @@ abstract class AppLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('vi')];
+  static const List<Locale> supportedLocales = <Locale>[Locale('vi')];
 
   /// No description provided for @appTitle.
   ///
@@ -469,30 +468,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tối'**
   String get themeDark;
-
-  /// No description provided for @settingsLanguage.
-  ///
-  /// In vi, this message translates to:
-  /// **'Ngôn ngữ'**
-  String get settingsLanguage;
-
-  /// No description provided for @languageSystem.
-  ///
-  /// In vi, this message translates to:
-  /// **'Theo hệ thống'**
-  String get languageSystem;
-
-  /// No description provided for @languageVi.
-  ///
-  /// In vi, this message translates to:
-  /// **'Tiếng Việt'**
-  String get languageVi;
-
-  /// No description provided for @languageEn.
-  ///
-  /// In vi, this message translates to:
-  /// **'English'**
-  String get languageEn;
 
   /// No description provided for @settingsSecurity.
   ///
@@ -2616,7 +2591,7 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'vi'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['vi'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -2625,8 +2600,6 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en':
-      return AppLocalizationsEn();
     case 'vi':
       return AppLocalizationsVi();
   }

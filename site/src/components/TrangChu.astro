@@ -1,34 +1,14 @@
 ---
 // Trang chủ kể chuyện theo DÒNG THỜI GIAN một ngày làm việc (docs/ARCHITECTURE.md mục 4 - không kiểu "hero + lưới khối
-// tính năng"). Dùng chung cho / và /en/. Ảnh là màn hình thật của app với dữ liệu giả (apps/tmylink/test/website_shots_test.dart).
+// tính năng"). Ảnh là màn hình thật của app với dữ liệu giả (apps/tmylink/test/website_shots_test.dart).
 import Anh from './Anh.astro';
 import Video from './Video.astro';
-import { NEN_TANG, NHAN_TRANG_THAI, REPO_URL, SAN_PHAM, SITE, TRANG_CHU, type NgonNgu } from '../lib/noi-dung';
+import { NEN_TANG, NHAN_TRANG_THAI, REPO_URL, SAN_PHAM, SITE, TRANG_CHU } from '../lib/noi-dung';
 
-interface Props { lang: NgonNgu }
-const { lang } = Astro.props;
-const en = lang === 'en';
-const L = lang;
+/** Thư mục ảnh/video theo ngôn ngữ (chỉ tiếng Việt - ADR-0021 bộ quy ước). */
+const L = 'vi';
 
-const T = en ? {
-  nhan: 'Free · offline-first · Windows and Android',
-  h1: 'Every system, document and deadline on one desk.',
-  phu: 'A digital workspace for commune and ward officials: open the right government system in one keystroke, know which one is down, track incoming and outgoing documents and their deadlines. Your data stays on your own devices.',
-  xemNgay: 'Follow one working day',
-  tai: 'Download',
-  ghiChu: 'No account, no sign-up, no data sent anywhere. Not for classified documents.',
-  lichTrinh: 'Today',
-  ngayH2: 'One working day with Tsu Tmy LINK',
-  ngayP: 'A fictional official, a fictional commune, fictional data (all systems end in .example) - but every screen below is the real app.',
-  camKetH2: 'Your data stays on your devices',
-  taiH2: 'Platforms',
-  taiP: 'No public release yet. Windows comes first, then Android. Releases will appear on GitHub and on this site.',
-  mayNay: 'Your device',
-  hoiDapH2: 'Questions',
-  heSinhThai: 'is part of the TsuMIND ecosystem: free tools that keep your data on your devices.',
-  heSinhThaiNut: 'See other products',
-  ma: 'Source code on GitHub',
-} : {
+const T = {
   nhan: 'Miễn phí · chạy trên máy · Windows và Android',
   h1: 'Mọi hệ thống, văn bản và hạn xử lý trên một bàn làm việc.',
   phu: 'Bàn làm việc số cho cán bộ xã, phường: mở đúng hệ thống trong một phím bấm, biết ngay hệ thống nào đang sập, theo dõi văn bản đến, đi và hạn xử lý. Dữ liệu chỉ nằm trên thiết bị của bạn.',
@@ -48,28 +28,7 @@ const T = en ? {
   ma: 'Mã nguồn trên GitHub',
 };
 
-const gio = en ? [
-  { id: 'g0730', gio: '07:30', nhan: 'Start the day', tieuDe: 'Open the laptop, see what is due today',
-    p: 'The Overview screen counts documents in progress, overdue and due soon, and shows a 7-day deadline chart. Everything is read from the encrypted database on this computer.',
-    ds: ['Overdue items are counted separately', 'Deadlines for the next 7 days at a glance'],
-    anh: 'tong-quan-light', alt: 'Overview screen: 6 documents in progress, 1 overdue, 2 due within 3 days, deadline chart for the next 7 days', chuThich: '' },
-  { id: 'g0800', gio: '08:00', nhan: 'Sign in', tieuDe: 'Ctrl+K, type "ho tich", press Enter',
-    p: 'Search works with or without Vietnamese accents. The system opens in your own browser, where you sign in through the provincial SSO, VNeID or a passkey as usual. The app never stores passwords.',
-    ds: ['Grouped by ministry, province and SSO', 'Pin the systems you use every day'],
-    anh: 'bang-lenh', alt: 'Command palette with the query "ho tich" highlighting "Hộ tịch điện tử (mẫu)"', video: 'bang-lenh', chuThich: '' },
-  { id: 'g1000', gio: '10:00', nhan: 'Something is slow', tieuDe: 'Know which system is down before citizens tell you',
-    p: 'When you turn monitoring on, the app sends a HEAD request to each system at most every 5 minutes and reports when it is down, slow or its certificate is about to expire. Results are stored only on this machine.',
-    ds: ['Off by default, one switch to turn off', 'Seven days of history, one square per day'],
-    anh: 'giam-sat', alt: 'System health: one system up at 180 ms, one slow at 4200 ms with a certificate expiring in 9 days, one unreachable', chuThich: '' },
-  { id: 'g1400', gio: '14:00', nhan: 'A document arrives', tieuDe: 'Log it, set a deadline, get reminded',
-    p: 'The document register keeps number, issuer, summary, assignee, status and deadline. Reminders are local notifications on Windows and Android. Import and export Excel or CSV.',
-    ds: ['Search by summary with or without accents', 'Rows that look classified are refused on import'],
-    anh: 'bieu-mau', video: 'van-ban', alt: 'New incoming document form with number, issuer, summary, assignee, status and deadline fields', chuThich: '' },
-  { id: 'g1700', gio: '17:00', nhan: 'Head home', tieuDe: 'Same data on your phone, without the internet',
-    p: 'Pair the phone once by scanning a QR code on the laptop. After that both devices sync directly over the office Wi-Fi with mutual TLS 1.3 - no server, no cloud, no relay. Backups go to an encrypted .tsubak file you keep.',
-    ds: ['Pairing by QR or by comparing a short code', 'Encrypted backup file, restore any time'],
-    anh: 'tong-quan-dark', dt: 'dt-so-van-ban', alt: 'Overview on the laptop in dark mode', altDt: 'The same document register on an Android phone', chuThich: '' },
-] : [
+const gio = [
   { id: 'g0730', gio: '07:30', nhan: 'Mở máy', tieuDe: 'Mở máy là thấy việc tới hạn hôm nay',
     p: 'Màn Tổng quan đếm văn bản đang xử lý, quá hạn, sắp tới hạn và vẽ hạn xử lý 7 ngày tới. Tất cả đọc từ cơ sở dữ liệu mã hoá ngay trên máy này.',
     ds: ['Quá hạn được đếm riêng, không lẫn vào việc khác', 'Hạn 7 ngày tới nhìn một lần là biết'],
@@ -92,25 +51,14 @@ const gio = en ? [
     anh: 'tong-quan-dark', dt: 'dt-so-van-ban', alt: 'Màn Tổng quan trên máy tính ở giao diện tối', altDt: 'Cùng sổ văn bản trên điện thoại Android', chuThich: '' },
 ];
 
-const camKet = en ? [
-  ['No account', 'Nothing to sign up for. The app works fully offline.'],
-  ['No telemetry', 'No analytics, no crash reports over the network, no third-party SDK.'],
-  ['Encrypted at rest', 'SQLCipher database, key kept in the operating system keystore.'],
-  ['Direct sync only', 'Device to device over your local network, never through a server.'],
-] : [
+const camKet = [
   ['Không tài khoản', 'Không phải đăng ký gì. App chạy trọn vẹn khi không có mạng.'],
   ['Không theo dõi', 'Không thống kê, không gửi báo lỗi qua mạng, không SDK bên thứ ba.'],
   ['Mã hoá khi lưu', 'Cơ sở dữ liệu SQLCipher, khoá cất trong kho bảo mật của hệ điều hành.'],
   ['Chỉ đồng bộ trực tiếp', 'Máy với máy qua mạng nội bộ, không bao giờ qua máy chủ.'],
 ];
 
-const hoiDap = en ? [
-  ['Is it free?', 'Yes. Tsu Tmy LINK is free for every commune and ward, with no ads and no paid tier for its features.'],
-  ['Does it store my passwords?', 'No. It opens each system in your own browser; you sign in through SSO, VNeID or a passkey as usual.'],
-  ['Can I use it for classified documents?', 'No. Do not enter classified information. Import refuses rows that look classified.'],
-  ['Which systems are in the list?', 'From a configuration pack your unit publishes and digitally signs (a .tmypack file). A sample pack is on the Configuration packs page (Vietnamese).'],
-  ['Does it need the internet?', 'Only to open the systems themselves, for optional monitoring you turn on, and to check for signed updates.'],
-] : [
+const hoiDap = [
   ['App có mất phí không?', 'Không. Tsu Tmy LINK miễn phí cho mọi xã, phường; không quảng cáo, không thu phí tính năng.'],
   ['App có lưu mật khẩu không?', 'Không. App mở hệ thống trong trình duyệt của máy, bạn đăng nhập qua SSO, VNeID hoặc passkey như bình thường.'],
   ['Có dùng cho văn bản mật được không?', 'Không. Không nhập thông tin mật vào app. Khi nhập tệp, dòng có dấu hiệu văn bản mật bị loại.'],
@@ -122,19 +70,19 @@ const ld = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: SAN_PHAM,
-  url: `${SITE}${en ? '/en/' : '/'}`,
+  url: `${SITE}/`,
   image: `${SITE}/og-image.png`,
   description: T.phu,
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Windows, Android',
-  inLanguage: ['vi', 'en'],
+  inLanguage: 'vi',
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'VND' },
   author: { '@type': 'Organization', name: 'TsuMIND', url: TRANG_CHU },
   publisher: { '@type': 'Organization', name: 'TsuMIND', url: TRANG_CHU },
   codeRepository: REPO_URL,
 }).replace(/</g, '\\u003c');
-const taiVe = en ? '/en/download/' : '/tai-ve/';
+const taiVe = '/tai-ve/';
 ---
 <script type="application/ld+json" set:html={ld} />
 
@@ -164,7 +112,7 @@ const taiVe = en ? '/en/download/' : '/tai-ve/';
   </div>
 </section>
 
-<section class="ngay" id={en ? 'day' : 'mot-ngay'} aria-labelledby="ngay-h2">
+<section class="ngay" id="mot-ngay" aria-labelledby="ngay-h2">
   <div class="khung">
     <div class="ngay__dau">
       <h2 id="ngay-h2">{T.ngayH2}</h2>
@@ -187,7 +135,7 @@ const taiVe = en ? '/en/download/' : '/tai-ve/';
                   <div class="khung-may khung-may--dt"><Anh ma={`${L}/${g.dt}`} alt={g.altDt ?? ''} sizes="(max-width: 720px) 16rem, 14rem" /></div>
                 </div>
               ) : 'video' in g && g.video ? (
-                <div class="khung-may"><Video ma={g.video} lang={L} anh={`${L}/${g.anh}`} alt={g.alt} /></div>
+                <div class="khung-may"><Video ma={g.video} anh={`${L}/${g.anh}`} alt={g.alt} /></div>
               ) : (
                 <div class="khung-may"><Anh ma={`${L}/${g.anh}`} alt={g.alt} uuTien={i === 0 ? false : false} /></div>
               )}
@@ -202,12 +150,12 @@ const taiVe = en ? '/en/download/' : '/tai-ve/';
 <section class="muc" aria-labelledby="cam-ket-h2">
   <div class="khung">
     <h2 id="cam-ket-h2">{T.camKetH2}</h2>
-    <p class="muc__dan">{en ? <>Details: <a href="/en/privacy/">privacy policy</a>.</> : <>Chi tiết: <a href="/bao-mat/">bảo mật</a> và <a href="/privacy/">quyền riêng tư</a>.</>}</p>
+    <p class="muc__dan">Chi tiết: <a href="/bao-mat/">bảo mật</a> và <a href="/privacy/">quyền riêng tư</a>.</p>
     <ul class="cam-ket">{camKet.map(([b, s]) => <li><b>{b}</b><span>{s}</span></li>)}</ul>
   </div>
 </section>
 
-<section class="muc" id={en ? 'platforms' : 'nen-tang'} aria-labelledby="nen-tang-h2">
+<section class="muc" id="nen-tang" aria-labelledby="nen-tang-h2">
   <div class="khung">
     <h2 id="nen-tang-h2">{T.taiH2}</h2>
     <p class="muc__dan">{T.taiP}</p>
@@ -215,7 +163,7 @@ const taiVe = en ? '/en/download/' : '/tai-ve/';
       {NEN_TANG.map((n) => (
         <li data-nen-tang={n.ma} data-trang-thai={n.trangThai}>
           <b>{n.ten}</b>
-          <span class="nen-tang__trang-thai">{NHAN_TRANG_THAI[L][n.trangThai]}</span>
+          <span class="nen-tang__trang-thai">{NHAN_TRANG_THAI[n.trangThai]}</span>
           <span class="nen-tang__may-nay">{T.mayNay}</span>
         </li>
       ))}

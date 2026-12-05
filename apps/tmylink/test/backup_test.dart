@@ -126,8 +126,8 @@ void main() {
     expect(find.text('Mật khẩu không đúng.'), findsOneWidget);
   });
 
-  test('mọi mã lỗi backup.* có câu riêng (vi + en)', () async {
-    for (final locale in const [Locale('vi'), Locale('en')]) {
+  test('mọi mã lỗi backup.* có câu riêng', () async {
+    for (final locale in const [Locale('vi')]) {
       final l = await AppLocalizations.delegate.load(locale);
       for (final code in const [
         'backup.not_tsubak',

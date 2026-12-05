@@ -24,7 +24,7 @@
 | `ProductCode` | `TsuTmyLINK` (khoá `HKCU\...\Uninstall\TsuTmyLINK` do NSIS ghi) |
 | `MinimumOSVersion` | `10.0.19041.0` |
 | `License` | `Proprietary` (`LicenseRef-TsuMIND-Proprietary`, `LICENSE` độc quyền - chốt 04/12/2026) |
-| `DefaultLocale` | `vi-VN` + bản `en-US` |
+| `DefaultLocale` | `vi-VN` (chỉ tiếng Việt - ADR-0021; bản `26.12.0401` đã nộp còn `en-US`, từ bản kế bỏ) |
 | Lệnh người dùng (khi đã gộp) | `winget install --id tsumind.TmyLINK -e` |
 
 Nộp lần đầu (sau M8, 👤 đã duyệt mã): tải `tsutmylink_<V>_winget-manifest.zip` từ Release, trên Windows chạy
