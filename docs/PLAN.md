@@ -311,7 +311,8 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 
 ### Phase BR-0001 - Bộ nhận diện thương hiệu từ `logo-tsutmylink.png` (chủ dự án giao 05/12/2026)
 
-> Chờ chủ dự án chép `logo-tsutmylink.png` vào gốc repo (05/12 chưa có tệp) ⇒ làm ở phiên SAU, ngữ cảnh riêng.
+> 05/12 chiều: chủ dự án đã chép `logo-tsutmylink.png` (1024×1024 RGBA, nền trắng, biểu tượng xanh dương + vàng kim trên ô xanh đen bo góc
+> ~515 px ở giữa, không có chữ) ⇒ làm ở phiên SAU, ngữ cảnh riêng. Chủ dự án chốt: website GIỮ hồng san hô (MAU-0001), logo giữ màu riêng.
 
 - [ ] Nhận ảnh gốc: chuyển vào `site/public/brand/nguon/logo-tsutmylink.png` (bản gốc giữ nguyên, không sửa đè), ghi kích thước + sha256
 - [ ] Tách nền + bỏ chữ: tách nền có mặt nạ alpha, cắt phần chữ, giữ nguyên biểu tượng ở độ phân giải gốc (không phóng to bằng nội suy)
@@ -331,7 +332,8 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 
 - [x] Chủ dự án chọn bảng màu 05/12: **hồng san hô** `#C9304F` (tối `#FF8FA3`, OKLCH H 14.8) (ưu tiên ý tưởng nữ tính của người lập ý tưởng `Tmy156`); kiểm tương phản WCAG AA (>= 4.5:1) sáng + tối,
       không trùng sắc độ sản phẩm khác (`contact` #AB437B, `files`, `lotus`, `compass`...)
-- [ ] Phiếu `HD-0037` ĐÃ GỬI 05/12 (`tsumind-standards/logs/handover/20261205_HD-0037_*`, nhắn `tsudev-standards-22`): đổi lớp `tmylink` (sáng + tối) + ghi chú bản sắc; chờ phát hành bộ quy ước
+- [x] Phiếu `HD-0037` XỬ LÝ 05/12 ở bộ quy ước `v13.44.0`: hồng san hô trượt cổng `check-products.mjs` (tối sát `danger`, sát TsuContact) ⇒
+      chủ dự án chọn **hồng phấn trầm** sáng `#8A5D66` / tối `#CA98A1` (bảng sinh tự động). Lịch sử: phiếu ĐÃ GỬI 05/12 (`tsumind-standards/logs/handover/20261205_HD-0037_*`, nhắn `tsudev-standards-22`): đổi lớp `tmylink` (sáng + tối) + ghi chú bản sắc; chờ phát hành bộ quy ước
 - [ ] Sync bộ quy ước, kiểm website (`site/`) + app Flutter (bảng màu app lấy cùng mã), ảnh chụp trước/sau, deploy qua CI
 - [ ] Phiếu `WEB` cho website chính nếu thẻ `/apps` dùng màu sản phẩm
 
@@ -342,8 +344,10 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 > Máy agent không đăng nhập `Tmy156`, và agent không tạo hay đổi tên repo nào ở tài khoản đó ⇒ bước tạo repo do chủ `Tmy156` làm.
 > 05/12 kiểm: `Tmy156/LINK` vẫn chuyển hướng sang `TsuTmyLINK/tsutmylink` (chưa có repo gốc); bundle `LINK-goc-d43627b.bundle` hợp lệ (`git bundle verify`).
 
-- [ ] Chủ `Tmy156` tạo repo TRỐNG `Tmy156/LINK` (Private tới khi O2 xong) + mời `tsumind-tsudev` (Write), hoặc tự đẩy bundle (`docs/HUONG_DAN_KHOI_PHUC_REPO_GOC.md`)
-- [ ] Agent đẩy đúng 67 commit gốc (đỉnh `d43627b`), đối chiếu SHA, không kèm commit tsutmylink
+- [x] 05/12 (chủ dự án chọn cách bàn giao qua Transfer): agent tạo repo Private tạm `tsumind-tsudev/LINK`, đẩy đúng 67 commit gốc (tác giả
+      100% `Tmy156`), đỉnh trên GitHub `d43627b17e6c` khớp bundle; Pages chưa bật
+- [x] 05/12 chủ dự án đã gửi Transfer `tsumind-tsudev/LINK` ⇒ `Tmy156` (API trả 202, repo vẫn tên cũ khi chờ chấp nhận)
+- [ ] 👤 Chủ `Tmy156` chấp nhận qua email (hạn 1 ngày, tới ~06/12); quá hạn ⇒ gửi lại Transfer
 - [ ] Khôi phục giao diện + tính năng gốc: bật GitHub Pages (nguồn `main` `/`, địa chỉ mặc định `tmy156.github.io/LINK/`, KHÔNG `CNAME` `xanuicam.vn`)
       CHỈ khi O2 xong (trang tính đổi quyền) hoặc chủ `Tmy156` chọn đặt commit gỡ 2 link nhạy cảm lên đỉnh; kiểm bằng trình duyệt
 - [ ] Kiểm `TsuTmyLINK/tsutmylink` không bị ảnh hưởng (remote, CI, website); ghi ADR-0003 mục 2d
