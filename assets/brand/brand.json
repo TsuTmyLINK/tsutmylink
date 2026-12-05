@@ -1,0 +1,25 @@
+{
+  "_ghi_chu": "Cấu hình dây chuyền nhận diện (site/scripts/brand-assets.mjs, BRAND_ASSETS mục 15). Đổi logo: thay ảnh ở source/, sửa sha256 + vùng cắt nếu cần, chạy `node site/scripts/brand-assets.mjs`. CI chạy với --check.",
+  "id": "tmylink",
+  "name": "Tsu Tmy LINK",
+  "source": "source/logo-tsutmylink.png",
+  "sha256": "ead34e0bf116d388186635d0ff5b1fa890a88f0c959a7c09beb32306dabd1448",
+  "_ghi_chu_o": "Ô biểu tượng (icon ứng dụng của HĐH): ô xanh đen bo góc vẽ sẵn trên nền trắng - xoá vùng trắng nối liền mép (no-white), giữ nguyên ô.",
+  "tile": { "whiteInner": 12, "whiteOuter": 40, "padding": 0.03 },
+  "_ghi_chu_dau": "Dấu nền trong suốt cho giao diện (header, favicon): cắt vùng dải lụa trong ô, khoá màu theo khoảng cách tới nền ô (nền chuyển sắc dọc bgTop → bgBottom trong khoảng bgY), alpha mềm alphaLo → alphaHi, khử pha trộn với nền.",
+  "mark": {
+    "crop": [320, 320, 390, 390],
+    "bgTop": [23, 66, 98],
+    "bgBottom": [2, 12, 40],
+    "bgY": [300, 720],
+    "alphaLo": 28,
+    "alphaHi": 65,
+    "padding": 0.04
+  },
+  "_ghi_chu_nen": "Nền đặc cho icon tràn viền (maskable, apple-touch): chuyển sắc dọc lấy mẫu từ ô gốc.",
+  "solidTop": "#174664",
+  "solidBottom": "#020B28",
+  "maskableScale": 0.56,
+  "appleScale": 0.74,
+  "androidLegacyScale": 0.92
+}

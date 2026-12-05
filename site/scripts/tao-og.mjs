@@ -1,5 +1,5 @@
 // Sinh public/og-image.png (1200x630, BRAND_ASSETS mục 12): tên + một câu + ảnh app thật (dữ liệu giả). Chạy tay khi đổi
-// nội dung: `node scripts/tao-og.mjs` (cần Chromium của Playwright). Kết quả commit.
+// nội dung hoặc logo (sau `node scripts/brand-assets.mjs`): `node scripts/tao-og.mjs` (cần Chromium của Playwright). Kết quả commit.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -16,13 +16,13 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 html, body { margin: 0; width: 1200px; height: 630px; background: #0A0A0A; color: #EDEDED; font-family: Inter; overflow: hidden; }
 .chu { position: absolute; left: 72px; top: 92px; width: 520px; }
 .dau { display: flex; align-items: center; gap: 16px; font-weight: 700; font-size: 34px; }
-.dau img { width: 56px; height: 56px; background: #F8FAFC; border-radius: 14px; padding: 6px; box-sizing: border-box; }
+.dau img { width: 56px; height: 56px; }
 h1 { font-size: 50px; line-height: 1.12; letter-spacing: -1.5px; margin: 44px 0 22px; }
 p { font-size: 23px; line-height: 1.45; color: #B4B4B4; margin: 0; }
 .mien { position: absolute; left: 72px; bottom: 60px; font-size: 22px; color: #C4B491; }
 .anh { position: absolute; left: 640px; top: 86px; width: 860px; border-radius: 14px; border: 1px solid #2C323C; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
 </style></head><body>
-<div class="chu"><div class="dau"><img src="${pub}/brand/tmylink-mark.svg" alt="">Tsu Tmy LINK</div>
+<div class="chu"><div class="dau"><img src="${pub}/brand/tmylink-mark-128.png" alt="">Tsu Tmy LINK</div>
 <h1>Mọi hệ thống, văn bản và hạn xử lý trên một bàn làm việc.</h1>
 <p>Miễn phí cho cán bộ xã, phường. Dữ liệu chỉ nằm trên thiết bị của bạn.</p></div>
 <img class="anh" src="${pub}/anh/vi/tong-quan-dark-1366.webp" alt="">

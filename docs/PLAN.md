@@ -314,15 +314,21 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 > 05/12 chiều: chủ dự án đã chép `logo-tsutmylink.png` (1024×1024 RGBA, nền trắng, biểu tượng xanh dương + vàng kim trên ô xanh đen bo góc
 > ~515 px ở giữa, không có chữ) ⇒ làm ở phiên SAU, ngữ cảnh riêng. Chủ dự án chốt: website GIỮ hồng san hô (MAU-0001), logo giữ màu riêng.
 
-- [ ] Nhận ảnh gốc: chuyển vào `site/public/brand/nguon/logo-tsutmylink.png` (bản gốc giữ nguyên, không sửa đè), ghi kích thước + sha256
-- [ ] Tách nền + bỏ chữ: tách nền có mặt nạ alpha, cắt phần chữ, giữ nguyên biểu tượng ở độ phân giải gốc (không phóng to bằng nội suy)
-- [ ] Vector hoá thành `tmylink-mark.svg` (dò đường nét + làm sạch tay, `viewBox` vuông, tối ưu SVGO), so khớp điểm ảnh với ảnh gốc
-- [ ] Sinh bộ biểu tượng từ SVG bằng một script duy nhất (mở rộng `apps/tmylink/tool/tao-bieu-tuong.mjs`): favicon `.ico` nhiều cỡ + SVG,
-      PNG/WebP/AVIF 16-512, `apple-touch-icon`, Android `maskable`, `og-image`, `.ico` Windows (16-256), biểu tượng Flutter/MSIX/NSIS
-- [ ] Thay dấu tạm (STATE "Logo riêng app"), cập nhật `manifest.webmanifest`, `BRAND_ASSETS` mục 15; tài liệu đổi logo trong `docs/vi/`
-- [ ] Phiếu `WEB` cho website chính (ảnh thẻ `/apps`)
+- [x] Nhận ảnh gốc (05/12): theo BRAND_ASSETS 15.1 đặt ở `assets/brand/source/logo-tsutmylink.png` (không phải `site/public/brand/nguon/`),
+      1024×1024, SHA-256 `ead34e0b…1448` ghi ở `assets/brand/README.md` + `brand.json` (dây chuyền từ chối ảnh lệch)
+- [x] Tách nền (05/12): hai bản - **ô** (xoá nền trắng nối mép, giữ ô xanh đen) cho icon HĐH; **dấu** (khoá màu theo khoảng cách tới
+      nền ô chuyển sắc, khử pha trộn) nền trong suốt cho giao diện. Ảnh gốc không có chữ ⇒ không cần cắt chữ
+- [x] Vector hoá (05/12): ĐÃ THỬ vtracer - bệt màu, mất chuyển sắc, viền tối quanh nét vàng, 85 KB sau SVGO ⇒ dùng **ngoại lệ logo minh
+      hoạ** mục 15.4 (raster nền trong suốt, `<picture>` AVIF → WebP → PNG); bằng chứng `assets/brand/bang-chung/raster-vs-vtracer.webp`
+- [x] Một script sinh mọi bản (05/12): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json`, chế độ `--check` chạy trong
+      `website.yml` (74 tệp: favicon `.ico` 7 lớp + PNG, dấu 32/64/128 PNG/WebP/AVIF, PWA, maskable, apple-touch, `.ico` Windows 8 lớp,
+      huy hiệu qua `ghep-huy-hieu.mjs`, MSIX, launcher Android, logo thanh bên app 1x/2x/3x); OG chụp lại bằng `tao-og.mjs`. Thay
+      `site/scripts/tao-bieu-tuong.mjs` + `apps/tmylink/tool/tao-bieu-tuong.mjs` (đã xoá). Android adaptive + `monochrome` ⇒ P9
+- [x] Thay dấu tạm (05/12): icon Windows/MSIX/Android/web + `Icons.hub_outlined` ở thanh bên app ⇒ logo thật (golden sinh lại bằng
+      Flutter ghim); `manifest.webmanifest` giữ đường dẫn cũ (không đổi); tài liệu `docs/vi/PHAT-TRIEN.md` mục 5
+- [x] Phiếu `WEB` cho website chính (ảnh thẻ `/apps`) - WEB-0008 (05/12, `~/projects/tsudev/logs/handover/20261205_WEB-0008_*`), đã nhắn `tsudev-5d`
 
-**Nghiệm thu**: một lệnh sinh lại toàn bộ biểu tượng từ một nguồn SVG; ảnh chụp trình duyệt sáng/tối + biểu tượng Windows sắc nét ở 16/32/256;
+**Nghiệm thu**: một lệnh sinh lại toàn bộ biểu tượng từ một nguồn SVG (05/12: nguồn là ảnh gốc raster theo ngoại lệ 15.4, xem mục vector hoá); ảnh chụp trình duyệt sáng/tối + biểu tượng Windows sắc nét ở 16/32/256;
 build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần quyết định thẩm mỹ)
 
 ### Phase MAU-0001 - Đổi màu chủ đạo website + app sang tông tươi sáng (chủ dự án giao 05/12/2026)

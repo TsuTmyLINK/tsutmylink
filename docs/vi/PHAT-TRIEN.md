@@ -53,3 +53,18 @@ App nhập/xuất sổ văn bản CSV/XLSX (lõi `tmylink-core::tabular`) ⇒ c�
 - Chạy trước khi gộp mọi thay đổi mã nhập/xuất, cấu hình build hoặc nâng thư viện (calamine, csv, rust_xlsxwriter, zip). Kết quả đổi ⇒
   **không gộp**; thay đổi là chủ ý thì sinh lại bằng `CAP_NHAT_MAU=1` cùng lệnh trên, rà diff `ky-vong/` và nêu lý do trong PR
   (`TESTING_QUALITY.md` mục 10).
+
+## 5. Logo và biểu tượng
+
+Mọi logo, icon, favicon của website và app (`.ico` Windows, tile MSIX, launcher Android, huy hiệu "bản cũ", logo thanh bên app) sinh
+từ một ảnh gốc `assets/brand/source/logo-tsutmylink.png` bằng một lệnh:
+
+```bash
+(cd site && npm ci)                   # một lần
+node site/scripts/brand-assets.mjs    # sinh lại; CI chạy kèm --check
+(cd site && node scripts/tao-og.mjs)  # chụp lại ảnh chia sẻ
+```
+
+Đổi logo: thay ảnh gốc, sửa `sha256` (và vùng cắt nếu bố cục khác) trong `assets/brand/brand.json`, chạy lại, rồi sinh lại golden
+bằng Flutter ghim (`flutter test --update-goldens test/layout_golden_test.dart`) vì logo hiện ở thanh bên. Chi tiết, bằng chứng chọn
+raster thay SVG và nợ độ phân giải: `assets/brand/README.md`.

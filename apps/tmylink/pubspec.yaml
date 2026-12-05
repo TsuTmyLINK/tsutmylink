@@ -53,6 +53,8 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
+    # Logo sản phẩm cho giao diện (1x/2x/3x) - sinh bởi site/scripts/brand-assets.mjs, KHÔNG sửa tay.
+    - assets/brand/
     # Huy hiệu "bản cũ" dùng chung (bộ quy ước templates/update-badge/, APP_INTEGRITY.md mục 2.6) - KHÔNG tự vẽ bản riêng.
     - assets/update-badge/
   fonts:

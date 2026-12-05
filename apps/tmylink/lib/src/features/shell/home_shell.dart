@@ -182,8 +182,10 @@ class _Brand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final mark = ExcludeSemantics(child: Icon(Icons.hub_outlined, color: scheme.primary, size: 28));
+    // Logo sản phẩm (nền trong suốt, sinh bởi site/scripts/brand-assets.mjs - BRAND_ASSETS mục 15).
+    const mark = ExcludeSemantics(
+      child: Image(image: AssetImage('assets/brand/tmylink-mark.png'), width: 28, height: 28, filterQuality: FilterQuality.medium),
+    );
     if (!extended) return mark;
     return Row(
       mainAxisSize: MainAxisSize.min,

@@ -31,7 +31,7 @@ Không chọn dịch vụ trả phí của Store (quảng cáo, gói hỗ trợ)
 | Mô tả ngắn vi / en | theo `IDENTITY.md` |
 | Mô tả | soạn từ trang chủ `tmylink.tsumind.com` (danh bạ, sổ văn bản, nhắc việc, giám sát truy cập, đồng bộ LAN, sao lưu `.tsubak`); không từ quảng cáo |
 | Ảnh chụp màn hình | ≥ 1366×768, 4-6 ảnh từ app Windows thật (P12 hoặc trước khi nộp), vi + en |
-| Biểu tượng | từ `apps/tmylink/tool/tao-bieu-tuong.mjs` (biểu tượng TẠM - chờ 👤 duyệt logo, BRAND_ASSETS 15) |
+| Biểu tượng | từ `site/scripts/brand-assets.mjs` (logo riêng do chủ dự án giao 05/12/2026, ảnh gốc `assets/brand/source/`, BRAND_ASSETS 15) |
 | Chính sách quyền riêng tư | `https://tmylink.tsumind.com/privacy/` |
 | Trang hỗ trợ | `https://github.com/TsuTmyLINK/tsutmylink/issues` |
 | Yêu cầu hệ thống | Windows 10 2004 (19041) trở lên, x64 (Windows 11 ARM chạy bản x64) |
