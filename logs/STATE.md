@@ -31,6 +31,14 @@
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
 - [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 đã gộp, PR #19 trang Tải về đã gộp 04/12, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); còn phiếu scoop-bucket, nộp winget-pkgs, phiếu WEB bản kê + `/apps`
 - [x] DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn - XONG 04/12 (PR #22 gộp `f562b3c`). Phần Android chuyển sang P9. Bản phát hành kế tiếp: kiểm job `ky-cap-nhat` chạy thật; bản sau nữa: kiểm nút **Cập nhật ngay** với gói ký thật
+- [ ] **Phiếu nhận 04-05/12** (làm trước P9; gom vào bản phát hành Windows KẾ TIẾP), thứ tự đề xuất:
+  1. [x] HD-0029 (cao) - ghim thêm khoá bản kê `tsu-versions-2026b`: mã + test xong 05/12, nhánh `hd-0029/ghim-khoa-ban-ke-2026b`;
+     còn: phát hành bản ghim hai khoá rồi báo phiên `tsumind`; bản SAU khi tsumind chuyển ký ⇒ gỡ `tsu-versions-2026`.
+  2. [ ] Sync bộ quy ước `13.26.0` ⇒ `13.42.0` (phủ HD-0007 `13.27.0`, HD-0018 `13.37.0`, HD-0025 `13.38.0`) - PR riêng, ngữ cảnh riêng.
+  3. [ ] HD-0007 (cao) - đổi tên TsuDEV/tsudev.com ⇒ TsuMIND/tsumind.com, `check-naming.sh` `NAMING_LEGACY=full NAMING_STRICT=1` vào CI.
+  4. [ ] HD-0018 - chỉ tiếng Việt (gỡ EN, `lang="vi"`, hồ sơ cửa hàng/manifest `vi-VN`) - PR `refactor(i18n)` riêng, cùng bản phát hành kế.
+  5. [ ] HD-0020 (trung bình) - nâng tsulink `v0.12.0`, `open_with_store_encrypted` + khoá kho từ kho khoá HĐH, mã lỗi 23-25 ở FFI. **Opus**.
+  6. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
