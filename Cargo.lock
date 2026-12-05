@@ -2905,16 +2905,31 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
+name = "tsubak"
+version = "0.12.0"
+source = "git+https://github.com/tsumind-org/tsulink?tag=v0.12.0#808c630bda4b9e030b822ba57f94add5b0f0168a"
+dependencies = [
+ "crc32fast",
+ "dryoc",
+ "flate2",
+ "getrandom 0.4.3",
+ "serde",
+ "serde_json",
+ "sha2",
+ "unicode-normalization",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
 name = "tsulink"
-version = "0.10.0"
-source = "git+https://github.com/tsumind-org/tsulink?tag=v0.10.0#8afaf74f9860b04f130dcc3178cb037351069434"
+version = "0.12.0"
+source = "git+https://github.com/tsumind-org/tsulink?tag=v0.12.0#808c630bda4b9e030b822ba57f94add5b0f0168a"
 dependencies = [
  "automerge",
  "base64 0.23.1",
  "blake3",
- "crc32fast",
  "dryoc",
- "flate2",
  "getrandom 0.4.3",
  "if-addrs",
  "percent-encoding",
@@ -2927,9 +2942,8 @@ dependencies = [
  "thiserror",
  "tokio",
  "tokio-rustls",
- "unicode-normalization",
+ "tsubak",
  "zeroize",
- "zip",
 ]
 
 [[package]]

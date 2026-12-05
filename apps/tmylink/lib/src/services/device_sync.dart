@@ -57,13 +57,34 @@ final class RustDeviceSync implements DeviceSync {
 
   Future<LinkHandle> _open() async {
     final (cert, key) = await _identity();
-    return LinkHandle.open(
-      directory: _directory,
-      dataDir: _dataDir,
-      alias: deviceAlias(),
-      certDer: cert,
-      keyPkcs8Der: key,
-    );
+    final storageKey = await _storageKey();
+    try {
+      return await LinkHandle.open(
+        directory: _directory,
+        dataDir: _dataDir,
+        alias: deviceAlias(),
+        storageKey: storageKey,
+        certDer: cert,
+        keyPkcs8Der: key,
+      );
+    } finally {
+      storageKey.fillRange(0, storageKey.length, 0);
+      key.fillRange(0, key.length, 0);
+    }
+  }
+
+  /// Khoá kho đồng bộ trong kho bí mật; chưa có ⇒ sinh, ghi, đọc lại (ghi lỗi thì không mở kho bằng khoá chưa lưu -
+  /// nếu không, lần sau mất khoá và phải ghép đôi lại).
+  Future<Uint8List> _storageKey() async {
+    var stored = await _storage.read(SecretKeys.linkStorageKey);
+    if (stored == null) {
+      final fresh = await linkGenerateStorageKey();
+      await _storage.write(SecretKeys.linkStorageKey, base64Encode(fresh));
+      fresh.fillRange(0, fresh.length, 0);
+      stored = await _storage.read(SecretKeys.linkStorageKey);
+      if (stored == null) throw StateError('kho bí mật không lưu được khoá kho đồng bộ');
+    }
+    return base64Decode(stored);
   }
 
   /// Danh tính thiết bị trong kho bí mật; chưa có ⇒ sinh, ghi, đọc lại (ghi lỗi thì không dùng danh tính chưa lưu).

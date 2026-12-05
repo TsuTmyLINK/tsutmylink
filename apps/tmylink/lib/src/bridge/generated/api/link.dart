@@ -15,6 +15,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// Sinh danh tính thiết bị (một lần mỗi bản cài).
 Future<DeviceIdentityDto> linkGenerateIdentity() => RustLib.instance.api.crateApiLinkLinkGenerateIdentity();
 
+/// Sinh khoá kho đồng bộ 32 byte (một lần mỗi bản cài; Dart lưu vào kho bí mật hệ điều hành, KHÔNG ghi ra tệp).
+/// Mất khoá ⇒ mất danh sách thiết bị đã ghép đôi (dữ liệu nghiệp vụ ở kho SQLCipher không ảnh hưởng).
+Future<Uint8List> linkGenerateStorageKey() => RustLib.instance.api.crateApiLinkLinkGenerateStorageKey();
+
 /// Mã hoá `text` thành mã QR (mức sửa lỗi M).
 QrMatrix qrEncode({required String text}) => RustLib.instance.api.crateApiLinkQrEncode(text: text);
 
@@ -77,17 +81,20 @@ abstract class LinkHandle implements RustOpaqueInterface {
   /// Địa chỉ mạng nội bộ của máy này (không loopback, không địa chỉ công cộng - L1).
   List<String> localAddresses();
 
-  /// Mở `Node` trên kho đang mở. `data_dir` chỉ chứa `devices.json` (vân tay + tên máy đã ghép đôi).
+  /// Mở `Node` trên kho đang mở. `data_dir` chỉ chứa danh sách thiết bị đã ghép đôi (mã hoá bằng `storage_key`).
+  /// Sai khoá kho ⇒ `link.storage_key`.
   static Future<LinkHandle> open({
     required DirectoryHandle directory,
     required String dataDir,
     required String alias,
+    required List<int> storageKey,
     required List<int> certDer,
     required List<int> keyPkcs8Der,
   }) => RustLib.instance.api.crateApiLinkLinkHandleOpen(
     directory: directory,
     dataDir: dataDir,
     alias: alias,
+    storageKey: storageKey,
     certDer: certDer,
     keyPkcs8Der: keyPkcs8Der,
   );

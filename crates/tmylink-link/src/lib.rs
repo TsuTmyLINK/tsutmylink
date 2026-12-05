@@ -21,6 +21,7 @@ pub use tsulink::Error;
 use tsulink::node::{Node, NodeConfig};
 use tsulink::sync::hlc::Hlc;
 use tsulink::sync::table::{Cursor, Row, RowStore};
+pub use tsulink::vault::StorageKey;
 
 /// Mã sản phẩm trong QR và lời rao TsuLink.
 pub const APP_ID: &str = "tmylink";
@@ -268,16 +269,20 @@ impl RowStore for CoreRowStore {
     }
 }
 
-/// Mở `Node` TsuLink trên kho lõi. `data_dir` chỉ còn `devices.json` (vân tay + bí danh thiết bị đã ghép), `docs/`,
-/// `blobs/` (app không dùng). Danh tính thiết bị (`cert_der`, `key_pkcs8_der`) do app giữ trong kho bí mật hệ điều hành.
+/// Mở `Node` TsuLink trên kho lõi. Bản ghi nằm ở kho SQLCipher của app; `data_dir` chỉ còn danh sách thiết bị đã ghép
+/// đôi, `docs/`, `blobs/` (app không dùng) và được MÃ HOÁ có xác thực bằng `storage_key` (tsulink ADR-0007, HD-0020).
+/// Thư mục rõ của bản cũ (`devices.json`) tự chuyển sang kho mã hoá ở lần mở đầu, tắt giữa chừng thì lần sau làm tiếp.
+/// Khoá kho, danh tính thiết bị (`cert_der`, `key_pkcs8_der`) do app giữ trong kho bí mật hệ điều hành, không ghi cạnh dữ
+/// liệu. Sai khoá hoặc `vault.json` bị sửa ⇒ [`Error::StorageKey`].
 pub fn open_node(
     data_dir: PathBuf,
     alias: &str,
     store: Arc<CoreRowStore>,
+    storage_key: &StorageKey,
     cert_der: &[u8],
     key_pkcs8_der: &[u8],
 ) -> Result<Arc<Node>, Error> {
-    Node::open_with_store(
+    Node::open_with_store_encrypted(
         NodeConfig {
             data_dir,
             app: APP_ID.to_owned(),
@@ -285,6 +290,7 @@ pub fn open_node(
             schema_version: u32::try_from(SCHEMA_VERSION).unwrap_or(u32::MAX),
         },
         store,
+        storage_key,
         cert_der,
         key_pkcs8_der,
     )

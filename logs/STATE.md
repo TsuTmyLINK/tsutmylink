@@ -43,9 +43,13 @@
   4. [x] HD-0018 - XONG 05/12 (nhánh `hd-0018/chi-tieng-viet`, PR `refactor(i18n)`): app chỉ `vi` (bỏ mục Ngôn ngữ), website gỡ `/en/*`
      + 301 (`_redirects`), winget/MSIX/NSIS chỉ `vi-VN`; phiếu WEB-0009 gửi website chính. Còn: gộp PR (đụng tệp đóng gói ⇒ chủ dự án
      duyệt), phát hành cùng bản Windows kế. Tên bước `website.yml` còn chữ "hreflang" (tệp nhạy cảm - sửa ở PR đụng workflow kế tiếp).
-  5. [ ] HD-0020 (trung bình) - nâng tsulink `v0.12.0`, `open_with_store_encrypted` + khoá kho từ kho khoá HĐH, mã lỗi 23-25 ở FFI. **Opus**.
-     Gộp HD-0038 (05/12, phiếu `logs/handover/20261205_HD-0038_*`): khi ghim tsulink `0.13.0` cài đè `RowStore::put_many` ở `CoreRowStore` (một giao dịch SQLCipher cho cả lô).
-  6. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
+  5. [x] HD-0020 - XONG 06/12 (nhánh `hd-0020/tsulink-0-12-kho-ma-hoa`, xếp chồng trên `hd-0018/chi-tieng-viet` - PR #31 gộp trước):
+     ghim tsulink `v0.12.0` (`808c630`), `open_with_store_encrypted` + khoá kho `tmylink.link_storage_key.v1` trong kho bí mật HĐH,
+     mã lỗi cầu `link.internal`/`link.storage_key`/`link.storage_key_required`, `From<tsubak::Error>` (tsulink 0.11 tách `tsubak`);
+     ADR-0008 mục 6. Còn: HD-0038 (`put_many`) chờ tsulink `0.13.0` phát hành; kiểm chuyển kho rõ → mã hoá trên máy thật ở P12.
+  6. [ ] HD-0049 (vừa, phiếu `logs/handover/20261206_HD-0049_*`) - ADR-0024 toàn quyền agent giữ 4 rào chắn: sync bộ quy ước
+     `v13.47.0`, gỡ ghi chú "chờ chủ dự án", gộp PR treo (#31, PR HD-0020) qua `duyet-pr.py` làn C, đổi dòng bản quyền tsudev ⇒ TsuMIND.
+  7. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ
     `assets/brand/source/logo-tsutmylink.png`, `--check` trong `website.yml`; raster theo ngoại lệ 15.4 (vtracer 85 KB, bệt màu); logo thanh

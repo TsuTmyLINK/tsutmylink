@@ -1014,6 +1014,7 @@
   "syncErrAddress": "Địa chỉ phải có dạng IP:cổng, ví dụ 192.168.1.20:41234.",
   "syncErrIdentity": "Không dùng được danh tính thiết bị trong kho bí mật của máy.",
   "syncErrCorrupt": "Dữ liệu nhận về không hợp lệ nên đã bị bỏ qua.",
+  "syncErrStorageKey": "Khoá kho đồng bộ trên máy này không khớp nên không đọc được danh sách thiết bị đã ghép đôi. Hãy ghép đôi lại các thiết bị.",
   "backupTitle": "Sao lưu dữ liệu",
   "backupExport": "Xuất bản sao lưu",
   "backupExportHelp": "Lưu toàn bộ danh bạ, sổ văn bản, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.",

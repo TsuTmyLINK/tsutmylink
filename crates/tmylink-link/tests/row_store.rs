@@ -8,9 +8,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde_json::json;
 use tmylink_core::hlc::Timestamp;
 use tmylink_core::{Document, MemoryKeyProvider, Store};
-use tmylink_link::{CoreRowStore, Error, from_link_hlc, open_node, to_link_hlc};
+use tmylink_link::{CoreRowStore, Error, StorageKey, from_link_hlc, open_node, to_link_hlc};
 use tsulink::identity::DeviceIdentity;
-use tsulink::node::{Node, local_ips};
+use tsulink::node::{Node, NodeConfig, local_ips};
 use tsulink::sync::hlc::Hlc;
 use tsulink::sync::table::{Cursor, Replica, Row, RowStore};
 
@@ -18,6 +18,8 @@ struct Dev {
     store: Arc<Mutex<Store>>,
     rows: Arc<CoreRowStore>,
     dir: tempfile::TempDir,
+    key: StorageKey,
+    id: DeviceIdentity,
 }
 
 fn dev() -> Dev {
@@ -27,7 +29,13 @@ fn dev() -> Dev {
         Store::open(&dir.path().join("kho.tmydb"), &keys, true).unwrap(),
     ));
     let rows = Arc::new(CoreRowStore::new(store.clone()).unwrap());
-    Dev { store, rows, dir }
+    Dev {
+        store,
+        rows,
+        dir,
+        key: StorageKey::generate().unwrap(),
+        id: DeviceIdentity::generate().unwrap(),
+    }
 }
 
 fn doc(summary: &str) -> Document {
@@ -217,15 +225,104 @@ fn hai_may_sua_dong_thoi_hoi_tu_cung_mot_ban() {
 }
 
 fn node(d: &Dev, alias: &str) -> Arc<Node> {
-    let id = DeviceIdentity::generate().unwrap();
     open_node(
         d.dir.path().join("tsulink"),
         alias,
         d.rows.clone(),
-        id.cert_der(),
-        id.key_pkcs8_der(),
+        &d.key,
+        d.id.cert_der(),
+        d.id.key_pkcs8_der(),
     )
     .unwrap()
+}
+
+/// `Node` kiểu cũ (tsulink 0.10, `data_dir` rõ) - để kiểm lần mở đầu bằng khoá tự chuyển dữ liệu sang kho mã hoá.
+fn plain_node(d: &Dev, alias: &str) -> Arc<Node> {
+    Node::open_with_store(
+        NodeConfig {
+            data_dir: d.dir.path().join("tsulink"),
+            app: tmylink_link::APP_ID.to_owned(),
+            alias: alias.to_owned(),
+            schema_version: u32::try_from(tmylink_core::store::SCHEMA_VERSION).unwrap(),
+        },
+        d.rows.clone(),
+        d.id.cert_der(),
+        d.id.key_pkcs8_der(),
+    )
+    .unwrap()
+}
+
+/// Mọi tệp dưới `dir` (đệ quy).
+fn files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    for e in std::fs::read_dir(dir).unwrap() {
+        let p = e.unwrap().path();
+        if p.is_dir() {
+            out.extend(files(&p));
+        } else {
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// Không tệp nào trong `data_dir` chứa `needle` ở dạng rõ.
+fn assert_no_plain(d: &Dev, needle: &str) {
+    for f in files(&d.dir.path().join("tsulink")) {
+        let bytes = std::fs::read(&f).unwrap();
+        assert!(
+            !bytes.windows(needle.len()).any(|w| w == needle.as_bytes()),
+            "tệp {} còn chuỗi rõ",
+            f.display()
+        );
+    }
+}
+
+#[test]
+fn kho_dong_bo_ma_hoa_sai_khoa_bi_tu_choi() {
+    let d = dev();
+    let n = node(&d, "Máy tính (giả)");
+    let fp = n.fingerprint().to_owned();
+    drop(n);
+    let data = d.dir.path().join("tsulink");
+    assert!(data.join("vault.json").exists());
+    assert!(
+        !data.join("devices.json").exists(),
+        "danh sách thiết bị không còn ở dạng rõ"
+    );
+
+    // Khoá khác ⇒ mã 24, không đụng dữ liệu.
+    let other = StorageKey::generate().unwrap();
+    let err = open_node(
+        data.clone(),
+        "x",
+        d.rows.clone(),
+        &other,
+        d.id.cert_der(),
+        d.id.key_pkcs8_der(),
+    )
+    .unwrap_err();
+    assert_eq!(err, Error::StorageKey);
+    assert_eq!(err.code(), 24);
+
+    // Kho đã mã hoá mà mở không khoá ⇒ mã 25.
+    let err = Node::open_with_store(
+        NodeConfig {
+            data_dir: data,
+            app: tmylink_link::APP_ID.to_owned(),
+            alias: "x".into(),
+            schema_version: 1,
+        },
+        d.rows.clone(),
+        d.id.cert_der(),
+        d.id.key_pkcs8_der(),
+    )
+    .unwrap_err();
+    assert_eq!(err, Error::StorageKeyRequired);
+    assert_eq!(err.code(), 25);
+
+    // Đúng khoá ⇒ mở lại được, cùng danh tính.
+    assert_eq!(node(&d, "Máy tính (giả)").fingerprint(), fp);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -235,15 +332,26 @@ async fn hai_node_ghep_doi_dong_bo_hai_chieu_khong_ban_ro() {
         return;
     };
     let (da, db) = (dev(), dev());
+    // Ghép đôi QR bằng `Node` kiểu cũ (thư mục rõ) như bản app trước HD-0020.
+    {
+        let (a, b) = (
+            plain_node(&da, "Máy tính (giả)"),
+            plain_node(&db, "Điện thoại (giả)"),
+        );
+        let host = a.pairing_host(0).await.unwrap();
+        let uri = host.qr_uri(vec![ip]).await.unwrap();
+        let h = host.clone();
+        let acc = tokio::spawn(async move { h.accept_qr(None).await });
+        b.join_qr(uri, None).await.unwrap();
+        acc.await.unwrap().unwrap();
+        for d in [&da, &db] {
+            assert!(d.dir.path().join("tsulink").join("devices.json").exists());
+        }
+    }
+    // Mở lại bằng khoá kho: danh sách thiết bị đã ghép chuyển sang kho mã hoá, không phải ghép lại.
     let (a, b) = (node(&da, "Máy tính (giả)"), node(&db, "Điện thoại (giả)"));
-
-    // Ghép đôi QR.
-    let host = a.pairing_host(0).await.unwrap();
-    let uri = host.qr_uri(vec![ip]).await.unwrap();
-    let h = host.clone();
-    let acc = tokio::spawn(async move { h.accept_qr(None).await });
-    b.join_qr(uri, None).await.unwrap();
-    acc.await.unwrap().unwrap();
+    assert_eq!(a.devices().len(), 1);
+    assert_eq!(b.devices().len(), 1);
 
     let x = da
         .store
@@ -277,8 +385,17 @@ async fn hai_node_ghep_doi_dong_bo_hai_chieu_khong_ban_ro() {
     for d in [&da, &db] {
         let data = d.dir.path().join("tsulink");
         assert!(!data.join("rows.jsonl").exists(), "không có bản rõ trên đĩa");
-        assert!(data.join("devices.json").exists());
+        assert!(
+            !data.join("devices.json").exists(),
+            "danh sách thiết bị rõ đã chuyển sang kho mã hoá"
+        );
+        assert!(data.join("vault.json").exists());
     }
+    // Vân tay + tên máy đã ghép đôi không còn rõ trong `data_dir`.
+    assert_no_plain(&da, b.fingerprint());
+    assert_no_plain(&da, "Điện thoại (giả)");
+    assert_no_plain(&db, a.fingerprint());
+    assert_no_plain(&db, "Máy tính (giả)");
     // Đồng hồ lõi B vượt mốc nhận về.
     let z = db.store.lock().unwrap().update(&x.id, &doc("B sửa lại")).unwrap();
     assert!(z.hlc > x.hlc);
