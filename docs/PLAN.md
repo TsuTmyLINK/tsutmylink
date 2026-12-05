@@ -311,7 +311,8 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 
 ### Phase BR-0001 - Bộ nhận diện thương hiệu từ `logo-tsutmylink.png` (chủ dự án giao 05/12/2026)
 
-> Chờ chủ dự án chép `logo-tsutmylink.png` vào gốc repo (05/12 chưa có tệp) ⇒ làm ở phiên SAU, ngữ cảnh riêng.
+> 05/12 chiều: chủ dự án đã chép `logo-tsutmylink.png` (1024×1024 RGBA, nền trắng, biểu tượng xanh dương + vàng kim trên ô xanh đen bo góc
+> ~515 px ở giữa, không có chữ) ⇒ làm ở phiên SAU, ngữ cảnh riêng. Chủ dự án chốt: website GIỮ hồng san hô (MAU-0001), logo giữ màu riêng.
 
 - [ ] Nhận ảnh gốc: chuyển vào `site/public/brand/nguon/logo-tsutmylink.png` (bản gốc giữ nguyên, không sửa đè), ghi kích thước + sha256
 - [ ] Tách nền + bỏ chữ: tách nền có mặt nạ alpha, cắt phần chữ, giữ nguyên biểu tượng ở độ phân giải gốc (không phóng to bằng nội suy)
@@ -342,8 +343,9 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 > Máy agent không đăng nhập `Tmy156`, và agent không tạo hay đổi tên repo nào ở tài khoản đó ⇒ bước tạo repo do chủ `Tmy156` làm.
 > 05/12 kiểm: `Tmy156/LINK` vẫn chuyển hướng sang `TsuTmyLINK/tsutmylink` (chưa có repo gốc); bundle `LINK-goc-d43627b.bundle` hợp lệ (`git bundle verify`).
 
-- [ ] Chủ `Tmy156` tạo repo TRỐNG `Tmy156/LINK` (Private tới khi O2 xong) + mời `tsumind-tsudev` (Write), hoặc tự đẩy bundle (`docs/HUONG_DAN_KHOI_PHUC_REPO_GOC.md`)
-- [ ] Agent đẩy đúng 67 commit gốc (đỉnh `d43627b`), đối chiếu SHA, không kèm commit tsutmylink
+- [x] 05/12 (chủ dự án chọn cách bàn giao qua Transfer): agent tạo repo Private tạm `tsumind-tsudev/LINK`, đẩy đúng 67 commit gốc (tác giả
+      100% `Tmy156`), đỉnh trên GitHub `d43627b17e6c` khớp bundle; Pages chưa bật
+- [ ] 👤 Chủ dự án bấm Transfer `tsumind-tsudev/LINK` ⇒ `Tmy156` (bộ phân loại chặn agent gửi Transfer); chủ `Tmy156` chấp nhận qua email (hạn 1 ngày)
 - [ ] Khôi phục giao diện + tính năng gốc: bật GitHub Pages (nguồn `main` `/`, địa chỉ mặc định `tmy156.github.io/LINK/`, KHÔNG `CNAME` `xanuicam.vn`)
       CHỈ khi O2 xong (trang tính đổi quyền) hoặc chủ `Tmy156` chọn đặt commit gỡ 2 link nhạy cảm lên đỉnh; kiểm bằng trình duyệt
 - [ ] Kiểm `TsuTmyLINK/tsutmylink` không bị ảnh hưởng (remote, CI, website); ghi ADR-0003 mục 2d
