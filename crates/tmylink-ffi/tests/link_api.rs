@@ -6,7 +6,7 @@ use std::net::SocketAddr;
 
 use tmylink_ffi::api::directory::{DirectoryHandle, generate_db_key};
 use tmylink_ffi::api::documents::{DocDirection, DocSort, DocStatus, DocumentInput, DocumentQuery};
-use tmylink_ffi::api::link::{LinkCancel, LinkHandle, link_generate_identity};
+use tmylink_ffi::api::link::{LinkCancel, LinkHandle, link_generate_identity, link_generate_storage_key};
 
 struct Dev {
     _dir: tempfile::TempDir,
@@ -28,6 +28,7 @@ fn dev(alias: &str) -> Dev {
         &db,
         dir.path().join("tsulink").to_string_lossy().into_owned(),
         alias.to_owned(),
+        link_generate_storage_key().unwrap(),
         id.cert_der,
         id.key_pkcs8_der,
     )

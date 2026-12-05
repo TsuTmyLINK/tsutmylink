@@ -2287,6 +2287,12 @@ abstract class AppLocalizations {
   /// **'Dữ liệu nhận về không hợp lệ nên đã bị bỏ qua.'**
   String get syncErrCorrupt;
 
+  /// No description provided for @syncErrStorageKey.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoá kho đồng bộ trên máy này không khớp nên không đọc được danh sách thiết bị đã ghép đôi. Hãy ghép đôi lại các thiết bị.'**
+  String get syncErrStorageKey;
+
   /// No description provided for @backupTitle.
   ///
   /// In vi, this message translates to:
