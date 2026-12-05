@@ -168,10 +168,13 @@ void main() {
     final h = await DirectoryHandle.open(path: '${tmp.path}/dong-bo.db', dbKey: await generateDbKey(), create: true);
     final id = await linkGenerateIdentity();
     expect(id.fingerprint, matches(RegExp(r'^[0-9A-F]{64}$')));
+    final storageKey = await linkGenerateStorageKey();
+    expect(storageKey.length, 32);
     final link = await LinkHandle.open(
       directory: h,
       dataDir: '${tmp.path}/tsulink',
       alias: 'Máy thử',
+      storageKey: storageKey,
       certDer: id.certDer,
       keyPkcs8Der: id.keyPkcs8Der,
     );
@@ -187,11 +190,26 @@ void main() {
           directory: h,
           dataDir: '${tmp.path}/tsulink2',
           alias: 'x',
+          storageKey: storageKey,
           certDer: id.certDer,
           keyPkcs8Der: other.keyPkcs8Der,
         ),
       )).code,
       'link.identity',
+    );
+    // Khoá kho không đủ 32 byte ⇒ từ chối, không tạo kho.
+    expect(
+      (await apiError(
+        LinkHandle.open(
+          directory: h,
+          dataDir: '${tmp.path}/tsulink3',
+          alias: 'x',
+          storageKey: storageKey.sublist(0, 31),
+          certDer: id.certDer,
+          keyPkcs8Der: id.keyPkcs8Der,
+        ),
+      )).code,
+      'link.invalid',
     );
 
     const uri = 'tsulink:1?app=tmylink&fp=AB&a=192.168.1.5:4000&t=abc&exp=1';

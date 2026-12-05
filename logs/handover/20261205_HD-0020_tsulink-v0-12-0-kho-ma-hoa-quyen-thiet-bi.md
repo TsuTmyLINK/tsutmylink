@@ -1,7 +1,7 @@
 # PHIẾU HD-0020 - tsulink `v0.12.0`: kho mã hoá trên đĩa, quyền theo thiết bị, chịu panic
 
 - **Mã phiếu**: HD-0020 (`HD` hợp đồng dùng chung) - **Từ**: tsulink - **Đến**: tsutmylink
-- **Thời điểm**: 05/12/2026 - **Trạng thái**: MỞ - **Ưu tiên**: trung bình (bảo mật D2 ở `data_dir`)
+- **Thời điểm**: 05/12/2026 - **Trạng thái**: ĐÃ XỬ LÝ (06/12/2026) - **Ưu tiên**: trung bình (bảo mật D2 ở `data_dir`)
 
 ## 1. Bối cảnh
 
@@ -33,4 +33,10 @@ Phiếu HD1R (03/12) ghi: `devices.json`, `docs/*.automerge`, `blobs/` VẪN rõ
 
 ## 7. Kết quả (phiên nhận điền)
 
-- 
+- 06/12/2026, nhánh `hd-0020/tsulink-0-12-kho-ma-hoa`: ghim `v0.12.0` (`Cargo.lock` `#808c630`); `open_node` ⇒
+  `Node::open_with_store_encrypted`, khoá kho 32 byte sinh qua `link_generate_storage_key`, Dart lưu ở kho bí mật HĐH
+  (`tmylink.link_storage_key.v1`), xoá khỏi bộ nhớ sau khi mở. Mã 23/24/25 ⇒ `link.internal`/`link.storage_key`/
+  `link.storage_key_required` (+ thông điệp "ghép đôi lại"). App không dùng `file_path`. Quyền theo thiết bị: chưa dùng.
+- Bắt được thêm: tsulink 0.11 đổi `tsubak::*` trả `tsubak::Error` ⇒ thêm `From<tsubak::Error> for BackupError` (giữ mã cũ).
+- Test: ghép đôi bằng `Node` rõ kiểu cũ rồi mở lại bằng khoá ⇒ danh sách thiết bị chuyển sang kho mã hoá, đồng bộ hai chiều
+  được, không tệp nào trong `data_dir` còn vân tay/tên máy rõ; sai khoá ⇒ 24; mở không khoá ⇒ 25. ADR-0008 mục 6. 

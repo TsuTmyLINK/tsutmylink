@@ -1318,6 +1318,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get syncErrCorrupt => 'Dữ liệu nhận về không hợp lệ nên đã bị bỏ qua.';
 
   @override
+  String get syncErrStorageKey =>
+      'Khoá kho đồng bộ trên máy này không khớp nên không đọc được danh sách thiết bị đã ghép đôi. Hãy ghép đôi lại các thiết bị.';
+
+  @override
   String get backupTitle => 'Sao lưu dữ liệu';
 
   @override

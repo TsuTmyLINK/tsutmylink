@@ -65,6 +65,14 @@ impl From<tsulink::Error> for BackupError {
     }
 }
 
+/// tsulink 0.11 tách crate `tsubak` (lỗi riêng); đổi về `tsulink::Error` để giữ nguyên mã `code()`/`detail()` và
+/// cách FFI ánh xạ lỗi sao lưu.
+impl From<tsubak::Error> for BackupError {
+    fn from(e: tsubak::Error) -> Self {
+        Self::Link(e.into())
+    }
+}
+
 impl From<tmylink_core::Error> for BackupError {
     fn from(e: tmylink_core::Error) -> Self {
         Self::Core(e)
