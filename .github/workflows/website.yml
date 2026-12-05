@@ -5,10 +5,10 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "packs/**", ".standards/tokens/**", ".github/workflows/website.yml"]
+    paths: ["site/**", "packs/**", ".standards/tokens/**", ".github/workflows/website.yml", "assets/brand/**", ".standards/templates/update-badge/**", "apps/tmylink/assets/brand/**", "apps/tmylink/assets/icon/**", "apps/tmylink/windows/runner/resources/**", "apps/tmylink/android/app/src/main/res/mipmap-*/**", "packaging/windows/msix/Assets/**"]
   pull_request:
     branches: [main]
-    paths: ["site/**", "packs/**", ".standards/tokens/**", ".github/workflows/website.yml"]
+    paths: ["site/**", "packs/**", ".standards/tokens/**", ".github/workflows/website.yml", "assets/brand/**", ".standards/templates/update-badge/**", "apps/tmylink/assets/brand/**", "apps/tmylink/assets/icon/**", "apps/tmylink/windows/runner/resources/**", "apps/tmylink/android/app/src/main/res/mipmap-*/**", "packaging/windows/msix/Assets/**"]
   workflow_dispatch:
 
 permissions:
@@ -40,6 +40,9 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci --no-audit --no-fund
+      # Mọi logo/icon (website + app + gói Windows) sinh từ MỘT ảnh gốc assets/brand/source/ (BRAND_ASSETS mục 15, Phase BR-0001).
+      - name: Nhận diện khớp ảnh gốc (brand-assets --check)
+        run: node scripts/brand-assets.mjs --check
       # Site tĩnh: mọi gói npm chỉ dùng lúc dựng - không gói nào tới trình duyệt. Cổng chặn lỗ hổng mức high (phiếu AN1).
       - name: Soát lỗ hổng phụ thuộc (npm audit)
         run: npm audit --audit-level=high

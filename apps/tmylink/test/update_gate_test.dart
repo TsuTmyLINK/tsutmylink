@@ -343,7 +343,7 @@ void main() {
           expect(app.existsSync(), isTrue, reason: app.path);
           expect(rc, contains('update-badge\\\\tmylink-$level$hc.ico'));
           expect(rc, contains('update-badge\\\\badge-update-$level$hc.ico'));
-          // Overlay dùng NGUYÊN tệp của bộ chung (không tự vẽ) - chạy lại tool/tao-bieu-tuong.mjs sau khi sync bộ quy ước.
+          // Overlay dùng NGUYÊN tệp của bộ chung (không tự vẽ) - chạy lại site/scripts/brand-assets.mjs (gốc repo) sau khi sync bộ quy ước.
           final chung = File('../../.standards/templates/update-badge/ico/badge-update-$level$hc.ico');
           expect(overlay.readAsBytesSync(), chung.readAsBytesSync(), reason: overlay.path);
           for (final px in [16, 20, 24, 32, 48, 64, 128, 256]) {

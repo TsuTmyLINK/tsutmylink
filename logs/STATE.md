@@ -42,7 +42,10 @@
   5. [ ] HD-0020 (trung bình) - nâng tsulink `v0.12.0`, `open_with_store_encrypted` + khoá kho từ kho khoá HĐH, mã lỗi 23-25 ở FFI. **Opus**.
   6. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
-  - [ ] BR-0001 - bộ nhận diện từ `logo-tsutmylink.png` - chờ chủ dự án chép ảnh vào gốc repo, làm phiên sau.
+  - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ
+    `assets/brand/source/logo-tsutmylink.png`, `--check` trong `website.yml`; raster theo ngoại lệ 15.4 (vtracer 85 KB, bệt màu); logo thanh
+    bên app, golden sinh lại bằng Flutter ghim; phiếu WEB-0008 gửi website chính. PR #29 CI xanh 10/10; chạm `website.yml` (tệp nhạy cảm) ⇒ chờ chủ dự án duyệt
+    (`! GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review 29 --repo TsuTmyLINK/tsutmylink --approve`), rồi gộp + deploy ⇒ WEB-0008.
   - [ ] MAU-0001 - bộ quy ước `v13.44.0` (HD-0037 xong): **hồng phấn trầm** `#8A5D66`/`#CA98A1` (hồng san hô trượt cổng màu) ⇒ sync `v13.44.0` rồi kiểm website + app - gửi `tsumind-standards` (lớp `tmylink` nằm ở `.standards`).
   - [ ] KP-0001 - repo gốc ĐÃ KHÔI PHỤC 05/12: `Tmy156/LINK` Private, chủ `Tmy156`, 67 commit, đỉnh `d43627b`. Còn: bật Pages khôi phục giao diện gốc - chờ O2 (đổi quyền trang tính) hoặc `Tmy156` đồng ý commit gỡ 2 link nhạy cảm; agent hết quyền vào repo sau Transfer.
 - [ ] P9 - Phát hành Android
@@ -52,9 +55,8 @@
 
 ## Việc chờ chủ dự án 👤
 
-- Logo riêng app (03/12, P8 M5): biểu tượng Windows hiện dựng TẠM từ dấu `site/public/brand/tmylink-mark.svg` trên ô sáng bo góc
-  (`apps/tmylink/tool/tao-bieu-tuong.mjs`). Chủ dự án duyệt dấu này làm logo chính thức hoặc giao logo khác (BRAND_ASSETS mục 15) -
-  đổi nguồn xong chạy lại script, mọi biểu tượng ghép huy hiệu sinh lại theo.
+- Logo riêng app: XONG 05/12 (BR-0001) - logo chủ dự án giao thay dấu tạm ở mọi icon; nợ độ phân giải (ô gốc 516 px) ghi ở
+  `assets/brand/README.md` - có ảnh gốc >= 1536 px hoặc vector thì thay ảnh gốc rồi chạy lại.
 - XONG 04/12 (chủ dự án chốt trong phiên P8 M8): giấy phép **độc quyền TsuMIND** (`LICENSE`); ký mã theo **chi phí 0** ⇒ C6
   `không áp dụng` (không OSI ⇒ không SignPath; không mua chứng thư) - bản GitHub chưa ký Authenticode, Store ký lại MSIX; **duyệt**
   mã winget `tsumind.TmyLINK` + tên Scoop `tsutmylink`; **ủy quyền agent tự duyệt** PR #18 (`release.yml`) và phát hành bản đầu.
