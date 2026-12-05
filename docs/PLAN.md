@@ -28,7 +28,7 @@ thiết bị, chi phí 0 đồng.
 | # | Quyết định |
 | --- | --- |
 | Q1 | **Sản phẩm TsuMIND**: miễn phí, mã nguồn mở, xã/phường nào cũng dùng được. Bộ link xã Núi Cấm / tỉnh An Giang trong repo gốc là **gói cấu hình mẫu**. Website `tmylink.tsumind.com`, slug `tsutmylink`, định danh app `com.tsumind.tmylink`. |
-| Q2 | **Repo**: phát triển ngay trong `Tmy156/LINK` (giữ lịch sử 67 commit). Chủ `Tmy156` sẽ mời `tsudev-tsudev` làm collaborator **Admin** (sau 15 giờ 02/12/2026). Chưa có quyền ghi thì làm việc trên nhánh ở máy, chưa push. ADR-0003. |
+| Q2 | **Repo**: phát triển ngay trong `Tmy156/LINK` (giữ lịch sử 67 commit). Chủ `Tmy156` sẽ mời `tsudev-tsudev` làm collaborator **Admin** (sau 15 giờ 02/12/2026). Chưa có quyền ghi thì làm việc trên nhánh ở máy, chưa push. ADR-0003. | <!-- TMNC-EXCEPTION: tên tài khoản GitHub thật (lịch sử) -->
 | Q3 | **Không lưu mật khẩu** của các hệ thống bên ngoài. Mở hệ thống bằng trình duyệt của hệ điều hành (Windows: trình duyệt mặc định, tuỳ chọn hồ sơ riêng; Android: Custom Tabs). Cán bộ đăng nhập trực tiếp qua SSO tỉnh / VNeID / passkey như bình thường. Không tự động điền, không cào dữ liệu, không gọi API trái phép. ADR-0002. Agent được chủ dự án uỷ quyền chọn phương án này. |
 | Q4 | **Độc lập với `xanuicam/ubnd-app`**: Hệ thống điều hành xã chỉ là một mục trong danh bạ, không sửa repo đó. |
 | Q5 | Chi phí 0 đồng (`FREE_TIER_STACK.md`). Chủ dự án cấp token qua `~/.config/tsumind/*.env` theo ADR-0003 bộ quy ước, thu hồi sau. |
@@ -75,7 +75,7 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 
 | # | Việc | Chặn Phase |
 | --- | --- | --- |
-| O1 | Chủ `Tmy156` mời `tsudev-tsudev` làm collaborator **Admin** của `Tmy156/LINK` (Settings > Collaborators). Agent chấp nhận lời mời bằng `gh api`. | P1 |
+| O1 | Chủ `Tmy156` mời `tsudev-tsudev` làm collaborator **Admin** của `Tmy156/LINK` (Settings > Collaborators). Agent chấp nhận lời mời bằng `gh api`. | P1 | <!-- TMNC-EXCEPTION: tên tài khoản GitHub thật (lịch sử) -->
 | O2 | **Khẩn - an toàn dữ liệu**: trang tính Google "Sổ văn bản đi năm 2026" đang **mở cho bất kỳ ai có link** (kiểm 02/12/2026: HTTP 200 không cần đăng nhập) và link nằm trong repo công khai. Chủ trang tính đổi chia sẻ sang "Bị hạn chế". Đề xuất: agent gỡ link trang tính và link nhóm Zalo nội bộ khỏi trang công khai ở P1. **Chờ chủ dự án đồng ý** (hai link này do chủ `Tmy156` đặt). Lưu ý: gỡ khỏi repo không xoá được lịch sử git, nên đổi quyền chia sẻ trang tính mới là bước bắt buộc. | Không chặn, làm ngay |
 | O3 | Token Cloudflare: tầng 1 Pages đã có trên máy; chủ dự án tạo token CI tầng 0 theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md`; DNS do phiên điều phối. | P10 |
 | O4 | Chứng thư ký mã Windows (hoặc chấp nhận ký Sigstore + SmartScreen tạo uy tín dần) và tài khoản Google Play Console (đã có của hệ). | P8, P9 |
@@ -223,7 +223,7 @@ bản x64 qua Prism, không job ARM64 - `docs/vi/PHAT-TRIEN.md`), ký mã (theo 
 thanh tác vụ + trong app, đếm `k` từ `recent` của bản kê đã kiểm chữ ký, test 4 ca, `app-integrity.json` `update_gate.badge`), SBOM CycloneDX, provenance (`actions/attest-build-provenance`), kênh Scoop/winget theo `PACKAGING.md`;
 bản đầu tiên trên GitHub Releases, số phiên bản khuôn `YY.M.DDNN` (`VERSIONING.md` mục 2 - KHÔNG phải SemVer `0.1.0`). **Mô hình**: Opus
 
-Mốc (lập 03/12/2026; bản kê chung `https://tsumind.com/.well-known/tsudev/versions.json` + `.sig`, khoá `tsu-versions-2026` - đối chiếu
+Mốc (lập 03/12/2026; bản kê chung `https://tsumind.com/.well-known/tsudev/versions.json` + `.sig`, khoá `tsu-versions-2026` - đối chiếu <!-- TMNC-EXCEPTION: đường bản kê đang phục vụ; /.well-known/tsumind/ còn 404 (PLAN HD-0007) -->
 JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 
 - [x] M1 - Sync bộ quy ước 13.14.0 (phiếu HD9R), checklist mốc này
@@ -326,7 +326,7 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       `site/scripts/tao-bieu-tuong.mjs` + `apps/tmylink/tool/tao-bieu-tuong.mjs` (đã xoá). Android adaptive + `monochrome` ⇒ P9
 - [x] Thay dấu tạm (05/12): icon Windows/MSIX/Android/web + `Icons.hub_outlined` ở thanh bên app ⇒ logo thật (golden sinh lại bằng
       Flutter ghim); `manifest.webmanifest` giữ đường dẫn cũ (không đổi); tài liệu `docs/vi/PHAT-TRIEN.md` mục 5
-- [x] Phiếu `WEB` cho website chính (ảnh thẻ `/apps`) - WEB-0008 (05/12, `~/projects/tsudev/logs/handover/20261205_WEB-0008_*`), đã nhắn `tsudev-5d`
+- [x] Phiếu `WEB` cho website chính (ảnh thẻ `/apps`) - WEB-0008 (05/12, `~/projects/tsudev/logs/handover/20261205_WEB-0008_*`), đã nhắn `tsudev-5d` <!-- TMNC-EXCEPTION: đường thư mục máy + tên phiên thật -->
 
 **Nghiệm thu**: một lệnh sinh lại toàn bộ biểu tượng từ một nguồn SVG (05/12: nguồn là ảnh gốc raster theo ngoại lệ 15.4, xem mục vector hoá); ảnh chụp trình duyệt sáng/tối + biểu tượng Windows sắc nét ở 16/32/256;
 build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần quyết định thẩm mỹ)
@@ -339,7 +339,7 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 - [x] Chủ dự án chọn bảng màu 05/12: **hồng san hô** `#C9304F` (tối `#FF8FA3`, OKLCH H 14.8) (ưu tiên ý tưởng nữ tính của người lập ý tưởng `Tmy156`); kiểm tương phản WCAG AA (>= 4.5:1) sáng + tối,
       không trùng sắc độ sản phẩm khác (`contact` #AB437B, `files`, `lotus`, `compass`...)
 - [x] Phiếu `HD-0037` XỬ LÝ 05/12 ở bộ quy ước `v13.44.0`: hồng san hô trượt cổng `check-products.mjs` (tối sát `danger`, sát TsuContact) ⇒
-      chủ dự án chọn **hồng phấn trầm** sáng `#8A5D66` / tối `#CA98A1` (bảng sinh tự động). Lịch sử: phiếu ĐÃ GỬI 05/12 (`tsumind-standards/logs/handover/20261205_HD-0037_*`, nhắn `tsudev-standards-22`): đổi lớp `tmylink` (sáng + tối) + ghi chú bản sắc; chờ phát hành bộ quy ước
+      chủ dự án chọn **hồng phấn trầm** sáng `#8A5D66` / tối `#CA98A1` (bảng sinh tự động). Lịch sử: phiếu ĐÃ GỬI 05/12 (`tsumind-standards/logs/handover/20261205_HD-0037_*`, nhắn `tsudev-standards-22`): đổi lớp `tmylink` (sáng + tối) + ghi chú bản sắc; chờ phát hành bộ quy ước <!-- TMNC-EXCEPTION: tên phiên thật -->
 - [ ] Sync bộ quy ước, kiểm website (`site/`) + app Flutter (bảng màu app lấy cùng mã), ảnh chụp trước/sau, deploy qua CI
 - [ ] Phiếu `WEB` cho website chính nếu thẻ `/apps` dùng màu sản phẩm
 
@@ -350,15 +350,26 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 > Máy agent không đăng nhập `Tmy156`, và agent không tạo hay đổi tên repo nào ở tài khoản đó ⇒ bước tạo repo do chủ `Tmy156` làm.
 > 05/12 kiểm: `Tmy156/LINK` vẫn chuyển hướng sang `TsuTmyLINK/tsutmylink` (chưa có repo gốc); bundle `LINK-goc-d43627b.bundle` hợp lệ (`git bundle verify`).
 
-- [x] 05/12 (chủ dự án chọn cách bàn giao qua Transfer): agent tạo repo Private tạm `tsumind-tsudev/LINK`, đẩy đúng 67 commit gốc (tác giả
+- [x] 05/12 (chủ dự án chọn cách bàn giao qua Transfer): agent tạo repo Private tạm `tsumind-tsudev/LINK`, đẩy đúng 67 commit gốc (tác giả <!-- TMNC-EXCEPTION: tên tài khoản GitHub thật (lịch sử) -->
       100% `Tmy156`), đỉnh trên GitHub `d43627b17e6c` khớp bundle; Pages chưa bật
-- [x] 05/12 chủ dự án đã gửi Transfer `tsumind-tsudev/LINK` ⇒ `Tmy156` (API trả 202, repo vẫn tên cũ khi chờ chấp nhận)
+- [x] 05/12 chủ dự án đã gửi Transfer `tsumind-tsudev/LINK` ⇒ `Tmy156` (API trả 202, repo vẫn tên cũ khi chờ chấp nhận) <!-- TMNC-EXCEPTION: tên tài khoản GitHub thật (lịch sử) -->
 - [x] 05/12 chủ `Tmy156` đã chấp nhận: `Tmy156/LINK` (Private, chủ `Tmy156`), 67 commit tác giả `Tmy156`, đỉnh `d43627b` khớp bundle
 - [ ] Khôi phục giao diện + tính năng gốc: bật GitHub Pages (nguồn `main` `/`, địa chỉ mặc định `tmy156.github.io/LINK/`, KHÔNG `CNAME` `xanuicam.vn`)
       CHỈ khi O2 xong (trang tính đổi quyền) hoặc chủ `Tmy156` chọn đặt commit gỡ 2 link nhạy cảm lên đỉnh; kiểm bằng trình duyệt
 - [x] Kiểm `TsuTmyLINK/tsutmylink` không bị ảnh hưởng (remote máy trỏ tên mới, CI PR #26 xanh); ghi ADR-0003 mục 2d
 
 **Nghiệm thu**: `gh api repos/Tmy156/LINK` trả đúng repo gốc, 67 commit khớp SHA; trang gốc mở được (nếu bật Pages) không còn link nhạy cảm.
+
+### Phase HD-0007 - Đổi tên cũ của hệ sang TsuMIND/tsumind.com (phiếu HD-0007, NAMING_CONVENTION.md mục 21)
+
+**Nghiệm thu**: `NAMING_LEGACY=full NAMING_STRICT=1 .standards/scripts/check-naming.sh` đạt và chạy trong CI (job `Quy ước`).
+
+- [x] 05/12: đổi tên trong `.gitignore`, `AGENTS.md`, README, chú thích mã, `site/public/theme.js`; tên chuẩn `TsuScan`; giữ theo mục 21.2
+      (tên tài khoản GitHub thật, lịch sử `logs/`, ADR, bản sao nguyên văn của bộ quy ước) qua `allowlist-legacy.txt` + `TMNC-EXCEPTION`;
+      bật cổng trong `ci.yml`
+- [ ] Khi `https://tsumind.com/.well-known/tsumind/versions.json` (+ `.sig`, `versions-jwks.json`) trả `200` (website chính dựng - phiếu
+      HD-0007 của repo `tsumind`): đổi `MANIFEST_URL`/`SIGNATURE_URL` (`integrity.rs`) + chú thích `keys.rs` (`network-egress.json` chỉ ghi host `tsumind.com` - không đổi),
+      gỡ `TMNC-EXCEPTION`, gom vào bản phát hành kế tiếp. Đổi thẳng, không cầu nối (mục 21.1)
 
 ### Phase P9 - Phát hành Android
 

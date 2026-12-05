@@ -1,4 +1,4 @@
-// Giao diện của tmylink.tsumind.com, cùng hợp đồng với tsudev.com (phiếu logs/handover/20261110-05 mục 3):
+// Giao diện của tmylink.tsumind.com, cùng hợp đồng với tsumind.com (phiếu logs/handover/20261110-05 mục 3):
 // localStorage "tsumind-theme" = light|dark|system (khóa cũ "tsudev-theme" chỉ còn đọc khi khóa mới trống, TM7 B4); // TMNC-EXCEPTION: khóa cũ
 // giá trị cũ "warm" đọc thành "light"; không có/không đọc được -> "system" (PRODUCT_POLICY mục 1.2: lần đầu theo hệ điều hành).
 // Nạp CHẶN trong <head>, sau <meta name="theme-color"> và trước stylesheet (không defer/async/module): đặt data-theme
@@ -73,7 +73,7 @@
     nut.forEach(function (n, i) {
       n.addEventListener('click', function () { chon(n.getAttribute('data-chon-giao-dien')); });
       n.addEventListener('keydown', function (e) {
-        // radiogroup: mũi tên chọn luôn nút kế bên (vòng quanh), như tsudev.com
+        // radiogroup: mũi tên chọn luôn nút kế bên (vòng quanh), như tsumind.com
         var buoc = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
         if (!buoc) return;
         e.preventDefault();

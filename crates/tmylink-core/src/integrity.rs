@@ -25,9 +25,9 @@ use std::cmp::Ordering;
 pub const PRODUCT: &str = "tsutmylink";
 
 /// URL bản kê và chữ ký (E1 - `network-egress.json`). Hằng số: không cấu hình nào đổi được (lối vòng qua cổng).
-pub const MANIFEST_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.json";
+pub const MANIFEST_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.json"; // TMNC-EXCEPTION: đường bản kê đang phục vụ; /.well-known/tsumind/ còn 404 (PLAN HD-0007)
 /// URL chữ ký tách của bản kê.
-pub const SIGNATURE_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.json.sig";
+pub const SIGNATURE_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.json.sig"; // TMNC-EXCEPTION: đường bản kê đang phục vụ; /.well-known/tsumind/ còn 404 (PLAN HD-0007)
 
 /// Trang tải mặc định khi bản kê không có `url` hợp lệ.
 pub const DEFAULT_UPDATE_URL: &str = "https://github.com/TsuTmyLINK/tsutmylink/releases/latest";

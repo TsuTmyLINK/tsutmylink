@@ -37,15 +37,17 @@
   2. [x] Sync bộ quy ước `13.26.0` ⇒ `13.44.0` - XONG 05/12 (nhánh `chore/sync-13.44.0`): cổng `check-standards.sh` ĐẠT; token Dart không đổi
      (app vẫn dùng lớp `tsumind` - đổi sang lớp `tmylink` là MAU-0001); PACKAGING v1.6.0 4.2: `sinh_manifest.py` lọc phiên bản/ngày/SHA-256
      theo danh sách cho phép + test ca chèn mã (11 test ĐẠT). LOCAL_SYNC v1.1-1.2 (TLS lai, thay khoá) nằm ở `tsulink` ⇒ theo HD-0020.
-  3. [ ] HD-0007 (cao) - đổi tên TsuDEV/tsudev.com ⇒ TsuMIND/tsumind.com, `check-naming.sh` `NAMING_LEGACY=full NAMING_STRICT=1` vào CI.
+  3. [x] HD-0007 (cao) - XONG 05/12 (nhánh `hd-0007/doi-sang-tsumind`): cổng `check-naming.sh` `NAMING_LEGACY=full NAMING_STRICT=1` ĐẠT và
+     bật trong `ci.yml` (tệp nhạy cảm ⇒ chủ dự án duyệt PR); `allowlist-legacy.txt` (logs/, ADR, bản sao bộ quy ước, hướng dẫn KP-0001).
+     Còn: URL bản kê `/.well-known/tsudev/` giữ kèm `TMNC-EXCEPTION` tới khi website chính phục vụ `/.well-known/tsumind/` (PLAN Phase HD-0007).
   4. [ ] HD-0018 - chỉ tiếng Việt (gỡ EN, `lang="vi"`, hồ sơ cửa hàng/manifest `vi-VN`) - PR `refactor(i18n)` riêng, cùng bản phát hành kế.
   5. [ ] HD-0020 (trung bình) - nâng tsulink `v0.12.0`, `open_with_store_encrypted` + khoá kho từ kho khoá HĐH, mã lỗi 23-25 ở FFI. **Opus**.
+     Gộp HD-0038 (05/12, phiếu `logs/handover/20261205_HD-0038_*`): khi ghim tsulink `0.13.0` cài đè `RowStore::put_many` ở `CoreRowStore` (một giao dịch SQLCipher cho cả lô).
   6. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ
     `assets/brand/source/logo-tsutmylink.png`, `--check` trong `website.yml`; raster theo ngoại lệ 15.4 (vtracer 85 KB, bệt màu); logo thanh
-    bên app, golden sinh lại bằng Flutter ghim; phiếu WEB-0008 gửi website chính. PR #29 CI xanh 10/10; chạm `website.yml` (tệp nhạy cảm) ⇒ chờ chủ dự án duyệt
-    (`! GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review 29 --repo TsuTmyLINK/tsutmylink --approve`), rồi gộp + deploy ⇒ WEB-0008.
+    bên app, golden sinh lại bằng Flutter ghim; phiếu WEB-0008 gửi website chính. PR #29 ĐÃ GỘP (`757f56b`), workflow Website trên `main` xanh.
   - [ ] MAU-0001 - bộ quy ước `v13.44.0` (HD-0037 xong): **hồng phấn trầm** `#8A5D66`/`#CA98A1` (hồng san hô trượt cổng màu) ⇒ sync `v13.44.0` rồi kiểm website + app - gửi `tsumind-standards` (lớp `tmylink` nằm ở `.standards`).
   - [ ] KP-0001 - repo gốc ĐÃ KHÔI PHỤC 05/12: `Tmy156/LINK` Private, chủ `Tmy156`, 67 commit, đỉnh `d43627b`. Còn: bật Pages khôi phục giao diện gốc - chờ O2 (đổi quyền trang tính) hoặc `Tmy156` đồng ý commit gỡ 2 link nhạy cảm; agent hết quyền vào repo sau Transfer.
 - [ ] P9 - Phát hành Android

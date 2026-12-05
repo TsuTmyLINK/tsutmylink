@@ -29,7 +29,7 @@ Lõi Rust (SQLCipher, FTS5, Ed25519, rustls) · app Flutter · đồng bộ TsuL
 
 Bảng bản ghi (`DATA_TABLE.md` mục 11) cài lại bằng Flutter (`apps/tmylink/lib/src/ui/widgets/record_footer.dart`), lệch
 bản React tham chiếu ở hai chỗ: không có tham số URL `page_size`/`page` (app không có thanh địa chỉ) và cỡ trang nhớ trong tệp
-cài đặt của app với khoá `tsumind.pagesize.<mã-bảng>` (hệ đã đổi tên tsudev → tsumind).
+cài đặt của app với khoá `tsumind.pagesize.<mã-bảng>`.
 
 ## Bảo mật
 
