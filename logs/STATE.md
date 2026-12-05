@@ -39,6 +39,10 @@
   4. [ ] HD-0018 - chỉ tiếng Việt (gỡ EN, `lang="vi"`, hồ sơ cửa hàng/manifest `vi-VN`) - PR `refactor(i18n)` riêng, cùng bản phát hành kế.
   5. [ ] HD-0020 (trung bình) - nâng tsulink `v0.12.0`, `open_with_store_encrypted` + khoá kho từ kho khoá HĐH, mã lỗi 23-25 ở FFI. **Opus**.
   6. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
+- [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
+  - [ ] BR-0001 - bộ nhận diện từ `logo-tsutmylink.png` - chờ chủ dự án chép ảnh vào gốc repo, làm phiên sau.
+  - [ ] MAU-0001 - chủ dự án chọn **hồng san hô** `#C9304F` 05/12; phiếu `HD-0037` đã gửi, chờ bộ quy ước phát hành rồi sync - gửi `tsumind-standards` (lớp `tmylink` nằm ở `.standards`).
+  - [ ] KP-0001 - khôi phục repo gốc `Tmy156/LINK` (O9): 05/12 tên vẫn chuyển hướng về repo này; bundle hợp lệ; chờ chủ `Tmy156` tạo repo trống + mời.
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
