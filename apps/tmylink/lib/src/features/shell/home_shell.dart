@@ -184,7 +184,12 @@ class _Brand extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     // Logo sản phẩm (nền trong suốt, sinh bởi site/scripts/brand-assets.mjs - BRAND_ASSETS mục 15).
     const mark = ExcludeSemantics(
-      child: Image(image: AssetImage('assets/brand/tmylink-mark.png'), width: 28, height: 28, filterQuality: FilterQuality.medium),
+      child: Image(
+        image: AssetImage('assets/brand/tmylink-mark.png'),
+        width: 28,
+        height: 28,
+        filterQuality: FilterQuality.medium,
+      ),
     );
     if (!extended) return mark;
     return Row(
