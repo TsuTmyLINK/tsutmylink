@@ -309,6 +309,47 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
 **Nghiệm thu**: test (a)-(e) xanh trong CI, `check-standards.sh` mục 5e ĐẠT không lưu ý, bảng `ARCHITECTURE.md` mục 3d toàn "đạt"/"không
 áp dụng". **Mô hình**: Opus (cập nhật, chữ ký, cài đặt)
 
+### Phase BR-0001 - Bộ nhận diện thương hiệu từ `logo-tsutmylink.png` (chủ dự án giao 05/12/2026)
+
+> Chờ chủ dự án chép `logo-tsutmylink.png` vào gốc repo (05/12 chưa có tệp) ⇒ làm ở phiên SAU, ngữ cảnh riêng.
+
+- [ ] Nhận ảnh gốc: chuyển vào `site/public/brand/nguon/logo-tsutmylink.png` (bản gốc giữ nguyên, không sửa đè), ghi kích thước + sha256
+- [ ] Tách nền + bỏ chữ: tách nền có mặt nạ alpha, cắt phần chữ, giữ nguyên biểu tượng ở độ phân giải gốc (không phóng to bằng nội suy)
+- [ ] Vector hoá thành `tmylink-mark.svg` (dò đường nét + làm sạch tay, `viewBox` vuông, tối ưu SVGO), so khớp điểm ảnh với ảnh gốc
+- [ ] Sinh bộ biểu tượng từ SVG bằng một script duy nhất (mở rộng `apps/tmylink/tool/tao-bieu-tuong.mjs`): favicon `.ico` nhiều cỡ + SVG,
+      PNG/WebP/AVIF 16-512, `apple-touch-icon`, Android `maskable`, `og-image`, `.ico` Windows (16-256), biểu tượng Flutter/MSIX/NSIS
+- [ ] Thay dấu tạm (STATE "Logo riêng app"), cập nhật `manifest.webmanifest`, `BRAND_ASSETS` mục 15; tài liệu đổi logo trong `docs/vi/`
+- [ ] Phiếu `WEB` cho website chính (ảnh thẻ `/apps`)
+
+**Nghiệm thu**: một lệnh sinh lại toàn bộ biểu tượng từ một nguồn SVG; ảnh chụp trình duyệt sáng/tối + biểu tượng Windows sắc nét ở 16/32/256;
+build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần quyết định thẩm mỹ)
+
+### Phase MAU-0001 - Đổi màu chủ đạo website + app sang tông tươi sáng (chủ dự án giao 05/12/2026)
+
+> Màu lấy từ lớp `data-product="tmylink"` trong bộ quy ước (`.standards/tokens/products.css`, hiện đồng thau `#786740`) - repo này KHÔNG
+> sửa `.standards/`. Chủ dự án chọn bảng màu cùng agent trước, rồi gửi phiếu `HD` sang `tsumind-standards`.
+
+- [x] Chủ dự án chọn bảng màu 05/12: **hồng san hô** `#C9304F` (tối `#FF8FA3`, OKLCH H 14.8) (ưu tiên ý tưởng nữ tính của người lập ý tưởng `Tmy156`); kiểm tương phản WCAG AA (>= 4.5:1) sáng + tối,
+      không trùng sắc độ sản phẩm khác (`contact` #AB437B, `files`, `lotus`, `compass`...)
+- [ ] Phiếu `HD-0037` ĐÃ GỬI 05/12 (`tsumind-standards/logs/handover/20261205_HD-0037_*`, nhắn `tsudev-standards-22`): đổi lớp `tmylink` (sáng + tối) + ghi chú bản sắc; chờ phát hành bộ quy ước
+- [ ] Sync bộ quy ước, kiểm website (`site/`) + app Flutter (bảng màu app lấy cùng mã), ảnh chụp trước/sau, deploy qua CI
+- [ ] Phiếu `WEB` cho website chính nếu thẻ `/apps` dùng màu sản phẩm
+
+**Nghiệm thu**: cổng màu của bộ quy ước ĐẠT, ảnh chụp sáng/tối, không còn mã màu chép tay ngoài `.standards`.
+
+### Phase KP-0001 - Khôi phục repo gốc `Tmy156/LINK` (O9, ADR-0003 mục 2c; chủ dự án nhắc lại 05/12/2026)
+
+> Máy agent không đăng nhập `Tmy156`, và agent không tạo hay đổi tên repo nào ở tài khoản đó ⇒ bước tạo repo do chủ `Tmy156` làm.
+> 05/12 kiểm: `Tmy156/LINK` vẫn chuyển hướng sang `TsuTmyLINK/tsutmylink` (chưa có repo gốc); bundle `LINK-goc-d43627b.bundle` hợp lệ (`git bundle verify`).
+
+- [ ] Chủ `Tmy156` tạo repo TRỐNG `Tmy156/LINK` (Private tới khi O2 xong) + mời `tsumind-tsudev` (Write), hoặc tự đẩy bundle (`docs/HUONG_DAN_KHOI_PHUC_REPO_GOC.md`)
+- [ ] Agent đẩy đúng 67 commit gốc (đỉnh `d43627b`), đối chiếu SHA, không kèm commit tsutmylink
+- [ ] Khôi phục giao diện + tính năng gốc: bật GitHub Pages (nguồn `main` `/`, địa chỉ mặc định `tmy156.github.io/LINK/`, KHÔNG `CNAME` `xanuicam.vn`)
+      CHỈ khi O2 xong (trang tính đổi quyền) hoặc chủ `Tmy156` chọn đặt commit gỡ 2 link nhạy cảm lên đỉnh; kiểm bằng trình duyệt
+- [ ] Kiểm `TsuTmyLINK/tsutmylink` không bị ảnh hưởng (remote, CI, website); ghi ADR-0003 mục 2d
+
+**Nghiệm thu**: `gh api repos/Tmy156/LINK` trả đúng repo gốc, 67 commit khớp SHA; trang gốc mở được (nếu bật Pages) không còn link nhạy cảm.
+
 ### Phase P9 - Phát hành Android
 
 - [ ] Cập nhật một chạm Android (chuyển từ Phase DP-0003): GitHub APK `PackageInstaller`, Play In-App Updates `IMMEDIATE` - không được phát
