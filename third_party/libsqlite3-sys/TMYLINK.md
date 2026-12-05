@@ -1,7 +1,7 @@
 # libsqlite3-sys 0.40.0 - bản vá của Tsu Tmy LINK
 
 Bản sao `libsqlite3-sys` 0.40.0 (MIT, rusqlite) nạp qua `[patch.crates-io]` ở `Cargo.toml` gốc. Lý do: ADR-0004 mục 2.
-Bản vá lấy từ Tsu Scan (`tsuscan/third_party/libsqlite3-sys`, ADR-0009 của tsuscan), chỉ đổi thuật toán mã hoá.
+Bản vá lấy từ TsuScan (`tsuscan/third_party/libsqlite3-sys`, ADR-0009 của tsuscan), chỉ đổi thuật toán mã hoá.
 
 Khác bản gốc (chỉ 3 điểm, đánh dấu `tmylink` trong mã):
 

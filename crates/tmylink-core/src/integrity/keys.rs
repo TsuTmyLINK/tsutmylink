@@ -15,7 +15,7 @@ pub const KID_2026: &str = "tsu-versions-2026";
 /// app đã phát hành bản ghim cả hai.
 pub const KID_2026B: &str = "tsu-versions-2026b";
 
-/// Khoá production: `x` của `https://tsumind.com/.well-known/tsudev/versions-jwks.json` (`tsu-versions-2026` đọc 03/12/2026, trùng
+/// Khoá production: `x` của `https://tsumind.com/.well-known/tsudev/versions-jwks.json` (`tsu-versions-2026` đọc 03/12/2026, trùng TMNC-EXCEPTION: đường bản kê đang phục vụ; /.well-known/tsumind/ còn 404 (PLAN HD-0007)
 /// khoá `tsucwico` ghim từ 27/11; `tsu-versions-2026b` đọc 05/12/2026, khớp phiếu HD-0029). `data/versions/jwks.json` là bản chép
 /// tệp đó - test đỏ khi hai nơi lệch nhau.
 pub const PRODUCTION: &[PinnedKey] = &[

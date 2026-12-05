@@ -28,6 +28,11 @@ jobs:
           # Chỉ để mục 5c gọi GET codeowners/errors (đọc); quyền vẫn là contents: read
           GH_TOKEN: ${{ github.token }}
       - run: ./scripts/sync-standards.sh --check
+      - name: Không còn tên cũ của hệ (NAMING_CONVENTION.md mục 21, phiếu HD-0007)
+        run: .standards/scripts/check-naming.sh
+        env:
+          NAMING_LEGACY: full
+          NAMING_STRICT: "1"
       - name: Test bộ sinh manifest winget/Scoop (PACKAGING.md 3-4)
         run: python3 -I -m unittest discover -s packaging/tools -p 'test_*.py'
 

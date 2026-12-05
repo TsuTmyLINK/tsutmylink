@@ -20,7 +20,7 @@ MOI_TRUONG="release"
 BI_MAT="TMYLINK_UPDATER_KEY"
 KID="tmylink-updater-2026"
 JWKS="data/updater/jwks.json"
-TAI_KHOAN="${TAI_KHOAN:-tsumind-tsudev}"
+TAI_KHOAN="${TAI_KHOAN:-tsumind-tsudev}"  # TMNC-EXCEPTION: tên tài khoản GitHub thật
 NGUOI_DUYET="${NGUOI_DUYET:-nguyentrangtinhsu}"
 
 dung() { echo "DỪNG: $*" >&2; exit 1; }

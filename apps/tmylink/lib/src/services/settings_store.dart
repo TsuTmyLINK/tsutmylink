@@ -52,7 +52,7 @@ class SettingsStore extends ChangeNotifier {
   static const reminderHourChoices = [7, 8, 9, 13, 14, 16];
 
   static int _pick(int? v, List<int> allowed, int fallback) => allowed.contains(v) ? v! : fallback;
-  // Tiền tố khoá theo DATA_TABLE.md mục 5 (hệ đã đổi tên tsudev → tsumind, D-18).
+  // Tiền tố khoá theo DATA_TABLE.md mục 5 (D-18).
   static const _kPageSize = 'tsumind.pagesize.';
   static const _kHiddenColumns = 'tsumind.columns.hidden.';
   static const supportedLocales = [Locale('vi'), Locale('en')];

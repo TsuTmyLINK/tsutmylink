@@ -1,0 +1,10 @@
+# Tên cũ được giữ (NAMING_CONVENTION.md mục 21.2) - GNU grep BRE, khớp đầu "<tệp>:<số dòng>:"
+# Lịch sử bàn giao, trạng thái phiên, phiếu: giữ nguyên văn
+^logs/
+# ADR cũ: hồ sơ đúng tại thời điểm ghi
+^docs/adr/
+# Hướng dẫn khôi phục repo gốc (KP-0001, đã xong): tên tài khoản GitHub thật
+^docs/HUONG_DAN_KHOI_PHUC_REPO_GOC.md:
+# Bản sao nguyên văn từ bộ quy ước (sync ghi đè; sửa ở tsumind-standards)
+^scripts/check-standards.sh:
+^scripts/sync-standards.sh:
