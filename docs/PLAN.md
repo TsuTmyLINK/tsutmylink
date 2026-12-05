@@ -347,10 +347,10 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 - [x] 05/12 (chủ dự án chọn cách bàn giao qua Transfer): agent tạo repo Private tạm `tsumind-tsudev/LINK`, đẩy đúng 67 commit gốc (tác giả
       100% `Tmy156`), đỉnh trên GitHub `d43627b17e6c` khớp bundle; Pages chưa bật
 - [x] 05/12 chủ dự án đã gửi Transfer `tsumind-tsudev/LINK` ⇒ `Tmy156` (API trả 202, repo vẫn tên cũ khi chờ chấp nhận)
-- [ ] 👤 Chủ `Tmy156` chấp nhận qua email (hạn 1 ngày, tới ~06/12); quá hạn ⇒ gửi lại Transfer
+- [x] 05/12 chủ `Tmy156` đã chấp nhận: `Tmy156/LINK` (Private, chủ `Tmy156`), 67 commit tác giả `Tmy156`, đỉnh `d43627b` khớp bundle
 - [ ] Khôi phục giao diện + tính năng gốc: bật GitHub Pages (nguồn `main` `/`, địa chỉ mặc định `tmy156.github.io/LINK/`, KHÔNG `CNAME` `xanuicam.vn`)
       CHỈ khi O2 xong (trang tính đổi quyền) hoặc chủ `Tmy156` chọn đặt commit gỡ 2 link nhạy cảm lên đỉnh; kiểm bằng trình duyệt
-- [ ] Kiểm `TsuTmyLINK/tsutmylink` không bị ảnh hưởng (remote, CI, website); ghi ADR-0003 mục 2d
+- [x] Kiểm `TsuTmyLINK/tsutmylink` không bị ảnh hưởng (remote máy trỏ tên mới, CI PR #26 xanh); ghi ADR-0003 mục 2d
 
 **Nghiệm thu**: `gh api repos/Tmy156/LINK` trả đúng repo gốc, 67 commit khớp SHA; trang gốc mở được (nếu bật Pages) không còn link nhạy cảm.
 

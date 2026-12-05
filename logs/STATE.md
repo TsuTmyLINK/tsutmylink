@@ -42,7 +42,7 @@
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [ ] BR-0001 - bộ nhận diện từ `logo-tsutmylink.png` - chờ chủ dự án chép ảnh vào gốc repo, làm phiên sau.
   - [ ] MAU-0001 - bộ quy ước `v13.44.0` (HD-0037 xong): **hồng phấn trầm** `#8A5D66`/`#CA98A1` (hồng san hô trượt cổng màu) ⇒ sync `v13.44.0` rồi kiểm website + app - gửi `tsumind-standards` (lớp `tmylink` nằm ở `.standards`).
-  - [ ] KP-0001 - khôi phục repo gốc (O9): 05/12 đã có repo Private tạm `tsumind-tsudev/LINK` (67 commit gốc, đỉnh `d43627b` khớp); Transfer đã gửi 05/12; 👤 chủ `Tmy156` chấp nhận qua email (hạn ~06/12), rồi agent kiểm `gh api repos/Tmy156/LINK`.
+  - [ ] KP-0001 - repo gốc ĐÃ KHÔI PHỤC 05/12: `Tmy156/LINK` Private, chủ `Tmy156`, 67 commit, đỉnh `d43627b`. Còn: bật Pages khôi phục giao diện gốc - chờ O2 (đổi quyền trang tính) hoặc `Tmy156` đồng ý commit gỡ 2 link nhạy cảm; agent hết quyền vào repo sau Transfer.
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
