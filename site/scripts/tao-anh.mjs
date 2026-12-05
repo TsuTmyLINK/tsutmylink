@@ -1,5 +1,5 @@
 // Sinh ảnh website từ PNG gốc do apps/tmylink/test/website_shots_test.dart xuất (mật độ 2): mỗi ảnh ra AVIF + WebP ở
-// nhiều bề rộng cho srcset, vào public/anh/<vi|en>/. PNG gốc không commit (lớn); ảnh đã nén thì commit.
+// nhiều bề rộng cho srcset, vào public/anh/vi/ (chỉ tiếng Việt - ADR-0021). PNG gốc không commit (lớn); ảnh đã nén thì commit.
 //   node scripts/tao-anh.mjs <thư mục PNG gốc>
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -10,7 +10,7 @@ const goc = process.argv[2];
 if (!goc) { console.error('Dùng: node scripts/tao-anh.mjs <thư mục PNG gốc>'); process.exit(2); }
 const pub = join(dirname(fileURLToPath(import.meta.url)), '../public/anh');
 const meta = {};
-for (const lang of ['vi', 'en']) {
+for (const lang of ['vi']) {
   mkdirSync(join(pub, lang), { recursive: true });
   for (const tep of readdirSync(join(goc, lang)).filter((t) => t.endsWith('.png')).sort()) {
     const ten = tep.replace(/\.png$/, '');

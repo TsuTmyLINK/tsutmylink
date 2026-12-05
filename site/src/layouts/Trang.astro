@@ -1,6 +1,6 @@
 ---
 // Khung chung: <head> theo ECOSYSTEM_IDENTITY mục 2.2 (title "<trang> - Tsu Tmy LINK | TsuMIND", og:site_name TsuMIND,
-// canonical, hreflang vi/en khi có bản dịch), đầu trang, chân trang nối về trang chủ TsuMIND (PRODUCT_POLICY 4.4).
+// canonical; chỉ tiếng Việt - ADR-0021 bộ quy ước, không hreflang), đầu trang, chân trang nối về trang chủ TsuMIND (PRODUCT_POLICY 4.4).
 import '../styles/fonts.css';
 import '../styles/fonts-mono.css';
 // Token nền v5 + lớp bản sắc `tmylink` (đồng thau trầm H 87, bộ quy ước v13.13.0) nạp thẳng từ bản sao .standards/ -
@@ -8,40 +8,26 @@ import '../styles/fonts-mono.css';
 import '../../../.standards/tokens/tokens.css';
 import '../../../.standards/tokens/products.css';
 import '../styles/site.css';
-import { REPO_URL, SAN_PHAM, SITE, TRANG_CHU, banDich, type NgonNgu } from '../lib/noi-dung';
+import { REPO_URL, SAN_PHAM, SITE, TRANG_CHU } from '../lib/noi-dung';
 
 interface Props {
   tieuDe?: string;     // Tên trang; bỏ trống ở trang chủ
   moTa: string;        // 120-160 ký tự
   duongDan: string;    // ví dụ "/tai-ve/"
-  lang?: NgonNgu;
 }
-const { tieuDe, moTa, duongDan, lang = 'vi' } = Astro.props;
-const en = lang === 'en';
+const { tieuDe, moTa, duongDan } = Astro.props;
 const title = tieuDe ? `${tieuDe} - ${SAN_PHAM} | TsuMIND` : `${SAN_PHAM} | TsuMIND`;
 const ogTitle = tieuDe ? `${tieuDe} - ${SAN_PHAM}` : SAN_PHAM;
 const url = `${SITE}${duongDan}`;
-const dich = banDich(duongDan);
 const nam = new Date().getFullYear();
-const goc = en ? '/en/' : '/';
-const menu = en
-  ? [
-      { href: '/en/#day', ten: 'A working day' },
-      { href: '/en/download/', ten: 'Download' },
-      { href: '/en/privacy/', ten: 'Privacy' },
-    ]
-  : [
+const goc = '/';
+const menu = [
       { href: '/huong-dan/', ten: 'Hướng dẫn' },
       { href: '/goi-cau-hinh/', ten: 'Gói cấu hình' },
       { href: '/bao-mat/', ten: 'Bảo mật' },
     ];
-const t = en
-  ? { boQua: 'Skip to content', chinh: 'Main', ma: 'Source code', tai: 'Download', trangChu: 'Home', giaoDien: 'Theme',
-      sang: 'Light', toi: 'Dark', heThong: 'System', doiNgu: 'Tiếng Việt', moTaChan: 'is a free workspace app for commune and ward officials, part of the TsuMIND ecosystem. Your data stays on your devices.',
-      dieuKhoan: 'Terms of use', riengTu: 'Privacy', spKhac: 'Other products', heSinhThai: 'TsuMIND ecosystem', duAn: 'Project',
-      baoLoi: 'Report a bug', nhatKy: 'Changelog', baoMat: 'Security' }
-  : { boQua: 'Bỏ qua tới nội dung', chinh: 'Chính', ma: 'Mã nguồn', tai: 'Tải về', trangChu: 'Trang chủ', giaoDien: 'Giao diện',
-      sang: 'Sáng', toi: 'Tối', heThong: 'Hệ thống', doiNgu: 'English', moTaChan: 'là bàn làm việc số miễn phí cho cán bộ xã, phường, thuộc hệ sinh thái TsuMIND. Dữ liệu chỉ nằm trên thiết bị của bạn.',
+const t = { boQua: 'Bỏ qua tới nội dung', chinh: 'Chính', ma: 'Mã nguồn', tai: 'Tải về', trangChu: 'Trang chủ', giaoDien: 'Giao diện',
+      sang: 'Sáng', toi: 'Tối', heThong: 'Hệ thống', moTaChan: 'là bàn làm việc số miễn phí cho cán bộ xã, phường, thuộc hệ sinh thái TsuMIND. Dữ liệu chỉ nằm trên thiết bị của bạn.',
       dieuKhoan: 'Điều khoản sử dụng', riengTu: 'Quyền riêng tư', spKhac: 'Sản phẩm khác', heSinhThai: 'Hệ sinh thái TsuMIND', duAn: 'Dự án',
       baoLoi: 'Báo lỗi, góp ý', nhatKy: 'Nhật ký thay đổi', baoMat: 'Bảo mật' };
 // Ba lựa chọn như trang chủ TsuMIND (phiếu 20261110-05 mục 3); public/theme.js đọc data-chon-giao-dien.
@@ -51,11 +37,10 @@ const cheDo = [
   { ma: 'system', ten: t.heThong, icon: '<rect x="2.8" y="4.4" width="18.4" height="12.2" rx="1.6"/><path d="M8.6 20.2h6.8M12 16.6v3.6"/>' },
 ];
 const dangO = (href: string) => duongDan.startsWith(href);
-const taiVe = en ? '/en/download/' : '/tai-ve/';
-const lienKetNgu = en ? (dich?.vi ?? '/') : (dich?.en ?? '/en/');
+const taiVe = '/tai-ve/';
 ---
 <!doctype html>
-<html lang={lang} data-theme="dark" data-product="tmylink">
+<html lang="vi" data-theme="dark" data-product="tmylink">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -67,25 +52,13 @@ const lienKetNgu = en ? (dich?.vi ?? '/') : (dich?.en ?? '/en/');
     <script is:inline src="/theme.js"></script>
     <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/inter-700-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <!-- Subset tiếng Việt nạp sớm cả ở bản tiếng Anh: nút "Tiếng Việt" ở đầu trang cần nó, nạp muộn làm nhảy bố cục (CLS) -->
+    <!-- Subset tiếng Việt nạp sớm: chữ có dấu ở màn đầu cần nó, nạp muộn làm nhảy bố cục (CLS) -->
     <link rel="preload" href="/fonts/inter-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/inter-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="canonical" href={url}>
-    {dich ? (
-      <>
-        <link rel="alternate" hreflang="vi" href={`${SITE}${dich.vi}`}>
-        <link rel="alternate" hreflang="en" href={`${SITE}${dich.en}`}>
-        <link rel="alternate" hreflang="x-default" href={`${SITE}${dich.vi}`}>
-      </>
-    ) : (
-      <>
-        <link rel="alternate" hreflang={lang} href={url}>
-        <link rel="alternate" hreflang="x-default" href={url}>
-      </>
-    )}
     <meta property="og:site_name" content="TsuMIND">
     <meta property="og:type" content="website">
-    <meta property="og:locale" content={en ? 'en_US' : 'vi_VN'}>
+    <meta property="og:locale" content="vi_VN">
     <meta property="og:title" content={ogTitle}>
     <meta property="og:description" content={moTa}>
     <meta property="og:image" content={`${SITE}/og-image.png`}>
@@ -121,7 +94,6 @@ const lienKetNgu = en ? (dich?.vi ?? '/') : (dich?.en ?? '/en/');
           </ul>
         </nav>
         <div class="dau-trang__nut">
-          <a class="nut nut--phu nut--nho" href={lienKetNgu} hreflang={en ? 'vi' : 'en'} lang={en ? 'vi' : 'en'}>{t.doiNgu}</a>
           <a class="nut nut--chinh nut--nho" href={taiVe} aria-current={dangO(taiVe) ? 'page' : undefined}>{t.tai}</a>
         </div>
       </div>
@@ -142,15 +114,15 @@ const lienKetNgu = en ? (dich?.vi ?? '/') : (dich?.en ?? '/en/');
           </div>
           <nav aria-label={t.heSinhThai}>
             <ul class="chan-trang__lien-ket">
-              <li><a href={en ? '/en/terms/' : '/terms/'} aria-current={dangO(en ? '/en/terms/' : '/terms/') ? 'page' : undefined}>{t.dieuKhoan}</a></li>
-              <li><a href={en ? '/en/privacy/' : '/privacy/'} aria-current={dangO(en ? '/en/privacy/' : '/privacy/') ? 'page' : undefined}>{t.riengTu}</a></li>
+              <li><a href="/terms/" aria-current={dangO('/terms/') ? 'page' : undefined}>{t.dieuKhoan}</a></li>
+              <li><a href="/privacy/" aria-current={dangO('/privacy/') ? 'page' : undefined}>{t.riengTu}</a></li>
               <li><a href={`${TRANG_CHU}/apps`} target="_blank" rel="noopener noreferrer">{t.spKhac}</a></li>
             </ul>
           </nav>
           <nav aria-label={t.duAn}>
             <ul class="chan-trang__lien-ket">
-              <li><a href="/nhat-ky/" lang="vi">{t.nhatKy}</a></li>
-              <li><a href="/bao-mat/" lang="vi">{t.baoMat}</a></li>
+              <li><a href="/nhat-ky/">{t.nhatKy}</a></li>
+              <li><a href="/bao-mat/">{t.baoMat}</a></li>
               <li><a href={REPO_URL} target="_blank" rel="noopener noreferrer">{t.ma}</a></li>
               <li><a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer">{t.baoLoi}</a></li>
             </ul>

@@ -10,7 +10,7 @@ Vì sao không commit sẵn manifest: manifest phải chứa SHA-256 của tệp
 luôn mang hash cũ/giả, nhìn như sẵn sàng nộp nhưng bị từ chối ở khâu kiểm (bài học tsuswico, docs/WINGET.md của repo đó).
 
 Kết quả trong `--out`:
-  winget/manifests/<c>/<Publisher>/<Package>/<V>/<id>{,.installer,.locale.vi-VN,.locale.en-US}.yaml  (ManifestVersion 1.10.0)
+  winget/manifests/<c>/<Publisher>/<Package>/<V>/<id>{,.installer,.locale.vi-VN}.yaml  (ManifestVersion 1.10.0; chỉ vi-VN - ADR-0021)
   scoop/<name>.json                                                                                  (kèm checkver/autoupdate)
 Chỉ dùng thư viện chuẩn (chạy được trên runner ubuntu không cài thêm gói).
 """
@@ -110,16 +110,15 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
     )
 
     def locale(tag: str, kind: str, lang: str) -> str:
-        en = lang == "en"
         return (
             schema(kind) + HEADER + head
             + f"PackageLocale: {tag}\n"
             + f"Publisher: {yq(pkg['publisher'])}\n"
             + "PublisherUrl: https://tsumind.com\n"
             + f"PublisherSupportUrl: {gh}/issues\n"
-            + f"PrivacyUrl: {pkg['homepage']}/{'en/privacy/' if en else 'privacy/'}\n"
+            + f"PrivacyUrl: {pkg['homepage']}/privacy/\n"
             + f"PackageName: {yq(pkg['msix']['displayName'])}\n"
-            + f"PackageUrl: {pkg['homepage']}{'/en/' if en else '/'}\n"
+            + f"PackageUrl: {pkg['homepage']}/\n"
             + f"License: {yq(license_text(pkg['license']))}\n"
             + f"Copyright: {yq('Copyright (c) 2026 ' + pkg['publisher'])}\n"
             + f"ShortDescription: {yq(pkg['description'][lang])}\n"
@@ -134,7 +133,6 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
         f"{ident}.yaml": version_yaml,
         f"{ident}.installer.yaml": installer_yaml,
         f"{ident}.locale.vi-VN.yaml": locale("vi-VN", "defaultLocale", "vi"),
-        f"{ident}.locale.en-US.yaml": locale("en-US", "locale", "en"),
     }
 
 

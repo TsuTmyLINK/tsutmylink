@@ -40,7 +40,9 @@
   3. [x] HD-0007 (cao) - XONG 05/12 (nhánh `hd-0007/doi-sang-tsumind`): cổng `check-naming.sh` `NAMING_LEGACY=full NAMING_STRICT=1` ĐẠT và
      bật trong `ci.yml` (tệp nhạy cảm ⇒ chủ dự án duyệt PR); `allowlist-legacy.txt` (logs/, ADR, bản sao bộ quy ước, hướng dẫn KP-0001).
      Còn: URL bản kê `/.well-known/tsudev/` giữ kèm `TMNC-EXCEPTION` tới khi website chính phục vụ `/.well-known/tsumind/` (PLAN Phase HD-0007).
-  4. [ ] HD-0018 - chỉ tiếng Việt (gỡ EN, `lang="vi"`, hồ sơ cửa hàng/manifest `vi-VN`) - PR `refactor(i18n)` riêng, cùng bản phát hành kế.
+  4. [x] HD-0018 - XONG 05/12 (nhánh `hd-0018/chi-tieng-viet`, PR `refactor(i18n)`): app chỉ `vi` (bỏ mục Ngôn ngữ), website gỡ `/en/*`
+     + 301 (`_redirects`), winget/MSIX/NSIS chỉ `vi-VN`; phiếu WEB-0009 gửi website chính. Còn: gộp PR (đụng tệp đóng gói ⇒ chủ dự án
+     duyệt), phát hành cùng bản Windows kế. Tên bước `website.yml` còn chữ "hreflang" (tệp nhạy cảm - sửa ở PR đụng workflow kế tiếp).
   5. [ ] HD-0020 (trung bình) - nâng tsulink `v0.12.0`, `open_with_store_encrypted` + khoá kho từ kho khoá HĐH, mã lỗi 23-25 ở FFI. **Opus**.
      Gộp HD-0038 (05/12, phiếu `logs/handover/20261205_HD-0038_*`): khi ghim tsulink `0.13.0` cài đè `RowStore::put_many` ở `CoreRowStore` (một giao dịch SQLCipher cho cả lô).
   6. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.

@@ -82,8 +82,7 @@ void monitorCallbackDispatcher() {
         intervalMin: SettingsStore.readMonitorInterval(prefs),
         slowMs: SettingsStore.readMonitorSlow(prefs),
       );
-      final code = prefs.getString('locale');
-      final l = lookupAppLocalizations(code == null ? systemLocale() : Locale(code));
+      final l = lookupAppLocalizations(SettingsStore.appLocale);
       await notifyMonitorEvents(LocalReminderNotifier(), l, r.events);
     } on Object {
       // Không ghi log nội dung (URL, tên hệ thống) ra logcat.

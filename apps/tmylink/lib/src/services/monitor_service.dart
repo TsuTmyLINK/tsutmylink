@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
 
@@ -53,13 +52,11 @@ final class MonitorNotice {
   String toString() => 'MonitorNotice($id, $title, $body)';
 }
 
-/// Ngày `dd/MM/yyyy` (vi) hoặc `yyyy-MM-dd` (en) - không cần dữ liệu ngôn ngữ của intl (chạy được ở tác vụ nền).
+/// Ngày `dd/MM/yyyy` - không cần dữ liệu ngôn ngữ của intl (chạy được ở tác vụ nền).
 String _day(AppLocalizations l, int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
   String two(int n) => n.toString().padLeft(2, '0');
-  return l.localeName.startsWith('vi')
-      ? '${two(d.day)}/${two(d.month)}/${d.year}'
-      : '${d.year}-${two(d.month)}-${two(d.day)}';
+  return '${two(d.day)}/${two(d.month)}/${d.year}';
 }
 
 MonitorNotice describeMonitorEvent(AppLocalizations l, MonitorEvent e) {
@@ -216,7 +213,7 @@ class MonitorScheduler extends ChangeNotifier {
     }
   }
 
-  AppLocalizations _localizations() => lookupAppLocalizations(settings.locale ?? systemLocale());
+  AppLocalizations _localizations() => lookupAppLocalizations(SettingsStore.appLocale);
 
   @override
   void dispose() {
@@ -230,6 +227,3 @@ class MonitorScheduler extends ChangeNotifier {
 abstract interface class DirectoryChangesLike {
   void bump();
 }
-
-Locale systemLocale() =>
-    PlatformDispatcher.instance.locale.languageCode == 'vi' ? const Locale('vi') : const Locale('en');

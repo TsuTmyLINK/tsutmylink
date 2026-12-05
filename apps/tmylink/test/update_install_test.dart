@@ -77,15 +77,15 @@ void main() {
     expect(_key('update-progress'), findsOneWidget);
   });
 
-  testWidgets('lỗi mạng ⇒ câu riêng (en)', (tester) async {
-    final p = await _pumpLocked(tester, prefs: {'locale': 'en'});
+  testWidgets('lỗi mạng ⇒ câu riêng', (tester) async {
+    final p = await _pumpLocked(tester);
     await tester.tap(_key('update-now'));
     await tester.pump();
     p.updater.events!.addError(const UpdateFailure('update.network'));
     await tester.pump();
-    expect(find.text("Couldn't download the update - check your network connection and try again."), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Download manually'), findsOneWidget);
+    expect(find.text('Không tải được bản cập nhật - hãy kiểm tra kết nối mạng rồi thử lại.'), findsOneWidget);
+    expect(find.text('Thử lại'), findsOneWidget);
+    expect(find.text('Tải thủ công'), findsOneWidget);
   });
 
   testWidgets('(a) gói hợp lệ ⇒ lưu màn hình, chạy bộ cài, thoát app', (tester) async {

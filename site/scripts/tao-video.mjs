@@ -1,7 +1,7 @@
 // Sinh video demo cho website từ khung hình do apps/tmylink/test/website_shots_test.dart quay (10 khung/giây, kèm
-// cues.json): WebM AV1 (libsvtav1) + MP4 H.264 High (libx264, faststart) + phụ đề WebVTT, vào public/video/<vi|en>/.
+// cues.json): WebM AV1 (libsvtav1) + MP4 H.264 High (libx264, faststart) + phụ đề WebVTT, vào public/video/vi/.
 // Cần ffmpeg có libsvtav1 + libx264 trên máy (chạy tay, kết quả commit):
-//   node scripts/tao-video.mjs <thư mục gốc chứa video/<vi|en>/<tên>/f0000.png>
+//   node scripts/tao-video.mjs <thư mục gốc chứa video/vi/<tên>/f0000.png>
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,7 +15,7 @@ const gio = (s) => {
   const p = (n, w = 2) => String(n).padStart(w, '0');
   return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)}.${p(ms % 1000, 3)}`;
 };
-for (const lang of ['vi', 'en']) {
+for (const lang of ['vi']) {
   const thuMuc = join(goc, 'video', lang);
   mkdirSync(join(pub, lang), { recursive: true });
   for (const ten of readdirSync(thuMuc).sort()) {

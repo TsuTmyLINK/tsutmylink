@@ -64,19 +64,15 @@ void main() {
     expect(find.text('Cài đặt').hitTestable(), findsNothing);
   });
 
-  testWidgets('bản cũ thấy yêu cầu cập nhật: nguyên văn en', (tester) async {
+  testWidgets('đã lưu lựa chọn en từ bản cũ + hệ thống en ⇒ vẫn tiếng Việt (ADR-0021)', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
+    tester.platformDispatcher.localeTestValue = const Locale('en', 'US');
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
     await _pumpLocked(tester, locale: 'en');
-    expect(find.text('Update required'), findsOneWidget);
-    expect(
-      find.text(
-        'Version 26.12.1501 is available. To keep you and the system safe, version $appVersion can no longer be '
-        'used. Please update to the latest version.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.descendant(of: _modal, matching: find.text('Update now')), findsOneWidget);
-    expect(find.descendant(of: _modal, matching: find.text('Export data')), findsOneWidget);
-    expect(_modalButtons, findsNWidgets(2));
+    expect(find.text(_viTitle), findsOneWidget);
+    expect(find.descendant(of: _modal, matching: find.text(_viNow)), findsOneWidget);
+    expect(find.descendant(of: _modal, matching: find.text(_viExport)), findsOneWidget);
+    expect(find.text('Update required'), findsNothing);
   });
 
   testWidgets('không đóng được: Esc, nút Quay lại', (tester) async {
@@ -294,9 +290,9 @@ void main() {
       expect(p.systemBadge.last, (UpdateBadge.warning, viWarn));
     });
 
-    testWidgets('k ≥ 2 ⇒ đỏ + nhãn trợ năng en', (tester) async {
-      final p = await _pumpLocked(tester, locale: 'en', behind: 3);
-      expect(p.systemBadge.last, (UpdateBadge.critical, 'Several versions behind - update now'));
+    testWidgets('k ≥ 2 ⇒ đỏ + nhãn trợ năng vi', (tester) async {
+      final p = await _pumpLocked(tester, behind: 3);
+      expect(p.systemBadge.last, (UpdateBadge.critical, 'Đã cũ nhiều phiên bản - cần cập nhật ngay'));
     });
 
     testWidgets('lượt kiểm mới cho k = 0 (đã cập nhật) ⇒ gỡ ngay', (tester) async {

@@ -7,7 +7,7 @@
 ```text
 ┌──────────────── Thiết bị của cán bộ (Windows / Android / ...) ────────────────┐
 │  App Flutter (apps/tmylink)                                                   │
-│   ├─ Giao diện: tsumind_ui, i18n ARB (vi, en), bố cục thích ứng               │
+│   ├─ Giao diện: tsumind_ui, chuỗi ARB chỉ tiếng Việt, bố cục thích ứng        │
 │   ├─ Danh bạ ── mở URL ──► trình duyệt hệ điều hành / Custom Tabs (ADR-0002) │
 │   └─ flutter_rust_bridge                                                      │
 │        ▼                                                                      │
@@ -72,7 +72,7 @@ Lược đồ v2: `systems.monitor_hosts` (đồng bộ), `packs` + `monitor_che
 | Dịch vụ | `lib/src/services` | `AppLockController` (khoá app), `SettingsStore` (giao diện, ngôn ngữ), `UrlOpener` (`safeHttpsUri`), `PackFilePicker` |
 | Dữ liệu | `lib/src/data` | `DirectoryRepository` (Rust thật / bộ nhớ cho test) |
 | Màn hình | `lib/src/features` | `shell` (điều hướng thích ứng < 600 thanh dưới, 600-1023 ngăn gọn, ≥ 1024 ngăn mở; `Ctrl+K`), `directory` (danh bạ, bảng lệnh), `packs` (nhập gói, đối chiếu vân tay), `lock`, `settings` |
-| Giao diện | `lib/src/ui/theme`, `lib/l10n` | token sinh từ bộ quy ước, `tsumind_ui`, phông Inter/Exo 2; ARB `vi` (gốc) + `en`, cổng chặn chuỗi cứng (`test/l10n_test.dart`) |
+| Giao diện | `lib/src/ui/theme`, `lib/l10n` | token sinh từ bộ quy ước, `tsumind_ui`, phông Inter/Exo 2; một tệp ARB `vi` (chỉ tiếng Việt - ADR-0021 bộ quy ước, không dò ngôn ngữ hệ thống), cổng chặn chuỗi cứng (`test/l10n_test.dart`) |
 
 Khởi động: đọc khoá CSDL trong kho bảo mật → chưa có CSDL thì sinh khoá, **cất khoá trước** rồi tạo → mở `DirectoryHandle`
 → dựng `AppScope`; có bộ kiểm PIN thì vào màn khoá trước. CSDL ở `<application support>/tmylink.db`.
@@ -113,10 +113,11 @@ Khai báo theo PRODUCT_POLICY 5.1 điểm 3 (đối chiếu toàn hệ: `logs/NN
   `unsafe-inline`; Cloudflare Pages dự án `tsutmylink` (token tầng 0 chỉ `Pages · Edit`), deploy `.github/workflows/website.yml`.
   Lớp bản sắc `tokens/products/tmylink` chưa có ở bộ quy ước (phiếu HD) - đang dùng token nền.
 - **Ảnh**: màn hình thật dựng bằng `apps/tmylink/test/website_shots_test.dart` (dữ liệu giả `.example`, mật độ 2) →
-  `site/scripts/tao-anh.mjs` (AVIF + WebP, `srcset`). Video 08:00 + 14:00 (vi, en): cùng tệp test quay khung
+  `site/scripts/tao-anh.mjs` (AVIF + WebP, `srcset`). Video 08:00 + 14:00 (vi): cùng tệp test quay khung
   hình 10 khung/giây + mốc phụ đề → `site/scripts/tao-video.mjs` (ffmpeg: WebM AV1 libsvtav1 + MP4 H.264 High + WebVTT);
   không tự phát, không tiếng, `preload="none"`, poster là ảnh cùng màn.
 - **Trang**: `/`, `/tai-ve/`, `/huong-dan/`, `/goi-cau-hinh/` (gói mẫu đã ký chép từ `packs/` lúc dựng, vân tay tính lại),
-  `/bao-mat/`, `/privacy/`, `/terms/`, `/nhat-ky/`, 404; tiếng Anh: `/en/`, `/en/download/`, `/en/privacy/`, `/en/terms/` (hreflang).
-- **Cổng**: `check-dist` (title, canonical, hreflang, JSON-LD, CSP, sitemap, liên kết, security.txt), `check:a11y` (axe WCAG 2.2
+  `/bao-mat/`, `/privacy/`, `/terms/`, `/nhat-ky/`, 404. Chỉ tiếng Việt (ADR-0021): trang `/en/*` cũ chuyển 301 về trang
+  tiếng Việt tương ứng (`public/_redirects`), không `hreflang`.
+- **Cổng**: `check-dist` (title, canonical, không hreflang/`/en/`, `_redirects`, JSON-LD, CSP, sitemap, liên kết, security.txt), `check:a11y` (axe WCAG 2.2
   AA, Sáng + Tối), `check:theme`, `check:perf` (LCP/JS/CLS), `check:bo-cuc` (320 → 3840 px).

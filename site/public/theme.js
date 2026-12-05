@@ -102,8 +102,8 @@
     var nhan = nut.querySelector('[data-nhan]') || nut;
     var cu = nhan.getAttribute('data-nhan-goc') || nhan.textContent;
     nhan.setAttribute('data-nhan-goc', cu);
-    var xong = goc.lang === 'en' ? 'Copied' : 'Đã chép';
-    var hong = goc.lang === 'en' ? 'Could not copy' : 'Không chép được';
+    var xong = 'Đã chép';
+    var hong = 'Không chép được';
     navigator.clipboard.writeText(nguon.textContent.trim()).then(function () { nhan.textContent = xong; }, function () { nhan.textContent = hong; });
     setTimeout(function () { nhan.textContent = cu; }, 2000);
   });
