@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "tsumind",
   "name": "TsuMIND",
-  "repo": "tsudev-org/tsudev",
+  "repo": "tsumind-org/tsumind",
   "seed": {
     "hex": "#1E9BFF",
     "source": "assets/brand/tsumind/source/original/0-logo-tsumind.png",

@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "lotus",
   "name": "Lotus Share",
-  "repo": "tsudev-org/lotus-share",
+  "repo": "tsumind-org/lotus-share",
   "seed": {
     "hex": "#8E29C1",
     "source": "support/brand/lotus-share/logo-source.png",

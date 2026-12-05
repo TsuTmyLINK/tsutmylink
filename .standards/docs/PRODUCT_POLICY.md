@@ -1,7 +1,12 @@
-# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v5.4.0)
+# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v6.0.0)
 
 > Áp dụng cho MỌI phần mềm / tool / app / trò chơi / website sản phẩm của hệ sinh thái TsuMIND, ở mọi giai đoạn xây
 > dựng và phát triển. Quyết định của chủ dự án ngày **19/11/2026**. Tài liệu này nói **sản phẩm phải như thế nào**;
+> **v6.0.0** (04/12/2026, bộ quy ước v13.37.0, ADR-0021): mục 1 - sản phẩm chỉ tiếng Việt (bỏ "tối thiểu vi + en"), bản đã phát hành
+> gỡ EN ở lần phát hành kế; mục 4.1, 5.1, 8 theo đó.
+>
+> **v5.5.0** (04/12/2026, bộ quy ước v13.32.0, phiếu `HD-0008`): mục 7.4 - chốt byte được ký, lược đồ và vector kiểm chéo của `.tsulic`.
+>
 > **v5.4.0** (03/12/2026, bộ quy ước v13.10.0, phiếu `KN5`): mục 2 - Windows một target `x64` (ARM64 chỉ ngoại lệ a/b/c, ADR-0009
 > mục 2.2.1); mục 2.2 tinh gọn không đổi lấy độ chính xác.
 >
@@ -53,21 +58,21 @@
 
 ## 1. Mặc định khi cài lần đầu: ngôn ngữ và giao diện theo hệ thống
 
-1. **Ngôn ngữ:** lần chạy đầu (chưa có lựa chọn đã lưu) sản phẩm `MUST` dùng **ngôn ngữ của hệ điều hành / trình
-   duyệt** (`Accept-Language`, `navigator.languages`, `Locale.getDefault()`, `GetUserDefaultUILanguage`,
-   `QLocale::system()`, `Platform.localeName`...).
-   - Hệ thống dùng ngôn ngữ sản phẩm CHƯA hỗ trợ ⇒ dùng **tiếng Anh** nếu có, không thì **tiếng Việt**.
-   - Mọi sản phẩm `MUST` có tối thiểu **tiếng Việt + tiếng Anh**; chuỗi giao diện nằm trong tệp dịch (ARB, `.resx`,
-     `.ts` của Qt, JSON i18n...), `MUST NOT` viết cứng trong mã.
-   - Người dùng đổi ngôn ngữ trong Cài đặt ⇒ lưu lại và thắng ngôn ngữ hệ thống từ đó. Có lựa chọn "Theo hệ thống"
-     để quay về hành vi mặc định.
-   - Website: chỉ tự chọn theo `Accept-Language` ở lần vào đầu; KHÔNG chuyển hướng ép buộc theo IP.
+1. **Ngôn ngữ: chỉ tiếng Việt** (v6.0.0, ADR-0021, chủ dự án 04/12/2026 - thay quy tắc "tối thiểu vi + en"):
+   - Sản phẩm `MUST` chỉ có **tiếng Việt** cho tới khi chủ dự án duyệt Phase "thêm ngôn ngữ" (ADR-0021 mục 3.3: phát hành thương mại,
+     3 tháng liên tiếp >= 1.000 lượt tải mới/tháng, >= 20 % lượt tải ngoài Việt Nam hoặc có yêu cầu ngôn ngữ - agent gợi ý kèm số liệu).
+   - Lần chạy đầu luôn tiếng Việt, không dò ngôn ngữ hệ thống, không mục "Ngôn ngữ" trong Cài đặt. Website: `lang="vi"`, không
+     `hreflang`, không trang `/en`. Hồ sơ cửa hàng, winget, Scoop: ngôn ngữ mặc định `vi-VN`.
+   - Chuỗi giao diện nằm trong **một tệp chuỗi `vi`** (ARB, `.resx`, `.ts` của Qt, JSON i18n...), `MUST NOT` viết cứng trong mã -
+     thêm ngôn ngữ sau này chỉ là thêm một tệp.
+   - Sản phẩm đã phát hành có vi/en: gỡ EN ở **lần phát hành kế** (PR riêng `refactor(i18n)`); chuỗi mới không dịch EN; lựa chọn đã lưu
+     `en` ⇒ coi như tiếng Việt. Repo fork giữ bản dịch kế thừa nguyên văn từ upstream, chỉ đổi mặc định sang tiếng Việt (ADR-0021 3.2).
 2. **Giao diện (màu):** lần chạy đầu `MUST` là **Hệ thống** - đi theo chế độ sáng/tối của hệ điều hành và đổi ngay
    khi hệ điều hành đổi. Thay mặc định "Tối" của v3.4.0 (`DESIGN_SYSTEM.md` mục 1, `ECOSYSTEM_IDENTITY.md` mục 4.1).
    Người dùng chọn Sáng/Tối ⇒ lưu lại.
-3. Định dạng ngày giờ, số, tiền tệ theo ngôn ngữ đang hiển thị (tiếng Việt vẫn theo `DESIGN_SYSTEM.md` mục 4).
-4. Test bắt buộc: một test khởi động với ngôn ngữ hệ thống `vi`, `en` và một ngôn ngữ chưa hỗ trợ (ví dụ `ja`) ⇒
-   giao diện đúng thứ tự ở khoản 1; một test chế độ hệ thống sáng/tối ⇒ đúng bảng màu.
+3. Định dạng ngày giờ, số, tiền tệ theo tiếng Việt (`DESIGN_SYSTEM.md` mục 4).
+4. Test bắt buộc: một test khởi động với ngôn ngữ hệ thống `en` ⇒ giao diện vẫn tiếng Việt; một test chế độ hệ thống sáng/tối ⇒ đúng
+   bảng màu.
 
 ## 2. Nền tảng: Website → Windows → Android (v5.0.0, ADR-0009)
 
@@ -121,8 +126,8 @@ của Apple ở lõi. `MUST NOT` chứng chỉ doanh nghiệp, dịch vụ "ký 
    | --- | --- | --- |
    | App tải từ **Google Play** | **Google Play Billing** (thuê bao `tsudev_pro`, gói cơ sở **trả trước** `nam` P1Y - không tự gia hạn, gia hạn bằng nạp thêm) | **Google Play Billing** (sản phẩm tiêu hao "Ủng hộ") - đã chốt 19/11/2026, mục 4.3 |
    | App từ **App Store** (2027) | **In-App Purchase** Non-Renewing Subscription | IAP (tip) hoặc ẩn hẳn - theo phiếu `20261112-02` |
-   | Website, app desktop tải trực tiếp, winget/Scoop/APT/Homebrew, APK ngoài Play | Thanh toán trên **tsudev.com** (VietQR có xác nhận tự động/thủ công), không nhúng cổng thanh toán vào app | Trang `tsudev.com/ung-ho` (VietQR) |
-   | Microsoft Store | App desktop được dùng thanh toán ngoài: mở trang tsudev.com | Như website |
+   | Website, app desktop tải trực tiếp, winget/Scoop/APT/Homebrew, APK ngoài Play | Thanh toán trên **tsumind.com** (VietQR có xác nhận tự động/thủ công), không nhúng cổng thanh toán vào app | Trang `tsumind.com/ung-ho` (VietQR) |
+   | Microsoft Store | App desktop được dùng thanh toán ngoài: mở trang tsumind.com | Như website |
 
 4. **Quyền lợi kiểm trên thiết bị, không tài khoản** (v5.0.0, ADR-0008 2.4). Kênh cửa hàng: app hỏi thư viện cửa hàng trên
    thiết bị (Play Billing `queryPurchasesAsync`, Microsoft Store `StoreContext`); kênh ngoài cửa hàng: giấy phép `.tsulic` ký Ed25519
@@ -131,7 +136,7 @@ của Apple ở lõi. `MUST NOT` chứng chỉ doanh nghiệp, dịch vụ "ký 
 5. Hiển thị giá: theo giá cửa hàng trả về (Play/App Store tự quy đổi tiền tệ); trên web hiển thị VNĐ đã gồm thuế.
    Điều khoản (giá, thời hạn 1 năm, không tự gia hạn, điều gì xảy ra khi hết hạn) `MUST` hiện TRƯỚC nút mua - yêu cầu
    của cả Google và Apple; nội dung nguyên văn ở mục 7.5.
-6. Hoàn tiền, huỷ: theo chính sách của kênh mua; ghi rõ ở trang Điều khoản của tsudev.com.
+6. Hoàn tiền, huỷ: theo chính sách của kênh mua; ghi rõ ở trang Điều khoản của tsumind.com.
 
 ### 3.7. Pro là gói tự nguyện ủng hộ tác giả (v1.3.0 - chủ dự án 25/11/2026, phiếu `20261125-PRO3`)
 
@@ -158,7 +163,7 @@ bản miễn phí.
 
 #### 3.7.2. Mời mua - không thao túng
 
-- Lối vào Pro chỉ ở: **Tài khoản / Cài đặt**, màn **Giới thiệu**, trang `tsudev.com/pro`, và hộp thoại nhắc gia hạn/hết kỳ
+- Lối vào Pro chỉ ở: **Tài khoản / Cài đặt**, màn **Giới thiệu**, trang `tsumind.com/pro`, và hộp thoại nhắc gia hạn/hết kỳ
   đã duyệt (mục 7.6). `MUST NOT` chèn lời mời Pro giữa luồng làm việc chính, màn khởi động, thông báo đẩy, email tiếp thị.
 - `MUST NOT`: đếm ngược, "giảm giá chỉ hôm nay", giá gạch giả, nút "Không, tôi không muốn ủng hộ" kiểu bêu riếu
   (confirmshaming), chọn sẵn Pro, ẩn nút đóng.
@@ -178,7 +183,7 @@ Theo thứ tự, TRƯỚC nút thanh toán:
      (mục 3.7.7). Mọi nơi hiển thị câu này `MUST` dùng nguyên văn mới.
 2. Danh sách quyền lợi **đang hoạt động thật** (Q1-Q2; quyền lợi chưa làm xong `MUST NOT` hiện).
 3. Điều khoản kỳ hạn nguyên văn mục 7.5 + liên kết **Chính sách thanh toán, hoàn tiền và khiếu nại**
-   (`tsudev.com/chinh-sach-thanh-toan`) và Điều khoản.
+   (`tsumind.com/chinh-sach-thanh-toan`) và Điều khoản.
 4. **Ô xác nhận** (web/desktop/APK ngoài cửa hàng - nút thanh toán bị vô hiệu tới khi đánh dấu; Play/App Store - đánh
    dấu trước khi mở luồng mua của cửa hàng), không chọn sẵn:
    - vi: "Tôi hiểu TsuMIND Pro là gói dịch vụ trả phí không bắt buộc, có thời hạn 1 năm và không tự gia hạn."
@@ -196,10 +201,10 @@ Theo thứ tự, TRƯỚC nút thanh toán:
 
 #### 3.7.5. Nghĩa vụ pháp lý (Việt Nam)
 
-- **Chỉ `tsudev.com` nhận thanh toán web** cho Pro/Ủng hộ của cả hệ (mục 3.3). Website sản phẩm khác `MUST NOT` tự
-  nhận tiền (QR, chuyển khoản, cổng thanh toán) - chỉ liên kết tới `tsudev.com/pro?app=<client_id>` /
-  `tsudev.com/ung-ho?app=<client_id>`.
-- `tsudev.com` `MUST` thông báo website TMĐT với Bộ Công Thương (online.gov.vn; phiếu `20261124-DK2`) và giữ trang
+- **Chỉ `tsumind.com` nhận thanh toán web** cho Pro/Ủng hộ của cả hệ (mục 3.3). Website sản phẩm khác `MUST NOT` tự
+  nhận tiền (QR, chuyển khoản, cổng thanh toán) - chỉ liên kết tới `tsumind.com/pro?app=<client_id>` /
+  `tsumind.com/ung-ho?app=<client_id>`.
+- `tsumind.com` `MUST` thông báo website TMĐT với Bộ Công Thương (online.gov.vn; phiếu `20261124-DK2`) và giữ trang
   `/chinh-sach-thanh-toan`, `/terms`, `/privacy`, thông tin chủ sở hữu ở chân trang khớp với hồ sơ đã nộp. Đổi giá,
   quyền lợi, kênh thanh toán ⇒ cập nhật trang + khai sửa đổi hồ sơ BCT.
 - **Logo "Đã thông báo Bộ Công Thương"** chỉ hiện trên **đúng tên miền đã được duyệt**, bằng mã nhúng/liên kết do cổng
@@ -219,7 +224,7 @@ Theo thứ tự, TRƯỚC nút thanh toán:
 
 #### 3.7.7. Nhãn OPEN / PRIVATE (v1.4.0 - chủ dự án 25/11/2026, phiếu `20261125-ECO2`)
 
-Mọi nơi giới thiệu dự án (tsudev.com `/apps`, trang chủ, website sản phẩm, trang "Giới thiệu" trong app) gắn đúng một
+Mọi nơi giới thiệu dự án (tsumind.com `/apps`, trang chủ, website sản phẩm, trang "Giới thiệu" trong app) gắn đúng một
 nhãn theo **trạng thái hiển thị thật của repo GitHub** chứa mã nguồn:
 
 | Repo GitHub | Nhãn | Được hiện | `MUST NOT` |
@@ -283,7 +288,7 @@ họ, sản phẩm không tự chen vào để xin gì.
   (pill); khoảng cách tới tên 4-6 px; không đẩy tên xuống dòng (ẩn bớt chữ của tên trước, giữ nguyên huy hiệu).
 - **Pro:** nền chuyển sắc **xanh lơ → xanh dương của logo** (`#30C8F0` → `#1E90FF`), chữ `PRO` đậm chữ hoa, mực tương
   phản ≥ 4.5:1 ở cả Sáng và Tối; hiệu ứng **ánh sáng lướt qua** (shimmer) chậm, một lần mỗi 6-8 giây.
-- **Ủng hộ:** biểu tượng trái tim + chữ `Ủng hộ` (bản tiếng Anh `Supporter`), nền xanh ngọc nhạt / viền xanh ngọc
+- **Ủng hộ:** biểu tượng trái tim + chữ `Ủng hộ`, nền xanh ngọc nhạt / viền xanh ngọc
   (mã màu Sáng/Tối ở `assets/badges/README.md`), trái tim **đập nhẹ** khi rê chuột/chạm.
 - **Chuyển động:** tôn trọng `prefers-reduced-motion` / "Giảm chuyển động" của hệ điều hành ⇒ tắt shimmer và nhịp đập;
   không nhấp nháy quá 3 lần/giây (WCAG 2.3.1).
@@ -297,7 +302,7 @@ họ, sản phẩm không tự chen vào để xin gì.
 Phiếu `20261112-02` dựa trên điều kiện ủng hộ **không mở khoá gì** để được đặt liên kết ủng hộ ngoài Play. Huy hiệu
 Ủng hộ là một quyền lợi số (dù chỉ hiển thị), nên:
 
-- **Website, desktop tải trực tiếp, APK ngoài Play, Microsoft Store:** ủng hộ qua `tsudev.com/ung-ho` (VietQR có mã nội
+- **Website, desktop tải trực tiếp, APK ngoài Play, Microsoft Store:** ủng hộ qua `tsumind.com/ung-ho` (VietQR có mã nội
   dung chuyển khoản gắn với tài khoản, ví dụ `TSU <mã-ngắn>`); chủ dự án xác nhận trong trang quản trị (0 đồng) hoặc
   webhook ngân hàng khi có giải pháp 0 đồng cố định ⇒ cấp huy hiệu.
 - **App từ Google Play - ĐÃ CHỐT (chủ dự án 19/11/2026): Google Play Billing.** Nút Ủng hộ trong bản Play `MUST` dùng
@@ -313,7 +318,7 @@ Phiếu `20261112-02` dựa trên điều kiện ủng hộ **không mở khoá 
 
 ## 5. Website của từng sản phẩm: hình ảnh và video
 
-Mọi website sản phẩm (`<ten>.tsudev.com`) `MUST` giới thiệu bằng hình, không chỉ bằng chữ:
+Mọi website sản phẩm (`<ten>.tsumind.com`) `MUST` giới thiệu bằng hình, không chỉ bằng chữ:
 
 | Khối | Tối thiểu | Ghi chú |
 | --- | --- | --- |
@@ -353,7 +358,7 @@ nội bộ và repo hạ tầng không bắt buộc (giới thiệu trên trang 
 5. Kỹ thuật: tĩnh trước (Astro hoặc tương đương) trên Cloudflare Pages/Workers 0 đồng; ngân sách tốc độ
    `LANGUAGE_SELECTION.md` 5.1 (LCP ≤ 2,5 giây, JS ≤ 170 KB); CSP không `unsafe-inline` cho script, HSTS, `nosniff`,
    `frame-ancestors 'none'`, `Permissions-Policy` tối thiểu; SEO: `canonical`, Open Graph `/og-image.png` (1200×630, `BRAND_ASSETS.md` mục 12), `sitemap.xml`
-   + `robots.txt` trỏ sitemap, `hreflang` vi/en, JSON-LD `SoftwareApplication` (đủ trường theo `CERTIFICATION.md` mục 2.2 - sản phẩm hiện ra khi
+   + `robots.txt` trỏ sitemap, `lang="vi"` (không `hreflang` - ADR-0021), JSON-LD `SoftwareApplication` (đủ trường theo `CERTIFICATION.md` mục 2.2 - sản phẩm hiện ra khi
    tìm kiếm; xác minh Search Console/Bing do phiên điều phối làm một lần cho `tsumind.com`, repo sản phẩm không tự xác minh); tiếp cận theo `ACCESSIBILITY.md`; không SDK theo dõi bên thứ ba.
 6. **Gọn gàng, tối giản** (v5.0.0, chủ dự án 02/12/2026): ít khối, nhiều khoảng trắng, một hành động chính mỗi màn; giao diện chuyên
    nghiệp, hiện đại, không trùng giao diện/khối tính năng với website khác. Website tĩnh, **không biểu mẫu gửi dữ liệu** (liên hệ bằng
@@ -432,8 +437,8 @@ app (Flutter `ProNotice*`/`maybeShowProNotice` trong `tsumind_ui` ngừng dùng)
 | Nơi | Pro | Ủng hộ |
 | --- | --- | --- |
 | Google Play (từng app tạo cùng mã) | Thuê bao `tsudev_pro`, MỘT gói cơ sở **trả trước** `nam` (P1Y, không tự gia hạn, cho phép nạp thêm) | Tiêu hao `ung_ho_20k`, `ung_ho_50k`, `ung_ho_100k`, `ung_ho_200k` |
-| App Store (2027) | Non-Renewing Subscription `com.tsudev.pro.nam` | Tiêu hao `com.tsudev.ung_ho.20k` … `com.tsudev.ung_ho.200k` |
-| Web/desktop/APK ngoài Play/Microsoft Store | `https://tsudev.com/pro?app=<client_id>` (VietQR 1 năm, mã nội dung `TSU <mã 8 ký tự>`) | `https://tsudev.com/ung-ho?app=<client_id>` |
+| App Store (2027) | Non-Renewing Subscription `com.tsumind.pro.nam` | Tiêu hao `com.tsumind.ung_ho.20k` … `com.tsumind.ung_ho.200k` |
+| Web/desktop/APK ngoài Play/Microsoft Store | `https://tsumind.com/pro?app=<client_id>` (VietQR 1 năm, mã nội dung `TSU <mã 8 ký tự>`) | `https://tsumind.com/ung-ho?app=<client_id>` |
 
 **Giấy phép ngoại tuyến `.tsulic`** (v5.0.0, kênh ngoài cửa hàng; ADR-0008 2.4): JSON chuẩn hoá (khoá sắp xếp, UTF-8, không khoảng
 trắng) `{"v":1,"product":"<mã>|*","kind":"pro|donor","pro_until":0,"issued_at":0,"lic_id":"<128 bit base64url>"}` + chữ ký Ed25519
@@ -442,20 +447,31 @@ tách (`kid` = `tsu-lic-<năm>`), đóng gói `base64url(payload).base64url(sig)
 định danh thiết bị trong giấy phép. Trang mua web `tsumind.com/pro` (VietQR) - chủ dự án đối soát rồi gửi `.tsulic`; app chỉ mở trang
 này bằng trình duyệt, không kèm tham số định danh.
 
+Quy tắc kiểm `.tsulic` (`MUST`, v5.5.0, phiếu `HD-0008`), giống nhau ở mọi ngôn ngữ:
+
+1. Chữ ký Ed25519 tính trên **byte của payload** (JSON chuẩn hoá), không phải trên chuỗi base64url. Cả ba phần dùng base64url không đệm
+   (trừ `kid` để nguyên). Kiểm chữ ký xong mới đọc JSON.
+2. Payload có đúng sáu trường ở trên và đã chuẩn hoá. Trường lạ, thiếu trường hoặc chưa chuẩn hoá ⇒ từ chối. Thêm hay đổi trường ⇒ tăng `v`.
+3. `pro_until`, `issued_at` là giây Unix. Giấy phép hết hạn vẫn đọc được để nhắc gia hạn nhưng không mở Pro.
+4. Từ chối khoá công khai bậc nhỏ ngay khi nạp, kể cả 32 byte 0 giữ chỗ: ai cũng giả được chữ ký cho khoá đó. Từ chối chữ ký có
+   `S` >= bậc nhóm (RFC 8032 mục 5.1.7).
+5. Công cụ ký và mọi bộ kiểm chạy đạt [`templates/tsulic/vectors.json`](../templates/tsulic/vectors.json) trong CI. Khoá mẫu trong tệp đó
+   công khai, `MUST NOT` ghim vào app.
+
 #### 7.4.1. (LỊCH SỬ - không áp dụng từ v5.0.0, ADR-0008) Hợp đồng máy chủ quyền lợi
 
 Giữ để đọc mã cũ và gỡ đúng chỗ. `MUST NOT` dùng cho mã mới: `obfuscatedAccountId`, JWS quyền lợi, DPoP, `X-Tsu-Installation`,
 `/api/me/entitlements`, `/api/rp/*`, HTTP `402 pro_required`.
 
 Luồng mua Play: `obfuscatedAccountId` = base64url(SHA-256(`tsudev-pro|` + `sub`)), 43 ký tự (giới hạn 64). Biên nhận
-**chỉ** được xác minh ở máy chủ quyền lợi tsudev.com - không ở app, không ở máy chủ sản phẩm.
+**chỉ** được xác minh ở máy chủ quyền lợi tsumind.com - không ở app, không ở máy chủ sản phẩm.
 
-**JWS quyền lợi** (ES256, header `typ` = `tsu-ent+jwt`, ký bằng khoá OIDC của tsudev.com; kiểm bằng JWKS
-`https://tsudev.com/oidc/jwks` - lấy từ discovery `https://tsudev.com/oidc/.well-known/openid-configuration`, chọn khoá
+**JWS quyền lợi** (ES256, header `typ` = `tsu-ent+jwt`, ký bằng khoá OIDC của tsumind.com; kiểm bằng JWKS
+`https://tsumind.com/oidc/jwks` - lấy từ discovery `https://tsumind.com/oidc/.well-known/openid-configuration`, chọn khoá
 theo `kid`):
 
 ```json
-{ "iss": "https://tsudev.com/oidc", "sub": "<id tài khoản>", "aud": "<client_id>", "iat": 0, "exp": 0,
+{ "iss": "https://tsumind.com/oidc", "sub": "<id tài khoản>", "aud": "<client_id>", "iat": 0, "exp": 0,
   "pro_until": 0, "pro_source": "play|appstore|web|null", "donor": false,
   "badge": "pro|donor|both|none", "devices_30d": 1, "cnf": { "jkt": "<thumbprint khoá thiết bị>" } }
 ```
@@ -465,23 +481,23 @@ theo `kid`):
 - `badge` là kết quả SAU khi áp `badge_display`. `pro_until` = 0 nghĩa là chưa từng có Pro; Pro còn hạn khi
   `pro_until` > giờ hiện tại.
 - Lấy JWS (thân trả về `{"jws": "<compact>"}`, `Cache-Control: no-store`): app có access token TsuMIND ⇒
-  `GET https://tsudev.com/api/me/entitlements` (scope `tsudev.entitlements`, thiếu ⇒ `403 insufficient_scope`). App
-  đăng nhập qua máy chủ sản phẩm (RP) ⇒ máy chủ đó gọi `GET https://tsudev.com/api/rp/entitlements/{sub}` với
+  `GET https://tsumind.com/api/me/entitlements` (scope `tsumind.entitlements`, thiếu ⇒ `403 insufficient_scope`). App
+  đăng nhập qua máy chủ sản phẩm (RP) ⇒ máy chủ đó gọi `GET https://tsumind.com/api/rp/entitlements/{sub}` với
   `Authorization: Bearer <client assertion>` - JWT ES256 kiểu `private_key_jwt` (RFC 7523): `iss` = `sub` = `client_id`,
-  `aud` = `https://tsudev.com/api/rp/entitlements`, `exp` ≤ 300 giây, `jti` dùng một lần. Gửi biên nhận Play qua
-  `POST https://tsudev.com/api/rp/entitlements/play` (cùng xác thực).
+  `aud` = `https://tsumind.com/api/rp/entitlements`, `exp` ≤ 300 giây, `jti` dùng một lần. Gửi biên nhận Play qua
+  `POST https://tsumind.com/api/rp/entitlements/play` (cùng xác thực).
 - Mã cài đặt gửi trong header `X-Tsu-Installation` (`AUTH_AND_ACCOUNT.md` mục 14.3); phiên bản app trong `X-Tsu-App`
   (`APP_INTEGRITY.md` mục 2.1).
 - **Gắn khoá thiết bị (DPoP, RFC 9449) - `MUST` từ v2.0.0**: app tạo khoá P-256 riêng mỗi cài đặt trong kho khoá an
   toàn của nền tảng (Android: khoá có Key Attestation - `APP_INTEGRITY.md` mục 3), gửi header `DPoP` khi gọi
-  `GET /api/me/entitlements`; tsudev.com chỉ cấp JWS cho `jkt` đã đăng ký (và đã chứng thực ở nền tảng có chứng thực),
+  `GET /api/me/entitlements`; tsumind.com chỉ cấp JWS cho `jkt` đã đăng ký (và đã chứng thực ở nền tảng có chứng thực),
   thêm `cnf.jkt`. Máy chủ nhận JWS có `cnf.jkt` `MUST` đòi `Authorization: DPoP <jws>` + bằng chứng `DPoP` hợp lệ
   (`htm`, `htu`, `iat` ±60 giây, `jti` một lần, `ath`).
 - Không có Pro ở tính năng đòi Pro trên máy chủ ⇒ HTTP **402** `{"error":"pro_required"}`; app gặp mã này ⇒ hiện màn
   Pro, không thử lại.
 - Các phần của v1.x chỉ phục vụ đồng bộ đám mây - JWS gửi thẳng lên máy chủ đồng bộ (`iat` ≤ 24 giờ), kênh trạng thái
-  `POST /api/rp/entitlements/status`, xoá dữ liệu đám mây sau 90 ngày, thư viện `tsusync`/`TsuSync`/`@tsudev/sync`,
-  repo `tsudev-org/tsusync` - **bị bỏ**. tsudev.com `MAY` giữ kênh trạng thái cho RP khác tới khi không còn ai gọi.
+  `POST /api/rp/entitlements/status`, xoá dữ liệu đám mây sau 90 ngày, thư viện `tsusync`/`TsuSync`/`@tsumind/sync`,
+  repo `tsumind-org/tsusync` - **bị bỏ**. tsumind.com `MAY` giữ kênh trạng thái cho RP khác tới khi không còn ai gọi.
 
 ### 7.5. Giao diện huy hiệu và điều khoản trên màn mua
 
@@ -539,8 +555,8 @@ kiểm phiên bản/tải bản cập nhật; mua qua cửa hàng chịu chính 
 
 ## 8. Checklist nghiệm thu
 
-- [ ] Lần chạy đầu: ngôn ngữ = ngôn ngữ hệ thống (dự phòng EN rồi VI), giao diện = Hệ thống; có test (mục 1.4).
-- [ ] Có tiếng Việt + tiếng Anh, không chuỗi viết cứng.
+- [ ] Chỉ tiếng Việt (ADR-0021): lần chạy đầu tiếng Việt kể cả hệ thống `en`, giao diện = Hệ thống; có test (mục 1.4).
+- [ ] Chuỗi giao diện trong một tệp chuỗi `vi`, không chuỗi viết cứng; không tệp ngôn ngữ thứ hai (trừ bản dịch kế thừa của fork).
 - [ ] Không SDK quảng cáo, không quyền `AD_ID`; tờ khai cửa hàng "không quảng cáo".
 - [ ] Không thông báo làm phiền (mục 3.8): 0 lời mời đăng nhập/Pro/Ủng hộ/đánh giá tự hiện; không xin quyền thông báo lúc mở đầu.
 - [ ] Pro kỳ 1 năm, không tự gia hạn, qua đúng kênh (mục 3.3, 7.4); không còn mã `thang`; quyền lợi xác minh trên thiết bị
@@ -548,7 +564,7 @@ kiểm phiên bản/tải bản cập nhật; mua qua cửa hàng chịu chính 
 - [ ] Huy hiệu Pro/Ủng hộ đúng bảng 4.1, có lựa chọn hiển thị, tôn trọng giảm chuyển động.
 - [ ] Bản Play: ủng hộ cấp huy hiệu đi qua Play Billing (mục 4.3).
 - [ ] Pro đúng mục 3.7: chỉ quyền lợi Q1-Q2 đang chạy thật; tiếp cận/Sáng-Tối/xuất tệp vẫn miễn phí; lối vào Pro chỉ ở
-  chỗ cho phép, không thao túng; màn mua có câu định vị + điều khoản + ô xác nhận (vi/en); website sản phẩm không tự
+  chỗ cho phép, không thao túng; màn mua có câu định vị + điều khoản + ô xác nhận (tiếng Việt); website sản phẩm không tự
   nhận tiền; không hiện logo BCT trên tên miền chưa được duyệt; không chữ "phi lợi nhuận/non-profit".
 - [ ] Thứ tự nền tảng (mục 2, ADR-0009): Website → Windows (`.exe` + winget/Scoop) → Android; không job CI macOS/iOS (cổng 5g); Linux/macOS/iOS chỉ khi có `Lịch nền tảng (ADR-0009)` do chủ dự án ấn định.
 - [ ] Website sản phẩm có hero có hình, ảnh từng tính năng, video giới thiệu, ảnh theo nền tảng (mục 5).

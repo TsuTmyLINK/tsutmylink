@@ -1,4 +1,4 @@
-# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v4.5.0
+# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v4.6.0
 
 > Áp dụng cho MỌI website, tool, phần mềm desktop (Electron/C#/Python/C++), app trong hệ sinh thái.
 > Nguồn giá trị duy nhất: `tokens/design-tokens.json` (lớp nền chung), `tokens/products/<id>.json` (lớp bản sắc) và
@@ -8,10 +8,13 @@
 > Cấm hard-code màu/cỡ chữ/radius trong source code - chỉ dùng token.
 > Quy tắc khả năng truy cập đầy đủ: [`ACCESSIBILITY.md`](ACCESSIBILITY.md).
 > Logo, wordmark, favicon, icon ứng dụng: [`BRAND_ASSETS.md`](BRAND_ASSETS.md).
+> **Chọn mẫu giao diện với chủ dự án** (v4.6.0): agent hỏi bố cục/giao diện thì kèm MỘT tệp HTML tạm chứa mọi mẫu, lưu Downloads và tự mở
+> trình duyệt - [`AGENT_PROTOCOL.md`](AGENT_PROTOCOL.md) mục 6.5 điểm 4a, khung `templates/mau-giao-dien/khung.html`, công cụ
+> `scripts/mau-giao-dien.sh`. Tệp mẫu chép giá trị token vào CSS cho tự chứa; nó không phải mã sản phẩm nên không vi phạm điều cấm hard-code.
 
 ## 1. Hệ màu & chế độ nền
 
-> **Từ v5.0.0 (tsudev-standards, quyết định 21/11/2026 - chủ dự án giao agent chọn phương án): hai lớp.**
+> **Từ v5.0.0 (tsumind-standards, quyết định 21/11/2026 - chủ dự án giao agent chọn phương án): hai lớp.**
 > **Lớp nền chung** (mục 1.1) giống nhau ở mọi sản phẩm: nền đen tuyền / trắng, chữ, viền, màu trạng thái, ngưỡng
 > tương phản. **Lớp bản sắc** (mục 1.2) KHÁC nhau ở từng sản phẩm: màu nhấn lấy từ logo, kiểu bố cục, bo góc, hoạ
 > tiết, font tiêu đề. Mục tiêu: người dùng nhìn là nhận ra đang ở sản phẩm nào, mà chất lượng (độ đọc, tiếp cận,
@@ -108,7 +111,7 @@ chủ dự án đã chốt tay (TsuMIND - `ECOSYSTEM_IDENTITY.md` mục 4.2; Tsu
 | `tsumind` | TsuMIND (tsumind.com) | 249 | `#4DAAFF` / `#046CB6` | cong | chuan | quang-sang | Exo 2 | Chivo Mono |
 | `guard` | Tsu Guard | 273 | `#8BA0FE` / `#4E5ECC` | cong-cu | sac | cham-luoi | Be Vietnam Pro | Chivo Mono |
 | `files` | TsuFiles | 293 | `#A970FF` / `#7C3AED` | cong-cu | mem | quy-dao | Lexend | Chivo Mono |
-| `tmylink` | Tsu Tmy LINK | 87 | `#B6A47B` / `#786740` | tai-lieu | chuan | song-cheo | Inter | Chivo Mono |
+| `tmylink` | Tsu Tmy LINK | 7 | `#CA98A1` / `#8A5D66` | tai-lieu | chuan | song-cheo | Inter | Chivo Mono |
 | `lotus` | Lotus Share | 320 | `#E47DFB` / `#A03BB6` | trinh-dien | tron | canh-sen | Quicksand | JetBrains Mono |
 
 Chọn sắc độ khi logo không tự quyết được (ghi trong `seed.note` của từng tệp): TsuContact (bạc hà trùng TsuDisk),
@@ -129,7 +132,7 @@ trầm** (C 0.05-0.07): đứng giữa hai sản phẩm vòng đậm, cách mỗ
 - Desktop/di động: đọc `.standards/tokens/products/<id>.json` lúc build (mục 7) và gộp đè lên `color.light`/`color.dark`.
 - Thêm sản phẩm mới hoặc đổi màu: PR vào repo này (tệp JSON + chạy `gen-product-palette.mjs` + `build-tokens.mjs`),
   cổng kiểm xanh rồi mới sync xuống. `MUST NOT` ghi đè vai trò nhấn tại chỗ ở repo con.
-- Khối liên kết về hệ sinh thái (chân trang có logo TsuMIND, thẻ trên tsudev.com/apps) giữ nhận diện TsuMIND, không
+- Khối liên kết về hệ sinh thái (chân trang có logo TsuMIND, thẻ trên tsumind.com/apps) giữ nhận diện TsuMIND, không
   đổi theo sản phẩm.
 
 #### 1.2.2. Kiểu bố cục chữ ký (`layout`)
@@ -139,7 +142,7 @@ vẫn theo `ECOSYSTEM_IDENTITY.md` mục 4 - bố cục chữ ký chỉ quyết 
 
 | Giá trị | Bố cục | Hợp với |
 | --- | --- | --- |
-| `cong` | Hero ngắn rồi tới thẳng sản phẩm; lưới thẻ danh mục nhiều cột ở đầu trang danh bạ (vd. `/apps`) hoặc ngay dưới hero | Cổng tập hợp nhiều sản phẩm (tsudev.com) |
+| `cong` | Hero ngắn rồi tới thẳng sản phẩm; lưới thẻ danh mục nhiều cột ở đầu trang danh bạ (vd. `/apps`) hoặc ngay dưới hero | Cổng tập hợp nhiều sản phẩm (tsumind.com) |
 | `trinh-dien` | Hero hai cột (chữ trái, ảnh chụp app lớn tràn phải) + khối tính năng dạng bento | App cần cho xem giao diện trước khi tải |
 | `cong-cu` | Vùng thao tác chính (kéo thả, chọn tệp, nút chạy) ngay màn đầu, căn giữa; giới thiệu nằm dưới | Công cụ làm một việc |
 | `bang-dieu-khien` | Thanh bên trái cố định + vùng làm việc + thẻ số liệu trên cùng | App dữ liệu dùng hằng ngày |
@@ -267,7 +270,7 @@ Mọi website và app trong hệ sinh thái TsuMIND dùng cùng một khung đ�
 - Thang cỡ chữ: 12 / 13 / 14 / 15 / 16 / 18(H4) / 20(H3) / 24(H2) / 30(H1).
 - Weight: 400 body, 500 label/menu, 600 heading & button, 700 chỉ dùng nhấn mạnh số liệu. Không dùng weight 300 (mảnh, khó đọc tiếng Việt có dấu).
 - Không dùng ALL CAPS cho tiếng Việt có dấu ở đoạn dài; chỉ cho nhãn ngắn ≤ 2 từ với letter-spacing `0.04em`.
-- **Nạp font trên web (v6.0.0, bài học tsudev.com 25/11/2026)**: font tự host `MUST` có subset `vietnamese`; 2-4 tệp
+- **Nạp font trên web (v6.0.0, bài học tsumind.com 25/11/2026)**: font tự host `MUST` có subset `vietnamese`; 2-4 tệp
   woff2 của màn đầu (nét thường + đậm, subset `latin` + `vietnamese`) `SHOULD` được `<link rel="preload" as="font"
   crossorigin>`; `@font-face` dự phòng `SHOULD` có `size-adjust`/`ascent-override`/`descent-override` ĐO THẬT theo
   từng nhóm độ đậm (Be Vietnam Pro so với Arial: 105,4% nét 400-500, 102,4% nét 600-700; ascent 94,9%/97,7%, descent

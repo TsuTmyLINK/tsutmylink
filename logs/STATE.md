@@ -34,7 +34,9 @@
 - [ ] **Phiếu nhận 04-05/12** (làm trước P9; gom vào bản phát hành Windows KẾ TIẾP), thứ tự đề xuất:
   1. [x] HD-0029 (cao) - ghim thêm khoá bản kê `tsu-versions-2026b`: mã + test xong 05/12, nhánh `hd-0029/ghim-khoa-ban-ke-2026b`;
      còn: phát hành bản ghim hai khoá rồi báo phiên `tsumind`; bản SAU khi tsumind chuyển ký ⇒ gỡ `tsu-versions-2026`.
-  2. [ ] Sync bộ quy ước `13.26.0` ⇒ `13.42.0` (phủ HD-0007 `13.27.0`, HD-0018 `13.37.0`, HD-0025 `13.38.0`) - PR riêng, ngữ cảnh riêng.
+  2. [x] Sync bộ quy ước `13.26.0` ⇒ `13.44.0` - XONG 05/12 (nhánh `chore/sync-13.44.0`): cổng `check-standards.sh` ĐẠT; token Dart không đổi
+     (app vẫn dùng lớp `tsumind` - đổi sang lớp `tmylink` là MAU-0001); PACKAGING v1.6.0 4.2: `sinh_manifest.py` lọc phiên bản/ngày/SHA-256
+     theo danh sách cho phép + test ca chèn mã (11 test ĐẠT). LOCAL_SYNC v1.1-1.2 (TLS lai, thay khoá) nằm ở `tsulink` ⇒ theo HD-0020.
   3. [ ] HD-0007 (cao) - đổi tên TsuDEV/tsudev.com ⇒ TsuMIND/tsumind.com, `check-naming.sh` `NAMING_LEGACY=full NAMING_STRICT=1` vào CI.
   4. [ ] HD-0018 - chỉ tiếng Việt (gỡ EN, `lang="vi"`, hồ sơ cửa hàng/manifest `vi-VN`) - PR `refactor(i18n)` riêng, cùng bản phát hành kế.
   5. [ ] HD-0020 (trung bình) - nâng tsulink `v0.12.0`, `open_with_store_encrypted` + khoá kho từ kho khoá HĐH, mã lỗi 23-25 ở FFI. **Opus**.

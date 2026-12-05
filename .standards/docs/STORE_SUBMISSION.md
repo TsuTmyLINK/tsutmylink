@@ -1,4 +1,4 @@
-# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.3.2)
+# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.3.3)
 
 > Quyết định chủ dự án 19/11/2026: agent của từng dự án `MUST` có quy trình **đề xuất chủ dự án mở một phiên riêng**
 > trong đó agent **tự mở trình duyệt và tự điền** từng trường của các biểu mẫu nộp duyệt (Google Play Console,
@@ -57,12 +57,12 @@ package name không khớp chứng chỉ, URL chính sách quyền riêng tư kh
 | --- | --- | --- |
 | Tên hiển thị vi / en | Theo phiếu tên gọi riêng `20261119-TC1`; ≤ 30 ký tự (giới hạn Play); không chứa tên nhãn hiệu người khác | `Quly Thu Chi` |
 | Mô tả ngắn vi / en | ≤ 80 ký tự, không từ ngữ quảng cáo ("số 1", "tốt nhất") | |
-| Android `applicationId` | `com.tsudev.<ma>` - chữ thường, không gạch nối; **không bao giờ đổi** sau lần nộp đầu | `com.tsudev.qulythuchi` |
+| Android `applicationId` | `com.tsumind.<ma>` - chữ thường, không gạch nối; **không bao giờ đổi** sau lần nộp đầu (mã đã nộp `com.tsudev.<ma>` giữ nguyên) | `com.tsumind.qulythuchi` |
 | iOS / macOS bundle ID | trùng `applicationId` | |
-| MSIX Identity Name / Publisher display | `tsudev.<Ma>` / tên Publisher đã đăng ký ở Partner Center (cấp Publisher CN - chép đúng; đổi tên hiển thị theo Phase TM9) | |
-| winget `PackageIdentifier` | `tsudev.<Ma>` (giữ id cũ đã công bố, ví dụ `tsudev.SWICO`) | |
+| MSIX Identity Name / Publisher display | `tsumind.<Ma>` (mã đã nộp giữ nguyên) / tên Publisher đã đăng ký ở Partner Center (cấp Publisher CN - chép đúng; đổi tên hiển thị theo Phase TM9) | |
+| winget `PackageIdentifier` | `tsumind.<TenChuan>`; mã đã công bố (ví dụ `tsudev.SWICO`) chuyển theo `PACKAGING.md` mục 2.3 | |
 | Scoop / Homebrew / APT tên gói | `tsu<ma>` hoặc tên đã công bố trong `PACKAGING.md` | |
-| Trang chủ / chính sách quyền riêng tư / điều khoản | `https://<x>.tsudev.com`, `https://tsudev.com/privacy/<ma>`, `https://tsudev.com/terms` | |
+| Trang chủ / chính sách quyền riêng tư / điều khoản | `https://<x>.tsumind.com`, `https://tsumind.com/privacy/<ma>`, `https://tsumind.com/terms` | |
 | Email hỗ trợ công khai | hộp thư chung của hệ (không email cá nhân) | |
 | Danh mục, xếp hạng nội dung (đáp án IARC), đối tượng | chọn một lần, dùng cho mọi cửa hàng | |
 | Tờ khai dữ liệu | sinh từ bảng dữ liệu thật trong `docs/threat-model.md` / mã (SDK, quyền) | |
@@ -108,12 +108,12 @@ Lý do từ chối nhận được ⇒ chép nguyên văn vào `logs/store/<kenh
 ## 3. Kiểm trước khi nộp (mọi kênh)
 
 - [ ] Tên, mô tả, ảnh khớp với app thật; không hứa tính năng chưa có; không dùng nhãn hiệu người khác trong tên/ảnh.
-- [ ] Chính sách quyền riêng tư công khai (URL tsudev.com) khớp từng dòng với tờ khai dữ liệu và với mã (SDK, quyền).
+- [ ] Chính sách quyền riêng tư công khai (URL tsumind.com) khớp từng dòng với tờ khai dữ liệu và với mã (SDK, quyền).
 - [ ] Không quảng cáo (`PRODUCT_POLICY.md` mục 3); thanh toán đúng kênh (mục 3.3, 4.3).
 - [ ] Quyền xin tối thiểu, mỗi quyền nhạy cảm có lý do + video minh hoạ nếu nền tảng yêu cầu.
 - [ ] App chạy được không cần tài khoản, hoặc có tài khoản thử cho người duyệt (ghi ở trường "Quyền truy cập app").
 - [ ] Phiên bản, tên tệp, chữ ký đúng `VERSIONING.md` và `DISTRIBUTION_TRUST.md`.
-- [ ] Ngôn ngữ hồ sơ: tiếng Việt + tiếng Anh (cùng nội dung).
+- [ ] Ngôn ngữ hồ sơ: chỉ tiếng Việt, mặc định `vi-VN` (ADR-0021); trường bắt buộc tiếng Anh của cửa hàng điền tối thiểu.
 - [ ] Không có câu chữ/lựa chọn "do AI thực hiện"; người khai là chủ dự án; câu hỏi về tính năng AI của app trả lời
       đúng mã (mục 0.1).
 
@@ -129,7 +129,7 @@ Lý do từ chối nhận được ⇒ chép nguyên văn vào `logs/store/<kenh
   dụng**, **Quảng cáo** (= Không), **Xếp hạng nội dung** (bảng hỏi IARC), **Đối tượng mục tiêu**, **An toàn dữ liệu**,
   tuyên bố ứng dụng chính phủ / tính năng tài chính / sức khoẻ (thường = Không), danh mục, thông tin liên hệ.
 - Thuê bao Pro: sản phẩm thuê bao `tsudev_pro` với MỘT gói cơ sở **trả trước** `nam` (P1Y, không tự gia hạn - từ bộ
-  quy ước v4.0.0; KHÔNG tạo `thang`); App Store: Non-Renewing Subscription `com.tsudev.pro.nam`; ủng hộ: sản phẩm tiêu hao
+  quy ước v4.0.0; KHÔNG tạo `thang`); App Store: Non-Renewing Subscription `com.tsumind.pro.nam`; ủng hộ: sản phẩm tiêu hao
   `ung_ho_20k` … `ung_ho_200k` (`PRODUCT_POLICY.md` mục 4.3, 7.4 - dùng đúng các mã này ở mọi app). Bật RTDN (Pub/Sub)
   cho máy chủ quyền lợi. Thông báo "nhiều thiết bị chưa có Pro" (`PRODUCT_POLICY.md` mục 7.3) và nhắc gia hạn / hết kỳ Pro (mục 7.6) là
   ngoại lệ đã duyệt.

@@ -337,7 +337,7 @@ Khi project cần ngôn ngữ/framework nằm ngoài bảng (mức ⛔ hoặc ch
      nghỉ thì sao.
    - Ràng buộc 0 đồng có còn giữ được không.
 2. Ngoại lệ `MUST` được ghi nhận qua Pull Request vào thư mục `exceptions/` của
-   repo `tsudev-standards`, để làm tiền lệ tham chiếu cho project sau.
+   repo `tsumind-standards`, để làm tiền lệ tham chiếu cho project sau.
 3. Nếu cùng một ngoại lệ được chấp nhận từ **3 lần trở lên** cho cùng một loại
    nhu cầu, `MUST` mở đề xuất cập nhật chính thức bảng ở mục 2. Ngoại lệ lặp lại
    ba lần không còn là ngoại lệ - đó là quy ước đang thiếu.
@@ -394,5 +394,5 @@ Dùng trước khi khởi tạo hoặc rà soát một project mới:
 `frontend` `backend` `mobile-app` `ios` `android` `swift` `kotlin` `flutter`
 `dart` `react-native` `desktop-app` `electron` `tauri` `tools` `automation`
 `python` `typescript` `javascript` `java` `csharp` `php` `cpp` `rust` `go`
-`quy-uoc-trung-tam` `tsudev-standards` `ai-agent-guideline` `ngon-ngu-manh` `an-toan-bo-nho`
+`quy-uoc-trung-tam` `tsumind-standards` `ai-agent-guideline` `ngon-ngu-manh` `an-toan-bo-nho`
 `kien-truc-bao-mat` `giai-doan-nen-tang` `windows-truoc` `android-truoc`

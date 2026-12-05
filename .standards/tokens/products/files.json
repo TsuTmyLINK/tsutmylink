@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "files",
   "name": "TsuFiles",
-  "repo": "tsudev-org/tsufiles",
+  "repo": "tsumind-org/tsufiles",
   "seed": {
     "hex": "#8339FA",
     "source": "assets/brand/source/tsufiles-1.webp",

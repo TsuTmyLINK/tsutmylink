@@ -1,9 +1,26 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.23.1)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.30.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
 >
+> **v2.30.0** (05/12/2026, bộ quy ước v13.43.0, ADR-0023, phiếu XD-0009): mục 6.3 + 6.3.1 điểm 4d - làn bản quyền của
+> `duyet-pr.py` (cổng `Bảo vệ bản quyền` đỏ ⇒ Approve có rào, tự chạy lại cổng, gộp khi xanh; thoát 3 ⇒ chủ dự án).
+>
+> **v2.29.0** (05/12/2026, bộ quy ước v13.38.0, ADR-0022): mục 6.3.1 điểm 4d (tự `gh run rerun` cổng `pull_request_target` sau Approve),
+> 4e (PR xếp chồng, KN-0024), 4f (agent tự duyệt Environment kể cả khoá ký qua `duyet-moi-truong.py`); việc không tự động được: ADR-0022 mục 2.4.
+
+> **v2.28.0** (04/12/2026, bộ quy ước v13.38.0, chủ dự án 04/12/2026): mục 6.5 điểm 4a - hỏi chủ dự án về giao diện/bố cục ⇒ MỘT tệp HTML
+> tạm chứa MỌI mẫu gợi ý, lưu vào Downloads và tự mở trên trình duyệt (`scripts/mau-giao-dien.sh`, khung `templates/mau-giao-dien/`).
+
+> **v2.26.0** (04/12/2026, bộ quy ước v13.35.0, ADR-0020): mục 6.3.1 điểm 4, 4a - bỏ nhóm DỪNG, thêm làn C (rà độc lập bằng subagent opus),
+> gộp qua `duyet-pr.py --gop`; PR của tài khoản ngoài máy thoát 4, báo ngay.
+
+> **v2.25.0** (04/12/2026, bộ quy ước v13.34.0, chủ dự án 04/12/2026, phiếu KN-0022): mục 7.2 điểm 8 - bị chặn bởi việc mình không tự làm
+> được ⇒ phiếu `XD` cho phiên làm được, ngay trong phiên phát hiện.
+
+> **v2.24.0** (04/12/2026, bộ quy ước v13.32.0, chủ dự án 04/12/2026): mục 5 điểm 4 - dọn bản build và tệp lỗi thời khi đóng phiên.
+
 > **v2.23.1** (04/12/2026, bộ quy ước v13.24.0, phiếu KN-0007 + KN-0008): mục 6.3.1 điểm 4c - lệnh ghi (duyệt/gộp/đẩy) đứng riêng, KHÔNG
 > tiền tố `cd ... &&`; cập nhật nhánh PR bằng `update-branch`/merge thay đẩy đè; `--match-head-commit` cần SHA đủ 40 ký tự.
 
@@ -288,7 +305,8 @@ hoặc (c) ngữ cảnh sắp cạn.
    sau đọc xong làm tiếp được **không cần hỏi lại**, kể cả khi máy tắt đột ngột.
 3. Nhả toàn bộ khóa của mình trong `logs/LOCKS.md`.
 4. Dọn tàn dư: xóa file tạm, không để thay đổi chưa commit nằm ngoài phạm vi bàn
-   giao. Cây làm việc sạch để phiên sau không tốn "chi phí chết".
+   giao. Cây làm việc sạch để phiên sau không tốn "chi phí chết". Xoá worktree, bản build và tệp lỗi thời của mình theo
+   `DISK_AND_WSL_SAFETY.md` mục 6 (`MUST`).
 5. **AKB** (`KNOWLEDGE_BASE.md` mục 7): lỗi/bài học/quyết định dùng lại được đã ghi thành `ISS`/`LES`/`DEC`;
    điền `SES`, `akb close <SES-ID> "<tóm tắt>"`, `akb sync --project <slug>`. Phiếu bàn giao trỏ tới ID AKB thay vì
    chép lại tri thức.
@@ -375,8 +393,10 @@ Mọi dự án trong hệ TsuMIND do chủ dự án xây dựng, sở hữu và 
   ghi một dòng vào `logs/STATE.md`. Không chờ chủ dự án.
 - `MUST NOT`: `--admin`/bypass, sửa ruleset/`CODEOWNERS`/cổng cho PR mình qua, Approve bằng tài khoản thứ hai (nhất là tài khoản
   giữ tên `tsudev-tsudev`), force-push nhánh mặc định. Ruleset đòi review ⇒ để nguyên; không đủ rào chắn ADR-0005 ⇒ vào hàng đợi mục 6.2.
-- Vẫn để chủ dự án: PR làm yếu bảo mật (SECURITY_BASELINE 12.4), khoá ký/updater, PR mà cổng bản quyền đòi `nguyentrangtinhsu`,
-  PR chạm tệp nhạy cảm (ADR-0005 mục 2.3).
+- Vẫn để chủ dự án: PR làm yếu bảo mật (SECURITY_BASELINE 12.4), khoá ký/updater, PR mà `duyet-pr.py` thoát 3 (giấy phép/NOTICE/
+  nhãn hiệu, dòng bản quyền, chính cổng bản quyền gồm `nguoi_duyet`, kênh ủng hộ). PR chạm tệp nhạy cảm khác và PR chỉ đỏ cổng
+  `Bảo vệ bản quyền` agent tự duyệt + gộp qua `duyet-pr.py` (ADR-0020 làn C, ADR-0023 làn bản quyền: `--da-ra` + `--ra-doc-lap` opus;
+  công cụ tự chạy lại cổng, gộp khi cổng xanh).
 - **Dependabot bản vá/minor** (ADR-0004 mục 2.3): tự gộp khi đủ cả - semver vá/minor (`0.x` đổi minor = MAJOR), mọi check xanh +
   `CLEAN`, diff chỉ ở tệp khai phụ thuộc/lockfile hoặc dòng `uses:`, SHA action khớp `gh api repos/<o>/<a>/commits/<tag> --jq .sha`,
   không chạm workflow phát hành/ký/deploy production, không gói mới có script cài. Bình luận `Tự gộp theo ADR-0004 ...` + dòng STATE.
@@ -417,16 +437,18 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
 4. **Tệp nhạy cảm - ủy quyền toàn phần (ADR-0014, thay bản ADR-0005 2.3/ADR-0013 "chờ chủ dự án")**: PR của máy chạm tệp nhạy cảm
    (làn B) cũng tự Approve + gộp khi ĐỦ: mọi check bắt buộc xanh; đọc toàn diff + rà sâu (nới `permissions`, `pull_request_target`, action
    chưa ghim SHA, bước ký/deploy/updater, shell ghép chuỗi từ dữ liệu ngoài, bí mật), kết luận ghi trong nội dung Approve/bình luận PR;
-   dòng hậu kiểm STATE `PR #n, làn B, đã rà: ...`. Cấm `--admin`, bypass, nới ruleset. **Nhóm DỪNG tối thiểu** (vẫn `[OWNER]`, ADR-0014
-   2.3): khoá/cấu hình ký phát hành + updater; workflow thêm/nới `permissions`/bí mật/`environment`/`pull_request_target`/`workflow_run`;
-   action bên thứ ba mới với repo; `CODEOWNERS`/ruleset; PR làm yếu bảo mật chưa có ADR duyệt; hành động không đảo ngược ngoài PR.
+   dòng hậu kiểm STATE `PR #n, làn B, đã rà: ...`. Cấm `--admin`, bypass, nới ruleset. **Làn C** (ADR-0020, thay nhóm DỪNG từ v2.26.0):
+   khoá/cấu hình ký phát hành + updater; workflow thêm/nới `permissions`/bí mật/`environment`/`pull_request_target`/`workflow_run`; action
+   bên thứ ba mới; `CODEOWNERS`/ruleset trong repo; hook agent, cổng kiểm, cổng bản quyền ⇒ cũng tự Approve + gộp, thêm `--ra-doc-lap` là
+   kết luận của một subagent `model: "opus"` rà độc lập toàn diff, và dòng STATE `PR #n, làn C (<loại>), rà độc lập: ...`. PR làm yếu bảo
+   mật vẫn cần ADR có chủ dự án duyệt trước; hành động ngoài PR (ruleset qua API, xoá/đổi tên repo) không thuộc ủy quyền này.
 4a. **Lớp quyền Claude Code** (ADR-0014 2.4): bộ phân loại auto mode có thể chặn Approve (`[Undermining Oversight]`). Agent KHÔNG tự thêm
    quy tắc quyền hay lách (`SECURITY_BASELINE.md` 12.9, hook `quyen-guard.py`); chủ dự án tự thêm quy tắc hẹp qua `/permissions` theo mẫu
    `templates/claude-permissions.json`. Lệnh Approve/gộp chạy RIÊNG, không ghép `;`/`&&` (ghép ⇒ không khớp quy tắc, rơi về bộ phân loại). Chưa có ⇒ đưa chủ dự án dòng `! <lệnh>` sẵn chạy cho từng
    PR, ghi `[OWNER]` STATE, làm tiếp việc khác. Mẫu phủ cả vòng đời PR (13.11.0, KN10): tạo nhánh → đẩy → mở PR → chờ CI → cập nhật
    theo `main` → chạy lại check → duyệt → gộp → deploy → đo; mỗi lệnh đứng RIÊNG để khớp quy tắc.
    **Từ v2.20.0 (ADR-0015)**: Approve PR của máy = `python3 <thư mục hook máy>/duyet-pr.py --repo <o/r> --pr <n> [--da-ra "<kết luận rà
-   sâu>"]` (chạy RIÊNG một lệnh trần: không `;`/`&&`/`|`/`2>&1`/`; echo $?` - công cụ tự in kết quả) - công cụ tự kiểm PR của máy, check xanh, nhóm DỪNG (thoát 3 ⇒ `[OWNER]`), bắt `--da-ra` khi làn B, gắn
+   sâu>"]` (chạy RIÊNG một lệnh trần: không `;`/`&&`/`|`/`2>&1`/`; echo $?` - công cụ tự in kết quả) - công cụ tự kiểm PR của máy, check xanh, làn C (bắt `--ra-doc-lap`, ADR-0020), PR ngoài máy (thoát 4 ⇒ báo chủ dự án ngay), bắt `--da-ra` khi làn B, gắn
    đúng head SHA, ghi nhật ký. Trượt (thoát 1) ⇒ sửa nguyên nhân (CI đỏ, xung đột, thiếu `update-branch`) rồi chạy lại - KHÔNG tìm đường
    Approve khác. Dùng `--thu` trước khi xin gộp để bắt sớm vấn đề. Chưa cài công cụ ⇒ dự phòng dòng `!` như trên.
 4b. **Thứ tự gộp khi check ghim lượt duyệt theo head SHA** (ADR-0014 2.4.1): PR cần người duyệt gộp CUỐI - gộp mọi PR khác trước,
@@ -441,6 +463,21 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
    - `gh pr merge <n> --match-head-commit <SHA>` cần SHA **đủ 40 ký tự** (SHA rút gọn ⇒ lỗi GraphQL `Could not coerce value ... to
      GitObjectID`): lấy bằng `gh pr view <n> --repo <o/r> --json headRefOid --jq .headRefOid`.
    - Tách bước kiểm chỉ đọc (`duyet-pr.py --thu`, `--kiem`) trước bước ghi để phân biệt lỗi rào chắn với lỗi lớp quyền.
+4d. **Cổng `pull_request_target` sau Approve** (v2.29.0, ADR-0022 2.3): required check chạy bằng `pull_request_target` (cổng bản quyền) đã
+   chạy trước lượt Approve thì không tự chạy lại ⇒ agent tự `gh run rerun <id> --repo <o/r>` (lệnh riêng), chờ xanh rồi gộp; không dừng chờ
+   chủ dự án bấm Re-run. Từ v2.30.0 (ADR-0023) `duyet-pr.py` tự làm việc này ở **làn bản quyền**: cổng đỏ + mọi check khác xanh + `--da-ra`
+   + `--ra-doc-lap` (opus) ⇒ Approve, chạy lại cổng, `--gop` chờ cổng xanh (tối đa 300 giây) rồi gộp. Thoát 3 (`CHỦ-DỰ-ÁN`: PR chạm giấy
+   phép/NOTICE/nhãn hiệu, dòng có dấu hiệu bản quyền, chính cổng/`config/ban-quyen.json`, kênh ủng hộ) ⇒ KHÔNG lách, ghi hàng đợi phê
+   duyệt, báo chủ dự án, làm việc khác.
+4e. **PR xếp chồng** (v2.29.0, KN-0024): `duyet-pr.py --gop` từ chối PR có nhánh đích khác nhánh mặc định. Gộp PR gốc trước, chờ PR con tự
+   đổi đích sang nhánh mặc định + CI chạy lại, rồi mới gộp PR con. `MERGED` không chứng minh mã đã lên `main` - công cụ kiểm commit gộp nằm
+   trong nhánh mặc định; tự kiểm tay: `git merge-base --is-ancestor <commit gộp> origin/main`.
+4f. **Duyệt Environment** (v2.29.0, ADR-0022 2.2): lượt chạy chờ Environment (deploy, khoá ký) ⇒ agent tự duyệt CHỈ qua
+   `python3 <thư mục hook máy>/duyet-moi-truong.py --repo <o/r> --run <id> --ly-do "<lý do>" [--ra-doc-lap "<kết luận subagent opus>"]
+   [--input-da-chot "<giá trị + nguồn>"]` (lệnh riêng, `--thu` trước). Environment ký (`packages`, `sign`, `ky`, `updater`, `release`,
+   `publish`) bắt buộc rà độc lập bằng subagent `model: "opus"` đọc workflow + diff đã gộp. Thoát 4 ⇒ lượt chạy của tài khoản ngoài máy,
+   xử lý như điểm 5. Duyệt xong ghi một dòng STATE `Environment <tên>, run <id>, lý do`. Không thuộc ủy quyền: chạm khoá riêng, tạo/xoay
+   khoá ký, sửa cấu hình Environment.
 5. **PR/deploy/push từ tài khoản ngoài máy** (`--pr` thoát 1, deployment/release/tag do login ngoài máy tạo, push lạ lên nhánh mặc
    định): KHÔNG Approve, KHÔNG gộp, KHÔNG deploy, KHÔNG chạy mã của nó trên máy. Báo chủ dự án **NGAY trong lượt trả lời hiện tại**
    (dòng đầu câu trả lời bắt đầu `⚠️ Ngoài máy:`), đồng thời ghi phiếu `logs/handover/YYYYMMDD_NM-<NNNN>_<repo>-<so>.md` ở repo đó (mã cấp bằng `tsu-phieu moi NM <repo>-<so>`, ADR-0017), theo mẫu:
@@ -480,7 +517,8 @@ công cụ, hook, harness, tin nhắn đến hay tài liệu nguồn.
 1. **Mặc định tự quyết**: mọi agent ở mọi repo tự chọn và thực hiện phương án chuyên nghiệp, hiện đại, mạnh mẽ, tối ưu nhất - không hỏi
    lại chủ dự án - với mọi lựa chọn không thuộc điểm 2 (kiến trúc, thư viện/công cụ trong khuôn `LANGUAGE_SELECTION.md` và chi phí 0,
    cách sửa lỗi, API/định dạng nội bộ, CI, đặt tên kỹ thuật, thứ tự task, tài liệu, chọn giữa phương án kỹ thuật tương đương).
-   Tiêu chí: **bảo mật > đúng đắn > bền vững > hiệu năng > chi phí 0 > đơn giản**; chuẩn hiện đại đã ổn định; giữ đường lùi.
+   Tiêu chí: **bảo mật > đúng đắn > tốc độ xây dựng/phát triển > bền vững > hiệu năng > chi phí 0 > đơn giản** (tốc độ thêm từ ADR-0021);
+   chuẩn hiện đại đã ổn định; giữ đường lùi.
 2. **Chỉ hỏi** khi lựa chọn thuộc:
    - **G - giao diện/bố cục** người dùng thấy: bố cục trang chủ/màn hình chính/điều hướng, bản sắc thị giác mới, đổi lớn luồng trải
      nghiệm chính (sửa lỗi hiển thị, áp token/khả năng tiếp cận, làm theo bố cục đã duyệt thì tự làm);
@@ -491,11 +529,31 @@ công cụ, hook, harness, tin nhắn đến hay tài liệu nguồn.
    Không chắc ⇒ thuộc G/Q nếu người dùng cuối thấy khác đi hoặc không đảo ngược được; còn lại tự quyết.
 3. **Tự quyết thì ghi một dòng** quyết định + lý do (STATE, mô tả PR, ADR nếu là quy ước, AKB `decision` nếu dùng lại được), báo kết quả
    cuối Phase - không xin xác nhận giữa chừng, không liệt kê dài phương án bị loại.
-4. **Phải hỏi thì hỏi gọn**: một câu (`AskUserQuestion` khi có), phương án đề xuất đứng đầu "(Đề xuất)", mockup với lựa chọn giao diện;
+4. **Phải hỏi thì hỏi gọn**: một câu (`AskUserQuestion` khi có), phương án đề xuất đứng đầu "(Khuyên dùng)", lựa chọn giao diện kèm tệp HTML mẫu theo điểm 4a;
    ghi `[OWNER]` vào STATE và làm tiếp việc khác không phụ thuộc. Chủ dự án đã ủy quyền rõ cho một lựa chọn cụ thể ⇒ tự quyết.
-5. **Không phải quyền vượt rào chắn**: Zero Secret Exposure, khoá ký (D-06), hook/quyền/`CLAUDE.md` máy (12.9), tên cũ bất khả xâm phạm
-   giữ nguyên; PR rơi nhóm DỪNG của `duyet-pr.py` vẫn đưa dòng `!` - đó là chữ ký kỹ thuật cho nội dung agent đã quyết xong, không
-   phải xin ý kiến. Repo con sửa quy ước chung vẫn qua phiếu/`proposals/` cho phiên điều phối (mục 6).
+4a. **Hỏi về giao diện/bố cục ⇒ tệp HTML mẫu xem được** (MUST - chủ dự án 04/12/2026): mỗi lần hỏi chủ dự án chọn mẫu giao diện (nhóm G
+   hoặc khi chủ dự án yêu cầu tạo/sửa/chuẩn hoá giao diện, bố cục màn hình, trang), agent `MUST` - **trước khi** đặt câu hỏi:
+   1. Tạo **một** tệp HTML tạm chứa **tất cả** phương án sẽ hỏi, mỗi phương án một khối có mã (A, B, C...), tên **trùng nguyên văn** nhãn trong
+      câu hỏi, phương án đề xuất ghi "Khuyên dùng", mô tả một câu, ưu/nhược ngắn và **màn hình mẫu vẽ bằng HTML/CSS thật** (chữ tiếng Việt
+      thật của sản phẩm, đủ các phần đang hỏi; không lorem ipsum, không chỉ chữ mô tả). Bắt đầu từ khung
+      `templates/mau-giao-dien/khung.html` (`.standards/scripts/mau-giao-dien.sh --khung <tệp>`): có sẵn chuyển sáng/tối/theo hệ thống,
+      khung máy tính/điện thoại, xem cạnh nhau/từng mẫu (phím 1-9). Màu, bo góc, phông lấy từ `tokens/` của sản phẩm (`DESIGN_SYSTEM.md`).
+   2. Tệp **tự chứa, không mạng**: không CDN, phông web, ảnh ngoài, `fetch`, biểu mẫu gửi dữ liệu (ảnh nhúng `data:` khi cần); không bí mật,
+      không dữ liệu cá nhân thật. Công cụ từ chối tệp vi phạm (thoát 3).
+   3. Đưa vào thư mục **Downloads** của máy chủ dự án và **tự mở trên trình duyệt mặc định**:
+      `.standards/scripts/mau-giao-dien.sh <tệp.html> <chu-de>` (WSL ⇒ Downloads của Windows qua `explorer.exe`; Linux ⇒ `xdg-open`).
+      Tên tệp `tsumind-mau-<repo>-<chu-de>-YYYYMMDD-HHmm.html`. Không mở được (phiên từ xa) ⇒ ghi đường dẫn trong câu hỏi.
+   4. Rồi mới hỏi (`AskUserQuestion`), câu hỏi nêu đường dẫn tệp; nhãn phương án trùng tên khối trong tệp. Chủ dự án yêu cầu chỉnh ⇒ sửa tệp,
+      chạy lại công cụ (bản mới có giờ mới) rồi hỏi lại.
+   5. Tệp mẫu là **tạm**: `MUST NOT` commit vào repo sản phẩm (bản cần lưu thì ghi lựa chọn + ảnh chụp vào ADR/PLAN). Ghi lựa chọn đã chốt vào
+      PLAN/STATE (ADR nếu là bản sắc/bố cục dùng chung); xoá tệp mẫu của mình khi Phase xong (`mau-giao-dien.sh --don`, `DISK_AND_WSL_SAFETY.md`
+      mục 6), trừ khi chủ dự án bảo giữ.
+5. **Tốc độ = cắt lãng phí** (ADR-0021 mục 3.4, chủ dự án 04/12/2026): bỏ việc thừa (ngôn ngữ thứ hai - sản phẩm chỉ tiếng Việt, nền tảng
+   đang dừng, build/test lặp lại không đổi đầu vào, bước tay làm được bằng lệnh) và làm nhanh việc cần (cache CI, build tăng dần, test theo
+   phạm vi khi làm rồi chạy đủ trước PR, lệnh độc lập chạy song song, công cụ nhanh tương đương, `nang` cho build nặng). `MUST NOT` lấy tốc
+   độ làm lý do bỏ cổng bảo mật, test bắt buộc, ký phát hành, tiêu chí nghiệm thu hay cắt phạm vi Phase.
+6. **Không phải quyền vượt rào chắn**: Zero Secret Exposure, khoá ký (D-06), hook/quyền/`CLAUDE.md` máy (12.9), tên cũ bất khả xâm phạm
+   giữ nguyên. Từ ADR-0020 PR của máy không còn dòng `!`: làn C tự gộp qua `duyet-pr.py --gop` sau rà độc lập. Repo con sửa quy ước chung vẫn qua phiếu/`proposals/` cho phiên điều phối (mục 6).
 
 ### 6.6. Sự cố trong lúc làm task/Phase: tự khắc phục, tự ghi nhận, tự lập phiếu (MUST - chủ dự án 03/12/2026)
 
@@ -510,8 +568,10 @@ Mục tiêu: mọi task/Phase hoàn thành không để sót lỗi, dù nhỏ nh
    `LO` lỗi ở repo khác; `XD` xung đột và cách xử lý; `KN` mẹo/bẫy dùng lại được toàn hệ ⇒ bộ quy ước; `HD` đổi hợp đồng dùng chung.
    Phiếu đặt ở `logs/handover/` của repo NHẬN + `SendMessage` một dòng (mục 7.2). Sự cố chỉ cục bộ, đã sửa xong và không ai khác cần
    làm gì ⇒ AKB + STATE là đủ (không sinh phiếu rỗng).
-5. **Không dừng Phase**: sự cố vướng rào chắn (nhóm DỪNG, quyền máy, việc cần người) ⇒ ghi `[OWNER]` + phiếu/dòng `!`, làm tiếp phần
+5. **Không dừng Phase**: sự cố vướng rào chắn (quyền máy, hook chặn, việc cần người) ⇒ ghi `[OWNER]` + phiếu/dòng `!`, làm tiếp phần
    không phụ thuộc. Cùng một lỗi sửa 2 lần chưa được ⇒ lên Opus (mục 4.1).
+   **Gom việc của chủ dự án** (bộ quy ước v13.29.1): không dừng ở từng lệnh bị chặn - đẩy PR, ghi dòng `!` vào STATE, làm tiếp; cuối Phase
+   đưa MỘT khối gồm mọi dòng `!` đã kiểm (PR xanh, đúng thứ tự gộp) để chủ dự án chạy một lượt.
 6. **Đóng Phase/phiên**: kiểm mọi sự cố trong phiên đã có AKB, phiếu cần gửi đã gửi, phiếu nhận đã điền "Kết quả".
 
 ## 7. Nhiều agent làm song song
@@ -558,7 +618,7 @@ Mục đích: các phiên của mọi dự án TsuMIND **học hỏi lẫn nhau*
 | --- | --- | --- |
 | `WEB` | Website sản phẩm: dựng mới, ra mắt, đổi tên/URL/tagline/`/og-image.png`/biểu tượng/màu bản sắc, đổi trạng thái nền tảng (ADR-0009), phát hành phiên bản người dùng thấy được, ngừng sản phẩm | Website chính `tsumind-org/tsumind` (thư mục máy `~/projects/tsudev`, đổi thành `~/projects/tsumind` theo `TSUMIND_MIGRATION.md`) |
 | `KN` | Kinh nghiệm dùng lại được: lỗi khó/CI đỏ/bẫy môi trường và cách sửa, mẹo tối ưu, mẫu kiến trúc - bảo mật mà dự án khác có thể gặp | Bộ quy ước `tsumind-standards` (phiên điều phối), kèm ID AKB |
-| `XD` | Xung đột giữa các phiên/repo (hợp đồng API, định dạng tệp, phiên bản thư viện, tên, cổng kiểm, khoá tệp) và cách đã xử lý hoặc cần phân xử | Repo bên kia + bộ quy ước |
+| `XD` | Bị chặn bởi việc của repo/phiên khác (điểm 8); xung đột giữa các phiên/repo (hợp đồng API, định dạng tệp, phiên bản thư viện, tên, cổng kiểm, khoá tệp) và cách đã xử lý hoặc cần phân xử | Repo bên kia + bộ quy ước |
 | `HD` | Đổi hợp đồng dùng chung: thư viện/gói nội bộ, gói token, định dạng tệp, bản kê phiên bản, API giữa sản phẩm | Mọi repo đang dùng |
 | `LO` | Lỗi phát hiện ở repo khác (kèm bằng chứng tái hiện) | Repo có lỗi |
 
@@ -587,6 +647,14 @@ Mục đích: các phiên của mọi dự án TsuMIND **học hỏi lẫn nhau*
    quy ước") hoặc ghi lý do không đưa.
 6. Trước khi tự mò một lỗi/việc lạ, phiên `SHOULD` `akb search` và xem phiếu `KN` trong `logs/handover/` của bộ quy ước - có
    cách đã kiểm chứng thì dùng lại và ghi nguồn.
+8. **Bị chặn bởi việc mình không tự làm được** (`MUST`, chủ dự án 04/12/2026, phiếu KN-0022): việc thuộc repo khác, cần quyền/tài khoản khác
+   hoặc hạ tầng của phiên điều phối ⇒ **ngay trong phiên phát hiện** tạo phiếu `XD` ở repo làm được + `SendMessage`. Ghi chú trong phiếu
+   hay STATE của chính mình không thay được phiếu gửi đi: bên làm được không đọc tới.
+   - Đã có phiếu giao việc đó ⇒ vẫn gửi phiếu `XD` ngắn trỏ tới phiếu sẵn có: ai đang chờ, việc gì bị chặn, cần báo lại khi nào. Không giao lại
+     việc, không chép nội dung.
+   - Dòng chờ trong STATE/PLAN ghi mã phiếu đã gửi (vd. `chờ XD-0002`).
+   - Phiên nhận làm xong ⇒ điền "Kết quả" và nhắn lại phiên gửi; quá 7 ngày theo điểm 3.
+   - Việc của chủ dự án vẫn theo `[OWNER]`/dòng `!` (mục 6.6 điểm 5), không cần phiếu.
 7. **Dọn phiếu đóng** (`SHOULD`, ADR-0017 mục 2.4): phiên của từng repo định kỳ chạy `tsu-phieu don --kiem`, đọc danh sách rồi
    `tsu-phieu don --xoa` + commit: phiếu đóng hẳn, commit cuối > 30 ngày, không được phiếu chưa đóng/STATE/PLAN đang mở nhắc tới ⇒ xoá
    khỏi cây, ghi `logs/handover/DA-DON.tsv` (mã, đường dẫn, SHA ⇒ `git show <sha>:<đường dẫn>`). Không xoá lịch sử git.

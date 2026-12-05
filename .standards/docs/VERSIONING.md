@@ -5,7 +5,7 @@ giữa chúng là nguồn gốc của phần lớn tranh cãi khi phát hành.
 
 | Đối tượng | Khuôn | Ví dụ | Nơi quy định |
 | --- | --- | --- | --- |
-| Bộ quy ước `tsudev-standards`, thư viện/package npm | SemVer `MAJOR.MINOR.PATCH` | `3.7.0` | Mục 1 |
+| Bộ quy ước `tsumind-standards`, thư viện/package npm | SemVer `MAJOR.MINOR.PATCH` | `3.7.0` | Mục 1 |
 | Sản phẩm phát hành thành tệp cài (app, tool, game, bản fork) | `YY.M.DDNN` | `26.11.1704` | Mục 2 |
 | Website | Không có phiên bản sản phẩm; thẻ deploy `deploy-YYYY.MM.DD.N` | `deploy-2026.11.17.9` | Mục 2.6 |
 
@@ -115,7 +115,7 @@ Giới thiệu ("Dựa trên LocalSend 1.18.2"), **KHÔNG** nhét vào chuỗi p
 
 ### 2.5. Màn hình Giới thiệu và `--version`
 
-Phiên bản hiện cho người dùng (màn hình Giới thiệu, `--version`, tsudev.com/apps,
+Phiên bản hiện cho người dùng (màn hình Giới thiệu, `--version`, tsumind.com/apps,
 tiêu đề Release, tên tệp) `MUST` trùng nhau từng ký tự.
 
 ### 2.6. Website

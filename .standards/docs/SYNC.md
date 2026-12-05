@@ -7,7 +7,7 @@
 ## 1. Mô hình
 
 ```
-                tsudev-standards  (Public, nguồn chân lý)
+                tsumind-standards  (Public, nguồn chân lý)
                         |
                         |  scripts/sync-standards.sh  (không cần token)
                         v
