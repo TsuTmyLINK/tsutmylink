@@ -15,6 +15,9 @@
 
 ---
 
+> **04/12/2026 (chủ dự án)**: chưa có người dùng thật nào cài sản phẩm ⇒ đổi thẳng, không cần bản cầu nối hay thời gian chạy song song.
+> `NAMING_CONVENTION.md` mục 21 thắng phần cầu nối trong tài liệu này.
+
 ## Mục lục
 
 0. Nguyên tắc bắt buộc cho mọi agent

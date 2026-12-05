@@ -39,6 +39,7 @@ ly_do_nhay_cam() {
   lb="${b,,}"
   case "${p,,}" in
     .standards/*) return 1 ;;  # ngoại lệ: đối chiếu MANIFEST với tag (in chú ý ở nơi gọi)
+    logs/handover/*.md) return 1 ;;  # phiếu là văn bản, không chạy: tên chứa "release"/"ban-quyen" không phải nhạy cảm (KN-0017)
     .github/workflows/*|.github/actions/*|*/.github/workflows/*|*/.github/actions/*) echo "workflow/cổng kiểm"; return ;;
     .github/rulesets/*|*/.github/rulesets/*) echo "ruleset"; return ;;
     .github/codeql/*|*/.github/codeql/*) echo "cấu hình cổng"; return ;;
@@ -154,10 +155,21 @@ active=$(awk '/Logged in to .* account /{for(i=1;i<=NF;i++) if($i=="account"){a=
 [[ -n "$active" ]] || { echo "kiem-tai-khoan-may: không xác định được tài khoản active từ gh auth status (fail-closed)." >&2; exit 2; }
 
 loi=0
+# Tra login thật của mọi nhãn SONG SONG: mỗi `gh api user` có thể mất ~6 giây khi mạng chậm; tuần tự 4 nhãn vượt giới hạn 25 giây
+# của hook ghi GitHub (fail-closed chặn mọi thao tác ghi, 05/12/2026).
+tmp_login=$(mktemp -d) && chmod 700 "$tmp_login"
+trap 'rm -rf -- "$tmp_login"' EXIT
+if [[ -z "${KIEM_GH_STATUS:-}" ]]; then
+  for i in "${!nhans[@]}"; do
+    ( GH_TOKEN=$(gh auth token --user "${nhans[$i]}") gh api user -q .login >"$tmp_login/$i" 2>/dev/null || : >"$tmp_login/$i" ) &
+  done
+  wait
+fi
 printf '%-28s %-28s %-14s %s\n' "nhãn gh" "login thật" "vai trò" "active"
-for n in "${nhans[@]}"; do
+for i in "${!nhans[@]}"; do
+  n=${nhans[$i]}
   if [[ -n "${KIEM_GH_STATUS:-}" ]]; then login="$n"
-  else login=$(GH_TOKEN=$(gh auth token --user "$n") gh api user -q .login 2>/dev/null) || login="?"; fi
+  else login=$(<"$tmp_login/$i"); [[ -n "$login" ]] || login="?"; fi
   v=$(vai_tro "$login")
   la=""; [[ "$n" == "$active" ]] && la="ACTIVE"
   printf '%-28s %-28s %-14s %s\n' "$n" "$login" "$v" "$la"

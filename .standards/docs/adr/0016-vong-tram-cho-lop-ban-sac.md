@@ -20,6 +20,9 @@ Tsu Tmy LINK (phiếu HD8) là sản phẩm đầu tiên không có chỗ; mọi
 3. Sản phẩm vòng trầm dùng `chroma` 0.05-0.07 và sinh màu bằng cùng `gen-product-palette.mjs` (không chọn tay).
 4. Tsu Tmy LINK: `hue` 87, `chroma` 0.06 (đồng thau trầm, `#B6A47B` / `#786740`), `layout: tai-lieu`, `shape: chuan`,
    `motif: song-cheo`, `fontDisplay: Inter`, `fontMono: Chivo Mono`.
+   **Cập nhật 05/12/2026 (phiếu HD-0037, `13.44.0`)**: chủ dự án đổi sang hồng phấn trầm `hue` 7, `chroma` 0.06 (`#CA98A1` / `#8A5D66`),
+   giữ nguyên bố cục/hình/hoạ tiết/phông. Hồng san hô `#C9304F` (C 0.19) trượt luật cách `danger` (tối 13° < 15°) và cách TsuContact - quét
+   H 0-15, C 0.06-0.26 chỉ còn H 7 C 0.06 đạt.
 
 ## 3. Phương án đã cân nhắc
 

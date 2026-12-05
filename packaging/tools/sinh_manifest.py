@@ -27,6 +27,11 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WINGET_SCHEMA = "1.10.0"
 VERSION_RE = re.compile(r"^[0-9]{2}\.[1-9][0-9]?\.[0-3][0-9][0-9]{2}$")  # VERSIONING.md 2: YY.M.DDNN (bản ổn định)
+# PACKAGING.md v1.6.0 mục 4 điểm 2: dữ liệu Release là dữ liệu không tin cậy - lọc theo danh sách cho phép TRƯỚC khi ghi.
+# Khuôn chung của bộ quy ước; VERSION_RE ở trên chặt hơn (tập con) nên phiên bản phải khớp cả hai.
+ALLOW_VERSION_RE = re.compile(r"[0-9][0-9A-Za-z.-]{0,63}")
+ALLOW_SHA256_RE = re.compile(r"[0-9a-f]{64}")
+ALLOW_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 # URL khai schema đầu manifest winget, viết NGUYÊN VĂN từng loại: cổng egress (5f, bộ quy ước >= 13.23.1) chỉ miễn đúng khuôn
 # `https://aka.ms/winget-manifest.<loại>.<số>.schema.json` dạng chữ cố định, không nhận URL ghép bằng f-string. Đổi WINGET_SCHEMA
 # thì sửa cả bảng này (test kiểm khớp).
@@ -176,11 +181,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--date", default=None, help="YYYY-MM-DD, mặc định hôm nay (UTC)")
     a = ap.parse_args(argv)
 
-    if not VERSION_RE.fullmatch(a.version):
+    if not (ALLOW_VERSION_RE.fullmatch(a.version) and VERSION_RE.fullmatch(a.version)):
         print(f"LỖI: phiên bản {a.version!r} sai khuôn YY.M.DDNN - bản thử không sinh manifest kênh", file=sys.stderr)
         return 2
     pkg = json.loads(a.package.read_text(encoding="utf-8"))
     date = a.date or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    if not ALLOW_DATE_RE.fullmatch(date):
+        print(f"LỖI: ngày {date!r} sai khuôn YYYY-MM-DD", file=sys.stderr)
+        return 2
 
     files = {k: a.dist / asset_name(pkg, k, a.version) for k in ("windows-x64-installer", "windows-x64")}
     missing = [str(p) for p in files.values() if not p.is_file()]
@@ -188,6 +196,9 @@ def main(argv: list[str] | None = None) -> int:
         print("LỖI: thiếu tệp phát hành: " + ", ".join(missing), file=sys.stderr)
         return 1
     setup_sha, zip_sha = sha256(files["windows-x64-installer"]), sha256(files["windows-x64"])
+    if not all(ALLOW_SHA256_RE.fullmatch(h) for h in (setup_sha, zip_sha)):
+        print("LỖI: mã băm SHA-256 sai khuôn - không ghi manifest", file=sys.stderr)
+        return 2
 
     wdir = a.out / "winget" / "manifests" / winget_dir(pkg["winget"]) / a.version
     wdir.mkdir(parents=True, exist_ok=True)

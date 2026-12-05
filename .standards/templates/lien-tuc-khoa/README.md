@@ -40,5 +40,41 @@ Chữ ký `.sig` và chuỗi `pubkey` kiểu Tauri là base64 của tệp minisi
 ## Cấm
 
 - Đưa khoá riêng, mật khẩu, tệp `*.key` vào tuyên bố hay repo (script từ chối tệp có dấu hiệu khoá riêng).
-- Dùng tuyên bố để **xoay** khoá: `changed` luôn `false`. Xoay khoá là việc riêng, ký chéo theo P7-T08, chủ dự án quyết.
-- Agent tự chạy bước ký: bước 3 cần chủ dự án duyệt Environment `production` hoặc tự chạy với khoá ngoại tuyến.
+- Dùng tuyên bố để **quyết** xoay khoá. Xoay khoá là việc riêng, chủ dự án quyết; đã xoay xong (hoặc đang chuyển) trước lúc công bố
+  thì ghi lại bằng khuôn `v: 2` ở mục dưới, không giữ câu "mọi khoá giữ nguyên" (cổng bắt câu đó khi có khoá đổi).
+- Ký tuyên bố bằng khoá **nghi lộ** (`reason: compromised_suspected|compromised`): chữ ký đó không chứng minh gì - cổng trượt nếu có `.sig`.
+- Agent chạm khoá riêng hay ký bằng khoá ngoại tuyến (minisign trên máy chủ dự án) - việc của chủ dự án.
+- Từ ADR-0022 (bộ quy ước `13.38.0`) agent ĐƯỢC tự kích hoạt lượt ký trong CI và tự duyệt Environment của bước 3 CHỈ qua
+  `duyet-moi-truong.py` (`AGENT_PROTOCOL.md` 6.3.1 điểm 4f): `--input-da-chot` ghi SHA-256 tuyên bố đã chốt, `--ra-doc-lap` của subagent
+  opus. Không duyệt tay bằng lệnh `gh api` trần.
+
+## Khuôn `v: 2` - đổi tên kèm xoay khoá (từ bộ quy ước `13.42.0`, phiếu XD-0007)
+
+Dùng khi chủ dự án đã quyết xoay một hay nhiều khoá trước lúc công bố. Khoá không đổi giữ như `v: 1`. Mỗi cặp cũ/mới:
+
+```json
+{ "id": "tsu-versions-2026",  "alg": "ed25519", "purpose": "versions", "public_key": "...", "fingerprint": "sha256:...",
+  "changed": true, "status": "retiring", "reason": "compromised_suspected",
+  "replaced_by": "tsu-versions-2026b", "retire_date": "2026-12-31" },
+{ "id": "tsu-versions-2026b", "alg": "ed25519", "purpose": "versions", "public_key": "...", "fingerprint": "sha256:...",
+  "changed": true, "replaces": "tsu-versions-2026" }
+```
+
+| Trường | Luật (cổng kiểm) |
+| --- | --- |
+| `status` | `active` (mặc định), `retiring` (máy chủ còn ký tới `retire_date` để app cũ chuyển; KHÔNG dùng với `compromised`), `retired` |
+| khoá cũ | `changed: true`, `reason` (`routine`/`compromised_suspected`/`compromised`), `replaced_by` trỏ khoá active cùng `purpose`, `retire_date` |
+| khoá mới | `changed: true`, `replaces` trỏ ngược khoá cũ; vân tay khác mọi khoá trong tệp (cổng bắt trùng) |
+| chữ ký | khoá active ký; `routine` thì khoá cũ ký chéo; khoá nghi lộ KHÔNG ký |
+| `trust_anchors` | bắt buộc khi có khoá nghi lộ: `{"type":"https","url":"https://tsumind.com/.well-known/tsumind/key-continuity/<ma>.json"}` + `{"type":"sigstore","identity":"https://github.com/tsumind-org/<ma>/.github/workflows/<tệp>.yml@refs/heads/main","issuer":"https://token.actions.githubusercontent.com"}` (chỉ `main`; `rename.repo_to` phải là `https://github.com/tsumind-org/<ma>`). Thêm tuỳ chọn (lời khai, cổng không kiểm): `{"type":"pinned-in-app","apps":["<ma>"]}`, `{"type":"signed-git-tag","repo":"https://github.com/...","tag":"..."}` |
+| `v: 2` | chỉ khi có ít nhất một khoá `changed: true`; không xoay ⇒ `v: 1` |
+
+Neo `sigstore`: CI repo ký keyless `cosign sign-blob --bundle <ma>.json.sigstore.json <ma>.json` (OIDC, không khoá dài hạn); website chạy
+`kiem-lien-tuc-khoa.py --sigstore <tệp>` (cần `cosign`). Có khoá nghi lộ mà không chạy `--sigstore` ⇒ chính thức thoát 1, nháp thoát 3.
+Người dùng kiểm:
+
+```sh
+cosign verify-blob --bundle <ma>.json.sigstore.json \
+  --certificate-identity https://github.com/tsumind-org/<repo>/.github/workflows/<tệp>@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com <ma>.json
+```

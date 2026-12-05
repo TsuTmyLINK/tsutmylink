@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "trafficmonitor",
   "name": "TsuTramon",
-  "repo": "tsudev-org/tsutramon",
+  "repo": "tsumind-org/tsutramon",
   "seed": {
     "hex": "#FE7107",
     "source": "assets/brand/source/logo-tsutramon.png",

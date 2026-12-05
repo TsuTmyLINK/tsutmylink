@@ -1,4 +1,6 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.3.1)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.4.0)
+
+> **v2.4.0** (04/12/2026, bộ quy ước v13.31.0, phiếu KN-0021 từ tsulink): mục 5 bẫy `panic = "abort"` ở biên FFI của Rust.
 
 > **v2.3.1** (04/12/2026, bộ quy ước v13.24.0, phiếu KN-0006 từ tsuscan): mục 5 hai bẫy test widget Flutter (`pump()` sau `enterText`,
 > SnackBar che nút ở đáy).
@@ -65,6 +67,11 @@ Không phụ thuộc tỉ lệ bao phủ, những chỗ sau `MUST` có test:
 - **Bẫy test widget Flutter** (phiếu KN-0006, tsuscan): (1) `tester.enterText(...)` rồi `tap` ngay nút chỉ bật khi biểu mẫu "dirty" sẽ
   trượt IM LẶNG (nút còn tắt ở khung hình cũ) ⇒ `await tester.pump()` giữa hai bước; (2) SnackBar/toast che nút ở đáy màn hình ⇒ chờ
   toast tắt (`pumpAndSettle` qua thời lượng toast) hoặc đóng nó trước khi bấm, và khẳng định kết quả của lượt bấm, không chỉ "không lỗi".
+- **Bẫy `panic = "abort"` ở biên FFI** (phiếu KN-0021, tsulink): thư viện Rust chặn panic bằng `catch_unwind` (C ABI, cầu Dart) mà bản
+  phát hành đặt `panic = "abort"` thì lớp chặn không chạy, một lỗi nội bộ làm sập cả app. Cargo bỏ qua thiết lập `panic` khi dựng test nên
+  `cargo test --release` vẫn xanh. `MUST`: (1) profile phát hành dùng `panic = "unwind"`, đặt ở gốc workspace (Cargo không cho đặt riêng
+  từng gói); (2) crate có `#[cfg(panic = "abort")] compile_error!("...");`; (3) CI chạy một example gây panic qua biên FFI bằng
+  `cargo run --release --example <tên>`.
 - Dữ liệu test `MUST` là dữ liệu giả. Không bao giờ dùng dữ liệu người dùng thật.
 
 ## 6. Cổng kiểm tự động

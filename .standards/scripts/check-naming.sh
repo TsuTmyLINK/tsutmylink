@@ -10,6 +10,8 @@
 #                                             (dùng ở Phase TM7-TM10; tệp/dòng hợp lệ khai ở allowlist-legacy.txt)
 #   NAMING_LEGACY=full ...                    quét MỌI dạng tên cũ, không phân biệt hoa/thường: tsudev, TsuDEV,
 #                                             TSUDEV_, tsu_dev, Tsu Dev... (nghiệm thu phiếu TM7 của repo)
+#   NAMING_OLD='Filee|LocalSend' ...          quét thêm tên cũ của sản phẩm (mục 21.3), không phân biệt hoa/thường. Chỉ phần quét
+#                                             này bỏ qua LICENSE*, NOTICE*, THIRD-PARTY-NOTICES* và dòng có chữ Copyright
 #
 # allowlist-legacy.txt (gốc repo): mỗi dòng một biểu thức đầu dòng khớp với "<tệp>:<số dòng>:", ví dụ
 #   ^logs/            lịch sử bàn giao giữ nguyên văn
@@ -71,6 +73,16 @@ for f in "${utf16[@]}"; do
   [[ -z "$h" ]] && continue
   while IFS= read -r l; do hits+=$'\n'"$f:$l"; done <<<"$h"
 done
+if [[ -n "${NAMING_OLD:-}" ]]; then
+  rc=0
+  old=$(git grep --untracked -nIP "(?i:$NAMING_OLD)" "${spec[@]}" ':(exclude,glob)**/LICENSE*' ':(exclude,glob)**/NOTICE*' \
+    ':(exclude,glob)**/THIRD-PARTY-NOTICES*') || rc=$?
+  if (( rc > 1 )); then
+    echo "check-naming: NAMING_OLD sai cú pháp hoặc git grep lỗi (mã $rc), coi là thất bại." >&2
+    exit 2
+  fi
+  hits+=$'\n'$(printf '%s\n' "$old" | grep -vi 'copyright' || true)
+fi
 hits=$(printf '%s\n' "$hits" | grep -v 'TMNC-EXCEPTION' || true)
 for a in "${allow[@]:-}"; do
   [[ -z "$a" ]] && continue

@@ -1,0 +1,89 @@
+{
+  "ghi_chu": "Vector kiểm chéo .tsulic (PRODUCT_POLICY 7.4). Khoá mẫu: hạt giống = SHA-256 của chuỗi hat_giong_mau, ai cũng biết. MUST NOT ghim vào app.",
+  "hat_giong_mau": "tsulic vector mau - khong phai khoa that (2)",
+  "kid": "tsu-lic-0000",
+  "ed25519_pub_hex": "6e44c18fad42f030f11c03b86920244212834d849e83d8d3816a486282984ebc",
+  "product": "tsu-mau",
+  "ca": [
+    {
+      "ten": "hop-le-pro",
+      "hop_le": true,
+      "tsulic": "eyJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJwcm8iLCJsaWNfaWQiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwicHJvX3VudGlsIjo0MTAyNDQ0ODAwLCJwcm9kdWN0IjoidHN1LW1hdSIsInYiOjF9.X-TDptvEM_hU_HQ6OANEa3iF_8_S68-JDfVxsemk90v-wYWjP2mQoucP8QoxYVvnoTxGKOvVlo8eGCFGAHPJBA.tsu-lic-0000"
+    },
+    {
+      "ten": "hop-le-moi-san-pham-ung-ho",
+      "hop_le": true,
+      "ghi_chu": "product * và pro_until 0",
+      "tsulic": "eyJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJkb25vciIsImxpY19pZCI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJwcm9fdW50aWwiOjAsInByb2R1Y3QiOiIqIiwidiI6MX0.prmIjQAdDdlpgXA54JqfNc7MGALtnXRBLr5lsLN4DkzvcZfeekZU24oP1Dqn0Mz6iV1XY-cBkf1fF3SSSAIBCw.tsu-lic-0000"
+    },
+    {
+      "ten": "het-han",
+      "hop_le": true,
+      "ghi_chu": "chữ ký hợp lệ, đọc được để nhắc gia hạn; KHÔNG mở Pro",
+      "tsulic": "eyJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJwcm8iLCJsaWNfaWQiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwicHJvX3VudGlsIjoxNzY3MjI1NjAxLCJwcm9kdWN0IjoidHN1LW1hdSIsInYiOjF9.AnGMCVi3twCdQApvd06107k-2JKhf1TuL5kskz8IcbVM0-cr4rZErauQcVtGRyDHqmMZ2_9I6RoJXT887fjIDA.tsu-lic-0000"
+    },
+    {
+      "ten": "ky-tren-chuoi-base64url",
+      "hop_le": false,
+      "ghi_chu": "chữ ký phải tính trên byte payload",
+      "tsulic": "eyJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJwcm8iLCJsaWNfaWQiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwicHJvX3VudGlsIjo0MTAyNDQ0ODAwLCJwcm9kdWN0IjoidHN1LW1hdSIsInYiOjF9.1KZrsoT0ZnrF0O38CEKXmrLkNVHZ3LDRde-0fzF6yRWzAZ-ewltbw-z-9BU-8UUOrn6lwy-nKlSQbGG8gc_gDg.tsu-lic-0000"
+    },
+    {
+      "ten": "chu-ky-bi-sua",
+      "hop_le": false,
+      "ghi_chu": "đảo một bit",
+      "tsulic": "eyJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJwcm8iLCJsaWNfaWQiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwicHJvX3VudGlsIjo0MTAyNDQ0ODAwLCJwcm9kdWN0IjoidHN1LW1hdSIsInYiOjF9.XuTDptvEM_hU_HQ6OANEa3iF_8_S68-JDfVxsemk90v-wYWjP2mQoucP8QoxYVvnoTxGKOvVlo8eGCFGAHPJBA.tsu-lic-0000"
+    },
+    {
+      "ten": "chu-ky-s-cong-l",
+      "hop_le": false,
+      "ghi_chu": "dị bản S + L, RFC 8032 mục 5.1.7",
+      "tsulic": "eyJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJwcm8iLCJsaWNfaWQiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwicHJvX3VudGlsIjo0MTAyNDQ0ODAwLCJwcm9kdWN0IjoidHN1LW1hdSIsInYiOjF9.X-TDptvEM_hU_HQ6OANEa3iF_8_S68-JDfVxsemk90vrlXsAWsyi-r2s6K0PWzr8oTxGKOvVlo8eGCFGAHPJFA.tsu-lic-0000"
+    },
+    {
+      "ten": "truong-la",
+      "hop_le": false,
+      "ghi_chu": "thừa trường",
+      "tsulic": "eyJlbWFpbCI6ImEiLCJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJwcm8iLCJsaWNfaWQiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwicHJvX3VudGlsIjo0MTAyNDQ0ODAwLCJwcm9kdWN0IjoidHN1LW1hdSIsInYiOjF9.uzK1Qn_AkBIQdcnI8-hFT4pnNwkhb2FeBNN9FYa7dnD3sv1VmnhqbOf9papDIkB5OGp-8ljSaL6FRrGt7HXYBQ.tsu-lic-0000"
+    },
+    {
+      "ten": "thieu-truong",
+      "hop_le": false,
+      "ghi_chu": "thiếu issued_at",
+      "tsulic": "eyJraW5kIjoicHJvIiwibGljX2lkIjoiQUFFQ0F3UUZCZ2NJQ1FvTERBME9EdyIsInByb191bnRpbCI6NDEwMjQ0NDgwMCwicHJvZHVjdCI6InRzdS1tYXUiLCJ2IjoxfQ.pgHQL832d8Hn59SIhmq9u46wTLl-l4Fn2T7Rb-l0DfUE2p5fX2BQAOhhIf2mTpDikLKQq3duFTZduK-RjsRrBQ.tsu-lic-0000"
+    },
+    {
+      "ten": "chua-chuan-hoa",
+      "hop_le": false,
+      "ghi_chu": "khoá không sắp xếp",
+      "tsulic": "eyJ2IjoxLCJwcm9kdWN0IjoidHN1LW1hdSIsImtpbmQiOiJwcm8iLCJwcm9fdW50aWwiOjQxMDI0NDQ4MDAsImlzc3VlZF9hdCI6MTc2NzIyNTYwMCwibGljX2lkIjoiQUFFQ0F3UUZCZ2NJQ1FvTERBME9EdyJ9.TEDgeozr_GtmOKUSPAEz6N99o2apfTh6WLnzyCNOx6qPIL77hjOps9CtQVdPEphk_CkwaSsqWLIY7NYWJTCwCA.tsu-lic-0000"
+    },
+    {
+      "ten": "phien-ban-la",
+      "hop_le": false,
+      "ghi_chu": "v khác 1",
+      "tsulic": "eyJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJwcm8iLCJsaWNfaWQiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwicHJvX3VudGlsIjo0MTAyNDQ0ODAwLCJwcm9kdWN0IjoidHN1LW1hdSIsInYiOjJ9.39eEn-TcnN5lnQPN8j0kcImlVbuK1LvdZaYq4rPLvHzhUqzKqMRsQxuwuGIWjXT_5tEMMeQ9gsMXZ5c8iumaCQ.tsu-lic-0000"
+    },
+    {
+      "ten": "sai-san-pham",
+      "hop_le": false,
+      "ghi_chu": "giấy phép của sản phẩm khác",
+      "tsulic": "eyJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJwcm8iLCJsaWNfaWQiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwicHJvX3VudGlsIjo0MTAyNDQ0ODAwLCJwcm9kdWN0IjoidHN1LWtoYWMiLCJ2IjoxfQ.N6a7VgkW4vUBud4MftrKSUsl5jjgxTfQb06sOJC5G_1W3hKIPmsyKIIlYptUUFNDEZOFscVHWSbtQN-aW0ozCw.tsu-lic-0000"
+    },
+    {
+      "ten": "kid-la",
+      "hop_le": false,
+      "ghi_chu": "kid không có trong danh sách ghim",
+      "tsulic": "eyJpc3N1ZWRfYXQiOjE3NjcyMjU2MDAsImtpbmQiOiJwcm8iLCJsaWNfaWQiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwicHJvX3VudGlsIjo0MTAyNDQ0ODAwLCJwcm9kdWN0IjoidHN1LW1hdSIsInYiOjF9.X-TDptvEM_hU_HQ6OANEa3iF_8_S68-JDfVxsemk90v-wYWjP2mQoucP8QoxYVvnoTxGKOvVlo8eGCFGAHPJBA.tsu-lic-0001"
+    }
+  ],
+  "diem_bac_nho_hex": [
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "0100000000000000000000000000000000000000000000000000000000000000",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+  ]
+}

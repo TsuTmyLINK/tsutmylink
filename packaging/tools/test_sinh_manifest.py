@@ -115,6 +115,32 @@ class SinhManifest(unittest.TestCase):
         self.zip.unlink()
         self.assertEqual(sm.main(["--version", V, "--dist", str(self.dist), "--out", str(self.out)]), 1)
 
+    def test_ca_chen_ma_bi_tu_choi_khong_ghi(self):
+        # PACKAGING.md v1.6.0 mục 4 điểm 2: ca chèn mã, xuống dòng, chuỗi rỗng ⇒ dừng, không ghi tệp nào.
+        for bad in ['1"; system("x")', V + "\n", "26.12.04\n01", V + '"; rm -rf ~', "", " " + V, "a" + V]:
+            with self.subTest(version=bad):
+                rc = sm.main(["--version", bad, "--dist", str(self.dist), "--out", str(self.out)])
+                self.assertEqual(rc, 2)
+                self.assertFalse(self.out.exists())
+        for bad in ['2026-12-04"; x', "2026-12-04\n", ""]:
+            with self.subTest(date=bad):
+                rc = sm.main(["--version", V, "--dist", str(self.dist), "--out", str(self.out), "--date", bad])
+                self.assertEqual(rc, 2 if bad else 0)
+                if bad:
+                    self.assertFalse(self.out.exists())
+
+    def test_ma_bam_sai_khuon_bi_tu_choi(self):
+        orig = sm.sha256
+        try:
+            for bad in ["", "A" * 64, "0" * 63, "0" * 64 + "\n", '0"; system("x")']:
+                with self.subTest(sha=bad):
+                    sm.sha256 = lambda _p, b=bad: b
+                    rc = sm.main(["--version", V, "--dist", str(self.dist), "--out", str(self.out)])
+                    self.assertEqual(rc, 2)
+                    self.assertFalse(self.out.exists())
+        finally:
+            sm.sha256 = orig
+
     def test_ma_winget_sai_khuon(self):
         with self.assertRaises(SystemExit):
             sm.winget_dir("khong-co-cham")

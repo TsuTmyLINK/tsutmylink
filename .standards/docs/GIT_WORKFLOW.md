@@ -6,7 +6,7 @@
 > pre-push chạy test theo tệp đổi phải đối chiếu ref được đẩy với `HEAD`.
 >
 > **v2.5.0** (03/12/2026, bộ quy ước v13.8.0, ADR-0014, phiếu KN9): mục 4.5 - PR của máy chạm tệp nhạy cảm cũng tự Approve + gộp
-> (rà sâu, hậu kiểm STATE), chỉ nhóm DỪNG tối thiểu ADR-0014 2.3 chờ chủ dự án.
+> (rà sâu, hậu kiểm STATE), từ ADR-0020 (13.35.0) cả làn C (ký/updater, quyền workflow, CODEOWNERS, hook, cổng) cũng tự gộp sau rà độc lập.
 >
 > **v2.4.0** (03/12/2026, bộ quy ước v13.6.0, phiếu KN7): mục 4.5 làn A tự duyệt tệp nhạy cảm rủi ro thấp (ADR-0013); mục 4.7 khuôn
 > "CI PR <= 10 phút".
@@ -156,9 +156,9 @@ cấp quyền** - đây là bước dễ quên nhất khi mở rộng đội.
   thoát 0) ⇒ agent tự làm trọn: đẩy nhánh, mở PR, chờ CI, Approve bằng `nguoi-duyet` khi đủ rào chắn ADR-0005 2.2, gộp bằng `agent`,
   tag/release/deploy theo quy trình repo - không hỏi lại chủ dự án. PR chạm tệp nhạy cảm (làn A hay B của ADR-0013) cũng tự Approve
   + gộp theo **ADR-0014**: check xanh, đọc toàn diff + rà sâu (làn B: quyền, trigger, action, ký/deploy, bí mật), kết luận ghi ở PR,
-  hậu kiểm một dòng `logs/STATE.md`. Chỉ **nhóm DỪNG tối thiểu** (ADR-0014 2.3: ký/updater, thêm/nới `permissions`/bí mật/`environment`/
-  `pull_request_target`, action bên thứ ba mới, `CODEOWNERS`/ruleset, làm yếu bảo mật chưa có ADR) chờ chủ dự án.
-  PR/deploy của tài khoản ngoài máy (`--pr` thoát 1) ⇒ không Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý theo mẫu 6.3.1 điểm 5.
+  hậu kiểm một dòng `logs/STATE.md`. **Làn C** (ADR-0020: ký/updater, thêm/nới `permissions`/bí mật/`environment`/
+  `pull_request_target`, action bên thứ ba mới, `CODEOWNERS`/ruleset, hook, cổng) tự gộp qua `duyet-pr.py --gop` khi có thêm kết luận rà độc lập
+  của subagent opus; làm yếu bảo mật vẫn cần ADR trước. PR/deploy của tài khoản ngoài máy (`duyet-pr.py` thoát 4) ⇒ không Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý theo mẫu 6.3.1 điểm 5.
 - **Thứ tự gộp** (v2.6.0, ADR-0014 2.4.1): repo có check ghim lượt duyệt theo head SHA + nhánh `strict` ⇒ PR cần người duyệt gộp CUỐI:
   gộp mọi PR khác → `gh pr update-branch` → CI xanh → Approve → chạy lại riêng check ghim duyệt nếu đỏ → gộp ngay, không gộp xen giữa.
 - **PR xếp chồng** (v2.7.0): nhánh làm tiếp trên nhánh của PR chưa gộp ⇒ mở PR với base **`main`** (ghi "Xếp sau #n" trong mô tả), KHÔNG

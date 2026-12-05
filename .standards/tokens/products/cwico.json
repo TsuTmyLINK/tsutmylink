@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "cwico",
   "name": "TsuCwico",
-  "repo": "tsudev-org/tsucwico",
+  "repo": "tsumind-org/tsucwico",
   "seed": {
     "hex": "#23B7B9",
     "source": "assets/brand/source/logo-cwico.png",

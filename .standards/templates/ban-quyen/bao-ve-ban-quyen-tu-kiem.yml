@@ -6,6 +6,7 @@ on:
     paths:
       - 'scripts/bao-ve-ban-quyen*'
       - 'config/ban-quyen.json'
+  workflow_dispatch:
 
 permissions:
   contents: read

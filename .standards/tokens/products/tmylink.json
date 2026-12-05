@@ -4,12 +4,12 @@
   "name": "Tsu Tmy LINK",
   "repo": "TsuTmyLINK/tsutmylink",
   "seed": {
-    "hex": "#786740",
-    "source": "chưa có logo (dấu tạm site/public/brand/tmylink-mark.svg của repo dùng xanh lớp cũ `tsudev`; bộ nhận diện chính thức ở Phase P8)",
-    "note": "vòng sắc độ đậm đã kín 13 sản phẩm (khoảng trống rộng nhất 68°-105° chỉ cho tối đa 18,3°) ⇒ sản phẩm đầu tiên ở vòng trầm (ADR-0016): đồng thau trầm H 87, C 0.06, cách TsuSwico/TsuTramon >= 18° và ΔE >= 0.05 nhờ độ bão hoà thấp hơn >= 0.04; hợp bố cục tai-lieu (sắc giấy, mực)",
-    "measured": "03/12/2026"
+    "hex": "#8A5D66",
+    "source": "chủ dự án chọn 05/12/2026 (phiếu HD-0037): bỏ đồng thau trầm vì kém sạch; muốn tông nữ tính theo ý tưởng của Tmy156. Hồng san hô #C9304F đề xuất ban đầu trượt cổng (cách danger tối 13° < 15°, sát TsuContact) ⇒ chủ dự án chọn hồng phấn trầm",
+    "note": "vòng trầm (ADR-0016): hồng phấn H 7, C 0.06 - sắc duy nhất ở vùng hồng-đỏ đạt mọi luật (quét H 0-15, C 0.06-0.26); cách danger >= 15° và TsuContact theo ngưỡng vòng trầm nhờ độ bão hoà thấp hơn >= 0.04",
+    "measured": "05/12/2026"
   },
-  "hue": 87,
+  "hue": 7,
   "chroma": 0.06,
   "layout": "tai-lieu",
   "shape": "chuan",
@@ -18,28 +18,28 @@
   "fontMono": "Chivo Mono",
   "colors": {
     "light": {
-      "text-link": "#66562F",
-      "primary": "#786740",
-      "primary-hover": "#66562F",
-      "primary-active": "#56451E",
+      "text-link": "#784C55",
+      "primary": "#8A5D66",
+      "primary-hover": "#784C55",
+      "primary-active": "#663C45",
       "on-primary": "#FFFFFF",
-      "focus-ring": "#786740",
-      "accent": "#5B4B24",
-      "glow": "rgba(120, 103, 64, 0.1)",
-      "icon-info": "#786740",
-      "icon-nav": "#66562F"
+      "focus-ring": "#8A5D66",
+      "accent": "#6B4049",
+      "glow": "rgba(138, 93, 102, 0.1)",
+      "icon-info": "#8A5D66",
+      "icon-nav": "#784C55"
     },
     "dark": {
-      "text-link": "#C4B491",
-      "primary": "#B6A47B",
-      "primary-hover": "#C7B794",
-      "primary-active": "#A18F66",
+      "text-link": "#D5AAB2",
+      "primary": "#CA98A1",
+      "primary-hover": "#D9AEB5",
+      "primary-active": "#B3838C",
       "on-primary": "#0A0A0A",
-      "focus-ring": "#B6A47B",
-      "accent": "#D8CBAE",
-      "glow": "rgba(182, 164, 123, 0.14)",
-      "icon-info": "#B6A47B",
-      "icon-nav": "#C4B491"
+      "focus-ring": "#CA98A1",
+      "accent": "#E7C3C9",
+      "glow": "rgba(202, 152, 161, 0.14)",
+      "icon-info": "#CA98A1",
+      "icon-nav": "#D5AAB2"
     }
   }
 }

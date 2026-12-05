@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "sounddb",
   "name": "Sound Db",
-  "repo": "tsudev-org/sound-db",
+  "repo": "tsumind-org/sound-db",
   "seed": {
     "hex": "#06A17F",
     "source": "assets/brand/source/logo-sound-db.png",

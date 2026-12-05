@@ -57,8 +57,9 @@ production rời máy agent - nơi bề mặt tấn công lớn nhất.
 ### 4.1. Tầng 0 - Production deploy qua CI (đích chuẩn)
 
 - Deploy production chạy trong GitHub Actions khi merge `main`, `environment: production` (protection rules, chỉ nhánh `main`).
-- Secret ở **Environment secret `production` của TỪNG repo**. Repo có dữ liệu cá nhân production thêm **required reviewer là chủ
-  dự án**. `MUST NOT` dùng org secret dùng chung cho token ghi.
+- Secret ở **Environment secret `production` của TỪNG repo**. Repo có dữ liệu cá nhân production thêm **required reviewer** cho
+  Environment (từ ADR-0022: agent duyệt hộ qua công cụ rào chắn `duyet-moi-truong.py`; chủ dự án muốn tự duyệt thì bật
+  `prevent_self_review` + chỉ mình là người duyệt). `MUST NOT` dùng org secret dùng chung cho token ghi.
 - Token CI **tách khỏi** token máy agent: cùng nhóm quyền, khác token (lộ một bên không kéo theo bên kia).
 - Action ghim SHA (`SECURITY_BASELINE.md` mục 5); OIDC/thông tin xác thực ngắn hạn ở nền tảng nào hỗ trợ.
 - Thứ tự triển khai: repo có dữ liệu cá nhân production trước (qulythuchi, repo đồng bộ/Pro), rồi web tĩnh/Pages.
@@ -95,7 +96,7 @@ Token chỉ đọc riêng cho `--kiem`, giám sát, kiểm kê; được dùng r
 - Ghim `account_id`/`project_ref` trong repo; script deploy chạy `--kiem` chỉ đọc trước khi ghi, báo lỗi nếu tài khoản của token
   khác giá trị ghim.
 - GitHub: `GH_TOKEN=$(gh auth token --user <tk>) <lệnh>` theo từng lệnh.
-- Zero Secret Exposure `SECURITY_BASELINE.md` 12.1-12.3 không đổi. Agent không tự tạo/xoay token nền tảng - chủ dự án tạo theo ADR.
+- Zero Secret Exposure `SECURITY_BASELINE.md` 12.1-12.3 không đổi. Agent không tự tạo/xoay token nền tảng - chủ dự án tạo theo ADR. **Sửa bởi ADR-0019 (04/12/2026)**: agent tự xoay nhóm A/B; câu này chỉ còn áp cho bước cần đăng nhập web (nhóm C).
 
 ### 4.6. Ngoài phạm vi
 
