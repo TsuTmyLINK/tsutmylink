@@ -50,6 +50,14 @@
   khôi phục **Private** cho tới khi O2 xong; tệp `CNAME` (`xanuicam.vn`) vô hại nếu không bật Pages (không bật lại Pages).
 - Agent tsutmylink KHÔNG đẩy mã tsutmylink lên `Tmy156/LINK`, không tạo/đổi tên repo nào ở tài khoản `Tmy156`.
 
+## 2d. Cập nhật 05/12/2026 - repo gốc đã khôi phục qua Transfer
+
+- Chủ dự án chọn bàn giao qua Transfer (tài khoản khác không tạo được repo dưới tài khoản cá nhân `Tmy156`): agent tạo repo Private tạm
+  `tsumind-tsudev/LINK`, đẩy bundle `LINK-goc-d43627b.bundle` (67 commit, 100% tác giả `Tmy156`); chủ dự án gửi Transfer; chủ `Tmy156`
+  chấp nhận cùng ngày. Kiểm API: `Tmy156/LINK` Private, chủ `Tmy156`, đỉnh `main` = `d43627b17e6c`, Pages chưa bật.
+- Tên tạm `tsumind-tsudev/LINK` nay chuyển hướng sang `Tmy156/LINK`. Tên `Tmy156/LINK` không còn chuyển hướng về tsutmylink (đã chấp nhận ở 2c).
+- Bật Pages để khôi phục giao diện gốc: chỉ sau O2 hoặc commit gỡ 2 link nhạy cảm do chủ `Tmy156` đồng ý; không thêm `CNAME` `xanuicam.vn`.
+
 ## 2b. Lịch sử git còn link trang tính - KHÔNG viết lại (quyết định 02/12/2026, chủ dự án uỷ quyền chọn phương án tối ưu)
 
 - Link trang tính là **URL năng lực** (ai có link là đọc được). Cách thu hồi duy nhất có hiệu lực là **đổi quyền chia sẻ
