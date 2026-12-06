@@ -22,7 +22,7 @@
 #                                                `web-flow` và tác giả `dependabot[bot]` khi committer là tài khoản máy - commit gom
 #                                                bằng cherry-pick - được chấp nhận). Thoát 0 = PR của máy (vẫn phải đủ rào chắn
 #                                                ADR-0005 2.2); 1 = PR NGOÀI MÁY (báo chủ dự án NGAY, không Approve/gộp/deploy);
-#                                                2 = không đọc được PR (fail-closed); 3 = PR Dependabot (luồng ADR-0011 2.2 điểm 3).
+#                                                2 = không đọc được PR (fail-closed); 3 = PR Dependabot (ADR-0024: duyet-pr.py kiểm commit đã ký của bot).
 #                                                Chỉ đọc (gh api GET). Người push không có trong API: ruleset ADR-0011 (bỏ duyệt cũ khi
 #                                                push mới, người duyệt khác người push cuối) che phần đó.
 #   KIEM_GH_STATUS=<tệp> ...                     (test) đọc output `gh auth status` từ tệp, nhãn = login
@@ -111,7 +111,7 @@ if [[ "${1:-}" == --pr ]]; then
   [[ -n "$tac_gia" ]] || { echo "kiem-tai-khoan-may: thiếu tác giả PR - fail-closed." >&2; exit 2; }
   vtg=$(vai_tro "$tac_gia")
   if [[ "$vtg" == bot-dependabot ]]; then
-    echo "kiem-tai-khoan-may: PR #$so của Dependabot - luồng ADR-0011 2.2 điểm 3 (gom vào PR của máy), không Approve PR bot."; exit 3
+    echo "kiem-tai-khoan-may: PR #$so của Dependabot - ADR-0024: duyet-pr.py tự kiểm mọi commit là commit đã ký của bot rồi mới duyệt + gộp."; exit 3
   fi
   may() { case "$(vai_tro "$1")" in agent|nguoi-duyet) return 0 ;; esac; return 1; }
   ngoai=0; nc=0

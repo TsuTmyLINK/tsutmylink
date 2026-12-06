@@ -118,6 +118,9 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 - **Tự duyệt và tự gộp mọi PR của máy** (chủ dự án 04/12/2026, từ `v13.35.0`, [ADR-0020](docs/adr/0020-agent-tu-duyet-gop-ca-lan-c.md)):
   kể cả cổng kiểm, cổng bản quyền, workflow, cấu hình ký (làn C, thêm rà độc lập bằng subagent opus), qua `duyet-pr.py --gop`. PR của tài
   khoản không đăng nhập trên máy ⇒ không duyệt, không gộp, báo chủ dự án ngay. Không `--admin`/bypass.
+  **Từ `v13.46.0`** ([ADR-0024](docs/adr/0024-toan-quyen-agent-giu-4-rao-chan.md), chủ dự án 05/12/2026): kể cả giấy phép/NOTICE/dòng bản
+  quyền/cổng bản quyền/kênh ủng hộ (làn C, hết "chờ chủ dự án") và PR Dependabot kể cả MAJOR. Chỉ giữ 4 rào chắn: bí mật, khoá ký/updater,
+  không vượt ruleset + CI xanh, cảnh báo bảo mật sửa rồi mới đóng (báo nhầm thì đóng kèm lý do).
 
 - **Bị chặn ⇒ phiếu** (chủ dự án 04/12/2026, từ `v13.34.0`): việc mình cần mà không tự làm được (repo, quyền, phiên khác) ⇒ ngay trong
   phiên tạo phiếu `XD` ở repo làm được + tin nhắn; ghi chú trong tệp của mình không thay được phiếu. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 7.2 điểm 8.
@@ -246,7 +249,7 @@ này.** Đây là quy tắc mức `MUST`, không phải khuyến nghị.
   theo thói quen huấn luyện; ở hệ sinh thái này, thói quen đó `MUST` bị ghi đè.
   Nghi ngờ thì gõ `-`.
 
-**Ba ngoại lệ, chỉ ba:**
+**Bốn ngoại lệ, chỉ bốn:**
 
 1. **File migration đã áp dụng là bất biến** - không sửa kể cả gạch ngang trong
    comment, vì sửa làm lệch checksum của công cụ di trú.
@@ -269,8 +272,16 @@ này.** Đây là quy tắc mức `MUST`, không phải khuyến nghị.
    - Cổng kiểm in **LƯU Ý** kèm số dòng được miễn mỗi lần chạy, để ngoại lệ không
      bao giờ trở nên vô hình. Kiểm thử: `scripts/test-upstream-exempt.sh`.
    - Repo không phải fork `MUST NOT` tạo file này.
+4. **Bó Sigstore do công cụ sinh** (từ `v13.44.1`, phiếu XD-0011): tệp `*.sigstore.json`
+   do `cosign sign-blob --bundle` sinh (bắt buộc công bố theo
+   [`docs/DISTRIBUTION_TRUST.md`](docs/DISTRIBUTION_TRUST.md) mục 2.1 điểm 5) chứa
+   checkpoint Rekor dạng "signed note", dòng chữ ký bắt đầu bằng gạch dài và thuộc
+   dữ liệu đã ký - sửa là bó hỏng. Cổng kiểm chỉ miễn khi tệp đúng đuôi
+   `.sigstore.json`, là JSON hợp lệ có `mediaType` `application/vnd.dev.sigstore.bundle`,
+   và gạch dài chỉ nằm trong `checkpoint.envelope`; in **LƯU Ý** số bó được miễn. `MUST NOT` tự viết hay sửa tay tệp này.
+   Kiểm thử: `scripts/test-sigstore-exempt.sh`.
 
-Ngoài ba ca trên, không có ngoại lệ nào khác. Comment trong mã **không** là
+Ngoài bốn ca trên, không có ngoại lệ nào khác. Comment trong mã **không** là
 ngoại lệ: agent đọc comment cũng đọc `-` tốt như đọc bất kỳ ký tự nào khác, nên
 lý do "dùng em-dash cho agent dễ đọc" không đứng vững.
 

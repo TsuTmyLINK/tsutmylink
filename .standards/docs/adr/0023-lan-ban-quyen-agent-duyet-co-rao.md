@@ -5,6 +5,8 @@
   B mở có rào để chỉ PR của tài khoản agent trên máy, CI xanh, có rà opus, không đụng LICENSE/NOTICE/bản quyền)". Bộ quy ước `v13.43.0`.
   Đây là thay đổi NỚI bảo mật (`SECURITY_BASELINE.md` 12.4) có chủ dự án duyệt rõ; **hiệu lực khi chủ dự án tự tay Approve PR mang ADR
   này trên GitHub** - kênh duy nhất B.1b tin.
+- **Sửa bởi**: [ADR-0024](0024-toan-quyen-agent-giu-4-rao-chan.md) (05/12/2026) - bỏ thoát 3 mục 2.2 (phần của chủ dự án đi làn C)
+  và mục 3 điểm 4.
 - **Ngày**: 05/12/2026
 - **Thay**: ADR-0001 mục 3 điểm 8-9 và tiêu đề ("agent không bao giờ Approve thay chủ dự án"; "tài khoản `nguoi_duyet` không đăng nhập ở
   `gh` agent điều khiển" - đã thay một phần bởi ADR-0005); câu "không phải cổng bản quyền" ở `SECURITY_BASELINE.md` 12.5;
