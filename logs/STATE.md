@@ -51,6 +51,9 @@
      (PR dọn `chore/hd-0049-don-ghi-chu`); dòng bản quyền đã là TsuMIND từ HD-0007. Nợ nhỏ (rà độc lập, không chặn): `sync_page.dart`
      gán `_stop!` vào biến cục bộ trong vòng phục vụ/khám phá; cân nhắc đổi tên thay vì xoá kho mồ côi; gộp mẫu sinh-ghi-đọc lại của
      `_storageKey`/`_identity`; xoá khoá `locale` cũ khỏi SharedPreferences.
+  6b. [x] DP-0010 - XONG 06/12 (nhánh `dp-0010/play-console-sau-25-12`): sync `v13.50.0`; Phase `⏰ Play Console (sau 25/12/2026)` trong PLAN;
+     hồ sơ `docs/store/google-play.md` (lập mới, đối chiếu manifest gộp release + trợ giúp Google 06/12); gỡ `READ_EXTERNAL_STORAGE` suy ra
+     từ camerax. KHÔNG đụng Play Console trước 26/12/2026.
   7. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ

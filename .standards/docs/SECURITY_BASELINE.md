@@ -716,7 +716,9 @@ mạng ngoài danh sách ⇒ dừng, báo chủ dự án (thay đổi làm yếu
    sửa `/permissions`. Test: `scripts/test-kiem-quyen-claude.py`.
 2b. **Một công cụ áp, một dòng `!`** (v3.14.0, phiếu HD-0002): uỷ quyền bằng lời trong phiên KHÔNG mở được lớp quyền máy (bộ phân loại
    chặn `[Undermining Oversight]` là đúng thiết kế). Thiếu quyền cho vòng đời PR ⇒ agent sửa MẪU trong repo (qua PR) rồi đưa chủ dự án
-   đúng một dòng `! python3 <bộ quy ước>/scripts/agent-hooks/ap-mau-quyen.py --ghi`, không tự đề xuất từng quy tắc rời. Công cụ từ chối
+   đúng một dòng `!` do `--kiem` in (bản đã cài `/usr/bin/python3 -I ~/.claude/hooks/ap-mau-quyen.py --ghi`; lần đầu lệnh `/usr/bin/curl -q ... | /usr/bin/python3 -I -
+   --ghi` tải từ GitHub), không tự đề xuất từng quy tắc rời. Từ `13.48.0` (BG-0006) `--ghi` lấy mẫu, công cụ kiểm và tệp hook từ `main`
+   tải mới vào repo trần tạm với cấu hình git sạch - không đọc gì từ repo cục bộ agent ghi được. Công cụ từ chối
    mẫu có quy tắc lỗi (thoát 2), dọn `SAI-KHUON`/`TRUNG`/`CHET`/`QUA-RONG` (`allow` trọn công cụ có tác dụng: `Bash`, `Bash(*)`,
    `Edit(**)`...), chỉ báo `MO-HO`; `--kiem` chỉ đọc (thoát 1 khi lệch mẫu, kèm đúng dòng `!`). `allow` rộng hơn một `deny` (vd.
    `gh pr merge * --merge` với `deny` `--admin`) là khắc chế hợp lệ vì `deny` thắng - không coi là lỗi. Test:

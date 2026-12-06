@@ -381,6 +381,26 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 `CAMERA` khi quét QR), mục Data safety khai đúng (không thu dữ liệu), hồ sơ cửa hàng theo `STORE_SUBMISSION.md`; kiểm
 OWASP MASVS L2. **Mô hình**: Opus
 
+Ghi chú DP-0010 (06/12/2026): bản Android sẵn sàng TRƯỚC 26/12/2026 ⇒ chỉ phát hành GitHub Releases (APK), phần Play làm ở Phase
+`⏰ Play Console` dưới. Manifest gộp release đã gỡ `READ_EXTERNAL_STORAGE` suy ra từ camerax; minSdk thật là 26 (`build.gradle.kts`).
+
+### Phase ⏰ Play Console (sau 25/12/2026) - lần nộp đầu (phiếu DP-0010, `STORE_SUBMISSION.md` mục 4.1.1)
+
+> `MUST NOT` gửi bản/sửa hồ sơ/đổi bất kỳ trường nào trên Play Console trước 26/12/2026. Điều kiện bắt đầu: P9 xong (AAB ký, cập nhật
+> một chạm Android) VÀ ngày >= 26/12/2026.
+
+- [ ] `docs/store/google-play.md` khớp ĐÚNG bản gửi: chạy lại `processReleaseMainManifest` của AAB gửi, đối chiếu quyền + `network-egress.json`
+- [ ] Đọc lại trang trợ giúp Google (Data safety 10787469, xoá tài khoản 13327111, chuẩn bị duyệt 9859455, quyền nhạy cảm 9888170, User Data
+      10144311) trong chính phiên gửi, sửa cột "Ngày đối chiếu chính sách"; chốt ghi chú Data safety (a) bản kê, (b) HEAD giám sát
+- [ ] Xác nhận với phiên `tsumind` (phiếu) website chính không ghi log định danh theo yêu cầu bản kê - điều kiện để khai "không thu thập"
+- [ ] Báo trước 👤 (app, phiên bản/thẻ, danh sách trường sẽ điền, thời lượng) ⇒ chờ xác nhận ⇒ mở trình duyệt, 👤 tự đăng nhập
+- [ ] Agent điền theo bảng mục 2, đọc lại từng màn sau khi lưu; trước "Gửi để xem xét"/"Phát hành" tóm tắt và chờ 👤 đồng ý trong phiên
+- [ ] Ghi `logs/store/google-play.md` (ngày, giá trị đã khai, mã bản, trạng thái duyệt) + `logs/STATE.md`; bị từ chối ⇒ chép nguyên văn lý
+      do, AKB `issue` (tag `store-submission`) + phiếu `KN` cho bộ quy ước
+
+**Nghiệm thu**: bản trên Play khớp hồ sơ trong repo; Data safety "không thu thập, không chia sẻ" có căn cứ ghi ở `google-play.md`; không
+lưu cookie/phiên đăng nhập vào repo. **Mô hình**: Opus
+
 ### Phase P11 - Gia cố bảo mật + pháp lý
 
 **Nghiệm thu**: rà THREAT_MODEL theo mã thật; kiểm OWASP ASVS L2 (phần áp dụng) + MASVS L2; fuzz dài; `cargo vet`/`deny`

@@ -21,6 +21,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <!-- Bộ gộp manifest SUY RA quyền đọc bộ nhớ ngoài từ thư viện camerax (targetSdk thấp khai ghi bộ nhớ) - app nhập/xuất tệp
+         qua bộ chọn tệp hệ thống (SAF), không cần quyền này (DP-0010, hồ sơ Play `docs/store/google-play.md`). -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <application
         android:label="Tsu Tmy LINK"

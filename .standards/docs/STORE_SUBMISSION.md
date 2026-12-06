@@ -1,4 +1,4 @@
-# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.3.3)
+# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.4.0)
 
 > Quyết định chủ dự án 19/11/2026: agent của từng dự án `MUST` có quy trình **đề xuất chủ dự án mở một phiên riêng**
 > trong đó agent **tự mở trình duyệt và tự điền** từng trường của các biểu mẫu nộp duyệt (Google Play Console,
@@ -135,6 +135,33 @@ Lý do từ chối nhận được ⇒ chép nguyên văn vào `logs/store/<kenh
   ngoại lệ đã duyệt.
 - Đăng ký package name + chứng chỉ ký cho APK ngoài Play (xác minh nhà phát triển Android - `DISTRIBUTION_TRUST.md`
   mục 1.3).
+
+### 4.1.1. Lịch Play Console + quy trình agent thao tác (MUST - chủ dự án 05/12/2026, phiếu DP-0008)
+
+**Mốc**: `MUST NOT` gửi bản, sửa hồ sơ hay đổi bất kỳ trường nào trên Google Play Console **trước 26/12/2026**, ở mọi repo có app
+Android. Bản Android sẵn sàng trước mốc ⇒ phát hành GitHub Releases/kênh trực tiếp bình thường, ghi việc Play vào `docs/PLAN.md`
+dạng Phase `⏰ Play Console (sau 25/12/2026)` (checklist: tệp hồ sơ `docs/store/google-play.md` đã khớp bản mới, các bước dưới).
+Lý do: nhiều app vừa gỡ tài khoản/máy chủ (ADR-0008) nên hồ sơ cũ (An toàn dữ liệu, URL xoá tài khoản, chính sách quyền riêng tư,
+quyền truy cập cho người duyệt) sai với bản mới - gom một đợt, sửa hồ sơ CÙNG lần gửi bản.
+
+**Quy trình** (bổ sung mục 2, áp từ 26/12/2026):
+
+1. **Báo trước** 👤 một tin tiếng Việt: app, phiên bản/thẻ, danh sách thay đổi trên Play (bản phát hành, An toàn dữ liệu, chính
+   sách, ảnh, mô tả, quyền...), thời lượng dự kiến. Chờ 👤 xác nhận sẵn sàng rồi mới mở trình duyệt.
+2. **Chuẩn bị**: cập nhật `docs/store/google-play.md` (khuôn bảng mục 2) từ nguồn sự thật trong repo - `docs/store/IDENTITY.md`,
+   `network-egress.json`, manifest gộp của bản release (vd. `processReleaseMainManifest`: không quyền `INTERNET` ⇒ An toàn dữ liệu
+   "không thu thập, không chia sẻ"). Đọc trang trợ giúp chính thức của Google cho mỗi mục khai trong chính phiên đó, ghi ngày đọc
+   vào cột "Ngày đối chiếu chính sách". Khai báo `MUST` khớp hành vi thật của đúng bản gửi, không theo trí nhớ hay hồ sơ cũ.
+3. **Mở trình duyệt** (mục 2 "Công cụ"), 👤 tự đăng nhập. Agent `MUST NOT` lưu cookie/phiên/hồ sơ đăng nhập ra tệp trong repo hay
+   ngoài hồ sơ trình duyệt riêng, không chụp màn hình có thông tin tài khoản vào repo.
+4. **Điền**: agent tự điền/sửa/xoá/thêm từng trường theo bảng bước 2; mỗi màn lưu xong thì đọc lại giá trị trên trang và đối chiếu.
+5. **Trước bước không đảo ngược** - "Gửi để xem xét"/"Phát hành", xoá bản phát hành hay kênh thử, đổi định danh gói, đổi giá/sản
+   phẩm trong ứng dụng, tuyên bố pháp lý: tóm tắt cho 👤 và chờ đồng ý bằng một câu rõ ràng trong chính phiên đó (mục 2 bước 5).
+6. **Ghi lại**: `logs/store/google-play.md` (ngày, giá trị đã khai, mã bản, trạng thái duyệt) + `logs/STATE.md`; bị từ chối ⇒ chép
+   nguyên văn lý do, sửa, AKB `issue` (tag `store-submission`) + phiếu `KN` cho bộ quy ước.
+
+Giữ nguyên: điền như chủ dự án tự điền, không chọn "do AI thực hiện", câu hỏi về tính năng thật của app trả lời đúng mã (mục 0.1);
+không bỏ cổng ký/kiểm; mục 5 an toàn phiên trình duyệt.
 
 ### 4.2. Microsoft Partner Center (Store - tài khoản cá nhân 0 đồng)
 
