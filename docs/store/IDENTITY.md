@@ -8,17 +8,17 @@
 | --- | --- | --- | --- |
 | Tên hiển thị vi / en | `Tsu Tmy LINK` / `Tsu Tmy LINK` (12 ký tự) | `packaging/package.json` `msix.displayName`, NSIS `PRODUCT` | chốt (website P10) |
 | Mô tả ngắn vi (≤ 80) | `Danh bạ, sổ văn bản, nhắc việc cho đơn vị - mã hoá, chỉ trên thiết bị` (69) | - | đề xuất |
-| Mô tả ngắn en (≤ 80) | `Directory, document register and reminders for teams - encrypted, on-device` (75) | - | đề xuất |
+| Mô tả ngắn en (≤ 80) | bỏ - sản phẩm chỉ tiếng Việt (ADR-0021) | - | bỏ 05/12 |
 | Mô tả một dòng (winget/Scoop, ≤ 256) | `packaging/package.json` `description.vi` / `.en` | `packaging/package.json` | chốt |
 | Nhà phát hành hiển thị | `TsuMIND` | `publisher`, FileVersion `CompanyName` | chốt |
 | winget `PackageIdentifier` | `tsumind.TmyLINK` | `packaging/package.json` `winget` | **chốt - chủ dự án duyệt 04/12/2026** (đã vào winget-pkgs thì KHÔNG BAO GIỜ đổi, `PACKAGING.md` 2.2) |
 | Scoop tên gói | `tsutmylink` (thương hiệu riêng, `PACKAGING.md` 2.1) | `packaging/package.json` `name` | chốt - chủ dự án duyệt 04/12/2026 |
 | NSIS ProductCode (khoá gỡ cài HKCU) | `TsuTmyLINK` | `packaging/windows/tmylink.nsi` `UNINST_KEY` | chốt (đổi = winget mất dấu bản đã cài) |
 | MSIX Identity Name / Publisher | `TsuMIND.TsuTmyLINK` / `CN=TsuMIND` | `packaging/package.json` `msix` | **TẠM - thay bằng giá trị Partner Center cấp** (C4, O4) |
-| Android `applicationId` | theo P9 (`com.tsumind.tmylink` đề xuất, D-18) | Gradle | P9 |
-| Trang chủ | `https://tmylink.tsumind.com/` (en: `/en/`) | `homepage` | chốt |
-| Chính sách quyền riêng tư | `https://tmylink.tsumind.com/privacy/` (en: `/en/privacy/`) | `site/src/pages/privacy.astro` | chốt |
-| Điều khoản | `https://tmylink.tsumind.com/terms/` (en: `/en/terms/`) | `site/src/pages/terms.astro` | chốt |
+| Android `applicationId` | `com.tsumind.tmylink` (D-18) | `android/app/build.gradle.kts` | chốt khi tạo app trên Play (đổi = app mới) |
+| Trang chủ | `https://tmylink.tsumind.com/` | `homepage` | chốt |
+| Chính sách quyền riêng tư | `https://tmylink.tsumind.com/privacy/` | `site/src/pages/privacy.astro` | chốt |
+| Điều khoản | `https://tmylink.tsumind.com/terms/` | `site/src/pages/terms.astro` | chốt |
 | Hỗ trợ | `https://github.com/TsuTmyLINK/tsutmylink/issues`; bảo mật: `security@tsumind.com` (`SECURITY.md`) | `SECURITY.md` | chốt |
 | Giấy phép | `LicenseRef-TsuMIND-Proprietary` (winget/Scoop hiện "Proprietary"), tệp `LICENSE` | `packaging/package.json` `license` | chốt - chủ dự án chọn độc quyền 04/12/2026 (không OSI ⇒ C6 SignPath `không áp dụng`) |
 | Danh mục cửa hàng | Năng suất (Productivity) | - | đề xuất |

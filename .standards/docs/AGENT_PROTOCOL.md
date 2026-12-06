@@ -1,8 +1,12 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.31.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.32.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.32.0** (06/12/2026, bộ quy ước v13.48.0, KN-0028): mục 6.3.1 điểm 4c thi hành bằng máy - `quyen-guard.py` nhóm D trả lệnh
+> đứng riêng khi lệnh duyệt/gộp bị ghép; `ap-mau-quyen.py --ghi` cài luôn tệp hook (một dòng cho chủ dự án); SessionStart nhắc khi
+> máy lệch mẫu.
 >
 > **v2.31.0** (05/12/2026, bộ quy ước v13.46.0, ADR-0024, BG-0004): mục 6.3 + 6.3.1 điểm 4d - toàn quyền agent giữ 4 rào chắn:
 > `duyet-pr.py` bỏ thoát 3 (phần của chủ dự án đi làn C), Dependabot kể cả MAJOR tự duyệt + gộp (MAJOR cần rà độc lập opus).
@@ -463,6 +467,12 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
    **một lệnh đứng riêng**: KHÔNG tiền tố `cd <repo> &&` (`duyet-pr.py` và `gh` nhận `--repo`; với `git push` thì `cd <repo>` ở một lệnh RIÊNG trước - thư mục hiện tại giữ giữa các lệnh;
    `git -C <repo> push` cũng lệch khuôn mẫu), KHÔNG ống
    `| tail`/`| grep`, KHÔNG ghép `sed ... && git commit ...;` trước lệnh đẩy. Đã bị chặn thì KHÔNG viết lại để thử (điểm 4a).
+   **Thi hành bằng máy (v2.32.0, KN-0028)**: hook `quyen-guard.py` nhóm D từ chối lệnh CHẠY `duyet-pr.py`/`duyet-moi-truong.py` bị ghép
+   và trả đúng lệnh đứng riêng để chạy lại (không đổi quyền). Phiếu/STATE còn ghi "lệnh gộp bị chặn ⇒ chủ dự án gộp" mà nguyên nhân là
+   lệnh ghép ⇒ sửa dòng đó và chạy lại lệnh đứng riêng, không chuyển cho chủ dự án.
+   - Bản hook/mẫu quyền trên máy cũ hơn repo ⇒ hook SessionStart in dòng `[12.9]` nhắc đầu phiên; chủ dự án chạy MỘT dòng
+     `! /usr/bin/python3 -I ~/.claude/hooks/ap-mau-quyen.py --ghi` (lần đầu, khi bản cài còn cũ: `! /usr/bin/curl -q -fsSL --proto =https --tlsv1.2 https://raw.githubusercontent.com/tsumind-org/tsumind-standards/main/scripts/agent-hooks/ap-mau-quyen.py | /usr/bin/python3 -I - --ghi`) - đúng dòng `--kiem` in. `--ghi` tải `main` của repo chính thức vào repo trần tạm (cấu hình git sạch, in SHA) rồi cài tệp hook + gộp quyền + đăng ký hook; KHÔNG đọc cây làm việc, `.git`, ref hay object cục bộ (BG-0006). Agent không tự
+     chạy `--ghi` (`quyen-guard.py` nhóm A chặn, ủy quyền bằng lời không mở được - HD-0002); chỉ chạy `--kiem` (chỉ đọc).
    - Cập nhật nhánh PR khi `main` đổi: `gh pr update-branch <n>` (phía máy chủ) hoặc `git merge --no-edit origin/main` rồi `git push`
      thường - KHÔNG rebase + `--force-with-lease`: bộ phân loại vẫn xét đẩy đè dù có quy tắc `allow` (`SECURITY_BASELINE.md` 12.9).
    - `gh pr merge <n> --match-head-commit <SHA>` cần SHA **đủ 40 ký tự** (SHA rút gọn ⇒ lỗi GraphQL `Could not coerce value ... to

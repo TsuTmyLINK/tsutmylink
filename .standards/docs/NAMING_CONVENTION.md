@@ -3,7 +3,7 @@
 | Mục | Giá trị |
 |---|---|
 | Tên tài liệu | TsuMIND Naming Convention (TMNC) |
-| Phiên bản | 1.7.0 (bộ quy ước `v13.37.0`: mục 3.3, 11.6 tên/tagline tiếng Anh thành tuỳ chọn - ADR-0021). 1.6.0 (bộ quy ước `v13.33.0`: mục 21.3 tên cũ của sản phẩm và dự án gốc - phiếu HD-0009). 1.5.0 (bộ quy ước `v13.27.0`: mục 21 ưu tiên TsuMIND + `tsumind.com` - phiếu HD-0006). 1.4.0 (bộ quy ước `v13.20.0`: mục 20 định danh kỹ thuật tiếng Anh, team `maintainers` - phiếu TEN1). 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
+| Phiên bản | 1.8.0 (bộ quy ước `v13.49.0`: mục 13 miễn trừ hẹp nhất, `NAMING_MAX` - phiếu KN-0029). 1.7.0 (bộ quy ước `v13.37.0`: mục 3.3, 11.6 tên/tagline tiếng Anh thành tuỳ chọn - ADR-0021). 1.6.0 (bộ quy ước `v13.33.0`: mục 21.3 tên cũ của sản phẩm và dự án gốc - phiếu HD-0009). 1.5.0 (bộ quy ước `v13.27.0`: mục 21 ưu tiên TsuMIND + `tsumind.com` - phiếu HD-0006). 1.4.0 (bộ quy ước `v13.20.0`: mục 20 định danh kỹ thuật tiếng Anh, team `maintainers` - phiếu TEN1). 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
 | Trạng thái | Bắt buộc áp dụng (Normative) |
 | Phạm vi | Mọi dự án, repo, website, ứng dụng, thư viện, script, pipeline thuộc hệ sinh thái TsuMIND |
 | Đối tượng | Lập trình viên, kỹ sư DevOps, người viết tài liệu, **và mọi AI agent/coding agent** |
@@ -461,6 +461,14 @@ gốc repo, mỗi dòng một mẫu đầu dòng khớp `<tệp>:<số dòng>:`:
 - Mẫu sai cú pháp BRE (vd. `\(` không đóng) làm `scripts/check-naming.sh` thoát **2** (fail-closed). Trước v10.10.0 cổng nuốt
   lỗi này và báo `OK` giả (phiếu TM7X) - repo có cổng chép từ bản cũ PHẢI đồng bộ lại `scripts/check-naming.sh`.
 - Cổng quét cả tệp mới chưa commit (`git grep --untracked`, vẫn tôn trọng `.gitignore`).
+- **Miễn trừ hẹp nhất có thể** (phiếu KN-0029): theo dòng (`TMNC-EXCEPTION`) > theo tệp (`allowlist-legacy.txt`) > theo mẫu nội
+  dung. Allowlist theo tệp CHỈ cho tài liệu lịch sử. `MUST NOT` viết mẫu allowlist "giữ mọi dòng chứa định danh vĩnh viễn" (vd.
+  `^[^:]*:[0-9]*:.*tsudev_pro` cho SKU cửa hàng): nó che luôn vi phạm thật trên CÙNG dòng (dòng có cả `tsudev_pro` và `<app>.tsudev.com`
+  vẫn qua). Định danh vĩnh viễn trong mã ⇒ `TMNC-EXCEPTION` tại từng dòng (chú thích cuối dòng; với `dart format`/trình định dạng hay
+  dời chú thích thì đặt ngay trên phần tử danh sách, không đặt sau `});`).
+- Ô bảng Markdown có ký tự `|` nguyên văn: trong mẫu viết `.` thay `|` (BRE coi `|` là chữ thường nên cổng cảnh báo nhầm kiểu ERE; `.` khớp mọi ký tự - chấp nhận được vì mẫu
+  đã neo `<tệp>:<số dòng>:` ở đầu).
+- Cổng mặc định in 50 dòng vi phạm đầu, vượt thì in thêm số dòng theo tệp; `NAMING_MAX=0` in hết để dọn một lượt.
 
 ---
 
@@ -699,6 +707,8 @@ phép, dòng bản quyền của chính chủ dự án (`tsudev` → `TsuMIND`).
 ### Lịch sử thay đổi
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.8.0 | 2026-12-06 | Mục 13: miễn trừ hẹp nhất (dòng > tệp > mẫu nội dung), cấm mẫu allowlist theo định danh vĩnh viễn; `NAMING_MAX` (phiếu KN-0029). |
+| 1.7.0 | 2026-12-04 | Mục 3.3, 11.6: tên/tagline tiếng Anh thành tuỳ chọn (ADR-0021). |
 | 1.6.0 | 2026-12-04 | Mục 21.3: gặp tên cũ của sản phẩm, kể cả tên dự án gốc, thì đổi sang tên hệ TsuMIND; giữ bản quyền tác giả gốc (phiếu HD-0009). |
 | 1.5.0 | 2026-12-04 | Mục 21: ưu tiên tên TsuMIND và tên miền `tsumind.com` cho mọi dự án (phiếu HD-0006). |
 | 1.3.0 | 2026-12-03 | Mục 19 "Không gian định danh" (ADR-0017): mã phiếu cấp phát toàn hệ, Phase, ADR, nhánh, tag, bí mật, AKB; bảo mật tên. |
