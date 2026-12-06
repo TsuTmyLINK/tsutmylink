@@ -28,7 +28,7 @@
 - [x] P6 - Bảng điều khiển + giám sát (giao diện) - XONG 03/12 (PR #8 nhánh `phase-p6/bang-dieu-khien`)
 - [x] P7 - Đồng bộ thiết bị + sao lưu (TsuLink) - XONG 03/12: mục 1 (PR #10), mục 2 (PR #11, nhánh `phase-p7/man-dong-bo`), mục 3 `.tsubak` (ADR-0010, PR #12 xếp chồng trên #11, CI xanh 6/6). Chạy thật Windows ↔ Android: kiểm ở P8/P9/P12
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
-- [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 đã gộp, PR #19 trang Tải về đã gộp 04/12, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); còn phiếu scoop-bucket, nộp winget-pkgs, phiếu WEB bản kê + `/apps`
+- [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 đã gộp, PR #19 trang Tải về đã gộp 04/12, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); Scoop XONG (HD-0004 HOÀN THÀNH, `bucket/tsutmylink.json`); winget #496348 CLA ký 06/12, chờ moderator; phiếu WEB bản kê + `/apps`
 - [x] DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn - XONG 04/12 (PR #22 gộp `f562b3c`). Phần Android chuyển sang P9. Bản phát hành kế tiếp: kiểm job `ky-cap-nhat` chạy thật; bản sau nữa: kiểm nút **Cập nhật ngay** với gói ký thật
 - [ ] **Phiếu nhận 04-05/12** (làm trước P9; gom vào bản phát hành Windows KẾ TIẾP), thứ tự đề xuất:
   1. [x] HD-0029 (cao) - ghim thêm khoá bản kê `tsu-versions-2026b`: mã + test xong 05/12, nhánh `hd-0029/ghim-khoa-ban-ke-2026b`;
@@ -75,7 +75,9 @@
   mã winget `tsumind.TmyLINK` + tên Scoop `tsutmylink`; **ủy quyền agent tự duyệt** PR #18 (`release.yml`) và phát hành bản đầu.
 - MSIX `identityName`/`publisher`: thay bằng Product identity của Partner Center khi chủ dự án mở tài khoản Store (cá nhân, miễn phí) - O4.
 - P8 M8 còn lại (04/12):
-  - winget-pkgs **#496348** mở 04/12 (agent, chủ dự án ủy quyền; CLA đã có - tài khoản từng gộp #486462): chờ moderator. Kiểm:
+  - winget-pkgs **#496348** mở 04/12 (agent, chủ dự án ủy quyền). 06/12: check `license/cla` treo từ 03/12 (gộp #486462 KHÔNG có nghĩa
+    đã ký CLA) ⇒ chủ dự án chốt "đồng ý, cá nhân", agent bình luận `@microsoft-github-policy-service agree` ⇒ `license/cla` = pass;
+    10/10 bước kiểm ĐẠT, nhãn `Validation-Completed`. Còn: chờ moderator duyệt. Kiểm:
     `gh pr view 496348 -R microsoft/winget-pkgs`; gộp xong ⇒ `npm run kenh:cai` in lệnh winget.
   - Scoop: phiếu `HD-0004` ở `scoop-bucket` (MỞ). Website chính: đã báo `tsudev-f4` làm WEB-0002 mục 3b-3c.
   - Sau khi winget/Scoop có gói: `npm run kenh:cai` + PR deploy; phiếu WEB cho lệnh cài (WEB-0002 mục 3d).
