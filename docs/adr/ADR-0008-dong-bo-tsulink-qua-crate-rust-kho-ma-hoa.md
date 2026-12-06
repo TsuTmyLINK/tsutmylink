@@ -81,10 +81,17 @@ PLAN P7 dự kiến tích hợp gói Flutter `tsulink_dart` (`LinkNode`). Khảo
   ghép lại); tắt giữa chừng thì lần sau làm tiếp (tsulink lo).
 - Mã lỗi mới ở cầu: `link.internal` (23, panic đã chặn), `link.storage_key` (24, sai khoá/`vault.json` bị sửa - nhắc ghép
   đôi lại), `link.storage_key_required` (25). Mất khoá kho chỉ mất danh sách thiết bị đã ghép, không mất dữ liệu nghiệp vụ.
+- Đường mất khoá (rà độc lập PR #32): kho bí mật mất khoá kho mà `data_dir` đã có `vault.json` ⇒ kho mồ côi, không khoá
+  nào mở lại được ⇒ `dropOrphanLinkVault` xoá thư mục trước khi sinh khoá mới (thư mục RÕ của bản cũ, chưa có
+  `vault.json`, giữ nguyên để tsulink tự chuyển). Khoá còn mà không khớp (`link.storage_key`/`_required`) ⇒ màn đồng bộ
+  có nút **Xoá danh sách thiết bị đã ghép** (hộp xác nhận) gọi `DeviceSync.resetPairings` (xoá `data_dir` + khoá kho,
+  giữ danh tính) rồi mở lại. `resetDirectory` (tạo kho mới khi mất khoá CSDL) xoá luôn `data_dir` + khoá kho.
+- Giới hạn chấp nhận (như khoá CSDL, ADR-0006): bản sao khoá qua cầu FRB và chuỗi base64 trong heap Dart không xoá được
+  tức thì; phía Rust bọc `Zeroizing`, phía Dart xoá `Uint8List` sau khi mở `Node`.
 - `file_path` luôn rỗng ở kho mã hoá - app không dùng tệp của tsulink. Quyền theo thiết bị (`set_device_access`) chưa
   dùng: mọi máy đã ghép là đọc/ghi như trước.
 - Chưa làm (HD-0038): khi tsulink `0.13.0` phát hành, cài đè `RowStore::put_many` ở `CoreRowStore` (một giao dịch
   SQLCipher mỗi lô).
 - Test: `tmylink-link/tests/row_store.rs` (ghép đôi bằng `Node` rõ kiểu cũ rồi mở lại bằng khoá ⇒ danh sách thiết bị
   chuyển sang, đồng bộ được, không tệp nào còn vân tay/tên máy rõ; sai khoá ⇒ 24; mở không khoá ⇒ 25), test cầu
-  `link_api.rs`, `rust_bridge_test.dart`.
+  `link_api.rs`, `rust_bridge_test.dart`, `device_sync_test.dart` (kho mồ côi/kho rõ cũ, nút xoá có xác nhận).

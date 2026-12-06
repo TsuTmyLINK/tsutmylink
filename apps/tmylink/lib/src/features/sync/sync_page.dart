@@ -32,7 +32,9 @@ class _SyncPageState extends State<SyncPage> {
   LinkHandle? _link;
   LinkListener? _listener;
   LinkDiscovery? _discovery;
-  LinkCancel _stop = LinkCancel();
+
+  /// Nút huỷ của vòng phục vụ/khám phá - tạo khi cổng mở (đối tượng Rust: không tạo lúc dựng màn).
+  LinkCancel? _stop;
   Timer? _announce;
   final _loops = <Future<void>>[];
 
@@ -137,13 +139,38 @@ class _SyncPageState extends State<SyncPage> {
     }
   }
 
+  /// Kho đồng bộ không mở được bằng khoá hiện có (khoá mất/không khớp, `vault.json` hỏng) ⇒ cho xoá danh sách thiết bị
+  /// đã ghép để ghép đôi lại (không thì màn kẹt mãi ở lỗi).
+  bool get _storageKeyBroken {
+    final e = _startError;
+    return e is ApiError && (e.code == 'link.storage_key' || e.code == 'link.storage_key_required');
+  }
+
+  Future<void> _resetPairings() async {
+    final l = AppLocalizations.of(context);
+    final ok = await confirmDanger(
+      context,
+      title: l.syncResetPairingsTitle,
+      body: l.syncResetPairingsBody,
+      action: l.syncResetPairings,
+    );
+    if (!ok || !mounted) return;
+    try {
+      await widget.sync.resetPairings();
+    } on Object catch (e) {
+      if (mounted) setState(() => _status = describeError(l, e));
+      return;
+    }
+    if (mounted) await _start();
+  }
+
   /// Đóng cổng + khám phá TẤT ĐỊNH (không chờ bộ gom rác): huỷ vòng chờ, đợi chúng thoát rồi giải phóng đối tượng Rust.
   Future<void> _shutdown() async {
     if (_closed) return;
     _closed = true;
     _open = false;
     _announce?.cancel();
-    _stop.cancel();
+    _stop?.cancel();
     _syncCancel?.cancel();
     final loops = List.of(_loops);
     _loops.clear();
@@ -156,12 +183,12 @@ class _SyncPageState extends State<SyncPage> {
   }
 
   Future<void> _serveLoop(LinkListener listener) async {
-    while (!_stop.isCancelled()) {
+    while (!_stop!.isCancelled()) {
       try {
-        final rep = await listener.serveOne(cancel: _stop);
+        final rep = await listener.serveOne(cancel: _stop!);
         await _onSynced(rep);
       } on ApiError catch (e) {
-        if (e.code == 'link.cancelled' || _stop.isCancelled()) return;
+        if (e.code == 'link.cancelled' || _stop!.isCancelled()) return;
         if (e.code == 'link.idle') {
           // 10 phút không ai nối ⇒ tsulink đã đóng cổng (L4).
           await _shutdown();
@@ -176,16 +203,16 @@ class _SyncPageState extends State<SyncPage> {
   }
 
   Future<void> _discoverLoop(LinkDiscovery discovery) async {
-    while (!_stop.isCancelled()) {
+    while (!_stop!.isCancelled()) {
       try {
-        final p = await discovery.next(waitMs: 1000, cancel: _stop);
+        final p = await discovery.next(waitMs: 1000, cancel: _stop!);
         final now = DateTime.now();
         // Thiết bị lạ bị bỏ qua (L2): chỉ hiện máy đã ghép đôi.
         if (p != null && p.paired) _nearby[p.fingerprint] = (p, now);
         _nearby.removeWhere((_, v) => now.difference(v.$2) > _nearbyFor);
         if (mounted) setState(() {});
       } on ApiError catch (e) {
-        if (e.code == 'link.cancelled' || _stop.isCancelled()) return;
+        if (e.code == 'link.cancelled' || _stop!.isCancelled()) return;
         await Future<void>.delayed(const Duration(seconds: 1));
       }
     }
@@ -349,6 +376,18 @@ class _SyncPageState extends State<SyncPage> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                         child: Semantics(liveRegion: true, child: Text(_status!, style: t.bodyMedium)),
+                      ),
+                    if (_storageKeyBroken && !_starting)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: _resetPairings,
+                            icon: const Icon(Icons.restart_alt),
+                            label: Text(l.syncResetPairings),
+                          ),
+                        ),
                       ),
                   ],
                 ),

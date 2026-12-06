@@ -1319,7 +1319,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get syncErrStorageKey =>
-      'Khoá kho đồng bộ trên máy này không khớp nên không đọc được danh sách thiết bị đã ghép đôi. Hãy ghép đôi lại các thiết bị.';
+      'Khoá kho đồng bộ trên máy này không khớp nên không đọc được danh sách thiết bị đã ghép đôi. Hãy xoá danh sách thiết bị đã ghép đôi rồi ghép đôi lại.';
+
+  @override
+  String get syncResetPairings => 'Xoá danh sách thiết bị đã ghép';
+
+  @override
+  String get syncResetPairingsTitle => 'Xoá danh sách thiết bị đã ghép đôi?';
+
+  @override
+  String get syncResetPairingsBody =>
+      'Máy này sẽ quên mọi thiết bị đã ghép đôi; bạn cần ghép đôi lại từng thiết bị. Danh bạ, sổ văn bản và dữ liệu khác trên máy giữ nguyên.';
 
   @override
   String get backupTitle => 'Sao lưu dữ liệu';

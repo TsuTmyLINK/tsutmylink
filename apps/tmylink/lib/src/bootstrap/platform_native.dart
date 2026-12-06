@@ -91,11 +91,14 @@ final class _NativeBindings implements PlatformBindings {
     }
   }
 
+  String get _linkDir => '${File(_path).parent.path}${Platform.pathSeparator}tsulink';
+
   DirectoryReady _ready(DirectoryHandle h) => DirectoryReady(
     RustDirectoryRepository(h),
     RustDocumentRepository(h),
-    // `devices.json` (vân tay + tên máy đã ghép đôi) cạnh kho; danh tính thiết bị trong kho bí mật.
-    sync: RustDeviceSync(h, storage, '${File(_path).parent.path}${Platform.pathSeparator}tsulink'),
+    // Kho đồng bộ (danh sách thiết bị đã ghép đôi, mã hoá bằng khoá kho - HD-0020) cạnh kho; khoá kho + danh tính thiết
+    // bị trong kho bí mật.
+    sync: RustDeviceSync(h, storage, _linkDir),
     backup: RustDataBackup(h),
   );
 
@@ -119,6 +122,10 @@ final class _NativeBindings implements PlatformBindings {
         if (f.existsSync()) await f.delete();
       }
       await storage.delete(SecretKeys.dbKey);
+      // Kho đồng bộ cũ đi cùng kho vừa xoá: bỏ cả thư mục lẫn khoá kho - nếu không, kho mã hoá mồ côi chặn mở đồng bộ.
+      final link = Directory(_linkDir);
+      if (link.existsSync()) await link.delete(recursive: true);
+      await storage.delete(SecretKeys.linkStorageKey);
       return await _create();
     } on Object catch (e) {
       return DirectoryFailed(e);

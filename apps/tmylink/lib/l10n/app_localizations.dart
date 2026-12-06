@@ -2290,8 +2290,26 @@ abstract class AppLocalizations {
   /// No description provided for @syncErrStorageKey.
   ///
   /// In vi, this message translates to:
-  /// **'Khoá kho đồng bộ trên máy này không khớp nên không đọc được danh sách thiết bị đã ghép đôi. Hãy ghép đôi lại các thiết bị.'**
+  /// **'Khoá kho đồng bộ trên máy này không khớp nên không đọc được danh sách thiết bị đã ghép đôi. Hãy xoá danh sách thiết bị đã ghép đôi rồi ghép đôi lại.'**
   String get syncErrStorageKey;
+
+  /// No description provided for @syncResetPairings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá danh sách thiết bị đã ghép'**
+  String get syncResetPairings;
+
+  /// No description provided for @syncResetPairingsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá danh sách thiết bị đã ghép đôi?'**
+  String get syncResetPairingsTitle;
+
+  /// No description provided for @syncResetPairingsBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này sẽ quên mọi thiết bị đã ghép đôi; bạn cần ghép đôi lại từng thiết bị. Danh bạ, sổ văn bản và dữ liệu khác trên máy giữ nguyên.'**
+  String get syncResetPairingsBody;
 
   /// No description provided for @backupTitle.
   ///
