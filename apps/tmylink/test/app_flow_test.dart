@@ -152,7 +152,7 @@ void main() {
     expect(find.text('Hệ thống mới (mẫu)'), findsOneWidget);
   });
 
-  testWidgets('cài đặt: gỡ gói xoá hệ thống của gói, đổi ngôn ngữ sang English', (tester) async {
+  testWidgets('cài đặt: gỡ gói xoá hệ thống của gói, không còn mục chọn ngôn ngữ (ADR-0021)', (tester) async {
     final p = FakePlatform(repo: sampleRepository(empty: true));
     await pumpApp(tester, platform: p);
     await p.repo.installPack('goi-moi'.codeUnits, confirmFingerprint: fakeFingerprint);
@@ -165,10 +165,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chưa cài gói nào.'), findsOneWidget);
 
-    await tester.tap(find.text('English'));
-    await tester.pumpAndSettle();
-    expect(find.text('Settings'), findsWidgets);
-    expect(find.text('Unit configuration packs'), findsOneWidget);
+    expect(find.text('Ngôn ngữ'), findsNothing);
+    expect(find.text('English'), findsNothing);
   });
 
   testWidgets('cài đặt: danh sách gói + gỡ gói có xác nhận', (tester) async {

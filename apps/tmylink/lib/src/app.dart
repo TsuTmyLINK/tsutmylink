@@ -20,7 +20,7 @@ import 'services/update_gate.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/widgets/feedback.dart';
 
-/// Gốc app: giao diện + ngôn ngữ theo cài đặt, mở kho, khoá app.
+/// Gốc app: giao diện theo cài đặt, chỉ tiếng Việt, mở kho, khoá app.
 class TmyApp extends StatefulWidget {
   const TmyApp({super.key, required this.platform, required this.settings, this.lock});
   final PlatformBindings platform;
@@ -126,7 +126,7 @@ class _TmyAppState extends State<TmyApp> {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: widget.settings.theme.mode,
-        locale: widget.settings.locale,
+        locale: SettingsStore.appLocale,
         supportedLocales: SettingsStore.supportedLocales,
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -134,8 +134,8 @@ class _TmyAppState extends State<TmyApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        // Chưa chọn ngôn ngữ ⇒ theo hệ điều hành; ngôn ngữ chưa hỗ trợ ⇒ en.
-        localeResolutionCallback: (locale, _) => resolveAppLocale(locale),
+        // Chỉ tiếng Việt (ADR-0021): hệ điều hành đặt ngôn ngữ nào cũng ra vi.
+        localeResolutionCallback: (_, _) => SettingsStore.appLocale,
         // AppScope + màn khoá đặt TRÊN Navigator gốc: hộp thoại (nhập gói, bảng lệnh) cũng thấy AppScope, và màn khoá
         // che được cả chúng.
         builder: (context, navigator) => FutureBuilder<(DirectoryOpenResult, AppLockController)>(
@@ -194,9 +194,6 @@ class _TmyAppState extends State<TmyApp> {
     );
   }
 }
-
-/// Ngôn ngữ app từ ngôn ngữ hệ điều hành: vi/en giữ nguyên, còn lại ⇒ en.
-Locale resolveAppLocale(Locale? system) => system?.languageCode == 'vi' ? const Locale('vi') : const Locale('en');
 
 /// Màn khoá phủ lên TOÀN BỘ Navigator (mọi route, hộp thoại); giữ nguyên trạng thái điều hướng khi mở khoá. Phần bị
 /// che bị loại khỏi cây ngữ nghĩa để trình đọc màn hình không đọc danh bạ sau màn khoá.

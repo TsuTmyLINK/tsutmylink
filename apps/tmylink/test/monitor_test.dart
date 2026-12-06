@@ -23,7 +23,6 @@ MonitorEvent event(String id, MonitorEventKind kind, {int? certMs, int latency =
 
 void main() {
   final vi = lookupAppLocalizations(const Locale('vi'));
-  final en = lookupAppLocalizations(const Locale('en'));
 
   test('nội dung thông báo: chỉ tên + số đo, mã ổn định, ô chứng thư tách ô tình trạng', () {
     final down = describeMonitorEvent(vi, event('a', MonitorEventKind.down));
@@ -40,15 +39,7 @@ void main() {
     expect(cert.id, inInclusiveRange(monitorCertIdBase, monitorCertIdBase + 499));
     expect(down.id, inInclusiveRange(monitorStateIdBase, monitorStateIdBase + 499));
     expect(cert.body, contains('15/12/2026'));
-    expect(
-      describeMonitorEvent(
-        en,
-        event('a', MonitorEventKind.certExpiring, certMs: DateTime(2026, 12, 15).millisecondsSinceEpoch),
-      ).body,
-      contains('2026-12-15'),
-    );
     expect(monitorNoticeId('a', MonitorEventKind.down), monitorNoticeId('a', MonitorEventKind.recovered));
-    expect(describeMonitorEvent(en, event('b', MonitorEventKind.recovered)).title, 'Hệ thống b is reachable again');
   });
 
   group('lịch', () {

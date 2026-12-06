@@ -1,7 +1,7 @@
 // Kiểm tra bản build tmylink.tsumind.com (khuôn từ website TsuFiles) (ECOSYSTEM_IDENTITY mục 2.2 và 4): mọi trang có title đúng khuôn, og:site_name = TsuMIND, canonical
 // không www, description 120-160 ký tự, không CSS nội tuyến (CSP), script duy nhất là /theme.js nạp chặn trong <head>
 // trước stylesheet và được CSP cho phép, liên kết mở tab mới có rel đủ,
-// chỉ dùng gạch ngang ngắn trong chữ hiển thị (AGENTS.md mục 7), liên kết nội bộ không gãy; hreflang, JSON-LD trang chủ,
+// chỉ dùng gạch ngang ngắn trong chữ hiển thị (AGENTS.md mục 7), liên kết nội bộ không gãy; chỉ tiếng Việt (không hreflang), JSON-LD trang chủ,
 // sitemap đủ trang (PRODUCT_POLICY 5.1).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -39,8 +39,7 @@ function kiemTra(tep, html) {
   if (luaChon !== 'light,dark,system') loi.push(`${ten}: bộ chọn giao diện cần đúng light,dark,system: ${luaChon}`);
   const viTriChon = html.indexOf('id="giao-dien"');
   if (viTriChon < html.indexOf('<footer') || !/id="giao-dien" role="radiogroup" aria-label="(Giao diện|Theme)"/.test(html)) loi.push(`${ten}: bộ chọn giao diện phải là radiogroup trong <footer>`);
-  const lang = ten.startsWith('/en/') ? 'en' : 'vi';
-  if (!new RegExp(`<html lang="${lang}" data-theme="dark" data-product="tmylink">`).test(html)) loi.push(`${ten}: thẻ html phải có lang="${lang}" data-theme="dark" (dự phòng khi tắt JS), data-product="tmylink" (lớp bản sắc)`);
+  if (!/<html lang="vi" data-theme="dark" data-product="tmylink">/.test(html)) loi.push(`${ten}: thẻ html phải có lang="vi" data-theme="dark" (dự phòng khi tắt JS), data-product="tmylink" (lớp bản sắc)`);
   if (/<style[\s>]/.test(html) || / style="/.test(html)) loi.push(`${ten}: có CSS nội tuyến (CSP chặn)`);
   for (const a of html.matchAll(/<a [^>]*target="_blank"[^>]*>/g)) {
     if (!a[0].includes('rel="noopener noreferrer"')) loi.push(`${ten}: thiếu rel noopener noreferrer: ${a[0]}`);
@@ -51,18 +50,12 @@ function kiemTra(tep, html) {
     const chu = html.replace(/<pre[\s\S]*?<\/pre>/g, '').replace(/<[^>]+>/g, ' ');
     if (/[\u2013\u2014]/.test(chu)) loi.push(`${ten}: có em-dash/en-dash trong chữ hiển thị`);
   }
-  // hreflang (PRODUCT_POLICY 5.1): trang có bản dịch khai đủ vi + en + x-default (= bản vi); trang chỉ một thứ tiếng tự trỏ
-  // về chính nó. Mọi href hreflang phải là trang có thật.
-  const canon = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
-  const alt = Object.fromEntries([...html.matchAll(/<link rel="alternate" hreflang="([a-z-]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]));
-  if (alt.en && alt.vi) {
-    if (alt['x-default'] !== alt.vi) loi.push(`${ten}: x-default phải trỏ bản tiếng Việt`);
-    if (canon !== alt[lang]) loi.push(`${ten}: hreflang ${lang} phải trỏ về canonical`);
-  } else if (alt[lang] !== canon || alt['x-default'] !== canon) loi.push(`${ten}: thiếu hreflang ${lang}/x-default trỏ về canonical`);
-  for (const h of Object.values(alt)) lienKet.push([ten, h.slice(SITE.length)]);
+  // Chỉ tiếng Việt (ADR-0021 bộ quy ước): không hreflang, không trang /en/, không lang="en" trong trang.
+  if (/hreflang=/.test(html)) loi.push(`${ten}: còn hreflang (sản phẩm chỉ tiếng Việt)`);
+  if (/ lang="en"/.test(html)) loi.push(`${ten}: còn phần tử lang="en"`);
   // JSON-LD: chỉ trang chủ, đúng một khối SoftwareApplication đọc được; không chứa "<" thô (thoát thành \u003c).
   const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-  if (ten === '/index.html' || ten === '/en/index.html') {
+  if (ten === '/index.html') {
     if (ld.length !== 1) loi.push(`${ten}: cần đúng một JSON-LD, có ${ld.length}`);
     else {
       try {
@@ -113,6 +106,12 @@ for (const [ten, duong] of lienKet) {
   })(dist, '/');
   for (const t of trang) if (!loc.has(t)) loi.push(`sitemap.xml: thiếu ${t}`);
   for (const l of loc) if (!trang.includes(l)) loi.push(`sitemap.xml: ${l} không có trang`);
+}
+// /en/* cũ chuyển hướng 301 về trang tiếng Việt (ADR-0021): _redirects phải có và không còn thư mục dist/en/.
+{
+  const rd = existsSync(join(dist, '_redirects')) ? readFileSync(join(dist, '_redirects'), 'utf8') : '';
+  if (!/^\/en\/\* \/ 301$/m.test(rd)) loi.push('_redirects: thiếu dòng "/en/* / 301"');
+  if (existsSync(join(dist, 'en'))) loi.push('dist/en/ còn tồn tại (sản phẩm chỉ tiếng Việt)');
 }
 for (const l of loi) console.error('[check-dist] LỖI', l);
 console.log(`[check-dist] ${loi.length} lỗi`);

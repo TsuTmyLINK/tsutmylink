@@ -91,23 +91,14 @@ const _vtt = {
     'd3': 'Đặt hạn xử lý - đến hạn app nhắc',
     'd4': 'Lưu: văn bản vào sổ ngay, chỉ trên máy này',
   },
-  'en': {
-    'k1': "The unit's system directory (sample data)",
-    'k2': 'Press Ctrl+K to search',
-    'k3': 'Type "ho tich" - finds "Hộ tịch" without accents',
-    'k4': 'Enter: the system opens in your own browser, you sign in as usual',
-    'd1': 'Document register: incoming, outgoing, status and deadlines',
-    'd2': 'Add an incoming document: number, issuer, summary',
-    'd3': 'Set a deadline - the app reminds you',
-    'd4': 'Save: the document is in the register, on this device only',
-  },
 };
 
 void main() {
   final dir = Platform.environment['WEBSITE_SHOTS_DIR'];
   final skip = dir == null ? 'chỉ chạy khi đặt WEBSITE_SHOTS_DIR (ảnh cho website)' : null;
 
-  for (final locale in const ['vi', 'en']) {
+  // Chỉ tiếng Việt (ADR-0021 bộ quy ước).
+  for (final locale in const ['vi']) {
     group('ảnh website ($locale)', () {
       // 07:30 - Tổng quan: văn bản tới hạn hôm nay, tình trạng hệ thống
       for (final theme in const ['light', 'dark']) {

@@ -18,8 +18,6 @@ export const REPO_URL = `https://github.com/${REPO}`;
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const EMAIL_BAO_MAT = 'security@tsumind.com';
 
-export type NgonNgu = 'vi' | 'en';
-
 /**
  * Trạng thái nền tảng - ghi ĐÚNG sự thật (PRODUCT_POLICY 5.1 điểm 4, ADR-0009 bộ quy ước). Chưa có bản phát hành nào:
  * Windows là nền tảng đầu tiên (Phase P8), Android tiếp theo (P9); Linux/macOS/iOS tạm dừng.
@@ -35,21 +33,5 @@ export const NEN_TANG = [
   { ma: 'ios', ten: 'iOS', trangThai: 'tam-dung' },
 ] as const;
 
-export const NHAN_TRANG_THAI: Record<NgonNgu, Record<string, string>> = {
-  vi: { 'co': 'Có bản tải', 'sap-co': 'Sắp có', 'tam-dung': 'Tạm dừng phát triển' },
-  en: { 'co': 'Available', 'sap-co': 'Coming soon', 'tam-dung': 'Development paused' },
-};
+export const NHAN_TRANG_THAI: Record<string, string> = { 'co': 'Có bản tải', 'sap-co': 'Sắp có', 'tam-dung': 'Tạm dừng phát triển' };
 
-/** Đường dẫn tương ứng giữa hai thứ tiếng (hreflang). Trang không có bản dịch thì không khai. */
-export const CAP_DICH: Record<string, string> = {
-  '/': '/en/',
-  '/tai-ve/': '/en/download/',
-  '/privacy/': '/en/privacy/',
-  '/terms/': '/en/terms/',
-};
-export function banDich(duongDan: string): { vi: string; en: string } | null {
-  for (const [vi, en] of Object.entries(CAP_DICH)) {
-    if (duongDan === vi || duongDan === en) return { vi, en };
-  }
-  return null;
-}

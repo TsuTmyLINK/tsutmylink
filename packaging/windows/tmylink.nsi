@@ -70,18 +70,13 @@ VIAddVersionKey /LANG=0 "OriginalFilename" "tsutmylink_${VERSION}_windows-x64-se
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
-; Tiếng Việt đứng đầu = ngôn ngữ mặc định; máy khác tiếng Việt tự chọn tiếng Anh theo ngôn ngữ hệ thống (không hỏi).
+; Chỉ tiếng Việt (ADR-0021 bộ quy ước): máy đặt ngôn ngữ nào cũng thấy bộ cài tiếng Việt.
 !insertmacro MUI_LANGUAGE "Vietnamese"
-!insertmacro MUI_LANGUAGE "English"
 
 LangString MsgRunning ${LANG_VIETNAMESE} "${PRODUCT} đang chạy. Hãy đóng app rồi bấm Thử lại."
-LangString MsgRunning ${LANG_ENGLISH} "${PRODUCT} is running. Close the app, then click Retry."
 LangString MsgNeed64 ${LANG_VIETNAMESE} "${PRODUCT} chỉ chạy trên Windows 10/11 64-bit."
-LangString MsgNeed64 ${LANG_ENGLISH} "${PRODUCT} requires 64-bit Windows 10/11."
 LangString MsgSwapFailed ${LANG_VIETNAMESE} "Không thay được bản đang cài (tệp đang bị khoá). Bản cũ được giữ nguyên."
-LangString MsgSwapFailed ${LANG_ENGLISH} "Couldn't replace the installed version (files are locked). The old version was kept."
 LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã hoá) được GIỮ LẠI ở %APPDATA%\${COMPANY}\${PRODUCT}."
-LangString MsgKeepData ${LANG_ENGLISH} "Your data (encrypted vault) is KEPT in %APPDATA%\${COMPANY}\${PRODUCT}."
 
 !macro DoiAppDong
   ; Ghi đè/xoá tệp của app đang chạy sẽ hỏng giữa chừng ⇒ chờ người dùng đóng app (chế độ /S: thôi, mã thoát 2).

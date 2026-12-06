@@ -10,8 +10,8 @@ void main() {
     expect(shortFingerprint('AB1'), '');
   });
 
-  test('mọi mã lỗi link.* người dùng có thể gặp đều có câu riêng (vi + en)', () async {
-    for (final locale in const [Locale('vi'), Locale('en')]) {
+  test('mọi mã lỗi link.* người dùng có thể gặp đều có câu riêng', () async {
+    for (final locale in const [Locale('vi')]) {
       final l = await AppLocalizations.delegate.load(locale);
       for (final code in const [
         'link.bad_qr',

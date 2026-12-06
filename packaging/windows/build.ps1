@@ -85,7 +85,7 @@ if ($MsixRelease) {
     -replace '@@VERSION4@@', $v4num `
     -replace '@@DISPLAYNAME@@', (& $esc $m.displayName) `
     -replace '@@PUBLISHER_DISPLAY@@', (& $esc $m.publisherDisplayName) `
-    -replace '@@DESCRIPTION@@', (& $esc $pkg.description.en) `
+    -replace '@@DESCRIPTION@@', (& $esc $pkg.description.vi) `
     -replace '@@MINVERSION@@', $m.minVersion `
     -replace '@@MAXVERSION@@', $m.maxVersionTested
   if ($xml -match '@@[A-Z_0-9]+@@') { throw "AppxManifest còn ô chưa điền: $($Matches[0])" }

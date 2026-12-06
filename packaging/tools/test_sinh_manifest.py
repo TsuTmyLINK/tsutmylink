@@ -55,8 +55,7 @@ class SinhManifest(unittest.TestCase):
         ident = PKG["winget"]
         d = self.out / "winget" / "manifests" / ident[0].lower() / ident.split(".")[0] / ident.split(".")[1] / V
         names = sorted(p.name for p in d.iterdir())
-        self.assertEqual(names, sorted([f"{ident}.yaml", f"{ident}.installer.yaml", f"{ident}.locale.vi-VN.yaml",
-                                        f"{ident}.locale.en-US.yaml"]))
+        self.assertEqual(names, sorted([f"{ident}.yaml", f"{ident}.installer.yaml", f"{ident}.locale.vi-VN.yaml"]))
         inst = (d / f"{ident}.installer.yaml").read_text(encoding="utf-8")
         self.assertIn(hashlib.sha256(b"setup-not-real").hexdigest().upper(), inst)
         k = top_keys(inst)

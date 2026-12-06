@@ -73,12 +73,8 @@ void main() {
       final n = describeReminder(l, PlannedReminder(id: 1, at: now, overdue: 2, dueToday: 1, dueSoon: 3), 3);
       expect(n.title, 'Nhắc việc văn bản');
       expect(n.body, '2 văn bản quá hạn · 1 tới hạn hôm nay · 3 sắp tới hạn trong 3 ngày');
-      final en = describeReminder(
-        lookupAppLocalizations(const Locale('en')),
-        PlannedReminder(id: 1, at: now, overdue: 1, dueToday: 0, dueSoon: 1),
-        1,
-      );
-      expect(en.body, '1 overdue document · 1 due within 1 day');
+      final one = describeReminder(l, PlannedReminder(id: 1, at: now, overdue: 1, dueToday: 0, dueSoon: 1), 1);
+      expect(one.body, '1 văn bản quá hạn · 1 sắp tới hạn trong 1 ngày');
     });
   });
 

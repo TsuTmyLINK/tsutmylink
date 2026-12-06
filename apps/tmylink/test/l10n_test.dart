@@ -1,4 +1,4 @@
-// Cổng i18n (PLAN P4): vi/en đủ khoá + đủ placeholder, và KHÔNG có chuỗi giao diện viết cứng trong lib/src.
+// Cổng chuỗi (PLAN P4, ADR-0021): chỉ một tệp vi, đủ placeholder, và KHÔNG có chuỗi giao diện viết cứng trong lib/src.
 // Ngoại lệ có chủ đích: thêm chú thích `// l10n-ok` cuối dòng (vd. tên riêng, ký hiệu không dịch).
 import 'dart:convert';
 import 'dart:io';
@@ -23,16 +23,13 @@ bool isHardCoded(String line) => _literal
     .any((m) => RegExp(r'\p{L}', unicode: true).hasMatch(m.group(2)!.replaceAll(RegExp(r'\$\{[^}]*\}|\$\w+'), '')));
 
 void main() {
-  test('vi và en có cùng bộ khoá, cùng placeholder, không chuỗi rỗng', () {
+  test('chỉ một tệp chuỗi vi (ADR-0021): không chuỗi rỗng, placeholder có khai báo', () {
+    final arbs = Directory('lib/l10n').listSync().whereType<File>().where((f) => f.path.endsWith('.arb')).toList();
+    expect(arbs.map((f) => f.uri.pathSegments.last), ['app_vi.arb'], reason: 'sản phẩm chỉ tiếng Việt');
     final vi = _arb('vi');
-    final en = _arb('en');
-    expect(_keys(en), _keys(vi), reason: 'khoá lệch giữa app_vi.arb và app_en.arb');
     for (final k in _keys(vi)) {
       final v = vi[k] as String;
-      final e = en[k] as String;
       expect(v.trim(), isNotEmpty, reason: 'vi.$k rỗng');
-      expect(e.trim(), isNotEmpty, reason: 'en.$k rỗng');
-      expect(_placeholders(e), _placeholders(v), reason: 'placeholder lệch ở $k');
       if (_placeholders(v).isNotEmpty) {
         expect(vi['@$k'], isNotNull, reason: 'thiếu khai báo @$k cho placeholder');
       }
