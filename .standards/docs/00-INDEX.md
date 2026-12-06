@@ -37,7 +37,9 @@
 - [ADR-0022](adr/0022-quyen-agent-toan-phan-co-rao-chan.md) - **quyền agent toàn phần có rào chắn**: mẫu quyền máy + `autoMode.allow`,
   agent tự duyệt MỌI Environment (kể cả khoá ký, rà độc lập opus + nhật ký) qua `duyet-moi-truong.py` (04/12/2026, `v13.38.0`)
 - [ADR-0023](adr/0023-lan-ban-quyen-agent-duyet-co-rao.md) - **làn bản quyền**: agent Approve + gộp PR chỉ đỏ cổng `Bảo vệ bản quyền`
-  qua `duyet-pr.py` (rà độc lập opus, tự chạy lại cổng); giấy phép, dòng bản quyền, chính cổng, kênh ủng hộ vẫn để chủ dự án (05/12/2026, `v13.43.0`)
+  qua `duyet-pr.py` (rà độc lập opus, tự chạy lại cổng) (05/12/2026, `v13.43.0`; mục 2.2 thay bởi ADR-0024)
+- [ADR-0024](adr/0024-toan-quyen-agent-giu-4-rao-chan.md) - **toàn quyền agent, giữ 4 rào chắn**: tự duyệt + gộp MỌI PR của máy kể cả
+  giấy phép/bản quyền/cổng (làn C), Dependabot kể cả MAJOR; giữ bí mật, khoá ký, không vượt ruleset + CI xanh, cảnh báo sửa rồi mới đóng (05/12/2026, `v13.46.0`)
 - Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò

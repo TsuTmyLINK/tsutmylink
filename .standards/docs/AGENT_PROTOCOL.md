@@ -1,8 +1,11 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.30.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.31.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.31.0** (05/12/2026, bộ quy ước v13.46.0, ADR-0024, BG-0004): mục 6.3 + 6.3.1 điểm 4d - toàn quyền agent giữ 4 rào chắn:
+> `duyet-pr.py` bỏ thoát 3 (phần của chủ dự án đi làn C), Dependabot kể cả MAJOR tự duyệt + gộp (MAJOR cần rà độc lập opus).
 >
 > **v2.30.0** (05/12/2026, bộ quy ước v13.43.0, ADR-0023, phiếu XD-0009): mục 6.3 + 6.3.1 điểm 4d - làn bản quyền của
 > `duyet-pr.py` (cổng `Bảo vệ bản quyền` đỏ ⇒ Approve có rào, tự chạy lại cổng, gộp khi xanh; thoát 3 ⇒ chủ dự án).
@@ -393,14 +396,16 @@ Mọi dự án trong hệ TsuMIND do chủ dự án xây dựng, sở hữu và 
   ghi một dòng vào `logs/STATE.md`. Không chờ chủ dự án.
 - `MUST NOT`: `--admin`/bypass, sửa ruleset/`CODEOWNERS`/cổng cho PR mình qua, Approve bằng tài khoản thứ hai (nhất là tài khoản
   giữ tên `tsudev-tsudev`), force-push nhánh mặc định. Ruleset đòi review ⇒ để nguyên; không đủ rào chắn ADR-0005 ⇒ vào hàng đợi mục 6.2.
-- Vẫn để chủ dự án: PR làm yếu bảo mật (SECURITY_BASELINE 12.4), khoá ký/updater, PR mà `duyet-pr.py` thoát 3 (giấy phép/NOTICE/
-  nhãn hiệu, dòng bản quyền, chính cổng bản quyền gồm `nguoi_duyet`, kênh ủng hộ). PR chạm tệp nhạy cảm khác và PR chỉ đỏ cổng
-  `Bảo vệ bản quyền` agent tự duyệt + gộp qua `duyet-pr.py` (ADR-0020 làn C, ADR-0023 làn bản quyền: `--da-ra` + `--ra-doc-lap` opus;
-  công cụ tự chạy lại cổng, gộp khi cổng xanh).
-- **Dependabot bản vá/minor** (ADR-0004 mục 2.3): tự gộp khi đủ cả - semver vá/minor (`0.x` đổi minor = MAJOR), mọi check xanh +
+- Từ ADR-0024 (05/12/2026) agent tự duyệt + gộp MỌI PR của máy qua `duyet-pr.py`, kể cả giấy phép/NOTICE/nhãn hiệu, dòng bản quyền,
+  chính cổng bản quyền (`nguoi_duyet`), kênh ủng hộ, workflow, cổng: làn C (`--da-ra` + `--ra-doc-lap` opus), cổng `Bảo vệ bản quyền`
+  đỏ thì công cụ tự chạy lại và chỉ gộp khi xanh. Chỉ giữ 4 rào chắn ADR-0024 mục 2.1 (bí mật, khoá ký/updater, không vượt ruleset +
+  CI xanh, cảnh báo bảo mật sửa rồi mới đóng). Đổi LOẠI giấy phép/chủ sở hữu bản quyền vẫn hỏi trước (ADR-0018 lựa chọn quan trọng).
+- **Dependabot** (ADR-0024 mục 2.3, thay giới hạn vá/minor): `duyet-pr.py --gop --da-ra "<đã rà changelog + diff>"` duyệt + gộp thẳng
+  PR bot khi mọi commit của `dependabot[bot]`; MAJOR (`0.x` đổi minor, PR nhóm) thêm `--ra-doc-lap`. Tiêu chí dưới đây vẫn là nội dung
+  phải rà. **Dependabot bản vá/minor** (ADR-0004 mục 2.3): tự gộp khi đủ cả - semver vá/minor (`0.x` đổi minor = MAJOR), mọi check xanh +
   `CLEAN`, diff chỉ ở tệp khai phụ thuộc/lockfile hoặc dòng `uses:`, SHA action khớp `gh api repos/<o>/<a>/commits/<tag> --jq .sha`,
   không chạm workflow phát hành/ký/deploy production, không gói mới có script cài. Bình luận `Tự gộp theo ADR-0004 ...` + dòng STATE.
-  MAJOR ⇒ PR nâng cấp riêng, đóng PR bot.
+  MAJOR (cả `0.x` đổi minor, PR nhóm) cũng duyệt + gộp thẳng nhưng cần `--ra-doc-lap` (ADR-0024); cần sửa mã theo bản mới ⇒ PR nâng cấp của máy, đóng PR bot.
 - PR/đề nghị của tài khoản KHÁC (vai trò `ngoai`: người ngoài, Renovate, bot khác, tài khoản lạ; Dependabot không đủ điều kiện trên):
   KHÔNG merge, KHÔNG Approve, KHÔNG chạy mã PR trên máy. Báo chủ dự án **NGAY** theo mẫu mục 6.3.1 (từ v2.16.0; trước đây: cuối phiên).
 
@@ -466,9 +471,9 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
 4d. **Cổng `pull_request_target` sau Approve** (v2.29.0, ADR-0022 2.3): required check chạy bằng `pull_request_target` (cổng bản quyền) đã
    chạy trước lượt Approve thì không tự chạy lại ⇒ agent tự `gh run rerun <id> --repo <o/r>` (lệnh riêng), chờ xanh rồi gộp; không dừng chờ
    chủ dự án bấm Re-run. Từ v2.30.0 (ADR-0023) `duyet-pr.py` tự làm việc này ở **làn bản quyền**: cổng đỏ + mọi check khác xanh + `--da-ra`
-   + `--ra-doc-lap` (opus) ⇒ Approve, chạy lại cổng, `--gop` chờ cổng xanh (tối đa 300 giây) rồi gộp. Thoát 3 (`CHỦ-DỰ-ÁN`: PR chạm giấy
-   phép/NOTICE/nhãn hiệu, dòng có dấu hiệu bản quyền, chính cổng/`config/ban-quyen.json`, kênh ủng hộ) ⇒ KHÔNG lách, ghi hàng đợi phê
-   duyệt, báo chủ dự án, làm việc khác.
+   + `--ra-doc-lap` (opus) ⇒ Approve, chạy lại cổng, `--gop` chờ cổng xanh (tối đa 300 giây) rồi gộp. Từ v2.31.0 (ADR-0024) không còn
+   thoát 3: PR chạm giấy phép/NOTICE/nhãn hiệu, dòng có dấu hiệu bản quyền, chính cổng/`config/ban-quyen.json`, kênh ủng hộ cũng đi làn
+   này, công cụ liệt kê chúng trong nhận xét Approve để hậu kiểm.
 4e. **PR xếp chồng** (v2.29.0, KN-0024): `duyet-pr.py --gop` từ chối PR có nhánh đích khác nhánh mặc định. Gộp PR gốc trước, chờ PR con tự
    đổi đích sang nhánh mặc định + CI chạy lại, rồi mới gộp PR con. `MERGED` không chứng minh mã đã lên `main` - công cụ kiểm commit gộp nằm
    trong nhánh mặc định; tự kiểm tay: `git merge-base --is-ancestor <commit gộp> origin/main`.

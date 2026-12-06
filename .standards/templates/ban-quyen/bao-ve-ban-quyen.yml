@@ -43,4 +43,3 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/bao-ve-ban-quyen.mjs
-
