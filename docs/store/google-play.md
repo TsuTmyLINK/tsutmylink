@@ -10,8 +10,11 @@
 - **Không tài khoản, không đăng nhập**, không quảng cáo, không phân tích/telemetry, không báo lỗi qua mạng, không SDK bên thứ ba có
   mạng (ADR-0008 bộ quy ước; cổng `check-network-egress.sh`). Dữ liệu nghiệp vụ nằm trong kho SQLCipher trên máy; khoá trong kho bí mật HĐH.
 - **Mạng** (`network-egress.json`):
-  - (a) E1 - GET bản kê phiên bản đã ký `tsumind.com/.well-known/...` (chỉ header `X-Tsu-App`, UA chung; không định danh người dùng/máy)
-    và tải gói cập nhật từ GitHub Releases (bản ngoài Play). Bản Play cập nhật qua Play In-App Updates (P9).
+  - (a) E1 - GET bản kê phiên bản đã ký `tsumind.com/.well-known/...` (header `X-Tsu-App` = tên app + phiên bản + kênh + nền tảng, UA
+    chung; không định danh người dùng/máy) và tải gói cập nhật từ GitHub Releases (bản ngoài Play). Bản Play cập nhật qua Play In-App
+    Updates - **chưa có mã**, làm ở P9 trước khi gửi.
+  - Mở địa chỉ hệ thống trong danh bạ: do người dùng bấm, mở bằng trình duyệt của máy (Custom Tabs/trình duyệt ngoài, chỉ `https`) -
+    app không gửi gì kèm.
   - (b) E5 - HEAD tới địa chỉ hệ thống do NGƯỜI DÙNG tự nhập/cài từ gói cấu hình đơn vị, chỉ khi người dùng bật giám sát (ADR-0007);
     đi thẳng từ máy tới hệ thống đó, không qua máy chủ TsuMIND.
   - (c) E4 - đồng bộ trực tiếp giữa các thiết bị của chính người dùng trong mạng LAN, mTLS đầu-cuối (TsuLink), khoá chỉ trên các máy đã
@@ -56,7 +59,7 @@
   device and not sent off device does not need to be disclosed"; dữ liệu "unreadable by you or anyone other than the sender and
   recipient as a result of end-to-end encryption does not need to be disclosed".
 - (c) Đồng bộ LAN mTLS đầu-cuối giữa máy của chính người dùng ⇒ thuộc ngoại lệ đầu-cuối, không khai.
-- (a) GET bản kê: không gửi loại dữ liệu người dùng nào trong danh mục của form (chỉ tên app); máy chủ là trang tĩnh. **Kiểm lại ngày
+- (a) GET bản kê: không gửi loại dữ liệu người dùng nào trong danh mục của form (chỉ tên app, phiên bản, kênh, nền tảng - thông tin app, không phải người dùng); máy chủ là trang tĩnh. **Kiểm lại ngày
   gửi**: website chính `tsumind.com` không ghi log định danh theo yêu cầu bản kê (hỏi phiên `tsumind` bằng phiếu nếu chưa có xác nhận) -
   nếu có lưu IP gắn định danh thì khai lại theo form.
 - (b) HEAD giám sát: do người dùng bật, tới hệ thống người dùng chỉ định, không tới nhà phát triển hay bên thứ ba của nhà phát triển;
