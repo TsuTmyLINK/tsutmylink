@@ -38,7 +38,7 @@ function kiemTra(tep, html) {
   const luaChon = [...html.matchAll(/data-chon-giao-dien="([a-z]+)"/g)].map((m) => m[1]).join(',');
   if (luaChon !== 'light,dark,system') loi.push(`${ten}: bộ chọn giao diện cần đúng light,dark,system: ${luaChon}`);
   const viTriChon = html.indexOf('id="giao-dien"');
-  if (viTriChon < html.indexOf('<footer') || !/id="giao-dien" role="radiogroup" aria-label="(Giao diện|Theme)"/.test(html)) loi.push(`${ten}: bộ chọn giao diện phải là radiogroup trong <footer>`);
+  if (viTriChon < html.indexOf('<footer') || !/id="giao-dien" role="radiogroup" aria-label="Giao diện"/.test(html)) loi.push(`${ten}: bộ chọn giao diện phải là radiogroup trong <footer>`);
   if (!/<html lang="vi" data-theme="dark" data-product="tmylink">/.test(html)) loi.push(`${ten}: thẻ html phải có lang="vi" data-theme="dark" (dự phòng khi tắt JS), data-product="tmylink" (lớp bản sắc)`);
   if (/<style[\s>]/.test(html) || / style="/.test(html)) loi.push(`${ten}: có CSS nội tuyến (CSP chặn)`);
   for (const a of html.matchAll(/<a [^>]*target="_blank"[^>]*>/g)) {
