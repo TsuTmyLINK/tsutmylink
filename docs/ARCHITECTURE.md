@@ -69,7 +69,7 @@ Lược đồ v2: `systems.monitor_hosts` (đồng bộ), `packs` + `monitor_che
 | --- | --- | --- |
 | Cầu nối | `crates/tmylink-ffi`, `apps/tmylink/lib/src/bridge/generated` | frb 2.13.0: `DirectoryHandle` (mở/tạo CSDL, nhóm, hệ thống, tìm, ghim, gói), PIN Argon2id, lỗi có mã ổn định |
 | Khởi động | `lib/src/bootstrap` | `PlatformBindings` (kho bảo mật, PIN, sinh trắc, mở URL, chọn tệp, mở CSDL); bản thật `platform_native.dart`, bản giả trong `test/support.dart` |
-| Dịch vụ | `lib/src/services` | `AppLockController` (khoá app), `SettingsStore` (giao diện, ngôn ngữ), `UrlOpener` (`safeHttpsUri`), `PackFilePicker` |
+| Dịch vụ | `lib/src/services` | `AppLockController` (khoá app), `SettingsStore` (giao diện; chỉ tiếng Việt), `UrlOpener` (`safeHttpsUri`), `PackFilePicker` |
 | Dữ liệu | `lib/src/data` | `DirectoryRepository` (Rust thật / bộ nhớ cho test) |
 | Màn hình | `lib/src/features` | `shell` (điều hướng thích ứng < 600 thanh dưới, 600-1023 ngăn gọn, ≥ 1024 ngăn mở; `Ctrl+K`), `directory` (danh bạ, bảng lệnh), `packs` (nhập gói, đối chiếu vân tay), `lock`, `settings` |
 | Giao diện | `lib/src/ui/theme`, `lib/l10n` | token sinh từ bộ quy ước, `tsumind_ui`, phông Inter/Exo 2; một tệp ARB `vi` (chỉ tiếng Việt - ADR-0021 bộ quy ước, không dò ngôn ngữ hệ thống), cổng chặn chuỗi cứng (`test/l10n_test.dart`) |

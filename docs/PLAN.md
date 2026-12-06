@@ -253,7 +253,7 @@ JWKS 03/12, khuôn mã theo `tsucwico` `crates/cwico-core/src/integrity/`):
       (bản ổn định); `docs/store/IDENTITY.md`; hồ sơ `docs/certification/{microsoft-store,winget-scoop,ky-ma-windows}.md`; trang Tải về
       sinh từ bản chụp `site/scripts/kenh-cai.mjs` (`npm run kenh:cai`, PACKAGING 8.1 - chưa có Release ⇒ giữ "chưa có"); phiếu
       `WEB-0002` (website chính), `LO-0001` (lỗi `tsu-phieu`, bộ quy ước)
-- [ ] M8 - 👤 phát hành bản đầu (O4 ký mã hoặc chấp nhận chưa ký; workflow phát hành là tệp nhạy cảm ⇒ chủ dự án duyệt); sau khi công bố:
+- [ ] M8 - 👤 phát hành bản đầu (O4 ký mã hoặc chấp nhận chưa ký; workflow phát hành đi làn C - ADR-0024); sau khi công bố:
       `npm run kenh:cai` + deploy website, báo `WEB-0002` mục 3b-3c, `winget validate` + nộp winget-pkgs (khi 👤 duyệt mã), phiếu thêm
       `tsutmylink` vào scoop-bucket, rồi phiếu WEB cho lệnh cài (`docs/certification/winget-scoop.md` mục 2-4)
       - 04/12: chủ dự án chốt độc quyền (`LICENSE`), chi phí 0 ⇒ không ký Authenticode (C6 `không áp dụng`), duyệt `tsumind.TmyLINK`/`tsutmylink`,

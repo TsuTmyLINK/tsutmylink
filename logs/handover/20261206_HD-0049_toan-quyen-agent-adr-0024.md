@@ -4,7 +4,7 @@
 - **Loại**: HD - đổi hợp đồng dùng chung
 - **Từ**: tsumind-standards (phiên điều phối) - **Đến**: tsutmylink
 - **Thời điểm**: 06/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: ĐÃ XONG
 - **Ưu tiên / hạn**: vừa - làm trong phiên kế của repo
 
 ## 1. Bối cảnh
@@ -34,4 +34,11 @@ Lưu ý: nếu `duyet-pr.py` trên máy vẫn thoát 3 với làn bản quyền 
 ## 4. Kết quả (phiên nhận điền)
 
 - **Đã làm**:
-- **Ngày**:
+  - Sync bộ quy ước `v13.47.0`: PR #33 (rà độc lập opus ĐẠT), CI xanh, đã gộp.
+  - PR treo #31 (chỉ tiếng Việt) và #32 (tsulink 0.12, kho mã hoá) đã gộp qua `duyet-pr.py --gop` làn C. Rà độc lập #32 bắt một
+    lỗi chặn thật (mất khoá kho ⇒ màn đồng bộ kẹt vĩnh viễn ở `link.storage_key`) ⇒ sửa trong PR (commit `03c2115`), rà lại ĐẠT.
+  - Gỡ ghi chú "chờ chủ dự án duyệt"/Approve bị chặn ở `logs/STATE.md`, `docs/PLAN.md` (Phần B `AGENTS.md` không có ghi chú loại này).
+  - Dòng bản quyền: không còn `tsudev` (HD-0007 đã đổi; `LICENSE` ghi TsuMIND). Sửa thêm link `/en/terms/` trong `LICENSE` ⇒ `/terms/`.
+  - KN-0028: không có dòng STATE nào ghi "lệnh gộp bị chặn" do ghép lệnh; công cụ duyệt trên máy là bản ADR-0024 (không thoát 3).
+- **Ngày**: 06/12/2026
+- **Trạng thái sau**: ĐÃ XONG (chờ gộp PR dọn `chore/hd-0049-don-ghi-chu`).

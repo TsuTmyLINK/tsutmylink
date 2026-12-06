@@ -7,9 +7,8 @@
 
 > Danh sách duyệt theo lô (ADR-0014 bộ quy ước mục 2.6). Lệnh `!` gõ RIÊNG từng dòng trong Claude Code, theo thứ tự.
 
-- Quyền tự Approve: bộ phân loại Claude Code chặn `gh pr review --approve` của agent (`[Undermining Oversight]`, ADR-0014 2.4) ⇒ nhóm B:
-  chủ dự án chạy `! GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --repo TsuTmyLINK/tsutmylink --approve` cho
-  từng PR (agent tự gộp sau đó), hoặc thêm quy tắc hẹp `templates/claude-permissions.json` qua `/permissions` (SECURITY_BASELINE 12.9).
+- Duyệt + gộp PR của máy: agent tự làm bằng `duyet-pr.py ... --gop` chạy ĐỨNG RIÊNG (ADR-0024, bộ quy ước v13.47.0; làn C = `--da-ra`
+  + `--ra-doc-lap` của subagent opus). Hook trên máy đã là bản ADR-0024 (kiểm 06/12). Không còn PR chờ chủ dự án.
 - Nhóm C còn mở (chi tiết ở mục dưới): O2 (khẩn), O4, O5, O6, O9. O10 XONG 03/12 (chủ dự án cài ffmpeg). O3 XONG (secret Cloudflare có trong
   Environment `production`, kiểm 03/12).
 
@@ -38,17 +37,20 @@
      (app vẫn dùng lớp `tsumind` - đổi sang lớp `tmylink` là MAU-0001); PACKAGING v1.6.0 4.2: `sinh_manifest.py` lọc phiên bản/ngày/SHA-256
      theo danh sách cho phép + test ca chèn mã (11 test ĐẠT). LOCAL_SYNC v1.1-1.2 (TLS lai, thay khoá) nằm ở `tsulink` ⇒ theo HD-0020.
   3. [x] HD-0007 (cao) - XONG 05/12 (nhánh `hd-0007/doi-sang-tsumind`): cổng `check-naming.sh` `NAMING_LEGACY=full NAMING_STRICT=1` ĐẠT và
-     bật trong `ci.yml` (tệp nhạy cảm ⇒ chủ dự án duyệt PR); `allowlist-legacy.txt` (logs/, ADR, bản sao bộ quy ước, hướng dẫn KP-0001).
+     bật trong `ci.yml` (PR #30 đã gộp); `allowlist-legacy.txt` (logs/, ADR, bản sao bộ quy ước, hướng dẫn KP-0001).
      Còn: URL bản kê `/.well-known/tsudev/` giữ kèm `TMNC-EXCEPTION` tới khi website chính phục vụ `/.well-known/tsumind/` (PLAN Phase HD-0007).
   4. [x] HD-0018 - XONG 05/12 (nhánh `hd-0018/chi-tieng-viet`, PR `refactor(i18n)`): app chỉ `vi` (bỏ mục Ngôn ngữ), website gỡ `/en/*`
-     + 301 (`_redirects`), winget/MSIX/NSIS chỉ `vi-VN`; phiếu WEB-0009 gửi website chính. Còn: gộp PR (đụng tệp đóng gói ⇒ chủ dự án
-     duyệt), phát hành cùng bản Windows kế. Tên bước `website.yml` còn chữ "hreflang" (tệp nhạy cảm - sửa ở PR đụng workflow kế tiếp).
-  5. [x] HD-0020 - XONG 06/12 (nhánh `hd-0020/tsulink-0-12-kho-ma-hoa`, xếp chồng trên `hd-0018/chi-tieng-viet` - PR #31 gộp trước):
+     + 301 (`_redirects`), winget/MSIX/NSIS chỉ `vi-VN`; phiếu WEB-0009 gửi website chính. PR #31 ĐÃ GỘP 06/12 (làn C, HD-0049);
+     còn: phát hành cùng bản Windows kế. Tên bước `website.yml` còn chữ "hreflang" (tệp nhạy cảm - sửa ở PR đụng workflow kế tiếp).
+  5. [x] HD-0020 - XONG 06/12, PR #32 ĐÃ GỘP (rà độc lập bắt lỗi chặn "mất khoá kho ⇒ màn đồng bộ kẹt `link.storage_key`" - sửa bằng
+     dọn kho mồ côi + nút "Xoá danh sách thiết bị đã ghép" + `resetDirectory` xoá kho đồng bộ, ADR-0008 mục 6):
      ghim tsulink `v0.12.0` (`808c630`), `open_with_store_encrypted` + khoá kho `tmylink.link_storage_key.v1` trong kho bí mật HĐH,
      mã lỗi cầu `link.internal`/`link.storage_key`/`link.storage_key_required`, `From<tsubak::Error>` (tsulink 0.11 tách `tsubak`);
      ADR-0008 mục 6. Còn: HD-0038 (`put_many`) chờ tsulink `0.13.0` phát hành; kiểm chuyển kho rõ → mã hoá trên máy thật ở P12.
-  6. [ ] HD-0049 (vừa, phiếu `logs/handover/20261206_HD-0049_*`) - ADR-0024 toàn quyền agent giữ 4 rào chắn: sync bộ quy ước
-     `v13.47.0`, gỡ ghi chú "chờ chủ dự án", gộp PR treo (#31, PR HD-0020) qua `duyet-pr.py` làn C, đổi dòng bản quyền tsudev ⇒ TsuMIND.
+  6. [x] HD-0049 - XONG 06/12: sync `v13.47.0` (PR #33), gộp PR treo #31 + #32 qua `duyet-pr.py` làn C, gỡ ghi chú "chờ chủ dự án"
+     (PR dọn `chore/hd-0049-don-ghi-chu`); dòng bản quyền đã là TsuMIND từ HD-0007. Nợ nhỏ (rà độc lập, không chặn): `sync_page.dart`
+     gán `_stop!` vào biến cục bộ trong vòng phục vụ/khám phá; cân nhắc đổi tên thay vì xoá kho mồ côi; gộp mẫu sinh-ghi-đọc lại của
+     `_storageKey`/`_identity`; xoá khoá `locale` cũ khỏi SharedPreferences.
   7. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ
