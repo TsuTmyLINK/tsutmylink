@@ -71,6 +71,14 @@ many_single_char_names = "allow"
 lto = "thin"
 codegen-units = 1
 
+# Giới hạn thông tin gỡ lỗi bản debug (DISK_AND_WSL_SAFETY.md mục 6.3, phiếu XD-0020): `target/debug` từng phình 34,5 GB.
+# Mã của repo giữ bảng dòng (backtrace còn số dòng), phụ thuộc bỏ hẳn debuginfo. Không đổi mã sinh ra hay kết quả test.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 # Argon2id 64 MiB của `.tsubak` (dryoc) chạy ~6 giây/lần ở bản debug - tối ưu riêng gói mật mã cho test/CI nhanh.
 # Chỉ đổi mức tối ưu khi dựng, không đổi thuật toán/kết quả.
 [profile.dev.package.dryoc]
