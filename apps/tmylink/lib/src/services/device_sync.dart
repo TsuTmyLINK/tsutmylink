@@ -36,6 +36,24 @@ abstract interface class DeviceSync {
 
   /// Windows hỏi tường lửa lần đầu mở cổng ⇒ app giải thích trước.
   bool get asksFirewall;
+
+  /// Xoá danh sách thiết bị đã ghép đôi (thư mục kho đồng bộ + khoá kho) để ghép đôi lại - lối thoát khi kho không mở
+  /// được bằng khoá hiện có (`link.storage_key`). Danh tính thiết bị và dữ liệu nghiệp vụ (kho SQLCipher) giữ nguyên.
+  /// Chỉ gọi khi chưa có `LinkHandle` nào đang mở.
+  Future<void> resetPairings();
+}
+
+/// Tên tệp đánh dấu kho đồng bộ đã mã hoá (tsulink ADR-0007).
+const linkVaultMarker = 'vault.json';
+
+/// Khoá kho đã mất mà thư mục kho đồng bộ ĐÃ MÃ HOÁ còn trên máy ⇒ không khoá nào mở lại được nó: xoá thư mục để
+/// lần mở kế tạo kho mới (người dùng ghép đôi lại). Thư mục RÕ của bản cũ (chỉ có `devices.json`, chưa có
+/// [linkVaultMarker]) KHÔNG bị đụng - tsulink tự chuyển nó sang kho mã hoá ở lần mở đầu. Trả `true` khi đã xoá.
+Future<bool> dropOrphanLinkVault(String dataDir) async {
+  final dir = Directory(dataDir);
+  if (!File('$dataDir${Platform.pathSeparator}$linkVaultMarker').existsSync()) return false;
+  await dir.delete(recursive: true);
+  return true;
 }
 
 /// Bản thật trên lõi Rust.
@@ -57,13 +75,44 @@ final class RustDeviceSync implements DeviceSync {
 
   Future<LinkHandle> _open() async {
     final (cert, key) = await _identity();
-    return LinkHandle.open(
-      directory: _directory,
-      dataDir: _dataDir,
-      alias: deviceAlias(),
-      certDer: cert,
-      keyPkcs8Der: key,
-    );
+    final storageKey = await _storageKey();
+    try {
+      return await LinkHandle.open(
+        directory: _directory,
+        dataDir: _dataDir,
+        alias: deviceAlias(),
+        storageKey: storageKey,
+        certDer: cert,
+        keyPkcs8Der: key,
+      );
+    } finally {
+      storageKey.fillRange(0, storageKey.length, 0);
+      key.fillRange(0, key.length, 0);
+    }
+  }
+
+  /// Khoá kho đồng bộ trong kho bí mật; chưa có ⇒ sinh, ghi, đọc lại (ghi lỗi thì không mở kho bằng khoá chưa lưu -
+  /// nếu không, lần sau mất khoá và phải ghép đôi lại).
+  Future<Uint8List> _storageKey() async {
+    var stored = await _storage.read(SecretKeys.linkStorageKey);
+    if (stored == null) {
+      // Kho bí mật mất khoá (cài lại HĐH, xoá dữ liệu kho bí mật...) ⇒ kho mã hoá cũ thành mồ côi, không mở lại được.
+      await dropOrphanLinkVault(_dataDir);
+      final fresh = await linkGenerateStorageKey();
+      await _storage.write(SecretKeys.linkStorageKey, base64Encode(fresh));
+      fresh.fillRange(0, fresh.length, 0);
+      stored = await _storage.read(SecretKeys.linkStorageKey);
+      if (stored == null) throw StateError('kho bí mật không lưu được khoá kho đồng bộ');
+    }
+    return base64Decode(stored);
+  }
+
+  @override
+  Future<void> resetPairings() async {
+    if (_opening != null) throw StateError('kho đồng bộ đang mở');
+    final dir = Directory(_dataDir);
+    if (dir.existsSync()) await dir.delete(recursive: true);
+    await _storage.delete(SecretKeys.linkStorageKey);
   }
 
   /// Danh tính thiết bị trong kho bí mật; chưa có ⇒ sinh, ghi, đọc lại (ghi lỗi thì không dùng danh tính chưa lưu).

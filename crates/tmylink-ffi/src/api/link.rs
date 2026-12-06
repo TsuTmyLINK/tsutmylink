@@ -3,8 +3,10 @@
 //!
 //! - [`LinkHandle`] bọc `Node` của tsulink đặt trên CHÍNH kho mã hoá của [`DirectoryHandle`] (`CoreRowStore`) - không
 //!   có bản sao dữ liệu rõ. Mỗi kho chỉ MỘT `LinkHandle` sống cùng lúc (giao diện giữ một bản, mở khi vào màn).
-//! - Danh tính thiết bị (chứng thư + khoá riêng P-256) do Dart giữ trong kho bí mật hệ điều hành; khoá đi qua cầu dưới
-//!   dạng byte và bị xoá khỏi bộ nhớ Rust ngay sau khi mở `Node` (như khoá CSDL, ADR-0006 mục 3).
+//! - Danh tính thiết bị (chứng thư + khoá riêng P-256) và khoá kho đồng bộ 32 byte do Dart giữ trong kho bí mật hệ điều
+//!   hành; khoá đi qua cầu dưới dạng byte và bị xoá khỏi bộ nhớ Rust ngay sau khi mở `Node` (như khoá CSDL, ADR-0006 mục 3).
+//! - `data_dir` (danh sách thiết bị đã ghép, `docs/`, `blobs/`) MÃ HOÁ có xác thực bằng khoá kho (tsulink ADR-0007,
+//!   HD-0020); thư mục rõ của bản cũ tự chuyển ở lần mở đầu.
 //! - Mọi lời gọi mạng chạy trên runtime của tsulink; hàm ở đây chỉ chờ kết quả. Huỷ bằng [`LinkCancel`].
 //! - Lỗi trả mã ổn định `link.*`; chi tiết KHÔNG kèm địa chỉ, vân tay hay nội dung bản ghi.
 
@@ -13,7 +15,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use flutter_rust_bridge::frb;
-use tmylink_link::{CoreRowStore, open_node};
+use tmylink_link::{CoreRowStore, StorageKey, open_node};
 use tsulink::Error as LinkError;
 use tsulink::devices::PairedDevice;
 use tsulink::identity::DeviceIdentity;
@@ -62,6 +64,15 @@ impl From<LinkError> for ApiError {
             LinkError::Cancelled => ("link.cancelled", "đã huỷ"),
             LinkError::InvalidInput(_) => ("link.invalid", "tham số không hợp lệ"),
             LinkError::Closed => ("link.closed", "phiên đã đóng"),
+            LinkError::Internal => ("link.internal", "lỗi nội bộ của thư viện đồng bộ"),
+            LinkError::StorageKey => (
+                "link.storage_key",
+                "khoá kho đồng bộ không khớp - cần ghép đôi lại các thiết bị",
+            ),
+            LinkError::StorageKeyRequired => (
+                "link.storage_key_required",
+                "kho đồng bộ đã mã hoá, thiếu khoá kho",
+            ),
             #[allow(unreachable_patterns)]
             _ => ("link.other", "lỗi đồng bộ"),
         };
@@ -88,6 +99,12 @@ pub fn link_generate_identity() -> ApiResult<DeviceIdentityDto> {
         key_pkcs8_der: id.key_pkcs8_der().to_vec(),
         fingerprint: id.fingerprint().to_owned(),
     })
+}
+
+/// Sinh khoá kho đồng bộ 32 byte (một lần mỗi bản cài; Dart lưu vào kho bí mật hệ điều hành, KHÔNG ghi ra tệp).
+/// Mất khoá ⇒ mất danh sách thiết bị đã ghép đôi (dữ liệu nghiệp vụ ở kho SQLCipher không ảnh hưởng).
+pub fn link_generate_storage_key() -> ApiResult<Vec<u8>> {
+    Ok(StorageKey::generate()?.as_bytes().to_vec())
 }
 
 /// Thiết bị đã ghép đôi.
@@ -191,20 +208,23 @@ pub struct LinkHandle {
 }
 
 impl LinkHandle {
-    /// Mở `Node` trên kho đang mở. `data_dir` chỉ chứa `devices.json` (vân tay + tên máy đã ghép đôi).
+    /// Mở `Node` trên kho đang mở. `data_dir` chỉ chứa danh sách thiết bị đã ghép đôi (mã hoá bằng `storage_key`).
+    /// Sai khoá kho ⇒ `link.storage_key`.
     pub fn open(
         directory: &DirectoryHandle,
         data_dir: String,
         alias: String,
+        storage_key: Vec<u8>,
         cert_der: Vec<u8>,
         key_pkcs8_der: Vec<u8>,
     ) -> ApiResult<LinkHandle> {
         let key = Zeroizing::new(key_pkcs8_der);
+        let storage_key = StorageKey::from_bytes(&Zeroizing::new(storage_key))?;
         let dir = PathBuf::from(data_dir);
         std::fs::create_dir_all(&dir)
             .map_err(|_| ApiError::new("link.storage", "không tạo được thư mục đồng bộ"))?;
         let rows = Arc::new(CoreRowStore::new(directory.store.clone())?);
-        let node = open_node(dir, &clean_alias(&alias), rows, &cert_der, &key)?;
+        let node = open_node(dir, &clean_alias(&alias), rows, &storage_key, &cert_der, &key)?;
         Ok(Self { node })
     }
 
@@ -518,6 +538,24 @@ mod tests {
         let e: ApiError = LinkError::Tls("fp ABC".into()).into();
         assert!(!e.detail.contains("ABC"));
         assert_eq!(ApiError::from(LinkError::Cancelled).code, "link.cancelled");
+        // Mã mới của tsulink 0.12 (23-25) có mã riêng, không rơi vào `link.other`.
+        assert_eq!(ApiError::from(LinkError::Internal).code, "link.internal");
+        assert_eq!(ApiError::from(LinkError::StorageKey).code, "link.storage_key");
+        assert_eq!(
+            ApiError::from(LinkError::StorageKeyRequired).code,
+            "link.storage_key_required"
+        );
+    }
+
+    #[test]
+    fn khoa_kho_32_byte_ngau_nhien() {
+        let (a, b) = (
+            link_generate_storage_key().unwrap(),
+            link_generate_storage_key().unwrap(),
+        );
+        assert_eq!(a.len(), 32);
+        assert_ne!(a, b);
+        assert!(StorageKey::from_bytes(&a[..31]).is_err());
     }
 
     #[test]

@@ -45,7 +45,8 @@ PLAN P7 dự kiến tích hợp gói Flutter `tsulink_dart` (`LinkNode`). Khảo
 - Màn "Đồng bộ thiết bị" của `tsumind_ui` cần nhận một giao diện trừu tượng (phiếu tsulink TL3 mục 3 đã gợi ý) thay vì
   `LinkNode` trực tiếp; nếu `tsumind_ui` chỉ hỗ trợ `LinkNode`, app tự dựng màn theo `LOCAL_SYNC.md` 8 với `tsumind_ui`.
 - Danh tính thiết bị (khoá riêng P-256) giữ trong kho bí mật hệ điều hành như khoá kho (ADR-0006), không trong `data_dir`.
-- `data_dir` của tsulink chỉ còn `devices.json` (vân tay + bí danh thiết bị đã ghép - D1), `docs/`, `blobs/` (app không dùng).
+- `data_dir` của tsulink chỉ còn danh sách thiết bị đã ghép (vân tay + bí danh - D1), `docs/`, `blobs/` (app không dùng);
+  từ HD-0020 (mục 6) cả thư mục mã hoá có xác thực bằng khoá kho đồng bộ.
 - Cổng egress: đồng bộ là E4 (mạng nội bộ) - khai trong `network-egress.json` khi làm.
 
 ## 5. Cài đặt (P7 mục 1, 03/12/2026)
@@ -68,3 +69,29 @@ PLAN P7 dự kiến tích hợp gói Flutter `tsulink_dart` (`LinkNode`). Khảo
 - Test: `tmylink-core/tests/sync_log.rs`, `tmylink-link/tests/row_store.rs` (hợp đồng kho, hai máy sửa đồng thời hội tụ,
   hai `Node` ghép QR + đồng bộ hai chiều qua mạng nội bộ, không `rows.jsonl`).
 
+## 6. Kho đồng bộ mã hoá (HD-0020, 06/12/2026)
+
+- Ghim `tsulink` `v0.12.0` (commit `808c630`). `open_node` dùng `Node::open_with_store_encrypted` (tsulink ADR-0007): danh
+  sách thiết bị, `docs/`, `blobs/` trong `data_dir` mã hoá XChaCha20-Poly1305 có xác thực; bản ghi vẫn ở kho SQLCipher
+  của app. Không còn `devices.json` rõ (trước đây lộ vân tay + tên máy đã ghép).
+- Khoá kho đồng bộ 32 byte: Dart sinh một lần (`link_generate_storage_key`), lưu ở kho bí mật hệ điều hành dưới tên
+  `tmylink.link_storage_key.v1` (cùng chỗ khoá CSDL, ADR-0006), đọc lại trước khi dùng; đi qua cầu dưới dạng byte, xoá
+  khỏi bộ nhớ ngay sau khi mở `Node`. KHÔNG lưu cạnh dữ liệu.
+- Bản cài cũ (thư mục rõ): lần mở đầu bằng khoá tự chuyển sang kho mã hoá, giữ danh sách thiết bị đã ghép (không phải
+  ghép lại); tắt giữa chừng thì lần sau làm tiếp (tsulink lo).
+- Mã lỗi mới ở cầu: `link.internal` (23, panic đã chặn), `link.storage_key` (24, sai khoá/`vault.json` bị sửa - nhắc ghép
+  đôi lại), `link.storage_key_required` (25). Mất khoá kho chỉ mất danh sách thiết bị đã ghép, không mất dữ liệu nghiệp vụ.
+- Đường mất khoá (rà độc lập PR #32): kho bí mật mất khoá kho mà `data_dir` đã có `vault.json` ⇒ kho mồ côi, không khoá
+  nào mở lại được ⇒ `dropOrphanLinkVault` xoá thư mục trước khi sinh khoá mới (thư mục RÕ của bản cũ, chưa có
+  `vault.json`, giữ nguyên để tsulink tự chuyển). Khoá còn mà không khớp (`link.storage_key`/`_required`) ⇒ màn đồng bộ
+  có nút **Xoá danh sách thiết bị đã ghép** (hộp xác nhận) gọi `DeviceSync.resetPairings` (xoá `data_dir` + khoá kho,
+  giữ danh tính) rồi mở lại. `resetDirectory` (tạo kho mới khi mất khoá CSDL) xoá luôn `data_dir` + khoá kho.
+- Giới hạn chấp nhận (như khoá CSDL, ADR-0006): bản sao khoá qua cầu FRB và chuỗi base64 trong heap Dart không xoá được
+  tức thì; phía Rust bọc `Zeroizing`, phía Dart xoá `Uint8List` sau khi mở `Node`.
+- `file_path` luôn rỗng ở kho mã hoá - app không dùng tệp của tsulink. Quyền theo thiết bị (`set_device_access`) chưa
+  dùng: mọi máy đã ghép là đọc/ghi như trước.
+- Chưa làm (HD-0038): khi tsulink `0.13.0` phát hành, cài đè `RowStore::put_many` ở `CoreRowStore` (một giao dịch
+  SQLCipher mỗi lô).
+- Test: `tmylink-link/tests/row_store.rs` (ghép đôi bằng `Node` rõ kiểu cũ rồi mở lại bằng khoá ⇒ danh sách thiết bị
+  chuyển sang, đồng bộ được, không tệp nào còn vân tay/tên máy rõ; sai khoá ⇒ 24; mở không khoá ⇒ 25), test cầu
+  `link_api.rs`, `rust_bridge_test.dart`, `device_sync_test.dart` (kho mồ côi/kho rõ cũ, nút xoá có xác nhận).

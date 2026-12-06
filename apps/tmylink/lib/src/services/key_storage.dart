@@ -60,6 +60,10 @@ abstract final class SecretKeys {
   /// danh tính mới, các máy đã ghép đôi phải ghép lại.
   static const linkCert = 'tmylink.link_cert.v1';
   static const linkKey = 'tmylink.link_key.v1';
+
+  /// Khoá kho đồng bộ TsuLink 32 byte (base64, HD-0020, tsulink ADR-0007): mã hoá danh sách thiết bị đã ghép đôi trong
+  /// thư mục `tsulink/`. Mất ⇒ phải ghép đôi lại (dữ liệu nghiệp vụ ở kho SQLCipher không ảnh hưởng).
+  static const linkStorageKey = 'tmylink.link_storage_key.v1';
 }
 
 /// Web không có kho bí mật đáng tin.
