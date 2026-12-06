@@ -3,6 +3,12 @@
 > Agent đọc file này ở đầu mỗi phiên và cập nhật ở cuối mỗi phiên.
 > Quy trình: `.standards/docs/AGENT_PROTOCOL.md`. Kế hoạch: `docs/PLAN.md` (một Phase mỗi ngữ cảnh).
 
+## ⚠ Dừng build (06/12/2026)
+
+- Ổ C (chứa VHDX WSL) còn ~100 MB: KHÔNG chạy build/test/`flutter`/`cargo`/`npm`/tải gói cục bộ cho tới khi phiên bộ quy ước
+  (`tsudev-standards-22`) báo ổ C đã có chỗ; việc cần kiểm thì dựa vào CI. Phiếu XD-0020 XONG 06/12: đã dọn ~45 GB bản build (PR #37 giới hạn
+  debuginfo profile dev). Chủ dự án thu nhỏ VHDX (`DISK_AND_WSL_SAFETY.md` D1-D2) rồi mới gỡ mục này.
+
 ## Chờ chủ dự án
 
 > Danh sách duyệt theo lô (ADR-0014 bộ quy ước mục 2.6). Lệnh `!` gõ RIÊNG từng dòng trong Claude Code, theo thứ tự.
