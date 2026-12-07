@@ -2763,6 +2763,7 @@ dependencies = [
  "qrcode",
  "rqrr",
  "rusqlite",
+ "sha2",
  "subtle",
  "tempfile",
  "tmylink-core",

@@ -13,6 +13,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var pending: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
     private var multicast: WifiManager.MulticastLock? = null
+    private val update by lazy { UpdateBridge(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -38,6 +39,10 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Cập nhật một chạm (P9, ADR-0012): mỗi flavor có `UpdateBridge` riêng - `github` cài APK bằng PackageInstaller,
+        // `play` dùng In-App Updates.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/update")
+            .setMethodCallHandler { call, result -> update.handle(call, result) }
         // Xuất sổ văn bản (P5): người dùng chọn nơi lưu qua Storage Access Framework; không cần quyền bộ nhớ.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/save_file")
             .setMethodCallHandler { call, result ->
@@ -67,6 +72,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (update.onActivityResult(requestCode, resultCode)) return
         if (requestCode != SAVE_REQUEST) return
         val result = pending ?: return
         val bytes = pendingBytes

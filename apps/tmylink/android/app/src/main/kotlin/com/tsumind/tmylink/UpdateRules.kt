@@ -1,0 +1,31 @@
+package com.tsumind.tmylink
+
+import java.security.MessageDigest
+
+/** Quy tắc thuần của cập nhật một chạm Android (ADR-0012 mục 2.3) - test JVM ở `src/test`, không cần thiết bị. */
+object UpdateRules {
+    /** Đích tải: máy có `arm64-v8a` và tiến trình đang chạy 64-bit ⇒ `arm64`; còn lại (32-bit, giả lập x86_64) ⇒ `universal`. */
+    fun pickArch(supportedAbis: List<String>, is64Bit: Boolean): String =
+        if (is64Bit && supportedAbis.contains("arm64-v8a")) "arm64" else "universal"
+
+    /** Tập chứng thư ký của tệp APK trùng tập của app đang chạy (so SHA-256 của chứng thư; rỗng ⇒ không trùng). */
+    fun sameSigners(archive: List<ByteArray>, installed: List<ByteArray>): Boolean {
+        if (archive.isEmpty() || installed.isEmpty()) return false
+        val digest = { b: ByteArray -> MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) } }
+        return archive.map(digest).toSet() == installed.map(digest).toSet()
+    }
+
+    /** Gói tải về hợp lệ để cài: cùng tên gói, `versionCode` lớn hơn bản đang chạy (chống hạ cấp lần hai), cùng khoá ký. */
+    fun acceptable(
+        archivePackage: String?,
+        archiveVersionCode: Long,
+        ownPackage: String,
+        ownVersionCode: Long,
+        signersMatch: Boolean,
+    ): String? = when {
+        archivePackage != ownPackage -> "update.mismatch"
+        archiveVersionCode <= ownVersionCode -> "update.not_newer"
+        !signersMatch -> "update.mismatch"
+        else -> null
+    }
+}

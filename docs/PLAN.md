@@ -374,8 +374,20 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 
 ### Phase P9 - Phát hành Android
 
-- [ ] Cập nhật một chạm Android (chuyển từ Phase DP-0003): GitHub APK `PackageInstaller`, Play In-App Updates `IMMEDIATE` - không được phát
-      hành khi thiếu luồng này
+Thiết kế: ADR-0012 (kênh `github` APK + `PackageInstaller`, kênh `play` AAB + In-App Updates; mã dựng không thấy khoá). Nhánh `phase-p9/phat-hanh-android`.
+
+- [x] M1 - ADR-0012 + chia mốc (08/12)
+- [x] M2 - Lõi Rust: `Target::AndroidArm64`/`AndroidUniversal`, cầu `update_download(target)` + `update_checked_path`, test mọi đích chỉ nhận
+      mô tả của mình (08/12)
+- [x] M3 - Cập nhật một chạm Android (chuyển từ Phase DP-0003): Kotlin `UpdateBridge` mỗi flavor (`PackageInstaller` + so chứng thư/`versionCode`;
+      In-App Updates `IMMEDIATE`), `AndroidAppUpdater` Dart, modal xử lý `apk`/`play`/huỷ ở màn hệ điều hành/chưa cho phép cài; test Dart + JVM (08/12)
+- [x] M4 - Gradle: flavor `github`/`play`, R8 + `shrinkResources`, `REQUEST_INSTALL_PACKAGES` chỉ ở `src/github`, thư viện Play chỉ ở `play` (08/12)
+- [x] M5 - `release.yml`: job `android` (không bí mật) + ký lại bằng `apksigner`/`jarsigner` ở `ky-cap-nhat`, đối chiếu vân tay ghim, mô tả gói
+      ba đích, kiểm `versionCode`; `flutter.yml` dựng hai flavor release + test Kotlin; `mo_ta_goi.py --dich`; `scripts/tao-keystore-android.sh` (08/12)
+- [ ] M6 - Hồ sơ: `docs/store/google-play.md` thêm quyền theo kênh, `docs/security/masvs-l2.md` (đối chiếu MASVS L2 theo mã thật), trang Tải
+      về website thêm APK (phiếu WEB), `app-integrity.json`/`THREAT_MODEL.md` thêm Android
+- [ ] M7 - 👤 chủ dự án: `./scripts/tao-keystore-android.sh apk` (sao lưu `age -p` bắt buộc) ⇒ agent PR ghim vân tay ⇒ phát hành bản Windows +
+      Android kế tiếp (gom HD-0029, HD-0018, HD-0025); kiểm cài thật trên máy Android qua `adb` (P12 làm đầy đủ)
 
 **Nghiệm thu**: APK/AAB theo ABI, minSdk 23, targetSdk mới nhất Play yêu cầu, keystore ở GitHub Secrets (không bao giờ
 ở repo), KHÔNG chứng thực gửi máy chủ (Play Integrity bị cấm - ADR-0008 2.2/2.5), toàn vẹn theo `APP_INTEGRITY.md` v2, quyền tối thiểu (`POST_NOTIFICATIONS`, `NEARBY_WIFI_DEVICES` khi đồng bộ,
@@ -384,6 +396,7 @@ OWASP MASVS L2. **Mô hình**: Opus
 
 Ghi chú DP-0010 (06/12/2026): bản Android sẵn sàng TRƯỚC 26/12/2026 ⇒ chỉ phát hành GitHub Releases (APK), phần Play làm ở Phase
 `⏰ Play Console` dưới. Manifest gộp release đã gỡ `READ_EXTERNAL_STORAGE` suy ra từ camerax; minSdk thật là 26 (`build.gradle.kts`).
+Khoá upload Play: `./scripts/tao-keystore-android.sh upload` ở Phase `⏰ Play Console` (release.yml tự bỏ AAB khi chưa có).
 
 ### Phase ⏰ Play Console (sau 25/12/2026) - lần nộp đầu (phiếu DP-0010, `STORE_SUBMISSION.md` mục 4.1.1)
 

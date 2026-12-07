@@ -124,6 +124,47 @@ void main() {
     expect(p.updater.quits, 1);
   });
 
+  testWidgets('Android APK ⇒ tải trong modal rồi giao PackageInstaller; từ chối ở màn hệ điều hành ⇒ về modal', (
+    tester,
+  ) async {
+    final p = await _pumpLocked(tester);
+    p.updater.route = UpdateRoute.apk;
+    p.updater.installError = const UpdateFailure('update.cancelled');
+    await tester.tap(_key('update-now'));
+    await tester.pump();
+    expect(p.updater.downloads, hasLength(1));
+    p.updater.events!.add(UpdateProgressEvent(_pkgSize, _pkgSize, _pkg));
+    await tester.pump();
+    await tester.pump();
+    expect(p.updater.installed, [_pkg]);
+    expect(find.byKey(const ValueKey('update-retry')), findsNothing);
+    expect(find.byKey(const ValueKey('update-now')), findsOneWidget);
+  });
+
+  testWidgets('Android chưa cho phép cài ứng dụng ⇒ câu hướng dẫn + Thử lại', (tester) async {
+    final p = await _pumpLocked(tester);
+    p.updater.route = UpdateRoute.apk;
+    p.updater.installError = const UpdateFailure('update.permission');
+    await tester.tap(_key('update-now'));
+    await tester.pump();
+    p.updater.events!.add(UpdateProgressEvent(_pkgSize, _pkgSize, _pkg));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Cần cho phép Tsu Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.'), findsOneWidget);
+  });
+
+  testWidgets('Play ⇒ không tải, mở In-App Updates; cửa hàng chưa có bản ⇒ câu riêng', (tester) async {
+    final p = await _pumpLocked(tester);
+    p.updater.route = UpdateRoute.play;
+    p.updater.installError = const UpdateFailure('update.store_pending');
+    await tester.tap(_key('update-now'));
+    await tester.pump();
+    await tester.pump();
+    expect(p.updater.downloads, isEmpty);
+    expect(p.updater.installed, [null]);
+    expect(find.text('Cửa hàng chưa có bản mới - thường chỉ chậm vài giờ, hãy thử lại sau.'), findsOneWidget);
+  });
+
   testWidgets('không cài tại chỗ được (Store/Android/bản dựng) ⇒ mở trang tải', (tester) async {
     final p = await _pumpLocked(tester);
     p.updater.route = UpdateRoute.manual;

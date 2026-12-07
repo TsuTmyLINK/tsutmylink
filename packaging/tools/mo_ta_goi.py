@@ -7,7 +7,8 @@ Khoá riêng (PEM PKCS#8 Ed25519) CHỈ đọc từ biến môi trường `TMYLI
 in, không nằm trong tham số dòng lệnh. Khoá công khai suy ra từ nó PHẢI trùng `data/updater/jwks.json` (cũng là khoá ghim trong app -
 test `keys.rs` giữ hai nơi khớp nhau): lệch thì dừng trước khi ký, vì bản phát hành ký bằng khoá lạ là bản không ai cập nhật được.
 
-Kết quả trong `--out`: `tsutmylink_<V>_update-windows-x64.json` và `.json.sig` (JWS tách `<header>..<chữ ký>`, như bản kê phiên bản).
+Kết quả trong `--out`, mỗi đích của `--dich` (mặc định `windows-x64`; Android ADR-0012: `android-arm64`, `android-universal`) một cặp
+`tsutmylink_<V>_update-<đích>.json` và `.json.sig` (JWS tách `<header>..<chữ ký>`, như bản kê phiên bản). Thiếu gói của một đích ⇒ dừng.
 Chỉ dùng thư viện chuẩn + `openssl` >= 3.0 (có sẵn trên runner ubuntu).
 """
 from __future__ import annotations
@@ -29,6 +30,12 @@ PRODUCT = "tsutmylink"
 ENV_KEY = "TMYLINK_UPDATER_KEY"
 VERSION_RE = re.compile(r"^[0-9]{2}\.[1-9][0-9]?\.[0-3][0-9]{3}(-(beta|rc)\.[0-9]+)?$")
 MAX_PACKAGE = 512 * 1024 * 1024  # trần của app (update.rs MAX_PACKAGE_BYTES)
+# Đích ⇒ (platform, arch, tên gói) - khớp `Target` của crates/tmylink-core/src/integrity/update.rs.
+DICH = {
+    "windows-x64": ("windows", "x64", "{p}_{v}_windows-x64-setup.exe"),
+    "android-arm64": ("android", "arm64", "{p}_{v}_android-arm64.apk"),
+    "android-universal": ("android", "universal", "{p}_{v}_android-universal.apk"),
+}
 SPKI = bytes.fromhex("302a300506032b6570032100")  # tiền tố DER SubjectPublicKeyInfo của Ed25519
 
 
@@ -61,10 +68,13 @@ def kid_da_ghim(jwks: dict, pub: bytes) -> str:
     raise Loi("khoá công khai của TMYLINK_UPDATER_KEY không có trong data/updater/jwks.json (chưa ghim hoặc sai khoá)")
 
 
-def mo_ta(version: str, dist: pathlib.Path) -> bytes:
+def mo_ta(version: str, dist: pathlib.Path, dich: str = "windows-x64") -> bytes:
     if not VERSION_RE.match(version):
         raise Loi(f"phiên bản sai khuôn: {version}")
-    goi = dist / f"{PRODUCT}_{version}_windows-x64-setup.exe"
+    if dich not in DICH:
+        raise Loi(f"đích lạ: {dich}")
+    platform, arch, mau = DICH[dich]
+    goi = dist / mau.format(p=PRODUCT, v=version)
     if not goi.is_file():
         raise Loi(f"thiếu gói {goi.name}")
     size = goi.stat().st_size
@@ -72,7 +82,7 @@ def mo_ta(version: str, dist: pathlib.Path) -> bytes:
         raise Loi(f"cỡ gói ngoài khoảng cho phép: {size}")
     with goi.open("rb") as f:
         sha = hashlib.file_digest(f, "sha256").hexdigest()
-    d = {"v": 1, "product": PRODUCT, "platform": "windows", "arch": "x64", "version": version,
+    d = {"v": 1, "product": PRODUCT, "platform": platform, "arch": arch, "version": version,
          "asset": goi.name, "size": size, "sha256": sha}
     return (json.dumps(d, separators=(",", ":")) + "\n").encode()
 
@@ -96,21 +106,29 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--version", required=True)
     ap.add_argument("--dist", type=pathlib.Path, required=True)
     ap.add_argument("--out", type=pathlib.Path, required=True)
+    ap.add_argument("--dich", default="windows-x64", help="danh sách đích cách nhau bằng dấu phẩy")
     a = ap.parse_args(argv)
+    dich = [x for x in a.dich.split(",") if x]
     try:
         key = os.environ.pop(ENV_KEY, "").encode()
         if not key.strip():
             raise Loi(f"thiếu {ENV_KEY} - chủ dự án chạy scripts/tao-khoa-updater.sh (ADR-0011 mục 5)")
-        body = mo_ta(a.version, a.dist)
-        sig = ky(body, key, json.loads(JWKS.read_text(encoding="utf-8")))
+        if not dich or len(set(dich)) != len(dich):
+            raise Loi("--dich rỗng hoặc trùng")
+        ghim = json.loads(JWKS.read_text(encoding="utf-8"))
+        ra = []
+        for x in dich:
+            body = mo_ta(a.version, a.dist, x)
+            ra.append((x, body, ky(body, key, ghim)))
     except Loi as e:
         print(f"::error::{e}", file=sys.stderr)
         return 1
     a.out.mkdir(parents=True, exist_ok=True)
-    ten = f"{PRODUCT}_{a.version}_update-windows-x64.json"
-    (a.out / ten).write_bytes(body)
-    (a.out / f"{ten}.sig").write_bytes(sig)
-    print(body.decode(), end="")
+    for x, body, sig in ra:
+        ten = f"{PRODUCT}_{a.version}_update-{x}.json"
+        (a.out / ten).write_bytes(body)
+        (a.out / f"{ten}.sig").write_bytes(sig)
+        print(body.decode(), end="")
     return 0
 
 

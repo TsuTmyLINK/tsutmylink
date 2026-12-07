@@ -467,6 +467,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UpdateRoute dco_decode_update_route(dynamic raw);
 
   @protected
+  UpdateTarget dco_decode_update_target(dynamic raw);
+
+  @protected
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
@@ -898,6 +901,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UpdateRoute sse_decode_update_route(SseDeserializer deserializer);
+
+  @protected
+  UpdateTarget sse_decode_update_target(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
@@ -1360,6 +1366,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_update_route(UpdateRoute self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_update_target(UpdateTarget self, SseSerializer serializer);
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);

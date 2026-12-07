@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Kênh github (ADR-0012): cập nhật một chạm cài APK đã kiểm chữ ký bằng PackageInstaller. Quyền nhạy cảm theo chính sách Play
+         ⇒ chỉ có ở flavor này, KHÔNG có trong bản Play. Android hỏi người dùng cho phép một lần. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application>
+        <receiver android:name=".InstallResultReceiver" android:exported="false" />
+    </application>
+</manifest>

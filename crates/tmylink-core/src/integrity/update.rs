@@ -4,7 +4,7 @@
 //! chạy, theo thứ tự - sai bước nào dừng ngay và xoá tệp tạm:
 //!
 //! 1. URL dựng từ hằng số [`RELEASE_BASE`] + `latest` đã kiểm cú pháp (không bao giờ lấy URL từ dữ liệu tải về).
-//! 2. Mô tả gói `tsutmylink_<V>_update-windows-x64.json` + `.sig` (JWS tách như bản kê) đúng khoá updater ghim
+//! 2. Mô tả gói `tsutmylink_<V>_update-<nền tảng>-<kiến trúc>.json` (Windows ADR-0011, Android ADR-0012) + `.sig` (JWS tách như bản kê) đúng khoá updater ghim
 //!    ([`keys::UPDATER`]) ⇒ đúng sản phẩm/nền tảng/kiến trúc, `version` = `latest` và **lớn hơn** bản đang chạy (chống
 //!    hạ cấp), `asset` đúng tên chuẩn, `size` trong trần.
 //! 3. Tải `asset` (chỉ HTTPS, chỉ chuyển hướng trong [`ALLOWED_HOSTS`], dừng khi vượt `size`, huỷ được giữa chừng) vào
@@ -43,26 +43,39 @@ pub const READ_TIMEOUT: Duration = Duration::from_secs(30);
 pub enum Target {
     /// Bộ cài NSIS Windows x64 (kênh `github`, cũng là bộ cài của winget).
     WindowsX64,
+    /// APK Android chỉ `arm64-v8a` (kênh `github`, ADR-0012 mục 2.1).
+    AndroidArm64,
+    /// APK Android nhiều ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`) cho máy 32-bit/giả lập (kênh `github`).
+    AndroidUniversal,
 }
 
 impl Target {
+    /// Mọi đích có mô tả gói (thứ tự cố định - workflow phát hành ký đúng các đích này).
+    pub const ALL: [Self; 3] = [Self::WindowsX64, Self::AndroidArm64, Self::AndroidUniversal];
+
     fn platform(self) -> &'static str {
         match self {
             Self::WindowsX64 => "windows",
+            Self::AndroidArm64 | Self::AndroidUniversal => "android",
         }
     }
 
     fn arch(self) -> &'static str {
         match self {
             Self::WindowsX64 => "x64",
+            Self::AndroidArm64 => "arm64",
+            Self::AndroidUniversal => "universal",
         }
     }
 
-    /// Tên tệp gói chuẩn của phiên bản `v`.
+    /// Tên tệp gói chuẩn của phiên bản `v` (`VERSIONING.md` 2.2).
     #[must_use]
     pub fn asset_name(self, v: &str) -> String {
         match self {
             Self::WindowsX64 => format!("{PRODUCT}_{v}_windows-x64-setup.exe"),
+            Self::AndroidArm64 | Self::AndroidUniversal => {
+                format!("{PRODUCT}_{v}_android-{}.apk", self.arch())
+            }
         }
     }
 
@@ -239,7 +252,9 @@ pub fn clean(dir: &Path) {
     for e in rd.flatten() {
         let name = e.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with(&format!("{PRODUCT}_")) && (name.ends_with(".exe") || name.ends_with(".part")) {
+        if name.starts_with(&format!("{PRODUCT}_"))
+            && [".exe", ".apk", ".part"].iter().any(|x| name.ends_with(x))
+        {
             let _ = std::fs::remove_file(e.path());
         }
     }
@@ -440,9 +455,13 @@ mod tests {
     }
 
     fn descriptor(version: &str, pkg: &[u8], sha256: &str) -> Vec<u8> {
+        descriptor_for(T, version, pkg, sha256)
+    }
+
+    fn descriptor_for(t: Target, version: &str, pkg: &[u8], sha256: &str) -> Vec<u8> {
         serde_json::to_vec(&serde_json::json!({
-            "v": 1, "product": "tsutmylink", "platform": "windows", "arch": "x64", "version": version,
-            "asset": T.asset_name(version), "size": pkg.len(), "sha256": sha256
+            "v": 1, "product": "tsutmylink", "platform": t.platform(), "arch": t.arch(), "version": version,
+            "asset": t.asset_name(version), "size": pkg.len(), "sha256": sha256
         }))
         .unwrap()
     }
@@ -693,6 +712,84 @@ mod tests {
     }
 
     #[test]
+    fn ten_tep_android_theo_khuon_versioning() {
+        let (d, _, a) = urls(RELEASE_BASE, Target::AndroidArm64, NEW);
+        assert!(
+            d.ends_with("/v26.12.1001/tsutmylink_26.12.1001_update-android-arm64.json"),
+            "{d}"
+        );
+        assert!(
+            a.ends_with("/v26.12.1001/tsutmylink_26.12.1001_android-arm64.apk"),
+            "{a}"
+        );
+        assert_eq!(
+            Target::AndroidUniversal.asset_name(NEW),
+            "tsutmylink_26.12.1001_android-universal.apk"
+        );
+        assert_eq!(
+            Target::AndroidUniversal.descriptor_name(NEW),
+            "tsutmylink_26.12.1001_update-android-universal.json"
+        );
+    }
+
+    /// Mỗi đích chỉ nhận mô tả gói của chính nó: mô tả ký đúng của đích khác (vd. bản universal đặt thay bản arm64, bản Windows
+    /// đặt thay bản Android) ⇒ dừng. Các bước (b)-(f) còn lại dùng chung mã với Windows.
+    #[tokio::test]
+    async fn moi_dich_chi_nhan_mo_ta_cua_minh() {
+        let k = pinned();
+        let pkg: Vec<u8> = (0..50_000u32).map(|i| (i % 13) as u8).collect();
+        for t in Target::ALL {
+            let b = descriptor_for(t, NEW, &pkg, &sha(&pkg));
+            let s = sign(&b, &sk(7), "u");
+            let ok = verify_descriptor(&b, &s, &k, t, NEW, CUR).unwrap();
+            assert_eq!(ok.asset, t.asset_name(NEW));
+            for other in Target::ALL.into_iter().filter(|o| *o != t) {
+                assert_eq!(
+                    verify_descriptor(&b, &s, &k, other, NEW, CUR),
+                    Err(UpdateError::Mismatch),
+                    "{t:?} ⇒ {other:?}"
+                );
+            }
+            // Đi trọn đường tải với máy chủ thử: gói đúng ⇒ tệp `.apk`/`.exe` đúng tên; SHA-256 sai ⇒ không sót tệp.
+            for good in [true, false] {
+                let srv = MockServer::start().await;
+                let (d, g, a) = urls("", t, NEW);
+                let body = if good { pkg.clone() } else { b"khac".repeat(10) };
+                for (p, x) in [(d, b.clone()), (g, s.clone()), (a, body)] {
+                    Mock::given(method("GET"))
+                        .and(path(p))
+                        .respond_with(ResponseTemplate::new(200).set_body_bytes(x))
+                        .mount(&srv)
+                        .await;
+                }
+                let dir = tempfile::tempdir().unwrap();
+                let base = srv.uri();
+                let ep = Endpoints {
+                    base: &base,
+                    keys: &k,
+                    https_only: false,
+                };
+                let r = fetch_with(
+                    &ep,
+                    dir.path(),
+                    t,
+                    NEW,
+                    CUR,
+                    &AtomicBool::new(false),
+                    &mut |_, _| {},
+                )
+                .await;
+                if good {
+                    assert_eq!(files(dir.path()), vec![t.asset_name(NEW)]);
+                } else {
+                    assert!(r.is_err(), "{t:?}");
+                    assert!(files(dir.path()).is_empty(), "{t:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn url_dung_tu_hang_so() {
         let (d, g, a) = urls(RELEASE_BASE, T, NEW);
         assert_eq!(
@@ -709,6 +806,7 @@ mod tests {
         for n in [
             "tsutmylink_1_windows-x64-setup.exe",
             "tsutmylink_1.exe.part",
+            "tsutmylink_1_android-arm64.apk",
             "khac.exe",
             "ghi-chu.txt",
         ] {

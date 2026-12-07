@@ -1,6 +1,7 @@
-# Tsu Tmy LINK: phát hành Windows x64 khi đẩy thẻ `vYY.M.DDNN` (hoặc `-beta.N`/`-rc.N` ⇒ Pre-release) - P8 M6.
+# Tsu Tmy LINK: phát hành Windows x64 + Android (P9, ADR-0012) khi đẩy thẻ `vYY.M.DDNN` (hoặc `-beta.N`/`-rc.N` ⇒ Pre-release) - P8 M6.
 # Chuẩn: VERSIONING.md 2.2, PACKAGING.md 4 + 7, DISTRIBUTION_TRUST.md 1.1 + 2, APP_INTEGRITY.md 8.1, ADR-0009 bộ quy ước (Windows
-# chỉ x64 - KHÔNG job ARM64/Linux/macOS).
+# chỉ x64 - KHÔNG job ARM64/Linux/macOS). Android: APK `-arm64`/`-universal` kênh github lên Release; AAB kênh play chỉ là artifact 30
+# ngày (Play Console sau 25/12/2026 - DP-0010), chỉ dựng khi đã có khoá upload.
 #
 # Luồng: thẻ khớp `version:` của apps/tmylink/pubspec.yaml → cổng (ci.yml, rust.yml, flutter.yml - gọi lại nguyên bản) → dựng
 # Windows hai kênh (github cho bộ cài/portable, msstore cho MSIX) → đóng gói + kiểm thông tin phiên bản + KIỂM CÀI THẬT → ký mô tả gói
@@ -49,6 +50,10 @@ jobs:
           base="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}${BASH_REMATCH[4]}"
           pub=$(sed -nE 's/^version: *([0-9]{2}\.[0-9]{1,2}\.[0-9]{4})\+.*/\1/p' apps/tmylink/pubspec.yaml)
           [ "$pub" = "$base" ] || { echo "::error::Thẻ $t ≠ version: $pub của apps/tmylink/pubspec.yaml (và appVersion của app_version.dart)"; exit 1; }
+          # Android versionCode = YY·10⁶ + M·10⁴ + DDNN (ADR-0012 mục 2.2) - luôn tăng qua năm.
+          code=$(sed -nE 's/^version: *[0-9.]+\+([0-9]+) *$/\1/p' apps/tmylink/pubspec.yaml)
+          want=$(( 10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 10000 + 10#${BASH_REMATCH[3]}${BASH_REMATCH[4]} ))
+          [ "$code" = "$want" ] || { echo "::error::versionCode +$code của pubspec.yaml ≠ $want (ADR-0012 mục 2.2)"; exit 1; }
           {
             echo "v=${t#v}"
             echo "base=$base"
@@ -130,31 +135,134 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: store-msix, path: store/*.msix, if-no-files-found: error, retention-days: 30 }
 
+  # Dựng Android KHÔNG có bí mật nào (ADR-0012 mục 2.6): Gradle + plugin + cargokit chạy mã bên thứ ba nên chỉ ký khoá debug; job
+  # `ky-cap-nhat` ký lại. Hai APK cùng versionCode (không --split-per-abi), tên tệp theo VERSIONING 2.2.
+  android:
+    name: Dựng Android (APK github + AAB play, chưa ký phát hành)
+    needs: [version, cong-ci, cong-rust, cong-flutter]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      V: ${{ needs.version.outputs.v }}
+      BASE: ${{ needs.version.outputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Flutter (ghim tag + commit)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '17' }
+      - name: Dựng APK arm64 + universal (kênh github) và AAB (kênh play)
+        working-directory: apps/tmylink
+        run: |
+          set -euo pipefail
+          mkdir -p ../../out-android
+          # Ký hiệu gỡ lỗi Dart ra ngoài repo, không lên Release (APP_INTEGRITY 5.2).
+          chung=(--release --build-name="$BASE" --dart-define=TMY_APP_VERSION="$BASE" --split-debug-info="$RUNNER_TEMP/ky-hieu")
+          flutter build apk "${chung[@]}" --flavor github --dart-define=TMY_CHANNEL=github --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-github-release.apk "../../out-android/tsutmylink_${V}_android-arm64.apk"
+          flutter build apk "${chung[@]}" --flavor github --dart-define=TMY_CHANNEL=github \
+            --target-platform android-arm64,android-arm,android-x64
+          cp build/app/outputs/flutter-apk/app-github-release.apk "../../out-android/tsutmylink_${V}_android-universal.apk"
+          flutter build appbundle "${chung[@]}" --flavor play --dart-define=TMY_CHANNEL=play \
+            --target-platform android-arm64,android-arm,android-x64
+          cp build/app/outputs/bundle/playRelease/app-play-release.aab "../../out-android/tsutmylink_${V}_android-universal.aab"
+          ls -l ../../out-android
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # Tên KHÔNG bắt đầu bằng `build-` ⇒ job publish không bao giờ gom nhầm tệp chưa ký phát hành.
+        with: { name: android-chua-ky, path: out-android/*, if-no-files-found: error, retention-days: 1 }
+
   # Khoá updater (ADR-0011 mục 5) chỉ lộ cho job này: Environment `release` chỉ nhận thẻ v* và có người duyệt. Tách khỏi `production`
   # (token Cloudflare của website) để mỗi job chỉ đọc được đúng bí mật của mình. Không chạy mã bên thứ ba nào ngoài action tải/đẩy tệp.
   ky-cap-nhat:
-    name: Ký mô tả gói cập nhật (chờ duyệt)
-    needs: [version, windows]
+    name: Ký APK + mô tả gói cập nhật (chờ duyệt)
+    needs: [version, windows, android]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: release
     permissions: { contents: read }
+    env:
+      V: ${{ needs.version.outputs.v }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: dist, name: build-windows }
-      - name: Sinh + ký mô tả gói (APP_INTEGRITY 2.7.1)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: android, name: android-chua-ky }
+      # ADR-0012 mục 2.6: chỉ apksigner/jarsigner (Android SDK + JDK có sẵn trên runner) chạm khoá; kho khoá ở $RUNNER_TEMP, xoá ở
+      # bước always(). Vân tay chứng thư sau khi ký PHẢI bằng data/android/*-signing-cert.sha256 - lệch ⇒ dừng, không Release.
+      - name: Ký APK kênh github bằng khoá APK, đối chiếu vân tay ghim
+        id: apk
         env:
-          V: ${{ needs.version.outputs.v }}
+          STORE: ${{ secrets.TMYLINK_APK_STORE }}
+          STORE_PASSWORD: ${{ secrets.TMYLINK_APK_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TMYLINK_APK_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          ghim=$(tr -d '[:space:]' < data/android/apk-signing-cert.sha256 2>/dev/null || true)
+          if [ -z "$ghim" ]; then
+            # Chưa có khoá APK (👤 ADR-0012 mục 6): bản Windows vẫn phát hành, không có tệp Android nào lên Release.
+            echo "::warning::Chưa ghim vân tay khoá APK - bỏ Android ở bản này (chủ dự án chạy scripts/tao-keystore-android.sh apk)."
+            echo "dich=windows-x64" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ "$ghim" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::data/android/apk-signing-cert.sha256 sai khuôn"; exit 1; }
+          [ -n "$STORE" ] || { echo "::error::Đã ghim vân tay nhưng thiếu secret TMYLINK_APK_STORE ở Environment release"; exit 1; }
+          umask 077
+          printf '%s' "$STORE" | base64 -d > "$RUNNER_TEMP/kho-apk"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for arch in arm64 universal; do
+            f="android/tsutmylink_${V}_android-${arch}.apk"
+            "$bt/apksigner" sign --ks "$RUNNER_TEMP/kho-apk" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --v1-signing-enabled false --out "dist/${f#android/}" "$f"
+            certs=$("$bt/apksigner" verify --print-certs "dist/${f#android/}" | sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: //p')
+            [ "$certs" = "$ghim" ] || { echo "::error::$f ký ra chứng thư khác vân tay ghim (hoặc nhiều người ký) - dừng"; exit 1; }
+          done
+          echo "dich=windows-x64,android-arm64,android-universal" >> "$GITHUB_OUTPUT"
+      - name: Ký AAB kênh play bằng khoá upload (chưa có khoá ⇒ bỏ, không chặn bản GitHub)
+        env:
+          STORE: ${{ secrets.TMYLINK_PLAY_UPLOAD_STORE }}
+          STORE_PASSWORD: ${{ secrets.TMYLINK_PLAY_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TMYLINK_PLAY_UPLOAD_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          mkdir -p store
+          ghim=$(tr -d '[:space:]' < data/android/upload-signing-cert.sha256 2>/dev/null || true)
+          if [ -z "$STORE" ] || ! [[ "$ghim" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::notice::Chưa có khoá upload Play - bỏ AAB (Phase ⏰ Play Console, DP-0010)."
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$STORE" | base64 -d > "$RUNNER_TEMP/kho-upload"
+          f="tsutmylink_${V}_android-universal.aab"
+          jarsigner -keystore "$RUNNER_TEMP/kho-upload" -storetype PKCS12 -storepass:env STORE_PASSWORD -keypass:env STORE_PASSWORD \
+            -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "store/$f" "android/$f" "$KEY_ALIAS" >/dev/null
+          cert=$(keytool -printcert -jarfile "store/$f" -rfc | openssl x509 -outform DER | sha256sum | cut -d' ' -f1)
+          [ "$cert" = "$ghim" ] || { echo "::error::AAB ký ra chứng thư khác vân tay ghim - dừng"; exit 1; }
+      - name: Xoá kho khoá
+        if: always()
+        run: rm -f "$RUNNER_TEMP/kho-apk" "$RUNNER_TEMP/kho-upload"
+      - name: Sinh + ký mô tả gói (APP_INTEGRITY 2.7.1) cho Windows (+ hai APK khi đã ký)
+        env:
           TMYLINK_UPDATER_KEY: ${{ secrets.TMYLINK_UPDATER_KEY }}
-        run: python3 -I packaging/tools/mo_ta_goi.py --version "$V" --dist dist --out mo-ta
+          DICH: ${{ steps.apk.outputs.dich }}
+        run: python3 -I packaging/tools/mo_ta_goi.py --version "$V" --dist dist --out mo-ta --dich "$DICH"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: build-mo-ta, path: mo-ta/*, if-no-files-found: error }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.apk.outputs.dich != 'windows-x64'
+        with: { name: build-android, path: 'dist/*.apk', if-no-files-found: error }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: store-aab, path: store/*.aab, if-no-files-found: ignore, retention-days: 30 }
 
   publish:
     name: SBOM, ký, chứng thực, tạo Release nháp
-    needs: [version, windows, ky-cap-nhat]
+    needs: [version, windows, android, ky-cap-nhat]
     runs-on: ubuntu-24.04
     permissions: { contents: write, id-token: write, attestations: write }
     env:
@@ -209,6 +317,12 @@ jobs:
           - \`tsutmylink_${V}_windows-x64-setup.exe\` - bộ cài theo người dùng, không cần quyền quản trị.
           - \`tsutmylink_${V}_windows-x64-portable.zip\` - giải nén rồi chạy \`tmylink.exe\`.
 
+          **Tải về (Android 8.0 trở lên)**
+          - \`tsutmylink_${V}_android-arm64.apk\` - hầu hết điện thoại đời mới.
+          - \`tsutmylink_${V}_android-universal.apk\` - máy 32-bit, máy ảo, khi không chắc chọn tệp nào.
+          Bản APK ký bằng khoá riêng của Tsu Tmy LINK, khác bản trên Google Play - hai bản KHÔNG cập nhật chéo được; đã cài từ đâu thì cập
+          nhật từ đó (app tự làm bằng nút **Cập nhật ngay**).
+
           **Kiểm chứng tệp tải về**
           - \`sha256sum -c SHA256SUMS.txt --ignore-missing\` (PowerShell: \`Get-FileHash <tệp> -Algorithm SHA256\`, đối chiếu SHA256SUMS.txt)
           - \`cosign verify-blob SHA256SUMS.txt --bundle SHA256SUMS.txt.sigstore.json --certificate-identity-regexp '^https://github.com/TsuTmyLINK/tsutmylink/.github/workflows/release.yml@refs/tags/v' --certificate-oidc-issuer https://token.actions.githubusercontent.com\`
@@ -218,12 +332,10 @@ jobs:
           chiếu SHA-256 ở trên trước khi chạy; không cần và không nên tắt SmartScreen hay Defender.
 
           Gỡ cài đặt (Cài đặt > Ứng dụng) GIỮ dữ liệu của bạn ở \`%APPDATA%\\TsuMIND\\Tsu Tmy LINK\`.
-
-          English: Tsu Tmy LINK $V for Windows 10/11 x64 (per-user installer or portable zip). Verify downloads with SHA256SUMS.txt
-          (Sigstore-signed) and \`gh attestation verify <file> --repo TsuTmyLINK/tsutmylink\`. The Windows build is not
-          Authenticode-signed yet, so SmartScreen may prompt on first run. Uninstalling keeps your data.
           EOF
           sed -i 's/^          //' notes.md
+          # Chưa có khoá APK (bản chỉ Windows) ⇒ bỏ đoạn tải Android.
+          ls dist/*_android-arm64.apk >/dev/null 2>&1 || sed -i '/^\*\*Tải về (Android/,/^$/d' notes.md
           args=(--draft --title "Tsu Tmy LINK $V" --notes-file notes.md --verify-tag)
           [ "$PRE" = true ] && args+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${args[@]}"
