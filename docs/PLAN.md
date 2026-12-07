@@ -374,7 +374,7 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
 
 ### Phase P9 - Phát hành Android
 
-Thiết kế: ADR-0012 (kênh `github` APK + `PackageInstaller`, kênh `play` AAB + In-App Updates; mã dựng không thấy khoá). Nhánh `phase-p9/phat-hanh-android`.
+Thiết kế: ADR-0012 (kênh `github` APK + `PackageInstaller`, kênh `play` AAB + In-App Updates; mã dựng không thấy khoá). M1-M5 gộp ở PR #40 (08/12).
 
 - [x] M1 - ADR-0012 + chia mốc (08/12)
 - [x] M2 - Lõi Rust: `Target::AndroidArm64`/`AndroidUniversal`, cầu `update_download(target)` + `update_checked_path`, test mọi đích chỉ nhận
