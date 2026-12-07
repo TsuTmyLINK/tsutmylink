@@ -86,6 +86,9 @@ final class AndroidAppUpdater implements AppUpdater {
       await bridge.install(path);
     } on PlatformException catch (e) {
       throw UpdateFailure(e.code.startsWith('update.') ? e.code : 'update.io');
+    } on MissingPluginException {
+      // Flavor và `TMY_CHANNEL` lệch nhau lúc dựng (vd. bản play thiếu dart-define) ⇒ cầu không có phương thức.
+      throw const UpdateFailure('update.io');
     }
   }
 

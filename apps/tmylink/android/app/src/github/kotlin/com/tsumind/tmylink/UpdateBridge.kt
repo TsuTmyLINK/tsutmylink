@@ -10,11 +10,14 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.provider.Settings
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * Cập nhật một chạm kênh `github` (ADR-0012 mục 2.3): APK đã được lõi Rust tải + kiểm (mô tả gói ký Ed25519, SHA-256) và kiểm lại
@@ -25,7 +28,14 @@ class UpdateBridge(private val activity: Activity) {
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "arch" -> result.success(UpdateRules.pickArch(Build.SUPPORTED_ABIS.toList(), Process.is64Bit()))
-            "install" -> install(call.argument<String>("path"), result)
+            "install" -> {
+                // Một lượt cài một lúc: bấm hai lần/activity dựng lại không được ghi đè Result đang chờ (Dart sẽ treo).
+                if (pendingResult != null || waitingPermission != null) {
+                    result.error("update.busy", "đang cài", null)
+                } else {
+                    install(call.argument<String>("path"), result)
+                }
+            }
             else -> result.notImplemented()
         }
     }
@@ -58,16 +68,18 @@ class UpdateBridge(private val activity: Activity) {
             activity.startActivityForResult(intent, PERMISSION_REQUEST)
             return
         }
-        val reject = check(file)
-        if (reject != null) {
-            result.error(reject, "gói không hợp lệ", null)
-            return
-        }
-        try {
-            commit(file, result)
-        } catch (e: Exception) {
-            pendingResult = null
-            result.error("update.io", "không mở được phiên cài đặt", null)
+        // Đọc gói (~50 MB) + ghi phiên cài ngoài luồng giao diện (tránh ANR); trả kết quả về luồng chính.
+        pendingResult = result
+        io.execute {
+            val reject = try {
+                check(file) ?: run {
+                    commit(file)
+                    null
+                }
+            } catch (e: Exception) {
+                "update.io"
+            }
+            if (reject != null) main.post { finishInstall(null, reject) }
         }
     }
 
@@ -84,7 +96,7 @@ class UpdateBridge(private val activity: Activity) {
         )
     }
 
-    private fun commit(file: File, result: MethodChannel.Result) {
+    private fun commit(file: File) {
         val installer = activity.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(activity.packageName)
@@ -98,7 +110,7 @@ class UpdateBridge(private val activity: Activity) {
                 file.inputStream().use { it.copyTo(out) }
                 s.fsync(out)
             }
-            pendingResult = result
+            pendingSession = id
             val intent = Intent(activity, InstallResultReceiver::class.java).setPackage(activity.packageName)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
@@ -109,12 +121,17 @@ class UpdateBridge(private val activity: Activity) {
     private companion object {
         const val PERMISSION_REQUEST = 4128
         var waitingPermission: Pair<String, MethodChannel.Result>? = null
+        val io = Executors.newSingleThreadExecutor()
+        val main = Handler(Looper.getMainLooper())
     }
 }
 
 /** Kết quả phiên cài: cần xác nhận ⇒ mở màn của hệ điều hành; lỗi/huỷ ⇒ báo Dart (bản đang chạy giữ nguyên). */
 class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Chỉ nhận kết quả của đúng phiên app vừa mở.
+        val session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        if (session != pendingSession) return
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
@@ -123,23 +140,44 @@ class InstallResultReceiver : BroadcastReceiver() {
                 } else {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 }
-                confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity)
+                // Chống chuyển hướng intent: chỉ mở màn xác nhận cài của hệ điều hành, bỏ mọi cờ cấp quyền URI.
+                if (confirm == null || confirm.action != CONFIRM_INSTALL) {
+                    finishInstall(session, "update.io")
+                    return
+                }
+                confirm.flags = (confirm.flags and GRANT_FLAGS.inv()) or Intent.FLAG_ACTIVITY_NEW_TASK
+                try {
+                    context.startActivity(confirm)
+                } catch (e: Exception) {
+                    finishInstall(session, "update.io")
+                }
             }
-            PackageInstaller.STATUS_SUCCESS -> finish(null)
-            PackageInstaller.STATUS_FAILURE_ABORTED -> finish("update.cancelled")
-            PackageInstaller.STATUS_FAILURE_STORAGE -> finish("update.io")
-            else -> finish("update.mismatch")
+            PackageInstaller.STATUS_SUCCESS -> finishInstall(session, null)
+            PackageInstaller.STATUS_FAILURE_ABORTED -> finishInstall(session, "update.cancelled")
+            PackageInstaller.STATUS_FAILURE_STORAGE -> finishInstall(session, "update.io")
+            else -> finishInstall(session, "update.mismatch")
         }
     }
 
-    private fun finish(code: String?) {
-        val r = pendingResult ?: return
-        pendingResult = null
-        if (code == null) r.success(true) else r.error(code, "không cài", null)
+    private companion object {
+        const val CONFIRM_INSTALL = "android.content.pm.action.CONFIRM_INSTALL"
+        const val GRANT_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
     }
 }
 
+/** Kết quả đang chờ của lượt cài (một lượt một lúc) + mã phiên `PackageInstaller` của nó. */
 internal var pendingResult: MethodChannel.Result? = null
+@Volatile internal var pendingSession: Int? = null
+
+/** Trả kết quả đúng một lần; `session` null = lỗi trước khi mở phiên. Chạy trên luồng chính. */
+internal fun finishInstall(session: Int?, code: String?) {
+    if (session != null && session != pendingSession) return
+    val r = pendingResult ?: return
+    pendingResult = null
+    pendingSession = null
+    if (code == null) r.success(true) else r.error(code, "không cài", null)
+}
 
 private fun packageInfo(pm: PackageManager, own: String, file: File?): PackageInfo? {
     val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else {

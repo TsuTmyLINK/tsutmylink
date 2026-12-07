@@ -30,6 +30,11 @@ final class _Bridge implements AndroidUpdateChannel {
   }
 }
 
+final class _MissingBridge extends _Bridge {
+  @override
+  Future<void> install(String path) async => throw MissingPluginException();
+}
+
 final class _Core implements UpdateCore {
   final targets = <UpdateTarget>[];
   int cancels = 0;
@@ -103,10 +108,24 @@ void main() {
       ('update.cancelled', 'update.cancelled'),
       ('update.permission', 'update.permission'),
       ('khac', 'update.io'),
+      ('update.busy', 'update.busy'),
     ]) {
       b.error = PlatformException(code: from);
       await expectLater(u.install(_pkg), throwsA(isA<UpdateFailure>().having((e) => e.code, 'code', to)));
     }
+  });
+
+  test('flavor và TMY_CHANNEL lệch (cầu không có phương thức) ⇒ update.io', () async {
+    final b = _MissingBridge();
+    final u = AndroidAppUpdater(
+      current: '26.12.0401',
+      channel: 'github',
+      tempDir: '/c/update',
+      bridge: b,
+      core: _Core(),
+    );
+    await u.download('26.12.1501').last;
+    await expectLater(u.install(_pkg), throwsA(isA<UpdateFailure>().having((e) => e.code, 'code', 'update.io')));
   });
 
   test('kênh play ⇒ route play, không tải gói, gọi In-App Updates', () async {

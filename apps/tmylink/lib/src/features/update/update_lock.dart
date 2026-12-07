@@ -203,7 +203,7 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
         final code = e is UpdateFailure ? e.code : 'update.io';
         setState(() {
           // Người dùng từ chối ở màn xác nhận của hệ điều hành/cửa hàng ⇒ về modal, không báo lỗi.
-          _step = code == 'update.cancelled' ? _Step.idle : _Step.failed;
+          _step = code == 'update.cancelled' || code == 'update.busy' ? _Step.idle : _Step.failed;
           _error = code;
         });
       }

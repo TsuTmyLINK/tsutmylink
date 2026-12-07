@@ -205,6 +205,9 @@ jobs:
         run: |
           set -euo pipefail
           ghim=$(tr -d '[:space:]' < data/android/apk-signing-cert.sha256 2>/dev/null || true)
+          if [ -z "$ghim" ] && [ -n "$STORE" ]; then
+            echo "::error::Có secret TMYLINK_APK_STORE nhưng tệp ghim vân tay trống/thiếu - tệp ghim bị xoá? Dừng."; exit 1
+          fi
           if [ -z "$ghim" ]; then
             # Chưa có khoá APK (👤 ADR-0012 mục 6): bản Windows vẫn phát hành, không có tệp Android nào lên Release.
             echo "::warning::Chưa ghim vân tay khoá APK - bỏ Android ở bản này (chủ dự án chạy scripts/tao-keystore-android.sh apk)."
@@ -240,9 +243,16 @@ jobs:
           umask 077
           printf '%s' "$STORE" | base64 -d > "$RUNNER_TEMP/kho-upload"
           f="tsutmylink_${V}_android-universal.aab"
+          # Gradle đã ký AAB bằng khoá debug; jarsigner KÝ THÊM chứ không thay ⇒ gỡ chữ ký cũ trước.
+          cp "android/$f" "$RUNNER_TEMP/aab"
+          zip -q -d "$RUNNER_TEMP/aab" 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.EC' 'META-INF/*.DSA' || true
           jarsigner -keystore "$RUNNER_TEMP/kho-upload" -storetype PKCS12 -storepass:env STORE_PASSWORD -keypass:env STORE_PASSWORD \
-            -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "store/$f" "android/$f" "$KEY_ALIAS" >/dev/null
-          cert=$(keytool -printcert -jarfile "store/$f" -rfc | openssl x509 -outform DER | sha256sum | cut -d' ' -f1)
+            -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "store/$f" "$RUNNER_TEMP/aab" "$KEY_ALIAS" >/dev/null
+          rm -f "$RUNNER_TEMP/aab"
+          # Đúng MỘT chứng thư và trùng vân tay ghim.
+          pem=$(keytool -printcert -jarfile "store/$f" -rfc)
+          [ "$(grep -c 'BEGIN CERTIFICATE' <<<"$pem")" = 1 ] || { echo "::error::AAB có nhiều hơn một người ký - dừng"; exit 1; }
+          cert=$(openssl x509 -outform DER <<<"$pem" | sha256sum | cut -d' ' -f1)
           [ "$cert" = "$ghim" ] || { echo "::error::AAB ký ra chứng thư khác vân tay ghim - dừng"; exit 1; }
       - name: Xoá kho khoá
         if: always()

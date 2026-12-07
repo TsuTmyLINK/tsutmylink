@@ -38,7 +38,8 @@ có `arm`; máy 32-bit và giả lập dùng bản universal).
 
 `versionCode = YY·10⁶ + M·10⁴ + DD·10² + NN` (`26.12.0401` ⇒ `26120401`, `27.1.0101` ⇒ `27010101`) - khớp ví dụ của `VERSIONING` 2.2
 (`26111704`) và **luôn tăng** qua năm. Chữ `YYMDDNN` của bảng (tháng một chữ số) đọc theo nghĩa đen cho `27.1.0101` ra `2710101` < `26120401`
-⇒ hạ cấp; đã gửi phiếu `KN` cho bộ quy ước. `pubspec.yaml` giữ `version: <V>+<versionCode>`; `release.yml` kiểm số sau `+` bằng công thức.
+⇒ hạ cấp; đã gửi phiếu `KN-0034` cho bộ quy ước. Bản thử `-beta.N`/`-rc.N` dùng chung `versionCode` với bản chính cùng ngày ⇒ bản thử KHÔNG
+tự cập nhật lên bản chính cùng số (Rust `NotNewer`, Kotlin `not_newer`) - cài tay hoặc chờ bản kế. `pubspec.yaml` giữ `version: <V>+<versionCode>`; `release.yml` kiểm số sau `+` bằng công thức.
 
 ### 2.3. Cập nhật một chạm kênh `github`
 

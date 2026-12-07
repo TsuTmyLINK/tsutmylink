@@ -92,6 +92,15 @@ jobs:
           flutter test
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '17' }
+      # Bộ đệm phụ thuộc Gradle: Maven Central trả 429 khi runner tải lại từ đầu mỗi lượt (08/12/2026). Chỉ ở workflow kiểm -
+      # release.yml dựng sạch, không dùng bộ đệm (tránh nhiễm bộ đệm vào bản phát hành).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/tmylink/android/**/*.gradle.kts', 'apps/tmylink/android/gradle/wrapper/gradle-wrapper.properties', 'apps/tmylink/pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Android - hai kênh bản release (R8; khoá debug - khoá phát hành chỉ ở release.yml) + test Kotlin (ADR-0012)
         working-directory: apps/tmylink
         run: |
@@ -103,6 +112,11 @@ jobs:
           # Quyền cài gói CHỈ ở kênh github; bản Play không có (chính sách Play, DISTRIBUTION_TRUST 1.3 điểm 6).
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$aapt2" dump permissions "$apk" | grep -q REQUEST_INSTALL_PACKAGES || { echo "::error::APK github thiếu quyền cài gói"; exit 1; }
+          # Bản Play KHÔNG được có quyền cài gói (plugin có thể gộp quyền vào manifest).
+          aab=build/app/outputs/bundle/playRelease/app-play-release.aab
+          if unzip -p "$aab" base/manifest/AndroidManifest.xml | strings | grep -q REQUEST_INSTALL_PACKAGES; then
+            echo "::error::AAB play có quyền REQUEST_INSTALL_PACKAGES"; exit 1
+          fi
           (cd android && ./gradlew --no-daemon -q :app:testGithubDebugUnitTest)
           ls -l build/app/outputs/flutter-apk/*.apk build/app/outputs/bundle/playRelease/*.aab
 
