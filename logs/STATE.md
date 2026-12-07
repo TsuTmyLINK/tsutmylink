@@ -3,11 +3,10 @@
 > Agent đọc file này ở đầu mỗi phiên và cập nhật ở cuối mỗi phiên.
 > Quy trình: `.standards/docs/AGENT_PROTOCOL.md`. Kế hoạch: `docs/PLAN.md` (một Phase mỗi ngữ cảnh).
 
-## ⚠ Dừng build (06/12/2026)
+## Ổ đĩa (07/12/2026)
 
-- Ổ C (chứa VHDX WSL) còn ~100 MB: KHÔNG chạy build/test/`flutter`/`cargo`/`npm`/tải gói cục bộ cho tới khi phiên bộ quy ước
-  (`tsudev-standards-22`) báo ổ C đã có chỗ; việc cần kiểm thì dựa vào CI. Phiếu XD-0020 XONG 06/12: đã dọn ~45 GB bản build (PR #37 giới hạn
-  debuginfo profile dev). Chủ dự án thu nhỏ VHDX (`DISK_AND_WSL_SAFETY.md` D1-D2) rồi mới gỡ mục này.
+- Mục "Dừng build" (XD-0020) GỠ 07/12: kiểm `df -h /mnt/c` còn 181 GB trống (VHDX đã thu nhỏ); build/test cục bộ chạy lại bình thường,
+  vẫn dọn bản build theo `DISK_AND_WSL_SAFETY.md` mục 6 sau mỗi Phase.
 
 ## Chờ chủ dự án
 
@@ -65,7 +64,9 @@
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ
     `assets/brand/source/logo-tsutmylink.png`, `--check` trong `website.yml`; raster theo ngoại lệ 15.4 (vtracer 85 KB, bệt màu); logo thanh
     bên app, golden sinh lại bằng Flutter ghim; phiếu WEB-0008 gửi website chính. PR #29 ĐÃ GỘP (`757f56b`), workflow Website trên `main` xanh.
-  - [ ] MAU-0001 - bộ quy ước `v13.44.0` (HD-0037 xong): **hồng phấn trầm** `#8A5D66`/`#CA98A1` (hồng san hô trượt cổng màu) ⇒ sync `v13.44.0` rồi kiểm website + app - gửi `tsumind-standards` (lớp `tmylink` nằm ở `.standards`).
+  - [x] MAU-0001 - XONG 07/12 (nhánh `mau-0001/mau-hong-phan-tram`): website đã hồng phấn trầm từ sync `v13.50.0` (kiểm CSS production
+    07/12); app đổi `tool/gen_tokens.dart` sang `products/tmylink.json`, sinh lại `tokens.g.dart` + 16 golden + ảnh/video website bằng
+    Flutter ghim 3.47.8; gỡ dòng lệch chuẩn AGENTS.md B.4. Thẻ `/apps` của website chính lấy màu từ lớp `.standards` ⇒ không cần phiếu WEB.
   - [ ] KP-0001 - repo gốc ĐÃ KHÔI PHỤC 05/12: `Tmy156/LINK` Private, chủ `Tmy156`, 67 commit, đỉnh `d43627b`. Còn: bật Pages khôi phục giao diện gốc - chờ O2 (đổi quyền trang tính) hoặc `Tmy156` đồng ý commit gỡ 2 link nhạy cảm; agent hết quyền vào repo sau Transfer.
 - [ ] P9 - Phát hành Android
 - [ ] P11 - Gia cố bảo mật + pháp lý

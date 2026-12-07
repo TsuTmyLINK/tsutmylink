@@ -1,5 +1,5 @@
 // TỆP SINH TỰ ĐỘNG bởi tool/gen_tokens.dart - KHÔNG SỬA TAY.
-// Nguồn: .standards/tokens/design-tokens.json v4.0.0 + products/tsumind.json
+// Nguồn: .standards/tokens/design-tokens.json v4.0.0 + products/tmylink.json
 
 import 'dart:ui' show Color;
 
@@ -70,16 +70,16 @@ final class TsPalette {
     textPrimary: Color(0xFF0A0A0A),
     textSecondary: Color(0xFF334155),
     textMuted: Color(0xFF475569),
-    textLink: Color(0xFF025A9A),
-    primary: Color(0xFF046CB6),
-    primaryHover: Color(0xFF025A9A),
-    primaryActive: Color(0xFF014A80),
+    textLink: Color(0xFF784C55),
+    primary: Color(0xFF8A5D66),
+    primaryHover: Color(0xFF784C55),
+    primaryActive: Color(0xFF663C45),
     onPrimary: Color(0xFFFFFFFF),
-    focusRing: Color(0xFF046CB6),
-    accent: Color(0xFF034F88),
-    glow: Color(0x1A046CB6),
-    iconInfo: Color(0xFF046CB6),
-    iconNav: Color(0xFF025A9A),
+    focusRing: Color(0xFF8A5D66),
+    accent: Color(0xFF6B4049),
+    glow: Color(0x1A8A5D66),
+    iconInfo: Color(0xFF8A5D66),
+    iconNav: Color(0xFF784C55),
     success: Color(0xFF15803D),
     warning: Color(0xFFB45309),
     danger: Color(0xFFDC2626),
@@ -98,16 +98,16 @@ final class TsPalette {
     textPrimary: Color(0xFFEDEDED),
     textSecondary: Color(0xFFB4B4B4),
     textMuted: Color(0xFF8F8F8F),
-    textLink: Color(0xFF73BAFF),
-    primary: Color(0xFF4DAAFF),
-    primaryHover: Color(0xFF7ABDFF),
-    primaryActive: Color(0xFF1C93F1),
+    textLink: Color(0xFFD5AAB2),
+    primary: Color(0xFFCA98A1),
+    primaryHover: Color(0xFFD9AEB5),
+    primaryActive: Color(0xFFB3838C),
     onPrimary: Color(0xFF0A0A0A),
-    focusRing: Color(0xFF4DAAFF),
-    accent: Color(0xFFA1D0FF),
-    glow: Color(0x244DAAFF),
-    iconInfo: Color(0xFF4DAAFF),
-    iconNav: Color(0xFF73BAFF),
+    focusRing: Color(0xFFCA98A1),
+    accent: Color(0xFFE7C3C9),
+    glow: Color(0x24CA98A1),
+    iconInfo: Color(0xFFCA98A1),
+    iconNav: Color(0xFFD5AAB2),
     success: Color(0xFF4ADE80),
     warning: Color(0xFFFBBF24),
     danger: Color(0xFFF87171),
@@ -168,4 +168,4 @@ abstract final class TsLineHeight {
 }
 
 /// Phông tiêu đề của bản sắc sản phẩm.
-const tsFontDisplay = 'Exo 2';
+const tsFontDisplay = 'Inter';

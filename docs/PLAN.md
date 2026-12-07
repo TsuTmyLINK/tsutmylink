@@ -340,8 +340,9 @@ build website + Windows xanh. **Mô hình**: Sonnet (Opus khi vector hoá cần 
       không trùng sắc độ sản phẩm khác (`contact` #AB437B, `files`, `lotus`, `compass`...)
 - [x] Phiếu `HD-0037` XỬ LÝ 05/12 ở bộ quy ước `v13.44.0`: hồng san hô trượt cổng `check-products.mjs` (tối sát `danger`, sát TsuContact) ⇒
       chủ dự án chọn **hồng phấn trầm** sáng `#8A5D66` / tối `#CA98A1` (bảng sinh tự động). Lịch sử: phiếu ĐÃ GỬI 05/12 (`tsumind-standards/logs/handover/20261205_HD-0037_*`, nhắn `tsudev-standards-22`): đổi lớp `tmylink` (sáng + tối) + ghi chú bản sắc; chờ phát hành bộ quy ước <!-- TMNC-EXCEPTION: tên phiên thật -->
-- [ ] Sync bộ quy ước, kiểm website (`site/`) + app Flutter (bảng màu app lấy cùng mã), ảnh chụp trước/sau, deploy qua CI
-- [ ] Phiếu `WEB` cho website chính nếu thẻ `/apps` dùng màu sản phẩm
+- [x] Sync bộ quy ước, kiểm website (`site/`) + app Flutter (bảng màu app lấy cùng mã), ảnh chụp trước/sau, deploy qua CI - 07/12: website đã
+      hồng từ sync `v13.50.0`; app `gen_tokens.dart` → `products/tmylink.json`, 16 golden + ảnh/video website sinh lại (Flutter ghim 3.47.8)
+- [x] Phiếu `WEB` cho website chính nếu thẻ `/apps` dùng màu sản phẩm - không cần: website chính lấy lớp `tmylink` từ bản sao `.standards`
 
 **Nghiệm thu**: cổng màu của bộ quy ước ĐẠT, ảnh chụp sáng/tối, không còn mã màu chép tay ngoài `.standards`.
 

@@ -84,7 +84,6 @@ cd site && npm ci --ignore-scripts && npm run check && npm run build # website (
 | Tệp HTML trang link cũ ở gốc repo (tới P1) | Đang được GitHub Pages phục vụ, chưa có quyền ghi để đổi workflow | P1 chuyển vào `legacy/` |
 | Tìm kiếm tách theo âm tiết, chưa tách từ theo nghĩa (`SEARCH_AND_FILTER.md` 3.3) | Chưa có bộ tách từ tiếng Việt Rust ngoại tuyến đủ nhẹ; khớp mọi âm tiết theo tiền tố đủ cho số ký hiệu, tên, trích yếu | ADR-0004 mục 5; xem lại ở P11 |
 | `third_party/libsqlite3-sys` là bản vá của crate ngoài | SQLite3MC thay amalgamation SQLite để mã hoá không cần OpenSSL | ADR-0004 mục 2; nâng cấp theo `TMYLINK.md` |
-| App dùng định danh màu TsuMIND (`products/tsumind.json`) | Bộ quy ước chưa có định danh sản phẩm `tmylink` | Đề xuất bổ sung qua phiếu bàn giao P4 → bộ quy ước; đổi khi có (`tool/gen_tokens.dart`) |
 | Build Windows chỉ kiểm trên CI | Máy agent (WSL) không có bộ dựng Windows | Job `windows` trong `.github/workflows/flutter.yml` |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa

@@ -6,8 +6,8 @@ import 'dart:io';
 
 const _out = 'lib/src/ui/theme/tokens.g.dart';
 const _src = '../../.standards/tokens/design-tokens.json';
-// Chưa có bản sắc riêng `tmylink` trong bộ quy ước ⇒ dùng bản sắc TsuMIND (AGENTS.md B.4).
-const _product = 'tsumind';
+// Lớp bản sắc riêng `tmylink` (hồng phấn trầm, MAU-0001 / HD-0037 bộ quy ước v13.44.0).
+const _product = 'tmylink';
 const _productSrc = '../../.standards/tokens/products/$_product.json';
 
 String _camel(String k) {
