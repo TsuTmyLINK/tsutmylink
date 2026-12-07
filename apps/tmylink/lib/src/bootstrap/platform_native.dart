@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../app_version.dart';
 import '../bridge/generated/api.dart' as api;
@@ -13,6 +14,7 @@ import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/app_updater.dart';
+import '../services/app_updater_android.dart';
 import '../services/data_backup.dart';
 import '../services/device_sync.dart';
 import '../services/key_storage.dart';
@@ -38,11 +40,19 @@ Future<PlatformBindings> loadPlatform() async {
     channel: appChannel,
     platform: Platform.isAndroid ? 'android' : Platform.operatingSystem,
   );
-  return _NativeBindings(SecureKeyStorage(), db, updates);
+  // Android (ADR-0012): `<cacheDir>/update` - Kotlin chỉ nhận APK trong đúng thư mục này. Windows: %LOCALAPPDATA% (ADR-0011).
+  final AppUpdater updater = Platform.isAndroid
+      ? AndroidAppUpdater(
+          current: appVersion,
+          channel: appChannel,
+          tempDir: AndroidAppUpdater.tempDirFor((await getApplicationCacheDirectory()).path),
+        )
+      : RustAppUpdater(current: appVersion, tempDir: RustAppUpdater.defaultTempDir());
+  return _NativeBindings(SecureKeyStorage(), db, updates, updater);
 }
 
 final class _NativeBindings implements PlatformBindings {
-  _NativeBindings(this.storage, this._path, this.updates);
+  _NativeBindings(this.storage, this._path, this.updates, this.updater);
 
   @override
   final KeyStorage storage;
@@ -66,7 +76,7 @@ final class _NativeBindings implements PlatformBindings {
   @override
   final UpdateChecker updates;
   @override
-  final AppUpdater updater = RustAppUpdater(current: appVersion, tempDir: RustAppUpdater.defaultTempDir());
+  final AppUpdater updater;
   @override
   final SystemBadge systemBadge = Platform.isWindows ? ChannelSystemBadge() : const NoSystemBadge();
   @override

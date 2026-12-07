@@ -44,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1959018725;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2064611871;
 
 // Section: executor
 
@@ -3390,6 +3390,38 @@ fn wire__crate__api__directory__store_exists_impl(
         },
     )
 }
+fn wire__crate__api__update__update_checked_path_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "update_checked_path",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_temp_dir = <String>::sse_decode(&mut deserializer);
+            let api_target = <crate::api::update::UpdateTarget>::sse_decode(&mut deserializer);
+            let api_package = <crate::api::update::UpdatePackage>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, crate::api::error::ApiError>((move || {
+                let output_ok =
+                    crate::api::update::update_checked_path(api_temp_dir, api_target, api_package)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__update__update_clean_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -3445,6 +3477,7 @@ fn wire__crate__api__update__update_download_impl(
             let api_temp_dir = <String>::sse_decode(&mut deserializer);
             let api_latest = <String>::sse_decode(&mut deserializer);
             let api_current = <String>::sse_decode(&mut deserializer);
+            let api_target = <crate::api::update::UpdateTarget>::sse_decode(&mut deserializer);
             let api_cancel = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<UpdateCancel>,
             >>::sse_decode(&mut deserializer);
@@ -3471,6 +3504,7 @@ fn wire__crate__api__update__update_download_impl(
                         api_temp_dir,
                         api_latest,
                         api_current,
+                        api_target,
                         &*api_cancel_guard,
                         api_events,
                     )?;
@@ -5044,7 +5078,22 @@ impl SseDecode for crate::api::update::UpdateRoute {
             1 => crate::api::update::UpdateRoute::Scoop,
             2 => crate::api::update::UpdateRoute::Store,
             3 => crate::api::update::UpdateRoute::Manual,
+            4 => crate::api::update::UpdateRoute::Apk,
+            5 => crate::api::update::UpdateRoute::Play,
             _ => unreachable!("Invalid variant for UpdateRoute: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::update::UpdateTarget {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::update::UpdateTarget::WindowsX64,
+            1 => crate::api::update::UpdateTarget::AndroidArm64,
+            2 => crate::api::update::UpdateTarget::AndroidUniversal,
+            _ => unreachable!("Invalid variant for UpdateTarget: {}", inner),
         };
     }
 }
@@ -5212,10 +5261,10 @@ fn pde_ffi_dispatcher_primary_impl(
         76 => wire__crate__api__pin__pin_create_verifier_impl(port, ptr, rust_vec_len, data_len),
         78 => wire__crate__api__pin__pin_verify_impl(port, ptr, rust_vec_len, data_len),
         80 => wire__crate__api__link__qr_scan_luma_impl(port, ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
-        85 => wire__crate__api__integrity__update_gate_check_impl(port, ptr, rust_vec_len, data_len),
-        86 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
-        87 => wire__crate__api__update__update_install_scoop_impl(port, ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
+        86 => wire__crate__api__integrity__update_gate_check_impl(port, ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__update__update_install_scoop_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5249,9 +5298,10 @@ fn pde_ffi_dispatcher_sync_impl(
         77 => wire__crate__api__pin__pin_lockout_seconds_impl(ptr, rust_vec_len, data_len),
         79 => wire__crate__api__link__qr_encode_impl(ptr, rust_vec_len, data_len),
         81 => wire__crate__api__directory__store_exists_impl(ptr, rust_vec_len, data_len),
-        82 => wire__crate__api__update__update_clean_impl(ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__integrity__update_gate_cached_impl(ptr, rust_vec_len, data_len),
-        88 => wire__crate__api__update__update_route_impl(ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__update__update_checked_path_impl(ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__update__update_clean_impl(ptr, rust_vec_len, data_len),
+        85 => wire__crate__api__integrity__update_gate_cached_impl(ptr, rust_vec_len, data_len),
+        89 => wire__crate__api__update__update_route_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6305,6 +6355,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::update::UpdateRoute {
             Self::Scoop => 1.into_dart(),
             Self::Store => 2.into_dart(),
             Self::Manual => 3.into_dart(),
+            Self::Apk => 4.into_dart(),
+            Self::Play => 5.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -6312,6 +6364,25 @@ impl flutter_rust_bridge::IntoDart for crate::api::update::UpdateRoute {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::update::UpdateRoute {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::update::UpdateRoute> for crate::api::update::UpdateRoute {
     fn into_into_dart(self) -> crate::api::update::UpdateRoute {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::update::UpdateTarget {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::WindowsX64 => 0.into_dart(),
+            Self::AndroidArm64 => 1.into_dart(),
+            Self::AndroidUniversal => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::update::UpdateTarget {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::update::UpdateTarget>
+    for crate::api::update::UpdateTarget
+{
+    fn into_into_dart(self) -> crate::api::update::UpdateTarget {
         self
     }
 }
@@ -7431,6 +7502,25 @@ impl SseEncode for crate::api::update::UpdateRoute {
                 crate::api::update::UpdateRoute::Scoop => 1,
                 crate::api::update::UpdateRoute::Store => 2,
                 crate::api::update::UpdateRoute::Manual => 3,
+                crate::api::update::UpdateRoute::Apk => 4,
+                crate::api::update::UpdateRoute::Play => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::update::UpdateTarget {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::update::UpdateTarget::WindowsX64 => 0,
+                crate::api::update::UpdateTarget::AndroidArm64 => 1,
+                crate::api::update::UpdateTarget::AndroidUniversal => 2,
                 _ => {
                     unimplemented!("");
                 }

@@ -2587,6 +2587,18 @@ abstract class AppLocalizations {
   /// **'Không lưu tạm được biểu mẫu đang sửa nên chưa cài bản cập nhật.'**
   String get updateErrorDraft;
 
+  /// No description provided for @updateErrorPermission.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần cho phép Tsu Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.'**
+  String get updateErrorPermission;
+
+  /// No description provided for @updateErrorStorePending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cửa hàng chưa có bản mới - thường chỉ chậm vài giờ, hãy thử lại sau.'**
+  String get updateErrorStorePending;
+
   /// No description provided for @docsDraftRestored.
   ///
   /// In vi, this message translates to:

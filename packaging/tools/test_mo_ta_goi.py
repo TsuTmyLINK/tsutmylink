@@ -39,12 +39,12 @@ class MoTaGoi(unittest.TestCase):
         self.goi = self.d / f"tsutmylink_{V}_windows-x64-setup.exe"
         self.goi.write_bytes(b"goi thu" * 1000)
 
-    def chay(self, key: bytes, ghim: dict) -> tuple[int, str]:
+    def chay(self, key: bytes, ghim: dict, *them: str) -> tuple[int, str]:
         (self.d / "jwks.json").write_text(json.dumps(ghim))
         err = io.StringIO()
         with mock.patch.object(mt, "JWKS", self.d / "jwks.json"), mock.patch.dict(os.environ, {mt.ENV_KEY: key.decode()}), \
                 contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
-            rc = mt.main(["--version", V, "--dist", str(self.d), "--out", str(self.d / "ra")])
+            rc = mt.main(["--version", V, "--dist", str(self.d), "--out", str(self.d / "ra"), *them])
         return rc, err.getvalue()
 
     def test_sinh_va_ky(self):
@@ -59,6 +59,24 @@ class MoTaGoi(unittest.TestCase):
         self.assertEqual(giua, "")
         self.assertEqual(json.loads(base64.urlsafe_b64decode(h + "==")), {"alg": "EdDSA", "kid": "thu"})
         self.assertEqual(len(base64.urlsafe_b64decode(s + "==")), 64)
+
+    def test_android_hai_dich(self):
+        k = khoa()
+        for arch in ("arm64", "universal"):
+            (self.d / f"tsutmylink_{V}_android-{arch}.apk").write_bytes(arch.encode() * 100)
+        rc, err = self.chay(k, jwks(k), "--dich", "windows-x64,android-arm64,android-universal")
+        self.assertEqual((rc, err), (0, ""))
+        for arch in ("arm64", "universal"):
+            d = json.loads((self.d / "ra" / f"tsutmylink_{V}_update-android-{arch}.json").read_bytes())
+            self.assertEqual((d["platform"], d["arch"], d["asset"]), ("android", arch, f"tsutmylink_{V}_android-{arch}.apk"))
+            self.assertTrue((self.d / "ra" / f"tsutmylink_{V}_update-android-{arch}.json.sig").is_file())
+
+    def test_thieu_goi_mot_dich_hoac_dich_la_thi_dung_khong_ghi_gi(self):
+        k = khoa()
+        for dich in ("windows-x64,android-arm64", "linux-x64", "windows-x64,windows-x64", ""):
+            rc, _ = self.chay(k, jwks(k), "--dich", dich)
+            self.assertEqual(rc, 1, dich)
+            self.assertFalse((self.d / "ra").exists(), dich)
 
     def test_khoa_khong_ghim_thi_dung(self):
         for ghim in ({"keys": []}, jwks(khoa())):

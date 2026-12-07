@@ -19,27 +19,36 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.tsumind.tmylink"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26 // Keystore + local_auth ổn định; đồng bộ hệ TsuMIND (tsuscan)
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
+        // versionCode = số sau `+` của pubspec (`YY·10⁶ + M·10⁴ + DD·10² + NN`, ADR-0012 mục 2.2). KHÔNG dùng --split-per-abi
+        // (Flutter cộng 1000 × ABI ⇒ bản arm64 và universal lệch mã) - release.yml dựng riêng từng tệp.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    // Kênh phát hành (ADR-0012 mục 2.1): `github` (APK, PackageInstaller, quyền REQUEST_INSTALL_PACKAGES chỉ ở src/github) và `play`
+    // (AAB, In-App Updates). Cùng applicationId; khoá ký khác nhau ⇒ không cập nhật chéo.
+    flavorDimensions += "kenh"
+    productFlavors {
+        create("github") { dimension = "kenh" }
+        create("play") { dimension = "kenh" }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Gradle (và mọi plugin/mã dựng bên thứ ba) KHÔNG bao giờ thấy khoá phát hành (ADR-0012 mục 2.6): bản dựng ký khoá debug,
+            // job `ky-cap-nhat` của release.yml ký lại bằng apksigner/jarsigner trong Environment `release` rồi đối chiếu vân tay ghim.
             signingConfig = signingConfigs.getByName("debug")
+            // Gia cố bản phát hành (APP_INTEGRITY.md 5.2, dự án OPEN ⇒ R8 thường, không full mode/làm rối).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 kotlin {
@@ -54,4 +63,7 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // In-App Updates CHỈ ở bản Play (ADR-0012 mục 2.4); bản GitHub không có mã đóng của Google.
+    "playImplementation"("com.google.android.play:app-update:2.1.0")
+    testImplementation("junit:junit:4.13.2")
 }

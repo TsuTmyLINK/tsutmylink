@@ -2,6 +2,8 @@
 //!
 //! Luồng giao diện: [`update_route`] ⇒ `nsis`: [`update_download`] (luồng tiến trình) ⇒ [`update_install`] ⇒ thoát app;
 //! `scoop`: [`update_install_scoop`] ⇒ thoát app; `store`/`manual`: mở trang (giới hạn nền tảng) / **Tải thủ công**.
+//! Android (ADR-0012): giao diện chọn `apk`/`play` theo kênh lúc dựng; `apk`: [`update_download`] với đích Android ⇒
+//! [`update_checked_path`] ⇒ `PackageInstaller` (Kotlin); `play`: In-App Updates (Kotlin), không qua lõi.
 //! Lỗi trả mã ổn định `update.*` để giao diện hiện một câu + **Thử lại** + **Tải thủ công**.
 
 use super::error::{ApiError, ApiResult};
@@ -27,6 +29,32 @@ pub enum UpdateRoute {
     Store,
     /// Không cập nhật tại chỗ được: **Tải thủ công**.
     Manual,
+    /// Android kênh `github`: tải + kiểm APK rồi cài bằng `PackageInstaller`. [`update_route`] không bao giờ trả giá trị này -
+    /// giao diện chọn theo kênh biết lúc dựng (`TMY_CHANNEL`).
+    Apk,
+    /// Android kênh `play`: In-App Updates `IMMEDIATE`. Như [`UpdateRoute::Apk`], do giao diện chọn.
+    Play,
+}
+
+/// Gói của nền tảng + kiến trúc nào (ADR-0011, ADR-0012).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateTarget {
+    /// Bộ cài NSIS Windows x64.
+    WindowsX64,
+    /// APK Android chỉ `arm64-v8a`.
+    AndroidArm64,
+    /// APK Android nhiều ABI.
+    AndroidUniversal,
+}
+
+impl From<UpdateTarget> for Target {
+    fn from(t: UpdateTarget) -> Self {
+        match t {
+            UpdateTarget::WindowsX64 => Self::WindowsX64,
+            UpdateTarget::AndroidArm64 => Self::AndroidArm64,
+            UpdateTarget::AndroidUniversal => Self::AndroidUniversal,
+        }
+    }
 }
 
 /// Kênh của bản đang chạy (đọc đường dẫn tệp chạy, không mạng).
@@ -122,12 +150,13 @@ fn api_err(e: UpdateError) -> ApiError {
     ApiError::new(code, e.to_string())
 }
 
-/// Tải + kiểm gói Windows x64 của `latest` vào `temp_dir` (thư mục bộ đệm `...\Cache\update`), đẩy sự kiện qua
-/// `events`: tiến trình (thưa, mỗi 256 KiB) rồi sự kiện cuối kèm gói. Lỗi/huỷ ⇒ lỗi luồng, không còn tệp tạm.
+/// Tải + kiểm gói `target` của `latest` vào `temp_dir` (Windows: `...\Cache\update`; Android: `<cacheDir>/update`), đẩy sự
+/// kiện qua `events`: tiến trình (thưa, mỗi 256 KiB) rồi sự kiện cuối kèm gói. Lỗi/huỷ ⇒ lỗi luồng, không còn tệp tạm.
 pub fn update_download(
     temp_dir: String,
     latest: String,
     current: String,
+    target: UpdateTarget,
     cancel: &UpdateCancel,
     events: StreamSink<UpdateEvent>,
 ) -> ApiResult<()> {
@@ -150,7 +179,7 @@ pub fn update_download(
     let (_, pkg) = rt
         .block_on(update::fetch_verified(
             Path::new(&temp_dir),
-            Target::WindowsX64,
+            target.into(),
             &latest,
             &current,
             &cancel.0,
@@ -169,6 +198,19 @@ pub fn update_download(
 /// gọi) và thoát app ngay.
 pub fn update_install(temp_dir: String, package: UpdatePackage) -> ApiResult<()> {
     install::launch_installer(Path::new(&temp_dir), Target::WindowsX64, &package.into()).map_err(api_err)
+}
+
+/// Android: kiểm lại gói (tên đúng khuôn của `target` + phiên bản, cỡ + SHA-256 trùng mô tả đã ký) ngay trước khi giao cho
+/// `PackageInstaller`; trả đường dẫn tệp được phép cài. Sai ⇒ `update.*`, giao diện dọn tệp tạm.
+#[frb(sync)]
+pub fn update_checked_path(
+    temp_dir: String,
+    target: UpdateTarget,
+    package: UpdatePackage,
+) -> ApiResult<String> {
+    install::checked_installer(Path::new(&temp_dir), target.into(), &package.into())
+        .map(|p| p.to_string_lossy().into_owned())
+        .map_err(api_err)
 }
 
 /// Kênh Scoop: chạy ẩn `scoop update tsutmylink` (chờ app thoát) rồi mở lại. `Ok` ⇒ thoát app ngay.
@@ -200,6 +242,39 @@ mod tests {
         if !cfg!(windows) {
             assert_eq!(update_route(), UpdateRoute::Manual);
         }
+    }
+
+    #[test]
+    fn kiem_lai_apk_truoc_khi_cai() {
+        use sha2::{Digest, Sha256};
+        let dir = tempfile::tempdir().unwrap();
+        let body = b"apk thu".repeat(100);
+        let v = "26.12.1001";
+        let asset = Target::AndroidArm64.asset_name(v);
+        std::fs::write(dir.path().join(&asset), &body).unwrap();
+        let sha = Sha256::digest(&body).iter().fold(String::new(), |mut s, b| {
+            use std::fmt::Write as _;
+            let _ = write!(s, "{b:02x}");
+            s
+        });
+        let pkg = UpdatePackage {
+            version: v.into(),
+            asset: asset.clone(),
+            size: body.len() as u64,
+            sha256: sha,
+        };
+        let d = dir.path().to_string_lossy().into_owned();
+        let p = update_checked_path(d.clone(), UpdateTarget::AndroidArm64, pkg.clone()).unwrap();
+        assert!(p.ends_with(&asset));
+        // Tên của đích khác / tệp bị sửa sau khi tải ⇒ dừng.
+        assert_eq!(
+            update_checked_path(d.clone(), UpdateTarget::AndroidUniversal, pkg.clone())
+                .unwrap_err()
+                .code,
+            "update.mismatch"
+        );
+        std::fs::write(dir.path().join(&asset), b"khac").unwrap();
+        assert!(update_checked_path(d, UpdateTarget::AndroidArm64, pkg).is_err());
     }
 
     #[test]

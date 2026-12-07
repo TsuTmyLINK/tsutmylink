@@ -1105,6 +1105,8 @@
   "updateErrorIo": "Không ghi được tệp cập nhật - ổ đĩa có thể đã đầy hoặc tệp đang bị khoá.",
   "updateErrorNotNewer": "Bản cập nhật không mới hơn phiên bản đang chạy nên chưa được cài.",
   "updateErrorDraft": "Không lưu tạm được biểu mẫu đang sửa nên chưa cài bản cập nhật.",
+  "updateErrorPermission": "Cần cho phép Tsu Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.",
+  "updateErrorStorePending": "Cửa hàng chưa có bản mới - thường chỉ chậm vài giờ, hãy thử lại sau.",
   "docsDraftRestored": "Đây là nội dung bạn đang sửa dở trước khi app cập nhật - chưa được lưu. Kiểm tra rồi bấm Lưu.",
   "docsDraftLost": "Không mở lại được văn bản đang sửa trước khi cập nhật (văn bản có thể đã bị xoá).",
   "aboutAppVersion": "Phiên bản {version}",

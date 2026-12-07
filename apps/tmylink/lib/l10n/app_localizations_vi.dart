@@ -1489,6 +1489,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get updateErrorDraft => 'Không lưu tạm được biểu mẫu đang sửa nên chưa cài bản cập nhật.';
 
   @override
+  String get updateErrorPermission => 'Cần cho phép Tsu Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.';
+
+  @override
+  String get updateErrorStorePending => 'Cửa hàng chưa có bản mới - thường chỉ chậm vài giờ, hãy thử lại sau.';
+
+  @override
   String get docsDraftRestored =>
       'Đây là nội dung bạn đang sửa dở trước khi app cập nhật - chưa được lưu. Kiểm tra rồi bấm Lưu.';
 

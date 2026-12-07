@@ -9,22 +9,24 @@ import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `api_err`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// Kênh của bản đang chạy (đọc đường dẫn tệp chạy, không mạng).
 UpdateRoute updateRoute() => RustLib.instance.api.crateApiUpdateUpdateRoute();
 
-/// Tải + kiểm gói Windows x64 của `latest` vào `temp_dir` (thư mục bộ đệm `...\Cache\update`), đẩy sự kiện qua
-/// `events`: tiến trình (thưa, mỗi 256 KiB) rồi sự kiện cuối kèm gói. Lỗi/huỷ ⇒ lỗi luồng, không còn tệp tạm.
+/// Tải + kiểm gói `target` của `latest` vào `temp_dir` (Windows: `...\Cache\update`; Android: `<cacheDir>/update`), đẩy sự
+/// kiện qua `events`: tiến trình (thưa, mỗi 256 KiB) rồi sự kiện cuối kèm gói. Lỗi/huỷ ⇒ lỗi luồng, không còn tệp tạm.
 Stream<UpdateEvent> updateDownload({
   required String tempDir,
   required String latest,
   required String current,
+  required UpdateTarget target,
   required UpdateCancel cancel,
 }) => RustLib.instance.api.crateApiUpdateUpdateDownload(
   tempDir: tempDir,
   latest: latest,
   current: current,
+  target: target,
   cancel: cancel,
 );
 
@@ -32,6 +34,11 @@ Stream<UpdateEvent> updateDownload({
 /// gọi) và thoát app ngay.
 Future<void> updateInstall({required String tempDir, required UpdatePackage package}) =>
     RustLib.instance.api.crateApiUpdateUpdateInstall(tempDir: tempDir, package: package);
+
+/// Android: kiểm lại gói (tên đúng khuôn của `target` + phiên bản, cỡ + SHA-256 trùng mô tả đã ký) ngay trước khi giao cho
+/// `PackageInstaller`; trả đường dẫn tệp được phép cài. Sai ⇒ `update.*`, giao diện dọn tệp tạm.
+String updateCheckedPath({required String tempDir, required UpdateTarget target, required UpdatePackage package}) =>
+    RustLib.instance.api.crateApiUpdateUpdateCheckedPath(tempDir: tempDir, target: target, package: package);
 
 /// Kênh Scoop: chạy ẩn `scoop update tsutmylink` (chờ app thoát) rồi mở lại. `Ok` ⇒ thoát app ngay.
 Future<void> updateInstallScoop() => RustLib.instance.api.crateApiUpdateUpdateInstallScoop();
@@ -120,4 +127,23 @@ enum UpdateRoute {
 
   /// Không cập nhật tại chỗ được: **Tải thủ công**.
   manual,
+
+  /// Android kênh `github`: tải + kiểm APK rồi cài bằng `PackageInstaller`. [`update_route`] không bao giờ trả giá trị này -
+  /// giao diện chọn theo kênh biết lúc dựng (`TMY_CHANNEL`).
+  apk,
+
+  /// Android kênh `play`: In-App Updates `IMMEDIATE`. Như [`UpdateRoute::Apk`], do giao diện chọn.
+  play,
+}
+
+/// Gói của nền tảng + kiến trúc nào (ADR-0011, ADR-0012).
+enum UpdateTarget {
+  /// Bộ cài NSIS Windows x64.
+  windowsX64,
+
+  /// APK Android chỉ `arm64-v8a`.
+  androidArm64,
+
+  /// APK Android nhiều ABI.
+  androidUniversal,
 }

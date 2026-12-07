@@ -128,13 +128,14 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
     super.dispose();
   }
 
-  /// **Cập nhật ngay**: NSIS ⇒ tải + kiểm + cài ngầm; Scoop ⇒ `scoop update` ẩn; Store/không cài tại chỗ được ⇒ mở trang
+  /// **Cập nhật ngay**: NSIS/APK ⇒ tải + kiểm + cài (APK: một xác nhận của Android); Scoop ⇒ `scoop update` ẩn; Play ⇒ In-App
+  /// Updates; Store/không cài tại chỗ được ⇒ mở trang
   /// (giới hạn nền tảng - mục 2.7 bảng kênh).
   Future<void> _update() async {
     switch (_updater.route) {
-      case UpdateRoute.nsis:
+      case UpdateRoute.nsis || UpdateRoute.apk:
         _download();
-      case UpdateRoute.scoop:
+      case UpdateRoute.scoop || UpdateRoute.play:
         await _install(null);
       case UpdateRoute.store || UpdateRoute.manual:
         await _manual();
@@ -199,9 +200,11 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
       // Bản đang chạy chạy tiếp với biểu mẫu còn mở ⇒ nháp vừa ghi thành cũ, bỏ để lần mở sau không mở lại bản cũ.
       await unsaved?.discardSaved();
       if (mounted) {
+        final code = e is UpdateFailure ? e.code : 'update.io';
         setState(() {
-          _step = _Step.failed;
-          _error = e is UpdateFailure ? e.code : 'update.io';
+          // Người dùng từ chối ở màn xác nhận của hệ điều hành/cửa hàng ⇒ về modal, không báo lỗi.
+          _step = code == 'update.cancelled' || code == 'update.busy' ? _Step.idle : _Step.failed;
+          _error = code;
         });
       }
     }
@@ -219,6 +222,8 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
     'update.io' => l.updateErrorIo,
     'update.not_newer' => l.updateErrorNotNewer,
     'update.draft' => l.updateErrorDraft,
+    'update.permission' => l.updateErrorPermission,
+    'update.store_pending' => l.updateErrorStorePending,
     _ => l.updateErrorVerify,
   };
 

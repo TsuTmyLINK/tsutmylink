@@ -5,7 +5,7 @@ import '../bridge/generated/api/error.dart';
 import '../bridge/generated/api/update.dart' as api;
 import '../bridge/generated/api/update.dart' show UpdatePackage, UpdateRoute;
 
-export '../bridge/generated/api/update.dart' show UpdatePackage, UpdateRoute;
+export '../bridge/generated/api/update.dart' show UpdatePackage, UpdateRoute, UpdateTarget;
 
 /// Tiến trình tải gói (`APP_INTEGRITY.md` mục 2.7 bước 1).
 final class UpdateProgressEvent {
@@ -76,7 +76,13 @@ final class RustAppUpdater implements AppUpdater {
     if (dir == null) return Stream.error(const UpdateFailure('update.io'));
     final cancel = _cancel = api.UpdateCancel();
     return api
-        .updateDownload(tempDir: dir, latest: latest, current: current, cancel: cancel)
+        .updateDownload(
+          tempDir: dir,
+          latest: latest,
+          current: current,
+          target: api.UpdateTarget.windowsX64,
+          cancel: cancel,
+        )
         .map((e) => UpdateProgressEvent(e.received.toInt(), e.total.toInt(), e.package))
         .handleError((Object e) => throw UpdateFailure(e is ApiError ? e.code : 'update.io'));
   }

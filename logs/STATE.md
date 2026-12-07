@@ -68,12 +68,19 @@
     07/12); app đổi `tool/gen_tokens.dart` sang `products/tmylink.json`, sinh lại `tokens.g.dart` + 16 golden + ảnh/video website bằng
     Flutter ghim 3.47.8; gỡ dòng lệch chuẩn AGENTS.md B.4. Thẻ `/apps` của website chính lấy màu từ lớp `.standards` ⇒ không cần phiếu WEB.
   - [ ] KP-0001 - repo gốc ĐÃ KHÔI PHỤC 05/12: `Tmy156/LINK` Private, chủ `Tmy156`, 67 commit, đỉnh `d43627b`. Còn: bật Pages khôi phục giao diện gốc - chờ O2 (đổi quyền trang tính) hoặc `Tmy156` đồng ý commit gỡ 2 link nhạy cảm; agent hết quyền vào repo sau Transfer.
-- [ ] P9 - Phát hành Android
+- [ ] P9 - Phát hành Android - ĐANG LÀM (08/12, nhánh `phase-p9/phat-hanh-android`, ADR-0012): M1-M5 XONG (lõi Rust đích Android, Kotlin
+  `UpdateBridge` mỗi flavor, `AndroidAppUpdater`, Gradle flavor + R8, `release.yml` dựng không bí mật + ký lại bằng `apksigner` đối chiếu vân tay
+  ghim, `mo_ta_goi.py --dich`, `scripts/tao-keystore-android.sh`). Còn: M6 hồ sơ (Play quyền theo kênh, MASVS L2, trang Tải về - phiếu WEB,
+  THREAT_MODEL), M7 👤 tạo keystore APK. Phiếu KN-0034 gửi bộ quy ước (versionCode tháng một chữ số).
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
+
+- 👤 P9 M7 (08/12): tạo khoá ký APK - gõ RIÊNG trong terminal thật: `./scripts/tao-keystore-android.sh apk` (cần `age`; sao lưu `.age` bắt buộc,
+  chép ra ngoài máy). Xong báo agent để PR ghim `data/android/apk-signing-cert.sha256`. Chưa có ⇒ `release.yml` bỏ Android (cảnh báo), bản Windows vẫn
+  phát hành. Khoá upload Play (`... upload`) để tới Phase `⏰ Play Console`.
 
 - Logo riêng app: XONG 05/12 (BR-0001) - logo chủ dự án giao thay dấu tạm ở mọi icon; nợ độ phân giải (ô gốc 516 px) ghi ở
   `assets/brand/README.md` - có ảnh gốc >= 1536 px hoặc vector thì thay ảnh gốc rồi chạy lại.

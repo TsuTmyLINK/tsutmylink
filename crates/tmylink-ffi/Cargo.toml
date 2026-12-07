@@ -33,6 +33,7 @@ rqrr = { version = "0.11.0", default-features = false }
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 tempfile.workspace = true
+sha2.workspace = true
 rusqlite.workspace = true
 
 # KHÔNG kế thừa `unsafe_code = "forbid"` của workspace: mã do flutter_rust_bridge sinh (`frb_generated.rs`) dùng
