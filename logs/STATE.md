@@ -68,7 +68,7 @@
     07/12); app đổi `tool/gen_tokens.dart` sang `products/tmylink.json`, sinh lại `tokens.g.dart` + 16 golden + ảnh/video website bằng
     Flutter ghim 3.47.8; gỡ dòng lệch chuẩn AGENTS.md B.4. Thẻ `/apps` của website chính lấy màu từ lớp `.standards` ⇒ không cần phiếu WEB.
   - [ ] KP-0001 - repo gốc ĐÃ KHÔI PHỤC 05/12: `Tmy156/LINK` Private, chủ `Tmy156`, 67 commit, đỉnh `d43627b`. Còn: bật Pages khôi phục giao diện gốc - chờ O2 (đổi quyền trang tính) hoặc `Tmy156` đồng ý commit gỡ 2 link nhạy cảm; agent hết quyền vào repo sau Transfer.
-- [ ] P9 - Phát hành Android - ĐANG LÀM (08/12, nhánh `phase-p9/phat-hanh-android`, ADR-0012): M1-M5 XONG (lõi Rust đích Android, Kotlin
+- [ ] P9 - Phát hành Android - ĐANG LÀM (08/12, ADR-0012): M1-M5 XONG, PR #40 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT; 4 mục NÊN SỬA đã sửa) (lõi Rust đích Android, Kotlin
   `UpdateBridge` mỗi flavor, `AndroidAppUpdater`, Gradle flavor + R8, `release.yml` dựng không bí mật + ký lại bằng `apksigner` đối chiếu vân tay
   ghim, `mo_ta_goi.py --dich`, `scripts/tao-keystore-android.sh`). Còn: M6 hồ sơ (Play quyền theo kênh, MASVS L2, trang Tải về - phiếu WEB,
   THREAT_MODEL), M7 👤 tạo keystore APK. Phiếu KN-0034 gửi bộ quy ước (versionCode tháng một chữ số).
