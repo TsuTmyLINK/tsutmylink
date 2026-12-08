@@ -43,7 +43,13 @@ if (rel && !rel.draft && !rel.prerelease) {
   }
   if (!tep.some((t) => t.loai === 'installer')) throw new Error(`Release ${rel.tag_name} thiếu bộ cài theo packaging/package.json`);
   const sums = (rel.assets ?? []).find((a) => a.name === pkg.release.sums);
-  release = { phienBan: v, the: rel.tag_name, ngay: String(rel.published_at).slice(0, 10), url: rel.html_url, sums: sums?.browser_download_url ?? null, tep };
+  // APK (P9, ADR-0012): kèm vân tay SHA-256 chứng thư ký đã ghim trong repo để trang Tải về in lệnh `apksigner` đối chiếu.
+  let vanTayApk = null;
+  if (tep.some((t) => t.loai === 'apk')) {
+    vanTayApk = readFileSync(join(goc, '../data/android/apk-signing-cert.sha256'), 'utf8').trim();
+    if (!/^[0-9a-f]{64}$/.test(vanTayApk)) throw new Error('data/android/apk-signing-cert.sha256 sai khuôn (64 hex thường)');
+  }
+  release = { phienBan: v, the: rel.tag_name, ngay: String(rel.published_at).slice(0, 10), url: rel.html_url, sums: sums?.browser_download_url ?? null, tep, vanTayApk };
 }
 
 const cat = await lay('catalog', SCOOP_CATALOG);
@@ -55,4 +61,4 @@ const winget = wg && release ? { id: pkg.winget, cai: `winget install --id ${pkg
 
 const ra = { schema: 1, nguon: 'scripts/kenh-cai.mjs', release, winget, scoop };
 writeFileSync(tepRa, JSON.stringify(ra, null, 2) + '\n');
-console.log(`[kenh-cai] release=${release?.phienBan ?? 'chưa có'} winget=${winget ? 'có' : 'chưa'} scoop=${scoop ? 'có' : 'chưa'}`);
+console.log(`[kenh-cai] release=${release?.phienBan ?? 'chưa có'} apk=${release?.vanTayApk ? 'có' : 'chưa'} winget=${winget ? 'có' : 'chưa'} scoop=${scoop ? 'có' : 'chưa'}`);

@@ -34,6 +34,16 @@
       "kind": "portable",
       "bin": "tmylink.exe",
       "shortcut": "Tsu Tmy LINK"
+    },
+    "android-arm64": {
+      "file": "tsutmylink_{version}_android-arm64.apk",
+      "kind": "apk",
+      "abi": "arm64-v8a"
+    },
+    "android-universal": {
+      "file": "tsutmylink_{version}_android-universal.apk",
+      "kind": "apk",
+      "abi": "arm64-v8a, armeabi-v7a, x86_64"
     }
   },
   "msix": {

@@ -384,8 +384,11 @@ Thiết kế: ADR-0012 (kênh `github` APK + `PackageInstaller`, kênh `play` AA
 - [x] M4 - Gradle: flavor `github`/`play`, R8 + `shrinkResources`, `REQUEST_INSTALL_PACKAGES` chỉ ở `src/github`, thư viện Play chỉ ở `play` (08/12)
 - [x] M5 - `release.yml`: job `android` (không bí mật) + ký lại bằng `apksigner`/`jarsigner` ở `ky-cap-nhat`, đối chiếu vân tay ghim, mô tả gói
       ba đích, kiểm `versionCode`; `flutter.yml` dựng hai flavor release + test Kotlin; `mo_ta_goi.py --dich`; `scripts/tao-keystore-android.sh` (08/12)
-- [ ] M6 - Hồ sơ: `docs/store/google-play.md` thêm quyền theo kênh, `docs/security/masvs-l2.md` (đối chiếu MASVS L2 theo mã thật), trang Tải
-      về website thêm APK (phiếu WEB), `app-integrity.json`/`THREAT_MODEL.md` thêm Android
+- [x] M6 - Hồ sơ: `docs/store/google-play.md` thêm quyền theo kênh, `docs/security/masvs-l2.md` (đối chiếu MASVS L2 theo mã thật), trang Tải
+      về website thêm APK (phiếu WEB), `app-integrity.json`/`THREAT_MODEL.md` thêm Android (08/12): Tải về tự hiện khối Android + lệnh
+      `apksigner` + vân tay khi Release có APK (khuôn `android-*` trong `packaging/package.json`); `app-integrity.json` đã khai `android`/`play`
+      từ P8 - không đổi; THREAT_MODEL bản 10 (T27 cập nhật APK, T28 chuỗi cung ứng khoá APK). MASVS L2 **CHƯA ĐẠT** PLATFORM-3 (`FLAG_SECURE`)
+      ⇒ P11; modal "Phiên bản không chính thức" Android ⇒ P11. Phiếu WEB (Android `sap-co` ⇒ `co`) gửi website chính KHI Release có APK (M7)
 - [ ] M7 - 👤 chủ dự án: `./scripts/tao-keystore-android.sh apk` (sao lưu `age -p` bắt buộc) - XONG 08/12, ghim vân tay PR #43 ⇒ phát hành bản Windows +
       Android kế tiếp (gom HD-0029, HD-0018, HD-0025); kiểm cài thật trên máy Android qua `adb` (P12 làm đầy đủ)
 

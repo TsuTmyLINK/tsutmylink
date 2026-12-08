@@ -11,20 +11,34 @@
   mạng (ADR-0008 bộ quy ước; cổng `check-network-egress.sh`). Dữ liệu nghiệp vụ nằm trong kho SQLCipher trên máy; khoá trong kho bí mật HĐH.
 - **Mạng** (`network-egress.json`):
   - (a) E1 - GET bản kê phiên bản đã ký `tsumind.com/.well-known/...` (header `X-Tsu-App` = tên app + phiên bản + kênh + nền tảng, UA
-    chung; không định danh người dùng/máy) và tải gói cập nhật từ GitHub Releases (bản ngoài Play). Bản Play cập nhật qua Play In-App
-    Updates - **chưa có mã**, làm ở P9 trước khi gửi.
+    chung; không định danh người dùng/máy) và tải gói cập nhật từ GitHub Releases (chỉ bản ngoài Play). Bản Play cập nhật qua Play
+    In-App Updates `IMMEDIATE` (`android/app/src/play/kotlin/.../UpdateBridge.kt`, thư viện `com.google.android.play:app-update` chỉ ở
+    flavor `play` - ADR-0012, P9 M3-M4).
   - Mở địa chỉ hệ thống trong danh bạ: do người dùng bấm, mở bằng trình duyệt của máy (Custom Tabs/trình duyệt ngoài, chỉ `https`) -
     app không gửi gì kèm.
   - (b) E5 - HEAD tới địa chỉ hệ thống do NGƯỜI DÙNG tự nhập/cài từ gói cấu hình đơn vị, chỉ khi người dùng bật giám sát (ADR-0007);
     đi thẳng từ máy tới hệ thống đó, không qua máy chủ TsuMIND.
   - (c) E4 - đồng bộ trực tiếp giữa các thiết bị của chính người dùng trong mạng LAN, mTLS đầu-cuối (TsuLink), khoá chỉ trên các máy đã
     ghép đôi; không máy chủ trung gian.
-- **Quyền trong manifest gộp release** (`./gradlew :app:processReleaseMainManifest`, minSdk 26, targetSdk 36): `INTERNET`,
+- **Quyền trong manifest gộp release** (đối chiếu 06/12 trước khi có flavor; từ P9 dùng `processPlayReleaseMainManifest`, minSdk 26, targetSdk 36): `INTERNET`,
   `ACCESS_NETWORK_STATE`, `CHANGE_WIFI_MULTICAST_STATE` (khám phá máy trong LAN, chỉ khi màn đồng bộ mở), `CAMERA` (quét QR ghép đôi,
   giải mã Rust trên máy, không ML Kit, có hộp giải thích trước và lối nhập địa chỉ thủ công khi từ chối), `POST_NOTIFICATIONS` (nhắc việc,
   tắt mặc định), `RECEIVE_BOOT_COMPLETED` + `WAKE_LOCK` (lập lại lịch nhắc/giám sát), `VIBRATE`, `USE_BIOMETRIC`/`USE_FINGERPRINT` (mở
   khoá app). Đã gỡ: `RECORD_AUDIO`, `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE` (quyền suy ra từ camerax - DP-0010),
   `FOREGROUND_SERVICE*`. Nhập/xuất tệp qua bộ chọn tệp hệ thống (SAF).
+- **Quyền theo kênh** (ADR-0012 mục 2.1, cập nhật 08/12/2026 - P9 M6). Manifest chính dùng chung cho hai flavor; chỉ khác nhau ở bảng dưới.
+  Bản gửi Play là flavor `play` (`--flavor play`), tệp AAB `tsutmylink_<phiên bản>_android-universal.aab`.
+
+  | Mục | `github` (APK trên GitHub Releases) | `play` (AAB gửi Play) | Nguồn |
+  | --- | --- | --- | --- |
+  | `REQUEST_INSTALL_PACKAGES` | Có - cài bản cập nhật đã kiểm chữ ký bằng `PackageInstaller`, hệ điều hành hỏi cho phép một lần | **Không** (quyền bị Play giới hạn; Play tự cập nhật) | `android/app/src/github/AndroidManifest.xml` |
+  | `InstallResultReceiver` (`exported="false"`) | Có | Không | như trên |
+  | Thư viện Google Play `app-update` | Không (bản GitHub không có mã đóng của Google) | Có - In-App Updates `IMMEDIATE` | `android/app/build.gradle.kts` `playImplementation` |
+  | Mạng tải gói cập nhật | GET `github.com`/`objects.githubusercontent.com`/`release-assets.githubusercontent.com` (gói + mô tả gói ký Ed25519) | Không - Play tải | `network-egress.json` |
+  | Mọi quyền còn lại (mục trên) | Như nhau | Như nhau | `android/app/src/main/AndroidManifest.xml` |
+
+  Ngày gửi: chạy `./gradlew :app:processPlayReleaseMainManifest` rồi đối chiếu `build/app/intermediates/merged_manifest/playRelease/`
+  (không có `REQUEST_INSTALL_PACKAGES`) - có thì DỪNG, không gửi. Đối chiếu MASVS L2: `docs/security/masvs-l2.md`.
 - **Không** Play Integrity / chứng thực gửi máy chủ (ADR-0008 2.2/2.5). Không tính năng AI tạo sinh. Miễn phí, không mua trong app.
 
 ## 2. Bảng điền
@@ -69,6 +83,6 @@
 
 ## 3. Việc còn lại trước ngày gửi (Phase `⏰ Play Console` trong `docs/PLAN.md`)
 
-- Dựng AAB release thật, chạy lại `processReleaseMainManifest` ⇒ cập nhật mục 1 nếu quyền đổi.
+- Dựng AAB release thật (flavor `play`), chạy lại `processPlayReleaseMainManifest` ⇒ cập nhật mục 1 nếu quyền đổi.
 - Đọc lại 4 trang trợ giúp (10787469, 13327111, 9859455, 9888170) + User Data policy (10144311) trong chính phiên gửi, sửa cột ngày.
 - Ghi kết quả vào `logs/store/google-play.md` (STORE_SUBMISSION 4.1.1 bước 6).
