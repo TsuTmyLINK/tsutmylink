@@ -3,7 +3,7 @@ description: "Tsu Tmy LINK - bàn làm việc số cho cán bộ, công chức U
 publish_to: 'none'
 
 # YY.M.DDNN+mã bản dựng (DESIGN_SYSTEM.md mục 6). Chưa phát hành: phát hành đầu tiên ở P8.
-version: 26.12.0401+26120401
+version: 26.12.0801+26120801
 
 environment:
   sdk: ^3.13.7

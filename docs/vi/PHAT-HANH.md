@@ -29,7 +29,7 @@ Gỡ cài đặt KHÔNG xoá dữ liệu người dùng ở `%APPDATA%\TsuMIND\T
 
 ## 3. Các bước phát hành (chủ dự án duyệt - workflow phát hành là tệp nhạy cảm)
 
-1. Nâng `version:` trong `apps/tmylink/pubspec.yaml` (`YY.M.DDNN+YYMDDNN`) và `appVersion` mặc định trong
+1. Nâng `version:` trong `apps/tmylink/pubspec.yaml` (`YY.M.DDNN+<versionCode>`, versionCode = YY·10⁶ + M·10⁴ + DDNN - ADR-0012 mục 2.2, `release.yml` kiểm) và `appVersion` mặc định trong
    `apps/tmylink/lib/src/app_version.dart` (test `update_gate_test` bắt lệch), gộp vào `main`.
 2. Gắn thẻ trên `main`: `git tag -s vYY.M.DDNN && git push origin vYY.M.DDNN` (bản thử: `vYY.M.DDNN-beta.N` ⇒ Pre-release).
 3. Chờ workflow "Phát hành" xanh; tải bộ cài về máy Windows sạch, cài/chạy/gỡ thử; quét VirusTotal (`DISTRIBUTION_TRUST.md` 3).
