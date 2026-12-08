@@ -32,7 +32,7 @@ khoản, không máy chủ nhận dữ liệu (ADR-0008 bộ quy ước) ⇒ cá
 
 | Mã | Yêu cầu | Bằng chứng | Kết quả |
 | --- | --- | --- | --- |
-| CRYPTO-1 | Mật mã mạnh, hiện hành | SQLCipher v4 (AES-256-CBC + HMAC-SHA512); `.tsubak` XChaCha20-Poly1305 + Argon2id 64 MiB/3 lượt (ADR-0010); PIN băm Argon2id trong lõi Rust (`lib/src/services/app_lock.dart`); bản kê + mô tả gói Ed25519 `verify_strict` (T25); mTLS TsuLink (rustls). Mọi thuật toán trong thư viện Rust, không tự viết | Đạt |
+| CRYPTO-1 | Mật mã mạnh, hiện hành | SQLCipher v4 (AES-256-CBC + HMAC-SHA512); `.tsubak` XChaCha20-Poly1305 + Argon2id 64 MiB/3 lượt (ADR-0010); PIN băm Argon2id 19 MiB/2 lượt trong lõi Rust (`crates/tmylink-ffi/src/api/pin.rs`, Dart gọi qua `app_lock.dart`); bản kê + mô tả gói Ed25519 `verify_strict` (T25); mTLS TsuLink (rustls). Mọi thuật toán dùng thư viện đã kiểm định (Rust; SQLCipher qua SQLite3MC là C), không tự viết | Đạt |
 | CRYPTO-2 | Quản lý khoá đúng | Khoá CSDL, khoá kho đồng bộ, danh tính thiết bị chỉ trong Android Keystore (qua `flutter_secure_storage`), không xuất ra tệp; khoá công khai bản kê ghim lúc dựng (không tải JWKS); khoá ký APK `tmylink-apk-2026` chỉ ở Environment `release`, mã dựng (Gradle, plugin) không thấy khoá - ký lại bằng `apksigner` ở job `ky-cap-nhat` rồi đối chiếu vân tay ghim `data/android/apk-signing-cert.sha256` (ADR-0012 mục 2.6) | Đạt |
 
 ## MASVS-AUTH
@@ -54,7 +54,7 @@ khoản, không máy chủ nhận dữ liệu (ADR-0008 bộ quy ước) ⇒ cá
 
 | Mã | Yêu cầu | Bằng chứng | Kết quả |
 | --- | --- | --- | --- |
-| PLATFORM-1 | IPC an toàn | Chỉ `MainActivity` `exported="true"` (launcher, không intent-filter dữ liệu, không deep link); mọi receiver `exported="false"` (`InstallResultReceiver`, receiver nhắc việc); `PendingIntent` cài đặt gắn `setPackage` và tên lớp tường minh; không `ContentProvider` xuất ra; `<queries>` chỉ `https` VIEW + Custom Tabs + PROCESS_TEXT. Kênh MethodChannel nội bộ (`com.tsumind.tmylink/*`) không mở ra app khác | Đạt |
+| PLATFORM-1 | IPC an toàn | Thành phần do app khai: chỉ `MainActivity` `exported="true"` (launcher, không intent-filter dữ liệu, không deep link), mọi receiver `exported="false"` (`InstallResultReceiver`, receiver nhắc việc); thành phần thư viện xuất ra trong manifest gộp (`SystemJobService` của WorkManager, `DiagnosticsReceiver`, `ProfileInstallReceiver`) đều đòi quyền hệ thống `BIND_JOB_SERVICE`/`DUMP` (rà 08/12); `PendingIntent` cài đặt gắn `setPackage` và tên lớp tường minh; không `ContentProvider` xuất ra; `<queries>` chỉ `https` VIEW + Custom Tabs + PROCESS_TEXT. Kênh MethodChannel nội bộ (`com.tsumind.tmylink/*`) không mở ra app khác | Đạt |
 | PLATFORM-2 | WebView an toàn | Không dùng WebView (mở hệ thống bằng trình duyệt của máy / Custom Tabs, chỉ `https`) | Không áp dụng |
 | PLATFORM-3 | Giao diện không làm lộ dữ liệu | Khoá app khi mở và khi quay lại sau > 1 phút ở nền; thông báo chỉ số đếm. **CHƯA ĐẠT**: chưa đặt `FLAG_SECURE` ⇒ ảnh trong danh sách app gần đây và ảnh chụp màn hình có thể chứa danh bạ/trích yếu (D2). `THREAT_MODEL.md` T1 trước đây ghi "tuỳ chọn" - chưa có mã. Xử lý ở P11 (chủ dự án chốt mặc định bật/tắt vì ảnh hưởng thói quen chụp màn hình gửi đồng nghiệp) | **CHƯA ĐẠT** |
 

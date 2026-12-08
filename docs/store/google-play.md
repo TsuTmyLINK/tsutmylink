@@ -34,7 +34,7 @@
   | `REQUEST_INSTALL_PACKAGES` | Có - cài bản cập nhật đã kiểm chữ ký bằng `PackageInstaller`, hệ điều hành hỏi cho phép một lần | **Không** (quyền bị Play giới hạn; Play tự cập nhật) | `android/app/src/github/AndroidManifest.xml` |
   | `InstallResultReceiver` (`exported="false"`) | Có | Không | như trên |
   | Thư viện Google Play `app-update` | Không (bản GitHub không có mã đóng của Google) | Có - In-App Updates `IMMEDIATE` | `android/app/build.gradle.kts` `playImplementation` |
-  | Mạng tải gói cập nhật | GET `github.com`/`objects.githubusercontent.com` (gói + mô tả gói ký Ed25519) | Không - Play tải | `network-egress.json` |
+  | Mạng tải gói cập nhật | GET `github.com`/`objects.githubusercontent.com`/`release-assets.githubusercontent.com` (gói + mô tả gói ký Ed25519) | Không - Play tải | `network-egress.json` |
   | Mọi quyền còn lại (mục trên) | Như nhau | Như nhau | `android/app/src/main/AndroidManifest.xml` |
 
   Ngày gửi: chạy `./gradlew :app:processPlayReleaseMainManifest` rồi đối chiếu `build/app/intermediates/merged_manifest/playRelease/`
