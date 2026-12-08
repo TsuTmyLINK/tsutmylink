@@ -20,7 +20,10 @@ const T = {
   ngayP: 'Cán bộ, xã và dữ liệu đều là giả (mọi hệ thống có đuôi .example), nhưng mỗi màn hình dưới đây là app thật.',
   camKetH2: 'Dữ liệu của bạn ở lại trên máy của bạn',
   taiH2: 'Nền tảng',
-  taiP: 'Chưa có bản phát hành công khai. Windows có trước, Android tiếp theo. Bản tải sẽ có trên GitHub và trên trang này.',
+  // Theo bản chụp kênh cài (NEN_TANG) - không chép tay trạng thái.
+  taiP: ((co, sap) => (co.length ? `${co.join(', ')}: có bản tải trên GitHub và trang Tải về.` : 'Chưa có bản phát hành công khai.')
+    + (sap.length ? ` ${sap.join(', ')}: sắp có.` : '') + ' Linux, macOS, iOS tạm dừng.')(
+    NEN_TANG.filter((n) => n.trangThai === 'co').map((n) => n.ten), NEN_TANG.filter((n) => n.trangThai === 'sap-co').map((n) => n.ten)),
   mayNay: 'Máy bạn đang dùng',
   hoiDapH2: 'Câu hỏi thường gặp',
   heSinhThai: 'thuộc hệ sinh thái TsuMIND: các công cụ miễn phí, dữ liệu ở trên thiết bị của bạn.',

@@ -5,16 +5,25 @@
 import { KENH_CAI, NEN_TANG, NHAN_TRANG_THAI, RELEASES_URL, REPO, REPO_URL } from '../lib/noi-dung';
 const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
 const { release, winget, scoop } = KENH_CAI;
+// Tách tệp theo nền tảng: thứ tự tài sản trên Release không cố định, không dựa vào `tep[0]`.
+const tepWin = (release?.tep ?? []).filter((t) => t.loai === 'installer' || t.loai === 'portable');
+const tepApk = (release?.tep ?? []).filter((t) => t.loai === 'apk');
 const mb = (co: number) => `${(co / 1_048_576).toLocaleString('vi', { maximumFractionDigits: 1 })} MB`;
 const nhanTep: Record<string, string> = {
   installer: 'Bộ cài theo người dùng (không cần quyền quản trị)',
   portable: 'Bản giải nén chạy ngay (chạy tmylink.exe)',
 };
+const nhanApk: Record<string, string> = {
+  'android-arm64': 'APK cho hầu hết điện thoại đời mới (arm64)',
+  'android-universal': 'APK dùng chung (máy 32-bit, máy ảo, khi không chắc chọn tệp nào)',
+};
 const moTa: Record<string, string> = {
   windows: release
     ? `Phiên bản ${release.phienBan}: bộ cài theo người dùng và bản giải nén, Windows 10 và 11, x64.`
     : 'Bộ cài theo người dùng (không cần quyền quản trị), Windows 10 và 11, x64. Sau đó có winget và Scoop.',
-  android: 'Android 6.0 trở lên. Sẽ có trên Google Play và tệp APK ký số trên GitHub.',
+  android: tepApk.length
+    ? `Phiên bản ${release!.phienBan}: tệp APK ký số, Android 8.0 trở lên. Google Play có sau.`
+    : 'Android 8.0 trở lên. Sẽ có tệp APK ký số trên GitHub, rồi Google Play.',
   linux: 'Tạm dừng theo thứ tự nền tảng của TsuMIND (Windows, rồi Android).',
   macos: 'Tạm dừng theo thứ tự nền tảng của TsuMIND.',
   ios: 'Tạm dừng theo thứ tự nền tảng của TsuMIND.',
@@ -29,7 +38,7 @@ const moTa: Record<string, string> = {
         <p>Windows 10 và 11, x64 (Windows 11 ARM chạy bản x64). Phát hành ngày {release.ngay}.</p>
         <div class="bang"><table>
           <thead><tr><th scope="col">Tệp</th><th scope="col">Cỡ</th><th scope="col">SHA-256</th></tr></thead>
-          <tbody>{release.tep.map((t) => (
+          <tbody>{tepWin.map((t) => (
             <tr><th scope="row"><a href={t.url}>{nhanTep[t.loai] ?? t.ten}</a><br /><code>{t.ten}</code></th><td>{mb(t.co)}</td><td><code class="bam">{t.sha256 ?? 'xem SHA256SUMS.txt'}</code></td></tr>
           ))}</tbody>
         </table></div>
@@ -38,8 +47,23 @@ const moTa: Record<string, string> = {
         {scoop && <><p>Scoop</p><pre><code>{scoop.caiDu.replace('; ', '\n')}</code></pre></>}
         <h3>Kiểm chứng tệp tải về</h3>
         <p>Tệp Windows chưa ký Authenticode nên SmartScreen có thể hỏi khi chạy lần đầu. Hãy đối chiếu SHA-256 với SHA256SUMS.txt (ký bằng Sigstore) trước khi chạy; không cần và không nên tắt SmartScreen hay Defender.</p>
-        <pre><code>{`Get-FileHash .\\${release.tep[0]!.ten} -Algorithm SHA256\ngh attestation verify ${release.tep[0]!.ten} --repo ${REPO}`}</code></pre>
+        <pre><code>{`Get-FileHash .\\${tepWin[0]!.ten} -Algorithm SHA256\ngh attestation verify ${tepWin[0]!.ten} --repo ${REPO}`}</code></pre>
         <p><a href={release.url} {...ngoai}>Ghi chú phát hành và mọi tệp ↗</a>{release.sums && <> · <a href={release.sums}>SHA256SUMS.txt</a></>}</p>
+      </section>
+    )}
+    {release && tepApk.length > 0 && (
+      <section aria-labelledby="ban-android">
+        <h2 id="ban-android">{`Android - phiên bản ${release.phienBan}`}</h2>
+        <p>Android 8.0 trở lên. Tải tệp APK về điện thoại rồi mở để cài; Android sẽ hỏi cho phép trình duyệt hoặc trình quản lý tệp cài ứng dụng một lần. Các bản sau cập nhật ngay trong app.</p>
+        <div class="bang"><table>
+          <thead><tr><th scope="col">Tệp</th><th scope="col">Cỡ</th><th scope="col">SHA-256</th></tr></thead>
+          <tbody>{tepApk.map((t) => (
+            <tr><th scope="row"><a href={t.url}>{nhanApk[t.ma] ?? t.ten}</a><br /><code>{t.ten}</code></th><td>{mb(t.co)}</td><td><code class="bam">{t.sha256 ?? 'xem SHA256SUMS.txt'}</code></td></tr>
+          ))}</tbody>
+        </table></div>
+        <h3>Kiểm chứng tệp APK</h3>
+        <p>Mọi bản APK chính thức ký bằng cùng một khoá. Trên máy tính có Android SDK, chứng thư ký phải có SHA-256 đúng như dòng dưới; khác thì đừng cài.</p>
+        <pre><code>{`apksigner verify --print-certs ${tepApk[0]!.ten}\n# SHA-256 digest: ${release.vanTayApk ?? 'xem data/android/apk-signing-cert.sha256 trong mã nguồn'}\ngh attestation verify ${tepApk[0]!.ten} --repo ${REPO}`}</code></pre>
       </section>
     )}
     {!release && <div class="chu-y">
