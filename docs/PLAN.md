@@ -389,10 +389,11 @@ Thiết kế: ADR-0012 (kênh `github` APK + `PackageInstaller`, kênh `play` AA
       `apksigner` + vân tay khi Release có APK (khuôn `android-*` trong `packaging/package.json`); `app-integrity.json` đã khai `android`/`play`
       từ P8 - không đổi; THREAT_MODEL bản 10 (T27 cập nhật APK, T28 chuỗi cung ứng khoá APK). MASVS L2 **CHƯA ĐẠT** PLATFORM-3 (`FLAG_SECURE`)
       ⇒ P11; modal "Phiên bản không chính thức" Android ⇒ P11. Phiếu WEB (Android `sap-co` ⇒ `co`) gửi website chính KHI Release có APK (M7)
-- [ ] M7 - 👤 chủ dự án: `./scripts/tao-keystore-android.sh apk` (sao lưu `age -p` bắt buộc) - XONG 08/12, ghim vân tay PR #43 ⇒ phát hành bản Windows +
+- [x] M7 - 👤 chủ dự án: `./scripts/tao-keystore-android.sh apk` (sao lưu `age -p` bắt buộc) - XONG 08/12, ghim vân tay PR #43 ⇒ phát hành bản Windows +
       Android kế tiếp (gom HD-0029, HD-0018, HD-0025); kiểm cài thật trên máy Android qua `adb` (P12 làm đầy đủ)
-      - 09/12: `v26.12.0803` Release NHÁP đủ Windows + 2 APK, agent kiểm toàn vẹn ĐẠT (0801/0802 dừng do định dạng apksigner 37 - PR #49/#50).
-        Còn: 👤 công bố; sau công bố HD-0029, phiếu WEB Android `co`, `npm run kenh:cai`.
+      - 09/12: `v26.12.0803` ĐÃ CÔNG BỐ (Latest, chủ dự án chốt agent công bố, bỏ qua quét VirusTotal + cài thử điện thoại): Windows + APK arm64/
+        universal; agent kiểm SHA-256, vân tay APK, chữ ký mô tả gói, `gh attestation` ĐẠT. 0801/0802 dừng do định dạng apksigner 37 (PR #49/#50).
+        Sau công bố: HD-0029 mục 7, phiếu WEB-0012, `kenh:cai` + trang Tải về có Android (PR #52, đã triển khai). Cài thật Android qua `adb` ⇒ P12.
 
 **Nghiệm thu**: APK/AAB theo ABI, minSdk 23, targetSdk mới nhất Play yêu cầu, keystore ở GitHub Secrets (không bao giờ
 ở repo), KHÔNG chứng thực gửi máy chủ (Play Integrity bị cấm - ADR-0008 2.2/2.5), toàn vẹn theo `APP_INTEGRITY.md` v2, quyền tối thiểu (`POST_NOTIFICATIONS`, `NEARBY_WIFI_DEVICES` khi đồng bộ,
