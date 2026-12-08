@@ -23,5 +23,8 @@ Environment ngoài ủy quyền của agent ⇒ chủ dự án chốt.
 
 - Bỏ lớp người duyệt độc lập trước khoá ký; thay bằng rào chắn tất định của công cụ + rà độc lập opus + Release nháp + SBOM/SLSA/Sigstore.
 - Rủi ro: tài khoản `tsumind-tsudev` bị chiếm ⇒ kẻ tấn công vẫn phải đưa commit vào `main` qua PR có Approve (ruleset) mới ký được.
+  Bổ sung 09/12/2026 (rà sâu HD-0061): trước ngày này ruleset `main-bao-ve` thực tế đòi 0 Approve và cho `OrganizationAdmin` bypass
+  `always` - giả định trên chưa được máy chủ thi hành. Chủ dự án chốt và tự chạy siết: `required_approving_review_count: 1`,
+  `bypass_actors: []` (kiểm lại bằng `gh-ra-quet.sh`: đạt RQ1). Sự cố khẩn cần đẩy `main` ⇒ chủ dự án tạm sửa ruleset, không bypass.
 - **Đường lùi**: bật lại `prevent_self_review` hoặc gỡ `tsumind-tsudev` khỏi người duyệt (Settings ⇒ Environments ⇒ `release`) - tắt ủy quyền
   ngay, không cần sửa mã.
