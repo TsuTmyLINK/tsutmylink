@@ -183,3 +183,22 @@ fn raw_key_interop_and_schema_too_new() {
     );
     assert_eq!(err.code(), "db.schema_too_new");
 }
+
+/// Kiểm chéo định dạng với SQLCipher độc lập (P11 M6, THREAT_MODEL mục 4): ghi kho mẫu khoá `[0x42; 32]` ra
+/// `$TMYLINK_SQLCIPHER_OUT` để `scripts/kiem-cheo-sqlcipher.py` mở bằng SQLCipher của Zetetic. Chạy tay:
+/// `TMYLINK_SQLCIPHER_OUT=/tmp/x.tmydb cargo test -p tmylink-core --test store_encryption -- --ignored`.
+#[test]
+#[ignore = "chỉ chạy khi kiểm chéo bằng scripts/kiem-cheo-sqlcipher.py"]
+fn write_sample_for_external_sqlcipher() {
+    let out =
+        std::path::PathBuf::from(std::env::var("TMYLINK_SQLCIPHER_OUT").expect("đặt TMYLINK_SQLCIPHER_OUT"));
+    let keys = MemoryKeyProvider::new(DbKey::from_bytes([0x42; 32]));
+    let mut s = Store::open(&out, &keys, true).unwrap();
+    s.insert(&doc()).unwrap();
+    drop(s);
+    // Đóng xong: WAL đã gộp vào tệp chính (kiểm chéo chỉ đọc tệp chính).
+    assert!(
+        !out.with_extension("tmydb-wal").exists()
+            || fs::metadata(out.with_extension("tmydb-wal")).unwrap().len() == 0
+    );
+}

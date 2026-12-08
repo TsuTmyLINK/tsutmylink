@@ -13,6 +13,7 @@ import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
 import 'package:tmylink/src/services/app_updater.dart';
 import 'package:tmylink/src/services/data_backup.dart';
+import 'package:tmylink/src/services/device_guard.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/monitor_service.dart';
 import 'package:tmylink/src/services/pack_picker.dart';
@@ -174,6 +175,8 @@ final class FakePlatform implements PlatformBindings {
   final FakeAppUpdater updater = FakeAppUpdater();
   @override
   final FakeSystemBadge systemBadge = FakeSystemBadge();
+  @override
+  final FakeDeviceGuard guard = FakeDeviceGuard();
   @override
   String get coreVersion => '0.1.0';
   DirectoryOpenResult? result;
@@ -619,4 +622,19 @@ final class FakeAppUpdater implements AppUpdater {
 
   @override
   Future<void> quit() async => quits++;
+}
+
+/// Bảo vệ thiết bị giả (P11): mặc định như máy tính (không công tắc chụp màn hình - golden 1366 là Windows), kiểm chữ ký đạt.
+/// Test Android đặt [captureControl] = true.
+final class FakeDeviceGuard implements DeviceGuard {
+  @override
+  bool captureControl = false;
+  bool allow = false;
+  bool? officialResult = true;
+  @override
+  Future<bool> captureAllowed() async => allow;
+  @override
+  Future<void> setCaptureAllowed(bool v) async => allow = v;
+  @override
+  Future<bool?> official() async => officialResult;
 }

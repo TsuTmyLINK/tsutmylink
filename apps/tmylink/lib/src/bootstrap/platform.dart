@@ -3,6 +3,7 @@ import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/app_updater.dart';
 import '../services/data_backup.dart';
+import '../services/device_guard.dart';
 import '../services/device_sync.dart';
 import '../services/key_storage.dart';
 import '../services/monitor_service.dart';
@@ -76,4 +77,7 @@ abstract interface class PlatformBindings {
 
   /// Huy hiệu "bản cũ" ở biểu tượng hệ điều hành vẽ (Windows: overlay thanh tác vụ - mục 2.6).
   SystemBadge get systemBadge;
+
+  /// Chống chụp màn hình + tự kiểm bản chính thức (P11; chỉ Android có, nơi khác bản rỗng).
+  DeviceGuard get guard;
 }

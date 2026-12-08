@@ -1,6 +1,6 @@
 # Đối chiếu OWASP MASVS L2 - Tsu Tmy LINK trên Android
 
-> Lập 08/12/2026 (P9 M6) theo mã trên `main` sau PR #43. Bản: OWASP MASVS v2 (nhóm STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE,
+> Lập 08/12/2026 (P9 M6) theo mã trên `main` sau PR #43; rà lại 09/12/2026 (P11 M3: PLATFORM-3, RESILIENCE). Bản: OWASP MASVS v2 (nhóm STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE,
 > PRIVACY; RESILIENCE là hồ sơ R, ngoài L2 - ghi để tham khảo). Mỗi dòng chỉ ra **mã thật** làm bằng chứng; điều chưa làm ghi rõ
 > **CHƯA ĐẠT** kèm Phase xử lý. Rà lại toàn bộ ở P11 (gia cố bảo mật) và trước v1.0.0 (P12, kiểm trên máy thật qua `adb`).
 > Mối đe doạ tương ứng: `docs/THREAT_MODEL.md`.
@@ -12,21 +12,21 @@ khoản, không máy chủ nhận dữ liệu (ADR-0008 bộ quy ước) ⇒ cá
 
 | Nhóm | Kết quả | Việc còn lại |
 | --- | --- | --- |
-| STORAGE | Đạt một phần | Ảnh chụp màn hình trong danh sách app gần đây (MASVS-PLATFORM-3 / STORAGE-2) - P11 |
+| STORAGE | Đạt | - |
 | CRYPTO | Đạt | - |
 | AUTH | Đạt (chỉ xác thực cục bộ) | - |
 | NETWORK | Đạt | - |
-| PLATFORM | Đạt một phần | `FLAG_SECURE` (như trên) - P11 |
+| PLATFORM | Đạt | - |
 | CODE | Đạt | Kiểm lại targetSdk theo hạn Play ngày gửi (Phase `⏰ Play Console`) |
 | PRIVACY | Đạt | - |
-| RESILIENCE (ngoài L2) | Một phần | Modal "Phiên bản không chính thức" (`APP_INTEGRITY.md` 2.3) chưa có - P11 |
+| RESILIENCE (ngoài L2) | Một phần | Tự kiểm chữ ký: có cho kênh `github` (P11); kênh `play` chờ vân tay Play App Signing |
 
 ## MASVS-STORAGE
 
 | Mã | Yêu cầu | Bằng chứng | Kết quả |
 | --- | --- | --- | --- |
 | STORAGE-1 | Lưu dữ liệu nhạy cảm an toàn | CSDL SQLCipher v4 (lõi Rust `tmylink-core`, test `store_encryption`); khoá 256 bit ngẫu nhiên trong `flutter_secure_storage` (Android Keystore) trước khi tạo CSDL (ADR-0006); danh sách thiết bị TsuLink mã hoá bằng khoá kho đồng bộ trong kho bí mật (ADR-0008 mục 6, HD-0020); nháp cập nhật chỉ trong bảng `meta` mã hoá (T26) | Đạt |
-| STORAGE-2 | Chống rò dữ liệu nhạy cảm | `allowBackup="false"`, `fullBackupContent="false"`, `data_extraction_rules.xml` loại mọi miền cả sao lưu đám mây lẫn chuyển máy (`android/app/src/main/AndroidManifest.xml`, cả `src/github`); không `print`/`debugPrint` trong `lib/` (kiểm 08/12: 0 dòng); thông báo chỉ số đếm, `visibility: private` (T20); xuất tệp qua SAF `ACTION_CREATE_DOCUMENT`, không quyền bộ nhớ; tệp cập nhật chỉ trong `cacheDir/update` (đường dẫn chuẩn hoá trước khi cài) | Đạt một phần - xem PLATFORM-3 |
+| STORAGE-2 | Chống rò dữ liệu nhạy cảm | `allowBackup="false"`, `fullBackupContent="false"`, `data_extraction_rules.xml` loại mọi miền cả sao lưu đám mây lẫn chuyển máy (`android/app/src/main/AndroidManifest.xml`, cả `src/github`); không `print`/`debugPrint` trong `lib/` (kiểm 08/12: 0 dòng); thông báo chỉ số đếm, `visibility: private` (T20); xuất tệp qua SAF `ACTION_CREATE_DOCUMENT`, không quyền bộ nhớ; tệp cập nhật chỉ trong `cacheDir/update` (đường dẫn chuẩn hoá trước khi cài) | Đạt |
 
 ## MASVS-CRYPTO
 
@@ -56,7 +56,7 @@ khoản, không máy chủ nhận dữ liệu (ADR-0008 bộ quy ước) ⇒ cá
 | --- | --- | --- | --- |
 | PLATFORM-1 | IPC an toàn | Thành phần do app khai: chỉ `MainActivity` `exported="true"` (launcher, không intent-filter dữ liệu, không deep link), mọi receiver `exported="false"` (`InstallResultReceiver`, receiver nhắc việc); thành phần thư viện xuất ra trong manifest gộp (`SystemJobService` của WorkManager, `DiagnosticsReceiver`, `ProfileInstallReceiver`) đều đòi quyền hệ thống `BIND_JOB_SERVICE`/`DUMP` (rà 08/12); `PendingIntent` cài đặt gắn `setPackage` và tên lớp tường minh; không `ContentProvider` xuất ra; `<queries>` chỉ `https` VIEW + Custom Tabs + PROCESS_TEXT. Kênh MethodChannel nội bộ (`com.tsumind.tmylink/*`) không mở ra app khác | Đạt |
 | PLATFORM-2 | WebView an toàn | Không dùng WebView (mở hệ thống bằng trình duyệt của máy / Custom Tabs, chỉ `https`) | Không áp dụng |
-| PLATFORM-3 | Giao diện không làm lộ dữ liệu | Khoá app khi mở và khi quay lại sau > 1 phút ở nền; thông báo chỉ số đếm. **CHƯA ĐẠT**: chưa đặt `FLAG_SECURE` ⇒ ảnh trong danh sách app gần đây và ảnh chụp màn hình có thể chứa danh bạ/trích yếu (D2). `THREAT_MODEL.md` T1 trước đây ghi "tuỳ chọn" - chưa có mã. Xử lý ở P11 (chủ dự án chốt mặc định bật/tắt vì ảnh hưởng thói quen chụp màn hình gửi đồng nghiệp) | **CHƯA ĐẠT** |
+| PLATFORM-3 | Giao diện không làm lộ dữ liệu | Khoá app khi mở và khi quay lại sau > 1 phút ở nền; thông báo chỉ số đếm; `FLAG_SECURE` BẬT mặc định ngay ở `onCreate` (`GuardBridge.kt`, P11 - chủ dự án chốt 09/12/2026): chặn chụp/ghi màn hình, che ảnh danh sách app gần đây. Người dùng cho phép chụp ở Cài đặt qua hộp cảnh báo + PIN hiện tại khi có khoá app (`device_guard_test.dart`) | Đạt |
 
 ## MASVS-CODE
 
@@ -80,6 +80,7 @@ khoản, không máy chủ nhận dữ liệu (ADR-0008 bộ quy ước) ⇒ cá
 
 - Có: R8 thu gọn + `shrinkResources` (dự án OPEN ⇒ không làm rối thêm, `APP_INTEGRITY.md` 5.2); gói ký v2+ bằng khoá ghim, CI đối chiếu vân
   tay; chứng thực nguồn gốc bản dựng (`gh attestation`).
-- Chưa: app tự kiểm chứng thư ký của chính mình lúc chạy để hiện modal "Phiên bản không chính thức" (`APP_INTEGRITY.md` 2.3) - cần hai
-  vân tay (khoá APK + khoá Play App Signing) ⇒ làm ở P11 sau khi có khoá Play. Không chống gỡ lỗi/root (không cần cho L2; không Play
+- Có (P11): app tự so chứng thư ký hiện hành với vân tay ghim lúc dựng, khác ⇒ modal "Phiên bản không chính thức" (`APP_INTEGRITY.md`
+  2.3, THREAT_MODEL T29; `GuardRules.kt` + test JVM). Kênh `play` để trống vân tay tới Phase `⏰ Play Console` (thêm vân tay Play App
+  Signing) ⇒ không kiểm, không khoá nhầm. Không chống gỡ lỗi/root (không cần cho L2; không Play
   Integrity - ADR-0008 2.2/2.5).

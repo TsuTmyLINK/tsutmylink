@@ -1505,4 +1505,34 @@ class AppLocalizationsVi extends AppLocalizations {
   String aboutAppVersion(String version) {
     return 'Phiên bản $version';
   }
+
+  @override
+  String get unofficialTitle => 'Phiên bản không chính thức';
+
+  @override
+  String get unofficialBody =>
+      'Ứng dụng này đã bị sửa đổi hoặc không được tải từ nguồn chính thức nên không thể kết nối với hệ thống TsuMIND. Hãy tải bản chính thức tại tsumind.com.';
+
+  @override
+  String get unofficialDownload => 'Tải bản chính thức';
+
+  @override
+  String get unofficialOpenFailed => 'Không mở được trang tải. Hãy tải bản chính thức tại tmylink.tsumind.com.';
+
+  @override
+  String get captureSetting => 'Cho phép chụp màn hình';
+
+  @override
+  String get captureSettingHelp =>
+      'Tắt (mặc định): chặn chụp, ghi màn hình và che nội dung app trong danh sách ứng dụng gần đây để danh bạ, sổ văn bản không bị lộ.';
+
+  @override
+  String get captureEnableTitle => 'Cho phép chụp màn hình?';
+
+  @override
+  String get captureEnableBody =>
+      'Ảnh chụp màn hình có thể chứa trích yếu văn bản, tên người và danh bạ hệ thống. Ảnh nằm ngoài vùng mã hoá của app và có thể được điện thoại tự sao lưu lên đám mây. Chỉ bật khi thật cần, tắt lại sau khi chụp xong.';
+
+  @override
+  String get captureEnable => 'Cho phép';
 }

@@ -5,9 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -177,37 +175,4 @@ internal fun finishInstall(session: Int?, code: String?) {
     pendingResult = null
     pendingSession = null
     if (code == null) r.success(true) else r.error(code, "không cài", null)
-}
-
-private fun packageInfo(pm: PackageManager, own: String, file: File?): PackageInfo? {
-    val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else {
-        @Suppress("DEPRECATION")
-        PackageManager.GET_SIGNATURES
-    }
-    return try {
-        if (file == null) {
-            pm.getPackageInfo(own, flags)
-        } else {
-            pm.getPackageArchiveInfo(file.path, flags)
-        }
-    } catch (e: Exception) {
-        null
-    }
-}
-
-private fun versionCode(p: PackageInfo): Long =
-    if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else {
-        @Suppress("DEPRECATION")
-        p.versionCode.toLong()
-    }
-
-private fun signers(p: PackageInfo): List<ByteArray> {
-    if (Build.VERSION.SDK_INT >= 28) {
-        val s = p.signingInfo ?: return emptyList()
-        val certs = if (s.hasMultipleSigners()) s.apkContentsSigners else s.signingCertificateHistory
-        // Lịch sử xoay khoá: so chứng thư hiện hành (phần tử cuối) - khoá ký không xoay (D-06).
-        return if (s.hasMultipleSigners()) certs.map { it.toByteArray() } else listOfNotNull(certs?.lastOrNull()?.toByteArray())
-    }
-    @Suppress("DEPRECATION")
-    return p.signatures?.map { it.toByteArray() } ?: emptyList()
 }

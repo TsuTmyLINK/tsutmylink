@@ -428,6 +428,24 @@ sạch; chính sách quyền riêng tư + điều khoản theo Luật An ninh m�
 13/2023, chính sách Google Play / Microsoft Store / Apple (`LEGAL_COMPLIANCE.md`); báo cáo trong `docs/security/`.
 **Mô hình**: Opus
 
+Ghi chú 09/12/2026: NĐ 13/2023 đã bị NĐ 356/2025/NĐ-CP thay thế hoàn toàn từ 01/01/2026 (`LEGAL_COMPLIANCE.md` V2) ⇒ căn cứ là
+Luật BVDLCN 91/2025/QH15 + NĐ 356/2025 + Luật An ninh mạng 116/2025/QH15. Apple: DỪNG (ADR-0009) ⇒ chỉ ghi "không áp dụng".
+
+- [ ] M1 - Android `FLAG_SECURE`: **bật mặc định, cho tắt** (chủ dự án chốt 09/12/2026) - công tắc "Cho phép chụp màn hình" ở Cài đặt,
+      tắt đòi PIN khi đã đặt khoá app; test widget + JVM; MASVS PLATFORM-3 ⇒ Đạt
+- [ ] M2 - Modal "Phiên bản không chính thức" Android (`APP_INTEGRITY.md` 2.3): so SHA-256 chứng thư ký lúc chạy với vân tay ghim lúc dựng
+      (`data/android/apk-signing-cert.sha256`); kênh `play` thêm vân tay Play App Signing ở Phase `⏰ Play Console` (tới lúc đó kênh
+      `play` không kiểm - không khoá nhầm); bản debug không kiểm; Windows: không áp dụng (C6 - không ký Authenticode)
+- [ ] M3 - Rà THREAT_MODEL theo mã thật (bản 11) + rà lại `docs/security/masvs-l2.md`
+- [ ] M4 - OWASP ASVS L2 phần áp dụng (app cục bộ + website tĩnh): `docs/security/asvs-l2.md`
+- [ ] M5 - Fuzz dài: 5 đích, mỗi đích >= 30 phút tại máy + đối chiếu lượt fuzz lịch 10 phút trên CI; ghi số lượt/lỗi
+- [ ] M6 - Chuỗi cung ứng + mật mã: `cargo vet` (khởi tạo `supply-chain/`, nhập kiểm định công khai, miễn trừ có lý do) chạy trong CI;
+      `cargo deny`/`audit` sạch; kiểm chéo định dạng SQLCipher v4 bằng CLI độc lập (rủi ro tồn đọng mục 4)
+- [ ] M7 - Huy hiệu: `scorecard.yml` (C2, action ghim SHA) + soạn hồ sơ OpenSSF Best Practices (C1, chưa nộp)
+- [ ] M8 - Pháp lý: trang `privacy` + `terms` theo V1/V2/V6 + chính sách Google Play / Microsoft Store; bảng đối chiếu
+      `docs/security/phap-ly.md`; chủ dự án duyệt câu chữ (O5)
+- [ ] M9 - Báo cáo tổng `docs/security/bao-cao-p11.md`, PR, AKB
+
 ### Phase P12 - Nghiệm thu đa thiết bị + v1.0.0
 
 **Nghiệm thu**: phiên mới điều khiển trình duyệt + điện thoại qua `adb` chạy toàn bộ kịch bản (danh bạ, sổ văn bản, nhắc

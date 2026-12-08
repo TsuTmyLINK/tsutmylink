@@ -1116,5 +1116,17 @@
         "type": "String"
       }
     }
-  }
+  },
+  "unofficialTitle": "Phiên bản không chính thức",
+  "unofficialBody": "Ứng dụng này đã bị sửa đổi hoặc không được tải từ nguồn chính thức nên không thể kết nối với hệ thống TsuMIND. Hãy tải bản chính thức tại tsumind.com.",
+  "@unofficialBody": {
+    "description": "Nguyên văn APP_INTEGRITY.md mục 2.3 - KHÔNG sửa câu chữ."
+  },
+  "unofficialDownload": "Tải bản chính thức",
+  "unofficialOpenFailed": "Không mở được trang tải. Hãy tải bản chính thức tại tmylink.tsumind.com.",
+  "captureSetting": "Cho phép chụp màn hình",
+  "captureSettingHelp": "Tắt (mặc định): chặn chụp, ghi màn hình và che nội dung app trong danh sách ứng dụng gần đây để danh bạ, sổ văn bản không bị lộ.",
+  "captureEnableTitle": "Cho phép chụp màn hình?",
+  "captureEnableBody": "Ảnh chụp màn hình có thể chứa trích yếu văn bản, tên người và danh bạ hệ thống. Ảnh nằm ngoài vùng mã hoá của app và có thể được điện thoại tự sao lưu lên đám mây. Chỉ bật khi thật cần, tắt lại sau khi chụp xong.",
+  "captureEnable": "Cho phép"
 }

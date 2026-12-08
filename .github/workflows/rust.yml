@@ -73,9 +73,14 @@ jobs:
         run: cargo clippy -p tmylink-core --no-default-features --lib --locked -- -D warnings
 
   fuzz:
-    name: Fuzz bộ đọc gói cấu hình
+    # Mỗi đích một job (P11 M5, 09/12/2026): chạy tuần tự 5 x 600 s vượt timeout 40 phút nên lượt lịch 07/12 bị huỷ.
+    name: Fuzz ${{ matrix.target }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [pack_read, pack_payload, table_read, backup_parse, manifest_verify]
     env:
       # Đích + lý do: docs/THREAT_MODEL.md T2/T5. Nightly ghim theo ngày + cargo-fuzz ghim phiên bản (như tsulink).
       FUZZ_TOOLCHAIN: nightly-2026-12-02
@@ -89,18 +94,19 @@ jobs:
           set -euo pipefail
           rustup toolchain install "$FUZZ_TOOLCHAIN" --profile minimal
           cargo +"$FUZZ_TOOLCHAIN" install cargo-fuzz --locked --version "$CARGO_FUZZ_VERSION"
-      - name: Chạy từng đích
+      - name: Chạy đích
+        env:
+          FUZZ_TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
           cd fuzz
-          cargo +"$FUZZ_TOOLCHAIN" fuzz build -O
-          for t in $(cargo +"$FUZZ_TOOLCHAIN" fuzz list); do
-            echo "::group::$t ($FUZZ_SECONDS giây)"
-            mkdir -p "corpus/$t"; seeds=(); [ -d "seeds/$t" ] && seeds=("seeds/$t")
-            cargo +"$FUZZ_TOOLCHAIN" fuzz run -O "$t" "corpus/$t" "${seeds[@]}" -- -max_total_time="$FUZZ_SECONDS" -max_len=65536 -timeout=10 -rss_limit_mb=2048
-            echo "::endgroup::"
-          done
+          t="$FUZZ_TARGET"
+          # Đích trong matrix phải khớp danh sách đích thật (thêm đích mới mà quên matrix ⇒ đỏ).
+          diff <(cargo +"$FUZZ_TOOLCHAIN" fuzz list | sort) <(printf '%s\n' pack_read pack_payload table_read backup_parse manifest_verify | sort)
+          cargo +"$FUZZ_TOOLCHAIN" fuzz build -O "$t"
+          mkdir -p "corpus/$t"; seeds=(); [ -d "seeds/$t" ] && seeds=("seeds/$t")
+          cargo +"$FUZZ_TOOLCHAIN" fuzz run -O "$t" "corpus/$t" "${seeds[@]}" -- -max_total_time="$FUZZ_SECONDS" -max_len=65536 -timeout=10 -rss_limit_mb=2048
       - name: Tệp tái hiện lỗi
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: fuzz-artifacts, path: fuzz/artifacts, if-no-files-found: ignore, retention-days: 14 }
+        with: { name: 'fuzz-artifacts-${{ matrix.target }}', path: fuzz/artifacts, if-no-files-found: ignore, retention-days: 14 }

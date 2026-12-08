@@ -10,6 +10,7 @@ import 'data/directory_repository.dart';
 import 'data/document_repository.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/shell/home_shell.dart';
+import 'features/update/unofficial_gate.dart';
 import 'features/update/update_lock.dart';
 import 'services/app_lock.dart';
 import 'services/monitor_service.dart';
@@ -158,16 +159,24 @@ class _TmyAppState extends State<TmyApp> {
               // Màn khoá app TRÊN modal cập nhật: chưa mở khoá PIN thì không xuất được dữ liệu.
               child: _LockGate(
                 lock: lock,
-                child: UpdateGateLayer(
-                  controller: _updates,
+                child: UnofficialGate(
                   platform: widget.platform,
                   backup: backup,
-                  unsaved: _unsaved,
-                  child: navigator!,
+                  child: UpdateGateLayer(
+                    controller: _updates,
+                    platform: widget.platform,
+                    backup: backup,
+                    unsaved: _unsaved,
+                    child: navigator!,
+                  ),
                 ),
               ),
             ),
-            _ => UpdateGateLayer(controller: _updates, platform: widget.platform, backup: null, child: navigator!),
+            _ => UnofficialGate(
+              platform: widget.platform,
+              backup: null,
+              child: UpdateGateLayer(controller: _updates, platform: widget.platform, backup: null, child: navigator!),
+            ),
           },
         ),
         home: FutureBuilder<(DirectoryOpenResult, AppLockController)>(

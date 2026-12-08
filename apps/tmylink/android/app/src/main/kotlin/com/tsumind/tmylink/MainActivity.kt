@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.wifi.WifiManager
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -14,6 +15,13 @@ class MainActivity : FlutterFragmentActivity() {
     private var pendingBytes: ByteArray? = null
     private var multicast: WifiManager.MulticastLock? = null
     private val update by lazy { UpdateBridge(this) }
+    private val guard by lazy { GuardBridge(this) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // FLAG_SECURE trước khung hình đầu (P11, MASVS PLATFORM-3).
+        guard.apply()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -43,6 +51,9 @@ class MainActivity : FlutterFragmentActivity() {
         // `play` dùng In-App Updates.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/update")
             .setMethodCallHandler { call, result -> update.handle(call, result) }
+        // Chống chụp màn hình + tự kiểm bản chính thức (P11).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/guard")
+            .setMethodCallHandler { call, result -> guard.handle(call, result) }
         // Xuất sổ văn bản (P5): người dùng chọn nơi lưu qua Storage Access Framework; không cần quyền bộ nhớ.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/save_file")
             .setMethodCallHandler { call, result ->

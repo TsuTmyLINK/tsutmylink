@@ -1,7 +1,7 @@
 ---
 // Trang /terms/: điều khoản RIÊNG của Tsu Tmy LINK (PRODUCT_POLICY 5.1 điểm 4, LEGAL_COMPLIANCE mục 6 bước 1), bổ sung
 // cho Điều khoản sử dụng chung của TsuMIND (chủ sở hữu, luật áp dụng, khiếu nại).
-// Repo chưa có tệp LICENSE: KHÔNG ghi tên giấy phép ở đây cho tới khi chủ dự án chọn.
+// Giấy phép: LICENSE ở gốc repo (độc quyền, mã công khai để kiểm chứng) - mục 1 phải khớp. Căn cứ: docs/security/phap-ly.md.
 import Trang from '../layouts/Trang.astro';
 import { REPO_URL, TRANG_CHU } from '../lib/noi-dung';
 const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
@@ -10,14 +10,17 @@ const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
   <div class="khung tai-lieu">
     <article class="van-ban">
       <h1>Điều khoản sử dụng</h1>
-      <p class="van-ban__ngay">Hiệu lực từ 03/12/2026</p>
+      <p class="van-ban__ngay">Hiệu lực từ 03/12/2026 · cập nhật 09/12/2026</p>
       <p>Trang này là phần riêng của Tsu Tmy LINK, đi cùng
         <a href={`${TRANG_CHU}/terms`} {...ngoai}>Điều khoản sử dụng chung của TsuMIND ↗</a> (chủ sở hữu, luật áp dụng, giải
         quyết khiếu nại). Cách app xử lý dữ liệu: <a href="/privacy/">Quyền riêng tư</a>.</p>
 
       <h2>1. Miễn phí</h2>
       <p>Tsu Tmy LINK miễn phí cho mọi cá nhân, xã, phường và cơ quan. Không quảng cáo, không thu phí để mở tính năng.
-        Mã nguồn công khai tại <a href={REPO_URL} {...ngoai}>{REPO_URL.replace('https://', '')} ↗</a>.</p>
+        Mã nguồn công khai tại <a href={REPO_URL} {...ngoai}>{REPO_URL.replace('https://', '')} ↗</a> để mọi người kiểm chứng;
+        việc công khai không cấp quyền sao chép, sửa đổi hay phân phối lại (xem tệp LICENSE). Hãy chỉ cài bản chính thức từ
+        trang <a href="/tai-ve/">Tải về</a> hoặc các kênh được liệt kê ở đó. Bản Android bị ký lại sẽ hiện thông báo "Phiên bản
+        không chính thức" và không dùng tiếp được.</p>
 
       <h2>2. Không dùng cho văn bản mật</h2>
       <p>Bạn không được nhập thông tin thuộc danh mục bí mật nhà nước vào app. Việc quản lý văn bản mật phải theo quy định
@@ -33,18 +36,25 @@ const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
       <p>Gói cấu hình <code>.tmypack</code> do đơn vị phát hành và ký. Trước khi cài gói lần đầu, hãy đối chiếu vân tay khoá ký
         với người phát hành qua kênh tin cậy. Gói mẫu trên website này chỉ để thử, không phải danh bạ chính thức của đơn vị nào.</p>
 
-      <h2>5. Dữ liệu là của bạn</h2>
-      <p>Dữ liệu chỉ nằm trên thiết bị của bạn. Bạn tự chịu trách nhiệm sao lưu (tệp <code>.tsubak</code>) và giữ thiết bị an toàn.
-        Chúng tôi không có bản sao nên không khôi phục được dữ liệu bị mất.</p>
+      <h2>5. Sử dụng hợp pháp</h2>
+      <p>Bạn không dùng app để truy cập trái phép hệ thống thông tin, để dội yêu cầu vào hệ thống của cơ quan khác, hay cho bất kỳ
+        hành vi nào bị cấm theo Luật An ninh mạng số 116/2025/QH15 và pháp luật liên quan. Chỉ bật giám sát truy cập với hệ
+        thống bạn được phép dùng; app tự giới hạn tần suất (tối đa một yêu cầu HEAD mỗi 5 phút cho mỗi hệ thống).</p>
 
-      <h2>6. Không bảo đảm, giới hạn trách nhiệm</h2>
+      <h2>6. Dữ liệu là của bạn</h2>
+      <p>Dữ liệu chỉ nằm trên thiết bị của bạn. Bạn tự chịu trách nhiệm sao lưu (tệp <code>.tsubak</code>) và giữ thiết bị an toàn.
+        Chúng tôi không có bản sao nên không khôi phục được dữ liệu bị mất. Nếu bạn nhập thông tin về người khác, bạn và đơn
+        vị của bạn chịu trách nhiệm theo Luật Bảo vệ dữ liệu cá nhân (xem <a href="/privacy/">Quyền riêng tư</a>).</p>
+
+      <h2>7. Không bảo đảm, giới hạn trách nhiệm</h2>
       <p>Phần mềm được cung cấp "như hiện có". Trong phạm vi pháp luật cho phép, TsuMIND không chịu trách nhiệm về thiệt hại
         phát sinh từ việc dùng hoặc không dùng được app, kể cả việc lỡ hạn xử lý văn bản. Nhắc việc là công cụ hỗ trợ, không
         thay cho trách nhiệm theo dõi của người xử lý.</p>
 
-      <h2>7. Cập nhật</h2>
+      <h2>8. Cập nhật</h2>
       <p>Bản cập nhật được ký số; app kiểm chữ ký trước khi cài. Bản có lỗ hổng nghiêm trọng có thể bị yêu cầu cập nhật trước
-        khi tiếp tục dùng. Thay đổi điều khoản ghi ở <a href="/nhat-ky/">Nhật ký thay đổi</a>.</p>
+        khi tiếp tục dùng. Bản cài từ Google Play hoặc Microsoft Store còn tuân theo điều khoản của cửa hàng đó. Thay đổi điều
+        khoản ghi ở <a href="/nhat-ky/">Nhật ký thay đổi</a>.</p>
     </article>
   </div>
 </Trang>
