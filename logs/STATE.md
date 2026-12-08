@@ -68,26 +68,18 @@
     07/12); app đổi `tool/gen_tokens.dart` sang `products/tmylink.json`, sinh lại `tokens.g.dart` + 16 golden + ảnh/video website bằng
     Flutter ghim 3.47.8; gỡ dòng lệch chuẩn AGENTS.md B.4. Thẻ `/apps` của website chính lấy màu từ lớp `.standards` ⇒ không cần phiếu WEB.
   - [ ] KP-0001 - repo gốc ĐÃ KHÔI PHỤC 05/12: `Tmy156/LINK` Private, chủ `Tmy156`, 67 commit, đỉnh `d43627b`. Còn: bật Pages khôi phục giao diện gốc - chờ O2 (đổi quyền trang tính) hoặc `Tmy156` đồng ý commit gỡ 2 link nhạy cảm; agent hết quyền vào repo sau Transfer.
-- [ ] P9 - Phát hành Android - ĐANG LÀM (08/12, ADR-0012): M1-M5 XONG, PR #40 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT; 4 mục NÊN SỬA đã sửa) (lõi Rust đích Android, Kotlin
-  `UpdateBridge` mỗi flavor, `AndroidAppUpdater`, Gradle flavor + R8, `release.yml` dựng không bí mật + ký lại bằng `apksigner` đối chiếu vân tay
-  ghim, `mo_ta_goi.py --dich`, `scripts/tao-keystore-android.sh`). M6 XONG 08/12 (nhánh `phase-p9/m6-ho-so-android`: `docs/security/masvs-l2.md`,
-  quyền theo kênh trong hồ sơ Play, THREAT_MODEL bản 10, Tải về tự hiện APK). M7 khoá APK XONG (PR #43). Còn: phát hành bản Windows + Android
-  kế tiếp (gom HD-0029, HD-0018, HD-0025) ⇒ `npm run kenh:cai` + phiếu WEB Android `co`; kiểm cài thật qua `adb`.
-  08/12: chủ dự án chốt GIỮ khoá `tmylink-updater-2026` (không sao lưu). PR #45 nâng `26.12.0801+26120801` ĐÃ GỘP (`15c783b`), thẻ `v26.12.0801`
-  đã đẩy; run `48003659740`: mọi cổng + dựng Windows/Android XANH, job "Ký APK + mô tả gói" CHỜ DUYỆT Environment `release`. Rà độc lập opus ĐẠT
-  nhưng `duyet-moi-truong.py` TRƯỢT ("không phải nhánh mặc định main" - lượt chạy theo thẻ) ⇒ phiếu XD-0030 gửi bộ quy ước; 👤 bấm duyệt tay.
-  Sau duyệt: Release NHÁP ⇒ 👤 quét VirusTotal + cài thử ⇒ công bố ⇒ HD-0029 mục 7 + nhắn `tsumind`, phiếu WEB Android `co`, `npm run kenh:cai`.
-  Việc sau: sync bộ quy ước `13.58.0` (KN-0034 đã đóng: VERSIONING 2.2.1 + cổng 5l). Nợ MASVS sang P11:
-  `FLAG_SECURE` (👤 chốt mặc định bật/tắt), modal "Phiên bản không chính thức" Android. Phiếu KN-0034 gửi bộ quy ước (versionCode tháng một chữ số).
+- [x] P9 - Phát hành Android - XONG 09/12 (ADR-0012, ADR-0013): M1-M7; `v26.12.0803` ĐÃ CÔNG BỐ (Windows + APK arm64/universal, Latest),
+  trang Tải về có Android (PR #52). Nợ sang P11: `FLAG_SECURE` (👤 chốt mặc định), modal "Phiên bản không chính thức" Android. P12: cài thật qua
+  `adb`, quét VirusTotal. Phần Play ⇒ Phase `⏰ Play Console` (sau 25/12/2026). Chi tiết lượt phát hành: mục "Việc chờ chủ dự án" dưới.
 - [ ] P11 - Gia cố bảo mật + pháp lý
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
 ## Việc chờ chủ dự án 👤
 
-- **P9 M7 (09/12) - CÔNG BỐ `v26.12.0803`** (Release NHÁP, agent đã kiểm): tải `tsutmylink_26.12.0803_windows-x64-setup.exe` + APK, quét
-  VirusTotal, cài thử Windows + điện thoại Android ⇒ https://github.com/TsuTmyLINK/tsutmylink/releases ⇒ sửa bản nháp ⇒ **Publish release**
-  (hoặc báo agent "công bố"). Sau đó agent: HD-0029 mục 7 + nhắn `tsumind`, phiếu WEB Android `co`, `npm run kenh:cai`.
+- P9 M7 (09/12) - `v26.12.0803` ĐÃ CÔNG BỐ (chủ dự án chốt agent công bố, chưa quét VirusTotal/cài thử điện thoại - 👤 nên làm khi tiện).
+  Sau công bố XONG: HD-0029 mục 7, phiếu WEB-0012 ở repo website chính (phiên đó không chạy 09/12 - đọc khi mở), `kenh:cai` + Tải về (PR #52).
+  Phiếu đã gửi bộ quy ước: XD-0030 (đóng, 13.60.0), KN-0038 (đóng, 13.63.0), KN-0040 (apksigner 37, MỞ).
   - Duyệt Environment: chủ dự án chốt 08/12 cho agent duyệt (ADR-0013): `release` thêm người duyệt `tsumind-tsudev`, tắt `prevent_self_review`,
     giữ `tag:v*`; agent duyệt qua `duyet-moi-truong.py` (XD-0030 bộ quy ước 13.60.0, KN-0038 13.63.0).
   - v26.12.0801 + v26.12.0802 dừng ở bước ký APK (thẻ giữ, không Release): kho khoá KHỚP ghim; runner đổi build-tools 37.0.0, apksigner in
