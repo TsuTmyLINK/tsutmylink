@@ -231,8 +231,13 @@ jobs:
             f="android/tsutmylink_${V}_android-${arch}.apk"
             "$bt/apksigner" sign --ks "$RUNNER_TEMP/kho-apk" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" \
               --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --v1-signing-enabled false --out "dist/${f#android/}" "$f"
-            certs=$("$bt/apksigner" verify --print-certs "dist/${f#android/}" | sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: //p')
-            [ "$certs" = "$ghim" ] || { echo "::error::$f ký ra chứng thư [$(echo $certs)] khác vân tay ghim $ghim (hoặc nhiều người ký) - dừng"; exit 1; }
+            # build-tools <= 36: "Signer #1 certificate SHA-256 digest: <hex>"; 37: "V3.0 Signer: certificate SHA-256 digest: <hex>"
+            # (run 48095518813). Nhận mọi dòng chứng thư của người ký (bỏ Source Stamp, bỏ "public key"), gộp trùng giữa các lược đồ
+            # v2/v3, bắt buộc đúng MỘT vân tay.
+            certs=$("$bt/apksigner" verify --print-certs "dist/${f#android/}" | grep -vi 'stamp' \
+              | sed -nE 's/^.*[Ss]igner.* certificate SHA-256 digest: ([0-9a-f]{64})[[:space:]]*$/\1/p' | sort -u)
+            [ "$(printf '%s\n' "$certs" | grep -c .)" = 1 ] && [ "$certs" = "$ghim" ] \
+              || { echo "::error::$f ký ra chứng thư [$(echo $certs)] khác vân tay ghim $ghim (hoặc nhiều người ký / không đọc được) - dừng"; exit 1; }
           done
           echo "dich=windows-x64,android-arm64,android-universal" >> "$GITHUB_OUTPUT"
       - name: Ký AAB kênh play bằng khoá upload (chưa có khoá ⇒ bỏ, không chặn bản GitHub)
