@@ -76,7 +76,7 @@ cho tới khi có Apple Developer Program:
    chỉ cài app của nhà phát triển đã đăng ký; mở rộng toàn cầu dự kiến 2027. Mọi package name của TsuMIND - kể cả app chỉ
    phát hành APK ngoài Play - `MUST` được đăng ký trong Play Console / Android Developer Console cùng chứng chỉ ký của
    nó, để APK trên GitHub Release không bị chặn khi chính sách tới Việt Nam.
-3. APK ngoài Play: ký bằng khoá **riêng** đã đăng ký ở bước 2, `versionCode` theo `VERSIONING.md` mục 2.2. Ghi rõ
+3. APK ngoài Play: ký bằng khoá **riêng** đã đăng ký ở bước 2, `versionCode` theo `VERSIONING.md` mục 2.2.1 (tháng hai chữ số). Ghi rõ
    trên trang tải về: bản Play và bản APK dùng khoá khác nhau nên KHÔNG cập nhật chéo được.
 4. Hồ sơ Play `MUST` đủ: chính sách quyền riêng tư (URL `https://tsumind.com/...`), mục **An toàn dữ liệu**, xếp hạng
    nội dung (IARC), đối tượng mục tiêu, quyền truy cập app cho người duyệt, tuyên bố quyền nhạy cảm (nếu xin).

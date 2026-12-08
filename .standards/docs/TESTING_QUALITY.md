@@ -1,4 +1,6 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.4.0)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.5.0)
+
+> **v2.5.0** (08/12/2026, bộ quy ước v13.56.0, phiếu KN-0035 từ tsufiles): mục 7 công cụ sửa hàng loạt mặc định chỉ kiểm, cờ lạ thoát khác 0.
 
 > **v2.4.0** (04/12/2026, bộ quy ước v13.31.0, phiếu KN-0021 từ tsulink): mục 5 bẫy `panic = "abort"` ở biên FFI của Rust.
 
@@ -106,6 +108,10 @@ trong không về shell cha ⇒ màn hình báo trượt mà cổng thoát 0. Gh
 - Comment giải thích **vì sao**, không giải thích **cái gì**. Mã đã nói cái gì rồi.
 - `MUST NOT` để lại mã chết, mã bị comment, hay `console.log` gỡ lỗi trong PR.
 - `MUST NOT` nuốt lỗi: `catch {}` rỗng bị cấm. Hoặc xử lý, hoặc ném lại kèm ngữ cảnh.
+- **Công cụ sửa hàng loạt** (đổi tên, thay chuỗi, `git mv`, sửa nhiều tệp một lượt; phiếu KN-0035, tsufiles) `MUST`: (1) mặc định chỉ kiểm
+  (dry-run, in việc sẽ làm), sửa thật chỉ khi có cờ rõ (`--ghi`); (2) cờ hoặc đối số không biết (kể cả `--help` khi công cụ không cài) ⇒ in
+  cách dùng ra stderr và thoát khác 0, không bao giờ rơi vào chế độ sửa; Python dùng `argparse` (tự làm việc này), shell có nhánh `*)` thoát 2;
+  (3) có test cho ca cờ lạ. Người chạy: đọc docstring (`sed -n 1,30p`) trước khi gọi công cụ chưa quen, và xem `git diff` trước commit.
 
 ## 8. Hiệu năng
 

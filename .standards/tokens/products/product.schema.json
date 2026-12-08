@@ -23,14 +23,14 @@
       }
     },
     "hue": { "type": "number", "minimum": 0, "exclusiveMaximum": 360, "description": "Sắc độ OKLCH của màu chính" },
-    "chroma": { "type": "number", "minimum": 0.08, "maximum": 0.3 },
+    "chroma": { "type": "number", "minimum": 0.04, "maximum": 0.3 },
     "layout": {
-      "enum": ["cong", "trinh-dien", "cong-cu", "bang-dieu-khien", "do-luong", "tai-lieu"],
+      "enum": ["cong", "trinh-dien", "cong-cu", "bang-dieu-khien", "do-luong", "tai-lieu", "so-sanh"],
       "description": "Kiểu bố cục chữ ký, DESIGN_SYSTEM.md mục 1.2.2"
     },
     "shape": { "enum": ["sac", "chuan", "mem", "tron"], "description": "Bộ bo góc, DESIGN_SYSTEM.md mục 1.2.3" },
     "motif": {
-      "enum": ["quang-sang", "luoi-quet", "mach-in", "the-xep", "quy-dao", "canh-sen", "duong-bieu-do", "cot-tang-truong", "khoi-phan-vung", "song-am", "vong-dong-tam", "cham-luoi", "song-cheo"],
+      "enum": ["quang-sang", "luoi-quet", "mach-in", "the-xep", "quy-dao", "canh-sen", "duong-bieu-do", "cot-tang-truong", "khoi-phan-vung", "song-am", "vong-dong-tam", "cham-luoi", "song-cheo", "tia-quet"],
       "description": "Hoạ tiết chữ ký ở hero, mỗi sản phẩm một hoạ tiết riêng, DESIGN_SYSTEM.md mục 1.2.4"
     },
     "fontDisplay": {

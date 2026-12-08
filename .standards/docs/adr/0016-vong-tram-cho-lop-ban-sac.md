@@ -38,3 +38,15 @@ Tsu Tmy LINK (phiếu HD8) là sản phẩm đầu tiên không có chỗ; mọi
 - Cổng `check-products.mjs` có ba hằng mới `RING_CHROMA`, `RING_HUE_GAP`, `RING_DELTA_E`; thông báo lỗi ghi "(vòng trầm)".
 - Danh mục `motif` đã dùng hết với `song-cheo`: sản phẩm mới thêm giá trị vào lược đồ + `DESIGN_SYSTEM.md` mục 1.2.4 cùng PR.
 - Hai sản phẩm vòng trầm cạnh nhau vẫn phải cách 20° - vòng trầm cũng sẽ kín; khi đó cần ADR mới (vd. vòng sáng/tối theo L).
+
+## 5. Bổ sung 08/12/2026 - sàn độ bão hoà 0.04 (phiếu HD-0060, TsuScan)
+
+- **Bối cảnh**: logo TsuScan xanh điện `#2F8BFF` (H ~255). Quét toàn vòng H 0-359, C 0.03-0.22 bằng đúng luật cổng kiểm: vòng trầm C 0.05-0.07
+  chỉ còn một chỗ (đồng thau H 84-89, chỗ TsuTmyLINK để lại); họ xanh chỉ còn H 228-232 ở C 0.03-0.04 (đạt nhờ chênh độ bão hoà ≥ 0.04 với
+  TsuMIND/TsuCwico; cặp với `tsudev` miễn sắc độ vì đã có kế nhiệm).
+- **Quyết định**: chủ dự án xem tệp mẫu (3 phương án, Sáng + Tối) và chọn xanh thép `hue` 230, `chroma` 0.04 (`#8CAAB9` / `#506C7A`),
+  `layout: so-sanh` (mới), `shape: mem`, `motif: tia-quet` (mới), `fontDisplay: Lexend`, `fontMono: Chivo Mono`. Gần TsuCwico và TsuDisk
+  (ΔE < 0.08) nên khác cả bố cục lẫn bo góc với hai sản phẩm này.
+- **Luật**: `chroma` 0.04 là **sàn**; chỉ dùng khi vòng trầm 0.05-0.07 hết chỗ ở họ màu của logo và chủ dự án chọn qua tệp mẫu. Cổng
+  `check-products.mjs` từ chối `chroma` < 0.04 (lý do ở mục 3: gần xám thì nút chính trông như nút vô hiệu). Vùng xanh nay cũng kín ở C 0.04;
+  sản phẩm xanh tiếp theo cần ADR mới (vòng theo độ sáng L).

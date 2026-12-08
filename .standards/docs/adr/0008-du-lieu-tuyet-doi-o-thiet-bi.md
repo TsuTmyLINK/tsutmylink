@@ -104,6 +104,14 @@ Mỗi repo sản phẩm có `network-egress.json` ở gốc (mẫu `templates/ne
 5. Loại repo (`"kind"`, v12.3.0, phiếu LO2 03/12/2026): `app` (mặc định) bắt buộc `update_hosts` khác rỗng (E1); `library` (thư viện/crate/gói
    dùng chung, không updater, không bản kê) được `update_hosts: []` - các kiểm 1-4 vẫn áp nguyên. Không khai miền phát hành mã nguồn
    (`github.com`) chỉ để qua cổng.
+   `event-web` (bổ sung `v13.57.0`, phiếu XD-0026): web sự kiện riêng tư có máy chủ theo ADR-0028. Chỉ nhận khi `product` có trong bảng mục 4
+   ADR-0028 (chủ dự án duyệt; cổng đọc bảng từ bộ quy ước, không từ repo). Bắt buộc `"adr"` trỏ tài liệu RIÊNG trong repo (không phải
+   `.standards/`, không symlink ra ngoài) có nhắc ADR-0028; đích máy chủ ↔ dịch vụ và đích trình duyệt tải tài nguyên khai ở `"server_egress"`:
+   `[{"hosts": [...], "from": "server" | "browser" | "server+browser", "purpose": "..."}]` - tên miền trần (không scheme/cổng/đường dẫn/`*`),
+   `purpose` khác rỗng; đích lấy từ biến môi trường (DB, cache, lưu trữ) cũng `MUST` liệt kê dù cổng không thấy trong mã. `update_hosts` (nguồn
+   chính của trang) được rỗng. `server_egress` ở kind khác ⇒ thoát 2. Mọi danh sách máy chủ của tệp khai (`update_hosts`,
+   `allow_open_in_browser`, `neutral_hosts`, `exceptions`, `server_egress`) chỉ nhận tên miền đủ điều kiện (>= 2 nhãn): khai `com` sẽ mở cả vùng. Kiểm 1-4 (kể cả cấm SDK telemetry) vẫn áp nguyên. Mẫu
+   `templates/network-egress.event-web.json`.
 6. Cổng có test bằng dữ liệu giả trong bộ quy ước (`scripts/test-check-network-egress.sh`), fail-closed (tệp khai sai JSON ⇒ thoát 2).
 
 Cổng tĩnh không bắt được mọi đường (URL ghép chuỗi, mã nhị phân). Bổ sung bằng **test chế độ máy bay** (`TESTING_QUALITY.md`): app chạy đủ

@@ -3,7 +3,7 @@
 | Mục | Giá trị |
 |---|---|
 | Tên tài liệu | TsuMIND Naming Convention (TMNC) |
-| Phiên bản | 1.8.0 (bộ quy ước `v13.49.0`: mục 13 miễn trừ hẹp nhất, `NAMING_MAX` - phiếu KN-0029). 1.7.0 (bộ quy ước `v13.37.0`: mục 3.3, 11.6 tên/tagline tiếng Anh thành tuỳ chọn - ADR-0021). 1.6.0 (bộ quy ước `v13.33.0`: mục 21.3 tên cũ của sản phẩm và dự án gốc - phiếu HD-0009). 1.5.0 (bộ quy ước `v13.27.0`: mục 21 ưu tiên TsuMIND + `tsumind.com` - phiếu HD-0006). 1.4.0 (bộ quy ước `v13.20.0`: mục 20 định danh kỹ thuật tiếng Anh, team `maintainers` - phiếu TEN1). 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
+| Phiên bản | 1.9.0 (bộ quy ước `v13.64.0`: mục 21.3 cảnh báo dương tính giả của `NAMING_OLD`, mẫu lookahead, tệp `naming-old.txt` - phiếu KN-0039). 1.8.2 (bộ quy ước `v13.56.0`: mục 21.3 kiểm cổng thật đỏ trước khi nghiệm thu, câu nguồn gốc kèm `<chủ>/<repo>` - phiếu KN-0035). 1.8.1 (bộ quy ước `v13.50.1`: mục 13 trình định dạng dời chú thích, `project.pbxproj` - qulythuchi). 1.8.0 (bộ quy ước `v13.49.0`: mục 13 miễn trừ hẹp nhất, `NAMING_MAX` - phiếu KN-0029). 1.7.0 (bộ quy ước `v13.37.0`: mục 3.3, 11.6 tên/tagline tiếng Anh thành tuỳ chọn - ADR-0021). 1.6.0 (bộ quy ước `v13.33.0`: mục 21.3 tên cũ của sản phẩm và dự án gốc - phiếu HD-0009). 1.5.0 (bộ quy ước `v13.27.0`: mục 21 ưu tiên TsuMIND + `tsumind.com` - phiếu HD-0006). 1.4.0 (bộ quy ước `v13.20.0`: mục 20 định danh kỹ thuật tiếng Anh, team `maintainers` - phiếu TEN1). 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
 | Trạng thái | Bắt buộc áp dụng (Normative) |
 | Phạm vi | Mọi dự án, repo, website, ứng dụng, thư viện, script, pipeline thuộc hệ sinh thái TsuMIND |
 | Đối tượng | Lập trình viên, kỹ sư DevOps, người viết tài liệu, **và mọi AI agent/coding agent** |
@@ -464,8 +464,9 @@ gốc repo, mỗi dòng một mẫu đầu dòng khớp `<tệp>:<số dòng>:`:
 - **Miễn trừ hẹp nhất có thể** (phiếu KN-0029): theo dòng (`TMNC-EXCEPTION`) > theo tệp (`allowlist-legacy.txt`) > theo mẫu nội
   dung. Allowlist theo tệp CHỈ cho tài liệu lịch sử. `MUST NOT` viết mẫu allowlist "giữ mọi dòng chứa định danh vĩnh viễn" (vd.
   `^[^:]*:[0-9]*:.*tsudev_pro` cho SKU cửa hàng): nó che luôn vi phạm thật trên CÙNG dòng (dòng có cả `tsudev_pro` và `<app>.tsudev.com`
-  vẫn qua). Định danh vĩnh viễn trong mã ⇒ `TMNC-EXCEPTION` tại từng dòng (chú thích cuối dòng; với `dart format`/trình định dạng hay
-  dời chú thích thì đặt ngay trên phần tử danh sách, không đặt sau `});`).
+  vẫn qua). Định danh vĩnh viễn trong mã ⇒ `TMNC-EXCEPTION` tại từng dòng (chú thích cuối dòng). Trình định dạng hay tách dòng/dời
+  chú thích (`dart format`) ⇒ cách chắc nhất là gom chuỗi vào MỘT hằng có chú thích trên cùng dòng (qulythuchi). Tệp công cụ tự xoá chú
+  thích khi lưu (Xcode `project.pbxproj`) ⇒ allowlist theo `<tệp>:<số dòng>:`, không theo định danh.
 - Ô bảng Markdown có ký tự `|` nguyên văn: trong mẫu viết `.` thay `|` (BRE coi `|` là chữ thường nên cổng cảnh báo nhầm kiểu ERE; `.` khớp mọi ký tự - chấp nhận được vì mẫu
   đã neo `<tệp>:<số dòng>:` ở đầu).
 - Cổng mặc định in 50 dòng vi phạm đầu, vượt thì in thêm số dòng theo tệp; `NAMING_MAX=0` in hết để dọn một lượt.
@@ -692,6 +693,21 @@ phép, dòng bản quyền của chính chủ dự án (`tsudev` → `TsuMIND`).
 
 **Kiểm**: `NAMING_OLD='Filee' .standards/scripts/check-naming.sh` (nhiều tên ngăn bằng `|`). Lệnh bỏ qua `LICENSE*`, `NOTICE*`,
 `THIRD-PARTY-NOTICES*` và dòng có chữ `Copyright`; phần còn lại được giữ theo điểm 2, 3 thì khai ở `allowlist-legacy.txt`.
+Thêm `NAMING_STRICT=1` để lệnh thoát 1 khi còn dòng vi phạm; trước khi lấy lệnh làm tiêu chí nghiệm thu, thử thêm một dòng chứa tên cũ - cổng
+`MUST` đỏ (phiếu KN-0035). Câu ghi nguồn gốc theo điểm 2 `SHOULD` kèm `<chủ>/<repo>` của dự án gốc (vd. "dựa trên `localsend/localsend`") để
+công cụ đổi tên hàng loạt nhận ra và bỏ qua.
+
+**Dương tính giả** (phiếu KN-0039): mẫu là PCRE bọc `(?i:...)` và khớp **chuỗi con**, nên tên cũ là tiền tố của từ tiếng Anh thường bắt nhầm
+định danh hợp lệ - `Filee` khớp `FileExists`, `AddFileEntry`, `MoveFileEx`, `RebuildProfileEditor` (khoảng 30/1199 dòng ở tsufiles).
+
+- Trước khi bật `NAMING_STRICT=1`, đếm các từ khớp: `git grep -ohiP '\w*filee\w*' | sort | uniq -c | sort -rn` - từ nào không phải tên cũ là
+  dương tính giả.
+- Loại bằng lookahead/lookbehind trong chính mẫu, ví dụ `NAMING_OLD='filee(?!x|ntr|rr|dit)'`; đo lại số dòng trước/sau và ghi cả hai vào PR.
+- `MUST NOT` thêm `\b` quanh tên cũ (bỏ sót vi phạm thật dính liền chữ khác như `fileeDir`, `CloseFilee`), `MUST NOT` dùng allowlist theo tệp
+  hay theo mẫu rộng để che dương tính giả - allowlist rộng che luôn vi phạm thật.
+- Mẫu dùng lâu dài ghi vào `naming-old.txt` ở gốc repo (mỗi dòng một mẫu, bỏ dòng trống và dòng `#`, ghép bằng `|`): không đặt `NAMING_OLD`
+  thì cổng đọc tệp này, CI và người chạy tay dùng cùng một mẫu. Đặt `NAMING_OLD` thì biến thắng tệp (`NAMING_OLD=` rỗng tắt cả
+  tệp); tệp không bị quét, được bỏ BOM/CRLF, tệp không còn mẫu nào thì cổng thoát 2.
 
 ## 18. Quản trị tài liệu
 
@@ -707,6 +723,8 @@ phép, dòng bản quyền của chính chủ dự án (`tsudev` → `TsuMIND`).
 ### Lịch sử thay đổi
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.9.0 | 2026-12-08 | Mục 21.3: `NAMING_OLD` khớp chuỗi con - đếm từ khớp, mẫu lookahead, cấm `\b`/allowlist rộng; tệp `naming-old.txt` (phiếu KN-0039). |
+| 1.8.2 | 2026-12-08 | Mục 21.3: thử cổng `NAMING_OLD` đỏ thật trước khi nghiệm thu; câu nguồn gốc kèm `<chủ>/<repo>` (phiếu KN-0035). |
 | 1.8.0 | 2026-12-06 | Mục 13: miễn trừ hẹp nhất (dòng > tệp > mẫu nội dung), cấm mẫu allowlist theo định danh vĩnh viễn; `NAMING_MAX` (phiếu KN-0029). |
 | 1.7.0 | 2026-12-04 | Mục 3.3, 11.6: tên/tagline tiếng Anh thành tuỳ chọn (ADR-0021). |
 | 1.6.0 | 2026-12-04 | Mục 21.3: gặp tên cũ của sản phẩm, kể cả tên dự án gốc, thì đổi sang tên hệ TsuMIND; giữ bản quyền tác giả gốc (phiếu HD-0009). |

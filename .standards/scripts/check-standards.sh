@@ -404,6 +404,71 @@ if [[ $IS_CENTRAL == 0 && -f packaging/package.json ]] && git rev-parse --git-di
   fi
 fi
 
+# 5l. Android versionCode = YY*10^6 + M*10^4 + DDNN (tháng luôn HAI chữ số, VERSIONING.md mục 2.2.1, phiếu KN-0034). Chỉ repo con có
+# pubspec.yaml `version: YY.M.DDNN+<mã>` hoặc Gradle khai `versionName`/`versionCode` bằng hằng. Lệch = TRƯỢT: viết `YYMDDNN` theo nghĩa
+# đen ở tháng 1-9 ra mã 7 chữ số NHỎ hơn mọi mã tháng 10-12 ⇒ Android/Play coi là hạ cấp, người dùng không cập nhật được.
+if [[ $IS_CENTRAL == 0 ]] && git rev-parse --git-dir >/dev/null 2>&1; then
+  vc_files="$(git -c core.quotePath=false ls-files -- '*pubspec.yaml' '*build.gradle' '*build.gradle.kts' 2>/dev/null || true)"
+  if [[ -n "$vc_files" ]]; then
+    echo
+    echo "5l. Android versionCode (VERSIONING.md mục 2.2.1)"
+    if ! command -v python3 >/dev/null 2>&1; then
+      warn "thiếu python3 - không kiểm được versionCode"
+    elif ! vc_out="$(git -c core.quotePath=false ls-files -z -- '*pubspec.yaml' '*build.gradle' '*build.gradle.kts' | python3 -I -c '
+import re, sys
+VER = re.compile(r"^([0-9]{2})\.([1-9][0-9]?)\.([0-3][0-9][0-9]{2})(?:-(?:beta|rc)\.[0-9]+)?$")
+# Gradle: chỉ nhận dòng hằng trọn vẹn (biểu thức, biến => bỏ qua); ghép versionName/versionCode trong CÙNG khối {...}.
+GN = re.compile(r"^\s*versionName\s*=?\s*\"([^\"]+)\"\s*$")
+GC = re.compile(r"^\s*versionCode\s*=?\s*([0-9]+)\s*$")
+def ma(v):
+    m = VER.match(v)
+    return None if not m else int(m[1]) * 10**6 + int(m[2]) * 10**4 + int(m[3])
+def bo_comment(s):
+    s = re.sub(r"/\*.*?\*/", " ", s, flags=re.S)
+    return re.sub(r"(^|[^:])//.*$", r"\1", s, flags=re.M)
+for f in sys.stdin.buffer.read().decode("utf-8", "replace").split("\0"):
+    if not f:
+        continue
+    try:
+        s = open(f, encoding="utf-8", errors="replace").read()
+    except OSError:
+        continue
+    cap = []
+    if f.endswith("pubspec.yaml"):
+        m = re.search(r"^version:\s*[\"\x27]?([^\s+\"\x27]+)\+([0-9]+)", s, re.M)
+        if m: cap.append((m[1], m[2]))
+    else:
+        khoi, ngan, dem = {}, [0], 0
+        for dong in bo_comment(s).splitlines():
+            n, c = GN.match(dong), GC.match(dong)
+            if n: khoi.setdefault(ngan[-1], {})["n"] = n[1]
+            if c: khoi.setdefault(ngan[-1], {})["c"] = c[1]
+            for ch in dong:
+                if ch == "{":
+                    dem += 1; ngan.append(dem)
+                elif ch == "}" and len(ngan) > 1:
+                    ngan.pop()
+        cap += [(k["n"], k["c"]) for k in khoi.values() if "n" in k and "c" in k]
+    for ten, so in cap:
+        k = ma(ten)
+        if k is None:
+            continue
+        if int(so) == k:
+            print(f"OK\t{f}: {ten} -> {so}")
+        else:
+            print(f"SAI\t{f}: {ten} có versionCode {so}, phải là {k:08d}")
+')"; then
+      warn "không chạy được bộ kiểm versionCode (python3 lỗi)"
+    elif [[ -z "$vc_out" ]]; then
+      pass "không có versionCode hằng theo khuôn YY.M.DDNN để kiểm"
+    else
+      while IFS=$'\t' read -r kq msg; do
+        if [[ $kq == OK ]]; then pass "$msg"; else fail "$msg (YY*10^6 + M*10^4 + DDNN, tháng hai chữ số - VERSIONING.md 2.2.1)"; fi
+      done <<< "$vc_out"
+    fi
+  fi
+fi
+
 # 5e. Cổng phát hành "bản cũ thấy yêu cầu cập nhật" (APP_INTEGRITY.md mục 8.1, phiếu CN1). Repo con có workflow phát hành sản phẩm
 # chạy được phải khai app-integrity.json. Mức LƯU Ý (hạn chót = bản phát hành kế tiếp của từng repo, mục 7).
 if [[ $IS_CENTRAL == 0 ]] && git rev-parse --git-dir >/dev/null 2>&1; then
@@ -725,13 +790,22 @@ BQ_STD="$STD_DIR/templates/ban-quyen"
 if [[ $IS_CENTRAL == 0 && -f scripts/bao-ve-ban-quyen.mjs && -f "$BQ_STD/bao-ve-ban-quyen.mjs" ]]; then
   echo
   echo "5d. Cổng bảo vệ bản quyền (templates/ban-quyen, ADR-0001)"
-  bq_lech=""
+  bq_lech=""; bq_ghim=""
+  # Chuẩn hoá dòng `uses: <owner>/<action>@<ref> # <phiên bản>` thành `@GHIM` trước khi so (LO-0022): Dependabot repo con nâng
+  # SHA action (chỉ SHA đủ 40 hex; @main/@v7 vẫn lệch) không bị báo lệch; tên action vẫn so nguyên văn, mọi dòng khác vẫn phải khớp từng ký tự.
+  bq_chuan() { sed -E 's#^([[:space:]]*-?[[:space:]]*uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)@[0-9a-f]{40}([[:space:]]+\#.*)?$#\1@GHIM#' "$1"; }
   for pair in "bao-ve-ban-quyen.mjs:scripts/bao-ve-ban-quyen.mjs" "bao-ve-ban-quyen.test.mjs:scripts/bao-ve-ban-quyen.test.mjs" \
               "bao-ve-ban-quyen.yml:.github/workflows/bao-ve-ban-quyen.yml" "bao-ve-ban-quyen-tu-kiem.yml:.github/workflows/bao-ve-ban-quyen-tu-kiem.yml"; do
     src="$BQ_STD/${pair%%:*}"; dst="${pair#*:}"
     [[ -f "$src" ]] || continue
-    cmp -s "$src" "$dst" 2>/dev/null || bq_lech+="$dst "
+    cmp -s "$src" "$dst" 2>/dev/null && continue
+    if [[ "$src" == *.yml && -f "$dst" ]] && cmp -s <(bq_chuan "$src") <(bq_chuan "$dst"); then
+      bq_ghim+="$dst "
+    else
+      bq_lech+="$dst "
+    fi
   done
+  if [[ -n "$bq_ghim" ]]; then printf '  GHI CHÚ %s\n' "cổng bản quyền chỉ khác ghim action (Dependabot nâng): ${bq_ghim}- chấp nhận; đối chiếu SHA với thẻ khi rà PR"; fi
   if [[ -n "$bq_lech" ]]; then
     warn "cổng bản quyền lệch bản chuẩn: ${bq_lech}- nâng theo $BQ_STD/README.md (PR riêng, chủ dự án duyệt)"
   else

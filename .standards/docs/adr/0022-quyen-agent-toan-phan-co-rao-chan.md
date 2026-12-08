@@ -46,6 +46,10 @@ Mọi agent được tự duyệt `pending_deployments` của MỌI Environment 
 (bản sao chủ dự án cài như `duyet-pr.py`). Công cụ trượt (không duyệt) khi thiếu một rào chắn:
 
 1. Lượt chạy trên nhánh mặc định (sự kiện `release`: thẻ); `head_sha` nằm trong nhánh mặc định và thuộc PR đã gộp vào đó có Approve.
+   **Phát hành theo thẻ** (bổ sung `v13.60.0`, phiếu XD-0030): sự kiện `push` có `head_branch` là thẻ (khuôn chuẩn `on: push: tags: ['v*']`,
+   VERSIONING 2.2) được nhận khi tên khớp khuôn thẻ (VERSIONING 2.2 hoặc SemVer `vX.Y.Z`, hậu tố `-beta.N`/`-rc.N`), tồn tại đúng
+   `refs/tags/<tên>` và KHÔNG có nhánh trùng tên, thẻ (bóc thẻ annotated) trỏ đúng `head_sha`. Vế sau của điểm này (commit thuộc nhánh mặc
+   định + PR đã gộp có Approve) và điểm 4 vẫn áp nguyên, nên mức an toàn bằng lượt chạy trên nhánh mặc định. `workflow_dispatch` trên thẻ vẫn trượt.
 2. `actor` và `triggering_actor` thuộc `~/.local/share/tsumind/tai-khoan-may.tsv`; khác ⇒ **thoát 4**, báo chủ dự án ngay (như ADR-0020 2.3.1).
 3. Sự kiện `push`/`schedule`/`workflow_dispatch`/`release`; `pull_request*` ⇒ từ chối.
 4. Tệp workflow của lượt chạy không đổi kể từ commit đã gộp đó.
@@ -57,6 +61,14 @@ Mọi agent được tự duyệt `pending_deployments` của MỌI Environment 
 7. Ghi nhật ký `~/.local/share/tsumind/duyet-moi-truong.log` (giờ, repo, run, Environment, actor, sha, lý do) và một dòng STATE.
 
 Không thuộc ủy quyền: chạm khoá riêng, tạo/xoay khoá ký, minisign khoá ngoại tuyến, sửa Environment (người duyệt, bí mật, nhánh được phép).
+
+**Điều kiện cấu hình Environment** (bổ sung `v13.63.0`, phiếu KN-0038): công cụ chỉ duyệt được khi GitHub trả `current_user_can_approve: true`
+cho tài khoản agent, tức Environment phải (a) có `tsumind-tsudev` (hoặc team chứa nó) trong **Required reviewers**, và (b)
+`prevent_self_review: false` - agent thường chính là người đẩy thẻ/gộp PR kích hoạt lượt chạy. Khuôn cũ tạo Environment chỉ một người duyệt
+`nguyentrangtinhsu` + `prevent_self_review: true` (vd. `tao-khoa-*.sh` ở repo sản phẩm) làm công cụ luôn trượt ở điểm này - đó là đường lùi
+"tắt ủy quyền" ở mục 3, không phải lỗi công cụ. Đổi người duyệt Environment ký vẫn **không thuộc ủy quyền agent**: chủ dự án chốt riêng từng
+repo, ghi ADR repo kèm đường lùi (tiền lệ ADR-0013 tsutmylink). Kiểm ngay bằng `duyet-moi-truong.py --thu` khi vừa tạo Environment, không đợi
+tới lượt phát hành. Khi trượt, công cụ CHỈ ĐỌC `GET /repos/<o/r>/environments/<tên>` và in người duyệt hiện có + `prevent_self_review` + điểm vướng.
 
 ### 2.3. Cổng `pull_request_target` sau Approve
 

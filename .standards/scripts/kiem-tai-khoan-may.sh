@@ -114,7 +114,7 @@ if [[ "${1:-}" == --pr ]]; then
     echo "kiem-tai-khoan-may: PR #$so của Dependabot - ADR-0024: duyet-pr.py tự kiểm mọi commit là commit đã ký của bot rồi mới duyệt + gộp."; exit 3
   fi
   may() { case "$(vai_tro "$1")" in agent|nguoi-duyet) return 0 ;; esac; return 1; }
-  ngoai=0; nc=0
+  ngoai=0; nc=0; email_tron=0
   [[ "$vtg" == agent ]] || { echo "NGOÀI MÁY: tác giả PR '$tac_gia' vai trò '$vtg' (tự duyệt chỉ cho PR tác giả 'agent')"; ngoai=1; }
   while read -r loai sha ta cm _; do
     [[ "$loai" == commit ]] || continue
@@ -122,6 +122,7 @@ if [[ "${1:-}" == --pr ]]; then
     ok_cm=0; { [[ "$cm" == web-flow ]] || may "$cm"; } && ok_cm=1
     ok_ta=0; may "$ta" && ok_ta=1
     [[ $ok_ta == 0 && $(vai_tro "$ta") == bot-dependabot && $ok_cm == 1 && "$cm" != web-flow ]] && ok_ta=1
+    [[ "$ta" == - || "$cm" == - ]] && (( ! ok_ta || ! ok_cm )) && email_tron=1
     [[ "$ta" == - ]] && ta="(email không gắn tài khoản GitHub)"
     [[ "$cm" == - ]] && cm="(email không gắn tài khoản GitHub)"
     if (( ! ok_ta || ! ok_cm )); then
@@ -130,6 +131,9 @@ if [[ "${1:-}" == --pr ]]; then
     fi
   done <<<"$du_lieu"
   (( nc )) || { echo "kiem-tai-khoan-may: PR #$so không có commit nào đọc được - fail-closed." >&2; exit 2; }
+  if (( email_tron )); then
+    echo "GỢI Ý: email commit không gắn tài khoản GitHub - nếu commit do máy tạo, đặt \`git config user.email <id>+<login>@users.noreply.github.com\` của tài khoản agent rồi tạo lại commit (LO-0020); KHÔNG nới rào chắn."
+  fi
   if (( ngoai )); then
     echo "kiem-tai-khoan-may: PR #$so là PR NGOÀI MÁY - KHÔNG Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý (AGENT_PROTOCOL 6.3.1)."
     exit 1
