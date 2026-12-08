@@ -85,10 +85,17 @@
 
 ## Việc chờ chủ dự án 👤
 
-- **P9 M7 (08/12) - DUYỆT phát hành `v26.12.0801`**: mở https://github.com/TsuTmyLINK/tsutmylink/actions/runs/48003659740 bằng tài khoản
-  `nguyentrangtinhsu` ⇒ **Review deployments** ⇒ chọn `release` ⇒ **Approve and deploy** (công cụ duyệt của agent chặn lượt chạy theo thẻ - XD-0030).
-  XONG 08/12: chủ dự án chốt cho agent duyệt (ADR-0013): `release` thêm người duyệt `tsumind-tsudev`, tắt `prevent_self_review`, giữ `tag:v*`;
-  run 48003659740 ĐÃ DUYỆT qua `duyet-moi-truong.py` (rà độc lập opus ĐẠT).
+- **P9 M7 (09/12) - CÔNG BỐ `v26.12.0803`** (Release NHÁP, agent đã kiểm): tải `tsutmylink_26.12.0803_windows-x64-setup.exe` + APK, quét
+  VirusTotal, cài thử Windows + điện thoại Android ⇒ https://github.com/TsuTmyLINK/tsutmylink/releases ⇒ sửa bản nháp ⇒ **Publish release**
+  (hoặc báo agent "công bố"). Sau đó agent: HD-0029 mục 7 + nhắn `tsumind`, phiếu WEB Android `co`, `npm run kenh:cai`.
+  - Duyệt Environment: chủ dự án chốt 08/12 cho agent duyệt (ADR-0013): `release` thêm người duyệt `tsumind-tsudev`, tắt `prevent_self_review`,
+    giữ `tag:v*`; agent duyệt qua `duyet-moi-truong.py` (XD-0030 bộ quy ước 13.60.0, KN-0038 13.63.0).
+  - v26.12.0801 + v26.12.0802 dừng ở bước ký APK (thẻ giữ, không Release): kho khoá KHỚP ghim; runner đổi build-tools 37.0.0, apksigner in
+    `V3.0 Signer: certificate SHA-256 digest:` ⇒ sed cũ rỗng (PR #49 chẩn đoán, PR #50 sửa; phiếu KN-0040, AKB ISS-20261208-2217-828d).
+  - 09/12: v26.12.0803 run 48107566071 THÀNH CÔNG, Release NHÁP 16 tệp (Windows setup/portable, APK arm64 + universal, mô tả gói 3 đích,
+    SBOM, SLSA, SHA256SUMS + Sigstore, winget/Scoop). Agent kiểm: SHA-256 13/13 khớp, APK = vân tay ghim `94da…ef3c`, 3 mô tả gói ký
+    `tmylink-updater-2026` hợp lệ + khớp tệp, `gh attestation verify` APK ĐẠT. Chưa kiểm: cosign (máy chưa cài), cài thật Android (không có máy adb).
+  - Việc agent sau đó: sync bộ quy ước `13.63.0` (KN-0034/KN-0038 đã đóng); 👤 nên chạy `ap-mau-quyen.py --ghi` (dòng `!` hook in đầu phiên).
 
 - P9 M7 (08/12): khoá ký APK `tmylink-apk-2026` ĐÃ TẠO (chủ dự án chạy `tao-keystore-android.sh apk`): 3 secret `TMYLINK_APK_*` ở Environment
   `release` (kiểm 08/12: không có ở cấp repo), vân tay ghim `data/android/apk-signing-cert.sha256` = `94da3001...71bef3c` (PR #43), bản sao lưu
