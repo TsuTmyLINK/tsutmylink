@@ -219,12 +219,19 @@ jobs:
           umask 077
           printf '%s' "$STORE" | base64 -d > "$RUNNER_TEMP/kho-apk"
           bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          # Chẩn đoán (chỉ thông tin CÔNG KHAI): phiên bản apksigner + vân tay chứng thư đọc thẳng từ kho khoá - lệch ghim ngay ở đây
+          # nghĩa là secret và tệp ghim không cùng một khoá (👤 xử lý), không phải lỗi bước ký (run 48003659740).
+          echo "apksigner: $("$bt/apksigner" --version) ($bt)"
+          kho_vt=$(keytool -exportcert -keystore "$RUNNER_TEMP/kho-apk" -storetype PKCS12 -storepass:env STORE_PASSWORD \
+            -alias "$KEY_ALIAS" 2>/dev/null | sha256sum | cut -d' ' -f1)
+          echo "Vân tay chứng thư trong kho khoá: $kho_vt - ghim: $ghim"
+          [ "$kho_vt" = "$ghim" ] || { echo "::error::Kho khoá TMYLINK_APK_STORE chứa chứng thư $kho_vt ≠ vân tay ghim $ghim - secret và tệp ghim không cùng khoá; dừng"; exit 1; }
           for arch in arm64 universal; do
             f="android/tsutmylink_${V}_android-${arch}.apk"
             "$bt/apksigner" sign --ks "$RUNNER_TEMP/kho-apk" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" \
               --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --v1-signing-enabled false --out "dist/${f#android/}" "$f"
             certs=$("$bt/apksigner" verify --print-certs "dist/${f#android/}" | sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: //p')
-            [ "$certs" = "$ghim" ] || { echo "::error::$f ký ra chứng thư khác vân tay ghim (hoặc nhiều người ký) - dừng"; exit 1; }
+            [ "$certs" = "$ghim" ] || { echo "::error::$f ký ra chứng thư [$(echo $certs)] khác vân tay ghim $ghim (hoặc nhiều người ký) - dừng"; exit 1; }
           done
           echo "dich=windows-x64,android-arm64,android-universal" >> "$GITHUB_OUTPUT"
       - name: Ký AAB kênh play bằng khoá upload (chưa có khoá ⇒ bỏ, không chặn bản GitHub)
