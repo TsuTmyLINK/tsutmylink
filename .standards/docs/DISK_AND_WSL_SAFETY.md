@@ -1,4 +1,4 @@
-# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.3.0)
+# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.4.0)
 
 > Bài học từ sự cố 27-28/11/2026 (phiếu `logs/handover/20261128-WR1_*`): `ext4.vhdx` của WSL bị hỏng sau một script thu nhỏ
 > VHDX chạy dở trên ổ `C:` còn 7% trống; 346 tệp giữ nguyên kích thước nhưng toàn byte 0, kể cả object git cũ hàng tháng.
@@ -7,7 +7,7 @@
 
 | Mục | Nội dung |
 | --- | --- |
-| **Phiên bản** | 1.3.0 (04/12/2026, bộ quy ước v13.36.0, chủ dự án chốt giao diện tmux tối giản 04/12/2026) |
+| **Phiên bản** | 1.4.0 (06/12/2026, bộ quy ước v13.51.0, ADR-0025: thu nhỏ VHDX tại chỗ khi có bản xuất đã kiểm chứng ở máy khác) |
 | **Áp dụng** | Mã mới và bản phát hành kế tiếp của sản phẩm có thao tác ghi lên ổ đĩa/phân vùng/VHDX; mọi phiên agent; mục 5, 6 cho mọi lập trình viên, agent và máy WSL |
 | **Liên quan** | `SECURITY_BASELINE.md` mục 12.2 (bí mật lúc lưu trữ), `AGENT_PROTOCOL.md` mục 6, `TESTING_QUALITY.md` |
 
@@ -31,7 +31,10 @@ Trước mỗi thao tác `MUST` kiểm và ghi kết quả vào nhật ký:
 1. **Không bao giờ** đụng `ext4.vhdx` (thu nhỏ, gắn, sao chép, đổi kích thước phân vùng chứa nó) khi distro còn chạy.
 2. Sau `wsl --shutdown`: **chờ theo điều kiện** - `wsl -l --running` rỗng VÀ không còn tiến trình `vmmem`/`vmmemWSL` - có giới hạn thời
    gian và báo lỗi khi hết hạn. `MUST NOT` chờ cố định N giây (`sleep 8` là nguyên nhân khả dĩ của sự cố WR1).
-3. Không thu nhỏ/chống phân mảnh VHDX khi ổ chứa nó còn trống dưới **(kích thước VHDX + 10%)**.
+3. Không thu nhỏ/chống phân mảnh VHDX khi ổ chứa nó còn trống dưới **(kích thước VHDX + 10%)**. Ngoại lệ duy nhất: thu nhỏ tại chỗ
+   (`attach vdisk readonly` ⇒ `compact vdisk` ⇒ `detach vdisk`) khi đủ 5 điều kiện của
+   [ADR-0025](adr/0025-thu-nho-vhdx-tai-cho-khi-co-ban-xuat-ngoai-may.md) - cốt lõi là bản xuất đầy đủ ở MÁY KHÁC đã đối chiếu SHA-256 và
+   `restic check --read-data` ĐẠT trong cùng khung bảo trì, và người dùng gõ lại tên ổ.
 4. Trước thu nhỏ: `wsl --export <distro> <tệp>.tar` (hoặc bản sao lưu tương đương đã kiểm chứng).
 5. Liệt kê VHDX đang dùng: `%LOCALAPPDATA%\wsl\*\ext4.vhdx`, `%LOCALAPPDATA%\Packages\*\LocalState\ext4.vhdx` và đường dẫn trong
    `HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss\*\BasePath`.
@@ -84,6 +87,7 @@ Mỗi nguyên tắc D1-D4 sản phẩm đã cài `MUST` có test tích hợp tro
 | Mã độc | CIM `root/Microsoft/Windows/Defender` (`MSFT_MpThreatDetection`), `MpCmdRun.exe -Scan -ScanType 3 -File <đường dẫn> -DisableRemediation` | Tệp bị Defender chặn đọc ⇒ WSL báo "Invalid argument" |
 | Phần cứng | CIM `MSFT_PhysicalDisk`, `chkdsk C: /scan`, `[IO.DriveInfo]` | `Get-PhysicalDisk \| Format-Table` hỏng khi module Utility hỏng |
 | Interop | `wsl.exe` từ distro khác: output UTF-16 ⇒ `tr -d '\0'`; truyền script qua tệp trong `%TEMP%` | stdin heredoc có lúc không tới |
+| Xuất distro | `wsl --export <distro> -` từ distro PHỤ hoặc Windows, khi distro chính đã dừng (ADR-0025 mục 3) | Lệnh **dừng distro đang chạy** ngay khi bắt đầu: xuất từ bên trong chính nó là tự giết tiến trình nhận dữ liệu + mọi phiên agent |
 
 ## 4. Phân công sản phẩm (phiếu con WR1)
 
@@ -205,6 +209,7 @@ Giữ bản build đang dùng cho nhánh hiện tại: xoá đi chỉ tốn th�
 
 | Phiên bản | Ngày | Thay đổi |
 | --- | --- | --- |
+| 1.4.0 | 06/12/2026 | D2.3 thêm ngoại lệ ADR-0025 (thu nhỏ tại chỗ khi có bản xuất đã kiểm chứng ở máy khác); mục 3 bẫy `wsl --export` dừng distro đang chạy |
 | 1.3.0 | 04/12/2026 | Mục 5.2 điểm 4-6: thanh tmux tối giản, báo "cần xem" (`can-xem`), bảo mật cấu hình tmux, `da` chống trùng repo |
 | 1.2.0 | 04/12/2026 | Mục 6 "Dọn bản build và tệp lỗi thời" (chủ dự án, phiếu KN-0016) |
 | 1.1.1 | 04/12/2026 | Mục 5.3: `instanceIdleTimeout` nằm ở `[general]` (theo `.wslconfig` đã chạy đạt ở BG-0001) |

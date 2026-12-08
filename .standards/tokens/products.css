@@ -256,6 +256,38 @@
   --icon-nav: #63C795;
 }
 
+/* TsuScan - tsumind-org/tsuscan | bố cục so-sanh | bo góc mem | hoạ tiết tia-quet | font mã Chivo Mono */
+:root[data-product="scan"] {
+  --text-link: #3F5B69;
+  --primary: #506C7A;
+  --primary-hover: #3F5B69;
+  --primary-active: #2F4B58;
+  --on-primary: #FFFFFF;
+  --focus-ring: #506C7A;
+  --accent: #34505D;
+  --glow: rgba(80, 108, 122, 0.1);
+  --icon-info: #506C7A;
+  --icon-nav: #3F5B69;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-control: 10px;
+  --font-display: 'Lexend', var(--font-family);
+  --font-mono: 'Chivo Mono', 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+:root[data-product="scan"][data-theme="dark"] {
+  --text-link: #9FB9C6;
+  --primary: #8CAAB9;
+  --primary-hover: #A2BCC9;
+  --primary-active: #7794A3;
+  --on-primary: #0A0A0A;
+  --focus-ring: #8CAAB9;
+  --accent: #B9CEDA;
+  --glow: rgba(140, 170, 185, 0.14);
+  --icon-info: #8CAAB9;
+  --icon-nav: #9FB9C6;
+}
+
 /* Sound Db - tsumind-org/sound-db | bố cục do-luong | bo góc chuan | hoạ tiết song-am | font mã Chivo Mono */
 :root[data-product="sounddb"] {
   --text-link: #3E6102;

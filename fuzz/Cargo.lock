@@ -1143,9 +1143,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -1457,16 +1457,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "tsubak"
+version = "0.12.0"
+source = "git+https://github.com/tsumind-org/tsulink?tag=v0.12.0#808c630bda4b9e030b822ba57f94add5b0f0168a"
+dependencies = [
+ "crc32fast",
+ "dryoc",
+ "flate2",
+ "getrandom 0.4.3",
+ "serde",
+ "serde_json",
+ "sha2",
+ "unicode-normalization",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
 name = "tsulink"
-version = "0.10.0"
-source = "git+https://github.com/tsumind-org/tsulink?tag=v0.10.0#8afaf74f9860b04f130dcc3178cb037351069434"
+version = "0.12.0"
+source = "git+https://github.com/tsumind-org/tsulink?tag=v0.12.0#808c630bda4b9e030b822ba57f94add5b0f0168a"
 dependencies = [
  "automerge",
  "base64",
  "blake3",
- "crc32fast",
  "dryoc",
- "flate2",
  "getrandom 0.4.3",
  "if-addrs",
  "percent-encoding",
@@ -1479,9 +1494,8 @@ dependencies = [
  "thiserror",
  "tokio",
  "tokio-rustls",
- "unicode-normalization",
+ "tsubak",
  "zeroize",
- "zip",
 ]
 
 [[package]]

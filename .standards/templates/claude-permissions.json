@@ -100,14 +100,13 @@
       "Bash(npx wrangler pages deploy *)",
       "Bash(npx wrangler deploy *)",
       "Bash(npx wrangler d1 migrations apply * --remote*)",
-      "Bash(npx wrangler d1 migrations apply --remote*)"
-    ],
-    "ask": [
+      "Bash(npx wrangler d1 migrations apply --remote*)",
       "Bash(npx wrangler d1 execute * --remote*)",
       "Bash(npx wrangler d1 execute --remote*)",
       "Bash(npx wrangler d1 time-travel*)",
       "Bash(npx wrangler d1 import*)"
     ],
+    "ask": [],
     "deny": [
       "Bash(gh pr merge * --admin*)",
       "Bash(gh pr merge --admin*)",
@@ -186,6 +185,16 @@
       "Bash(git push origin +*)",
       "Bash(git push -q origin +*)",
       "Bash(git push -u origin +*)",
+      "Bash(git push * main *)",
+      "Bash(git push --force-with-lease origin main*)",
+      "Bash(git push --force-with-lease origin +*)",
+      "Bash(git push origin master*)",
+      "Bash(git push * master)",
+      "Bash(git push * master *)",
+      "Bash(git push *:master*)",
+      "Bash(git push *refs/heads/master*)",
+      "Bash(git push *--mirror*)",
+      "Bash(git push *--all*)",
       "Bash(GH_TOKEN=* git push origin main*)",
       "Bash(GH_TOKEN=* git push * main)",
       "Bash(GH_TOKEN=* git push *:main*)",
@@ -194,7 +203,17 @@
       "Bash(GH_TOKEN=* git push -f*)",
       "Bash(GH_TOKEN=* git push origin +*)",
       "Bash(GH_TOKEN=* git push -q origin +*)",
-      "Bash(GH_TOKEN=* git push -u origin +*)"
+      "Bash(GH_TOKEN=* git push -u origin +*)",
+      "Bash(GH_TOKEN=* git push * main *)",
+      "Bash(GH_TOKEN=* git push --force-with-lease origin main*)",
+      "Bash(GH_TOKEN=* git push --force-with-lease origin +*)",
+      "Bash(GH_TOKEN=* git push origin master*)",
+      "Bash(GH_TOKEN=* git push * master)",
+      "Bash(GH_TOKEN=* git push * master *)",
+      "Bash(GH_TOKEN=* git push *:master*)",
+      "Bash(GH_TOKEN=* git push *refs/heads/master*)",
+      "Bash(GH_TOKEN=* git push *--mirror*)",
+      "Bash(GH_TOKEN=* git push *--all*)"
     ]
   },
   "attribution": {

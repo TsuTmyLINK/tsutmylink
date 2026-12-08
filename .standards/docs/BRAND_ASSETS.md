@@ -1,4 +1,4 @@
-# TÀI SẢN THƯƠNG HIỆU (v4.7.0)
+# TÀI SẢN THƯƠNG HIỆU (v4.8.0)
 
 > Logo, dấu hiệu thu gọn, wordmark, favicon và icon ứng dụng của hệ sinh thái
 > TsuMIND: bản gốc nằm ở đâu, sinh ra bằng gì, dùng dấu hiệu nào ở cỡ nào.
@@ -214,6 +214,9 @@ việc để dành làm sau.
   repo khác rồi phóng to.
 - Siêu dữ liệu khai báo các tài sản này (`<link rel="icon">`, `manifest`,
   Open Graph) `MUST` theo [`ECOSYSTEM_IDENTITY.md`](ECOSYSTEM_IDENTITY.md) mục 2.
+- Ảnh chia sẻ `SHOULD` nặng dưới 300 KB (Zalo/Messenger bỏ hoặc cắt ảnh nặng) và URL
+  trong `og:image` `SHOULD` mang `?v=<phiên bản ảnh>`, đổi mỗi khi ảnh đổi: ứng dụng
+  chat giữ bộ nhớ đệm ảnh theo URL rất lâu (v4.8.0, phiếu `KN-0033` mục 12 từ wedding-sumy).
 - Thiếu tài sản nào thì `MUST` mở việc trong `logs/STATE.md` của repo đó **trước**
   khi phát hành, không phải sau.
 
