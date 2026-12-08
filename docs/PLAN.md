@@ -386,7 +386,7 @@ Thiết kế: ADR-0012 (kênh `github` APK + `PackageInstaller`, kênh `play` AA
       ba đích, kiểm `versionCode`; `flutter.yml` dựng hai flavor release + test Kotlin; `mo_ta_goi.py --dich`; `scripts/tao-keystore-android.sh` (08/12)
 - [ ] M6 - Hồ sơ: `docs/store/google-play.md` thêm quyền theo kênh, `docs/security/masvs-l2.md` (đối chiếu MASVS L2 theo mã thật), trang Tải
       về website thêm APK (phiếu WEB), `app-integrity.json`/`THREAT_MODEL.md` thêm Android
-- [ ] M7 - 👤 chủ dự án: `./scripts/tao-keystore-android.sh apk` (sao lưu `age -p` bắt buộc) ⇒ agent PR ghim vân tay ⇒ phát hành bản Windows +
+- [ ] M7 - 👤 chủ dự án: `./scripts/tao-keystore-android.sh apk` (sao lưu `age -p` bắt buộc) - XONG 08/12, ghim vân tay PR #43 ⇒ phát hành bản Windows +
       Android kế tiếp (gom HD-0029, HD-0018, HD-0025); kiểm cài thật trên máy Android qua `adb` (P12 làm đầy đủ)
 
 **Nghiệm thu**: APK/AAB theo ABI, minSdk 23, targetSdk mới nhất Play yêu cầu, keystore ở GitHub Secrets (không bao giờ
