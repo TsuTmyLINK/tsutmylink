@@ -391,6 +391,8 @@ Thiết kế: ADR-0012 (kênh `github` APK + `PackageInstaller`, kênh `play` AA
       ⇒ P11; modal "Phiên bản không chính thức" Android ⇒ P11. Phiếu WEB (Android `sap-co` ⇒ `co`) gửi website chính KHI Release có APK (M7)
 - [ ] M7 - 👤 chủ dự án: `./scripts/tao-keystore-android.sh apk` (sao lưu `age -p` bắt buộc) - XONG 08/12, ghim vân tay PR #43 ⇒ phát hành bản Windows +
       Android kế tiếp (gom HD-0029, HD-0018, HD-0025); kiểm cài thật trên máy Android qua `adb` (P12 làm đầy đủ)
+      - 09/12: `v26.12.0803` Release NHÁP đủ Windows + 2 APK, agent kiểm toàn vẹn ĐẠT (0801/0802 dừng do định dạng apksigner 37 - PR #49/#50).
+        Còn: 👤 công bố; sau công bố HD-0029, phiếu WEB Android `co`, `npm run kenh:cai`.
 
 **Nghiệm thu**: APK/AAB theo ABI, minSdk 23, targetSdk mới nhất Play yêu cầu, keystore ở GitHub Secrets (không bao giờ
 ở repo), KHÔNG chứng thực gửi máy chủ (Play Integrity bị cấm - ADR-0008 2.2/2.5), toàn vẹn theo `APP_INTEGRITY.md` v2, quyền tối thiểu (`POST_NOTIFICATIONS`, `NEARBY_WIFI_DEVICES` khi đồng bộ,
