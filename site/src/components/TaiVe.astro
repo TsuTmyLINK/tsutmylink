@@ -43,11 +43,11 @@ const moTa: Record<string, string> = {
           ))}</tbody>
         </table></div>
         {(winget || scoop) && <h3>Cài bằng lệnh</h3>}
-        {winget && <><p>winget</p><pre><code>{winget.cai}</code></pre></>}
-        {scoop && <><p>Scoop</p><pre><code>{scoop.caiDu.replace('; ', '\n')}</code></pre></>}
+        {winget && <><p>winget</p><pre tabindex="0"><code>{winget.cai}</code></pre></>}
+        {scoop && <><p>Scoop</p><pre tabindex="0"><code>{scoop.caiDu.replace('; ', '\n')}</code></pre></>}
         <h3>Kiểm chứng tệp tải về</h3>
         <p>Tệp Windows chưa ký Authenticode nên SmartScreen có thể hỏi khi chạy lần đầu. Hãy đối chiếu SHA-256 với SHA256SUMS.txt (ký bằng Sigstore) trước khi chạy; không cần và không nên tắt SmartScreen hay Defender.</p>
-        <pre><code>{`Get-FileHash .\\${tepWin[0]!.ten} -Algorithm SHA256\ngh attestation verify ${tepWin[0]!.ten} --repo ${REPO}`}</code></pre>
+        <pre tabindex="0"><code>{`Get-FileHash .\\${tepWin[0]!.ten} -Algorithm SHA256\ngh attestation verify ${tepWin[0]!.ten} --repo ${REPO}`}</code></pre>
         <p><a href={release.url} {...ngoai}>Ghi chú phát hành và mọi tệp ↗</a>{release.sums && <> · <a href={release.sums}>SHA256SUMS.txt</a></>}</p>
       </section>
     )}
@@ -63,7 +63,7 @@ const moTa: Record<string, string> = {
         </table></div>
         <h3>Kiểm chứng tệp APK</h3>
         <p>Mọi bản APK chính thức ký bằng cùng một khoá. Trên máy tính có Android SDK, chứng thư ký phải có SHA-256 đúng như dòng dưới; khác thì đừng cài.</p>
-        <pre><code>{`apksigner verify --print-certs ${tepApk[0]!.ten}\n# ... Signer ... certificate SHA-256 digest: ${release.vanTayApk ?? 'xem data/android/apk-signing-cert.sha256 trong mã nguồn'}\ngh attestation verify ${tepApk[0]!.ten} --repo ${REPO}`}</code></pre>
+        <pre tabindex="0"><code>{`apksigner verify --print-certs ${tepApk[0]!.ten}\n# ... Signer ... certificate SHA-256 digest: ${release.vanTayApk ?? 'xem data/android/apk-signing-cert.sha256 trong mã nguồn'}\ngh attestation verify ${tepApk[0]!.ten} --repo ${REPO}`}</code></pre>
       </section>
     )}
     {!release && <div class="chu-y">
