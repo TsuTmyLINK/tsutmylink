@@ -81,9 +81,8 @@
 - Rà sâu 09/12 (HD-0061, sau sync bộ quy ước `13.64.0`, nhánh `chore/sync-13.64.0`): 2 vi phạm ĐÃ SỬA - `fuzz/Cargo.lock` serde_json
   1.0.154 ⇒ 1.0.157 (RUSTSEC-2026-0649/0650/0659; lock fuzz còn tsulink 0.10.0 ⇒ khớp 0.12.0 như workspace), tsuguard 2 dương tính giả
   (mật khẩu giả test sao lưu, ngoại lệ fingerprint trong `.tsuguard.toml`). Lượt lại: 0 vi phạm.
-  Chỉ báo (không tính vi phạm): ruleset `main-bao-ve` có `required_approving_review_count: 0` + bypass `OrganizationAdmin` `always`
-  (chuẩn RQ1: 1 và 0; ADR-0013 giả định "PR có Approve"). PR #50-#53 đều có Approve của `nguyentrangtinhsu`, không workflow nào đẩy `main`
-  ⇒ siết không gãy luồng. 👤 chốt có siết không (ruleset thuộc nhóm hạ tầng nhạy).
+  PR #54 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT). Ruleset `main-bao-ve` ĐÃ SIẾT 09/12 (chủ dự án chốt + tự chạy, hook chặn agent ghi ruleset):
+  0 ⇒ 1 Approve bắt buộc, bỏ bypass `OrganizationAdmin`; `gh-ra-quet.sh` đọc lại đạt RQ1; ghi ADR-0013. Việc kế: Phase P11.
 
 - P9 M7 (09/12) - `v26.12.0803` ĐÃ CÔNG BỐ (chủ dự án chốt agent công bố, chưa quét VirusTotal/cài thử điện thoại - 👤 nên làm khi tiện).
   Sau công bố XONG: HD-0029 mục 7, phiếu WEB-0012 ở repo website chính (phiên đó không chạy 09/12 - đọc khi mở), `kenh:cai` + Tải về (PR #52).
