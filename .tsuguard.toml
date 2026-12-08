@@ -14,3 +14,13 @@ exclude = [
 [[allow]]
 fingerprint = "baba5a0081896fc62afa2e8943df7bc8"
 reason = "Tên trường khoá trong mã Dart do flutter_rust_bridge sinh (apps/tmylink/lib/src/bridge/generated/api/link.dart)"
+
+# Rà sâu 09/12/2026 (HD-0061): mật khẩu THỬ của test sao lưu/khôi phục `.tsubak` (chuỗi `mat-khau-...-gia`, có chữ `test`/`sai`,
+# thư mục tạm) - dữ liệu giả rõ ràng, đã xác minh không phải mật khẩu thật. Bản hiện tại ở dòng 249-260 của cùng tệp.
+[[allow]]
+fingerprint = "2d9c9775543e2a0b694d73dca297c9e4"
+reason = "Mật khẩu giả của test sao lưu (apps/tmylink/test/rust_bridge_test.dart, commit a199018)"
+
+[[allow]]
+fingerprint = "b82bdbea9d827d77182ddb644ea408fe"
+reason = "Mật khẩu giả (ca sai mật khẩu) của test sao lưu (apps/tmylink/test/rust_bridge_test.dart, commit a199018)"
