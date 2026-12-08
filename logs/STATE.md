@@ -87,10 +87,8 @@
 
 - **P9 M7 (08/12) - DUYỆT phát hành `v26.12.0801`**: mở https://github.com/TsuTmyLINK/tsutmylink/actions/runs/48003659740 bằng tài khoản
   `nguyentrangtinhsu` ⇒ **Review deployments** ⇒ chọn `release` ⇒ **Approve and deploy** (công cụ duyệt của agent chặn lượt chạy theo thẻ - XD-0030).
-  XD-0030 XONG (bộ quy ước 13.60.0, hook đã cài): công cụ nay TRƯỢT ở `current_user_can_approve` - Environment `release` chỉ có người duyệt
-  `nguyentrangtinhsu` + `prevent_self_review: true`, còn công cụ duyệt bằng `tsumind-tsudev` (cũng là người đẩy thẻ). Sửa Environment KHÔNG thuộc
-  ủy quyền agent (ADR-0022 mục 2.2). 👤 Muốn agent tự duyệt từ bản sau: Settings ⇒ Environments ⇒ `release` ⇒ thêm `tsumind-tsudev` vào
-  Required reviewers VÀ bỏ chọn "Prevent self-review" (đánh đổi: bỏ lớp người duyệt độc lập trước khoá ký - ADR-0022 mục 4 đường lùi).
+  XONG 08/12: chủ dự án chốt cho agent duyệt (ADR-0013): `release` thêm người duyệt `tsumind-tsudev`, tắt `prevent_self_review`, giữ `tag:v*`;
+  run 48003659740 ĐÃ DUYỆT qua `duyet-moi-truong.py` (rà độc lập opus ĐẠT).
 
 - P9 M7 (08/12): khoá ký APK `tmylink-apk-2026` ĐÃ TẠO (chủ dự án chạy `tao-keystore-android.sh apk`): 3 secret `TMYLINK_APK_*` ở Environment
   `release` (kiểm 08/12: không có ở cấp repo), vân tay ghim `data/android/apk-signing-cert.sha256` = `94da3001...71bef3c` (PR #43), bản sao lưu
