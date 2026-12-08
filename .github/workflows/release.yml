@@ -223,7 +223,8 @@ jobs:
           # nghĩa là secret và tệp ghim không cùng một khoá (👤 xử lý), không phải lỗi bước ký (run 48003659740).
           echo "apksigner: $("$bt/apksigner" --version) ($bt)"
           kho_vt=$(keytool -exportcert -keystore "$RUNNER_TEMP/kho-apk" -storetype PKCS12 -storepass:env STORE_PASSWORD \
-            -alias "$KEY_ALIAS" 2>/dev/null | sha256sum | cut -d' ' -f1)
+            -alias "$KEY_ALIAS" 2>/dev/null | sha256sum | cut -d' ' -f1) \
+            || { echo "::error::keytool không đọc được chứng thư từ kho khoá (sai mật khẩu/alias hoặc kho hỏng) - dừng"; exit 1; }
           echo "Vân tay chứng thư trong kho khoá: $kho_vt - ghim: $ghim"
           [ "$kho_vt" = "$ghim" ] || { echo "::error::Kho khoá TMYLINK_APK_STORE chứa chứng thư $kho_vt ≠ vân tay ghim $ghim - secret và tệp ghim không cùng khoá; dừng"; exit 1; }
           for arch in arm64 universal; do
