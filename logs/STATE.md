@@ -78,9 +78,10 @@
 
 ## Việc chờ chủ dự án 👤
 
-- 👤 P9 M7 (08/12): tạo khoá ký APK - gõ RIÊNG trong terminal thật: `./scripts/tao-keystore-android.sh apk` (cần `age`; sao lưu `.age` bắt buộc,
-  chép ra ngoài máy). Xong báo agent để PR ghim `data/android/apk-signing-cert.sha256`. Chưa có ⇒ `release.yml` bỏ Android (cảnh báo), bản Windows vẫn
-  phát hành. Khoá upload Play (`... upload`) để tới Phase `⏰ Play Console`.
+- P9 M7 (08/12): khoá ký APK `tmylink-apk-2026` ĐÃ TẠO (chủ dự án chạy `tao-keystore-android.sh apk`): 3 secret `TMYLINK_APK_*` ở Environment
+  `release` (kiểm 08/12: không có ở cấp repo), vân tay ghim `data/android/apk-signing-cert.sha256` = `94da3001...71bef3c` (PR #43), bản sao lưu
+  `age -p` `/mnt/e/tsudev-sao-luu/tsutmylink-apk-khoa-20261208.tar.age`. 👤 Nên chép thêm tệp `.age` đó ra USB/đám mây (ổ E: trong máy); cụm mật
+  khẩu giữ ngoài máy. Khoá upload Play (`... upload`) để tới Phase `⏰ Play Console`.
 
 - Logo riêng app: XONG 05/12 (BR-0001) - logo chủ dự án giao thay dấu tạm ở mọi icon; nợ độ phân giải (ô gốc 516 px) ghi ở
   `assets/brand/README.md` - có ảnh gốc >= 1536 px hoặc vector thì thay ảnh gốc rồi chạy lại.
