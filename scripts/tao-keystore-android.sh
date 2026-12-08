@@ -24,6 +24,15 @@ TAI_KHOAN="${TAI_KHOAN:-tsumind-tsudev}"  # TMNC-EXCEPTION: tên tài khoản Gi
 
 dung() { echo "DỪNG: $*" >&2; exit 1; }
 
+# Chuỗi xác nhận: bỏ \r (Windows Terminal), khoảng trắng thừa/đặc biệt, chữ thường và dấu tiếng Việt do bộ gõ chèn
+# ("tạo khoá" ⇒ "TAO KHOA"). Chỉ là bước chống gõ nhầm, không phải bí mật.
+xac_nhan_khop() {
+  local x
+  x=$(printf '%s' "$1" | tr -d '\r' | iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null | tr '[:lower:]' '[:upper:]' | tr -cs 'A-Z' ' ')
+  x="${x# }"; x="${x% }"
+  [[ "$x" == "TAO KHOA" ]]
+}
+
 LOAI="${1:-}"
 case "$LOAI" in
   apk) TIEN_TO="TMYLINK_APK"; ALIAS="tmylink-apk-2026" ;;
@@ -51,8 +60,8 @@ GHIM="data/android/${LOAI}-signing-cert.sha256"
 
 echo "Sẽ tạo khoá ký Android '$ALIAS' ($LOAI) cho $REPO, Environment '$MOI_TRUONG'."
 if [[ $UY_QUYEN == 0 ]]; then
-  read -r -p "Gõ TAO KHOA để tiếp tục: " tra_loi
-  [[ "$tra_loi" == "TAO KHOA" ]] || dung "không tạo gì"
+  read -r -p "Gõ TAO KHOA (không dấu; nên tắt bộ gõ tiếng Việt) để tiếp tục: " tra_loi
+  xac_nhan_khop "$tra_loi" || { printf 'Đã nhận: %q\n' "$tra_loi" >&2; dung "không tạo gì (chuỗi xác nhận không khớp)"; }
 fi
 
 tam="$(mktemp -d /dev/shm/tmylink-ky.XXXXXX)"
