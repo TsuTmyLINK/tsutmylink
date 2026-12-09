@@ -75,8 +75,12 @@
      Tiến độ 09/12 (phần mã xong): sync 13.71.0 xong; `version_raise` khai (winget `tsumind.TmyLINK`, scoop portable.zip);
      `kenh-phat-hanh.yml` theo mẫu, dùng `.standards/scripts/nang-ban-ke.py` (secret `TSU_VERSIONS_TOKEN || VERSIONS_RAISE_TOKEN`);
      gỡ `packaging/tools/nang_ban_ke.py` + test; CỐ Ý không thêm job `nang-latest` vào release.yml (Release nháp). `--dry-run` ĐẠT.
-     `check-standards.sh` đạt. CÒN: gộp PR (làn C); XD-0044 (bộ quy ước): ruleset thẻ `v*` + `TSU_VERSIONS_TOKEN`, `--kiem` ĐẠT rồi gỡ
+     `check-standards.sh` đạt. PR #63 ĐÃ GỘP 09/12 (làn C), chạy tay trên `main` xanh. CÒN: XD-0044 (bộ quy ước): ruleset thẻ `v*` + `TSU_VERSIONS_TOKEN`, `--kiem` ĐẠT rồi gỡ
      dự phòng `VERSIONS_RAISE_TOKEN`; sau bản phát hành kế kiểm `versions.json`.
+  6f. [ ] **Bản cài Scoop bị khoá khi bucket chậm** (cao, phát hiện 09/12 lúc rà PR #63): bản cài Scoop đọc `latest` kênh `github` nhưng cập nhật
+     bằng `scoop update` (`crates/tmylink-core/src/integrity/install.rs`); bucket kẹt `26.12.0401`, bản kê `26.12.0803` (suy từ mã + log, chưa thử
+     trên Windows). Bucket: phiếu LO-0029 ở scoop-bucket. Phía app: cho tuyến Scoop đọc kênh `scoop` (chưa có trên bản kê thì không khoá) + test,
+     phát hành cùng bản kế.
   7. [x] HD-0025 (phiếu ĐÓNG 09/12, v26.12.0803 đã duyệt qua `duyet-moi-truong.py`) - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ
