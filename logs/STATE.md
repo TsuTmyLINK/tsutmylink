@@ -81,7 +81,10 @@
      `fix-6f/scoop-doc-kenh-scoop`): bản chạy từ thư mục Scoop đọc kênh `scoop` của bản kê (`InstallRoute::manifest_channel`, ADR-0011 mục 2.2);
      bản kê chưa có kênh `scoop` hoặc bucket còn bản cũ ⇒ không khoá; 3 test. CÒN: phát hành cùng bản kế; thử trên Windows thật (P12).
      Bản Scoop `26.12.0401` đã cài vẫn đọc `github` ⇒ chỉ hết khoá khi bucket lên bản mới: LO-0029 (scoop-bucket, kiểm 09/12 bucket vẫn `26.12.0401`).
-  6g. [ ] KN-0051 (nhận 09/12, không gấp) - rustls 0.23.48 đánh dấu `ring` lỗi thời, đề xuất chuyển `aws-lc-rs`. Phiếu `logs/handover/20261209_KN-0051_*`.
+  6g. [x] KN-0051 - XONG 10/12 (nhánh `kn-0051/rustls-aws-lc-rs`): rustls 0.23.46 ⇒ 0.23.48, nhà cung cấp `ring` ⇒ `aws_lc_rs`
+     (`monitor::net::crypto_provider`), `rcgen` (dev) cũng `aws_lc_rs` ⇒ `ring` rời cây phụ thuộc; KHÔNG bật `prefer-post-quantum` (0.23.48
+     đã lỗi thời, X25519MLKEM768 mặc định đứng đầu) - test `crypto_provider_uu_tien_hau_luong_tu` giữ thứ tự. `cargo vet`: nâng miễn trừ
+     rustls kèm ghi chú rà diff. Clippy/test/vet/deny/fmt ĐẠT cục bộ; dựng APK + Windows kiểm ở CI. Phát hành cùng bản kế.
   7. [x] HD-0025 (phiếu ĐÓNG 09/12, v26.12.0803 đã duyệt qua `duyet-moi-truong.py`) - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ

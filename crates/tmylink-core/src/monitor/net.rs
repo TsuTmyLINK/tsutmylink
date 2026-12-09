@@ -1,4 +1,4 @@
-//! Phần mạng của giám sát: client `reqwest` + rustls (ring). Kiểm chứng thư: Windows/Linux dùng kho gốc của hệ điều hành
+//! Phần mạng của giám sát: client `reqwest` + rustls (aws-lc-rs - KN-0051). Kiểm chứng thư: Windows/Linux dùng kho gốc của hệ điều hành
 //! (`rustls-platform-verifier`, tôn trọng CA cơ quan cài vào máy); Android dùng kho gốc Mozilla (`webpki-root-certs`) vì
 //! bộ kiểm của hệ điều hành trên Android cần khởi tạo JNI + thành phần Kotlin - và app Android mặc định cũng không tin CA
 //! người dùng tự cài, nên hai cách cho cùng kết quả.
@@ -322,10 +322,17 @@ fn hop_was_private(remote: Option<SocketAddr>, allow_loopback: bool) -> bool {
     remote.is_some_and(|a| ip_class(a.ip(), allow_loopback) == IpClass::Private)
 }
 
-/// Cài nhà cung cấp mật mã `ring` cho rustls (giám sát + kiểm bản kê dùng chung).
+/// Nhà cung cấp mật mã cho rustls: `aws-lc-rs` (cùng thư viện tsulink dùng - không mang hai thư viện mật mã). Từ rustls
+/// 0.23.48, `X25519MLKEM768` (hậu lượng tử) đứng đầu nhóm trao đổi khoá theo mặc định - tính năng `prefer-post-quantum` đã lỗi
+/// thời nên không bật; test `crypto_provider_uu_tien_hau_luong_tu` giữ thứ tự này. KN-0051: `ring` bị rustls 0.23.48 đánh dấu lỗi thời.
+pub(crate) fn crypto_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::aws_lc_rs::default_provider()
+}
+
+/// Cài nhà cung cấp mật mã mặc định cho rustls (giám sát + kiểm bản kê dùng chung).
 pub(crate) fn ensure_crypto_provider() {
     // Nhiều thành phần cùng gọi là bình thường: lần sau trả lỗi "đã cài" - bỏ qua.
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = crypto_provider().install_default();
 }
 
 fn build_client(cfg: &MonitorConfig, policy: Policy, allow: PrivateAllow) -> Result<reqwest::Client> {
