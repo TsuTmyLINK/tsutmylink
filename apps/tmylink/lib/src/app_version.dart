@@ -3,5 +3,6 @@
 /// (`APP_INTEGRITY.md` mục 6): dựng với phiên bản giả lập thấp hơn.
 const appVersion = String.fromEnvironment('TMY_APP_VERSION', defaultValue: '26.12.0803');
 
-/// Kênh phát hành (biết lúc dựng): `github` (GitHub Releases / winget / Scoop), `play`, `msstore`.
+/// Kênh phát hành (biết lúc dựng): `github` (GitHub Releases / winget / Scoop), `play`, `msstore`. Bản chạy từ
+/// thư mục Scoop: lõi tự đọc kênh `scoop` của bản kê (ADR-0011 mục 2.2).
 const appChannel = String.fromEnvironment('TMY_CHANNEL', defaultValue: 'github');
