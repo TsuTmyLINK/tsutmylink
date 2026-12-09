@@ -912,7 +912,7 @@ version = "0.6.3"
 criteria = "safe-to-deploy"
 
 [[exemptions.sqlite3mc-src]]
-version = "206.1.0+sqlite3mc-2.6.1-sqlite-3.54.0"
+version = "207.1.0+sqlite3mc-2.7.1-sqlite-3.54.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.stable_deref_trait]]
