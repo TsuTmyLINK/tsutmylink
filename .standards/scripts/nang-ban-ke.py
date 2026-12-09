@@ -32,7 +32,7 @@ import urllib.request
 
 ENDPOINT = "https://tsumind.com/api/versions/raise"
 MANIFEST_URL = "https://tsumind.com/.well-known/tsudev/versions.json"
-VERSION_RE = re.compile(r"^[0-9]{2}\.(?:[1-9]|1[0-2])\.[0-3][0-9][0-9]{2}$")
+VERSION_RE = re.compile(r"[0-9]{2}\.(?:[1-9]|1[0-2])\.[0-3][0-9][0-9]{2}")  # luôn dùng fullmatch (`$` nhận cả "\n" cuối - LO-0030)
 RAISE_CHANNELS = ("github", "winget", "scoop")
 SCOOP_BUCKET = "tsumind-org/scoop-bucket"
 WINGET_REPO = "microsoft/winget-pkgs"
@@ -123,7 +123,26 @@ def scoop_download_url(manifest, cfg, v):
 
 
 def che_bang(secret):
-    return lambda s: str(s).replace(secret, "***") if secret and len(secret) >= 8 else str(s)
+    """Che cả dạng đã thoát (repr, JSON) - lỗi thư viện có thể in `b'...\\n'` thay chuỗi gốc (LO-0030)."""
+    if not secret or len(secret) < 8:
+        return str
+    dang = sorted({secret, repr(secret)[1:-1], json.dumps(secret)[1:-1], repr(secret.encode())[2:-1]}, key=len, reverse=True)
+
+    def che(s):
+        s = str(s)
+        for d in dang:
+            s = s.replace(d, "***")
+        return s
+    return che
+
+
+def token_sach(ten):
+    """Đọc token từ biến môi trường: bỏ khoảng trắng hai đầu (`gh secret set` từ tệp hay kèm xuống dòng); còn ký tự ngoài ASCII in được
+    thì từ chối mà KHÔNG in giá trị (LO-0030)."""
+    v = os.environ.get(ten, "").strip()
+    if v and not re.fullmatch(r"[\x21-\x7e]+", v):
+        raise Loi(f"{ten} có ký tự không in được (dài {len(v)}) - đặt lại secret, không in giá trị")
+    return v
 
 
 class _KhongChuyenHuong(urllib.request.HTTPRedirectHandler):
@@ -171,7 +190,7 @@ def latest_release(cfg, gh_token="", http_fn=http):
         raise Loi(f"GET releases/latest {cfg['repo']} -> {st}")
     tag = _json(t).get("tag_name")
     v = tag[1:] if isinstance(tag, str) and tag.startswith("v") else ""
-    if not VERSION_RE.match(v):
+    if not VERSION_RE.fullmatch(v):
         raise Loi(f"Release mới nhất '{tag}' không phải bản chính thức vYY.M.DDNN")
     return v
 
@@ -183,7 +202,7 @@ def current_latest(cfg, channel, http_fn=http):
         if st != 200:
             return None
         cur = ((((_json(t).get("products") or {}).get(cfg["product"]) or {}).get("channels") or {}).get(channel) or {}).get("latest")
-        return cur if isinstance(cur, str) and VERSION_RE.match(cur) else None
+        return cur if isinstance(cur, str) and VERSION_RE.fullmatch(cur) else None
     except Exception:
         return None
 
@@ -225,7 +244,7 @@ def resolve_channel_url(cfg, channel, version, gh_token="", http_fn=http):
 
 def raise_latest(cfg, channel, version, url, token, http_fn=http, retries=3, retry_delay=120.0, log=lambda m: None, sleep=time.sleep):
     """POST nâng. Trả ("raised", None) | ("higher", current). Ném Loi khi thất bại (sau khi hết lượt thử lại)."""
-    if not VERSION_RE.match(version):
+    if not VERSION_RE.fullmatch(version):
         raise Loi(f"phiên bản sai khuôn YY.M.DDNN: {version}")
     if channel not in RAISE_CHANNELS:
         raise Loi(f"kênh không hỗ trợ: {channel}")
@@ -257,7 +276,8 @@ def raise_latest(cfg, channel, version, url, token, http_fn=http, retries=3, ret
         raise Loi(msg)
 
 
-def run_channel(cfg, channel, version, token, gh_token="", http_fn=http, dry=False, retries=3, retry_delay=120.0, log=lambda m: None, sleep=time.sleep):
+def run_channel(cfg, channel, version, token, gh_token="", http_fn=http, dry=False, retries=3, retry_delay=120.0, log=lambda m: None, sleep=time.sleep,
+                bat_buoc_release=False):
     """Một kênh trọn vẹn: bỏ qua khi đủ, kiểm chốt chặn, nâng. Trả dòng kết quả."""
     if channel not in RAISE_CHANNELS:
         return f"bỏ qua {channel}: kênh cửa hàng/không hỗ trợ - pipeline của kênh tự xác nhận đã duyệt"
@@ -267,6 +287,14 @@ def run_channel(cfg, channel, version, token, gh_token="", http_fn=http, dry=Fal
     if cur and cmp_version(cur, version) >= 0:
         return f"bỏ qua {channel}: bản kê đang ở {cur}"
     res = resolve_channel_url(cfg, channel, version, gh_token, http_fn)
+    lan = 0
+    while "skip" in res and bat_buoc_release and res["skip"].startswith("chưa có Release") and lan < 2:
+        lan += 1  # API có thể tạm trả 404 ngay sau sự kiện `release: published` (độ trễ nhất quán)
+        log(f"{res['skip']} - thử lại sau {int(retry_delay)} giây ({lan}/2)")
+        sleep(retry_delay)
+        res = resolve_channel_url(cfg, channel, version, gh_token, http_fn)
+    if "skip" in res and bat_buoc_release and res["skip"].startswith("chưa có Release"):
+        raise Loi(f"{res['skip']} - kiểm lại số bản")
     if "skip" in res:
         return f"bỏ qua {channel}: {res['skip']}"
     if dry:
@@ -280,20 +308,28 @@ def _opt(argv, k, default=None):
 
 
 def main(argv):
-    token = os.environ.get("TSU_VERSIONS_TOKEN", "")
-    che = che_bang(token)
+    che = che_bang(os.environ.get("TSU_VERSIONS_TOKEN", ""))
+    try:
+        token = token_sach("TSU_VERSIONS_TOKEN")
+    except Loi as e:
+        print(f"[nang-ban-ke] {che(e)}", file=sys.stderr)
+        return 1
+    che_v = che_bang(token)
+    che_g = che_bang(os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "")
+    che = lambda m: che_g(che_v(m))
     say = lambda m: print(f"[nang-ban-ke] {che(m)}", flush=True)
     loi = 0
     try:
         cfg = load_config(json.load(open(_opt(argv, "config", "app-integrity.json"), encoding="utf-8")), os.environ.get("GITHUB_REPOSITORY"))
-        gh_token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+        gh_token = token_sach("GH_TOKEN") or token_sach("GITHUB_TOKEN")
         version = _opt(argv, "version")
+        tu_chon = version not in (None, "tu-release")  # số bản gõ tay: thiếu Release là lỗi, không phải "bỏ qua"
         if version == "tu-release":
             version = latest_release(cfg, gh_token)
         if isinstance(version, str) and "-" in version:
             say(f"bỏ qua: {version} là bản thử (pre-release), không nâng bản kê")
             return 0
-        if not VERSION_RE.match(version or ""):
+        if not VERSION_RE.fullmatch(version or ""):
             raise Loi("--version phải là YY.M.DDNN (bản chính thức) hoặc tu-release")
         ch = _opt(argv, "channel")
         if ch == "tu-dong":
@@ -305,7 +341,8 @@ def main(argv):
         retries, delay = int(_opt(argv, "retries", "3")), float(_opt(argv, "retry-delay", "120"))
         for c in channels:
             try:
-                say(run_channel(cfg, c, version, token, gh_token, dry="--dry-run" in argv, retries=retries, retry_delay=delay, log=say))
+                say(run_channel(cfg, c, version, token, gh_token, dry="--dry-run" in argv, retries=retries, retry_delay=delay, log=say,
+                                bat_buoc_release=tu_chon))
             except Loi as e:
                 loi += 1
                 print(f"[nang-ban-ke] {c}: {che(e)}", file=sys.stderr)
