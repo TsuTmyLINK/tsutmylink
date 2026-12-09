@@ -36,6 +36,8 @@
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
 - [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 đã gộp, PR #19 trang Tải về đã gộp 04/12, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); Scoop XONG (HD-0004 HOÀN THÀNH, `bucket/tsutmylink.json`); winget #496348 CLA ký 06/12, chờ moderator; phiếu WEB bản kê + `/apps`
 - [x] DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn - XONG 04/12 (PR #22 gộp `f562b3c`). Phần Android chuyển sang P9. Bản phát hành kế tiếp: kiểm job `ky-cap-nhat` chạy thật; bản sau nữa: kiểm nút **Cập nhật ngay** với gói ký thật
+- [ ] **Phát hành `v26.12.1001`** (chủ dự án chốt 10/12: phát hành ngay, agent công bố): gom KN-0051, 6f, HD-0029, HD-0018, KN-0047, HD-0038.
+  Nhánh `release/v26.12.1001` nâng `pubspec.yaml` + `app_version.dart`; sau đó thẻ ⇒ `release.yml` ⇒ duyệt Environment ⇒ kiểm bản nháp ⇒ công bố.
 - [ ] **Phiếu nhận 04-05/12** (làm trước P9; gom vào bản phát hành Windows KẾ TIẾP), thứ tự đề xuất:
   1. [x] HD-0029 (cao) - ghim thêm khoá bản kê `tsu-versions-2026b`: mã + test xong 05/12, nhánh `hd-0029/ghim-khoa-ban-ke-2026b`;
      còn: phát hành bản ghim hai khoá rồi báo phiên `tsumind`; bản SAU khi tsumind chuyển ký ⇒ gỡ `tsu-versions-2026`.
