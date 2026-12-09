@@ -283,6 +283,25 @@ fn chot_chan_theo_kenh() {
     );
 }
 
+/// Bản cài Scoop (STATE 6f): bucket chậm hơn Release ⇒ không khoá; bucket có bản mới ⇒ khoá.
+#[test]
+fn bucket_scoop_cham_khong_khoa() {
+    let cur = "26.12.0401";
+    let github = serde_json::json!({ "latest": "26.12.0803" });
+    let g = |ch| gate(ch, Channel::Scoop, Platform::Windows, cur);
+    assert_eq!(
+        g(serde_json::json!({ "github": github })),
+        Gate::open(),
+        "bản kê chưa có kênh scoop"
+    );
+    assert!(!g(serde_json::json!({ "github": github, "scoop": { "latest": cur } })).locked);
+
+    let url = "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.0803/tsutmylink_26.12.0803_windows-x64-portable.zip";
+    let up = g(serde_json::json!({ "github": github, "scoop": { "latest": "26.12.0803", "url": url } }));
+    assert!(up.locked);
+    assert_eq!(up.update_url, url);
+}
+
 #[test]
 fn chot_chan_theo_nen_tang() {
     let ch = gh(serde_json::json!({

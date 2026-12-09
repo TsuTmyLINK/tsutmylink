@@ -5,6 +5,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 use tmylink_core::integrity::cache::Cache;
+use tmylink_core::integrity::install::{self, InstallRoute};
 use tmylink_core::integrity::{Badge, Channel, Gate, Platform, fetch};
 
 /// Mức huy hiệu "bản cũ" (mục 2.6).
@@ -58,12 +59,14 @@ fn now() -> i64 {
         .unwrap_or(0)
 }
 
-/// Kênh lạ ⇒ `github`; nền tảng lạ ⇒ `None` (không biết thì không khoá).
+/// Kênh lạ ⇒ `github`; nền tảng lạ ⇒ `None` (không biết thì không khoá). Bản cài Scoop đọc kênh `scoop`.
 fn target(channel: &str, platform: &str) -> Option<(Channel, Platform)> {
-    Some((
-        Channel::parse(channel).unwrap_or(Channel::Github),
-        Platform::parse(platform)?,
-    ))
+    target_for(install::current_route(), channel, platform)
+}
+
+fn target_for(route: InstallRoute, channel: &str, platform: &str) -> Option<(Channel, Platform)> {
+    let built = Channel::parse(channel).unwrap_or(Channel::Github);
+    Some((route.manifest_channel(built), Platform::parse(platform)?))
 }
 
 /// Quyết định chỉ từ bản đệm - không mạng, dùng ngay khi mở app.
@@ -106,6 +109,19 @@ pub fn update_gate_check(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ban_cai_scoop_doc_kenh_scoop() {
+        assert_eq!(
+            target_for(InstallRoute::Scoop, "github", "windows"),
+            Some((Channel::Scoop, Platform::Windows))
+        );
+        assert_eq!(
+            target_for(InstallRoute::Nsis, "github", "windows"),
+            Some((Channel::Github, Platform::Windows))
+        );
+        assert_eq!(target_for(InstallRoute::Scoop, "github", "beos"), None);
+    }
 
     #[test]
     fn khong_dem_hoac_nen_tang_la_thi_mo() {

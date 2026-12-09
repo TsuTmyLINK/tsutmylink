@@ -47,6 +47,10 @@ chứng thư Authenticode hoặc gói vượt 100 MB.
 | Đường dẫn chương trình chứa `\scoop\apps\tsutmylink\` | `scoop` | chạy ẩn `scoop update tsutmylink` rồi mở lại; không tự ghi đè tệp của Scoop |
 | Còn lại (bộ cài NSIS - kể cả cài bằng winget) | `github` | luồng mục 2.1 |
 
+**Cổng phiên bản đọc đúng kênh cập nhật (sửa 09/12/2026, STATE 6f)**: bản Scoop dùng chung tệp dựng kênh `github`, nhưng
+`InstallRoute::manifest_channel` đổi sang kênh `scoop` của bản kê khi chạy từ thư mục Scoop. Bản kê chưa có kênh `scoop`, hoặc bucket còn ở
+bản cũ ⇒ không khoá, vì `scoop update` chưa có gì để cài. Trước đó app đọc `github` và có thể khoá người dùng khi bucket chậm.
+
 winget với `InstallerType: nullsoft` chỉ chạy đúng bộ cài này, không quản lý tệp; bộ cài NSIS tự cập nhật khoá gỡ cài đặt (`DisplayVersion`)
 nên `winget list/upgrade` thấy đúng bản mới. Vì vậy bản cài bằng winget dùng luồng `github` (không gọi `winget upgrade`: kho winget trễ
 bản kê nhiều ngày và lệnh có thể bật UAC nếu máy cấu hình `--scope machine`). Không có dấu hiệu tin cậy nào phân biệt hai cách cài này mà

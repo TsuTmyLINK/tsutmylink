@@ -6,8 +6,8 @@
 //! Không mạng, không `unsafe`: kênh nhận biết theo đường dẫn chương trình (gói MSIX luôn chạy từ thư mục `WindowsApps`,
 //! Scoop từ `scoop\apps\<tên>\`), không gọi API Win32.
 
-use super::PRODUCT;
 use super::update::{Package, Target, UpdateError, verify_file};
+use super::{Channel, PRODUCT};
 use std::path::{Path, PathBuf};
 
 /// Tham số dòng lệnh của bộ cài NSIS ở chế độ cập nhật (ADR-0011 mục 2.1).
@@ -28,6 +28,19 @@ pub enum InstallRoute {
     Store,
     /// Không cập nhật tại chỗ được (nền tảng khác Windows, bản chạy từ thư mục dựng): **Tải thủ công**.
     Manual,
+}
+
+impl InstallRoute {
+    /// Kênh bản kê mà cổng phiên bản phải đọc: đúng nơi tuyến này lấy bản mới. Scoop dùng chung tệp dựng kênh `github` nhưng
+    /// cập nhật từ bucket, nên đọc `latest` của `scoop` - bucket chậm hơn Release thì không khoá (`APP_INTEGRITY.md` mục 2.1).
+    /// Tuyến khác giữ kênh biết lúc dựng `built`.
+    #[must_use]
+    pub fn manifest_channel(self, built: Channel) -> Channel {
+        match self {
+            Self::Scoop => Channel::Scoop,
+            Self::Nsis | Self::Store | Self::Manual => built,
+        }
+    }
 }
 
 /// Nhận biết kênh từ đường dẫn tệp chạy (ADR-0011 mục 2.2). Hàm thuần - test chạy trên mọi hệ điều hành.
@@ -194,6 +207,17 @@ mod tests {
         ];
         for (exe, want) in cases {
             assert_eq!(route_for_exe(exe), want, "{exe}");
+        }
+    }
+
+    #[test]
+    fn chi_tuyen_scoop_doi_kenh_ban_ke() {
+        let scoop = route_for_exe(r"C:\Users\an\scoop\apps\tsutmylink\current\tmylink.exe");
+        assert_eq!(scoop.manifest_channel(Channel::Github), Channel::Scoop);
+        for route in [InstallRoute::Nsis, InstallRoute::Store, InstallRoute::Manual] {
+            for built in [Channel::Github, Channel::Play, Channel::MsStore] {
+                assert_eq!(route.manifest_channel(built), built, "{route:?}");
+            }
         }
     }
 
