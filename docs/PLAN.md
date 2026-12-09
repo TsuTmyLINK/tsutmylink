@@ -446,7 +446,7 @@ Luật BVDLCN 91/2025/QH15 + NĐ 356/2025 + Luật An ninh mạng 116/2025/QH15.
       `docs/security/phap-ly.md`; chủ dự án duyệt câu chữ (O5)
 - [x] M9 - Báo cáo tổng `docs/security/bao-cao-p11.md`, PR, AKB
 
-### Phase VK-0001 - Đưa tsutmylink vào bản kê phiên bản chung (phiếu WEB-0012 mục 6, 09/12/2026)
+### Phase VK-0001 - Đưa tsutmylink vào bản kê phiên bản chung (phiếu WEB-0012 mục 6, 09/12/2026) - ✅ XONG 09/12 (PR #58)
 
 Bản kê `tsumind.com/.well-known/tsudev/versions.json` (đo 09/12) CHƯA có `tsutmylink` ⇒ cổng phiên bản trong app (T25) không bao giờ thấy bản <!-- TMNC-EXCEPTION: URL bản kê thật tới khi website chính phục vụ /.well-known/tsumind/ (Phase HD-0007) -->
 mới: không khoá nhầm (đúng thiết kế "không chắc ⇒ không khoá") nhưng cũng KHÔNG nhắc/khoá bản cũ có lỗ hổng. Làm trước P12.
@@ -455,7 +455,10 @@ mới: không khoá nhầm (đúng thiết kế "không chắc ⇒ không khoá"
       `set -a; . <tệp>; set +a` rồi `gh secret set --env release` qua stdin, không in) - chủ dự án ủy quyền 09/12; mẫu bước: `tsudisk` `release.yml`
 - [x] (09/12: workflow RIÊNG `kenh-phat-hanh.yml` - sự kiện `release: published` + lịch 6 giờ + chạy tay, công cụ `packaging/tools/nang_ban_ke.py` + 9 test; lý do: Release của `release.yml` luôn NHÁP ⇒ trang 404 ⇒ máy chủ từ chối; đường công khai `POST tsumind.com/api/versions/raise/tsutmylink/github`) - kế hoạch gốc: `release.yml`: sau khi công bố Release, bước `POST /api/pipeline/versions/tsutmylink/<kênh>` (máy chủ đo URL Release trước khi nhận),
       lỗi ⇒ job đỏ; không in token; theo mẫu repo website chính (phiếu WEB-0012)
-- [ ] Kiểm: bản kê có `tsutmylink` (kênh + nền tảng `windows`, `android`), app bản cũ hiện huy hiệu/modal đúng (test `integrity.rs` với bản kê thật)
+- [x] Kiểm: bản kê có `tsutmylink` (kênh + nền tảng `windows`, `android`), app bản cũ hiện huy hiệu/modal đúng (test `integrity.rs` với bản kê thật)
+      - 09/12: chạy tay ⇒ `đã nâng: github -> 26.12.0803`; `versions.json` production có `tsutmylink.channels.github` (latest + recent + url
+        Release); máy chủ chỉ nâng cấp kênh (không `platforms`) ⇒ áp cho cả `windows` + `android`. Lượt chạy lại ⇒ `bỏ qua`. Test
+        `ban_ke_production_tai_va_kiem_duoc` (`--ignored`) thêm kiểm: 26.12.0201 bị khoá trên Windows + Android, bản mới nhất mở - ĐẠT
 
 **Nghiệm thu**: lượt phát hành kế tự nâng bản kê; `versions.json` production có `tsutmylink`. **Mô hình**: Opus (workflow phát hành, làn C)
 
