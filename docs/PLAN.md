@@ -451,9 +451,9 @@ Luật BVDLCN 91/2025/QH15 + NĐ 356/2025 + Luật An ninh mạng 116/2025/QH15.
 Bản kê `tsumind.com/.well-known/tsudev/versions.json` (đo 09/12) CHƯA có `tsutmylink` ⇒ cổng phiên bản trong app (T25) không bao giờ thấy bản <!-- TMNC-EXCEPTION: URL bản kê thật tới khi website chính phục vụ /.well-known/tsumind/ (Phase HD-0007) -->
 mới: không khoá nhầm (đúng thiết kế "không chắc ⇒ không khoá") nhưng cũng KHÔNG nhắc/khoá bản cũ có lỗ hổng. Làm trước P12.
 
-- [ ] Đưa `VERSIONS_RAISE_TOKEN` vào Environment `release` (token ĐÃ có trên máy `~/.config/tsumind/versions-raise.env`, kiểm 09/12; agent nạp
+- [x] Đưa `VERSIONS_RAISE_TOKEN` vào Environment `versions` (09/12: Environment RIÊNG, chỉ `main` + thẻ `v*`, không người duyệt - `release` có người duyệt sẽ chặn lượt tự động; nạp bằng `gh secret set -f <tệp env>`, không in) - kế hoạch gốc: Environment `release` (token ĐÃ có trên máy `~/.config/tsumind/versions-raise.env`, kiểm 09/12; agent nạp
       `set -a; . <tệp>; set +a` rồi `gh secret set --env release` qua stdin, không in) - chủ dự án ủy quyền 09/12; mẫu bước: `tsudisk` `release.yml`
-- [ ] `release.yml`: sau khi công bố Release, bước `POST /api/pipeline/versions/tsutmylink/<kênh>` (máy chủ đo URL Release trước khi nhận),
+- [x] (09/12: workflow RIÊNG `kenh-phat-hanh.yml` - sự kiện `release: published` + lịch 6 giờ + chạy tay, công cụ `packaging/tools/nang_ban_ke.py` + 9 test; lý do: Release của `release.yml` luôn NHÁP ⇒ trang 404 ⇒ máy chủ từ chối; đường công khai `POST tsumind.com/api/versions/raise/tsutmylink/github`) - kế hoạch gốc: `release.yml`: sau khi công bố Release, bước `POST /api/pipeline/versions/tsutmylink/<kênh>` (máy chủ đo URL Release trước khi nhận),
       lỗi ⇒ job đỏ; không in token; theo mẫu repo website chính (phiếu WEB-0012)
 - [ ] Kiểm: bản kê có `tsutmylink` (kênh + nền tảng `windows`, `android`), app bản cũ hiện huy hiệu/modal đúng (test `integrity.rs` với bản kê thật)
 

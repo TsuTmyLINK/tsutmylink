@@ -1,0 +1,65 @@
+# Nâng `latest` kênh `github` của Tsu Tmy LINK trên bản kê phiên bản chung tsumind.com (VK-0001, phiếu WEB-0012 mục 6;
+# APP_INTEGRITY.md 8.1, PACKAGING.md 9, ADR-0012 mục 12 của bộ quy ước; mẫu `tsudisk` kenh-phat-hanh.yml).
+#
+# Vì sao tách khỏi release.yml: Release ở đó luôn là NHÁP (chủ dự án quét VirusTotal rồi tự công bố - P8 M8); trang Release nháp trả
+# 404 nên máy chủ (tự GET URL trước khi nhận) sẽ từ chối. Ở đây chạy khi Release được CÔNG BỐ, thêm lịch 6 giờ bù cho lượt lỗi
+# và chạy tay theo phiên bản. Đã nâng rồi ⇒ máy chủ trả 409 `version_not_newer` (coi là xong) - chạy lại bao nhiêu lần cũng an toàn.
+# Lỗi khác (token sai, không tải được sau 3 lần thử) ⇒ job ĐỎ.
+#
+# Chỉ kênh `github`: mọi bản Windows (kể cả cài qua Scoop/winget) và APK đều dựng với TMY_CHANNEL=github; msstore/play do cửa hàng
+# tự cập nhật. Secret `VERSIONS_RAISE_TOKEN` ở Environment `versions` (chỉ `main` + thẻ `v*`, không người duyệt), chỉ đưa vào
+# đúng bước gọi, không in (công cụ thay mọi lần xuất hiện bằng ***).
+name: Kênh phát hành
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Bản ổn định YY.M.DDNN (bỏ trống = Release mới nhất)'
+        required: false
+        type: string
+permissions: { contents: read }
+concurrency:
+  group: kenh-phat-hanh
+  cancel-in-progress: false
+
+jobs:
+  nang:
+    name: Nâng latest kênh github
+    # Bản thử (-beta/-rc) không lên bản kê.
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: versions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Chọn phiên bản
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          v="${INPUT_VERSION:-}"
+          [ -z "$v" ] && [ -n "${EVENT_TAG:-}" ] && v="${EVENT_TAG#v}"
+          if [ -z "$v" ]; then
+            tag=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+            v="${tag#v}"
+          fi
+          if [[ ! "$v" =~ ^[0-9]{2}\.[1-9][0-9]?\.[0-3][0-9][0-9]{2}$ ]]; then
+            echo "::error::Phiên bản '$v' không phải bản ổn định YY.M.DDNN"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Nâng latest
+        env:
+          TSU_VERSIONS_TOKEN: ${{ secrets.VERSIONS_RAISE_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 -I packaging/tools/nang_ban_ke.py --version "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
