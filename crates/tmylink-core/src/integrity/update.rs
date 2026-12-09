@@ -421,8 +421,11 @@ async fn download(
 
 #[cfg(test)]
 mod tests {
-    //! Năm ca bắt buộc của `APP_INTEGRITY.md` 2.7 (ADR-0011 mục 4): (a) hợp lệ, (b) SHA-256 sai, (c) chữ ký sai,
-    //! (d) phiên bản không mới hơn, (e) huỷ giữa chừng - và mọi ca dừng đều không để lại tệp tạm.
+    //! Sáu ca bắt buộc của `APP_INTEGRITY.md` 2.7 (ADR-0011 mục 4; `app-integrity.json` `update_gate.silent_test` trỏ tệp này):
+    //! (a) hợp lệ, (b) SHA-256 sai, (c) chữ ký sai, (d) phiên bản không mới hơn, (e) huỷ giữa chừng, (f) phát lại mô tả gói bản cũ -
+    //! và mọi ca dừng đều không để lại tệp tạm. Phần "cài + khởi động lại đúng màn hình" của ca (a): test Rust ở `install.rs`
+    //! (`kiem_lai_goi_truoc_khi_chay`, lệnh Scoop mở lại) và test Dart `apps/tmylink/test/update_install_test.dart`
+    //! (lưu màn hình, chạy bộ cài, thoát; mở lại đúng thẻ); bước cài NSIS thật kiểm tay mỗi bản phát hành lớn.
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
     use super::*;
