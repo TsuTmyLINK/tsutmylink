@@ -60,7 +60,7 @@
   6b. [x] DP-0010 - XONG 06/12 (nhánh `dp-0010/play-console-sau-25-12`): sync `v13.50.0`; Phase `⏰ Play Console (sau 25/12/2026)` trong PLAN;
      hồ sơ `docs/store/google-play.md` (lập mới, đối chiếu manifest gộp release + trợ giúp Google 06/12); gỡ `READ_EXTERNAL_STORAGE` suy ra
      từ camerax. KHÔNG đụng Play Console trước 26/12/2026.
-  7. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
+  7. [x] HD-0025 (phiếu ĐÓNG 09/12, v26.12.0803 đã duyệt qua `duyet-moi-truong.py`) - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ
     `assets/brand/source/logo-tsutmylink.png`, `--check` trong `website.yml`; raster theo ngoại lệ 15.4 (vtracer 85 KB, bệt màu); logo thanh
@@ -72,7 +72,16 @@
 - [x] P9 - Phát hành Android - XONG 09/12 (ADR-0012, ADR-0013): M1-M7; `v26.12.0803` ĐÃ CÔNG BỐ (Windows + APK arm64/universal, Latest),
   trang Tải về có Android (PR #52). Nợ sang P11: `FLAG_SECURE` (👤 chốt mặc định), modal "Phiên bản không chính thức" Android. P12: cài thật qua
   `adb`, quét VirusTotal. Phần Play ⇒ Phase `⏰ Play Console` (sau 25/12/2026). Chi tiết lượt phát hành: mục "Việc chờ chủ dự án" dưới.
-- [ ] P11 - Gia cố bảo mật + pháp lý
+- [x] P11 - Gia cố bảo mật + pháp lý - XONG 09/12 (PR #56, nhánh `phase-p11/gia-co-bao-mat`; báo cáo `docs/security/bao-cao-p11.md`):
+  `FLAG_SECURE` mặc định + công tắc (chủ dự án chốt 09/12), modal "Phiên bản không chính thức" Android `github`, THREAT_MODEL bản 11 (T29),
+  MASVS L2 đạt đủ, ASVS L2, fuzz dài 30 phút/đích sạch, fuzz CI matrix (bản cũ luôn bị huỷ vì timeout), `cargo vet --locked` trong CI,
+  `scorecard.yml`, kiểm chéo SQLCipher, privacy/terms theo luật 2025. Rà độc lập opus ĐẠT. Đóng phiếu HD-0025/HD3/HD4R/NB1R.
+  👤 còn: O5 duyệt câu chữ privacy/terms; C1 chọn giữ giấy phép độc quyền (C1 không áp dụng) hay đổi OSI (ADR).
+  Theo dõi: lượt Scorecard đầu trên `main` (runner `ubuntu-24.04` - nếu bước publish báo lỗi xác minh workflow thì đổi `ubuntu-latest`);
+  PR Dependabot nâng crate sẽ đỏ bước `cargo vet` tới khi `cargo vet diff` + `certify`/miễn trừ có lý do (chủ đích). KN-0040 đã ĐÓNG
+  ở bộ quy ước v13.66.0 ⇒ sync `.standards/` lượt kế. Việc nghiệm thu thiết bị thật dồn vào checklist P12.
+- [ ] VK-0001 - Đưa tsutmylink vào bản kê phiên bản chung (WEB-0012 ĐÓNG 09/12, tsumind#540): bản kê chưa có sản phẩm ⇒ cổng phiên bản
+  trong app bất hoạt. 👤 cần `VERSIONS_RAISE_TOKEN` trong Environment `release`; agent thêm bước vào `release.yml`. Làm trước P12.
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 

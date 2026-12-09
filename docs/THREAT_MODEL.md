@@ -1,7 +1,10 @@
-# Mô hình mối đe doạ - Tsu Tmy LINK (bản 10, 08/12/2026 - P9 phát hành Android, ADR-0012; đối chiếu MASVS L2 `docs/security/masvs-l2.md`)
+# Mô hình mối đe doạ - Tsu Tmy LINK (bản 11, 09/12/2026 - P11 rà toàn bộ theo mã thật; đối chiếu `docs/security/masvs-l2.md`, `asvs-l2.md`)
 
 > Viết trước mã theo `LANGUAGE_SELECTION.md` 5.2. Cập nhật ở mỗi Phase đụng dữ liệu/mạng/mật mã; rà toàn bộ ở P11.
 > Phương pháp: STRIDE theo luồng dữ liệu.
+> Rà P11 (09/12/2026): đối chiếu từng biện pháp với mã (`MIN_INTERVAL_MS` 5 phút, `MAX_BATCH` 5.000, `secure_delete`, `backgroundGrace`
+> 1 phút, `unsafe_code = "forbid"` cấp workspace - riêng `tmylink-ffi` cho phép vì mã cầu sinh tự động, không `print` trong `lib/`);
+> thêm T29, đóng hai rủi ro Android tồn đọng. Phát hiện ngoài mô hình: fuzz lịch trên CI chưa từng chạy xong (timeout) - đã sửa (M5).
 
 ## 1. Tài sản cần bảo vệ
 
@@ -26,7 +29,7 @@
 
 | # | STRIDE | Mối đe doạ | Biện pháp | Phase |
 | --- | --- | --- | --- | --- |
-| T1 | Tiết lộ | Mất/bị lấy máy, đọc CSDL | SQLCipher v4 qua SQLite3MC (AES-256-CBC + HMAC-SHA512 từng trang, cả WAL; bảng tạm chỉ trong RAM; secure_delete), khoá thô 256 bit ngẫu nhiên trong kho khoá nền tảng (không xuất được nếu nền tảng cho phép); sai khoá không tạo đè; khoá app khi ở nền > 1 phút; Android `FLAG_SECURE` **chưa có** (ảnh danh sách app gần đây có thể chứa dữ liệu - MASVS PLATFORM-3, xử lý P11). **P2 xong phần kho** (test `store_encryption`). **P4**: khoá cất trong `flutter_secure_storage` (Keystore/DPAPI) trước khi tạo CSDL; Android `allowBackup=false` + `data_extraction_rules` loại mọi miền (ADR-0006) | P2, P4 |
+| T1 | Tiết lộ | Mất/bị lấy máy, đọc CSDL | SQLCipher v4 qua SQLite3MC (AES-256-CBC + HMAC-SHA512 từng trang, cả WAL; bảng tạm chỉ trong RAM; secure_delete), khoá thô 256 bit ngẫu nhiên trong kho khoá nền tảng (không xuất được nếu nền tảng cho phép); sai khoá không tạo đè; khoá app khi ở nền > 1 phút; Android `FLAG_SECURE` BẬT mặc định từ `onCreate` (P11, chủ dự án chốt 09/12: cho tắt ở Cài đặt, cho phép chụp đòi PIN khi có khoá app; lựa chọn ở SharedPreferences riêng - xoá ⇒ về chặn). **P2 xong phần kho** (test `store_encryption`). **P4**: khoá cất trong `flutter_secure_storage` (Keystore/DPAPI) trước khi tạo CSDL; Android `allowBackup=false` + `data_extraction_rules` loại mọi miền (ADR-0006) | P2, P4 |
 | T2 | Giả mạo | Gói cấu hình giả đổi URL sang trang lừa đảo | Chữ ký Ed25519 `verify_strict` + tách miền, chặn khoá yếu; ghim `signers` theo gói khi cài lần đầu với vân tay 128 bit người dùng phải xác nhận (lõi bắt buộc khớp); chống nhảy lùi (`serial`) + phát hiện cùng serial khác nội dung; hạn <= 400 ngày; chỉ `https://`; trạng thái tin cậy riêng từng thiết bị. **P3 xong phần lõi** (`tests/pack.rs`, ADR-0005), **P4**: hộp xem trước bắt gõ lại vân tay ở lần cài đầu, không tự điền; kiểm ≤ 1 MiB trước khi đọc tệp (ADR-0006 mục 5) | P3, P4 |
 | T3 | Giả mạo | Thiết bị lạ trong Wi-Fi giả làm máy đã ghép đôi | mTLS TLS 1.3 + ghim vân tay (TsuLink), ghép đôi QR/so mã số có cam kết nonce | P7 |
 | T4 | Tiết lộ | Nghe lén đồng bộ trên Wi-Fi công cộng | TLS 1.3 bắt buộc, không chế độ `http`; cổng chỉ mở khi màn đồng bộ đang mở, tự đóng sau 10 phút | P7 |
@@ -54,11 +57,12 @@
 | T26 | Tiết lộ / Toàn vẹn | Cập nhật một chạm (ADR-0011): nội dung biểu mẫu đang sửa dở phải giữ qua lần cài (`APP_INTEGRITY.md` 2.7 bước 4) - ghi ra chỗ rõ (SharedPreferences, tệp tạm) làm lộ trích yếu/số văn bản ngoài vòng mã hoá; nháp lan sang máy khác qua đồng bộ/`.tsubak`; nháp cũ từ lần cài lỗi mở lại đè thay đổi mới; nháp dị dạng làm hỏng lần mở app; khoá `meta` khác (`hlc`, `node`) bị ghi đè qua tên ô | Nháp chỉ nằm trong bảng `meta` của kho SQLCipher (`draft.rs`), không ghi nhật ký đồng bộ/kiểm toán ⇒ không sang máy khác, không vào `.tsubak`; tên ô chỉ `[a-z0-9_.]` ≤ 32 + tiền tố `draft.`; trần 64 KiB; đọc một lần (lấy rồi xoá); ghi nháp lỗi ⇒ KHÔNG chạy bộ cài; cài lỗi ⇒ xoá nháp; JSON có phiên bản, lạ/hỏng ⇒ bỏ; văn bản đã xoá ⇒ không mở lại. Biểu mẫu bí mật (PIN, mật khẩu sao lưu, mã ghép) không bao giờ ghi nháp. Test `tests/draft.rs`, `test/update_draft_test.dart`. **DP-0003 M3b** | DP-0003 |
 | T27 | Giả mạo / Leo quyền / Toàn vẹn | Cập nhật một chạm Android kênh `github` (ADR-0012): APK giả/hạ cấp cài đè app; tệp trong bộ đệm bị tráo giữa lúc kiểm và lúc cài (TOCTOU); đường dẫn do Dart truyền trỏ ra ngoài bộ đệm; app khác gửi kết quả cài giả tới receiver; bấm cài hai lần treo kênh; bản `play` mang quyền cài gói hoặc mã cài APK | Lõi Rust tải + kiểm mô tả gói ký Ed25519 (đích `android-arm64`/`android-universal`, mỗi đích chỉ nhận mô tả của mình) + SHA-256, kiểm lại ngay trước `install` (`update_checked_path`); Kotlin chỉ nhận tệp có thư mục cha chuẩn hoá đúng `cacheDir/update`, rồi so tên gói, `versionCode` lớn hơn (chống hạ cấp) và tập SHA-256 chứng thư ký trùng app đang chạy (`UpdateRules`, test JVM) trước khi mở phiên `PackageInstaller` (Android còn tự từ chối chữ ký khác); `InstallResultReceiver` `exported="false"`, `PendingIntent` tường minh gắn gói; một lượt cài một lúc (`update.busy`). `REQUEST_INSTALL_PACKAGES` + `PackageInstaller` chỉ ở `src/github`; bản `play` dùng In-App Updates `IMMEDIATE`, thư viện Play chỉ ở flavor `play`. Hệ điều hành luôn hỏi người dùng lần đầu (giới hạn nền tảng) | P9 |
 | T28 | Giả mạo / Tiết lộ | Chuỗi cung ứng APK: khoá ký `tmylink-apk-2026` lộ qua mã dựng (Gradle/plugin/phụ thuộc chạy trong bản dựng), qua log CI, hoặc mất khoá ⇒ không phát hành được bản cập nhật cùng chữ ký; APK ký nhầm khoá lên Release | Bản dựng (job `android`) KHÔNG có bí mật, ký khoá debug; job `ky-cap-nhat` trong Environment `release` (chủ dự án/người duyệt duyệt) ký lại bằng `apksigner` rồi đối chiếu SHA-256 chứng thư với vân tay ghim `data/android/apk-signing-cert.sha256` - khác ⇒ dừng, không phát hành; bí mật chỉ ở Environment `release` (không ở cấp repo, kiểm 08/12); khoá tạo trên máy chủ dự án (`scripts/tao-keystore-android.sh`), sao lưu `age -p` bắt buộc; chứng thực nguồn gốc bản dựng (`gh attestation`). Trang Tải về in lệnh `apksigner verify --print-certs` + vân tay để người dùng tự đối chiếu. Khoá upload Play tách riêng (Phase `⏰ Play Console`) | P9 |
+| T29 | Giả mạo | APK bị ký lại (gắn mã độc, bỏ cổng phiên bản) rồi phát tán dưới tên app | Android tự so SHA-256 chứng thư ký hiện hành với vân tay ghim lúc dựng (`BuildConfig.SIGNING_CERT_SHA256` từ `data/android/apk-signing-cert.sha256`, sai khuôn ⇒ dựng đỏ); khác ⇒ modal "Phiên bản không chính thức" khoá app, chỉ còn **Tải bản chính thức** + **Xuất dữ liệu** (`APP_INTEGRITY.md` 2.3). Debug và kênh chưa ghim (`play` tới Phase `⏰ Play Console`) ⇒ không kiểm, không khoá nhầm. Giới hạn: kẻ ký lại sửa được cả mã kiểm - biện pháp chống người dùng bị lừa, không chống kẻ tấn công quyết tâm (test `GuardRulesTest`, `device_guard_test.dart`). **P11** | P11 |
 
 ## 4. Rủi ro tồn đọng đã biết (03/12/2026, bổ sung 08/12/2026)
 
-- Android (P9): chưa `FLAG_SECURE`, chưa tự kiểm chứng thư ký lúc chạy (modal "Phiên bản không chính thức", `APP_INTEGRITY.md` 2.3) - cả
-  hai làm ở P11 (`docs/security/masvs-l2.md`). Cài APK lần đầu từ trình duyệt: người dùng phải cho phép nguồn không xác định - lừa đảo
+- Android: `FLAG_SECURE` và tự kiểm chứng thư ký đã có (P11, T1, T29); người dùng cho phép chụp màn hình thì ảnh nằm ngoài vùng mã
+  hoá. Kênh `play` chưa tự kiểm tới khi có vân tay Play App Signing. Cài APK lần đầu từ trình duyệt: người dùng phải cho phép nguồn không xác định - lừa đảo
   phát tán APK giả mạo tên app là rủi ro ngoài app; biện pháp là trang Tải về chính thức + vân tay chứng thư công bố. Mất khoá APK ⇒ bản
   cài GitHub không cập nhật một chạm được nữa (phải gỡ rồi cài lại, mất dữ liệu cục bộ trừ khi có `.tsubak`/đồng bộ).
 
@@ -72,7 +76,8 @@
   mã hoá là `.tsubak` (P7, ADR-0010) - mặc định mã hoá; nếu người dùng tự tắt mã hoá thì `.tsubak` cũng là bản rõ toàn bộ
   sổ văn bản. Quên mật khẩu sao lưu = mất bản sao lưu (có chủ đích, không cửa hậu). Nhận diện văn bản mật dựa từ khoá, không thay được trách nhiệm của người nhập.
 
-- Định dạng tệp SQLCipher v4 chưa được kiểm chéo bằng SQLCipher CLI độc lập (P11). Chuỗi `PRAGMA key` đi qua bộ
+- Định dạng tệp SQLCipher v4 ĐÃ kiểm chéo 09/12/2026 (P11): SQLCipher 4.12.0 của Zetetic mở kho do lõi ghi (`cipher_compatibility=4`,
+  `cipher_integrity_check` sạch, sai khoá bị từ chối) - `scripts/kiem-cheo-sqlcipher.py`. Chuỗi `PRAGMA key` đi qua bộ
   nhớ của SQLite, phía Rust không xoá về 0 được. Trang đã giải mã nằm trong RAM tiến trình (bộ đệm 32 MiB) khi kho mở.
 
 - Lịch sử git công khai của `Tmy156/LINK` chứa link trang tính "Sổ văn bản đi năm 2026" đang mở cho mọi người có link

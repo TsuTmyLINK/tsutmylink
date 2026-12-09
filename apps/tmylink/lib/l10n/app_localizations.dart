@@ -2616,6 +2616,60 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Phiên bản {version}'**
   String aboutAppVersion(String version);
+
+  /// No description provided for @unofficialTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiên bản không chính thức'**
+  String get unofficialTitle;
+
+  /// Nguyên văn APP_INTEGRITY.md mục 2.3 - KHÔNG sửa câu chữ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ứng dụng này đã bị sửa đổi hoặc không được tải từ nguồn chính thức nên không thể kết nối với hệ thống TsuMIND. Hãy tải bản chính thức tại tsumind.com.'**
+  String get unofficialBody;
+
+  /// No description provided for @unofficialDownload.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải bản chính thức'**
+  String get unofficialDownload;
+
+  /// No description provided for @unofficialOpenFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được trang tải. Hãy tải bản chính thức tại tmylink.tsumind.com.'**
+  String get unofficialOpenFailed;
+
+  /// No description provided for @captureSetting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép chụp màn hình'**
+  String get captureSetting;
+
+  /// No description provided for @captureSettingHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt (mặc định): chặn chụp, ghi màn hình và che nội dung app trong danh sách ứng dụng gần đây để danh bạ, sổ văn bản không bị lộ.'**
+  String get captureSettingHelp;
+
+  /// No description provided for @captureEnableTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép chụp màn hình?'**
+  String get captureEnableTitle;
+
+  /// No description provided for @captureEnableBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh chụp màn hình có thể chứa trích yếu văn bản, tên người và danh bạ hệ thống. Ảnh nằm ngoài vùng mã hoá của app và có thể được điện thoại tự sao lưu lên đám mây. Chỉ bật khi thật cần, tắt lại sau khi chụp xong.'**
+  String get captureEnableBody;
+
+  /// No description provided for @captureEnable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép'**
+  String get captureEnable;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

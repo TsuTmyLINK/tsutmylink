@@ -42,7 +42,10 @@ class SettingsPage extends StatelessWidget {
                   Semantics(header: true, child: Text(l.settingsTitle, style: t.headlineSmall)),
                   const SizedBox(height: TsSpace.s4),
                   _Section(title: l.settingsAppearance, children: [_ThemePicker()]),
-                  _Section(title: l.settingsSecurity, children: const [_LockSettings()]),
+                  _Section(
+                    title: l.settingsSecurity,
+                    children: [const _LockSettings(), if (scope.platform.guard.captureControl) const _CaptureSetting()],
+                  ),
                   _Section(title: l.settingsReminders, children: const [_ReminderSettings()]),
                   _Section(title: l.monitorSetting, children: const [_MonitorSettings()]),
                   _Section(title: l.settingsPacks, children: const [_PackList()]),
@@ -454,6 +457,67 @@ class _LockSettingsState extends State<_LockSettings> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Chụp màn hình (Android, P11 - MASVS PLATFORM-3): mặc định CHẶN (`FLAG_SECURE`, chủ dự án chốt 09/12/2026). Cho phép là hạ
+/// bảo vệ ⇒ hộp giải thích + PIN hiện tại khi đã bật khoá app (người cầm máy đang mở không tự mở được). Chặn lại thì không hỏi.
+class _CaptureSetting extends StatefulWidget {
+  const _CaptureSetting();
+
+  @override
+  State<_CaptureSetting> createState() => _CaptureSettingState();
+}
+
+class _CaptureSettingState extends State<_CaptureSetting> {
+  bool? _allow;
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loaded) {
+      _loaded = true;
+      unawaited(
+        AppScope.of(context).platform.guard.captureAllowed().then((v) {
+          if (mounted) setState(() => _allow = v);
+        }),
+      );
+    }
+  }
+
+  Future<void> _toggle(bool allow) async {
+    final scope = AppScope.of(context);
+    final l = AppLocalizations.of(context);
+    if (allow) {
+      final ok = await confirmDanger(
+        context,
+        title: l.captureEnableTitle,
+        body: l.captureEnableBody,
+        action: l.captureEnable,
+      );
+      if (!ok || !mounted) return;
+      if (scope.lock.enabled && !await confirmCurrentPin(context, scope.lock)) return;
+    }
+    try {
+      await scope.platform.guard.setCaptureAllowed(allow);
+      if (mounted) setState(() => _allow = allow);
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final allow = _allow;
+    return SwitchListTile(
+      key: const ValueKey('capture-switch'),
+      title: Text(l.captureSetting),
+      subtitle: Text(l.captureSettingHelp),
+      value: allow ?? false,
+      onChanged: allow == null ? null : (v) => unawaited(_toggle(v)),
     );
   }
 }

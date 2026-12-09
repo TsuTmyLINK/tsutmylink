@@ -4,9 +4,9 @@ name: Rust
 on:
   push:
     branches: [main]
-    paths: ['crates/**', 'third_party/**', 'fuzz/**', 'packs/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', 'clippy.toml', 'rustfmt.toml', '.github/workflows/rust.yml']
+    paths: ['crates/**', 'third_party/**', 'fuzz/**', 'packs/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', 'supply-chain/**', 'clippy.toml', 'rustfmt.toml', '.github/workflows/rust.yml']
   pull_request:
-    paths: ['crates/**', 'third_party/**', 'fuzz/**', 'packs/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', 'clippy.toml', 'rustfmt.toml', '.github/workflows/rust.yml']
+    paths: ['crates/**', 'third_party/**', 'fuzz/**', 'packs/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', 'supply-chain/**', 'clippy.toml', 'rustfmt.toml', '.github/workflows/rust.yml']
   # Fuzz dài theo lịch (PLAN mục 4: >= 10 phút/đích): thứ Hai 02:17 UTC.
   schedule:
     - cron: '17 2 * * 1'
@@ -30,6 +30,8 @@ jobs:
       CARGO_DENY_SHA256: '9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f'
       LLVM_COV_VERSION: '0.9.1'
       LLVM_COV_SHA256: '3fca950394a3c49457657c158b1619cec8dfd2647ae5b48746734c0ab969a522'
+      CARGO_VET_VERSION: '0.10.4'
+      CARGO_VET_SHA256: 'e367f8ac156208711511274abab0c309e19ed0f11ef2bbe8a7b0294f824cb032'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -45,7 +47,7 @@ jobs:
         run: |
           rustup show active-toolchain
           rustup component add llvm-tools-preview
-      - name: Cài cargo-deny + cargo-llvm-cov (binary ghim checksum)
+      - name: Cài cargo-deny + cargo-llvm-cov + cargo-vet (binary ghim checksum)
         run: |
           set -euo pipefail
           bin="$HOME/.local/bin"; mkdir -p "$bin"
@@ -58,6 +60,11 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v${LLVM_COV_VERSION}/$f"
           echo "${LLVM_COV_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$f" -C "$bin"
+          f="cargo-vet-x86_64-unknown-linux-gnu.tar.xz"
+          curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/mozilla/cargo-vet/releases/download/v${CARGO_VET_VERSION}/$f"
+          echo "${CARGO_VET_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP"
+          install "$RUNNER_TEMP/cargo-vet-x86_64-unknown-linux-gnu/cargo-vet" "$bin/"
           echo "$bin" >> "$GITHUB_PATH"
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -69,13 +76,21 @@ jobs:
         run: cargo test -p tmylink-core --release --locked --test budget -- --ignored --nocapture
       - name: Giấy phép, lỗ hổng RustSec, nguồn phụ thuộc
         run: cargo deny --locked check
+      - name: Kiểm định chuỗi cung ứng (cargo vet, supply-chain/ - P11 M6)
+        # --locked: dùng imports.lock trong repo, không tải kiểm định mới lúc chạy CI.
+        run: cargo vet --locked
       - name: Lõi không kèm mạng (tính năng `monitor` tắt) vẫn biên dịch sạch
         run: cargo clippy -p tmylink-core --no-default-features --lib --locked -- -D warnings
 
   fuzz:
-    name: Fuzz bộ đọc gói cấu hình
+    # Mỗi đích một job (P11 M5, 09/12/2026): chạy tuần tự 5 x 600 s vượt timeout 40 phút nên lượt lịch 07/12 bị huỷ.
+    name: Fuzz ${{ matrix.target }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [pack_read, pack_payload, table_read, backup_parse, manifest_verify]
     env:
       # Đích + lý do: docs/THREAT_MODEL.md T2/T5. Nightly ghim theo ngày + cargo-fuzz ghim phiên bản (như tsulink).
       FUZZ_TOOLCHAIN: nightly-2026-12-02
@@ -89,18 +104,19 @@ jobs:
           set -euo pipefail
           rustup toolchain install "$FUZZ_TOOLCHAIN" --profile minimal
           cargo +"$FUZZ_TOOLCHAIN" install cargo-fuzz --locked --version "$CARGO_FUZZ_VERSION"
-      - name: Chạy từng đích
+      - name: Chạy đích
+        env:
+          FUZZ_TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
           cd fuzz
-          cargo +"$FUZZ_TOOLCHAIN" fuzz build -O
-          for t in $(cargo +"$FUZZ_TOOLCHAIN" fuzz list); do
-            echo "::group::$t ($FUZZ_SECONDS giây)"
-            mkdir -p "corpus/$t"; seeds=(); [ -d "seeds/$t" ] && seeds=("seeds/$t")
-            cargo +"$FUZZ_TOOLCHAIN" fuzz run -O "$t" "corpus/$t" "${seeds[@]}" -- -max_total_time="$FUZZ_SECONDS" -max_len=65536 -timeout=10 -rss_limit_mb=2048
-            echo "::endgroup::"
-          done
+          t="$FUZZ_TARGET"
+          # Đích trong matrix phải khớp danh sách đích thật (thêm đích mới mà quên matrix ⇒ đỏ).
+          diff <(cargo +"$FUZZ_TOOLCHAIN" fuzz list | sort) <(printf '%s\n' pack_read pack_payload table_read backup_parse manifest_verify | sort)
+          cargo +"$FUZZ_TOOLCHAIN" fuzz build -O "$t"
+          mkdir -p "corpus/$t"; seeds=(); [ -d "seeds/$t" ] && seeds=("seeds/$t")
+          cargo +"$FUZZ_TOOLCHAIN" fuzz run -O "$t" "corpus/$t" "${seeds[@]}" -- -max_total_time="$FUZZ_SECONDS" -max_len=65536 -timeout=10 -rss_limit_mb=2048
       - name: Tệp tái hiện lỗi
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: fuzz-artifacts, path: fuzz/artifacts, if-no-files-found: ignore, retention-days: 14 }
+        with: { name: 'fuzz-artifacts-${{ matrix.target }}', path: fuzz/artifacts, if-no-files-found: ignore, retention-days: 14 }

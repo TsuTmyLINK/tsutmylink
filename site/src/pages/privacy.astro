@@ -2,7 +2,7 @@
 // Trang /privacy/: thông báo xử lý dữ liệu RIÊNG của Tsu Tmy LINK (PRODUCT_POLICY 5.1 điểm 4, LEGAL_COMPLIANCE mục 6
 // bước 1), bổ sung cho chính sách bảo vệ dữ liệu cá nhân chung của TsuMIND (bên kiểm soát, đầu mối, quyền của chủ thể ở
 // đó). Chỉ ghi điều app làm THẬT - đối chiếu khi sửa: network-egress.json, ADR-0002 (mở bằng trình duyệt), ADR-0007
-// (giám sát HEAD), ADR-0008/0009 (đồng bộ TsuLink), docs/THREAT_MODEL.md.
+// (giám sát HEAD), ADR-0008/0009 (đồng bộ TsuLink), ADR-0011/0012 (cập nhật), docs/THREAT_MODEL.md, docs/security/phap-ly.md.
 import Trang from '../layouts/Trang.astro';
 import { REPO_URL, TRANG_CHU } from '../lib/noi-dung';
 const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
@@ -10,14 +10,15 @@ const ketNoi = [
   ['Mở một hệ thống (khi bạn bấm)', 'Trình duyệt của máy mở địa chỉ của hệ thống đó', 'App chỉ chuyển địa chỉ https cho trình duyệt. Việc đăng nhập, cookie, mật khẩu do trình duyệt và hệ thống đó xử lý; app không đọc, không lưu.'],
   ['Giám sát truy cập (TẮT mặc định, chỉ chạy khi bạn bật)', 'Đúng các hệ thống bạn bật giám sát', 'Một yêu cầu HEAD, tối đa 5 phút một lần mỗi hệ thống, User-Agent chung "TsuMIND/tmylink", không cookie, không đăng nhập. Không gửi tới máy này hay mạng nội bộ trừ khi gói cấu hình đã ký khai báo và bạn xác nhận. Kết quả chỉ lưu trên máy.'],
   ['Đồng bộ thiết bị (khi bạn mở màn Đồng bộ)', 'Chỉ thiết bị của bạn trong cùng mạng nội bộ, đã ghép đôi', 'Dữ liệu của app, mã hoá TLS 1.3 hai chiều, ghim vân tay hai máy. Không qua internet, máy chủ hay dịch vụ trung gian nào.'],
-  ['Kiểm tra bản cập nhật (từ bản phát hành đầu tiên)', 'tsumind.com và github.com', 'Yêu cầu tải bản kê phiên bản có chữ ký. Không gửi mã máy hay dữ liệu của bạn. Trang này sẽ ghi chi tiết khi bản đầu tiên phát hành.'],
+  ['Kiểm tra bản cập nhật (khi mở app)', 'tsumind.com', 'Tải bản kê phiên bản có chữ ký số. Yêu cầu chỉ kèm tên app, số phiên bản, kênh cài và nền tảng (Windows/Android) - không mã máy, không dữ liệu của bạn. App kiểm chữ ký trước khi đọc.'],
+  ['Tải bản cập nhật (khi bạn bấm "Cập nhật ngay")', 'github.com (tệp cài đặt của bản phát hành)', 'Tải tệp cài đặt đã ký; app kiểm chữ ký và mã băm trước khi cài. Bản cài từ Google Play hoặc Microsoft Store do cửa hàng tự cập nhật theo chính sách của cửa hàng đó.'],
 ];
 ---
 <Trang tieuDe="Quyền riêng tư" moTa="Tsu Tmy LINK không có tài khoản, không thu thập dữ liệu, không gửi danh bạ hay sổ văn bản lên mạng. Danh sách đầy đủ các kết nối mạng của ứng dụng." duongDan="/privacy/">
   <div class="khung tai-lieu">
     <article class="van-ban">
       <h1>Quyền riêng tư</h1>
-      <p class="van-ban__ngay">Hiệu lực từ 03/12/2026</p>
+      <p class="van-ban__ngay">Hiệu lực từ 03/12/2026 · cập nhật 09/12/2026</p>
       <p>Tsu Tmy LINK là app chạy trên thiết bị. Danh bạ hệ thống, sổ văn bản, nhắc việc, lịch sử giám sát và cài đặt nằm trong
         cơ sở dữ liệu mã hoá trên máy của bạn. TsuMIND không có máy chủ nhận dữ liệu này và không xem được nó.</p>
 
@@ -43,7 +44,11 @@ const ketNoi = [
         <li><b>Camera</b> (Android): chỉ khi bạn quét mã QR để ghép đôi. Ảnh không được lưu.</li>
         <li><b>Mạng nội bộ, Wi-Fi multicast</b>: chỉ khi màn Đồng bộ đang mở, để tìm máy của bạn trong cùng mạng.</li>
         <li><b>Kho bảo mật của hệ điều hành</b>: cất khoá cơ sở dữ liệu và danh tính thiết bị.</li>
+        <li><b>Cài ứng dụng</b> (Android, chỉ bản tải từ trang Tải về): để cài bản cập nhật khi bạn bấm "Cập nhật ngay", sau khi
+          app đã kiểm chữ ký. Bản trên Google Play không có quyền này.</li>
       </ul>
+      <p>Trên Android, app mặc định chặn chụp và ghi màn hình, đồng thời che nội dung trong danh sách ứng dụng gần đây. Bạn có
+        thể cho phép chụp màn hình trong Cài đặt (cần PIN nếu đã bật khoá app); ảnh chụp nằm ngoài vùng mã hoá của app.</p>
 
       <h2>Sao lưu và xoá dữ liệu</h2>
       <p>Bạn có thể xuất dữ liệu ra tệp <code>.tsubak</code> (mã hoá bằng mật khẩu bạn đặt) và giữ ở nơi bạn chọn. Gỡ app, hoặc
@@ -54,6 +59,26 @@ const ketNoi = [
       <p>tmylink.tsumind.com là trang tĩnh: không cookie, không thống kê, không phông chữ hay tệp từ máy chủ khác, không biểu
         mẫu. Lựa chọn giao diện sáng/tối chỉ lưu trong trình duyệt của bạn. Nhà cung cấp hạ tầng (Cloudflare) ghi nhật ký kỹ
         thuật của yêu cầu theo chính sách của họ.</p>
+
+      <h2>Căn cứ pháp lý và trách nhiệm với dữ liệu bạn nhập</h2>
+      <p>Chính sách này lập theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (hiệu lực
+        01/01/2026), Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/07/2026).</p>
+      <ul>
+        <li>TsuMIND không thu thập, không nhận và không xử lý dữ liệu cá nhân nào từ app: không có máy chủ nhận dữ liệu, nên
+          không có dữ liệu của bạn để cung cấp, chia sẻ, chuyển ra nước ngoài hay bị lộ từ phía chúng tôi.</li>
+        <li>Sổ văn bản có thể chứa thông tin về người khác (ví dụ họ tên công dân trong trích yếu). Bạn và cơ quan, đơn vị của
+          bạn là bên quyết định nhập, lưu, xuất và xoá thông tin đó, và chịu trách nhiệm theo pháp luật về bảo vệ dữ liệu cá
+          nhân. App hỗ trợ bằng cơ sở dữ liệu mã hoá, khoá app bằng PIN, sao lưu mã hoá và không gửi dữ liệu đi đâu.</li>
+        <li>Chỉ nhập thông tin cần cho việc quản lý văn bản. Tệp xuất CSV/XLSX là bản không mã hoá: hãy giữ ở nơi an toàn và
+          xoá khi không cần.</li>
+        <li>App không dành cho trẻ em và không thu thập thông tin về độ tuổi.</li>
+      </ul>
+
+      <h2>Khi có sự cố bảo mật</h2>
+      <p>Nếu phát hiện lỗ hổng có thể làm lộ dữ liệu trên thiết bị, chúng tôi phát hành bản sửa, ghi rõ trong ghi chú phát hành
+        và trang <a href="/bao-mat/">Bảo mật</a>, và có thể yêu cầu cập nhật trước khi tiếp tục dùng. Nếu thiết bị chứa dữ liệu
+        cá nhân của người khác bị mất hoặc bị xâm nhập, cơ quan, đơn vị của bạn thực hiện nghĩa vụ thông báo theo Luật Bảo vệ
+        dữ liệu cá nhân.</p>
 
       <h2>Văn bản mật</h2>
       <p>Không nhập thông tin thuộc danh mục bí mật nhà nước vào app. App không được thiết kế và không được phép dùng cho văn bản mật.</p>

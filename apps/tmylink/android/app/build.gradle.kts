@@ -32,9 +32,22 @@ android {
     // (AAB, In-App Updates). Cùng applicationId; khoá ký khác nhau ⇒ không cập nhật chéo.
     flavorDimensions += "kenh"
     productFlavors {
-        create("github") { dimension = "kenh" }
-        create("play") { dimension = "kenh" }
+        // Vân tay SHA-256 chứng thư ký ghim lúc dựng cho tự kiểm bản chính thức (APP_INTEGRITY.md 2.3, P11). `play`: để trống tới
+        // Phase `⏰ Play Console` (thêm vân tay khoá Play App Signing) ⇒ không kiểm, không khoá nhầm.
+        create("github") {
+            dimension = "kenh"
+            val pin = rootProject.file("../../../data/android/apk-signing-cert.sha256").readText().trim()
+            // Sai khuôn ⇒ dựng đỏ (không lặng lẽ thành "không kiểm").
+            require(Regex("^[0-9a-f]{64}(,[0-9a-f]{64})*$").matches(pin)) { "data/android/apk-signing-cert.sha256 sai khuôn" }
+            buildConfigField("String", "SIGNING_CERT_SHA256", "\"$pin\"")
+        }
+        create("play") {
+            dimension = "kenh"
+            buildConfigField("String", "SIGNING_CERT_SHA256", "\"\"")
+        }
     }
+
+    buildFeatures { buildConfig = true }
 
     buildTypes {
         release {

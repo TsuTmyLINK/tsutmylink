@@ -428,11 +428,48 @@ sạch; chính sách quyền riêng tư + điều khoản theo Luật An ninh m�
 13/2023, chính sách Google Play / Microsoft Store / Apple (`LEGAL_COMPLIANCE.md`); báo cáo trong `docs/security/`.
 **Mô hình**: Opus
 
+Ghi chú 09/12/2026: NĐ 13/2023 đã bị NĐ 356/2025/NĐ-CP thay thế hoàn toàn từ 01/01/2026 (`LEGAL_COMPLIANCE.md` V2) ⇒ căn cứ là
+Luật BVDLCN 91/2025/QH15 + NĐ 356/2025 + Luật An ninh mạng 116/2025/QH15. Apple: DỪNG (ADR-0009) ⇒ chỉ ghi "không áp dụng".
+
+- [x] M1 - Android `FLAG_SECURE`: **bật mặc định, cho tắt** (chủ dự án chốt 09/12/2026) - công tắc "Cho phép chụp màn hình" ở Cài đặt,
+      tắt đòi PIN khi đã đặt khoá app; test widget + JVM; MASVS PLATFORM-3 ⇒ Đạt
+- [x] M2 - Modal "Phiên bản không chính thức" Android (`APP_INTEGRITY.md` 2.3): so SHA-256 chứng thư ký lúc chạy với vân tay ghim lúc dựng
+      (`data/android/apk-signing-cert.sha256`); kênh `play` thêm vân tay Play App Signing ở Phase `⏰ Play Console` (tới lúc đó kênh
+      `play` không kiểm - không khoá nhầm); bản debug không kiểm; Windows: không áp dụng (C6 - không ký Authenticode)
+- [x] M3 - Rà THREAT_MODEL theo mã thật (bản 11) + rà lại `docs/security/masvs-l2.md`
+- [x] M4 - OWASP ASVS L2 phần áp dụng (app cục bộ + website tĩnh): `docs/security/asvs-l2.md`
+- [x] M5 - Fuzz dài: 5 đích, mỗi đích >= 30 phút tại máy + đối chiếu lượt fuzz lịch 10 phút trên CI; ghi số lượt/lỗi
+- [x] M6 - Chuỗi cung ứng + mật mã: `cargo vet` (khởi tạo `supply-chain/`, nhập kiểm định công khai, miễn trừ có lý do) chạy trong CI;
+      `cargo deny`/`audit` sạch; kiểm chéo định dạng SQLCipher v4 bằng CLI độc lập (rủi ro tồn đọng mục 4)
+- [x] M7 - Huy hiệu (C1 CHẶN bởi giấy phép độc quyền - 👤 chọn, xem `docs/certification/openssf-best-practices.md`): `scorecard.yml` (C2, action ghim SHA) + soạn hồ sơ OpenSSF Best Practices (C1, chưa nộp)
+- [x] M8 - Pháp lý (bản nháp xong; 👤 O5 duyệt câu chữ chuyển checklist P12): trang `privacy` + `terms` theo V1/V2/V6 + chính sách Google Play / Microsoft Store; bảng đối chiếu
+      `docs/security/phap-ly.md`; chủ dự án duyệt câu chữ (O5)
+- [x] M9 - Báo cáo tổng `docs/security/bao-cao-p11.md`, PR, AKB
+
+### Phase VK-0001 - Đưa tsutmylink vào bản kê phiên bản chung (phiếu WEB-0012 mục 6, 09/12/2026)
+
+Bản kê `tsumind.com/.well-known/tsudev/versions.json` (đo 09/12) CHƯA có `tsutmylink` ⇒ cổng phiên bản trong app (T25) không bao giờ thấy bản <!-- TMNC-EXCEPTION: URL bản kê thật tới khi website chính phục vụ /.well-known/tsumind/ (Phase HD-0007) -->
+mới: không khoá nhầm (đúng thiết kế "không chắc ⇒ không khoá") nhưng cũng KHÔNG nhắc/khoá bản cũ có lỗ hổng. Làm trước P12.
+
+- [ ] 👤 Chủ dự án tạo + đưa `VERSIONS_RAISE_TOKEN` vào Environment `release` của repo (ADR-0003 bộ quy ước: token CI tầng 0, chỉ Environment)
+- [ ] `release.yml`: sau khi công bố Release, bước `POST /api/pipeline/versions/tsutmylink/<kênh>` (máy chủ đo URL Release trước khi nhận),
+      lỗi ⇒ job đỏ; không in token; theo mẫu repo website chính (phiếu WEB-0012)
+- [ ] Kiểm: bản kê có `tsutmylink` (kênh + nền tảng `windows`, `android`), app bản cũ hiện huy hiệu/modal đúng (test `integrity.rs` với bản kê thật)
+
+**Nghiệm thu**: lượt phát hành kế tự nâng bản kê; `versions.json` production có `tsutmylink`. **Mô hình**: Opus (workflow phát hành, làn C)
+
 ### Phase P12 - Nghiệm thu đa thiết bị + v1.0.0
 
 **Nghiệm thu**: phiên mới điều khiển trình duyệt + điện thoại qua `adb` chạy toàn bộ kịch bản (danh bạ, sổ văn bản, nhắc
-việc, giám sát, đồng bộ, sao lưu/khôi phục, đổi ngôn ngữ, khoá app) trên Windows + Android thật; mọi lỗi tìm thấy có
+việc, giám sát, đồng bộ, sao lưu/khôi phục, khoá app; chỉ tiếng Việt - ADR-0021) trên Windows + Android thật; mọi lỗi tìm thấy có
 issue + bản sửa + test hồi quy; phát hành v1.0.0. **Mô hình**: Opus → Sonnet
+
+Việc dồn từ các Phase trước (ghi 09/12/2026):
+- [ ] Chế độ máy bay + đo proxy: đủ tính năng trừ kiểm cập nhật; 0 yêu cầu ngoài E1-E5 (phiếu NB1R)
+- [ ] Android thật: `FLAG_SECURE` (ảnh app gần đây bị che, chụp màn hình bị chặn; cho phép ở Cài đặt rồi chặn lại), APK ký lại bằng khoá
+      khác ⇒ modal "Phiên bản không chính thức" (P11 M1, M2)
+- [ ] Cài APK thật qua `adb` + quét VirusTotal bản `v26.12.0803` (P9 M7)
+- [ ] 👤 O5 duyệt câu chữ `privacy`/`terms` bản 09/12/2026 (P11 M8)
 
 ### GĐ2 - Phase P13 - Linux - ⏸ DỪNG (ADR-0009, chờ chủ dự án chốt ngày)
 
