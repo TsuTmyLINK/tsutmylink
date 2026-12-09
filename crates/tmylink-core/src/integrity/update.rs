@@ -625,12 +625,6 @@ mod tests {
             assert_eq!(e, UpdateError::NotNewer, "{v}");
             assert!(s.received_requests().await.unwrap().is_empty());
         }
-        // Mô tả gói ký hợp lệ của bản CŨ phát lại dưới thư mục bản mới ⇒ `version` lệch `latest` ⇒ dừng.
-        let old = release("26.12.0301");
-        assert_eq!(
-            verify_descriptor(&old.descriptor, &old.sig, &k, T, NEW, CUR),
-            Err(UpdateError::Mismatch)
-        );
         // Mô tả gói khác sản phẩm/nền tảng/tên tệp ⇒ dừng.
         let pkg = b"x";
         for patch in [
@@ -655,6 +649,16 @@ mod tests {
         assert_eq!(
             verify_descriptor(&b, &sign(&b, &sk(7), "u"), &k, T, NEW, CUR),
             Err(UpdateError::TooLarge)
+        );
+    }
+
+    /// (f) APP_INTEGRITY 2.7: mô tả gói ký hợp lệ của bản CŨ phát lại dưới thư mục bản mới ⇒ `version` lệch `latest` ⇒ dừng.
+    #[test]
+    fn f_mo_ta_goi_ban_cu_phat_lai_thi_dung() {
+        let old = release("26.12.0301");
+        assert_eq!(
+            verify_descriptor(&old.descriptor, &old.sig, &pinned(), T, NEW, CUR),
+            Err(UpdateError::Mismatch)
         );
     }
 

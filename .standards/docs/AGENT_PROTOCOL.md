@@ -1,8 +1,12 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.33.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.34.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.34.0** (09/12/2026, bộ quy ước v13.67.0, XD-0035 - chủ dự án chốt trực tiếp): mục 6.3.1 điểm 2a - danh tính commit agent
+> `Tsu MIND` + email noreply của tài khoản `agent` ở MỌI repo; sửa tác giả commit cũ chỉ trên nhánh tính năng của máy đang mở PR
+> (`--reset-author` + `--force-with-lease`), không bao giờ `main`; hook đầu phiên nhắc `[6.3.1]` khi `user.email` lệch.
 >
 > **v2.33.0** (08/12/2026, bộ quy ước v13.62.0, HD-0061): mục 2 - lần rà sâu repo (`logs/RA_QUET.md`) quá 3 ngày ⇒ `MUST` chạy
 > `gh-ra-quet.sh --sau --cong --ghi-nhat-ky` trước khi mở Phase mới (`SECURITY_BASELINE.md` mục 4.5.1); hook đầu phiên nhắc `[RQ-dinh-ky]`.
@@ -450,6 +454,18 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
    bằng địa chỉ noreply của tài khoản `agent`; repo đặt `user.email` cục bộ khác ⇒ MỌI PR của repo đó bị coi là ngoài máy). `duyet-pr.py`
    thoát 4 in nguyên dòng `NGOÀI MÁY:`/`GỢI Ý:` (sha, tác giả, committer) - đọc lý do trước khi báo chủ dự án (LO-0020). Người push không có trong API: ruleset ADR-0011 (bỏ duyệt cũ khi push mới, người duyệt
    khác người push cuối) che phần đó - tài khoản ngoài máy đẩy thêm commit ⇒ lượt Approve cũ mất, `--pr` thoát 1.
+2a. **Danh tính commit của agent** (v2.34.0, XD-0035 - chủ dự án chốt trực tiếp 09/12/2026): MỌI repo trên máy dùng
+   `git config user.name "Tsu MIND"` và `git config user.email 291851597+tsumind-tsudev@users.noreply.github.com` (noreply của tài khoản
+   `agent` `tsumind-tsudev`; ID đối chiếu bằng `gh api users/tsumind-tsudev --jq .id`). Không dùng email của tài khoản `cam`
+   (`tsudev-tsudev`) hay email thường: GitHub gán commit theo email nên PR thành "ngoài máy" và không tự gộp được.
+   - Hook SessionStart `phase-context.py` in dòng `[6.3.1]` khi `user.email` hiệu lực của repo không phải noreply của một login vai trò
+     `agent` trong `tai-khoan-may.tsv` (chỉ đọc cục bộ, không in email) ⇒ sửa `git config` TRƯỚC khi commit.
+   - Commit cũ mang danh tính sai trên nhánh PR đang mở: ĐƯỢC `git rebase --exec 'git commit --amend --no-edit --reset-author' origin/main`
+     rồi `git push --force-with-lease` CHỈ trên nhánh tính năng của máy (không phải nhánh mặc định, không phải nhánh của tài khoản ngoài
+     máy). CHỈ khi mọi commit sẽ bị sửa do chính máy tạo (tác giả là tài khoản `cam` hoặc email cục bộ cũ của máy - đối chiếu
+   `git log --format='%h %an <%ae>' origin/main..HEAD`); nhánh có commit của tài khoản ngoài máy ⇒ KHÔNG reset-author (sẽ tẩy commit
+   ngoài máy qua được kiểm `NGOÀI MÁY`), xử lý như điểm 5. Bộ phân loại quyền vẫn chặn ⇒ đưa chủ dự án đúng dòng `!` rồi làm việc
+   khác (điểm 4a), không lách.
 3. **Ủy quyền thường trực cho PR của máy** - agent tự làm trọn, KHÔNG hỏi lại chủ dự án từng bước: đẩy nhánh → mở PR → chờ CI
    (`scripts/ci-cho.sh`, mục 4.3.2) → sửa check đỏ → Approve bằng `nguoi-duyet` khi đủ rào chắn ADR-0005 2.2 (mục 6.3) → gộp bằng
    `agent` → tag/release/deploy theo quy trình phát hành của repo (deploy production qua CI tầng 0, ADR-0003). Ghi một dòng

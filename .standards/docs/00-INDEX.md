@@ -48,6 +48,8 @@
   là nới khi job đã gỡ; `ruleset-mau.py --bo-check`, chủ dự án `--ghi`, `v13.53.0`
 - [ADR-0028](adr/0028-web-su-kien-rieng-tu-wedding-sumy.md) - **loại "web sự kiện riêng tư có máy chủ"**: wedding-sumy nhập hệ
   (thay TS-4), không đăng nhập khách, riêng tư tối đa, repo ngoài org vì Vercel Hobby, `v13.54.0`
+- [ADR-0029](adr/0029-doi-ten-tai-nguyen-nen-tang.md) - **đổi tên tài nguyên nền tảng `tsudev-*` → `tsumind-*`**: tên hiển thị đổi ngay;
+  Worker đổi theo sổ tay (secret đặt lại từ nguồn hoặc xoay, cron gỡ cũ trước); Pages tạo mới, **không bao giờ xoá dự án cũ**; R2/D1/KV giữ tên, `v13.65.0`
 - Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò
@@ -65,6 +67,7 @@
 
 **Bạn đang viết mã:**
 1. [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) - bắt buộc trước khi đụng xác thực, tải tệp, truy vấn
+   - cấp quyền API cho agent (token/ứng dụng chủ dự án tạo một lần): [`API_ACCESS.md`](API_ACCESS.md)
 2. [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) - token, không hard-code giao diện
 3. [`TESTING_QUALITY.md`](TESTING_QUALITY.md) - ngưỡng chất lượng và kiểm thử
 4. [`ACCESSIBILITY.md`](ACCESSIBILITY.md) - WCAG 2.1 AA

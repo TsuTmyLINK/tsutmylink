@@ -46,7 +46,7 @@ jobs:
       # Site tĩnh: mọi gói npm chỉ dùng lúc dựng - không gói nào tới trình duyệt. Cổng chặn lỗ hổng mức high (phiếu AN1).
       - name: Soát lỗ hổng phụ thuộc (npm audit)
         run: npm audit --audit-level=high
-      - name: Dựng + check-dist (title, canonical, hreflang, JSON-LD, CSP, sitemap, liên kết, security.txt)
+      - name: Dựng + check-dist (title, canonical, chỉ tiếng Việt, JSON-LD, CSP, sitemap, liên kết, security.txt)
         run: npm run build
       - name: Cài Chromium
         run: npx playwright install --with-deps chromium

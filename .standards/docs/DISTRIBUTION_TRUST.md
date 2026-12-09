@@ -1,4 +1,4 @@
-# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.7.0)
+# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.8.0)
 
 > Mọi sản phẩm TsuMIND phát hành thành tệp cài `MUST` đến tay người dùng qua kênh mà hệ điều hành, trình duyệt và
 > phần mềm diệt virus đã tin, với chữ ký và nguồn gốc kiểm chứng được. Tài liệu này quy định kênh theo từng nền tảng
@@ -78,6 +78,25 @@ cho tới khi có Apple Developer Program:
    nó, để APK trên GitHub Release không bị chặn khi chính sách tới Việt Nam.
 3. APK ngoài Play: ký bằng khoá **riêng** đã đăng ký ở bước 2, `versionCode` theo `VERSIONING.md` mục 2.2.1 (tháng hai chữ số). Ghi rõ
    trên trang tải về: bản Play và bản APK dùng khoá khác nhau nên KHÔNG cập nhật chéo được.
+   **Đối chiếu vân tay chứng thư sau khi ký** (`MUST`, từ v1.8.0, phiếu KN-0040): CI ký APK xong `MUST` so SHA-256 chứng thư ký với vân
+   tay ghim trong repo và dừng khi lệch hoặc rỗng (đóng an toàn). Đầu ra `apksigner verify --print-certs` KHÔNG ổn định giữa các bản
+   build-tools: 36.x in `Signer #1 certificate SHA-256 digest: <hex>`, 37.0.0 in `V3.0 Signer: certificate SHA-256 digest: <hex>`; runner
+   chọn build-tools mới nhất nên định dạng đổi âm thầm giữa hai lượt chạy. Cách làm bền vững - chọn một hoặc cả hai:
+   - ghim phiên bản build-tools (đường dẫn `build-tools/<x.y.z>/apksigner`, không `sort -V | tail -1`);
+   - phân tích bằng mẫu nhận mọi định dạng, bỏ dòng `stamp` (chứng thư dấu nguồn), lấy tập vân tay duy nhất và bắt buộc **đúng một**:
+
+     ```bash
+     apksigner verify "$APK" || exit 1   # kiểm chữ ký riêng: Actions mặc định không bật pipefail
+     vt=$(apksigner verify --print-certs "$APK" | grep -vi stamp \
+       | sed -nE 's/^.*[Ss]igner.* certificate SHA-256 digest: ([0-9a-f]{64})[[:space:]]*$/\1/p' | sort -u)
+     [ "$(printf '%s\n' "$vt" | grep -c .)" = 1 ] && [ "$vt" = "$VAN_TAY_GHIM" ] || { echo "vân tay [$vt] khác ghim"; exit 1; }
+     ```
+
+   `VAN_TAY_GHIM` là 64 ký tự hex chữ thường, không dấu `:` (dạng của `sha256sum`; `keytool -list` in chữ hoa kèm `:` - chuẩn hoá trước khi ghim).
+   Khi lệch, in cả giá trị đọc được lẫn giá trị ghim (vân tay chứng thư là thông tin công khai) để chẩn đoán trong một lượt. Trước khi ký,
+   kiểm vân tay kho khoá (`keytool -exportcert ... | sha256sum`, cũng công khai) để tách lỗi "bí mật kho khoá lệch ghim" khỏi lỗi đọc đầu ra.
+   Trang tải về hướng dẫn người dùng tự kiểm APK `MUST NOT` in một dòng mẫu `Signer #1 ...` cố định: ghi "tìm dòng `certificate SHA-256
+   digest`" kèm vân tay đúng.
 4. Hồ sơ Play `MUST` đủ: chính sách quyền riêng tư (URL `https://tsumind.com/...`), mục **An toàn dữ liệu**, xếp hạng
    nội dung (IARC), đối tượng mục tiêu, quyền truy cập app cho người duyệt, tuyên bố quyền nhạy cảm (nếu xin).
 5. Tài khoản Play cá nhân mới phải qua **thử nghiệm kín** trước bản chính thức; hồ sơ điền theo
