@@ -448,12 +448,12 @@ Luật BVDLCN 91/2025/QH15 + NĐ 356/2025 + Luật An ninh mạng 116/2025/QH15.
 
 ### Phase VK-0001 - Đưa tsutmylink vào bản kê phiên bản chung (phiếu WEB-0012 mục 6, 09/12/2026)
 
-Bản kê `tsumind.com/.well-known/tsudev/versions.json` (đo 09/12) CHƯA có `tsutmylink` ⇒ cổng phiên bản trong app (T25) không bao giờ thấy bản
+Bản kê `tsumind.com/.well-known/tsudev/versions.json` (đo 09/12) CHƯA có `tsutmylink` ⇒ cổng phiên bản trong app (T25) không bao giờ thấy bản <!-- TMNC-EXCEPTION: URL bản kê thật tới khi website chính phục vụ /.well-known/tsumind/ (Phase HD-0007) -->
 mới: không khoá nhầm (đúng thiết kế "không chắc ⇒ không khoá") nhưng cũng KHÔNG nhắc/khoá bản cũ có lỗ hổng. Làm trước P12.
 
 - [ ] 👤 Chủ dự án tạo + đưa `VERSIONS_RAISE_TOKEN` vào Environment `release` của repo (ADR-0003 bộ quy ước: token CI tầng 0, chỉ Environment)
 - [ ] `release.yml`: sau khi công bố Release, bước `POST /api/pipeline/versions/tsutmylink/<kênh>` (máy chủ đo URL Release trước khi nhận),
-      lỗi ⇒ job đỏ; không in token; theo mẫu repo website chính (`tsudev`/`tsumind`, phiếu WEB-0012)
+      lỗi ⇒ job đỏ; không in token; theo mẫu repo website chính (phiếu WEB-0012)
 - [ ] Kiểm: bản kê có `tsutmylink` (kênh + nền tảng `windows`, `android`), app bản cũ hiện huy hiệu/modal đúng (test `integrity.rs` với bản kê thật)
 
 **Nghiệm thu**: lượt phát hành kế tự nâng bản kê; `versions.json` production có `tsutmylink`. **Mô hình**: Opus (workflow phát hành, làn C)
