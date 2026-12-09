@@ -38,7 +38,7 @@ android {
             dimension = "kenh"
             val pin = rootProject.file("../../../data/android/apk-signing-cert.sha256").readText().trim()
             // Sai khuôn ⇒ dựng đỏ (không lặng lẽ thành "không kiểm").
-            require(Regex("^[0-9a-f]{64}$").matches(pin)) { "data/android/apk-signing-cert.sha256 sai khuôn" }
+            require(Regex("^[0-9a-f]{64}(,[0-9a-f]{64})*$").matches(pin)) { "data/android/apk-signing-cert.sha256 sai khuôn" }
             buildConfigField("String", "SIGNING_CERT_SHA256", "\"$pin\"")
         }
         create("play") {

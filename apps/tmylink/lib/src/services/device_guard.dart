@@ -10,7 +10,8 @@ abstract interface class DeviceGuard {
   /// Nền tảng có công tắc chụp màn hình (Android) - nơi khác ẩn mục Cài đặt.
   bool get captureControl;
 
-  Future<bool> captureAllowed();
+  /// `null` = không đọc được (lỗi kênh) ⇒ màn Cài đặt vô hiệu công tắc thay vì hiện sai trạng thái.
+  Future<bool?> captureAllowed();
 
   Future<void> setCaptureAllowed(bool allow);
 
@@ -24,7 +25,7 @@ final class NoDeviceGuard implements DeviceGuard {
   @override
   bool get captureControl => false;
   @override
-  Future<bool> captureAllowed() async => true;
+  Future<bool?> captureAllowed() async => true;
   @override
   Future<void> setCaptureAllowed(bool allow) async {}
   @override
@@ -41,13 +42,13 @@ final class ChannelDeviceGuard implements DeviceGuard {
   bool get captureControl => true;
 
   @override
-  Future<bool> captureAllowed() async {
+  Future<bool?> captureAllowed() async {
     try {
-      return await _channel.invokeMethod<bool>('captureAllowed') ?? false;
+      return await _channel.invokeMethod<bool>('captureAllowed');
     } on PlatformException {
-      return false;
+      return null;
     } on MissingPluginException {
-      return false;
+      return null;
     }
   }
 

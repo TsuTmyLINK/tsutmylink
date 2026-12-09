@@ -67,6 +67,16 @@ void main() {
     expect(p.guard.allow, isTrue);
   });
 
+  testWidgets('chụp màn hình: đọc trạng thái lỗi thì vô hiệu công tắc (không hiện sai)', (tester) async {
+    final p = FakePlatform();
+    p.guard
+      ..captureControl = true
+      ..readFails = true;
+    await pumpApp(tester, platform: p);
+    await openSettings(tester);
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('capture-switch'))).onChanged, isNull);
+  });
+
   testWidgets('chụp màn hình: nền tảng không có công tắc (máy tính) thì ẩn mục', (tester) async {
     final p = FakePlatform();
     await pumpApp(tester, platform: p);

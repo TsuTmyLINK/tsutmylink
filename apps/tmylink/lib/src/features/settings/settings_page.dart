@@ -472,11 +472,13 @@ class _CaptureSetting extends StatefulWidget {
 
 class _CaptureSettingState extends State<_CaptureSetting> {
   bool? _allow;
+  bool _loaded = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_allow == null) {
+    if (!_loaded) {
+      _loaded = true;
       unawaited(
         AppScope.of(context).platform.guard.captureAllowed().then((v) {
           if (mounted) setState(() => _allow = v);

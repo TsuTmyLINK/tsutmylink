@@ -632,7 +632,8 @@ final class FakeDeviceGuard implements DeviceGuard {
   bool allow = false;
   bool? officialResult = true;
   @override
-  Future<bool> captureAllowed() async => allow;
+  Future<bool?> captureAllowed() async => readFails ? null : allow;
+  bool readFails = false;
   @override
   Future<void> setCaptureAllowed(bool v) async => allow = v;
   @override
