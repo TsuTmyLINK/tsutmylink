@@ -34,10 +34,13 @@
 | Đích | Lượt | Kết quả |
 | --- | --- | --- |
 | `pack_read` | 8.456.155 | Không lỗi |
-| `pack_payload` | (điền sau lượt chạy lại) | Lượt 1: một `timeout` 12 s ở lượt thứ ~292.000 khi máy quá tải (load 12-16 trên 3 lõi, chạy chung phiên khác); chạy lại đầu vào đó: 0,29 s (đầu vào rỗng 0,13-0,19 s) ⇒ dương tính giả do tải máy, không phải đầu vào làm chậm |
+| `pack_payload` | 266.496 (lượt 2, `-timeout=30`) | Lượt 2 không lỗi. Lượt 1: một `timeout` 12 s ở lượt thứ ~292.000 khi máy quá tải (load 12-16 trên 3 lõi, chạy chung phiên khác); chạy lại đầu vào đó: 0,29 s (đầu vào rỗng 0,13-0,19 s) ⇒ dương tính giả do tải máy, không phải đầu vào làm chậm |
 | `table_read` | 120.813 | Không lỗi (chậm do mỗi lượt dựng XLSX/CSV) |
 | `backup_parse` | 2.054.873 | Không lỗi |
 | `manifest_verify` | 1.448.368 | Không lỗi |
+
+Rà độc lập (subagent opus, làn C): **ĐẠT**, không mục chặn; 2 điểm "nên sửa/ghi chú" đã sửa (công tắc chụp màn hình vô hiệu khi đọc
+trạng thái lỗi; Gradle nhận danh sách vân tay ghim).
 
 ## 4. Việc cần chủ dự án 👤
 

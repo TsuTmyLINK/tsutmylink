@@ -72,12 +72,16 @@
 - [x] P9 - Phát hành Android - XONG 09/12 (ADR-0012, ADR-0013): M1-M7; `v26.12.0803` ĐÃ CÔNG BỐ (Windows + APK arm64/universal, Latest),
   trang Tải về có Android (PR #52). Nợ sang P11: `FLAG_SECURE` (👤 chốt mặc định), modal "Phiên bản không chính thức" Android. P12: cài thật qua
   `adb`, quét VirusTotal. Phần Play ⇒ Phase `⏰ Play Console` (sau 25/12/2026). Chi tiết lượt phát hành: mục "Việc chờ chủ dự án" dưới.
-- [ ] P11 - Gia cố bảo mật + pháp lý - ĐANG LÀM 09/12 (nhánh `phase-p11/gia-co-bao-mat`, commit `7b5a024`): M1 `FLAG_SECURE` bật mặc định,
-  cho tắt (chủ dự án chốt 09/12), M2 modal "Phiên bản không chính thức" Android `github`, M3 THREAT_MODEL bản 11 + MASVS, M4 ASVS,
-  M7 `scorecard.yml` + hồ sơ C1 (CHẶN: giấy phép độc quyền ⇒ không đạt `floss_license` - 👤 chọn), M8 privacy/terms + `phap-ly.md`
-  (👤 O5 duyệt câu chữ). Phát hiện: fuzz lịch CI chưa từng chạy xong (5×10 phút > timeout 40) ⇒ matrix. Kiểm chéo SQLCipher ĐẠT.
-  Còn: M5 fuzz dài 30 phút/đích (đang chạy tại máy), M6 `cargo vet`, chạy toàn bộ `flutter test`, M9 báo cáo + PR (Kotlin chỉ kiểm
-  qua job Android của CI - máy quá tải). KN-0040 đã ĐÓNG ở bộ quy ước v13.66.0 ⇒ sync `.standards/` lượt kế.
+- [x] P11 - Gia cố bảo mật + pháp lý - XONG 09/12 (PR #56, nhánh `phase-p11/gia-co-bao-mat`; báo cáo `docs/security/bao-cao-p11.md`):
+  `FLAG_SECURE` mặc định + công tắc (chủ dự án chốt 09/12), modal "Phiên bản không chính thức" Android `github`, THREAT_MODEL bản 11 (T29),
+  MASVS L2 đạt đủ, ASVS L2, fuzz dài 30 phút/đích sạch, fuzz CI matrix (bản cũ luôn bị huỷ vì timeout), `cargo vet --locked` trong CI,
+  `scorecard.yml`, kiểm chéo SQLCipher, privacy/terms theo luật 2025. Rà độc lập opus ĐẠT. Đóng phiếu HD-0025/HD3/HD4R/NB1R.
+  👤 còn: O5 duyệt câu chữ privacy/terms; C1 chọn giữ giấy phép độc quyền (C1 không áp dụng) hay đổi OSI (ADR).
+  Theo dõi: lượt Scorecard đầu trên `main` (runner `ubuntu-24.04` - nếu bước publish báo lỗi xác minh workflow thì đổi `ubuntu-latest`);
+  PR Dependabot nâng crate sẽ đỏ bước `cargo vet` tới khi `cargo vet diff` + `certify`/miễn trừ có lý do (chủ đích). KN-0040 đã ĐÓNG
+  ở bộ quy ước v13.66.0 ⇒ sync `.standards/` lượt kế. Việc nghiệm thu thiết bị thật dồn vào checklist P12.
+- [ ] VK-0001 - Đưa tsutmylink vào bản kê phiên bản chung (WEB-0012 ĐÓNG 09/12, tsumind#540): bản kê chưa có sản phẩm ⇒ cổng phiên bản
+  trong app bất hoạt. 👤 cần `VERSIONS_RAISE_TOKEN` trong Environment `release`; agent thêm bước vào `release.yml`. Làm trước P12.
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
