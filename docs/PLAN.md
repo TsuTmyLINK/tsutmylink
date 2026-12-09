@@ -449,8 +449,15 @@ Luật BVDLCN 91/2025/QH15 + NĐ 356/2025 + Luật An ninh mạng 116/2025/QH15.
 ### Phase P12 - Nghiệm thu đa thiết bị + v1.0.0
 
 **Nghiệm thu**: phiên mới điều khiển trình duyệt + điện thoại qua `adb` chạy toàn bộ kịch bản (danh bạ, sổ văn bản, nhắc
-việc, giám sát, đồng bộ, sao lưu/khôi phục, đổi ngôn ngữ, khoá app) trên Windows + Android thật; mọi lỗi tìm thấy có
+việc, giám sát, đồng bộ, sao lưu/khôi phục, khoá app; chỉ tiếng Việt - ADR-0021) trên Windows + Android thật; mọi lỗi tìm thấy có
 issue + bản sửa + test hồi quy; phát hành v1.0.0. **Mô hình**: Opus → Sonnet
+
+Việc dồn từ các Phase trước (ghi 09/12/2026):
+- [ ] Chế độ máy bay + đo proxy: đủ tính năng trừ kiểm cập nhật; 0 yêu cầu ngoài E1-E5 (phiếu NB1R)
+- [ ] Android thật: `FLAG_SECURE` (ảnh app gần đây bị che, chụp màn hình bị chặn; cho phép ở Cài đặt rồi chặn lại), APK ký lại bằng khoá
+      khác ⇒ modal "Phiên bản không chính thức" (P11 M1, M2)
+- [ ] Cài APK thật qua `adb` + quét VirusTotal bản `v26.12.0803` (P9 M7)
+- [ ] 👤 O5 duyệt câu chữ `privacy`/`terms` bản 09/12/2026 (P11 M8)
 
 ### GĐ2 - Phase P13 - Linux - ⏸ DỪNG (ADR-0009, chờ chủ dự án chốt ngày)
 

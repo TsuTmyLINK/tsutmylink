@@ -60,7 +60,7 @@
   6b. [x] DP-0010 - XONG 06/12 (nhánh `dp-0010/play-console-sau-25-12`): sync `v13.50.0`; Phase `⏰ Play Console (sau 25/12/2026)` trong PLAN;
      hồ sơ `docs/store/google-play.md` (lập mới, đối chiếu manifest gộp release + trợ giúp Google 06/12); gỡ `READ_EXTERNAL_STORAGE` suy ra
      từ camerax. KHÔNG đụng Play Console trước 26/12/2026.
-  7. [ ] HD-0025 - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
+  7. [x] HD-0025 (phiếu ĐÓNG 09/12, v26.12.0803 đã duyệt qua `duyet-moi-truong.py`) - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ
     `assets/brand/source/logo-tsutmylink.png`, `--check` trong `website.yml`; raster theo ngoại lệ 15.4 (vtracer 85 KB, bệt màu); logo thanh

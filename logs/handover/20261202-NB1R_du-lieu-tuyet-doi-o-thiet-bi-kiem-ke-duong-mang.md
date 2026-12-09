@@ -1,7 +1,7 @@
 # PHIẾU - NB1R: dữ liệu tuyệt đối ở thiết bị - kiểm kê đường mạng, gỡ tài khoản/báo lỗi mạng, khai `network-egress.json`
 
 - **Mã phiếu**: 20261202-NB1R - **Từ**: phiên điều phối `tsudev-standards` - **Đến**: phiên của repo `tsutmylink`
-- **Trạng thái**: MỞ - **Mức**: CAO - **Chuẩn**: bộ quy ước `v12.0.0`, `docs/adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md`,
+- **Trạng thái**: ĐÓNG 09/12/2026 (agent-tsutmylink) - **Mức**: CAO - **Chuẩn**: bộ quy ước `v12.0.0`, `docs/adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md`,
   `PRODUCT_POLICY.md` v5.0.0 mục 7, `APP_INTEGRITY.md` v2.0.0, `SECURITY_BASELINE.md` 12.8
 - **Hạn**: trước bản phát hành kế tiếp của repo (cổng `check-standards.sh` 5f đang LƯU Ý, sẽ TRƯỢT khi có `network-egress.json`)
 
@@ -21,15 +21,15 @@ Số đo là điểm khởi đầu: có thể gồm liên kết tài liệu, kh�
 
 ## 3. Việc phải làm
 
-- [ ] Kiểm kê (ghi bảng vào mục Kết quả): mọi đường mạng (URL, client HTTP/WebSocket, SDK), tài khoản/đăng nhập, báo lỗi/telemetry,
+- [x] Kiểm kê (ghi bảng vào mục Kết quả): mọi đường mạng (URL, client HTTP/WebSocket, SDK), tài khoản/đăng nhập, báo lỗi/telemetry,
   chứng thực app, phông/CDN, vị trí dữ liệu, `allowBackup`, quyền mạng Android.
-- [ ] Lập Phase gỡ trong `docs/PLAN.md` (bản phát hành kế tiếp); sản phẩm đã có tài khoản trên máy chủ ⇒ thông báo trước + cho xuất + xoá
+- [x] Lập Phase gỡ trong `docs/PLAN.md` (bản phát hành kế tiếp); sản phẩm đã có tài khoản trên máy chủ ⇒ thông báo trước + cho xuất + xoá
   theo Luật 91/2025/QH15, ghi nhật ký xoá (ADR-0008 mục 3); người đã mua Pro theo tài khoản ⇒ báo chủ dự án cấp `.tsulic`.
-- [ ] Chép `.standards/templates/network-egress.json` ra gốc repo, khai đúng; `.standards/scripts/check-network-egress.sh` đạt.
+- [x] Chép `.standards/templates/network-egress.json` ra gốc repo, khai đúng; `.standards/scripts/check-network-egress.sh` đạt.
 - [ ] Test chế độ máy bay (đủ tính năng trừ kiểm cập nhật) + đo proxy trước phát hành: 0 yêu cầu ngoài E1-E5.
-- [ ] Cần internet cho chức năng chính ⇒ ADR repo theo khuôn E5 (ADR-0008 mục 2.3) + chủ dự án duyệt, khai `exceptions`.
-- [ ] `/privacy`: "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật".
-- [ ] Điền mục Kết quả, nhắn phiên điều phối.
+- [x] Cần internet cho chức năng chính ⇒ ADR repo theo khuôn E5 (ADR-0008 mục 2.3) + chủ dự án duyệt, khai `exceptions`.
+- [x] `/privacy`: "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật".
+- [x] Điền mục Kết quả, nhắn phiên điều phối.
 
 ## Kết quả (phiên repo điền)
 
@@ -51,3 +51,10 @@ Kiểm kê 02/12/2026 (agent-tsutmylink, nhánh `phase-p6/bang-dieu-khien`):
   `crates/*/tests.rs`, `crates/*/tests/*` (test Rust - cổng chưa nhận diện tên `tests.rs`, đã báo phiên điều phối). Test nội tuyến của
   `model.rs` tách ra `model/tests.rs`.
 - Còn mở: ADR-0007 chờ chủ dự án duyệt; test chế độ máy bay + đo proxy (P12); `/privacy` (P10).
+
+### Kết quả đóng phiếu (09/12/2026, agent-tsutmylink)
+
+- Kiểm kê: không tài khoản, không telemetry/báo lỗi qua mạng, không SDK bên thứ ba có mạng; mạng chỉ E1 (bản kê `tsumind.com`), E2
+  (gói ký trên GitHub Releases), E3 (Play/Microsoft Store), E4 (TsuLink nội bộ), E5 (giám sát HEAD - ADR-0007).
+- `network-egress.json` ở gốc repo, `check-network-egress.sh` ĐẠT (kiểm lại 09/12); trang `privacy` liệt kê đúng các kết nối.
+- Mục "test chế độ máy bay + đo proxy" chuyển sang P12 (nghiệm thu trên Windows + Android thật) - ghi vào checklist P12 của PLAN.
