@@ -72,6 +72,11 @@
      `app-integrity.json` `version_raise`; thay `packaging/tools/nang_ban_ke.py` bằng `.standards/scripts/nang-ban-ke.py` (kênh `play` giữ
      pipeline Play); chép `kenh-phat-hanh.yml` + job `nang-latest` vào `release.yml` SAU job xuất bản (làn C); thử `--dry-run`; kiểm ruleset thẻ
      `v*`; Environment `versions` do phiên điều phối đặt (gửi phiếu `XD` khi sẵn sàng). Phiếu `logs/handover/20261209_HD-0088_*`.
+     Tiến độ 09/12 (commit cục bộ, CHƯA đẩy): sync 13.71.0 xong; `version_raise` khai (winget `tsumind.TmyLINK`, scoop portable.zip);
+     `kenh-phat-hanh.yml` theo mẫu, dùng `.standards/scripts/nang-ban-ke.py` (secret `TSU_VERSIONS_TOKEN || VERSIONS_RAISE_TOKEN`);
+     gỡ `packaging/tools/nang_ban_ke.py` + test; CỐ Ý không thêm job `nang-latest` vào release.yml (Release nháp). `--dry-run` ĐẠT.
+     CÒN: xem kết quả `check-standards.sh` 5e; repo CHƯA có ruleset thẻ `v*` (chỉ `main-bao-ve`) ⇒ phiếu `XD` về bộ quy ước;
+     phiếu `XD` xin đặt `TSU_VERSIONS_TOKEN`; đẩy nhánh + PR (làn C); điền mục 7 phiếu HD-0088.
   7. [x] HD-0025 (phiếu ĐÓNG 09/12, v26.12.0803 đã duyệt qua `duyet-moi-truong.py`) - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ

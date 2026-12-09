@@ -1,4 +1,4 @@
-# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v2.6.0)
+# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v2.7.0)
 
 > **Bắt buộc cho mọi website, phần mềm, tool, app, trò chơi của hệ TsuMIND** (chủ dự án 25/11/2026, bộ quy ước
 > v7.0.0). Mục tiêu: một bản app bị sửa, bị dịch ngược hay quá cũ **không lấy được gì** từ hệ thống - không tài khoản,
@@ -8,7 +8,7 @@
 
 | Mục | Giá trị |
 | :-- | :-- |
-| **Phiên bản** | **2.6.0** (09/12/2026, bộ quy ước v13.70.0, phiếu KN-0049 từ lotus-share): chỉ đạo chủ dự án 09/12 (bảng quyết định), mục 0.1 chống can thiệp nói cho người không chuyên, mục 2.7 cổng chặn phát hành + Android đổi `applicationId` + `update_gate.silent_test`, mục 8.1. Trước đó: **2.5.0** (09/12/2026, bộ quy ước v13.69.0, KN-0046): mục 2.1.2. Trước đó: **2.4.0** (04/12/2026, bộ quy ước v13.31.0, phiếu KN-0021 từ tsulink): mục 5.2 ngoại lệ `panic = "unwind"` cho thư viện Rust có biên FFI. Trước đó: **2.3.1** (04/12/2026, bộ quy ước v13.26.1, phiếu KN-0013): mục 2.7.1 cho phép Environment riêng giữ khoá updater. Trước đó: **2.3.0** (04/12/2026, bộ quy ước v13.24.0, phiếu KN-0009 từ tsutmylink): mục 2.7 bước 2 sửa nguồn SHA-256 (bản kê không có trường băm) + mục 2.7.1 **mô tả gói có chữ ký** làm cách mặc định cho kênh không có updater tự ký (Velopack, Flutter, .NET, Rust ngoài Tauri); test (f) chống phát lại mô tả gói bản cũ. Trước đó: **2.2.0** (04/12/2026, bộ quy ước v13.22.0, phiếu NB1 D-NB2/D-NB3, Phase CN2): cập nhật một chạm mục 2.7 (tải + kiểm + cài ngầm + tự mở lại trong modal, theo kênh/nền tảng), `install_scope` + `silent_update` trong `app-integrity.json` (8.1), vị trí cài đặt ở [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md); dòng Web/PWA mục 2.6 chỉ áp khi có service worker (phiếu HD9R). Trước đó: **2.1.1** (03/12/2026, bộ quy ước v13.17.2, phiếu KN-0001): ngoại lệ Tauri cho chuỗi mô tả overlay (mục 2.6). Trước đó: **2.1.0** (03/12/2026, bộ quy ước v13.14.0, phiếu `20261203-HD9`): huy hiệu "bản cũ" chấm than vàng/đỏ mục 2.6 (`MUST`), trường `recent` của bản kê để đếm số bản chậm, bộ biểu tượng chung `templates/update-badge/`, `update_gate.badge` trong `app-integrity.json` (8.1). 2.0.0 (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
+| **Phiên bản** | **2.7.0** (09/12/2026, bộ quy ước v13.71.0, phiếu KN-0050 từ tsufiles): mục 2.1.3 **CI tự nâng `latest`** (Environment `versions`, secret `TSU_VERSIONS_TOKEN`, script dùng chung `nang-ban-ke.py`, mẫu `templates/versions-raise/`, `version_raise` trong `app-integrity.json`, cổng 5e); ví dụ `url` mục 2.1/2.1.1/2.6 đổi sang `releases/tag/v<V>`. Trước đó: **2.6.0** (09/12/2026, bộ quy ước v13.70.0, phiếu KN-0049 từ lotus-share): chỉ đạo chủ dự án 09/12 (bảng quyết định), mục 0.1 chống can thiệp nói cho người không chuyên, mục 2.7 cổng chặn phát hành + Android đổi `applicationId` + `update_gate.silent_test`, mục 8.1. Trước đó: **2.5.0** (09/12/2026, bộ quy ước v13.69.0, KN-0046): mục 2.1.2. Trước đó: **2.4.0** (04/12/2026, bộ quy ước v13.31.0, phiếu KN-0021 từ tsulink): mục 5.2 ngoại lệ `panic = "unwind"` cho thư viện Rust có biên FFI. Trước đó: **2.3.1** (04/12/2026, bộ quy ước v13.26.1, phiếu KN-0013): mục 2.7.1 cho phép Environment riêng giữ khoá updater. Trước đó: **2.3.0** (04/12/2026, bộ quy ước v13.24.0, phiếu KN-0009 từ tsutmylink): mục 2.7 bước 2 sửa nguồn SHA-256 (bản kê không có trường băm) + mục 2.7.1 **mô tả gói có chữ ký** làm cách mặc định cho kênh không có updater tự ký (Velopack, Flutter, .NET, Rust ngoài Tauri); test (f) chống phát lại mô tả gói bản cũ. Trước đó: **2.2.0** (04/12/2026, bộ quy ước v13.22.0, phiếu NB1 D-NB2/D-NB3, Phase CN2): cập nhật một chạm mục 2.7 (tải + kiểm + cài ngầm + tự mở lại trong modal, theo kênh/nền tảng), `install_scope` + `silent_update` trong `app-integrity.json` (8.1), vị trí cài đặt ở [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md); dòng Web/PWA mục 2.6 chỉ áp khi có service worker (phiếu HD9R). Trước đó: **2.1.1** (03/12/2026, bộ quy ước v13.17.2, phiếu KN-0001): ngoại lệ Tauri cho chuỗi mô tả overlay (mục 2.6). Trước đó: **2.1.0** (03/12/2026, bộ quy ước v13.14.0, phiếu `20261203-HD9`): huy hiệu "bản cũ" chấm than vàng/đỏ mục 2.6 (`MUST`), trường `recent` của bản kê để đếm số bản chậm, bộ biểu tượng chung `templates/update-badge/`, `update_gate.badge` trong `app-integrity.json` (8.1). 2.0.0 (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
 | **Căn cứ pháp lý** | Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/7/2026); Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026). Trích điều khoản cụ thể ⇒ đọc bản gốc trên Công báo/CSDL quốc gia, không trích từ trí nhớ |
 | **Quyết định chủ dự án (09/12/2026)** | Mọi phần mềm/app/công cụ: có bản mới (kho ứng dụng, website, repo) ⇒ bản đã cài **hiện yêu cầu cập nhật**; bấm cập nhật ⇒ thiết bị **tự tải và tự cài đúng bản** cho thiết bị/hệ điều hành/kiến trúc, không thao tác thủ công (mục 2.2, 2.7); **ngăn can thiệp** trong giới hạn mục 0.1; cài/lưu/cập nhật ở chỗ thống nhất `TsuMIND` ([`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md) mục 1 luật 5). Mọi lập trình viên/agent tuân thủ tuyệt đối; thi hành bằng cổng chặn phát hành `check-install-update.sh` (mục 8.1) |
 | **Quyết định chủ dự án (25/11/2026)** | Q-I1 mọi bản phát hành mới **khoá ngay** bản cũ; Q-I2 modal khoá chỉ còn **Cập nhật** + **Xuất dữ liệu**; Q-I3 dự án **PRIVATE** làm rối mã mạnh, không hỏng tính năng, không bị antivirus báo nhầm; Q-I4 không gửi dữ liệu người dùng lên internet hay tài khoản bên thứ ba - **v2.0.0: tuyệt đối, chỉ kiểm phiên bản (D-NB1, ADR-0008)** |
@@ -70,7 +70,7 @@ Chỉ đạo "ngăn can thiệp tuyệt đối" của chủ dự án được th
   "products": {
     "<ma-san-pham>": {
       "channels": {
-        "github": { "latest": "26.11.2501", "url": "https://github.com/tsumind-org/<repo>/releases/latest" },
+        "github": { "latest": "26.11.2501", "url": "https://github.com/tsumind-org/<repo>/releases/tag/v26.11.2501" },
         "play":   { "latest": "26.11.2501", "url": "https://play.google.com/store/apps/details?id=com.tsudev.<ma>" },
         "msstore": { "latest": "26.11.2501", "url": "ms-windows-store://pdp/?productid=<id>" },
         "web":    { "latest": "26.11.2501" }
@@ -84,7 +84,10 @@ Chỉ đạo "ngăn can thiệp tuyệt đối" của chủ dự án được th
   kê cũ). So phiên bản theo [`VERSIONING.md`](VERSIONING.md) mục 2.
 - **Chốt chặn theo kênh (`MUST`):** `latest` của một kênh chỉ được nâng **sau khi** bản đó tải được thật trên kênh
   đó (đã qua duyệt cửa hàng, đã lên Release, winget/Scoop/APT đã có). Pipeline phát hành đo URL tải rồi mới ký bản kê.
-  Nâng sớm ⇒ người dùng bị khoá mà không có bản để cập nhật - lỗi nghiêm trọng nhất của chuẩn này.
+  Nâng sớm ⇒ người dùng bị khoá mà không có bản để cập nhật - lỗi nghiêm trọng nhất của chuẩn này. Nâng **bằng CI**, không tay
+  (mục 2.1.3); quên nâng ⇒ bản cũ không bao giờ bị khoá (I2 vô hiệu, im lặng).
+- **`url` của kênh không phải cửa hàng `MUST` chứa số bản** (`releases/tag/v<V>`, tên tệp có `<V>`): máy chủ tsumind GET thật `url` và đòi
+  phiên bản có trong URL ở một chặng; `releases/latest` bị từ chối (`409 download_unverified`).
 - **Chốt chặn theo nền tảng (`MUST`, mục 2.1.1):** một kênh phục vụ nhiều hệ điều hành mà các nền tảng không luôn ra bản cùng lúc
   ⇒ khai `platforms`; không có bản cho một nền tảng thì nền tảng đó KHÔNG bị khoá.
 - Máy chủ sản phẩm/tsumind.com đọc cùng bản kê. Mọi lượt gọi API của app gửi header
@@ -100,7 +103,7 @@ mà không có gì để cập nhật. Cách khai:
 ```json
 "github": {
   "latest": "26.11.2501",
-  "url": "https://github.com/tsumind-org/<repo>/releases/latest",
+  "url": "https://github.com/tsumind-org/<repo>/releases/tag/v26.11.2501",
   "platforms": {
     "windows": { "latest": "26.12.0101" },
     "linux":   { "latest": "26.12.0101" },
@@ -110,6 +113,9 @@ mà không có gì để cập nhật. Cách khai:
 ```
 
 - Tên nền tảng cố định: `windows`, `linux`, `macos`, `android`, `ios`, `web`. App biết nền tảng của mình lúc dựng.
+- **Hiện trạng máy chủ (09/12/2026)**: bộ ký bản kê của tsumind đã kiểm `platforms` nhưng API nâng (mục 2.1.3) chỉ nhận cấp KÊNH, bản kê
+  CHƯA phát `platforms`. Tới khi tsumind có API nâng theo nền tảng: pipeline nâng cấp kênh, nền tảng tạm dừng thì KHÔNG nâng kênh đó (giữ
+  chốt chặn); app vẫn `MUST` đọc `platforms` nếu có.
 - App (bản có cổng từ v1.2.0) đọc `platforms.<nền tảng>` nếu có; không có ⇒ dùng `latest` của kênh. `url` cấp nền tảng (nếu có) thay `url`
   của kênh cho nút **Cập nhật ngay**.
 - **Tương thích ngược (`MUST`):** bản đã phát hành chỉ đọc `latest` cấp kênh. Khi có `platforms`, `latest` cấp kênh `MUST` bằng phiên bản
@@ -135,6 +141,39 @@ tsutmylink `packaging/tools/nang_ban_ke.py`).
    `download_unverified`). Dùng workflow riêng `on: release: types: [published]` + lịch bù (vd. 6 giờ) + `workflow_dispatch`, giữ chốt chặn
    theo kênh ở mục 2.1.
 5. Khoá gọi API là Environment secret của repo (tầng 0, ADR-0003); nạp không in: `gh secret set -f <tệp KEY=VALUE> --env <env>` (tên secret lấy từ khoá trong tệp).
+
+### 2.1.3. Nâng `latest` bằng CI (`MUST` mọi repo có `app-integrity.json`, từ v2.7.0, phiếu KN-0050)
+
+Thao tác lặp mỗi bản phát hành mà không có bước tự động thì sẽ bị quên - và quên nâng là lỗ hổng IM LẶNG (bản cũ không bao giờ bị khoá).
+
+1. **Environment GitHub riêng tên `versions`** chỉ chứa secret **`TSU_VERSIONS_TOKEN`** (giá trị = `VERSIONS_RAISE_TOKEN` của máy chủ
+   tsumind); chính sách triển khai = nhánh `main` + thẻ `v*`, không người duyệt (chạy tự động). `MUST NOT` đặt token này vào `release`/
+   `production` (cô lập với khoá ký updater mục 2.7.1 và token deploy: lộ một bí mật không kéo theo cái khác). Chính sách thẻ `v*` chỉ cô lập
+   được khi repo có **ruleset thẻ đang bật** chặn tạo/sửa/xoá `v*` trừ tài khoản máy (không có ⇒ người ghi repo đẩy thẻ trỏ commit nhánh phụ
+   có workflow bị sửa là đọc được token); `dat-versions-env.sh --kiem` TRƯỢT khi thiếu ruleset, thừa chính sách hay thừa secret.
+2. **Script dùng chung** `.standards/scripts/nang-ban-ke.py` (đồng bộ từ bộ quy ước, không chép riêng): đọc `app-integrity.json`, thoả
+   mục 2.1.2 (không theo chuyển hướng, bỏ qua khi bản kê đã đủ, 409 đúng nghĩa), chốt chặn theo kênh: `github` = Release đã xuất bản (không
+   nháp/pre-release), `url` `releases/tag/v<V>`; `scoop` CHỈ khi `tsumind-org/scoop-bucket` có đúng bản và `url` tệp
+   `releases/download/v<V>/<asset>`; `winget` CHỈ khi manifest đã gộp vào `microsoft/winget-pkgs`; kênh cửa hàng (`play`, `msstore`, ...)
+   bỏ qua - pipeline của kênh đó tự xác nhận đã duyệt (API cửa hàng) rồi mới gọi API nâng. Không in token (mọi dòng qua bộ che).
+3. **Hai workflow** (mẫu [`templates/versions-raise/`](../templates/versions-raise/README.md)):
+   - Job `nang-latest` cuối `release.yml` (`environment: versions`, `permissions: contents: read, issues: write`): chạy SAU job xuất bản
+     Release (không phải job tạo nháp - mục 2.1.2 điểm 4), bỏ qua pre-release, bước nâng `continue-on-error` + mở Issue khi lỗi (không làm
+     đỏ việc xuất bản). Cần job này vì Release do `GITHUB_TOKEN` xuất bản KHÔNG kích hoạt sự kiện `release` cho workflow khác.
+   - `kenh-phat-hanh.yml`: `release: published` + lịch 6 giờ + `workflow_dispatch`, `--channel tu-dong` - bù lượt lỗi và nâng `scoop`/`winget`
+     khi bucket/winget-pkgs có bản sau. Chạy lại bao nhiêu lần cũng an toàn.
+4. **Khai** trong `app-integrity.json` (mục 8.1): `"version_raise": {"environment": "versions", "workflow": ".github/workflows/kenh-phat-hanh.yml"}`
+   + `"winget": "<mã winget>"` khi `channels` có `winget`, `"scoop": {"manifest": "<tên>", "asset": "<tệp có {version}>"}` khi có `scoop`,
+   `"repo"` khi khác repo chạy workflow. Không nâng qua CI (vd. chỉ cửa hàng tự quản phiên bản) ⇒ `{"na": "<lý do>"}`.
+5. **Thiết lập một lần mỗi repo do phiên điều phối** (không phải lệnh rời cho chủ dự án gõ):
+   `tsu-kv chay <bo> -- <bộ quy ước>/scripts/dat-versions-env.sh tsumind-org/<repo> [...]` (hoặc nạp tệp `KEY=VALUE` bằng `set -a; . <tệp>;
+   set +a`) - tạo Environment + hai chính sách, đặt secret qua stdin (không dấu nhắc, không nằm trong argv), kiểm lại CHỈ bằng tên;
+   `--kiem` chỉ đọc. Nguồn token: bộ riêng từng sản phẩm khi tsumind xong phiếu HD-0065, trước đó bí mật chung của máy chủ.
+6. **Kiểm sau phát hành** (`MUST`): GET `https://tsumind.com/.well-known/tsudev/versions.json` (công khai) thấy `latest` kênh `github` =
+   bản vừa xuất bản (tóm tắt job hoặc tay); chưa thấy sau 6 giờ ⇒ đọc Issue/lượt `Kenh phat hanh`.
+7. **Cổng 5e** (`check-standards.sh`): có `app-integrity.json` ⇒ `version_raise` đúng khuôn, workflow có thật, có job `environment:
+   versions` và gọi `nang-ban-ke.py`/`/api/versions/raise/`; tệp gọi API nâng không gửi `releases/latest`. LƯU Ý tới hết 31/12/2026,
+   **TRƯỢT từ 01/01/2027**.
 
 ### 2.2. Kiểm bản kê trong app + modal khoá
 
@@ -210,7 +249,7 @@ mọi app đã phát hành có cổng không từ chối trường lạ - từ c
 "github": {
   "latest": "26.12.1501",
   "recent": ["26.12.1501", "26.12.0101", "26.11.2501"],
-  "url": "https://github.com/tsumind-org/<repo>/releases/latest",
+  "url": "https://github.com/tsumind-org/<repo>/releases/tag/v26.12.1501",
   "platforms": { "windows": { "latest": "26.12.1501", "recent": ["26.12.1501", "26.12.0101", "26.11.2501"] } }
 }
 ```
@@ -434,6 +473,8 @@ dùng chung: `tsumind_ui` (modal + kiểm bản kê + Key Attestation), `@tsumin
 - [ ] Huy hiệu "bản cũ" vàng/đỏ mục 2.6 bằng bộ biểu tượng chung, có nhãn trợ năng + test ba mức.
 - [ ] Cập nhật một chạm mục 2.7 (không UAC/trình cài/trình duyệt) + test sáu ca (`update_gate.silent_test`); cài theo người dùng vào `TsuMIND`,
       dữ liệu đúng `INSTALL_LOCATIONS.md`; workflow phát hành chạy `check-install-update.sh` (8.1).
+- [ ] CI tự nâng `latest` mục 2.1.3: Environment `versions` có `TSU_VERSIONS_TOKEN` (`<bộ quy ước>/scripts/dat-versions-env.sh --kiem` ĐẠT), job `nang-latest` +
+      `kenh-phat-hanh.yml`, `version_raise` khai; sau bản phát hành, `versions.json` công khai thấy `latest` = bản vừa xuất bản.
 
 ### 8.1. Cổng phát hành (`MUST`, từ v1.2.0 - phiếu CN1)
 
@@ -453,6 +494,8 @@ chưa đạt. Repo có sản phẩm phát hành khai tệp gốc `app-integrity.
     "silent_test": "<đường dẫn test 6 ca cập nhật một chạm mục 2.7 (bắt buộc khi silent_update = true)>"
   },
   "legacy_mechanism": "<URL cơ chế riêng còn giữ theo mục 2.5, hoặc null>",
+  "version_raise": { "environment": "versions", "workflow": ".github/workflows/kenh-phat-hanh.yml", "winget": "tsumind.<Ten>",
+                     "scoop": { "manifest": "<tên>", "asset": "<tên>_{version}_windows-x64-portable.exe" } },
   "install_scope": "per-user",
   "silent_update": true
 }
@@ -476,6 +519,9 @@ cổng ở mọi PR: LƯU Ý tới hết 22/12/2026, từ 23/12/2026 TRƯỢT (k
       - name: Cổng cài đặt + cập nhật một chạm (APP_INTEGRITY.md 8.1)
         run: .standards/scripts/check-install-update.sh
 ```
+
+`version_raise` (từ v2.7.0, mục 2.1.3): CI tự nâng `latest` bản kê; `{"na": "<lý do>"}` khi không nâng qua CI. Cổng 5e LƯU Ý tới hết
+31/12/2026, TRƯỢT từ 01/01/2027.
 
 `update_gate.badge` (từ v2.1.0, mục 2.6): `icons` + `test` trỏ tệp/thư mục có thật; sản phẩm không giao diện khai `{"na": "<lý do>"}`.
 Cổng 5e báo LƯU Ý khi thiếu (hạn chót = bản phát hành kế tiếp của từng repo).

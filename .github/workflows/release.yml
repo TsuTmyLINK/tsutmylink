@@ -8,7 +8,8 @@
 # cập nhật một chạm (Environment `release`, có người duyệt) → SBOM CycloneDX, SHA256SUMS.txt + chữ ký Sigstore keyless, chứng thực nguồn gốc SLSA → GitHub Release NHÁP.
 #
 # Release luôn là NHÁP: chủ dự án quét VirusTotal, đọc ghi chú rồi tự công bố (PLAN P8 M8; DISTRIBUTION_TRUST 3). Bản kê chung
-# chỉ nâng `latest` SAU khi Release đã công bố và tải được (PACKAGING.md 9, APP_INTEGRITY 8.1) - workflow kenh-phat-hanh.yml (VK-0001).
+# chỉ nâng `latest` SAU khi Release đã công bố và tải được (PACKAGING.md 9, APP_INTEGRITY 2.1.3) - workflow kenh-phat-hanh.yml (VK-0001,
+# HD-0088). CỐ Ý không có job `nang-latest` ở đây: Release nháp ⇒ máy chủ từ chối; lý do đầy đủ ở đầu kenh-phat-hanh.yml.
 #
 # Tệp lên Release (`tsutmylink_<V>_windows-x64-<loại>`): `-setup.exe` (NSIS theo người dùng), `-portable.zip`,
 # `_update-windows-x64.json(.sig)` (mô tả gói cho cập nhật một chạm), `_sbom.cdx.json`,
