@@ -77,8 +77,9 @@
      Tiến độ 09/12 (phần mã xong): sync 13.71.0 xong; `version_raise` khai (winget `tsumind.TmyLINK`, scoop portable.zip);
      `kenh-phat-hanh.yml` theo mẫu, dùng `.standards/scripts/nang-ban-ke.py` (secret `TSU_VERSIONS_TOKEN || VERSIONS_RAISE_TOKEN`);
      gỡ `packaging/tools/nang_ban_ke.py` + test; CỐ Ý không thêm job `nang-latest` vào release.yml (Release nháp). `--dry-run` ĐẠT.
-     `check-standards.sh` đạt. PR #63 ĐÃ GỘP 09/12 (làn C), chạy tay trên `main` xanh. CÒN: XD-0044 (bộ quy ước): ruleset thẻ `v*` + `TSU_VERSIONS_TOKEN`, `--kiem` ĐẠT rồi gỡ
-     dự phòng `VERSIONS_RAISE_TOKEN`; sau bản phát hành kế kiểm `versions.json`.
+     `check-standards.sh` đạt. PR #63 ĐÃ GỘP 09/12 (làn C), chạy tay trên `main` xanh. XD-0044 (10/12): phiên điều phối đặt `TSU_VERSIONS_TOKEN`,
+     xoá `VERSIONS_RAISE_TOKEN` ⇒ gỡ dự phòng `||` khỏi `kenh-phat-hanh.yml` (PR #67). CÒN: 👤 ruleset thẻ `v*` (một dòng soạn sẵn trong
+     phiếu XD-0044 ở bộ quy ước; `--kiem` trượt riêng điều kiện này); sau `v26.12.1001` kiểm `versions.json`.
   6f. [ ] **Bản cài Scoop bị khoá khi bucket chậm** (cao, phát hiện 09/12 lúc rà PR #63): phần mã xong 10/12 (nhánh
      `fix-6f/scoop-doc-kenh-scoop`): bản chạy từ thư mục Scoop đọc kênh `scoop` của bản kê (`InstallRoute::manifest_channel`, ADR-0011 mục 2.2);
      bản kê chưa có kênh `scoop` hoặc bucket còn bản cũ ⇒ không khoá; 3 test. CÒN: phát hành cùng bản kế; thử trên Windows thật (P12).

@@ -10,7 +10,7 @@ name: Kenh phat hanh
 # điểm 4) - vô ích. Lịch 6 giờ bù lượt lỗi và nâng scoop/winget khi bucket/winget-pkgs có bản sau. Kênh play: pipeline Play tự xác nhận.
 #
 # Secret: TSU_VERSIONS_TOKEN ở Environment `versions` (main + thẻ `v*`, không người duyệt) do phiên điều phối đặt bằng
-# dat-versions-env.sh; tên cũ VERSIONS_RAISE_TOKEN (VK-0001) chỉ là dự phòng tới khi đặt xong - xoá dòng `||` sau khi `--kiem` ĐẠT.
+# dat-versions-env.sh (XD-0044, 10/12/2026); tên cũ VERSIONS_RAISE_TOKEN (VK-0001) đã xoá, không còn dự phòng.
 on:
   release:
     types: [published]
@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
       - name: Nâng latest các kênh đã có bản
         env:
-          TSU_VERSIONS_TOKEN: ${{ secrets.TSU_VERSIONS_TOKEN || secrets.VERSIONS_RAISE_TOKEN }}
+          TSU_VERSIONS_TOKEN: ${{ secrets.TSU_VERSIONS_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           INPUT_VERSION: ${{ inputs.version }}
           TAG: ${{ github.event.release.tag_name }}
