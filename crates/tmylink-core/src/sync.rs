@@ -221,7 +221,8 @@ impl Store {
     /// Ghi một lô phiên bản nhận về (bản ghi nội dung và dòng nhật ký xen nhau) trong MỘT giao dịch, đúng thứ tự lô -
     /// kết quả như áp lần lượt từng mục (phiếu HD-0038, `RowStore::put_many` của tsulink). Trả `seq` trong `sync_log` của
     /// từng mục ngay sau khi áp mục đó: mục bị bỏ qua (bản cục bộ mới hơn, nhật ký trùng HLC) mang `seq` hiện có; khoá lặp
-    /// lại trong lô thì mục sau đè mục trước và nhận `seq` mới hơn. Một mục không hợp lệ ⇒ huỷ cả lô, không ghi gì.
+    /// lại trong lô thì mục sau đè mục trước và nhận `seq` mới hơn. Vì vậy `seq` trả về chỉ tăng nghiêm ngặt khi không mục nào
+    /// bị bỏ qua. Một mục không hợp lệ ⇒ huỷ cả lô, không ghi gì (mọi kiểm tra chạy trước khi mở giao dịch).
     pub fn apply_log_batch(&mut self, items: &[LogRow]) -> Result<Vec<u64>> {
         if items.len() > MAX_BATCH {
             return Err(Error::InvalidChange("batch too large"));

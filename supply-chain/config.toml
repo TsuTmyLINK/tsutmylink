@@ -111,7 +111,7 @@ notes = "tsulink 0.13 (HD-0038): nhà cung cấp mật mã TLS thay ring, AWS du
 [[exemptions.aws-lc-sys]]
 version = "0.47.0"
 criteria = "safe-to-deploy"
-notes = "tsulink 0.13 (HD-0038): ràng buộc C của AWS-LC cho aws-lc-rs; chưa nguồn import nào rà"
+notes = "tsulink 0.13 (HD-0038): ràng buộc C của AWS-LC cho aws-lc-rs; chưa nguồn import nào rà. Bản Windows liên kết tệp .obj NASM dựng sẵn của crate (builder/prebuilt-nasm, tắt bằng feature disable-prebuilt-nasm) - chấp nhận theo lựa chọn của tsulink, phiếu XD-0041 gửi tsulink"
 
 [[exemptions.backtrace]]
 version = "0.3.77"

@@ -476,8 +476,17 @@ fn put_many_ghi_ca_lo_dung_thu_tu_va_khoa_trung() {
     assert_eq!(rows_of(&b), rows_of(&c));
 
     // Ghi lại cả lô (tsulink nhận lại lô khi chưa tiến con trỏ): vô hại, bản cũ hơn bị bỏ qua, d1 giữ bản mới.
-    let again = b.rows.put_many(lot).unwrap();
+    let again = b.rows.put_many(lot.clone()).unwrap();
     assert_eq!(again.len(), 4 + 1);
+    // Mục bị bỏ qua mang `seq` hiện có của khoá (như `put` lần lượt) - kể cả bản cũ của d1 ở đầu lô.
+    for (r, seq) in lot.iter().zip(&again) {
+        let cur = b
+            .rows
+            .changes_after(0, 5000)
+            .into_iter()
+            .find(|(_, x)| x.table == r.table && x.key == r.key);
+        assert_eq!(cur.map(|(s, _)| s), Some(*seq), "seq của {}/{}", r.table, r.key);
+    }
     assert_eq!(b.rows.get("documents", &d1.id).unwrap(), r1);
     assert_eq!(rows_of(&b), rows_of(&c));
 
@@ -515,10 +524,19 @@ fn put_many_loi_giua_lo_khong_ghi_gi() {
         },
         ..row.clone()
     };
-    // Lỗi ở bước đổi khuôn (bảng lạ), ở bước kiểm của lõi (nội dung sai), và lệch đồng hồ ở mục cuối.
+    let audit = good.iter().find(|r| r.table == "audit_log").unwrap();
+    let mut v = audit.value.clone().unwrap();
+    v["action"] = json!("xoa-het");
+    let bad_audit = Row {
+        value: Some(v),
+        ..audit.clone()
+    };
+    // Mục xấu chèn giữa lô (vị trí 1): lỗi ở bước đổi khuôn (bảng lạ), ở bước kiểm của lõi (nội dung sai, dòng nhật ký
+    // hỏng), và lệch đồng hồ. Mọi kiểm tra chạy trước khi mở giao dịch; lỗi SQL trong giao dịch ⇒ rusqlite rollback khi drop.
     for (bad, what) in [
         (bad_table, "bảng lạ"),
         (bad_content, "nội dung sai"),
+        (bad_audit, "dòng nhật ký hỏng"),
         (far_future, "lệch đồng hồ"),
     ] {
         let mut lot = good.clone();
