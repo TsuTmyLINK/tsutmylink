@@ -537,6 +537,70 @@ PY
   else
     pass "không có workflow phát hành sản phẩm"
   fi
+  # 13.71.0 (KN-0050, APP_INTEGRITY 2.1.3): CI tự nâng `latest` bản kê - "version_raise" trỏ workflow có Environment `versions` gọi
+  # API nâng (qua .standards/scripts/nang-ban-ke.py), không gửi url `releases/latest`. LƯU Ý tới hết 31/12/2026, TRƯỢT từ 01/01/2027.
+  if [[ -f app-integrity.json ]]; then
+    vr_today="$(date +%Y%m%d)"
+    if [[ "${STANDARDS_TEST:-}" == 1 && "${STANDARDS_TODAY:-}" =~ ^[0-9]{8}$ ]]; then vr_today="$STANDARDS_TODAY"; fi
+    if vr_out="$(python3 -I - app-integrity.json <<'PY' 2>&1
+import glob, json, os, re, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception as e:
+    sys.exit(f"không đọc được JSON: {e}")
+if not isinstance(d, dict):
+    sys.exit("app-integrity.json phải là object")
+vr = d.get("version_raise")
+if vr is None:
+    sys.exit('thiếu "version_raise" - CI phát hành phải tự nâng latest bản kê (APP_INTEGRITY.md mục 2.1.3, mẫu templates/versions-raise/)')
+if not isinstance(vr, dict):
+    sys.exit('"version_raise" phải là object')
+if isinstance(vr.get("na"), str):
+    if not vr["na"].strip(): sys.exit('"version_raise.na" phải ghi lý do')
+    print(f'version_raise: na ({vr["na"].strip()})'); sys.exit(0)
+loi = []
+if vr.get("environment") != "versions":
+    loi.append('"version_raise.environment" phải là "versions" (Environment riêng, không dùng chung release/production)')
+wf = vr.get("workflow")
+if not isinstance(wf, str) or not wf:
+    loi.append('thiếu "version_raise.workflow"')
+elif not os.path.isfile(wf):
+    loi.append(f'"version_raise.workflow" trỏ tới {wf} - không tồn tại')
+else:
+    s = open(wf, encoding="utf-8", errors="replace").read()
+    s = "\n".join(l for l in s.splitlines() if not l.lstrip().startswith("#"))
+    if not re.search(r"(?m)^\s*environment:\s*['\"]?versions['\"]?\s*(#.*)?$|^\s*environment:\s*(#.*)?\n\s+name:\s*['\"]?versions['\"]?\s*(#.*)?$", s):
+        loi.append(f"{wf} chưa có job khai environment: versions")
+    if "nang-ban-ke.py" not in s and "/api/versions/raise/" not in s:
+        loi.append(f"{wf} chưa gọi .standards/scripts/nang-ban-ke.py (hoặc /api/versions/raise/)")
+ch = d.get("channels") if isinstance(d.get("channels"), list) else []
+if "winget" in ch and not re.fullmatch(r"[A-Za-z0-9]+(\.[A-Za-z0-9]+)+", str(vr.get("winget", ""))):
+    loi.append('"channels" có winget mà thiếu/sai "version_raise.winget" (vd. tsumind.TsuDisk)')
+if "scoop" in ch:
+    sc = vr.get("scoop")
+    if not isinstance(sc, dict) or not isinstance(sc.get("manifest"), str) or "{version}" not in str(sc.get("asset", "")):
+        loi.append('"channels" có scoop mà thiếu "version_raise.scoop" {"manifest", "asset" chứa {version}}')
+# url gửi lên máy chủ phải chứa số bản: cấm releases/latest trong tệp gọi API nâng TRỰC TIẾP, chỉ trên dòng có url (tệp chỉ gọi
+# nang-ban-ke.py đã được script chặn; link "tải bản mới nhất" trong ghi chú phát hành không bị bắt).
+for f in sorted(set(glob.glob(".github/workflows/*.y*ml") + glob.glob("packaging/**/*.*", recursive=True) + glob.glob("tools/**/*.*", recursive=True))):
+    try: t = open(f, encoding="utf-8", errors="replace").read()
+    except OSError: continue
+    if "versions/raise" not in t: continue
+    for i, l in enumerate(t.splitlines(), 1):
+        if ("releases/latest" in l and re.search(r"url", l, re.I) and "api.github.com" not in l and "repos/" not in l
+                and not l.lstrip().startswith(("#", "//"))):
+            loi.append(f"{f}:{i} dùng releases/latest - máy chủ đòi url releases/tag/v<V> (APP_INTEGRITY.md 2.1)")
+if loi: sys.exit("; ".join(loi))
+print(f"version_raise: Environment versions, {wf}")
+PY
+)"; then
+      pass "$vr_out (nâng bản kê bằng CI, APP_INTEGRITY.md 2.1.3)"
+    elif [[ "$vr_today" -ge 20270101 ]]; then
+      fail "$vr_out"
+    else
+      warn "$vr_out (hạn 01/01/2027, sau đó chặn merge)"
+    fi
+  fi
   # 13.70.0 (KN-0049, chỉ đạo chủ dự án 09/12/2026): cổng cài theo người dùng vào TsuMIND + cập nhật một chạm. Workflow phát hành
   # MUST tự chạy check-install-update.sh (chặn phát hành). Ở đây: LƯU Ý tới hết 22/12/2026, từ 23/12/2026 TRƯỢT.
   IU_GATE="$STD_DIR/scripts/check-install-update.sh"

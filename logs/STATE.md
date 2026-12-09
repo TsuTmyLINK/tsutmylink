@@ -67,7 +67,16 @@
      `docs/security/ra-soat-sqlite3mc-2-7-1.md`. Lần nâng sau: sinh thêm tệp mẫu bằng bản CŨ trước, giữ tệp cũ. Phát hành cùng bản kế.
   6d. [x] HD-0076 (bộ quy ước, 09/12) - XONG 09/12 (nhánh `hd-0076/cong-cai-dat-cap-nhat`): sync `13.70.0`; `app-integrity.json` thêm
      `update_gate.silent_test` trỏ test 6 ca cập nhật một chạm (`APP_INTEGRITY.md` 2.7); `release.yml` gọi
-     `.standards/scripts/check-install-update.sh` trước bước tạo Release (làn C). Phiếu `logs/handover/20261209_HD-0076_*`.
+     `.standards/scripts/check-install-update.sh` trước bước tạo Release (làn C). Phiếu `logs/handover/20261209_HD-0076_*`. PR #62 ĐÃ GỘP 09/12.
+  6e. [ ] **HD-0088 (bộ quy ước, 09/12, cao; 5e TRƯỢT từ 01/01/2027) - LÀM TIẾP**, nhánh `hd-0088/ci-nang-ban-ke`: sync `13.71.0`;
+     `app-integrity.json` `version_raise`; thay `packaging/tools/nang_ban_ke.py` bằng `.standards/scripts/nang-ban-ke.py` (kênh `play` giữ
+     pipeline Play); chép `kenh-phat-hanh.yml` + job `nang-latest` vào `release.yml` SAU job xuất bản (làn C); thử `--dry-run`; kiểm ruleset thẻ
+     `v*`; Environment `versions` do phiên điều phối đặt (gửi phiếu `XD` khi sẵn sàng). Phiếu `logs/handover/20261209_HD-0088_*`.
+     Tiến độ 09/12 (phần mã xong): sync 13.71.0 xong; `version_raise` khai (winget `tsumind.TmyLINK`, scoop portable.zip);
+     `kenh-phat-hanh.yml` theo mẫu, dùng `.standards/scripts/nang-ban-ke.py` (secret `TSU_VERSIONS_TOKEN || VERSIONS_RAISE_TOKEN`);
+     gỡ `packaging/tools/nang_ban_ke.py` + test; CỐ Ý không thêm job `nang-latest` vào release.yml (Release nháp). `--dry-run` ĐẠT.
+     `check-standards.sh` đạt. CÒN: gộp PR (làn C); XD-0044 (bộ quy ước): ruleset thẻ `v*` + `TSU_VERSIONS_TOKEN`, `--kiem` ĐẠT rồi gỡ
+     dự phòng `VERSIONS_RAISE_TOKEN`; sau bản phát hành kế kiểm `versions.json`.
   7. [x] HD-0025 (phiếu ĐÓNG 09/12, v26.12.0803 đã duyệt qua `duyet-moi-truong.py`) - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ

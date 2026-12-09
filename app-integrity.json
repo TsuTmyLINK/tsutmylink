@@ -14,5 +14,14 @@
       "test": "crates/tmylink-core/tests/integrity.rs"
     }
   },
-  "legacy_mechanism": null
+  "legacy_mechanism": null,
+  "version_raise": {
+    "environment": "versions",
+    "workflow": ".github/workflows/kenh-phat-hanh.yml",
+    "winget": "tsumind.TmyLINK",
+    "scoop": {
+      "manifest": "tsutmylink",
+      "asset": "tsutmylink_{version}_windows-x64-portable.zip"
+    }
+  }
 }
