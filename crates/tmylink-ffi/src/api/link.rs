@@ -325,9 +325,9 @@ impl LinkHandle {
     ) -> ApiResult<SyncReportDto> {
         let addr = parse_addr(&addr)?;
         let node = self.node.clone();
-        let rep = node
-            .sync_with(peer.clone(), addr, Vec::new(), None, Some(cancel.0.clone()))
-            .await?;
+        // Future của tsulink 0.13 ~20 KB (lint `large_futures`): đặt trên heap.
+        let rep =
+            Box::pin(node.sync_with(peer.clone(), addr, Vec::new(), None, Some(cancel.0.clone()))).await?;
         Ok(report(&self.node, peer, rep.rows))
     }
 }
@@ -450,7 +450,7 @@ impl LinkListener {
     /// Chờ một thiết bị đã ghép đôi nối tới rồi đồng bộ trọn một phiên. Hết 10 phút không ai nối ⇒ `link.idle`.
     pub async fn serve_one(&self, cancel: &LinkCancel) -> ApiResult<SyncReportDto> {
         let l = self.listener.clone();
-        let served = l.serve_one(Vec::new(), None, Some(cancel.0.clone())).await?;
+        let served = Box::pin(l.serve_one(Vec::new(), None, Some(cancel.0.clone()))).await?;
         Ok(report(&self.node, served.peer, served.report.rows))
     }
 }

@@ -99,8 +99,11 @@ impl Store {
     }
 
     /// Kiểm toàn bộ lô (HLC, mã, nội dung, lệch đồng hồ) rồi cho đồng hồ lõi ghi nhận các mốc - chưa ghi gì vào CSDL.
-    fn prepare_changes<'c>(&mut self, changes: &'c [Change]) -> Result<Vec<Prepared<'c>>> {
-        let mut prepared = Vec::with_capacity(changes.len());
+    fn prepare_changes<'c>(
+        &mut self,
+        changes: impl IntoIterator<Item = &'c Change>,
+    ) -> Result<Vec<Prepared<'c>>> {
+        let mut prepared = Vec::new();
         for c in changes {
             let ts: Timestamp = c.hlc.parse().map_err(|_| Error::InvalidChange("hlc"))?;
             check_id(c.entity, &c.id)?;
@@ -213,6 +216,45 @@ impl Store {
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    /// Ghi một lô phiên bản nhận về (bản ghi nội dung và dòng nhật ký xen nhau) trong MỘT giao dịch, đúng thứ tự lô -
+    /// kết quả như áp lần lượt từng mục (phiếu HD-0038, `RowStore::put_many` của tsulink). Trả `seq` trong `sync_log` của
+    /// từng mục ngay sau khi áp mục đó: mục bị bỏ qua (bản cục bộ mới hơn, nhật ký trùng HLC) mang `seq` hiện có; khoá lặp
+    /// lại trong lô thì mục sau đè mục trước và nhận `seq` mới hơn. Một mục không hợp lệ ⇒ huỷ cả lô, không ghi gì.
+    pub fn apply_log_batch(&mut self, items: &[LogRow]) -> Result<Vec<u64>> {
+        if items.len() > MAX_BATCH {
+            return Err(Error::InvalidChange("batch too large"));
+        }
+        for it in items {
+            if let LogRow::Audit(a) = it {
+                check_audit(std::slice::from_ref(a))?;
+            }
+        }
+        let prepared = self.prepare_changes(items.iter().filter_map(|it| match it {
+            LogRow::Record(c) => Some(c),
+            LogRow::Audit(_) => None,
+        }))?;
+        let mut prepared = prepared.into_iter();
+        let tx = self.conn.transaction()?;
+        let mut seqs = Vec::with_capacity(items.len());
+        for it in items {
+            let (table, key) = match it {
+                LogRow::Record(c) => {
+                    let p = prepared.next().ok_or(Error::InvalidChange("batch"))?;
+                    write_changes(&tx, std::slice::from_ref(&p))?;
+                    (c.entity.table(), c.id.as_str())
+                }
+                LogRow::Audit(a) => {
+                    write_audit(&tx, std::slice::from_ref(a))?;
+                    (AUDIT_TABLE, a.hlc.as_str())
+                }
+            };
+            seqs.push(seq_of(&tx, table, key)?.ok_or(Error::InvalidChange("sync_log"))?);
+        }
+        crate::store::meta_set(&tx, "hlc", &self.hlc.last().to_string())?;
+        tx.commit()?;
+        Ok(seqs)
     }
 
     /// Hợp nhật ký nhận được (chỉ thêm, trùng HLC bỏ qua).
@@ -394,6 +436,14 @@ pub struct SyncCursor {
     pub seq: u64,
 }
 
+fn seq_of(conn: &rusqlite::Connection, table: &str, key: &str) -> Result<Option<u64>> {
+    let n: Option<i64> = conn
+        .prepare_cached("SELECT seq FROM sync_log WHERE tbl = ?1 AND key = ?2")?
+        .query_row(params![table, key], |r| r.get(0))
+        .optional()?;
+    n.map(to_u64).transpose()
+}
+
 fn to_u64(n: i64) -> Result<u64> {
     u64::try_from(n).map_err(|_| Error::InvalidChange("seq"))
 }
@@ -417,12 +467,7 @@ impl Store {
 
     /// `seq` hiện tại của `(table, key)` trong nhật ký đồng bộ.
     pub fn row_seq(&self, table: &str, key: &str) -> Result<Option<u64>> {
-        let n: Option<i64> = self
-            .conn
-            .prepare_cached("SELECT seq FROM sync_log WHERE tbl = ?1 AND key = ?2")?
-            .query_row(params![table, key], |r| r.get(0))
-            .optional()?;
-        n.map(to_u64).transpose()
+        seq_of(&self.conn, table, key)
     }
 
     /// Phiên bản hiện tại của `(table, key)` (bảng nội dung hoặc [`AUDIT_TABLE`]); bảng lạ ⇒ lỗi.

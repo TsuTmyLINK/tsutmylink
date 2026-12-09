@@ -368,14 +368,14 @@ async fn hai_node_ghep_doi_dong_bo_hai_chieu_khong_ban_ro() {
 
     let l = b.listen(0).await.unwrap();
     let port = l.port().await.unwrap();
-    let srv = tokio::spawn(async move { l.serve_one(vec![], None, None).await });
-    a.sync_with(
+    let srv = tokio::spawn(async move { Box::pin(l.serve_one(vec![], None, None)).await });
+    Box::pin(a.sync_with(
         b.fingerprint().to_owned(),
         SocketAddr::new(ip, port),
         vec![],
         None,
         None,
-    )
+    ))
     .await
     .unwrap();
     srv.await.unwrap().unwrap();
@@ -399,4 +399,182 @@ async fn hai_node_ghep_doi_dong_bo_hai_chieu_khong_ban_ro() {
     // Đồng hồ lõi B vượt mốc nhận về.
     let z = db.store.lock().unwrap().update(&x.id, &doc("B sửa lại")).unwrap();
     assert!(z.hlc > x.hlc);
+}
+
+/// Phiên bản khác của cùng bản ghi `documents`: HLC lùi `back_ms`, tóm tắt mới.
+fn version(r: &Row, back_ms: u64, summary: &str) -> Row {
+    let mut v = r.value.clone().unwrap();
+    v["fields"]["summary"] = json!(summary);
+    Row {
+        hlc: Hlc {
+            ms: r.hlc.ms - back_ms,
+            ..r.hlc.clone()
+        },
+        value: Some(v),
+        ..r.clone()
+    }
+}
+
+#[test]
+fn put_many_ghi_ca_lo_dung_thu_tu_va_khoa_trung() {
+    // HD-0038: kết quả như gọi `put` lần lượt; khoá lặp lại ⇒ bản sau đè bản trước; seq khớp `changes_after`.
+    let a = dev();
+    let d1 = a.store.lock().unwrap().insert(&doc("Công văn giả 1")).unwrap();
+    let d2 = a.store.lock().unwrap().insert(&doc("Công văn giả 2")).unwrap();
+    let src: Vec<Row> = a
+        .rows
+        .changes_after(0, 5000)
+        .into_iter()
+        .map(|(_, r)| r)
+        .collect();
+    assert_eq!(src.len(), 4, "2 bản ghi + 2 dòng nhật ký thao tác");
+    let r1 = a.rows.get("documents", &d1.id).unwrap();
+    // Lô xen kẽ: bản cũ của d1, các dòng nhật ký + d2, rồi bản mới của d1 (cùng khoá).
+    let mut lot = vec![version(&r1, 1_000, "Bản trước giả")];
+    lot.extend(src.iter().filter(|r| r.key != d1.id).cloned());
+    lot.push(r1.clone());
+
+    let b = dev();
+    let seqs = b.rows.put_many(lot.clone()).unwrap();
+    assert_eq!(seqs.len(), lot.len());
+    assert!(
+        seqs.windows(2).all(|w| w[0] < w[1]),
+        "seq tăng nghiêm ngặt theo thứ tự lô: {seqs:?}"
+    );
+    assert_eq!(
+        b.rows.get("documents", &d1.id).unwrap(),
+        r1,
+        "bản sau trong lô thắng"
+    );
+    assert_eq!(summary(&b, &d1.id).as_deref(), Some("Công văn giả 1"));
+    assert_eq!(summary(&b, &d2.id).as_deref(), Some("Công văn giả 2"));
+
+    // Mỗi khoá một dòng trong nhật ký, mang seq của lần ghi CUỐI trong lô.
+    let log = b.rows.changes_after(0, 5000);
+    assert_eq!(log.len(), 4);
+    for (seq, row) in &log {
+        let last = lot
+            .iter()
+            .rposition(|r| r.table == row.table && r.key == row.key)
+            .unwrap();
+        assert_eq!(*seq, seqs[last], "seq của {}/{}", row.table, row.key);
+        assert_eq!(row, &lot[last]);
+    }
+
+    // Cùng lô ghi bằng `put` lần lượt cho cùng trạng thái.
+    let c = dev();
+    for r in lot.clone() {
+        c.rows.put(r).unwrap();
+    }
+    let rows_of = |d: &Dev| {
+        d.rows
+            .changes_after(0, 5000)
+            .into_iter()
+            .map(|(_, r)| r)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(rows_of(&b), rows_of(&c));
+
+    // Ghi lại cả lô (tsulink nhận lại lô khi chưa tiến con trỏ): vô hại, bản cũ hơn bị bỏ qua, d1 giữ bản mới.
+    let again = b.rows.put_many(lot).unwrap();
+    assert_eq!(again.len(), 4 + 1);
+    assert_eq!(b.rows.get("documents", &d1.id).unwrap(), r1);
+    assert_eq!(rows_of(&b), rows_of(&c));
+
+    // Lô rỗng.
+    assert_eq!(b.rows.put_many(Vec::new()).unwrap(), Vec::<u64>::new());
+}
+
+#[test]
+fn put_many_loi_giua_lo_khong_ghi_gi() {
+    let a = dev();
+    let d = a.store.lock().unwrap().insert(&doc("Công văn giả")).unwrap();
+    let good: Vec<Row> = a
+        .rows
+        .changes_after(0, 5000)
+        .into_iter()
+        .map(|(_, r)| r)
+        .collect();
+    let row = a.rows.get("documents", &d.id).unwrap();
+    let b = dev();
+    let hlc_before = b.rows.max_hlc();
+
+    let bad_content = Row {
+        key: "x".repeat(26),
+        value: Some(json!({"v": 1, "created_ms": 0, "updated_ms": 0, "fields": {"x": 1}})),
+        ..row.clone()
+    };
+    let bad_table = Row {
+        table: "packs".into(),
+        ..row.clone()
+    };
+    let far_future = Row {
+        hlc: Hlc {
+            ms: now_ms() + 2 * 60 * 60 * 1000,
+            ..row.hlc.clone()
+        },
+        ..row.clone()
+    };
+    // Lỗi ở bước đổi khuôn (bảng lạ), ở bước kiểm của lõi (nội dung sai), và lệch đồng hồ ở mục cuối.
+    for (bad, what) in [
+        (bad_table, "bảng lạ"),
+        (bad_content, "nội dung sai"),
+        (far_future, "lệch đồng hồ"),
+    ] {
+        let mut lot = good.clone();
+        lot.insert(1, bad);
+        assert!(matches!(b.rows.put_many(lot), Err(Error::Corrupt(_))), "{what}");
+        assert_eq!(
+            b.rows.changes_after(0, 5000),
+            vec![],
+            "{what}: không bản nào được ghi"
+        );
+        assert!(summary(&b, &d.id).is_none(), "{what}");
+        assert_eq!(b.rows.max_hlc(), hlc_before, "{what}");
+    }
+
+    // Lô đúng sau đó vẫn ghi bình thường.
+    assert_eq!(b.rows.put_many(good).unwrap().len(), 2);
+    assert_eq!(summary(&b, &d.id).as_deref(), Some("Công văn giả"));
+}
+
+#[test]
+fn merge_many_dong_bo_qua_put_many() {
+    let a = dev();
+    for i in 0..50 {
+        a.store
+            .lock()
+            .unwrap()
+            .insert(&doc(&format!("Công văn giả {i}")))
+            .unwrap();
+    }
+    let b = dev();
+    let rep = Replica::new("may-b", b.rows.clone());
+    let rows: Vec<Row> = a
+        .rows
+        .changes_after(0, 5000)
+        .into_iter()
+        .map(|(_, r)| r)
+        .collect();
+    assert_eq!(rep.merge_many(rows.clone(), now_ms()).unwrap(), 100);
+    assert_eq!(
+        rep.merge_many(rows, now_ms()).unwrap(),
+        0,
+        "lần hai không có gì thắng"
+    );
+    let mut got: Vec<Row> = b
+        .rows
+        .changes_after(0, 5000)
+        .into_iter()
+        .map(|(_, r)| r)
+        .collect();
+    let mut want: Vec<Row> = a
+        .rows
+        .changes_after(0, 5000)
+        .into_iter()
+        .map(|(_, r)| r)
+        .collect();
+    got.sort_by(|x, y| (&x.table, &x.key).cmp(&(&y.table, &y.key)));
+    want.sort_by(|x, y| (&x.table, &x.key).cmp(&(&y.table, &y.key)));
+    assert_eq!(got, want);
 }

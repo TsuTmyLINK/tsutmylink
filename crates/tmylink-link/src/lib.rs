@@ -159,59 +159,61 @@ impl CoreRowStore {
             .map_err(|_| Error::Corrupt("khoá kho bị đầu độc"))
     }
 
-    fn put_inner(&self, row: Row) -> Result<u64, Error> {
-        let ts = from_link_hlc(&row.hlc)?;
-        let hlc = ts.to_string();
-        let mut s = self.lock()?;
-        if row.table == AUDIT_TABLE {
-            let mut m = obj(row.value)?;
-            if row.key != hlc {
-                return Err(Error::Corrupt("khoá nhật ký phải là HLC"));
-            }
-            let entry = AuditEntry {
-                at_ms: int(&m, "at_ms")?,
-                hlc,
-                device: text(&mut m, "device")?,
-                entity: text(&mut m, "entity")?,
-                row_id: text(&mut m, "row_id")?,
-                action: text(&mut m, "action")?,
-            };
-            s.apply_audit(&[entry]).map_err(|e| core_err(&e))?;
-        } else {
-            let entity = Entity::from_name(&row.table).map_err(|_| Error::Corrupt("bảng đồng bộ lạ"))?;
-            let change = match row.value {
-                None => Change {
-                    entity,
-                    id: row.key.clone(),
-                    hlc,
-                    deleted: true,
-                    created_ms: wall_ms_i64(&ts),
-                    updated_ms: wall_ms_i64(&ts),
-                    fields: Map::new(),
-                },
-                v @ Some(_) => {
-                    let mut m = obj(v)?;
-                    let Some(Value::Object(fields)) = m.remove("fields") else {
-                        return Err(Error::Corrupt("giá trị đồng bộ sai định dạng"));
-                    };
-                    Change {
-                        entity,
-                        id: row.key.clone(),
-                        hlc,
-                        deleted: false,
-                        created_ms: int(&m, "created_ms")?,
-                        updated_ms: int(&m, "updated_ms")?,
-                        fields,
-                    }
-                }
-            };
-            s.apply_changes(&[change]).map_err(|e| core_err(&e))?;
-        }
-        // Lõi bỏ qua nếu bản cục bộ đã mới hơn (ghi xen giữa `get` và `put`): bản đó đã mang `seq` mới hơn.
-        s.row_seq(&row.table, &row.key)
-            .map_err(|e| core_err(&e))?
-            .ok_or(Error::Corrupt("thiếu dòng nhật ký đồng bộ"))
+    /// Ghi một lô phiên bản nhận về trong MỘT giao dịch SQLCipher (phiếu HD-0038): đổi cả lô sang khuôn lõi trước khi
+    /// khoá kho - một bản ghi sai ⇒ không ghi gì; lõi kiểm nội dung + lệch đồng hồ rồi mới ghi, lỗi ⇒ huỷ cả giao dịch.
+    fn put_batch(&self, rows: Vec<Row>) -> Result<Vec<u64>, Error> {
+        let items = rows.into_iter().map(to_log_row).collect::<Result<Vec<_>, _>>()?;
+        // Lõi bỏ qua bản cũ hơn bản cục bộ (ghi xen giữa `get` và `put`): mục đó nhận `seq` hiện có, đã mới hơn.
+        self.lock()?.apply_log_batch(&items).map_err(|e| core_err(&e))
     }
+}
+
+/// Bản ghi tsulink → phiên bản lõi (bản ghi nội dung hoặc dòng nhật ký thao tác), chưa ghi gì.
+fn to_log_row(row: Row) -> Result<LogRow, Error> {
+    let ts = from_link_hlc(&row.hlc)?;
+    let hlc = ts.to_string();
+    if row.table == AUDIT_TABLE {
+        let mut m = obj(row.value)?;
+        if row.key != hlc {
+            return Err(Error::Corrupt("khoá nhật ký phải là HLC"));
+        }
+        return Ok(LogRow::Audit(AuditEntry {
+            at_ms: int(&m, "at_ms")?,
+            hlc,
+            device: text(&mut m, "device")?,
+            entity: text(&mut m, "entity")?,
+            row_id: text(&mut m, "row_id")?,
+            action: text(&mut m, "action")?,
+        }));
+    }
+    let entity = Entity::from_name(&row.table).map_err(|_| Error::Corrupt("bảng đồng bộ lạ"))?;
+    let change = match row.value {
+        None => Change {
+            entity,
+            id: row.key,
+            hlc,
+            deleted: true,
+            created_ms: wall_ms_i64(&ts),
+            updated_ms: wall_ms_i64(&ts),
+            fields: Map::new(),
+        },
+        v @ Some(_) => {
+            let mut m = obj(v)?;
+            let Some(Value::Object(fields)) = m.remove("fields") else {
+                return Err(Error::Corrupt("giá trị đồng bộ sai định dạng"));
+            };
+            Change {
+                entity,
+                id: row.key,
+                hlc,
+                deleted: false,
+                created_ms: int(&m, "created_ms")?,
+                updated_ms: int(&m, "updated_ms")?,
+                fields,
+            }
+        }
+    };
+    Ok(LogRow::Record(change))
 }
 
 impl RowStore for CoreRowStore {
@@ -225,7 +227,13 @@ impl RowStore for CoreRowStore {
     }
 
     fn put(&self, row: Row) -> Result<u64, Error> {
-        self.put_inner(row)
+        self.put_batch(vec![row])?
+            .pop()
+            .ok_or(Error::Corrupt("thiếu dòng nhật ký đồng bộ"))
+    }
+
+    fn put_many(&self, rows: Vec<Row>) -> Result<Vec<u64>, Error> {
+        self.put_batch(rows)
     }
 
     fn changes_after(&self, after: u64, limit: usize) -> Vec<(u64, Row)> {
