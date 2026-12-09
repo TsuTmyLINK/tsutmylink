@@ -43,7 +43,7 @@ Bộ quy ước 13.71.0 bắt buộc CI tự nâng: Environment riêng `versions
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**: sync 13.71.0; `version_raise`; `kenh-phat-hanh.yml` theo mẫu, gỡ `packaging/tools/nang_ban_ke.py` + test; `--dry-run` chạy được,
+- **Đã làm**: PR #63 đã gộp 09/12, chạy tay workflow trên `main` xanh (lượt 48350184372); sync 13.71.0; `version_raise`; `kenh-phat-hanh.yml` theo mẫu, gỡ `packaging/tools/nang_ban_ke.py` + test; `--dry-run` chạy được,
   `check-standards.sh` đạt. KHÔNG dán job `nang-latest`: `release.yml` chỉ tạo Release nháp, chủ dự án công bố ⇒ `release: published` kích hoạt.
   Còn: ruleset thẻ `v*` (chưa có) + secret `TSU_VERSIONS_TOKEN` - phiếu XD-0044; kiểm `versions.json` sau bản phát hành kế.
 - **Ngày**: 09/12/2026 (phần mã)
