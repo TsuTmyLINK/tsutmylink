@@ -36,8 +36,18 @@
 - [x] P10 - Website `tmylink.tsumind.com` - XONG 03/12 (PR #15 deploy Pages, PR chuyển hướng `legacy/`); việc theo sau: sync bộ quy ước v13.13.0 ⇒ `data-product="tmylink"` (phiếu HD8)
 - [ ] P8 - Phát hành Windows - M1-M7 XONG (PR #18 đã gộp, PR #19 trang Tải về đã gộp 04/12, nhánh `phase-p8/phat-hanh-windows`; M7 04/12: manifest winget/Scoop, hồ sơ C4/C5/C6, Tải về theo bản chụp, phiếu WEB-0002); M8 04/12: `v26.12.0401` ĐÃ CÔNG BỐ (Release GitHub); Scoop XONG (HD-0004 HOÀN THÀNH, `bucket/tsutmylink.json`); winget #496348 CLA ký 06/12, chờ moderator; phiếu WEB bản kê + `/apps`
 - [x] DP-0003 - Cập nhật một chạm + vị trí cài đặt chuẩn - XONG 04/12 (PR #22 gộp `f562b3c`). Phần Android chuyển sang P9. Bản phát hành kế tiếp: kiểm job `ky-cap-nhat` chạy thật; bản sau nữa: kiểm nút **Cập nhật ngay** với gói ký thật
-- [ ] **Phát hành `v26.12.1001`** (chủ dự án chốt 10/12: phát hành ngay, agent công bố): gom KN-0051, 6f, HD-0029, HD-0018, KN-0047, HD-0038.
-  Nhánh `release/v26.12.1001` nâng `pubspec.yaml` + `app_version.dart`; sau đó thẻ ⇒ `release.yml` ⇒ duyệt Environment ⇒ kiểm bản nháp ⇒ công bố.
+- [ ] **HD-0106 (bộ quy ước 13.73.0, ADR-0030, cao - LÀM TIẾP, gom vào bản phát hành KẾ)**: sync 13.73.0; xác nhận không có Pro (quét
+  của phiếu: không thấy); nút "Ủng hộ" (Cài đặt + Giới thiệu, modal nguyên văn `UNG_HO_VA_MO_NGOAI_APP.md` mục 2, bỏ khi dựng `play`); modal
+  xác nhận trước MỌI lối ra ngoài app + danh sách trắng URL ghim (`services/url_opener.dart` và nơi gọi), đủ ca test mẫu mục 3 điểm 6;
+  THREAT_MODEL thêm "URL ngoài danh sách trắng"; website bỏ khối Pro nếu có ⇒ phiếu WEB. Phiếu `logs/handover/20261210_HD-0106_*`.
+- [x] **Phát hành `v26.12.1001`** - XONG 10/12 (chủ dự án chốt phát hành ngay, agent công bố): gom KN-0051, 6f, HD-0029, HD-0018, KN-0047,
+  HD-0038. PR #67 (nâng phiên bản + sync 13.72.1 + gỡ dự phòng secret, làn C, rà độc lập ĐẠT) ⇒ thẻ trên `8f35f52` ⇒ run 48376597612 (duyệt
+  Environment `release` qua `duyet-moi-truong.py`, rà độc lập ĐẠT) ⇒ Release nháp 16 tệp. Agent kiểm: SHA-256 13/13, 3 mô tả gói ký
+  `tmylink-updater-2026` hợp lệ + khớp tệp (kèm ca đối chứng trượt), 2 APK v2+v3 = vân tay ghim `94da…ef3c` (máy không có apksigner -
+  đọc APK Signing Block bằng script), `gh attestation verify` 4 tệp ĐẠT. Chưa: cosign, VirusTotal, cài thật. Công bố Latest ⇒ `kenh-phat-hanh`
+  run 48427483034 nâng `versions.json` github ⇒ 26.12.1001 (lần đầu qua `TSU_VERSIONS_TOKEN`). Theo sau: `kenh:cai` (PR), winget bản mới
+  (khi #496348 gộp), Scoop: bản 26.12.0401 đã cài vẫn đọc kênh `github` ⇒ BỊ KHOÁ tới khi bucket lên bản mới (LO-0029, scoop-bucket).
+  Gợi ý rà độc lập (chưa làm): tách `check-install-update.sh` khỏi job `publish` (`contents: write`) sang job chỉ đọc chạy trước `ky-cap-nhat`.
 - [ ] **Phiếu nhận 04-05/12** (làm trước P9; gom vào bản phát hành Windows KẾ TIẾP), thứ tự đề xuất:
   1. [x] HD-0029 (cao) - ghim thêm khoá bản kê `tsu-versions-2026b`: mã + test xong 05/12, nhánh `hd-0029/ghim-khoa-ban-ke-2026b`;
      còn: phát hành bản ghim hai khoá rồi báo phiên `tsumind`; bản SAU khi tsumind chuyển ký ⇒ gỡ `tsu-versions-2026`.
