@@ -3,7 +3,7 @@
 - **Mã phiếu**: HD-0088
 - **Từ**: `tsumind-org/tsumind-standards` (phiên điều phối, KN-0050) - **Đến**: `TsuTmyLINK/tsutmylink`
 - **Thời điểm**: 22:43 09/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: ĐANG XỬ LÝ
 - **Ưu tiên / hạn**: cao - trước bản phát hành kế tiếp; `check-standards.sh` 5e TRƯỢT từ 01/01/2027 khi thiếu `version_raise`
 - **Phiếu liên quan**: KN-0050 (tsufiles), HD-0065 (tsumind - token nâng riêng từng sản phẩm), đợt HD-0066..HD-0077 (cổng cài đặt)
 
@@ -18,11 +18,11 @@ Bộ quy ước 13.71.0 bắt buộc CI tự nâng: Environment riêng `versions
 
 ## 2. Việc cụ thể
 
-- [ ] Đồng bộ bộ quy ước lên `13.71.0` (`./scripts/sync-standards.sh`).
-- [ ] `app-integrity.json` khai `version_raise` (`environment`, `workflow`, `winget`/`scoop` theo `channels`) - hoặc `{"na": "<lý do>"}` nếu
+- [x] Đồng bộ bộ quy ước lên `13.71.0` (`./scripts/sync-standards.sh`).
+- [x] `app-integrity.json` khai `version_raise` (`environment`, `workflow`, `winget`/`scoop` theo `channels`) - hoặc `{"na": "<lý do>"}` nếu
       không nâng qua CI (vd. chỉ cửa hàng tự quản phiên bản). Mẫu: `.standards/templates/versions-raise/README.md`.
 - [ ] Chép `kenh-phat-hanh.yml`; dán job `nang-latest` vào `release.yml` SAU job xuất bản Release (không sau job tạo nháp).
-- [ ] Thử: `python3 -I .standards/scripts/nang-ban-ke.py --channel tu-dong --version tu-release --dry-run`.
+- [x] Thử: `python3 -I .standards/scripts/nang-ban-ke.py --channel tu-dong --version tu-release --dry-run`.
 - [ ] Repo có ruleset thẻ đang bật bảo vệ `v*` (điều kiện cô lập Environment, mục 2.1.3 điểm 1); thiếu ⇒ phiếu `XD` về bộ quy ước.
 - [ ] Environment + secret: phiên điều phối đặt bằng `scripts/dat-versions-env.sh` (KHÔNG tự gõ lệnh secret); repo gửi phiếu `XD` về
       bộ quy ước khi sẵn sàng để được đặt, rồi xác nhận `--kiem` ĐẠT.
@@ -43,6 +43,8 @@ Bộ quy ước 13.71.0 bắt buộc CI tự nâng: Environment riêng `versions
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
-- **Ghi chú cho phiên gửi**:
+- **Đã làm**: sync 13.71.0; `version_raise`; `kenh-phat-hanh.yml` theo mẫu, gỡ `packaging/tools/nang_ban_ke.py` + test; `--dry-run` chạy được,
+  `check-standards.sh` đạt. KHÔNG dán job `nang-latest`: `release.yml` chỉ tạo Release nháp, chủ dự án công bố ⇒ `release: published` kích hoạt.
+  Còn: ruleset thẻ `v*` (chưa có) + secret `TSU_VERSIONS_TOKEN` - phiếu XD-0044; kiểm `versions.json` sau bản phát hành kế.
+- **Ngày**: 09/12/2026 (phần mã)
+- **Ghi chú cho phiên gửi**: xem XD-0044 mục 5 về repo để Release nháp.
