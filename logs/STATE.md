@@ -81,7 +81,10 @@
   PR Dependabot nâng crate sẽ đỏ bước `cargo vet` tới khi `cargo vet diff` + `certify`/miễn trừ có lý do (chủ đích). KN-0040 đã ĐÓNG
   ở bộ quy ước v13.66.0 ⇒ sync `.standards/` lượt kế. Việc nghiệm thu thiết bị thật dồn vào checklist P12.
 - [ ] VK-0001 - Đưa tsutmylink vào bản kê phiên bản chung (WEB-0012 ĐÓNG 09/12, tsumind#540): bản kê chưa có sản phẩm ⇒ cổng phiên bản
-  trong app bất hoạt. 👤 cần `VERSIONS_RAISE_TOKEN` trong Environment `release`; agent thêm bước vào `release.yml`. Làm trước P12.
+  trong app bất hoạt. Token đã có trên máy (`versions-raise.env`) ⇒ KHÔNG chờ chủ dự án: agent đưa vào Environment `release` + thêm bước
+  vào `release.yml` (mẫu `tsudisk`). Làm trước P12.
+- 09/12: chủ dự án giao 2 việc toàn hệ ⇒ phiếu ở bộ quy ước: HD-0064 (đổi tên Worker/Pages/Render `tsudev*` ⇒ `tsumind*`, tsutmylink không
+  có tài nguyên phải đổi), KN-0044 (hướng dẫn cấp quyền API GitHub/Google/Cloudflare/Telegram); đã nhắn `tsudev-standards-8a`.
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
