@@ -52,7 +52,9 @@
      dọn kho mồ côi + nút "Xoá danh sách thiết bị đã ghép" + `resetDirectory` xoá kho đồng bộ, ADR-0008 mục 6):
      ghim tsulink `v0.12.0` (`808c630`), `open_with_store_encrypted` + khoá kho `tmylink.link_storage_key.v1` trong kho bí mật HĐH,
      mã lỗi cầu `link.internal`/`link.storage_key`/`link.storage_key_required`, `From<tsubak::Error>` (tsulink 0.11 tách `tsubak`);
-     ADR-0008 mục 6. Còn: HD-0038 (`put_many`) chờ tsulink `0.13.0` phát hành; kiểm chuyển kho rõ → mã hoá trên máy thật ở P12.
+     ADR-0008 mục 6. HD-0038 XONG 09/12 (nhánh `hd-0038/put-many-ghi-lo`): ghim tsulink `v0.13.1`, `CoreRowStore::put_many` ghi cả lô trong MỘT giao dịch
+     SQLCipher (`Store::apply_log_batch` của lõi) + 3 test; `cargo vet`: tin `rust-lang-owner` cho `cmake`/`jobserver`, miễn trừ có ghi chú
+     `aws-lc-rs`/`aws-lc-sys`/`dunce`/`fs_extra` (tsulink 0.13 đổi `ring` ⇒ `aws-lc-rs`). Còn: kiểm chuyển kho rõ → mã hoá trên máy thật ở P12.
   6. [x] HD-0049 - XONG 06/12: sync `v13.47.0` (PR #33), gộp PR treo #31 + #32 qua `duyet-pr.py` làn C, gỡ ghi chú "chờ chủ dự án"
      (PR dọn `chore/hd-0049-don-ghi-chu`); dòng bản quyền đã là TsuMIND từ HD-0007. Nợ nhỏ (rà độc lập, không chặn): `sync_page.dart`
      gán `_stop!` vào biến cục bộ trong vòng phục vụ/khám phá; cân nhắc đổi tên thay vì xoá kho mồ côi; gộp mẫu sinh-ghi-đọc lại của
