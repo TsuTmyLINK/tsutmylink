@@ -3,7 +3,7 @@
 | Mục | Giá trị |
 |---|---|
 | Tên tài liệu | TsuMIND Naming Convention (TMNC) |
-| Phiên bản | 1.9.0 (bộ quy ước `v13.64.0`: mục 21.3 cảnh báo dương tính giả của `NAMING_OLD`, mẫu lookahead, tệp `naming-old.txt` - phiếu KN-0039). 1.8.2 (bộ quy ước `v13.56.0`: mục 21.3 kiểm cổng thật đỏ trước khi nghiệm thu, câu nguồn gốc kèm `<chủ>/<repo>` - phiếu KN-0035). 1.8.1 (bộ quy ước `v13.50.1`: mục 13 trình định dạng dời chú thích, `project.pbxproj` - qulythuchi). 1.8.0 (bộ quy ước `v13.49.0`: mục 13 miễn trừ hẹp nhất, `NAMING_MAX` - phiếu KN-0029). 1.7.0 (bộ quy ước `v13.37.0`: mục 3.3, 11.6 tên/tagline tiếng Anh thành tuỳ chọn - ADR-0021). 1.6.0 (bộ quy ước `v13.33.0`: mục 21.3 tên cũ của sản phẩm và dự án gốc - phiếu HD-0009). 1.5.0 (bộ quy ước `v13.27.0`: mục 21 ưu tiên TsuMIND + `tsumind.com` - phiếu HD-0006). 1.4.0 (bộ quy ước `v13.20.0`: mục 20 định danh kỹ thuật tiếng Anh, team `maintainers` - phiếu TEN1). 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
+| Phiên bản | 1.9.1 (bộ quy ước `v13.66.0`: mục 21.3 cảnh báo khi `NAMING_OLD=` rỗng tắt `naming-old.txt` - phiếu KN-0041). 1.9.0 (bộ quy ước `v13.64.0`: mục 21.3 cảnh báo dương tính giả của `NAMING_OLD`, mẫu lookahead, tệp `naming-old.txt` - phiếu KN-0039). 1.8.2 (bộ quy ước `v13.56.0`: mục 21.3 kiểm cổng thật đỏ trước khi nghiệm thu, câu nguồn gốc kèm `<chủ>/<repo>` - phiếu KN-0035). 1.8.1 (bộ quy ước `v13.50.1`: mục 13 trình định dạng dời chú thích, `project.pbxproj` - qulythuchi). 1.8.0 (bộ quy ước `v13.49.0`: mục 13 miễn trừ hẹp nhất, `NAMING_MAX` - phiếu KN-0029). 1.7.0 (bộ quy ước `v13.37.0`: mục 3.3, 11.6 tên/tagline tiếng Anh thành tuỳ chọn - ADR-0021). 1.6.0 (bộ quy ước `v13.33.0`: mục 21.3 tên cũ của sản phẩm và dự án gốc - phiếu HD-0009). 1.5.0 (bộ quy ước `v13.27.0`: mục 21 ưu tiên TsuMIND + `tsumind.com` - phiếu HD-0006). 1.4.0 (bộ quy ước `v13.20.0`: mục 20 định danh kỹ thuật tiếng Anh, team `maintainers` - phiếu TEN1). 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
 | Trạng thái | Bắt buộc áp dụng (Normative) |
 | Phạm vi | Mọi dự án, repo, website, ứng dụng, thư viện, script, pipeline thuộc hệ sinh thái TsuMIND |
 | Đối tượng | Lập trình viên, kỹ sư DevOps, người viết tài liệu, **và mọi AI agent/coding agent** |
@@ -707,7 +707,7 @@ công cụ đổi tên hàng loạt nhận ra và bỏ qua.
   hay theo mẫu rộng để che dương tính giả - allowlist rộng che luôn vi phạm thật.
 - Mẫu dùng lâu dài ghi vào `naming-old.txt` ở gốc repo (mỗi dòng một mẫu, bỏ dòng trống và dòng `#`, ghép bằng `|`): không đặt `NAMING_OLD`
   thì cổng đọc tệp này, CI và người chạy tay dùng cùng một mẫu. Đặt `NAMING_OLD` thì biến thắng tệp (`NAMING_OLD=` rỗng tắt cả
-  tệp); tệp không bị quét, được bỏ BOM/CRLF, tệp không còn mẫu nào thì cổng thoát 2.
+  tệp và cổng in CẢNH BÁO ra stderr - biến rỗng thường do CI thiếu cấu hình, vd. `vars.X` chưa đặt); tệp không bị quét, được bỏ BOM/CRLF, tệp không còn mẫu nào thì cổng thoát 2.
 
 ## 18. Quản trị tài liệu
 
@@ -723,6 +723,7 @@ công cụ đổi tên hàng loạt nhận ra và bỏ qua.
 ### Lịch sử thay đổi
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.9.1 | 2026-12-09 | Mục 21.3: `NAMING_OLD=` rỗng mà có `naming-old.txt` ⇒ cảnh báo stderr (phiếu KN-0041). |
 | 1.9.0 | 2026-12-08 | Mục 21.3: `NAMING_OLD` khớp chuỗi con - đếm từ khớp, mẫu lookahead, cấm `\b`/allowlist rộng; tệp `naming-old.txt` (phiếu KN-0039). |
 | 1.8.2 | 2026-12-08 | Mục 21.3: thử cổng `NAMING_OLD` đỏ thật trước khi nghiệm thu; câu nguồn gốc kèm `<chủ>/<repo>` (phiếu KN-0035). |
 | 1.8.0 | 2026-12-06 | Mục 13: miễn trừ hẹp nhất (dòng > tệp > mẫu nội dung), cấm mẫu allowlist theo định danh vĩnh viễn; `NAMING_MAX` (phiếu KN-0029). |

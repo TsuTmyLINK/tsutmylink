@@ -1,4 +1,7 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.5.0)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.6.0)
+
+> **v2.6.0** (09/12/2026, bộ quy ước v13.68.0, phiếu KN-0043 từ tsuscan): mục 6.1 cache Gradle cho job build Android/Flutter (tránh 429
+> Maven Central), không cache ở job ký phát hành, dọn cache PR đã đóng.
 
 > **v2.5.0** (08/12/2026, bộ quy ước v13.56.0, phiếu KN-0035 từ tsufiles): mục 7 công cụ sửa hàng loạt mặc định chỉ kiểm, cờ lạ thoát khác 0.
 
@@ -96,6 +99,32 @@ dùng `unknown` rồi thu hẹp.
 bash hay gặp: `{ kiem_a; kiem_b; } | tee bao-cao.md` hoặc `... | while read` - vế trước/sau `|` chạy trong subshell nên cờ lỗi đặt bên
 trong không về shell cha ⇒ màn hình báo trượt mà cổng thoát 0. Ghi ra tệp rồi `cat`, hoặc dùng `< <(...)`. Tiêu chí đo "phải có" (vd.
 ≥ 1 yêu cầu E1) cần ngưỡng DƯỚI, không chỉ ngưỡng trên.
+
+### 6.1. Cache phụ thuộc trong CI: build Android/Flutter (v2.6.0, phiếu KN-0043 từ tsuscan)
+
+Runner GitHub dùng chung IP; job tải lại toàn bộ plugin Gradle mỗi lượt dễ bị Maven Central trả `429 Too Many Requests`, lộ ra thành lỗi
+khó hiểu `Error resolving plugin [id: 'dev.flutter.flutter-plugin-loader']`. Gặp lỗi này chỉ ở CI ⇒ đọc `Caused by` tìm `429`/`Could not GET`,
+KHÔNG sửa mã.
+
+- Job build/test Android (kể cả `flutter build apk` kiểm thử) `SHOULD` bật cache Gradle có sẵn của `actions/setup-java` (giữ SHA ghim, không
+  thêm action mới):
+  ```yaml
+  - uses: actions/setup-java@<SHA> # vX
+    with:
+      distribution: temurin
+      java-version: '17'
+      cache: gradle
+      cache-dependency-path: |
+        android/**/*.gradle*
+        android/gradle.properties
+        android/gradle/wrapper/gradle-wrapper.properties
+        pubspec.lock
+  ```
+  Cache do lượt chạy PR ghi chỉ PR đó đọc được; chỉ lượt chạy trên nhánh mặc định ghi cache dùng chung.
+- Job dựng bản **KÝ PHÁT HÀNH** `SHOULD NOT` dùng cache Gradle (tải sạch, tránh cache bị đầu độc đi vào bản ký); cân nhắc
+  `gradle/verification-metadata.xml` để ghim checksum phụ thuộc.
+- Repo gần hạn mức cache 10 GB: dọn cache `refs/pull/<n>/merge` của PR đã đóng (`gh cache list` rồi `gh cache delete <id>`, hoặc API
+  `DELETE /repos/<o>/<r>/actions/caches/<id>`) để cache của nhánh mặc định không bị đẩy ra.
 
 ## 7. Chất lượng mã
 

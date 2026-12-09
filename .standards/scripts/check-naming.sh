@@ -88,6 +88,10 @@ for f in "${utf16[@]}"; do
   while IFS= read -r l; do hits+=$'\n'"$f:$l"; done <<<"$h"
 done
 nguon_old='NAMING_OLD'
+# KN-0041: NAMING_OLD= (rỗng) tắt cả naming-old.txt - CI truyền biến chưa đặt (vd. `vars.X` trống) cũng ra rỗng ⇒ để lại dấu vết.
+if [[ -n "${NAMING_OLD+x}" && -z "$NAMING_OLD" && -f naming-old.txt ]]; then
+  echo "check-naming: CẢNH BÁO - NAMING_OLD đặt rỗng nên naming-old.txt bị bỏ qua (cổng tên cũ TẮT). Nếu không chủ ý, bỏ đặt biến (unset)." >&2
+fi
 if [[ -z "${NAMING_OLD+x}" && -f naming-old.txt ]]; then # chỉ khi biến CHƯA đặt; NAMING_OLD= (rỗng) tắt cả tệp
   nguon_old='naming-old.txt'
   # Bỏ BOM UTF-8 và \r (tệp lưu từ Windows): BOM dính vào mẫu dòng đầu làm mẫu không bao giờ khớp = fail-open im lặng.

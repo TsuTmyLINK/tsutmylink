@@ -421,8 +421,11 @@ async fn download(
 
 #[cfg(test)]
 mod tests {
-    //! Năm ca bắt buộc của `APP_INTEGRITY.md` 2.7 (ADR-0011 mục 4): (a) hợp lệ, (b) SHA-256 sai, (c) chữ ký sai,
-    //! (d) phiên bản không mới hơn, (e) huỷ giữa chừng - và mọi ca dừng đều không để lại tệp tạm.
+    //! Sáu ca bắt buộc của `APP_INTEGRITY.md` 2.7 (ADR-0011 mục 4; `app-integrity.json` `update_gate.silent_test` trỏ tệp này):
+    //! (a) hợp lệ, (b) SHA-256 sai, (c) chữ ký sai, (d) phiên bản không mới hơn, (e) huỷ giữa chừng, (f) phát lại mô tả gói bản cũ -
+    //! và mọi ca dừng đều không để lại tệp tạm. Phần "cài + khởi động lại đúng màn hình" của ca (a): test Rust ở `install.rs`
+    //! (`kiem_lai_goi_truoc_khi_chay`, lệnh Scoop mở lại) và test Dart `apps/tmylink/test/update_install_test.dart`
+    //! (lưu màn hình, chạy bộ cài, thoát; mở lại đúng thẻ); bước cài NSIS thật kiểm tay mỗi bản phát hành lớn.
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
     use super::*;
@@ -625,12 +628,6 @@ mod tests {
             assert_eq!(e, UpdateError::NotNewer, "{v}");
             assert!(s.received_requests().await.unwrap().is_empty());
         }
-        // Mô tả gói ký hợp lệ của bản CŨ phát lại dưới thư mục bản mới ⇒ `version` lệch `latest` ⇒ dừng.
-        let old = release("26.12.0301");
-        assert_eq!(
-            verify_descriptor(&old.descriptor, &old.sig, &k, T, NEW, CUR),
-            Err(UpdateError::Mismatch)
-        );
         // Mô tả gói khác sản phẩm/nền tảng/tên tệp ⇒ dừng.
         let pkg = b"x";
         for patch in [
@@ -655,6 +652,16 @@ mod tests {
         assert_eq!(
             verify_descriptor(&b, &sign(&b, &sk(7), "u"), &k, T, NEW, CUR),
             Err(UpdateError::TooLarge)
+        );
+    }
+
+    /// (f) APP_INTEGRITY 2.7: mô tả gói ký hợp lệ của bản CŨ phát lại dưới thư mục bản mới ⇒ `version` lệch `latest` ⇒ dừng.
+    #[test]
+    fn f_mo_ta_goi_ban_cu_phat_lai_thi_dung() {
+        let old = release("26.12.0301");
+        assert_eq!(
+            verify_descriptor(&old.descriptor, &old.sig, &pinned(), T, NEW, CUR),
+            Err(UpdateError::Mismatch)
         );
     }
 

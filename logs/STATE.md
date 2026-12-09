@@ -47,7 +47,7 @@
      Còn: URL bản kê `/.well-known/tsudev/` giữ kèm `TMNC-EXCEPTION` tới khi website chính phục vụ `/.well-known/tsumind/` (PLAN Phase HD-0007).
   4. [x] HD-0018 - XONG 05/12 (nhánh `hd-0018/chi-tieng-viet`, PR `refactor(i18n)`): app chỉ `vi` (bỏ mục Ngôn ngữ), website gỡ `/en/*`
      + 301 (`_redirects`), winget/MSIX/NSIS chỉ `vi-VN`; phiếu WEB-0009 gửi website chính. PR #31 ĐÃ GỘP 06/12 (làn C, HD-0049);
-     còn: phát hành cùng bản Windows kế. Tên bước `website.yml` còn chữ "hreflang" (tệp nhạy cảm - sửa ở PR đụng workflow kế tiếp).
+     còn: phát hành cùng bản Windows kế. Tên bước `website.yml` đã bỏ chữ "hreflang" (PR HD-0076).
   5. [x] HD-0020 - XONG 06/12, PR #32 ĐÃ GỘP (rà độc lập bắt lỗi chặn "mất khoá kho ⇒ màn đồng bộ kẹt `link.storage_key`" - sửa bằng
      dọn kho mồ côi + nút "Xoá danh sách thiết bị đã ghép" + `resetDirectory` xoá kho đồng bộ, ADR-0008 mục 6):
      ghim tsulink `v0.12.0` (`808c630`), `open_with_store_encrypted` + khoá kho `tmylink.link_storage_key.v1` trong kho bí mật HĐH,
@@ -65,6 +65,9 @@
   6c. [x] KN-0047 (tsuscan, 09/12) - nâng SQLite3MC 2.6.1 → 2.7.1 (nhánh `kn-0047/sqlite3mc-2-7-1`): tệp mẫu kho 2.6.1 + test
      `sqlite3mc_compat`, kiểm chéo SQLCipher Zetetic ĐẠT; bẫy ChaCha20 không áp dụng (kho dùng SQLCipher v4). Phiếu rà soát
      `docs/security/ra-soat-sqlite3mc-2-7-1.md`. Lần nâng sau: sinh thêm tệp mẫu bằng bản CŨ trước, giữ tệp cũ. Phát hành cùng bản kế.
+  6d. [x] HD-0076 (bộ quy ước, 09/12) - XONG 09/12 (nhánh `hd-0076/cong-cai-dat-cap-nhat`): sync `13.70.0`; `app-integrity.json` thêm
+     `update_gate.silent_test` trỏ test 6 ca cập nhật một chạm (`APP_INTEGRITY.md` 2.7); `release.yml` gọi
+     `.standards/scripts/check-install-update.sh` trước bước tạo Release (làn C). Phiếu `logs/handover/20261209_HD-0076_*`.
   7. [x] HD-0025 (phiếu ĐÓNG 09/12, v26.12.0803 đã duyệt qua `duyet-moi-truong.py`) - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ

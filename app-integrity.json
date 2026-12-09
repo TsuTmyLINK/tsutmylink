@@ -8,6 +8,7 @@
   "update_gate": {
     "since": "26.12.0201",
     "test": "apps/tmylink/test/update_gate_test.dart",
+    "silent_test": "crates/tmylink-core/src/integrity/update.rs",
     "badge": {
       "icons": "apps/tmylink/windows/runner/resources/update-badge",
       "test": "crates/tmylink-core/tests/integrity.rs"
