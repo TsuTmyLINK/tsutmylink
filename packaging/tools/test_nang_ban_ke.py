@@ -82,6 +82,33 @@ class NangBanKe(unittest.TestCase):
         with self.assertRaises(nb.Loi):
             run(Fake(), token="")
 
+    def test_chuyen_huong_la_loi(self):
+        with self.assertRaises(nb.Loi):
+            run(Fake((302, "")))
+
+    def test_opener_khong_theo_chuyen_huong(self):
+        h = nb._KhongChuyenHuong()
+        self.assertIsNone(h.redirect_request(None, None, 302, "Found", {}, "http://la.example/"))
+
+    def test_doc_ban_ke(self):
+        body = json.dumps({"products": {"tsutmylink": {"channels": {"github": {"latest": "26.12.0803"}}}}})
+        self.assertEqual(nb.manifest_latest("tsutmylink", lambda _u: (200, body)), "26.12.0803")
+        self.assertIsNone(nb.manifest_latest("tsudisk", lambda _u: (200, body)))
+        self.assertIsNone(nb.manifest_latest("tsutmylink", lambda _u: (503, body)))
+        self.assertIsNone(nb.manifest_latest("tsutmylink", lambda _u: (200, "khong-json")))
+
+        def hong(_u):
+            raise OSError("mất mạng")
+
+        self.assertIsNone(nb.manifest_latest("tsutmylink", hong))
+
+    def test_da_cap_nhat(self):
+        self.assertTrue(nb.already_current("26.12.0803", "26.12.0803"))
+        self.assertTrue(nb.already_current("26.12.0901", "26.12.0803"))
+        self.assertFalse(nb.already_current("26.12.0802", "26.12.0803"))
+        self.assertFalse(nb.already_current("26.9.0101", "26.12.0803"))
+        self.assertFalse(nb.already_current(None, "26.12.0803"))
+
     def test_main_dry_run_khong_goi_mang(self):
         self.assertEqual(nb.main(["--version", V, "--dry-run"]), 0)
         self.assertEqual(nb.main(["--version", "26.12.0803-rc.1", "--dry-run"]), 1)

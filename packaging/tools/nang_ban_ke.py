@@ -10,8 +10,10 @@ Chuẩn: APP_INTEGRITY.md 2.1 + 8.1, PACKAGING.md 9, ADR-0012 mục 12 của b�
   `android` (integrity.rs `decide`) - đúng vì hai nền tảng phát hành CÙNG MỘT Release.
 - Chốt chặn ở máy chủ: máy chủ tự GET trang Release `v<bản>` - Release còn NHÁP (404) ⇒ 409 `download_unverified`, KHÔNG nâng. Vì vậy
   chỉ gọi SAU khi chủ dự án công bố Release (workflow kenh-phat-hanh.yml, sự kiện `release: published`).
-- Kết quả: 2xx = đã nâng; 409 `version_not_newer` = đã nâng từ trước (xong, chạy lại an toàn); 409 `download_unverified` = thử lại;
-  còn lại ⇒ mã thoát 1 (job đỏ).
+- Trước khi gọi, đọc bản kê công khai: `latest` kênh đã >= bản định nâng ⇒ bỏ qua (máy chủ nhận lại ĐÚNG bản đang có bằng 200 và
+  ghi thêm một dòng kiểm toán - lịch 6 giờ không được làm loãng log đó). Đọc bản kê lỗi ⇒ vẫn gọi (máy chủ là nơi quyết định).
+- Kết quả: 2xx = đã nâng; 409 `version_not_newer` = bản trên máy chủ đã MỚI HƠN (xong); 409 `download_unverified` = thử lại;
+  3xx (KHÔNG theo chuyển hướng: urllib sẽ chép header token sang `Location`) và lỗi khác ⇒ mã thoát 1 (job đỏ).
 - KHÔNG BAO GIỜ in token: mọi dòng in ra đều qua `redact`. Chỉ dùng thư viện chuẩn.
 """
 from __future__ import annotations
@@ -29,6 +31,8 @@ from typing import Callable
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ENDPOINT = "https://tsumind.com/api/versions/raise"
+# Cùng URL bản kê app đọc (crates/tmylink-core/src/integrity.rs MANIFEST_URL).
+MANIFEST_URL = "https://tsumind.com/.well-known/tsudev/versions.json"  # TMNC-EXCEPTION: đường bản kê đang phục vụ; /.well-known/tsumind/ còn 404 (PLAN HD-0007)
 CHANNEL = "github"
 VERSION_RE = re.compile(r"^[0-9]{2}\.[1-9][0-9]?\.[0-3][0-9][0-9]{2}$")  # bản ổn định YY.M.DDNN - bản thử không lên bản kê
 # Trường đọc từ packaging/package.json được kiểm khuôn TRƯỚC khi ghép URL gọi mạng (tệp trong repo nhưng vẫn kiểm).
@@ -69,13 +73,53 @@ def endpoint(name: str) -> str:
 Post = Callable[[str, dict[str, str], bytes], "tuple[int, str]"]
 
 
-def http_post(url: str, headers: dict[str, str], body: bytes) -> tuple[int, str]:
-    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+class _KhongChuyenHuong(urllib.request.HTTPRedirectHandler):
+    """3xx thành HTTPError: urllib mặc định đi theo `Location` (POST ⇒ GET) và chép NGUYÊN header `x-versions-token` sang host đó."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, PLR0913
+        return None
+
+
+_OPENER = urllib.request.build_opener(_KhongChuyenHuong)
+
+
+def _send(req: urllib.request.Request, limit: int) -> tuple[int, str]:
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:  # noqa: S310 - URL hằng số https
-            return r.status, r.read(4096).decode("utf-8", "replace")
+        with _OPENER.open(req, timeout=TIMEOUT_S) as r:  # URL hằng số https
+            return r.status, r.read(limit).decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
-        return e.code, e.read(4096).decode("utf-8", "replace")
+        return e.code, e.read(limit).decode("utf-8", "replace")
+
+
+def http_post(url: str, headers: dict[str, str], body: bytes) -> tuple[int, str]:
+    return _send(urllib.request.Request(url, data=body, headers=headers, method="POST"), 4096)
+
+
+def http_get(url: str) -> tuple[int, str]:
+    return _send(urllib.request.Request(url, headers={"user-agent": USER_AGENT}), 1 << 20)
+
+
+def _core(v: str) -> tuple[int, ...] | None:
+    m = re.match(r"^([0-9]{2})\.([0-9]{1,2})\.([0-9]{4})(?:-|$)", v) if isinstance(v, str) else None
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def manifest_latest(name: str, get: Callable[[str], "tuple[int, str]"] = http_get) -> str | None:
+    """`latest` kênh github của `name` trên bản kê công khai; không đọc được/không có ⇒ None. Chỉ để BỎ QUA lượt thừa -
+    không kiểm chữ ký nên không bao giờ dùng để quyết định nâng."""
+    try:
+        status, text = get(MANIFEST_URL)
+        if status != 200:
+            return None
+        latest = json.loads(text)["products"][name]["channels"][CHANNEL]["latest"]
+        return latest if isinstance(latest, str) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def already_current(current: str | None, version: str) -> bool:
+    a, b = _core(current or ""), _core(version)
+    return a is not None and b is not None and a >= b
 
 
 def raise_latest(
@@ -141,6 +185,10 @@ def main(argv: list[str] | None = None) -> int:
         say(f"{name}/{CHANNEL} {a.version} url={release_url(repo, a.version)}")
         if a.dry_run:
             say("dry-run - không gọi máy chủ")
+            return 0
+        current = manifest_latest(name)
+        if already_current(current, a.version):
+            say(f"bỏ qua: bản kê đang ở {current} (>= {a.version})")
             return 0
         status, detail = raise_latest(
             name=name, repo=repo, version=a.version, token=token,
