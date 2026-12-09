@@ -65,6 +65,9 @@
   6c. [x] KN-0047 (tsuscan, 09/12) - nâng SQLite3MC 2.6.1 → 2.7.1 (nhánh `kn-0047/sqlite3mc-2-7-1`): tệp mẫu kho 2.6.1 + test
      `sqlite3mc_compat`, kiểm chéo SQLCipher Zetetic ĐẠT; bẫy ChaCha20 không áp dụng (kho dùng SQLCipher v4). Phiếu rà soát
      `docs/security/ra-soat-sqlite3mc-2-7-1.md`. Lần nâng sau: sinh thêm tệp mẫu bằng bản CŨ trước, giữ tệp cũ. Phát hành cùng bản kế.
+  6d. [ ] HD-0076 (bộ quy ước, 09/12, CHẶN PHÁT HÀNH; 5e TRƯỢT từ 23/12/2026) - sync `13.70.0`; `app-integrity.json` thêm
+     `update_gate.silent_test` trỏ test 6 ca cập nhật một chạm (`APP_INTEGRITY.md` 2.7); `release.yml` gọi
+     `.standards/scripts/check-install-update.sh` trước bước tạo Release (làn C). Phiếu `logs/handover/20261209_HD-0076_*`.
   7. [x] HD-0025 (phiếu ĐÓNG 09/12, v26.12.0803 đã duyệt qua `duyet-moi-truong.py`) - duyệt Environment `release` qua `~/.claude/hooks/duyet-moi-truong.py` (`--ra-doc-lap` vì có khoá ký) ở lượt phát hành kế.
 - [ ] **Việc chủ dự án giao 05/12** (PLAN mục 7):
   - [x] BR-0001 - XONG 05/12 (nhánh `br-0001/bo-nhan-dien`): `site/scripts/brand-assets.mjs` + `assets/brand/brand.json` sinh 74 tệp từ
