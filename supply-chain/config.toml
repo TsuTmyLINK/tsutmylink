@@ -804,8 +804,9 @@ version = "1.1.6"
 criteria = "safe-to-run"
 
 [[exemptions.rustls]]
-version = "0.23.46"
+version = "0.23.48"
 criteria = "safe-to-deploy"
+notes = "KN-0051 (10/12/2026): nâng 0.23.46 -> 0.23.48 để rời ring. Rà diff (cargo vet diff, 945 dòng, lọc dòng thêm): thêm deprecated cho ring/quic, X25519MLKEM768 mặc định; không thêm unsafe, FFI, IO tệp/mạng/tiến trình."
 
 [[exemptions.rustls-native-certs]]
 version = "0.8.5"

@@ -384,6 +384,15 @@ fn mozilla_roots_load_and_build_android_style_client() {
     // Toàn bộ kho phải đọc được (một mục hỏng sẽ âm thầm làm mất CA thật).
     assert_eq!(roots.len(), webpki_root_certs::TLS_SERVER_ROOT_CERTS.len());
     assert!(roots.len() > 100);
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = crypto_provider().install_default();
     assert!(reqwest::Client::builder().tls_certs_only(roots).build().is_ok());
+}
+
+/// KN-0051: nhà cung cấp mật mã là aws-lc-rs và ưu tiên trao đổi khoá hậu lượng tử.
+#[test]
+fn crypto_provider_uu_tien_hau_luong_tu() {
+    let p = crypto_provider();
+    let first = p.kx_groups.first().expect("phải có nhóm trao đổi khoá");
+    assert_eq!(first.name(), rustls::NamedGroup::X25519MLKEM768);
+    assert!(p.kx_groups.iter().any(|g| g.name() == rustls::NamedGroup::X25519));
 }
