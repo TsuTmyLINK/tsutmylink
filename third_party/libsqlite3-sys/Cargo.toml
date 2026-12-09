@@ -116,7 +116,7 @@ optional = true
 
 # tmylink: nguồn amalgamation SQLite3MultipleCiphers thay cho sqlite3/sqlite3.c (ADR-0004; bản vá gốc tsuscan ADR-0009).
 [build-dependencies.sqlite3mc-src]
-version = "=206.1.0"
+version = "=207.1.0"
 
 [build-dependencies.syn]
 version = "3.0.1"
