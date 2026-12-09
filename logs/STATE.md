@@ -80,9 +80,15 @@
   Theo dõi: lượt Scorecard đầu trên `main` (runner `ubuntu-24.04` - nếu bước publish báo lỗi xác minh workflow thì đổi `ubuntu-latest`);
   PR Dependabot nâng crate sẽ đỏ bước `cargo vet` tới khi `cargo vet diff` + `certify`/miễn trừ có lý do (chủ đích). KN-0040 đã ĐÓNG
   ở bộ quy ước v13.66.0 ⇒ sync `.standards/` lượt kế. Việc nghiệm thu thiết bị thật dồn vào checklist P12.
-- [ ] VK-0001 - Đưa tsutmylink vào bản kê phiên bản chung (WEB-0012 ĐÓNG 09/12, tsumind#540): bản kê chưa có sản phẩm ⇒ cổng phiên bản
+- [x] VK-0001 - XONG 09/12 - Đưa tsutmylink vào bản kê phiên bản chung (WEB-0012 ĐÓNG 09/12, tsumind#540): bản kê chưa có sản phẩm ⇒ cổng phiên bản
   trong app bất hoạt. Token đã có trên máy (`versions-raise.env`) ⇒ KHÔNG chờ chủ dự án: agent đưa vào Environment `release` + thêm bước
   vào `release.yml` (mẫu `tsudisk`). Làm trước P12.
+  09/12 (PR #58, nhánh `vk-0001/nang-ban-ke`): workflow `kenh-phat-hanh.yml` (release published + lịch 6 giờ + chạy tay) + công cụ
+  `packaging/tools/nang_ban_ke.py` (13 test); Environment `versions` (main + thẻ `v*`) giữ `VERSIONS_RAISE_TOKEN`. Rà độc lập opus ĐẠT;
+  đã sửa 2 mục nên sửa (chặn chuyển hướng khi POST - urllib chép header token; đọc bản kê bỏ qua lượt thừa vì máy chủ nhận lại đúng
+  bản bằng 200 + ghi kiểm toán). Đã gộp, chạy tay ⇒ `versions.json` production có `tsutmylink` github 26.12.0803; lượt lại bỏ qua;
+  test bản kê thật (`--ignored`) kiểm khoá Windows + Android ĐẠT. Gợi ý chưa làm: ruleset thẻ `v*` (chặn
+  tạo/xoá/sửa trừ admin) bảo vệ cả Environment `release` + `versions`. AKB LES-20261209-1705-e9f9; phiếu KN-0046 gửi bộ quy ước.
 - 09/12: chủ dự án giao 2 việc toàn hệ ⇒ phiếu ở bộ quy ước: HD-0064 (đổi tên Worker/Pages/Render `tsudev*` ⇒ `tsumind*`, tsutmylink không
   có tài nguyên phải đổi), KN-0044 (hướng dẫn cấp quyền API GitHub/Google/Cloudflare/Telegram); đã nhắn `tsudev-standards-8a`.
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
