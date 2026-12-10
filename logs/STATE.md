@@ -147,8 +147,8 @@
   Phát hành cùng bản kế.
 - [x] **MAU-0002 - màu xanh coban + vàng nắng** (10-11/12, nhánh `mau-0002/xanh-vang`): sync `13.79.0`; app (nút chính gradient, vạch vàng
   dưới tiêu đề, nút "Nhập / Xuất tệp" có chữ), website, golden, ảnh + video, OG. HD-0185: website chỉ còn Windows/Android + cổng CI.
-  HD-0163: cổng logo thêm `--css` + maskable, sửa ảnh website mất logo; còn 👤 nghiệm thu icon máy thật. Phiếu `WEB-0025`: báo phiên
-  website chính khi website deploy xong.
+  HD-0163: cổng logo thêm `--css` + maskable, sửa ảnh website mất logo; còn 👤 nghiệm thu icon máy thật. XONG: PR #74 gộp `a31a7f8`, website deploy 11/12, đã báo
+  phiên website chính xử lý `WEB-0025`.
 - [ ] **PH-KE** - phát hành bản kế (MAU-0002 + HD-0106 + HD-0127), rồi VB1 → VB2 → VB3 → UI-51 (thứ tự ở `docs/PLAN.md`).
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
