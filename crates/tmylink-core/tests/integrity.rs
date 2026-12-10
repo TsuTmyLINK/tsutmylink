@@ -371,8 +371,6 @@ fn url_cap_nhat_la_thi_dung_mac_dinh() {
         "https://github.com/TsuTmyLINK/tsutmylink/releases/tag/v26.12.1501",
         "https://tmylink.tsumind.com/download/",
         "https://play.google.com/store/apps/details?id=com.tsumind.tmylink",
-        "https://play.google.com/store/apps/details?id=com.tsumind.tmylink&hl=vi",
-        "ms-windows-store://pdp/?productid=9NXXXXXXXXXX",
     ] {
         assert_eq!(allowed_update_url(ok).as_deref(), Some(ok));
     }
@@ -381,6 +379,10 @@ fn url_cap_nhat_la_thi_dung_mac_dinh() {
         "https://github.com/TsuTmyLINK/tsutmylink/releases/../../evil/releases",
         "https://github.com/TsuTmyLINK/tsutmylinkx/releases/",
         "https://play.google.com/store/apps/details?id=com.tsumind.tmylinkevil",
+        "https://play.google.com/store/apps/details?id=com.tsumind.tmylink&hl=vi",
+        "https://play.google.com/store/apps/details?id=com.tsumind.tmylink&id=com.khac",
+        "ms-windows-store://pdp/?productid=9NXXXXXXXXXX",
+        "https://github.com/TsuTmyLINK/tsutmylink/releases/%2e%2e/x",
         "https://tmylink.tsumind.com.evil.example/",
         "https://tmylink.tsumind.com/ x",
         "https://user@tmylink.tsumind.com/",

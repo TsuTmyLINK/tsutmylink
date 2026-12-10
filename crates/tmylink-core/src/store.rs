@@ -290,7 +290,7 @@ impl Store {
 
     /// Kiểm nghiệp vụ + tham chiếu + chuyển thành giá trị cột.
     pub(crate) fn prepare<T: Content>(&self, data: &T) -> Result<Vec<SqlValue>> {
-        data.check()?;
+        data.check_on_save()?;
         for (field, target, rid) in data.references() {
             if !self.exists(target, rid)? {
                 return Err(Error::BrokenReference { field });
@@ -412,7 +412,7 @@ pub(crate) fn read_stored<T: Content>(row: &Row<'_>, entity: Entity) -> Result<S
 /// Kiểm nghiệp vụ + độ dài cột của một bản ghi mà không ghi (nhập tệp báo lỗi theo dòng trước khi ghi cả lô).
 /// Không kiểm tham chiếu (cần CSDL) - `insert`/`insert_many` vẫn kiểm lại đầy đủ.
 pub fn validate<T: Content>(data: &T) -> Result<()> {
-    data.check()?;
+    data.check_on_save()?;
     let Value::Object(map) = serde_json::to_value(data)? else {
         return Err(Error::InvalidChange("fields"));
     };
