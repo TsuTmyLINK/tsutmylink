@@ -45,6 +45,7 @@ và chữ không cần thiết trong ảnh, vẫn sắc nét, đồng bộ toàn
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
+- **Đã làm**: sync `13.75.0`; logo vector mới 3 bản (`assets/brand/source/tmylink-logo*.svg`, chủ dự án ủy quyền thiết kế), mọi icon
+  sinh lại; cổng `check-logo-nen.py` trong `website.yml` (bỏ qua `tsumind-symbol-*`). Phiếu `WEB` gửi sau khi gộp.
+- **Ngày**: 10/12/2026
 - **Ghi chú cho phiên gửi**:

@@ -132,7 +132,7 @@ if [[ "${1:-}" == --pr ]]; then
   done <<<"$du_lieu"
   (( nc )) || { echo "kiem-tai-khoan-may: PR #$so không có commit nào đọc được - fail-closed." >&2; exit 2; }
   if (( email_tron )); then
-    echo "GỢI Ý: email commit không gắn tài khoản GitHub - nếu commit do máy tạo, đặt \`git config user.email <id>+<login>@users.noreply.github.com\` của tài khoản agent rồi tạo lại commit (LO-0020); KHÔNG nới rào chắn."
+    echo "GỢI Ý: email commit không gắn tài khoản GitHub - nếu commit do máy tạo, đặt \`git config user.email <id>+<login>@users.noreply.github.com\` của tài khoản nguoi-duyet (ADR-0032) rồi tạo lại commit (LO-0020); KHÔNG nới rào chắn."
   fi
   if (( ngoai )); then
     echo "kiem-tai-khoan-may: PR #$so là PR NGOÀI MÁY - KHÔNG Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý (AGENT_PROTOCOL 6.3.1)."

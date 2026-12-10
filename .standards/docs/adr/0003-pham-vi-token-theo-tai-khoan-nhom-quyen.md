@@ -103,7 +103,7 @@ Token chỉ đọc riêng cho `--kiem`, giám sát, kiểm kê; được dùng r
 - Ghim `account_id`/`project_ref` trong repo; script deploy chạy `--kiem` chỉ đọc trước khi ghi, báo lỗi nếu tài khoản của token
   khác giá trị ghim.
 - GitHub: `GH_TOKEN=$(gh auth token --user <tk>) <lệnh>` theo từng lệnh.
-- Zero Secret Exposure `SECURITY_BASELINE.md` 12.1-12.3 không đổi. Agent không tự tạo/xoay token nền tảng - chủ dự án tạo theo ADR. **Sửa bởi ADR-0019 (04/12/2026)**: agent tự xoay nhóm A/B; câu này chỉ còn áp cho bước cần đăng nhập web (nhóm C).
+- Zero Secret Exposure `SECURITY_BASELINE.md` 12.1-12.3 không đổi. Agent không tự tạo/xoay token nền tảng - chủ dự án tạo theo ADR. **Sửa bởi ADR-0019 (04/12/2026)**: agent tự xoay nhóm A/B; câu này chỉ còn áp cho bước cần đăng nhập web (nhóm C). **Sửa bởi ADR-0031 (10/12/2026)**: nền tảng có token gốc trong kho thì agent tự tạo/sửa/xoay/thu hồi token con và tài nguyên; chủ dự án chỉ tạo/gia hạn token gốc.
 
 ### 4.6. Ngoài phạm vi
 

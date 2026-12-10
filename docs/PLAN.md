@@ -462,6 +462,29 @@ mới: không khoá nhầm (đúng thiết kế "không chắc ⇒ không khoá"
 
 **Nghiệm thu**: lượt phát hành kế tự nâng bản kê; `versions.json` production có `tsutmylink`. **Mô hình**: Opus (workflow phát hành, làn C)
 
+### Phase HD-0127 - Logo mới không nền, không chữ (phiếu HD-0127, chủ dự án ủy quyền thiết kế 10/12/2026)
+
+- [x] Logo vector mới (vòng vuông lồng vòng tròn, xanh dương + vàng) 3 bản Tối/Sáng/adaptive; mọi icon website + app sinh lại
+- [x] Cổng `check-logo-nen.py` trong `website.yml`; sync bộ quy ước `13.75.0`
+- [ ] Phiếu `WEB` cho website chính (thẻ `/apps`) sau khi gộp
+
+**Nghiệm thu**: cổng logo đạt trong CI, `brand-assets.mjs --check` khớp, golden xanh, phiếu `WEB` đã gửi.
+
+### Phase MAU-0002 - Đổi màu chủ đạo sang xanh dương + vàng (chủ dự án giao 10/12/2026) - LÀM TRƯỚC bản phát hành kế
+
+> Yêu cầu: tươi sáng, trẻ trung, năng động; hợp môi trường nhà nước, tinh thần chuyển đổi số chuyên nghiệp, vẫn đẹp và có dấu ấn
+> sản phẩm cá nhân. Thay hồng phấn trầm của MAU-0001. Hướng đề xuất: chính xanh dương `#1F6FEB`, nhấn vàng `#F2B000` (khớp logo mới).
+
+- [ ] Phiếu `HD` ở bộ quy ước đổi `tokens/products/tmylink.json` (repo này KHÔNG sửa `.standards/`); bộ quy ước chạy cổng
+      `check-products.mjs`. Rủi ro cần xử lý: xanh dương sát `tsumind` (H 249) và `guard` (H 273); vàng sát màu cảnh báo - vàng chỉ
+      làm màu nhấn/trang trí, không làm chữ trên nền sáng, không dùng cho trạng thái
+- [ ] Sync bộ quy ước; website (`site/`), app Flutter (`tool/gen_tokens.dart`), `manifest.webmanifest` `theme_color`, màu logo nếu
+      bảng chốt khác màu logo hiện tại
+- [ ] Sinh lại golden + ảnh/video website + ảnh OG bằng Flutter ghim 3.47.8; ảnh trước/sau Sáng + Tối cho chủ dự án xem
+- [ ] Phiếu `WEB` cho website chính (màu thẻ `/apps`); gộp chung được với phiếu logo của HD-0127
+
+**Nghiệm thu**: tương phản WCAG AA hai giao diện (axe-core trong CI), golden + website xanh, chủ dự án duyệt ảnh. **Mô hình**: Sonnet
+
 ### Phase P12 - Nghiệm thu đa thiết bị + v1.0.0
 
 **Nghiệm thu**: phiên mới điều khiển trình duyệt + điện thoại qua `adb` chạy toàn bộ kịch bản (danh bạ, sổ văn bản, nhắc

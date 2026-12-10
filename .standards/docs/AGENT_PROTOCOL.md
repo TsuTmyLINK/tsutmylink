@@ -1,8 +1,12 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.34.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.36.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.36.0** (10/12/2026, bộ quy ước v13.76.0, [ADR-0032](adr/0032-tac-gia-commit-la-chu-du-an.md), XD-0048 - chủ dự án chọn): mục 6.3.1
+> điểm 2a - email tác giả commit của máy đổi sang noreply của `nguyentrangtinhsu` (đóng góp dồn về chủ dự án); `tsumind-tsudev` vẫn đẩy,
+> mở PR, gộp; danh mục bắt buộc trước khi xoá một tài khoản GitHub ở ADR-0032 mục 2.3.
 >
 > **v2.34.0** (09/12/2026, bộ quy ước v13.67.0, XD-0035 - chủ dự án chốt trực tiếp): mục 6.3.1 điểm 2a - danh tính commit agent
 > `Tsu MIND` + email noreply của tài khoản `agent` ở MỌI repo; sửa tác giả commit cũ chỉ trên nhánh tính năng của máy đang mở PR
@@ -451,15 +455,18 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
 2. **PR của máy** = `kiem-tai-khoan-may.sh` OK VÀ `kiem-tai-khoan-may.sh --pr <n> --repo <o/r>` thoát 0: tác giả PR vai trò `agent`, mọi
    commit có tác giả + committer là tài khoản trên máy (`web-flow` làm committer và `dependabot[bot]` làm tác giả commit cherry-pick có
    committer là tài khoản máy được chấp nhận). Commit có email không gắn tài khoản GitHub ⇒ ngoài máy (cấu hình `git config user.email`
-   bằng địa chỉ noreply của tài khoản `agent`; repo đặt `user.email` cục bộ khác ⇒ MỌI PR của repo đó bị coi là ngoài máy). `duyet-pr.py`
+   bằng địa chỉ noreply của tài khoản `nguoi-duyet` theo điểm 2a/ADR-0032, hoặc `agent`; repo đặt `user.email` cục bộ khác ⇒ MỌI PR của repo đó bị coi là ngoài máy). `duyet-pr.py`
    thoát 4 in nguyên dòng `NGOÀI MÁY:`/`GỢI Ý:` (sha, tác giả, committer) - đọc lý do trước khi báo chủ dự án (LO-0020). Người push không có trong API: ruleset ADR-0011 (bỏ duyệt cũ khi push mới, người duyệt
    khác người push cuối) che phần đó - tài khoản ngoài máy đẩy thêm commit ⇒ lượt Approve cũ mất, `--pr` thoát 1.
-2a. **Danh tính commit của agent** (v2.34.0, XD-0035 - chủ dự án chốt trực tiếp 09/12/2026): MỌI repo trên máy dùng
-   `git config user.name "Tsu MIND"` và `git config user.email 291851597+tsumind-tsudev@users.noreply.github.com` (noreply của tài khoản
-   `agent` `tsumind-tsudev`; ID đối chiếu bằng `gh api users/tsumind-tsudev --jq .id`). Không dùng email của tài khoản `cam`
-   (`tsudev-tsudev`) hay email thường: GitHub gán commit theo email nên PR thành "ngoài máy" và không tự gộp được.
+2a. **Danh tính commit của agent** (v2.34.0, XD-0035; đổi email từ v2.36.0, [ADR-0032](adr/0032-tac-gia-commit-la-chu-du-an.md), XD-0048 -
+   chủ dự án chọn 10/12/2026): MỌI repo trên máy (và `~/.gitconfig`) dùng `git config user.name "Tsu MIND"` và
+   `git config user.email 75172546+nguyentrangtinhsu@users.noreply.github.com` (noreply của tài khoản `nguoi-duyet` `nguyentrangtinhsu`;
+   ID đối chiếu bằng `gh api users/nguyentrangtinhsu --jq .id`) ⇒ đóng góp GitHub dồn về chủ dự án. Đẩy nhánh, mở PR, gộp VẪN bằng tài
+   khoản `agent` `tsumind-tsudev`; Approve vẫn bằng `nguyentrangtinhsu` (GitHub không chặn tác giả commit tự duyệt, chỉ chặn tác giả PR và
+   người đẩy cuối). Noreply cũ của `tsumind-tsudev` vẫn hợp lệ (chỉ không tính đóng góp cho chủ dự án). Không dùng email của tài khoản `cam`
+   (`tsudev-tsudev`), `ngoai-pham-vi` hay email thường: GitHub gán commit theo email nên PR thành "ngoài máy" và không tự gộp được.
    - Hook SessionStart `phase-context.py` in dòng `[6.3.1]` khi `user.email` hiệu lực của repo không phải noreply của một login vai trò
-     `agent` trong `tai-khoan-may.tsv` (chỉ đọc cục bộ, không in email) ⇒ sửa `git config` TRƯỚC khi commit.
+     `nguoi-duyet`/`agent` trong `tai-khoan-may.tsv` (chỉ đọc cục bộ, không in email) ⇒ sửa `git config` TRƯỚC khi commit.
    - Commit cũ mang danh tính sai trên nhánh PR đang mở: ĐƯỢC `git rebase --exec 'git commit --amend --no-edit --reset-author' origin/main`
      rồi `git push --force-with-lease` CHỈ trên nhánh tính năng của máy (không phải nhánh mặc định, không phải nhánh của tài khoản ngoài
      máy). CHỈ khi mọi commit sẽ bị sửa do chính máy tạo (tác giả là tài khoản `cam` hoặc email cục bộ cũ của máy - đối chiếu
@@ -615,6 +622,19 @@ Mục tiêu: mọi task/Phase hoàn thành không để sót lỗi, dù nhỏ nh
    **Gom việc của chủ dự án** (bộ quy ước v13.29.1): không dừng ở từng lệnh bị chặn - đẩy PR, ghi dòng `!` vào STATE, làm tiếp; cuối Phase
    đưa MỘT khối gồm mọi dòng `!` đã kiểm (PR xanh, đúng thứ tự gộp) để chủ dự án chạy một lượt.
 6. **Đóng Phase/phiên**: kiểm mọi sự cố trong phiên đã có AKB, phiếu cần gửi đã gửi, phiếu nhận đã điền "Kết quả".
+
+### 6.7. Token gốc: agent tự quản lý token và tài nguyên nền tảng (MUST - ADR-0031, chủ dự án 10/12/2026)
+
+1. Việc cần token hoặc tài nguyên trên một nền tảng của hệ (GitHub, Cloudflare, Vercel, Render, Supabase, Neon, Resend...) ⇒ trước hết xem
+   kho có token gốc của nền tảng đó chưa: `tsu-kv --tai-khoan may-agent-ghi liet-ke`, tìm bó `*-tao-token`.
+2. **Có token gốc** ⇒ agent tự làm trọn, không chờ chủ dự án: tạo/sửa/xoay/thu hồi token con, đặt secret CI, tạo dự án, đổi cấu hình. Theo
+   đúng rào chắn ADR-0031 mục 2.3 (stdin, hẹp nhất, có hạn, không leo thang, `verify` trước, sổ hạn + STATE). Mẫu:
+   `scripts/kv/README.md` mục 4.
+3. **Chưa có token gốc** ⇒ soạn bảng phạm vi theo `API_ACCESS.md` mục 8, ghi việc 👤 vào STATE kèm phiếu `XD` ở bộ quy ước, làm việc khác.
+4. **Token gốc hết hạn/thiếu quyền** (`verify` lỗi, HTTP 401/403, sổ hạn nhắc) ⇒ báo NGAY chủ dự án đúng: nền tảng, tên token gốc trên
+   dashboard, bó, quyền/hạn cần thêm, việc bị chặn; phiếu `XD` + dòng 👤 STATE; làm việc khác. Chủ dự án cập nhật xong ⇒ `verify`, sửa
+   sổ hạn, làm tiếp.
+5. Khoá ký phát hành (nhóm D), tên repo/org bất khả xâm phạm, xoá/đổi tên repo, `--admin`/force-push `main` vẫn ngoài phạm vi.
 
 ## 7. Nhiều agent làm song song
 

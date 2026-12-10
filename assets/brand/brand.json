@@ -1,25 +1,29 @@
 {
-  "_ghi_chu": "Cấu hình dây chuyền nhận diện (site/scripts/brand-assets.mjs, BRAND_ASSETS mục 15). Đổi logo: thay ảnh ở source/, sửa sha256 + vùng cắt nếu cần, chạy `node site/scripts/brand-assets.mjs`. CI chạy với --check.",
+  "_ghi_chu": "Cấu hình dây chuyền nhận diện (site/scripts/brand-assets.mjs, BRAND_ASSETS mục 15 + 15.1). Đổi logo: sửa SVG ở source/, cập nhật sha256, chạy `node site/scripts/brand-assets.mjs`. CI chạy với --check.",
   "id": "tmylink",
   "name": "Tsu Tmy LINK",
-  "source": "source/logo-tsutmylink.png",
-  "sha256": "ead34e0bf116d388186635d0ff5b1fa890a88f0c959a7c09beb32306dabd1448",
-  "_ghi_chu_o": "Ô biểu tượng (icon ứng dụng của HĐH): ô xanh đen bo góc vẽ sẵn trên nền trắng - xoá vùng trắng nối liền mép (no-white), giữ nguyên ô.",
-  "tile": { "whiteInner": 12, "whiteOuter": 40, "padding": 0.03 },
-  "_ghi_chu_dau": "Dấu nền trong suốt cho giao diện (header, favicon): cắt vùng dải lụa trong ô, khoá màu theo khoảng cách tới nền ô (nền chuyển sắc dọc bgTop → bgBottom trong khoảng bgY), alpha mềm alphaLo → alphaHi, khử pha trộn với nền.",
-  "mark": {
-    "crop": [320, 320, 390, 390],
-    "bgTop": [23, 66, 98],
-    "bgBottom": [2, 12, 40],
-    "bgY": [300, 720],
-    "alphaLo": 28,
-    "alphaHi": 65,
-    "padding": 0.04
+  "sources": {
+    "dark": {
+      "file": "tmylink-logo.svg",
+      "sha256": "7bd4e3910ee547511ecc7edbcbcb22b9572195b7469e79c77a24fdf0f812924f"
+    },
+    "light": {
+      "file": "tmylink-logo-light.svg",
+      "sha256": "937f5c322a030ec7a9599454dad2653dd8e7ab0834577fdedc54e55aad4f3c96"
+    },
+    "adaptive": {
+      "file": "tmylink-logo-adaptive.svg",
+      "sha256": "aa812e47f19f2b92b6cb81b3c46c1aa77d2b2daeead33471fa431e39eca73968"
+    }
   },
-  "_ghi_chu_nen": "Nền đặc cho icon tràn viền (maskable, apple-touch): chuyển sắc dọc lấy mẫu từ ô gốc.",
-  "solidTop": "#174664",
-  "solidBottom": "#020B28",
-  "maskableScale": 0.56,
-  "appleScale": 0.74,
+  "_ghi_chu_o": "Ô biểu tượng (icon hệ điều hành, nền đặc theo yêu cầu nền tảng - mục 15.1 điểm 1): ô trắng bo góc `radius` (tỉ lệ cạnh), logo bản Sáng chiếm `scale` cạnh.",
+  "tile": {
+    "color": "#FFFFFF",
+    "radius": 0.225,
+    "scale": 0.72
+  },
+  "_ghi_chu_nen": "Icon tràn viền: maskable (vùng an toàn hình tròn 80%) và apple-touch đặt logo bản Sáng trên nền trắng đặc.",
+  "maskableScale": 0.6,
+  "appleScale": 0.76,
   "androidLegacyScale": 0.92
 }

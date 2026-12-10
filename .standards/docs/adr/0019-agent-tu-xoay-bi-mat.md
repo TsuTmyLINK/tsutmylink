@@ -4,6 +4,7 @@
 - **Người quyết định**: chủ dự án (ủy quyền trực tiếp 04/12/2026); phiên bộ quy ước soạn
 - **Sửa**: `SECURITY_BASELINE.md` mục 12.3 điểm 3 (bỏ điều kiện "ủy quyền rõ cho đúng bí mật đó"), thêm mục 12.3.1-12.3.4; ADR-0003 mục
   "agent KHÔNG tự tạo/xoay token nền tảng" chỉ còn áp cho bước cần đăng nhập web (nhóm C dưới đây)
+- **Sửa bởi**: [ADR-0031](0031-token-goc-agent-tu-quan-ly-token-va-tai-nguyen.md) (10/12/2026) - nền tảng có token gốc trong kho thì token của nó chuyển từ nhóm C sang nhóm B; nhóm C chỉ còn bước tạo/gia hạn token gốc
 - **Không thay**: Zero Secret Exposure (12.1), khoá ký phát hành chỉ chủ dự án xoay (12.3 điểm 4), quyền/hook máy (12.9), ADR-0005
 
 ## 1. Bối cảnh
@@ -45,7 +46,8 @@ trừ bước cần đăng nhập web; nhóm D giữ nguyên chỉ chủ dự á
    chưa xoay.
 4. Chỉ xoay bí mật của repo mình. Bí mật thuộc repo khác ⇒ phiếu `XK` con ở repo đó; phiên repo đó tự xoay theo ADR này.
 5. Ghi một dòng kiểm toán vào phiếu `XK` mỗi bí mật: tên (không giá trị), nhóm, ngày, nơi đã cập nhật, cách kiểm chứng, đã thu hồi cũ chưa.
-6. Rào chắn máy giữ nguyên: hook chặn thì không lách; agent không tự tạo token mới có quyền rộng hơn token đang có.
+6. Rào chắn máy giữ nguyên: hook chặn thì không lách; agent không tự tạo token mới có quyền rộng hơn token đang có (với token gốc: không tạo
+   token con có quyền quản lý token - ADR-0031 mục 2.3 điểm 3).
 
 ## 3. Hệ quả
 

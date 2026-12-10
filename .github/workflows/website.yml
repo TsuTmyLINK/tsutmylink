@@ -43,6 +43,13 @@ jobs:
       # Mọi logo/icon (website + app + gói Windows) sinh từ MỘT ảnh gốc assets/brand/source/ (BRAND_ASSETS mục 15, Phase BR-0001).
       - name: Nhận diện khớp ảnh gốc (brand-assets --check)
         run: node scripts/brand-assets.mjs --check
+      - name: Logo giao diện không nền, không chữ (BRAND_ASSETS 15.1)
+        working-directory: .
+        run: |
+          # Logo tsumind-symbol-* là thương hiệu mẹ (nguồn ở bộ quy ước), không thuộc repo này.
+          python3 -I .standards/scripts/check-logo-nen.py --bo-qua '*tsumind-symbol-*' assets/brand site/public/brand
+          # Bản phục vụ trong app đã thu theo mật độ điểm ảnh 1x/2x/3x của ô 28 dp.
+          python3 -I .standards/scripts/check-logo-nen.py --min-px 28 apps/tmylink/assets/brand
       # Site tĩnh: mọi gói npm chỉ dùng lúc dựng - không gói nào tới trình duyệt. Cổng chặn lỗ hổng mức high (phiếu AN1).
       - name: Soát lỗ hổng phụ thuộc (npm audit)
         run: npm audit --audit-level=high

@@ -1,10 +1,14 @@
-# TÀI SẢN THƯƠNG HIỆU (v4.8.0)
+# TÀI SẢN THƯƠNG HIỆU (v4.9.0)
 
 > Logo, dấu hiệu thu gọn, wordmark, favicon và icon ứng dụng của hệ sinh thái
 > TsuMIND: bản gốc nằm ở đâu, sinh ra bằng gì, dùng dấu hiệu nào ở cỡ nào.
 >
 > Màu giao diện nằm ở [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md), không phải ở đây.
 > Tài liệu này nói về **hình ảnh nhận diện** và **màu của chính dấu hiệu**.
+>
+> **v4.9.0** (10/12/2026, bộ quy ước v13.75.0, phiếu HD-0092 từ repo website chính, chủ dự án yêu cầu 10/12/2026): mục 15.1 MỚI -
+> logo dùng trên giao diện ở MỌI website/phần mềm/tool/app không nền màu, không khung, không chữ thừa trong ảnh; cổng
+> `scripts/check-logo-nen.py`; repo sản phẩm là nguồn logo cho thẻ app ở tsumind.com.
 >
 > **v4.7.0** (04/12/2026, bộ quy ước v13.24.0, phiếu KN-0006 từ tsuscan): mục 15 điểm 2 thêm mẫu Python một script (Real-ESRGAN + khử
 > pha trộn nền + Pillow + `--check` chỉ thư viện chuẩn) và bẫy thu nhỏ alpha/`monochrome`; điểm 4 ngoại lệ logo minh hoạ có quầng sáng.
@@ -286,6 +290,7 @@ không phải bằng chứng. Chuỗi băm mới là bằng chứng.
 8. File ảnh lớn không cần lúc chạy `MUST` vào `.gitignore`.
 9. Bộ tài sản bắt buộc ở mục 12 đã đủ, và cổng kiểm CI của repo đã canh nó.
 10. File ảnh nhận được từ bên ngoài đã đối chiếu chuỗi băm theo mục 13.
+11. Logo giao diện đạt mục 15.1 (không nền, không chữ thừa) và `check-logo-nen.py` đạt.
 
 ## 15. Logo sản phẩm riêng (từ v3.6.0)
 
@@ -328,6 +333,39 @@ Một sản phẩm `MAY` có logo riêng thay logo thương hiệu mẹ khi **ch
    (`packages/brand/build-eco-icons.js`).
 
 Ảnh gốc `SHOULD` có cạnh ngắn từ 1024px hoặc là SVG; ảnh nhỏ hơn thì bản 512/1024 là phóng to - ghi nợ trong repo.
+
+### 15.1. Logo giao diện không nền, không chữ thừa (từ v4.9.0, MỌI sản phẩm)
+
+Chủ dự án yêu cầu 10/12/2026 (phiếu HD-0092): logo trong thẻ app ở `tsumind.com`, `/apps`, website sản phẩm, menu hệ sinh
+thái và giao diện phần mềm/tool/app `MUST` đồng bộ toàn hệ - bỏ màu nền và chữ không cần thiết trong ảnh logo, vẫn sắc nét,
+không vỡ. Áp cho logo sản phẩm riêng (mục 15) và mọi nơi đặt logo sản phẩm; logo TsuMIND theo mục 16.
+
+1. **Một tệp nguồn ở repo sản phẩm**: **SVG** (ưu tiên) hoặc PNG/WebP lossless **nền trong suốt**, cạnh ngắn >= **512 px**. `MUST NOT`
+   có nền màu, ô nền bo góc, khung, viền nền; `MUST NOT` có chữ (tên sản phẩm, khẩu hiệu, phiên bản) trong ảnh - tên đặt bằng chữ HTML/
+   giao diện cạnh logo (chữ trong ảnh không đọc được bởi trình đọc màn hình, không dịch, mờ khi thu nhỏ). Chữ cái là CHÍNH dấu hiệu (vd.
+   chữ lồng) thì được, vì đó là hình chứ không phải tên.
+   **Ngoại lệ** - icon của hệ điều hành/cửa hàng giữ nền đặc theo yêu cầu nền tảng, sinh TỪ logo trong suốt và đặt tên rõ để cổng nhận
+   diện: launcher Android (`mipmap-*`, `ic_launcher*`), `.ico`/`.icns`, `apple-touch-icon*`, `*maskable*`, `og-image*`, ảnh cửa hàng
+   (`*store*`), màn hình chờ (`*splash*`), ô Windows (`*-tile*`, `mstile-*`), favicon trình duyệt (`favicon*`, `android-chrome-*`), `*app-icon*`, bộ `*.iconset`/`*.appiconset`/`Assets.xcassets`.
+2. **Hai chế độ**: logo không đủ tương phản (>= 3:1) trên cả nền Sáng và Tối ⇒ thêm bản `-light` (dùng trên nền Sáng) cạnh bản mặc định
+   (nền Tối), và `-adaptive.svg` theo `prefers-color-scheme` khi cần một tệp - như `swico.svg`/`swico-light.svg`/`swico-adaptive.svg`
+   ở `apps/frontend-main/public/eco/` của repo website chính (mục 15 điểm 4).
+3. **Xử lý ảnh raster** (khi chưa có vector): làm ở **kích thước gốc**, `MUST NOT` phóng to, `MUST NOT` nén mất dữ liệu trong lúc tách nền
+   (xuất WebP lossless/PNG, nén có mất dữ liệu chỉ ở bản phục vụ cuối). Nền đồng nhất ⇒ ngưỡng màu + flood fill từ mép + khử pha trộn nền
+   (khử răng cưa, không viền mờ màu nền cũ); ô nền bo góc/chuyển sắc ⇒ vẽ lại vector (mục 15 điểm 4) hoặc xin tệp gốc. Thu nhỏ theo bẫy
+   ở mục 15 điểm 2 (nhân alpha trước).
+4. **Cổng kiểm** `MUST` cho repo có website hoặc giữ logo nguồn: `python3 -I .standards/scripts/check-logo-nen.py <thư mục logo>...`
+   trong CI (repo trung tâm: `scripts/check-logo-nen.py`, test `scripts/test-check-logo-nen.py`). Cổng dò: raster 4 góc đục cùng màu;
+   raster vòng viền thụt 8% cạnh đục cùng màu (ô nền bo góc - ca TsuScan 10/12/2026: góc trong suốt nhưng ô nền chiếm 92% ảnh); raster
+   cạnh ngắn < 512 px (`--min-px` hạ cho bản phục vụ đã thu nhỏ, `MUST NOT` hạ cho tệp nguồn); SVG có `<text>`, nhúng `<image>`, hoặc
+   hình đầu tiên là khối tô đục phủ khung. PNG đọc bằng thư viện chuẩn; WebP/AVIF cần Pillow (CI cài bản ghim) - thiếu thì cổng báo lỗi,
+   không bỏ qua im lặng. Ngoại lệ ngoài điểm 1 ⇒ `--bo-qua <glob>` kèm một dòng lý do trong tài liệu brand của repo; cổng in **LƯU Ý** số tệp
+   bỏ qua. Đầu vào hỏng/quá lớn (> 32 MiB, > 16 triệu điểm ảnh, bom nén, SVG có DOCTYPE) ⇒ mã 2; symlink bỏ qua. Cổng KHÔNG kết luận
+   (không báo) khi SVG dùng `transform`, `<svg>` lồng hay màu từ class/`<style>`, và khi ô nền raster chuyển sắc mạnh - cùng chữ vẽ sẵn
+   trong raster, các ca này soát bằng mắt khi duyệt PR đổi logo.
+5. **Một nguồn cho thẻ app**: repo sản phẩm giao logo đạt điểm 1-2 (URL trên website sản phẩm hoặc tệp trong repo) cho repo website chính
+   qua phiếu `WEB` (`AGENT_PROTOCOL.md` mục 7.2); repo website chính lấy về `apps/frontend-main/public/eco/` (mục 15 điểm 6), không tự vẽ
+   lại hay tách nền thay repo sản phẩm trừ khi chờ quá một lần phát hành (ghi nợ trong PLAN của website).
 
 
 ## 16. Bộ nhận diện TsuMIND (từ v10.0.0; bộ chuẩn hoá từ v10.2.0)

@@ -58,6 +58,10 @@ kbd { border: 1px solid var(--border-strong); border-bottom-width: 2px; border-r
 .thuong-hieu:hover { color: var(--text-primary); }
 .thuong-hieu img { width: 2rem; height: 2rem; }
 .thuong-hieu picture { display: flex; }
+/* Logo hai bản (BRAND_ASSETS 15.1 điểm 2): bản mặc định cho nền Tối, -light cho nền Sáng; theme.js đặt data-theme. */
+.logo-sang { display: none; }
+[data-theme='light'] .logo-toi { display: none; }
+[data-theme='light'] .logo-sang { display: inline; }
 .thuong-hieu--nho { font-size: 1rem; }
 .thuong-hieu--nho img { width: 1.6rem; height: 1.6rem; }
 .menu { display: flex; gap: 0.15rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }

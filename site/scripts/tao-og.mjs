@@ -22,7 +22,7 @@ p { font-size: 23px; line-height: 1.45; color: #B4B4B4; margin: 0; }
 .mien { position: absolute; left: 72px; bottom: 60px; font-size: 22px; color: #C4B491; }
 .anh { position: absolute; left: 640px; top: 86px; width: 860px; border-radius: 14px; border: 1px solid #2C323C; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
 </style></head><body>
-<div class="chu"><div class="dau"><img src="${pub}/brand/tmylink-mark-128.png" alt="">Tsu Tmy LINK</div>
+<div class="chu"><div class="dau"><img src="${pub}/brand/tmylink-logo.svg" alt="">Tsu Tmy LINK</div>
 <h1>Mọi hệ thống, văn bản và hạn xử lý trên một bàn làm việc.</h1>
 <p>Miễn phí cho cán bộ xã, phường. Dữ liệu chỉ nằm trên thiết bị của bạn.</p></div>
 <img class="anh" src="${pub}/anh/vi/tong-quan-dark-1366.webp" alt="">
