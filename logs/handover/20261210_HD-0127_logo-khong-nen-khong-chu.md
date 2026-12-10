@@ -5,7 +5,7 @@
 - **Mã phiếu**: (tsu-phieu điền)
 - **Từ**: `tsumind-org/tsumind-standards` (phiên điều phối, 10/12/2026) - **Đến**: repo sản phẩm này
 - **Thời điểm**: 12:50 10/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: HOÀN THÀNH
 - **Ưu tiên / hạn**: vừa - lần phát hành kế (hoặc trước khi đổi logo/website)
 - **AKB**: không
 
@@ -46,6 +46,6 @@ và chữ không cần thiết trong ảnh, vẫn sắc nét, đồng bộ toàn
 ## 7. Kết quả (phiên nhận điền)
 
 - **Đã làm**: sync `13.75.0`; logo vector mới 3 bản (`assets/brand/source/tmylink-logo*.svg`, chủ dự án ủy quyền thiết kế), mọi icon
-  sinh lại; cổng `check-logo-nen.py` trong `website.yml` (bỏ qua `tsumind-symbol-*`). Phiếu `WEB` gửi sau khi gộp.
+  sinh lại; cổng `check-logo-nen.py` trong `website.yml` (bỏ qua `tsumind-symbol-*`). PR #70 đã gộp; đã gửi phiếu `WEB-0021`.
 - **Ngày**: 10/12/2026
 - **Ghi chú cho phiên gửi**:

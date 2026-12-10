@@ -466,7 +466,7 @@ mới: không khoá nhầm (đúng thiết kế "không chắc ⇒ không khoá"
 
 - [x] Logo vector mới (vòng vuông lồng vòng tròn, xanh dương + vàng) 3 bản Tối/Sáng/adaptive; mọi icon website + app sinh lại
 - [x] Cổng `check-logo-nen.py` trong `website.yml`; sync bộ quy ước `13.75.0`
-- [ ] Phiếu `WEB` cho website chính (thẻ `/apps`) sau khi gộp
+- [x] Phiếu `WEB-0021` cho website chính (thẻ `/apps`) - PR #70 gộp 10/12
 
 **Nghiệm thu**: cổng logo đạt trong CI, `brand-assets.mjs --check` khớp, golden xanh, phiếu `WEB` đã gửi.
 
