@@ -8,6 +8,7 @@ import '../../data/directory_repository.dart';
 import '../../services/url_opener.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/page_title.dart';
 import '../packs/import_pack.dart';
 import 'command_palette.dart';
 import 'group_icons.dart';
@@ -152,7 +153,6 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final search = _SearchButton(label: l.paletteHint, shortcut: narrow ? null : l.paletteShortcut);
     final import = narrow
@@ -173,9 +173,7 @@ class _Header extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Semantics(header: true, child: Text(l.directoryTitle, style: t.headlineSmall)),
-              ),
+              Expanded(child: PageTitle(l.directoryTitle)),
               import,
             ],
           ),

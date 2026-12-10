@@ -12,6 +12,7 @@ import '../../services/settings_store.dart';
 import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/page_title.dart';
 import '../external/open_external.dart';
 import '../lock/set_pin_dialog.dart';
 import '../packs/import_pack.dart';
@@ -27,7 +28,6 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final scope = AppScope.of(context);
-    final t = Theme.of(context).textTheme;
     final narrow = MediaQuery.sizeOf(context).width < 600;
     return ListenableBuilder(
       listenable: Listenable.merge([scope.settings, scope.lock]),
@@ -40,7 +40,7 @@ class SettingsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Semantics(header: true, child: Text(l.settingsTitle, style: t.headlineSmall)),
+                  PageTitle(l.settingsTitle),
                   const SizedBox(height: TsSpace.s4),
                   _Section(title: l.settingsAppearance, children: [_ThemePicker()]),
                   _Section(

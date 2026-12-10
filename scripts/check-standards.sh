@@ -922,7 +922,7 @@ if [[ $IS_CENTRAL == 1 ]]; then
     fi
     if [[ -f scripts/check-products.mjs ]]; then
       if node scripts/check-products.mjs >/dev/null 2>&1; then
-        pass "lớp bản sắc sản phẩm: WCAG, không trùng màu/hoạ tiết, khớp bản sinh"
+        pass "lớp bản sắc sản phẩm: WCAG, không trùng bố cục website, khớp bản sinh"
       else
         fail "lớp bản sắc sản phẩm lỗi - chạy: node scripts/check-products.mjs"
       fi

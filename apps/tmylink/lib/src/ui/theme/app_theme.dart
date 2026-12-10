@@ -127,10 +127,10 @@ ThemeData buildTheme(Brightness brightness) {
         labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: TsFontSize.xs, color: p.textSecondary),
       );
   final border = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(TsRadius.md),
+    borderRadius: BorderRadius.circular(TsRadius.control),
     borderSide: BorderSide(color: p.borderControl),
   );
-  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(TsRadius.md));
+  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(TsRadius.control));
   const minButton = Size(64, 48);
   return base.copyWith(
     colorScheme: scheme,
@@ -179,14 +179,7 @@ ThemeData buildTheme(Brightness brightness) {
       filled: true,
       fillColor: p.bgSurface,
     ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: p.primary,
-        foregroundColor: p.onPrimary,
-        minimumSize: minButton,
-        shape: buttonShape,
-      ),
-    ),
+    filledButtonTheme: FilledButtonThemeData(style: _primaryButtonStyle(p, minButton, buttonShape)),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: p.textPrimary,
@@ -222,6 +215,55 @@ ThemeData buildTheme(Brightness brightness) {
     ),
   );
 }
+
+/// Nút chính theo DESIGN_SYSTEM.md mục 5.1: gradient dọc `primary-from` → `primary-to`, viền sáng trong 1px, bóng
+/// `primary-shadow`; hover chỉ nâng bóng, nhấn bỏ bóng, vô hiệu mờ 0.5.
+/// Chuyển sang widget của `tsumind_ui` khi gói có (phiếu HD-0138 bộ quy ước).
+ButtonStyle _primaryButtonStyle(TsPalette p, Size minimumSize, OutlinedBorder shape) => ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(minimumSize),
+  shape: WidgetStatePropertyAll(shape),
+  // Nền Material nằm DƯỚI lớp gradient: khi vô hiệu phải trong suốt, nếu không độ mờ 0.5 không thấy được.
+  backgroundColor: WidgetStateProperty.resolveWith(
+    (states) => states.contains(WidgetState.disabled) ? Colors.transparent : p.primaryTo,
+  ),
+  foregroundColor: WidgetStatePropertyAll(p.onPrimary),
+  iconColor: WidgetStatePropertyAll(p.onPrimary),
+  overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+  shadowColor: WidgetStatePropertyAll(p.primaryShadow.withValues(alpha: 1)),
+  elevation: WidgetStateProperty.resolveWith((states) {
+    if (states.contains(WidgetState.disabled) || states.contains(WidgetState.pressed)) return 0;
+    return states.contains(WidgetState.hovered) ? 6 : 3;
+  }),
+  backgroundBuilder: (context, states, child) {
+    // Nút phá huỷ đặt `backgroundBuilder` riêng (`dangerButtonStyle`) nên không đi qua đây. `FilledButton.tonal` dùng
+    // chung theme này: app không dùng tonal, nút phụ dùng `OutlinedButton`.
+    final button = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [p.primaryFrom, p.primaryTo],
+        ),
+        borderRadius: BorderRadius.circular(TsRadius.control),
+        // Vòng focus vẽ phía trong: nút cắt mọi thứ vẽ ra ngoài viền.
+        border: states.contains(WidgetState.focused)
+            ? Border.all(color: p.onPrimary, width: 2)
+            : Border.all(color: p.buttonEdge),
+      ),
+      child: child,
+    );
+    return states.contains(WidgetState.disabled) ? Opacity(opacity: 0.5, child: button) : button;
+  },
+);
+
+/// Nút phá huỷ: màu `danger` đặc, không gradient.
+ButtonStyle dangerButtonStyle(TsPalette p) => FilledButton.styleFrom(
+  backgroundColor: p.danger,
+  foregroundColor: p.onStatus,
+  disabledBackgroundColor: p.bgSubtle,
+  disabledForegroundColor: p.textMuted,
+  shadowColor: p.danger,
+).copyWith(backgroundBuilder: (context, states, child) => child!);
 
 // tsumind_ui v0.12.0 dựng TextStyle nhãn không kèm fontFamily ⇒ nhãn rơi về Roboto (không có trên Windows, ra phông
 // hệ thống thay Inter). Gắn lại Inter ở đây; đã báo bộ quy ước qua phiếu bàn giao P4.

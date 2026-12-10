@@ -125,7 +125,7 @@ Future<bool> confirmDanger(BuildContext context, {required String title, require
       actions: [
         TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: p.onStatus),
+          style: dangerButtonStyle(p),
           onPressed: () => Navigator.of(c).pop(true),
           child: Text(action ?? l.actionDelete),
         ),

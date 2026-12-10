@@ -9,6 +9,7 @@ import '../../data/directory_repository.dart';
 import '../../data/document_repository.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/page_title.dart';
 import '../documents/document_labels.dart';
 
 /// Số ngày của biểu đồ hạn xử lý và dải tình trạng hệ thống.
@@ -119,7 +120,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Semantics(header: true, child: Text(l.dashTitle, style: t.headlineSmall)),
+                    PageTitle(l.dashTitle),
+                    const SizedBox(height: TsSpace.s1),
                     Text(l.dashLocalOnly, style: t.bodySmall?.copyWith(color: p.textSecondary)),
                   ],
                 ),

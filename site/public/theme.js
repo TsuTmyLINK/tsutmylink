@@ -111,7 +111,7 @@
   // Dải tải về: tô nền tảng của máy đang xem (chỉ đọc userAgent tại chỗ, không gửi đi đâu). Không JS thì mọi thẻ như nhau.
   try {
     var ua = navigator.userAgent || '';
-    var os = /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows' : /iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Mac OS X/i.test(ua) ? 'macos' : /Linux/i.test(ua) ? 'linux' : '';
+    var os = /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows' : '';
     if (os) goc.setAttribute('data-os', os);
   } catch (e) { /* bỏ qua */ }
 })();

@@ -9,6 +9,7 @@ import '../../bridge/generated/api/error.dart';
 import '../../services/device_sync.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/page_title.dart';
 import 'pair_dialogs.dart';
 
 /// Thiết bị đã ghép đôi nghe thấy gần đây hơn chừng này thì coi là "đang ở gần".
@@ -340,7 +341,7 @@ class _SyncPageState extends State<SyncPage> {
     final p = context.palette;
     final link = _link;
     return Scaffold(
-      appBar: AppBar(title: Text(l.syncTitle)),
+      appBar: AppBar(title: PageTitle(l.syncTitle, style: Theme.of(context).appBarTheme.titleTextStyle, header: false)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
@@ -369,7 +370,7 @@ class _SyncPageState extends State<SyncPage> {
                           ? null
                           : Text(l.syncThisDevice(link.alias(), shortFingerprint(link.fingerprint()))),
                       trailing: !_open && !_starting
-                          ? FilledButton.tonal(onPressed: _start, child: Text(l.syncReopen))
+                          ? OutlinedButton(onPressed: _start, child: Text(l.syncReopen))
                           : null,
                     ),
                     if (_status != null)
@@ -406,7 +407,7 @@ class _SyncPageState extends State<SyncPage> {
                       label: Text(l.syncShowQr),
                     ),
                     if (widget.sync.canScanQr)
-                      FilledButton.tonalIcon(
+                      OutlinedButton.icon(
                         onPressed: _open ? _scanQr : null,
                         icon: const Icon(Icons.qr_code_scanner),
                         label: Text(l.syncScanQr),

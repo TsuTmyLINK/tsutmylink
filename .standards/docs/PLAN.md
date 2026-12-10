@@ -978,3 +978,20 @@ Nghiệm thu: test hook đạt, cổng kiểm đạt, lượt quét thật bắt
 - [ ] `AGENT_PROTOCOL.md` 6.1: cưỡng chế 3 lớp; nội dung công khai đã có dấu vết ⇒ sửa trung tính. CHANGELOG, phiếu con cho mọi repo.
 
 Nghiệm thu: test hook + cổng có ca đạt và ca chặn; `check-standards.sh` gọi cổng mới và đạt trên repo này.
+
+## Phase MAU1 - Màu được trùng, chỉ bố cục website khác; một chuẩn giao diện app bóng kính (phiếu HD-0136, chủ dự án chốt 10/12/2026) - XONG (`13.77.0`)
+
+> Chủ dự án 10/12/2026: (1) `tmylink` = mẫu A "Xanh coban + vàng nắng" (nút Sáng `#0148CB`, Tối `#4785FF`; vàng trang trí `#F2B000` /
+> `#FFD84D`); (2) mọi dự án ĐƯỢC chọn màu trùng dự án khác, chỉ bố cục website phải khác nhau; (3) mọi app desktop/mobile/tool thống nhất một
+> chuẩn: gọn, nhẹ, sạch, đẹp, hiện đại, tối giản, đủ bóng đổ + bóng kính, ưu tiên nút gradient bóng kính hài hoà.
+
+- [x] Chủ dự án chọn kiểu nút/kính chung qua tệp mẫu (`AGENT_PROTOCOL.md` 6.5 điểm 4a): mẫu A "Kính nhẹ, nút gradient dịu"
+- [x] ADR-0033: thay luật cách sắc độ giữa sản phẩm (ADR-0016), chuẩn app chung, thứ tự chuyển đổi
+- [x] `tmylink.json` mẫu A; vai trò vàng trang trí; `products.css`
+- [x] `design-tokens.json`: bóng, kính, nút gradient (Sáng + Tối); `build-tokens.mjs`; cổng đo tương phản tại mọi điểm gradient
+- [x] `check-products.mjs`: bỏ cách màu giữa sản phẩm, GIỮ WCAG + cách `danger`; chặn trùng chữ ký bố cục website; có ca kiểm thử
+- [x] Sửa chỗ mâu thuẫn: `DESIGN_SYSTEM.md`, `ECOSYSTEM_IDENTITY.md` 4.2, `BRAND_ASSETS.md` 12.3, `PRODUCT_POLICY.md` 5.1, `AGENTS.md` 7.2
+- [x] Phát hành `v13.77.0`; đóng HD-0136, nhắn tsutmylink; phiếu HD-0138 (`tsumind-ui-flutter`), HD-0139 (website chính), HD-0140 trở đi (11 repo
+      sản phẩm). `app-la-ban` chưa có bản sao trên máy nên chưa gửi phiếu
+
+Nghiệm thu: mọi cổng token/màu/tương phản + `check-standards.sh` đạt; CI xanh; bản phát hành có `tmylink` mới.

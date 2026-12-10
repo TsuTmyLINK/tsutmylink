@@ -507,15 +507,19 @@ Future<(FakePlatform, SettingsStore)> pumpApp(
   final p = platform ?? FakePlatform();
   final s = await freshSettings({'locale': 'vi', ...prefs});
   await tester.pumpWidget(TmyApp(platform: p, settings: s));
-  // Logo sản phẩm ở thanh bên là ảnh asset: giải mã ảnh chạy bất đồng bộ thật ⇒ nạp trước để golden có logo.
-  // Hai bản: mặc định (nền Tối) và -light (nền Sáng).
+  await precacheLogo(tester);
+  await tester.pumpAndSettle();
+  return (p, s);
+}
+
+/// Logo sản phẩm ở thanh bên là ảnh asset: giải mã ảnh chạy bất đồng bộ thật ⇒ nạp trước để golden và ảnh website
+/// có logo. Hai bản: mặc định (nền Tối) và -light (nền Sáng).
+Future<void> precacheLogo(WidgetTester tester) async {
   await tester.runAsync(() async {
     for (final ten in const ['tmylink-mark.png', 'tmylink-mark-light.png']) {
       await precacheImage(AssetImage('assets/brand/$ten'), tester.element(find.byType(TmyApp)));
     }
   });
-  await tester.pumpAndSettle();
-  return (p, s);
 }
 
 /// Mở màn Sổ văn bản qua thanh điều hướng.

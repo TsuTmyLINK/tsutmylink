@@ -698,7 +698,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get docsExported => 'Đã lưu tệp xuất.';
 
   @override
-  String get docsMoreActions => 'Nhập/xuất tệp';
+  String get docsMoreActions => 'Nhập / Xuất tệp';
 
   @override
   String get importTitle => 'Nhập sổ văn bản từ tệp';

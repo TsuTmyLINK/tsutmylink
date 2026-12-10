@@ -21,8 +21,9 @@ export const RELEASES_URL = `${REPO_URL}/releases`;
 export const EMAIL_BAO_MAT = 'security@tsumind.com';
 
 /**
- * Trạng thái nền tảng - ghi ĐÚNG sự thật (PRODUCT_POLICY 5.1 điểm 4, ADR-0009 bộ quy ước): Windows (P8) có từ v26.12.0401,
- * Android (P9) tiếp theo; Linux/macOS/iOS tạm dừng. Android thành 'co' khi Release mới nhất có APK.
+ * Trạng thái nền tảng - ghi ĐÚNG sự thật (PRODUCT_POLICY 5.1 điểm 4): Windows (P8) có từ v26.12.0401, Android (P9) tiếp theo.
+ * CHỈ liệt kê nền tảng đang phát triển, nền tảng đã dừng không xuất hiện trên website (chủ dự án chốt 10/12/2026).
+ * Android thành 'co' khi Release mới nhất có APK.
  * Windows tự thành 'co' khi bản chụp `data/kenh-cai.generated.json` (`npm run kenh:cai`, PACKAGING 8.1) có Release ổn định;
  * đổi trạng thái thì gửi phiếu WEB cho website chính.
  */
@@ -30,10 +31,7 @@ export const KENH_CAI = kenhCai as KenhCai;
 export const NEN_TANG = [
   { ma: 'windows', ten: 'Windows', trangThai: KENH_CAI.release ? 'co' : 'sap-co' },
   { ma: 'android', ten: 'Android', trangThai: KENH_CAI.release?.tep.some((t) => t.loai === 'apk') ? 'co' : 'sap-co' },
-  { ma: 'linux', ten: 'Linux', trangThai: 'tam-dung' },
-  { ma: 'macos', ten: 'macOS', trangThai: 'tam-dung' },
-  { ma: 'ios', ten: 'iOS', trangThai: 'tam-dung' },
 ] as const;
 
-export const NHAN_TRANG_THAI: Record<string, string> = { 'co': 'Có bản tải', 'sap-co': 'Sắp có', 'tam-dung': 'Tạm dừng phát triển' };
+export const NHAN_TRANG_THAI: Record<string, string> = { 'co': 'Có bản tải', 'sap-co': 'Sắp có' };
 

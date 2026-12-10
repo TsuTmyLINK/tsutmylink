@@ -22,7 +22,7 @@ const T = {
   taiH2: 'Nền tảng',
   // Theo bản chụp kênh cài (NEN_TANG) - không chép tay trạng thái.
   taiP: ((co, sap) => (co.length ? `${co.join(', ')}: có bản tải trên GitHub và trang Tải về.` : 'Chưa có bản phát hành công khai.')
-    + (sap.length ? ` ${sap.join(', ')}: sắp có.` : '') + ' Linux, macOS, iOS tạm dừng.')(
+    + (sap.length ? ` ${sap.join(', ')}: sắp có.` : ''))(
     NEN_TANG.filter((n) => n.trangThai === 'co').map((n) => n.ten), NEN_TANG.filter((n) => n.trangThai === 'sap-co').map((n) => n.ten)),
   mayNay: 'Máy bạn đang dùng',
   hoiDapH2: 'Câu hỏi thường gặp',

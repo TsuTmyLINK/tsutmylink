@@ -475,15 +475,55 @@ mới: không khoá nhầm (đúng thiết kế "không chắc ⇒ không khoá"
 > Yêu cầu: tươi sáng, trẻ trung, năng động; hợp môi trường nhà nước, tinh thần chuyển đổi số chuyên nghiệp, vẫn đẹp và có dấu ấn
 > sản phẩm cá nhân. Thay hồng phấn trầm của MAU-0001. Hướng đề xuất: chính xanh dương `#1F6FEB`, nhấn vàng `#F2B000` (khớp logo mới).
 
-- [ ] Phiếu `HD` ở bộ quy ước đổi `tokens/products/tmylink.json` (repo này KHÔNG sửa `.standards/`); bộ quy ước chạy cổng
+- [x] Phiếu `HD` ở bộ quy ước đổi `tokens/products/tmylink.json` (repo này KHÔNG sửa `.standards/`); bộ quy ước chạy cổng
       `check-products.mjs`. Rủi ro cần xử lý: xanh dương sát `tsumind` (H 249) và `guard` (H 273); vàng sát màu cảnh báo - vàng chỉ
       làm màu nhấn/trang trí, không làm chữ trên nền sáng, không dùng cho trạng thái
-- [ ] Sync bộ quy ước; website (`site/`), app Flutter (`tool/gen_tokens.dart`), `manifest.webmanifest` `theme_color`, màu logo nếu
+- [x] Sync bộ quy ước; website (`site/`), app Flutter (`tool/gen_tokens.dart`), `manifest.webmanifest` `theme_color`, màu logo nếu
       bảng chốt khác màu logo hiện tại
-- [ ] Sinh lại golden + ảnh/video website + ảnh OG bằng Flutter ghim 3.47.8; ảnh trước/sau Sáng + Tối cho chủ dự án xem
-- [ ] Phiếu `WEB` cho website chính (màu thẻ `/apps`); gộp chung được với phiếu logo của HD-0127
+- [x] Sinh lại golden + ảnh/video website + ảnh OG bằng Flutter ghim 3.47.8; ảnh trước/sau Sáng + Tối cho chủ dự án xem
+- [x] Phiếu `WEB` cho website chính (màu thẻ `/apps`); gộp chung được với phiếu logo của HD-0127
+
+- [x] Nút "Nhập / Xuất tệp" có chữ ở Sổ văn bản; vạch vàng (`highlight`, chỉ trang trí) dưới tiêu đề mỗi màn (chủ dự án chốt 10/12)
+- [x] Website chỉ liệt kê nền tảng đang phát triển (chủ dự án chốt 10/12, phiếu `HD-0151`)
+- (dời sang Phase UI-51) Chuẩn app 5.1 phần còn lại (kính mờ thanh đầu/menu/hộp thoại, bóng `app.shadow-*`): chờ widget `tsumind_ui` (`HD-0138`)
 
 **Nghiệm thu**: tương phản WCAG AA hai giao diện (axe-core trong CI), golden + website xanh, chủ dự án duyệt ảnh. **Mô hình**: Sonnet
+
+Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới (`check-nen-tang-dung.py` - HD-0185; `check-logo-nen.py
+--css` + icon maskable - HD-0163); sửa ảnh website mất logo ở thanh bên (có từ HD-0127).
+
+### Thứ tự còn lại (mỗi dòng MỘT phiên / một ngữ cảnh)
+
+1. **PH-KE** - phát hành bản Windows + Android kế (gom MAU-0002, HD-0106, HD-0127): nâng phiên bản, thẻ, kiểm tệp, công bố,
+   `kenh:cai`, Scoop. Nghiệm thu HD-0163 trên máy thật (icon Windows, khay, launcher Android) là 👤.
+2. **VB1** - thùng rác + chọn nhiều dòng.
+3. **VB2** - lịch sử sửa văn bản.
+4. **VB3** - in sổ đăng ký văn bản.
+5. **UI-51** - kính mờ, bóng theo `app.*` bằng widget `tsumind_ui` (CHỜ bộ quy ước phát hành gói, HD-0138).
+6. **P11 còn lại / P12** - nghiệm thu đa thiết bị + v1.0.0.
+
+### Phase VB1 - Sổ văn bản: thùng rác + chọn nhiều (chủ dự án ủy quyền 10/12/2026) - sau bản phát hành có MAU-0002
+
+- [ ] ADR + THREAT_MODEL trước mã: xoá mềm (`deleted_at`), migration có phiên bản, đồng bộ/sao lưu giữa bản cũ và mới không mất dữ liệu
+- [ ] Xoá vào thùng rác + hoàn tác ngay; màn thùng rác: khôi phục, xoá hẳn (xác nhận); tự dọn sau 30 ngày
+- [ ] Chọn nhiều dòng: đổi trạng thái, giao người xử lý, xoá, xuất; ghi cả lô trong MỘT giao dịch ở lõi Rust
+- [ ] Test: migration từ dữ liệu bản đã phát hành, đồng bộ hai thiết bị lệch phiên bản, thao tác bằng bàn phím + trình đọc màn hình
+
+**Nghiệm thu**: `cargo test` + `flutter test` xanh, golden cập nhật, chạy thật trên Windows. **Mô hình**: Opus → Sonnet
+
+### Phase VB2 - Sổ văn bản: lịch sử sửa từng văn bản
+
+- [ ] Nhật ký thay đổi trên máy (trường, giá trị cũ/mới, thời điểm, thiết bị), nằm trong cơ sở dữ liệu mã hoá, có giới hạn dung lượng
+- [ ] Xem ở biểu mẫu văn bản; quyết trong ADR việc đồng bộ và sao lưu nhật ký
+
+**Nghiệm thu**: test lõi + giao diện; xoá hẳn văn bản thì xoá cả nhật ký. **Mô hình**: Opus → Sonnet
+
+### Phase VB3 - In / xuất sổ đăng ký văn bản đến, đi
+
+- [ ] Đối chiếu mẫu sổ trong Nghị định 30/2020/NĐ-CP từ văn bản chính thức TRƯỚC khi làm (ghi nguồn vào docs/)
+- [ ] Xuất XLSX/PDF đúng mẫu theo khoảng ngày, chiều đến/đi; chống chèn công thức như đường xuất hiện có
+
+**Nghiệm thu**: tệp mẫu khớp mẫu sổ, test nội dung ô, chủ dự án xem bản in thử. **Mô hình**: Sonnet
 
 ### Phase P12 - Nghiệm thu đa thiết bị + v1.0.0
 
