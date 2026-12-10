@@ -89,7 +89,20 @@ fn luu_lien_ket_chat_hon_dong_bo() {
         url: "https://a..vn".into(),
         ..System::default()
     };
-    assert!(s.check().is_ok() && s.check_on_save().is_err());
+    assert!(s.check().is_ok() && s.check_on_save(None).is_err());
+    let pinned = System {
+        pinned: true,
+        ..s.clone()
+    };
+    assert!(
+        pinned.check_on_save(Some(&s)).is_ok(),
+        "URL không đổi thì không kiểm lại"
+    );
+    let doi = System {
+        url: "https://b..vn".into(),
+        ..s.clone()
+    };
+    assert!(doi.check_on_save(Some(&s)).is_err());
 }
 
 #[test]

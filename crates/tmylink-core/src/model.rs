@@ -212,8 +212,8 @@ pub trait Content: Serialize + DeserializeOwned + Clone {
     fn check(&self) -> Result<()> {
         Ok(())
     }
-    /// Kiểm khi lưu/nhập tại máy này; mặc định như [`Content::check`].
-    fn check_on_save(&self) -> Result<()> {
+    /// Kiểm khi lưu/nhập tại máy này (`old` = bản đang lưu khi sửa); mặc định như [`Content::check`].
+    fn check_on_save(&self, _old: Option<&Self>) -> Result<()> {
         self.check()
     }
     /// Các trường tham chiếu `(tên cột, loại đích, giá trị)` để kiểm bản ghi đích còn tồn tại khi ghi cục bộ.
@@ -388,8 +388,11 @@ impl System {
 
 impl Content for System {
     const ENTITY: Entity = Entity::System;
-    fn check_on_save(&self) -> Result<()> {
-        check_openable_url(&self.url)?;
+    fn check_on_save(&self, old: Option<&Self>) -> Result<()> {
+        // Chỉ siết khi URL mới hoặc đổi: ghim/bật giám sát một bản ghi cũ (từ đồng bộ, gói) không được báo lỗi URL.
+        if old.is_none_or(|o| o.url != self.url) {
+            check_openable_url(&self.url)?;
+        }
         self.check()
     }
     fn check(&self) -> Result<()> {
@@ -443,7 +446,7 @@ pub fn check_openable_url(url: &str) -> Result<()> {
         .unwrap_or_default();
     let (host, port) = authority.split_once(':').unwrap_or((authority, ""));
     let hidden = |c: char| matches!(c, '\\' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{feff}');
-    let bad = url.len() > 2048
+    let bad = url.chars().count() > 2048
         || url.chars().any(hidden)
         || host
             .split('.')

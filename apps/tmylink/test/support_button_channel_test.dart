@@ -8,6 +8,9 @@ import 'support.dart';
 
 void main() {
   testWidgets('Cài đặt > Giới thiệu: kênh play/appstore không có nút Ủng hộ', (tester) async {
+    // CI truyền thêm kênh mong đợi: lỡ bỏ/gõ sai `TMY_CHANNEL` thì trượt, không xanh giả.
+    const expected = String.fromEnvironment('TMY_EXPECT_CHANNEL');
+    if (expected.isNotEmpty) expect(appChannel, expected);
     await pumpApp(tester, size: const Size(1366, 6000));
     await tester.tap(find.text('Cài đặt').first);
     await tester.pumpAndSettle();

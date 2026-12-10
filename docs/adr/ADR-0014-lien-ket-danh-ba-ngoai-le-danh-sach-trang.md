@@ -34,8 +34,8 @@ miền trong mã là không thể - áp nguyên văn điểm 7 sẽ xoá chức 
 - Rủi ro tồn đọng: gói cấu hình/người dùng có thể thêm liên kết lừa đảo `https` hợp lệ. Giảm thiểu: gói cấu hình phải ký bằng khoá đơn vị đã
   ghim vân tay (ADR-0005), thẻ hiện tên hệ thống, mở bằng trình duyệt hệ điều hành (cảnh báo lừa đảo của trình duyệt vẫn chạy), không WebView.
 - Tên miền IDN hợp lệ không mở được trong danh bạ - chấp nhận; có ca thật thì xét lại bằng ADR mới.
-- Lõi (`model.rs` `check_https_url`) còn nhận khi LƯU vài URL mà app không mở (`xn--`, `\` trong đường dẫn) ⇒ người dùng chỉ thấy
-  `open.failed` lúc bấm. Việc theo sau: kiểm cùng luật ở lõi lúc lưu/nhập gói để báo lỗi tại chỗ (STATE).
+- Lõi kiểm cùng luật khi người dùng lưu URL mới/đổi hoặc nhập tệp bảng (`check_openable_url`). CỐ Ý không áp cho đồng bộ, sao lưu
+  và gói cấu hình đơn vị (giữ `check_https_url`): một bản ghi cũ không được làm trượt cả lô hay cả gói đã ký; app vẫn chặn lúc mở.
 - Khi `tsumind_ui` có `TsuLinkPolicy`/`showTsuOpenExternal`, lối ra của app chuyển sang dùng thành phần chung; liên kết danh bạ vẫn giữ
   `allowedDirectoryLink`.
 
