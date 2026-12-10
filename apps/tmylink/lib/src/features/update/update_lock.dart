@@ -15,6 +15,7 @@ import '../../services/unsaved_work.dart';
 import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../external/open_external.dart';
 import '../settings/backup_section.dart';
 
 /// Phủ modal khoá cập nhật (`APP_INTEGRITY.md` mục 2.2) lên TOÀN BỘ Navigator gốc khi bản kê có chữ ký cho biết có bản
@@ -213,8 +214,16 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
   /// **Tải thủ công** (và kênh không cài tại chỗ được): trang Release/cửa hàng trên trình duyệt.
   Future<void> _manual() async {
     final l = AppLocalizations.of(context);
-    final ok = await widget.platform.urls.open(widget.controller.status.updateUrl);
-    if (!ok && mounted) showWarning(context, l.updateOpenFailed);
+    final url = widget.controller.status.updateUrl;
+    await openExternal(
+      context,
+      widget.platform.urls,
+      url,
+      target: targetForDownloadUrl(url),
+      onRejected: () {
+        if (mounted) showWarning(context, l.updateOpenFailed);
+      },
+    );
   }
 
   String _errorText(AppLocalizations l) => switch (_error) {

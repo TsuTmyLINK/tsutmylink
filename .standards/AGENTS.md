@@ -64,7 +64,7 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | Cài đặt bằng lệnh (winget, Scoop, APT/RPM, Homebrew) | [`docs/PACKAGING.md`](docs/PACKAGING.md) |
 | **Cài không bị chặn**: cửa hàng, ký mã, chống báo nhầm | [`docs/DISTRIBUTION_TRUST.md`](docs/DISTRIBUTION_TRUST.md) |
 | **Apple (iOS, iPadOS, macOS)**: CI/CD từ Ubuntu, ký, TestFlight, bí mật `APPLE_*` | [`docs/APPLE_CICD.md`](docs/APPLE_CICD.md) |
-| **Chính sách sản phẩm**: **chỉ tiếng Việt** (ADR-0021), giao diện theo hệ thống, KHÔNG quảng cáo, Pro + Ủng hộ, huy hiệu, iOS, website có hình/video, **dữ liệu chỉ ở thiết bị - không đồng bộ đám mây** | [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) |
+| **Chính sách sản phẩm**: **chỉ tiếng Việt** (ADR-0021), giao diện theo hệ thống, KHÔNG quảng cáo, **không bán gì - chỉ Ủng hộ** (ADR-0030), **modal trước khi ra ngoài app**, iOS, website có hình/video, **dữ liệu chỉ ở thiết bị - không đồng bộ đám mây** | [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) |
 | **Toàn vẹn ứng dụng**: bản kê có chữ ký, **bắt buộc cập nhật bản mới nhất (modal khoá)**, **cập nhật một chạm**, làm rối mã PRIVATE | [`docs/APP_INTEGRITY.md`](docs/APP_INTEGRITY.md) |
 | **Vị trí cài đặt + dữ liệu**: cài theo người dùng, `TsuMIND\<Sp>`, cấm Documents/OneDrive | [`docs/INSTALL_LOCATIONS.md`](docs/INSTALL_LOCATIONS.md) |
 | **Trạm điều hành + cổng xác thực tập trung**: `console.` sau Cloudflare Access, `id.` cho đăng nhập, website công khai CHỈ ĐỌC, website sản phẩm không có trang quản trị riêng | [`docs/CONTROL_PLANE.md`](docs/CONTROL_PLANE.md) |
@@ -314,7 +314,7 @@ git grep -lP '\x{2014}' -- . | grep -v '^migrations/'
   riêng (tối giản, không trùng bố cục) → Windows hoàn thiện (`.exe` + `winget`/`scoop`) → Android. Linux/macOS/iOS **dừng**, không job
   CI `macos-*`; tới lúc cần ⇒ hỏi chủ dự án ngày rồi ghi Phase `⏰` vào PLAN. Riêng Lotus Share làm Linux song song.
 - Mọi sản phẩm **không quảng cáo, không thông báo làm phiền**: `MUST NOT` tự hiện modal,
-  thông báo, biểu ngữ hay chấm đỏ mời Pro, xin Ủng hộ hay xin đánh giá. Chi tiết:
+  thông báo, biểu ngữ hay chấm đỏ mời mua, xin Ủng hộ hay xin đánh giá. Chi tiết:
   [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) mục 3.8.
 - Mọi sản phẩm phải đủ bộ logo/favicon/icon và siêu dữ liệu nối về `tsumind.com`.
   Chi tiết: [`docs/BRAND_ASSETS.md`](docs/BRAND_ASSETS.md) mục 12 và

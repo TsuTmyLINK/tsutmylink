@@ -202,7 +202,7 @@ là của cùng chủ dự án (rủi ro RK-07), mỗi sản phẩm có khoá k�
 
 - Mỗi hồ sơ gồm: tên sản phẩm + phiên bản, **SHA-256**, link GitHub Release + commit + `gh attestation verify`, link
   báo cáo VirusTotal, tên người ký trong chứng chỉ (khi có), link SBOM, mô tả mục đích + hành vi mạng thật (ví dụ
-  "chạy hoàn toàn cục bộ, chỉ gọi tsumind.com khi người dùng bật đồng bộ Pro"), link chính sách quyền riêng tư +
+  "chạy hoàn toàn cục bộ, chỉ gọi tsumind.com để kiểm bản kê phiên bản"), link chính sách quyền riêng tư +
   `SECURITY.md`. Agent soạn sẵn trong `docs/store/antivirus.md` (mẫu `docs/templates/TRUST_TICKET.md` mục D).
 - **Hạn nội bộ:** phát hiện cờ mới ⇒ nộp hồ sơ trong **≤ 48 giờ**; Release giữ ở nháp tới khi gỡ hoặc 👤 chấp nhận.
 
@@ -222,7 +222,7 @@ Bổ sung cho [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md), áp cho mọi app/
 ### 4.1. Mô hình mối đe doạ và ứng phó sự cố (MUST cho sản phẩm có người dùng)
 
 - `docs/threat-model.md`: STRIDE ngắn (tài sản, ranh giới tin cậy, mối đe doạ, biện pháp, rủi ro còn lại) - cập nhật
-  khi thêm kênh mạng, quyền, định dạng tệp hay đồng bộ Pro.
+  khi thêm kênh mạng, quyền, định dạng tệp hay đồng bộ giữa thiết bị.
 - `docs/incident-response.md`: ai làm gì khi lộ khoá ký / lộ bí mật / tệp phát hành bị gắn cờ / lỗ hổng bị khai thác;
   thu hồi chứng chỉ, quay khoá, rút Release, thông báo người dùng và cơ quan có thẩm quyền theo mục 8.
 
@@ -290,7 +290,7 @@ trên `vbpl.vn` / Công báo, ghi số hiệu + ngày tra vào hồ sơ. Nhóm v
 | Luật An ninh mạng (bản sửa đổi/hợp nhất mới nhất) + nghị định hướng dẫn | Lưu nhật ký hệ thống; phối hợp/cung cấp thông tin khi có yêu cầu hợp pháp; dịch vụ có người dùng VN thuộc diện phải lưu trữ dữ liệu trong nước hay không (dịch vụ TsuMIND phần lớn lưu CỤC BỘ trên máy người dùng - `PRODUCT_POLICY.md` mục 7 - nên giảm phạm vi) |
 | Luật Bảo vệ dữ liệu cá nhân + nghị định hướng dẫn | Tối thiểu hoá dữ liệu; đồng ý rõ ràng; quyền xoá/truy cập (tsumind.com: xoá tài khoản, xuất dữ liệu); thông báo vi phạm; đánh giá tác động khi xử lý dữ liệu nhạy cảm |
 | Luật An toàn thông tin mạng + quy định cấp độ hệ thống thông tin | Phân loại hệ thống; biện pháp kỹ thuật theo cấp độ (repo UBND: áp dụng riêng, không thuộc tài liệu này) |
-| Luật Giao dịch điện tử, quy định thanh toán | Pro/Ủng hộ: biên nhận, điều khoản trước nút mua (`PRODUCT_POLICY.md` 7.5), không lưu dữ liệu thẻ |
+| Luật Giao dịch điện tử, quy định thanh toán | Sản phẩm không mua bán (ADR-0030); ủng hộ chỉ diễn ra trên `tsumind.com/ung-ho`, không lưu dữ liệu thẻ |
 | Điều khoản nền tảng (Google Play, Microsoft Store, Apple, GitHub, winget...) | `STORE_SUBMISSION.md` mục 3 |
 | Giấy phép nguồn mở (AGPL-3.0 của hệ; MIT/GPL của bản fork) | Giữ thông báo bản quyền gốc, ghi rõ nguồn fork, công bố mã theo giấy phép |
 

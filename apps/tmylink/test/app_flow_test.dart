@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/bootstrap/platform.dart';
 import 'package:tmylink/src/data/directory_repository.dart';
 import 'package:tmylink/src/features/directory/command_palette.dart';
+import 'package:tmylink/src/services/url_opener.dart';
 
 import 'support.dart';
 
@@ -223,12 +224,14 @@ void main() {
     expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).extended, isTrue);
   });
 
-  test('chặn mở địa chỉ không phải https hoặc có thông tin đăng nhập', () async {
+  test('liên kết danh bạ: chặn địa chỉ không phải https hoặc có thông tin đăng nhập', () async {
     final o = FakeUrlOpener();
-    expect(await o.open('http://a.example/'), isFalse);
-    expect(await o.open('https://user:pw@a.example/'), isFalse);
-    expect(await o.open('javascript:alert(1)'), isFalse);
-    expect(await o.open('https://a.example/x'), isTrue);
+    expect(await openDirectoryLink(o, 'http://a.example/'), isFalse);
+    expect(await openDirectoryLink(o, 'https://user:pw@a.example/'), isFalse);
+    expect(await openDirectoryLink(o, 'javascript:alert(1)'), isFalse);
+    expect(await openDirectoryLink(o, 'https://a.example/x'), isTrue);
+    expect(o.opened, ['https://a.example/x']);
+    expect(o.kinds, [LaunchKind.directory]);
   });
 
   test('so vân tay bỏ gạch, khoảng trắng, hoa thường; rỗng không khớp', () {

@@ -125,7 +125,7 @@ làm Gmail trả `421 4.7.28 ... unusual rate of unsolicited mail ... temporaril
 | Loại thư                                   | `From`                                   | `Reply-To`              |
 | ------------------------------------------ | ---------------------------------------- | ----------------------- |
 | Giao dịch (xác minh, OTP, quên mật khẩu)   | `<Tên sản phẩm> <no-reply@tsudev.com>`   | `contact@tsudev.com`    |
-| Thông báo (nhắc gia hạn Pro, cảnh báo)     | `<Tên sản phẩm> <notifications@tsudev.com>` | `contact@tsudev.com` |
+| Thông báo (cảnh báo)                       | `<Tên sản phẩm> <notifications@tsudev.com>` | `contact@tsudev.com` |
 | An ninh, báo nhầm antivirus (gửi tay)      | `TsuMIND Security <security@tsudev.com>`  | (chính nó)              |
 
 - Mã nguồn: API Resend (`POST https://api.resend.com/emails`) với khoá ở biến môi trường `RESEND_API_KEY`, `MUST NOT`

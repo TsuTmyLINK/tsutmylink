@@ -115,6 +115,10 @@ void main() {
     p.updater.route = UpdateRoute.manual;
     await tester.tap(find.text(_viNow));
     await tester.pumpAndSettle();
+    expect(p.urls.opened, isEmpty, reason: 'modal xác nhận hiện trước, chưa mở');
+    expect(find.text('Mở trang tải về trên github.com?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('external-open')));
+    await tester.pumpAndSettle();
     expect(p.urls.opened, ['https://github.com/TsuTmyLINK/tsutmylink/releases/latest']);
     expect(_modal, findsOneWidget, reason: 'mở trang tải không gỡ khoá');
   });
@@ -124,6 +128,8 @@ void main() {
     p.updater.route = UpdateRoute.manual;
     p.urls.ok = false;
     await tester.tap(find.text(_viNow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('external-open')));
     await tester.pumpAndSettle();
     expect(find.textContaining('tmylink.tsumind.com'), findsOneWidget);
     expect(_modal, findsOneWidget);

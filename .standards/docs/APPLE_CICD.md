@@ -118,10 +118,10 @@ cấm IPA/AltStore/dịch vụ ký ⇒ kênh chính cho iPhone/iPad là **bản 
    ghi rõ "bản trên App Store sẽ có sau". `MUST NOT` hứa ngày cụ thể, `MUST NOT` đăng `.ipa`.
 3. Chỉ khai tính năng **chạy thật trên Safari**; tính năng không có trên web (xem bảng dưới) ghi rõ "chưa có trên
    iPhone/iPad bản web". Kiểm trên Safari iOS thật hoặc BrowserStack/LambdaTest gói miễn phí trước khi ghi ✅.
-4. Dữ liệu: gọi `navigator.storage.persist()`; app E2EE có xuất/nhập tệp và (Pro) đồng bộ - không coi IndexedDB là nơi
+4. Dữ liệu: gọi `navigator.storage.persist()`; app E2EE có xuất/nhập tệp và đồng bộ trực tiếp - không coi IndexedDB là nơi
    lưu duy nhất (Safari có thể xoá dữ liệu trang ít dùng).
-5. TsuMIND Pro trên bản web: mua tại `tsumind.com/pro?app=<ma>` (`PRODUCT_POLICY` 3.7, 0.6 phiếu PRO3) - bản web không
-   thuộc App Store nên không dùng StoreKit; khi có app iOS gốc thì dùng StoreKit `com.tsumind.pro.nam` như mục 9.
+5. Không mua bán (ADR-0030, bỏ TsuMIND Pro từ bộ quy ước v13.73.0): bản web chỉ có nút Ủng hộ theo `PRODUCT_POLICY` 3.7; app iOS gốc
+   không có nút Ủng hộ (mục 3 điểm 4) và không StoreKit.
 6. Phần repo của AP2 (PrivacyInfo, khai mã hoá, `apple.yml` không ký, tệp gọi `apple-testflight.yml` với
    `team-id-pin: ''`) **vẫn làm** - không tốn tiền (repo công khai, runner macOS miễn phí) và để tới 02/2027 chỉ còn H1-H9.
 
@@ -147,7 +147,7 @@ trang tải thêm nút App Store.
 | Repo | App | Bundle ID (+ phần mở rộng) | Công khai | iOS target | Quyền / ghi chú | Workflow Apple hiện có | Việc theo chuẩn này |
 | :-- | :-- | :-- | :-: | :-: | :-- | :-- | :-- |
 | `tsumind-org/lotus-share` | `app` | `com.tsumind.lotusshare` (+`.ShareExtension`) | ✅ | 15.0 | multicast (Apple duyệt), App Groups; `ITSAppUsesNonExemptEncryption=false` | `apple.yml` + job `ios` trong `release-lotus.yml` | Xin multicast; xác minh lại khai mã hoá (AP1 bài học 8: rustls/WebRTC ⇒ có thể là **Có**); chuyển job `ios` sang workflow dùng chung (mục 8.6) |
-| `tsumind-org/qulythuchi` | `apps/app` | `com.tsumind.qulythuchi` (+`.QuickWidget`) | ✅ | 15.5 | libsodium ⇒ khai mã hoá **Có** (CI đã chặn `false`) nhưng Info.plist **chưa có khoá** | `apple.yml` | Thêm `ITSAppUsesNonExemptEncryption=true` + hồ sơ tuân thủ; IAP `com.tsumind.pro.nam` |
+| `tsumind-org/qulythuchi` | `apps/app` | `com.tsumind.qulythuchi` (+`.QuickWidget`) | ✅ | 15.5 | libsodium ⇒ khai mã hoá **Có** (CI đã chặn `false`) nhưng Info.plist **chưa có khoá** | `apple.yml` | Thêm `ITSAppUsesNonExemptEncryption=true` + hồ sơ tuân thủ |
 | `tsumind-org/sound-db` | `apps/app` | `com.tsumind.sounddb` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; khai `false` nhưng dùng `ring` | không | PrivacyInfo + `apple.yml` + xác minh khai mã hoá |
 | `tsumind-org/tsuscan` | `apps/app` | `com.tsumind.tsuscan` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; E2EE nhưng khai `false` | `app-platforms.yml` | PrivacyInfo + xác minh khai mã hoá |
 | `tsumind-tsudev/app-la-ban` | `app` | `com.tsumind.laban` | ✅ | 15.0 | **Thiếu PrivacyInfo và khoá mã hoá**; repo còn ở tài khoản cá nhân | `ci.yml` | PrivacyInfo + khoá mã hoá + `apple.yml`; secret theo repo (environment) |
@@ -192,7 +192,7 @@ trang tải thêm nút App Store.
 | **H6** | Quyết định **khai mã hoá** từng app | Bảng 9.3. Ghi vào `docs/store/IDENTITY.md`. |
 | **H7** | Xin **quyền đặc biệt** | lotus-share: multicast (developer.apple.com/contact/request/networking-multicast). Liệt kê quyền khác nếu có. |
 | **H8** | **Developer ID** cho macOS (nếu phát hành DMG) | Chạy `csr-devid`, tải CSR lên developer.apple.com → Certificates → Developer ID Application (G2 Sub-CA), tải `.cer`, chạy `import-devid`. |
-| **H9** | Thoả thuận **Paid Apps** + thuế + ngân hàng ở App Store Connect | Cần trước khi bán IAP `com.tsumind.pro.nam` / `ung_ho_*`; không cần cho TestFlight. |
+| **H9** | Thoả thuận **Paid Apps** + thuế + ngân hàng ở App Store Connect | Không cần (ADR-0030: không IAP, không bán gì); chỉ thoả thuận Free Apps. |
 
 **Kết quả agent phải có trước Phase 2:** đường dẫn `.p8`, Key ID, Issuer ID, danh sách app đã có App Record, câu trả lời H6/H7 từng app.
 
@@ -345,7 +345,7 @@ Khoá **phải có mặt** (workflow chặn nếu thiếu) để TestFlight khô
 - Chuỗi xin quyền (`NS*UsageDescription`) cho MỌI API nhạy cảm, tiếng Việt (ADR-0021): `CFBundleDevelopmentRegion` = `vi`, chuỗi ở `Info.plist`/`vi.lproj/InfoPlist.strings`.
 - Biểu tượng 1024×1024 **không** kênh alpha; tên hiển thị = `IDENTITY.md`.
 - Không `aps-environment` nếu không dùng push; quyền đặc biệt đã được duyệt (H7).
-- **Thanh toán Pro trong bản iOS:** chỉ qua **StoreKit** - Non-Renewing Subscription `com.tsumind.pro.nam`, ủng hộ `ung_ho_*` (`STORE_SUBMISSION` 4.1); màn mua theo `PRODUCT_POLICY` 3.7.3 (`ProPurchaseSheet` trong `tsumind_ui` v0.6.0). Bản App Store `MUST NOT` dẫn ra thanh toán web.
+- **Không mua hàng trong app** (ADR-0030): không StoreKit, không sản phẩm IAP; bản App Store không có nút/liên kết Ủng hộ (`PRODUCT_POLICY` mục 3 điểm 4).
 - Đăng nhập: tài khoản tsumind.com (OIDC) là tài khoản của chính hệ; nếu app thêm đăng nhập bằng dịch vụ bên thứ ba (Google...) ⇒ xem Hướng dẫn 4.8 (Sign in with Apple hoặc lựa chọn tương đương).
 - **Xoá tài khoản ngay trong app** (Hướng dẫn 5.1.1(v)) - hệ đã có "xoá có xác minh".
 - Thông tin cho người duyệt: tài khoản thử, mô tả quyền đặc biệt, `docs/store/app-store.md`.

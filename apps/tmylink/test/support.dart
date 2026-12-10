@@ -49,11 +49,12 @@ final class FakeBiometric implements BiometricAuth {
 
 final class FakeUrlOpener implements UrlOpener {
   final opened = <String>[];
+  final kinds = <LaunchKind>[];
   bool ok = true;
   @override
-  Future<bool> open(String url) async {
-    if (safeHttpsUri(url) == null) return false;
-    opened.add(url);
+  Future<bool> launch(Uri uri, LaunchKind kind) async {
+    opened.add(uri.toString());
+    kinds.add(kind);
     return ok;
   }
 }

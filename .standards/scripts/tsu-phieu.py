@@ -324,7 +324,8 @@ def lenh_moi(a: argparse.Namespace) -> int:
             so.ghi(kieu="cap", ma=f"{ma}.{c}", ngay=dt.date.today().isoformat(), repo=c,
                    duong_dan=f"logs/handover/{ngay}_{ma}.{c}_{a.chu_de}.md", chu_de=a.chu_de, ghi_chu=f"con của {ma}")
     print(ma)
-    print(f"logs/handover/{ten}")
+    # In đường dẫn tuyệt đối (như --xem-truoc): bên gọi chạy ở repo khác không ghi nhầm vào thư mục hiện tại (HD-0090).
+    print(thu_muc_phieu(root) / ten)
     for c in con:
         print(f"{c}: logs/handover/{ngay}_{ma}.{c}_{a.chu_de}.md")
     if not a.tao:

@@ -8,6 +8,7 @@ import '../../bootstrap/platform.dart';
 import '../../services/data_backup.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../external/open_external.dart';
 import '../settings/backup_section.dart';
 
 /// Trang tải bản chính thức (nút chính của modal - `APP_INTEGRITY.md` 2.3).
@@ -78,8 +79,15 @@ class _UnofficialModalState extends State<UnofficialModal> {
 
   Future<void> _download() async {
     final l = AppLocalizations.of(context);
-    final ok = await widget.platform.urls.open(officialDownloadUrl);
-    if (!ok && mounted) showWarning(context, l.unofficialOpenFailed);
+    await openExternal(
+      context,
+      widget.platform.urls,
+      officialDownloadUrl,
+      target: ExternalTarget.download,
+      onRejected: () {
+        if (mounted) showWarning(context, l.unofficialOpenFailed);
+      },
+    );
   }
 
   Future<void> _export() async {

@@ -16,6 +16,7 @@
 | NSIS ProductCode (khoá gỡ cài HKCU) | `TsuTmyLINK` | `packaging/windows/tmylink.nsi` `UNINST_KEY` | chốt (đổi = winget mất dấu bản đã cài) |
 | MSIX Identity Name / Publisher | `TsuMIND.TsuTmyLINK` / `CN=TsuMIND` | `packaging/package.json` `msix` | **TẠM - thay bằng giá trị Partner Center cấp** (C4, O4) |
 | Android `applicationId` | `com.tsumind.tmylink` (D-18) | `android/app/build.gradle.kts` | chốt khi tạo app trên Play (đổi = app mới) |
+| Mã Microsoft Store (productid) | chưa có - app chưa lên Store | `apps/tmylink/lib/src/services/link_policy.dart` `msStoreProductId` (danh sách trắng lối ra, HD-0106) | 👤 có mã từ Partner Center ⇒ ghim vào hằng này, nếu không nút Cập nhật ngay kênh `msstore` trượt danh sách trắng |
 | Trang chủ | `https://tmylink.tsumind.com/` | `homepage` | chốt |
 | Chính sách quyền riêng tư | `https://tmylink.tsumind.com/privacy/` | `site/src/pages/privacy.astro` | chốt |
 | Điều khoản | `https://tmylink.tsumind.com/terms/` | `site/src/pages/terms.astro` | chốt |
@@ -25,4 +26,4 @@
 | Xếp hạng nội dung (IARC) | Không bạo lực, không nội dung người lớn, không mua trong app, không chia sẻ vị trí; người dùng KHÔNG tương tác với nhau qua app ⇒ dự kiến 3+/Mọi lứa tuổi | hành vi app | đề xuất - 👤 trả lời bảng IARC |
 | Tờ khai dữ liệu | Không thu thập, không chia sẻ dữ liệu; không tài khoản; mạng chỉ theo `network-egress.json` (bản kê phiên bản E1, đồng bộ LAN E4, giám sát HEAD do người dùng bật - ADR-0007) | `network-egress.json`, `docs/THREAT_MODEL.md` | chốt theo mã P8 |
 | Tính năng AI tạo sinh | Không có | mã app | chốt |
-| Thanh toán | Miễn phí, không mua trong app | - | chốt |
+| Thanh toán | Miễn phí, không mua trong app; chỉ nút "Ủng hộ" dẫn tới `tsumind.com/ung-ho?app=tmylink` (không có ở bản `play`/`appstore`, ADR-0030 bộ quy ước) | - | chốt |
