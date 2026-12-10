@@ -26,21 +26,36 @@ const appGithubRepo = '/TsuTmyLINK/tsutmylink';
 /// Đích nút "Mở trang ủng hộ" - không kèm tham số nào khác (mẫu mục 2).
 const supportUrl = 'https://tsumind.com/ung-ho?app=$productSlug';
 
-/// Kiểm chuỗi GỐC trước khi phân tích (mẫu mục 3 điểm 5): chỉ ASCII in được, không khoảng trắng, không `\`; phần
-/// authority không có `%` (thư viện tự giải mã `%74` ⇒ `t`).
-bool _rawOk(String raw) {
-  if (raw.isEmpty || raw.length > 2048) return false;
-  for (final c in raw.codeUnits) {
-    if (c <= 0x20 || c >= 0x7f || c == 0x5c) return false;
-  }
+/// URL Release mặc định - khớp `DEFAULT_UPDATE_URL` của lõi (`crates/tmylink-core/src/integrity.rs`). Dùng khi `updateUrl`
+/// của bản kê trượt danh sách trắng, để người dùng ở modal khoá vẫn có lối tải thủ công.
+const defaultUpdateUrl = 'https://github.com/TsuTmyLINK/tsutmylink/releases/latest';
+
+/// Phần authority (giữa `//` và `/`, `?`, `#` đầu tiên) của chuỗi gốc; rỗng khi không có `//`.
+String _authority(String raw) {
   final start = raw.indexOf('//');
-  if (start >= 0) {
-    final rest = raw.substring(start + 2);
-    final end = rest.indexOf(RegExp('[/?#]'));
-    final authority = end < 0 ? rest : rest.substring(0, end);
-    if (authority.contains('%')) return false;
+  if (start < 0) return '';
+  final rest = raw.substring(start + 2);
+  final end = rest.indexOf(RegExp('[/?#]'));
+  return end < 0 ? rest : rest.substring(0, end);
+}
+
+/// Kiểm chuỗi GỐC trước khi phân tích (mẫu mục 3 điểm 5): không ký tự điều khiển, không khoảng trắng, không `\`; chỉ
+/// ASCII (với [asciiOnlyInAuthority] - liên kết danh bạ, ADR-0014 - chỉ bắt buộc ASCII ở authority: đường dẫn/tham số
+/// có chữ Việt được `Uri` mã hoá phần trăm khi tuần tự hoá lại); authority không có `%` (thư viện tự giải mã `%74` ⇒ `t`).
+bool _rawOk(String raw, {bool asciiOnlyInAuthority = false}) {
+  if (raw.isEmpty || raw.length > 2048) return false;
+  final authority = _authority(raw);
+  for (final c in raw.codeUnits) {
+    if (c <= 0x20 || c == 0x7f || c == 0x5c) return false;
+    if (c > 0x7f && !asciiOnlyInAuthority) return false;
+    if (c >= 0x80 && c <= 0x9f) return false; // C1 điều khiển
+    if (c == 0x2028 || c == 0x2029 || (c >= 0x200b && c <= 0x200f) || c == 0xfeff) return false; // vô hình/đổi chiều
+    if (c >= 0x202a && c <= 0x202e) return false;
   }
-  return true;
+  for (final c in authority.codeUnits) {
+    if (c > 0x7e) return false;
+  }
+  return !authority.contains('%');
 }
 
 /// Host chung cho `https`: không rỗng, không dấu chấm cuối, không nhãn `xn--` (hệ không dùng IDN, chặn tên miền đồng
@@ -54,8 +69,8 @@ bool _hostOk(String host) {
 }
 
 /// Phân tích `https` chung: không thông tin đăng nhập (kể cả `@` rỗng), host hợp lệ.
-Uri? _parseHttps(String raw) {
-  if (!_rawOk(raw)) return null;
+Uri? _parseHttps(String raw, {bool asciiOnlyInAuthority = false}) {
+  if (!_rawOk(raw, asciiOnlyInAuthority: asciiOnlyInAuthority)) return null;
   final Uri u;
   try {
     u = Uri.parse(raw);
@@ -64,10 +79,9 @@ Uri? _parseHttps(String raw) {
   }
   if (u.scheme != 'https' || !u.hasAuthority || u.userInfo.isNotEmpty) return null;
   // `Uri` bỏ `@` rỗng ở `userInfo` ⇒ kiểm thêm trên authority của chuỗi gốc.
-  final rest = raw.substring(raw.indexOf('//') + 2);
-  final end = rest.indexOf(RegExp('[/?#]'));
-  if ((end < 0 ? rest : rest.substring(0, end)).contains('@')) return null;
+  if (_authority(raw).contains('@')) return null;
   if (!_hostOk(u.host)) return null;
+  if (u.hasPort && (u.port < 1 || u.port > 65535)) return null;
   return u;
 }
 
@@ -92,6 +106,7 @@ Uri? allowedAppLink(String raw) {
   final lowerRaw = raw.toLowerCase();
   // Scheme cửa hàng - danh sách đóng, so đủ scheme/host/đường dẫn/tham số.
   if (lowerRaw.startsWith('market:') || lowerRaw.startsWith('ms-windows-store:')) {
+    if (raw.contains('@')) return null;
     final Uri u;
     try {
       u = Uri.parse(raw);
@@ -129,19 +144,16 @@ Uri? allowedAppLink(String raw) {
 
 /// Liên kết hệ thống trong danh bạ (ADR-0014): `https`, không thông tin đăng nhập, host hợp lệ, cổng bất kỳ (hệ
 /// thống nội bộ hay chạy `:8443`). KHÔNG ghim tên miền. Trả `null` khi trượt.
-Uri? allowedDirectoryLink(String raw) => _parseHttps(raw.trim());
+Uri? allowedDirectoryLink(String raw) => _parseHttps(raw.trim(), asciiOnlyInAuthority: true);
 
 /// Một dòng log cục bộ khi trượt (mẫu mục 3 điểm 6): chỉ scheme + host, cắt 100 ký tự - không đường dẫn/tham số.
 String rejectedLinkLog(String raw) {
-  final scheme = raw.contains(':') ? raw.substring(0, raw.indexOf(':')) : '';
-  var host = '';
-  final start = raw.indexOf('//');
-  if (start >= 0) {
-    final rest = raw.substring(start + 2);
-    final end = rest.indexOf(RegExp('[/?#]'));
-    host = end < 0 ? rest : rest.substring(0, end);
-    if (host.contains('@')) host = host.substring(host.lastIndexOf('@') + 1);
-  }
+  // Scheme ngoài khuôn RFC 3986 (vd. `0912345678:abc`) có thể là dữ liệu người dùng ⇒ không in.
+  final colon = raw.indexOf(':');
+  final candidate = colon < 0 ? '' : raw.substring(0, colon);
+  final scheme = RegExp(r'^[A-Za-z][A-Za-z0-9+.-]{0,15}$').hasMatch(candidate) ? candidate.toLowerCase() : '?';
+  var host = _authority(raw);
+  if (host.contains('@')) host = host.substring(host.lastIndexOf('@') + 1);
   final line = 'link.rejected scheme=$scheme host=$host'.replaceAll(RegExp(r'[^\x21-\x7e ]'), '?');
   return line.length > 100 ? line.substring(0, 100) : line;
 }

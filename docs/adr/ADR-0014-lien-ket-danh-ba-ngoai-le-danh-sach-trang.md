@@ -20,10 +20,12 @@ miền trong mã là không thể - áp nguyên văn điểm 7 sẽ xoá chức 
    (`apps/tmylink/lib/src/services/link_policy.dart`) ghim danh sách trắng + modal `ExternalLinkDialog` (`features/external/open_external.dart`).
 2. **Liên kết danh bạ**: KHÔNG qua danh sách trắng tên miền và KHÔNG có modal - bấm "Mở" trên thẻ hệ thống đã là ý định rõ, thẻ hiện tên
    hệ thống. Nhưng vẫn qua đúng bộ kiểm cú pháp của mẫu mục 3 điểm 5 (`allowedDirectoryLink`):
-   - chuỗi gốc chỉ ASCII in được, không khoảng trắng/ký tự điều khiển/`\`; authority không có `%`;
+   - chuỗi gốc không khoảng trắng/ký tự điều khiển (kể cả C1, ký tự vô hình/đổi chiều)/`\`; authority chỉ ASCII và không có `%`;
+     đường dẫn/tham số ĐƯỢC có chữ Việt (danh bạ cũ có URL kiểu `?q=hồ` - `Uri` mã hoá phần trăm khi tuần tự hoá lại; lệch mẫu mục 3
+     điểm 5 có chủ đích, rà độc lập PR #69);
    - chỉ `https`, không thông tin đăng nhập (kể cả `@` rỗng), host không dấu chấm cuối, không nhãn rỗng, không nhãn `xn--` (chặn tên miền
      đồng hình; hệ thống nhà nước dùng tên miền ASCII);
-   - cổng bất kỳ (khác lối ra của app - hệ thống nội bộ hay chạy cổng riêng);
+   - cổng bất kỳ trong `1..65535` (khác lối ra của app - hệ thống nội bộ hay chạy cổng riêng);
    - mở **đối tượng đã phân tích** (chuỗi tuần tự hoá lại), không mở chuỗi gốc; trượt ⇒ không mở, log cục bộ chỉ scheme + host.
 3. Lõi Rust vẫn chỉ nhận `https` khi ghi (THREAT_MODEL T8) - kiểm ở app là lớp thứ hai.
 
@@ -32,6 +34,8 @@ miền trong mã là không thể - áp nguyên văn điểm 7 sẽ xoá chức 
 - Rủi ro tồn đọng: gói cấu hình/người dùng có thể thêm liên kết lừa đảo `https` hợp lệ. Giảm thiểu: gói cấu hình phải ký bằng khoá đơn vị đã
   ghim vân tay (ADR-0005), thẻ hiện tên hệ thống, mở bằng trình duyệt hệ điều hành (cảnh báo lừa đảo của trình duyệt vẫn chạy), không WebView.
 - Tên miền IDN hợp lệ không mở được trong danh bạ - chấp nhận; có ca thật thì xét lại bằng ADR mới.
+- Lõi (`model.rs` `check_https_url`) còn nhận khi LƯU vài URL mà app không mở (`xn--`, `\` trong đường dẫn) ⇒ người dùng chỉ thấy
+  `open.failed` lúc bấm. Việc theo sau: kiểm cùng luật ở lõi lúc lưu/nhập gói để báo lỗi tại chỗ (STATE).
 - Khi `tsumind_ui` có `TsuLinkPolicy`/`showTsuOpenExternal`, lối ra của app chuyển sang dùng thành phần chung; liên kết danh bạ vẫn giữ
   `allowedDirectoryLink`.
 

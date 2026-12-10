@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/l10n/app_localizations.dart';
+import 'package:tmylink/src/app_version.dart';
 import 'package:tmylink/src/features/external/open_external.dart';
 import 'package:tmylink/src/services/link_policy.dart';
 import 'package:tmylink/src/services/url_opener.dart';
@@ -86,6 +87,7 @@ void main() {
       'data:text/html,x',
       'https://tsumind.com/ x',
       'https://tsumind.com/\nx',
+      'market://@details?id=$appPackageId',
       '',
     ];
     for (final u in pass) {
@@ -113,6 +115,7 @@ void main() {
     test('log trượt chỉ có scheme + host, ≤ 100 ký tự', () {
       final line = rejectedLinkLog('https://user:matkhau@evil.vn/duong/dan?so=0912345678');
       expect(line, 'link.rejected scheme=https host=evil.vn');
+      expect(rejectedLinkLog('0912345678:abc'), 'link.rejected scheme=? host=');
       expect(rejectedLinkLog('https://${'a' * 300}.vn/').length, lessThanOrEqualTo(100));
     });
   });
@@ -122,6 +125,12 @@ void main() {
       expect(allowedDirectoryLink('https://dichvucong.gov.vn/p/home'), isNotNull);
       expect(allowedDirectoryLink('https://motcua.example.vn:8443/x?a=1'), isNotNull);
       expect(allowedDirectoryLink('  https://a.example/  ')!.toString(), 'https://a.example/');
+    });
+    test('qua: chữ Việt ở tham số, mở bản đã mã hoá phần trăm', () {
+      final u = allowedDirectoryLink('https://dichvucong.gov.vn/tra-cuu?q=hồ');
+      expect(u, isNotNull);
+      expect(u!.toString(), isNot(contains('ồ')));
+      expect(u.host, 'dichvucong.gov.vn');
     });
     for (final u in [
       'http://a.example/',
@@ -135,6 +144,9 @@ void main() {
       'javascript:alert(1)',
       'intent://x#Intent;end',
       'file:///C:/x',
+      'https://a.example:0/',
+      'https://a.example:99999/',
+      'https://a.example/\u202ex',
     ]) {
       test('trượt: $u', () => expect(allowedDirectoryLink(u), isNull));
     }
@@ -241,6 +253,10 @@ void main() {
   });
 
   group('nút Ủng hộ', () {
+    test('hằng dựng supportEnabled cùng điều kiện với supportEnabledFor', () {
+      expect(supportEnabled, supportEnabledFor(appChannel));
+    });
+
     test('(e) bản dựng play/appstore không có nút', () {
       expect(supportEnabledFor('play'), isFalse);
       expect(supportEnabledFor('appstore'), isFalse);

@@ -123,6 +123,34 @@ void main() {
     expect(_modal, findsOneWidget, reason: 'mở trang tải không gỡ khoá');
   });
 
+  testWidgets('URL cập nhật lõi cho qua nhưng trượt danh sách trắng ⇒ lùi về trang Release', (tester) async {
+    final p = FakePlatform()..backup = FakeDataBackup();
+    p.updates.cachedResult = fakeGate(
+      behind: 1,
+      updateUrl: 'https://play.google.com/store/apps/details?id=com.tsumind.tmylink&hl=vi',
+    );
+    await pumpApp(tester, platform: p, size: const Size(1366, 900));
+    p.updater.route = UpdateRoute.manual;
+    await tester.tap(find.text(_viNow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('external-open')));
+    await tester.pumpAndSettle();
+    expect(p.urls.opened, ['https://github.com/TsuTmyLINK/tsutmylink/releases/latest']);
+  });
+
+  testWidgets('modal xác nhận trên modal khoá: nút quay lại = Huỷ, modal khoá giữ nguyên', (tester) async {
+    final p = await _pumpLocked(tester);
+    p.updater.route = UpdateRoute.manual;
+    await tester.tap(find.text(_viNow));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('external-dialog')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('external-dialog')), findsNothing);
+    expect(p.urls.opened, isEmpty);
+    expect(_modal, findsOneWidget);
+  });
+
   testWidgets('Cập nhật ngay không mở được ⇒ báo, modal giữ nguyên', (tester) async {
     final p = await _pumpLocked(tester);
     p.updater.route = UpdateRoute.manual;

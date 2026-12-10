@@ -223,10 +223,14 @@ final class FakeUpdateChecker implements UpdateChecker {
 }
 
 /// Quyết định cổng giả (bản kê đã kiểm chữ ký - phần kiểm chữ ký test ở `crates/tmylink-core/tests/integrity.rs`).
-UpdateGateDto fakeGate({required int behind, String latest = '26.12.1501'}) => UpdateGateDto(
+UpdateGateDto fakeGate({
+  required int behind,
+  String latest = '26.12.1501',
+  String updateUrl = 'https://github.com/TsuTmyLINK/tsutmylink/releases/latest',
+}) => UpdateGateDto(
   locked: behind > 0,
   latest: behind > 0 ? latest : null,
-  updateUrl: 'https://github.com/TsuTmyLINK/tsutmylink/releases/latest',
+  updateUrl: updateUrl,
   behind: behind,
   badge: switch (behind) {
     0 => UpdateBadge.none,

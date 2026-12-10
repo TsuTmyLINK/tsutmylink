@@ -29,6 +29,7 @@ class UnofficialGate extends StatefulWidget {
 
 class _UnofficialGateState extends State<UnofficialGate> {
   bool _unofficial = false;
+  final _modalNavigator = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
@@ -50,11 +51,16 @@ class _UnofficialGateState extends State<UnofficialGate> {
         ),
         if (_unofficial)
           Positioned.fill(
-            child: ScaffoldMessenger(
-              child: HeroControllerScope.none(
-                child: Navigator(
-                  onGenerateRoute: (_) => PageRouteBuilder<void>(
-                    pageBuilder: (_, _, _) => UnofficialModal(platform: widget.platform, backup: widget.backup),
+            // Quay lại đi vào Navigator riêng (đóng hộp thoại phía trên; modal khoá không pop được).
+            child: NestedNavigatorBack(
+              navigatorKey: _modalNavigator,
+              child: ScaffoldMessenger(
+                child: HeroControllerScope.none(
+                  child: Navigator(
+                    key: _modalNavigator,
+                    onGenerateRoute: (_) => PageRouteBuilder<void>(
+                      pageBuilder: (_, _, _) => UnofficialModal(platform: widget.platform, backup: widget.backup),
+                    ),
                   ),
                 ),
               ),

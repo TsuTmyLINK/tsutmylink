@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -97,14 +99,13 @@ class ExternalLinkDialog extends StatelessWidget {
               TextSpan(text: url.substring(hostAt + uri.host.length)),
             ],
           );
+    // Vai trò `alertdialog`, nhãn = tiêu đề (qua `semanticLabel`), mô tả nằm trong nội dung (mẫu mục 3 điểm 3).
     return Semantics(
-      label: title,
-      hint: '$body $url',
-      scopesRoute: true,
-      namesRoute: true,
+      role: SemanticsRole.alertDialog,
       explicitChildNodes: true,
       child: AlertDialog(
         key: const ValueKey('external-dialog'),
+        semanticLabel: title,
         title: Text(title),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -176,4 +177,41 @@ Future<void> showSupportDialog(BuildContext context, UrlOpener opener) async {
   );
   if (open != true || !context.mounted) return;
   await openExternal(context, opener, supportUrl, target: ExternalTarget.support);
+}
+
+/// Nút quay lại của hệ điều hành cho một Navigator riêng nằm NGOÀI Navigator gốc (lớp modal khoá trong `Stack`): đóng hộp
+/// thoại trên cùng của Navigator đó (vd. modal xác nhận mở ngoài = Huỷ). Trang đầu (modal khoá) không pop được ⇒ để
+/// hệ thống xử lý như cũ.
+class NestedNavigatorBack extends StatefulWidget {
+  const NestedNavigatorBack({super.key, required this.navigatorKey, required this.child});
+  final GlobalKey<NavigatorState> navigatorKey;
+  final Widget child;
+
+  @override
+  State<NestedNavigatorBack> createState() => _NestedNavigatorBackState();
+}
+
+class _NestedNavigatorBackState extends State<NestedNavigatorBack> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    final nav = widget.navigatorKey.currentState;
+    if (nav == null || !nav.canPop()) return false;
+    nav.pop();
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

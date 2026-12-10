@@ -44,7 +44,12 @@
   ngay/Tải thủ công, Tải bản chính thức, Ủng hộ) qua modal; `test/external_link_test.dart` đủ bảng ca mục 3 điểm 9 (a-e).
   **Liên kết danh bạ: ngoại lệ, không modal** (chủ dự án chốt 10/12) - ADR-0014, phiếu `XD-0047` gửi bộ quy ước. THREAT_MODEL T8 siết +
   T30. `msStoreProductId` còn rỗng (👤 khi có mã Partner Center, `docs/store/IDENTITY.md`). Website: không có khối Pro ⇒ không phiếu WEB.
-  Cờ dựng dùng `TMY_CHANNEL` sẵn có thay `TSU_KENH` của mẫu (cùng giá trị `play`).
+  Cờ dựng dùng `TMY_CHANNEL` sẵn có thay `TSU_KENH` của mẫu (cùng giá trị `play`). PR #69: CI lượt đầu xanh 6/6; rà độc lập opus ĐẠT CÓ
+  GÓP Ý ⇒ đã sửa: `updateUrl` trượt danh sách trắng lùi về `defaultUpdateUrl` (không kẹt modal khoá), nút quay lại trên modal khoá đóng
+  hộp thoại phía trên (`NestedNavigatorBack`), danh bạ cho chữ Việt ngoài authority + cổng 1..65535, log không in scheme lạ, `market:`
+  chặn `@`, vai trò `alertDialog`. Phiên bộ quy ước đề nghị giữ modal cho danh bạ trong lúc chờ 13.74.0 - KHÔNG làm vì chủ dự án đã
+  chốt không modal; đã trả lời phiên đó. CÒN (nợ): lõi `allowed_update_url` siết theo luật Dart (Play một tham số `id`, productid ghim);
+  `check_https_url` kiểm cùng luật danh bạ lúc lưu; test CI dựng `TMY_CHANNEL=play` không có `support-button`.
 - [x] **Phát hành `v26.12.1001`** - XONG 10/12 (chủ dự án chốt phát hành ngay, agent công bố): gom KN-0051, 6f, HD-0029, HD-0018, KN-0047,
   HD-0038. PR #67 (nâng phiên bản + sync 13.72.1 + gỡ dự phòng secret, làn C, rà độc lập ĐẠT) ⇒ thẻ trên `8f35f52` ⇒ run 48376597612 (duyệt
   Environment `release` qua `duyet-moi-truong.py`, rà độc lập ĐẠT) ⇒ Release nháp 16 tệp. Agent kiểm: SHA-256 13/13, 3 mô tả gói ký
