@@ -1,4 +1,4 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.34.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.35.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
@@ -615,6 +615,19 @@ Mục tiêu: mọi task/Phase hoàn thành không để sót lỗi, dù nhỏ nh
    **Gom việc của chủ dự án** (bộ quy ước v13.29.1): không dừng ở từng lệnh bị chặn - đẩy PR, ghi dòng `!` vào STATE, làm tiếp; cuối Phase
    đưa MỘT khối gồm mọi dòng `!` đã kiểm (PR xanh, đúng thứ tự gộp) để chủ dự án chạy một lượt.
 6. **Đóng Phase/phiên**: kiểm mọi sự cố trong phiên đã có AKB, phiếu cần gửi đã gửi, phiếu nhận đã điền "Kết quả".
+
+### 6.7. Token gốc: agent tự quản lý token và tài nguyên nền tảng (MUST - ADR-0031, chủ dự án 10/12/2026)
+
+1. Việc cần token hoặc tài nguyên trên một nền tảng của hệ (GitHub, Cloudflare, Vercel, Render, Supabase, Neon, Resend...) ⇒ trước hết xem
+   kho có token gốc của nền tảng đó chưa: `tsu-kv --tai-khoan may-agent-ghi liet-ke`, tìm bó `*-tao-token`.
+2. **Có token gốc** ⇒ agent tự làm trọn, không chờ chủ dự án: tạo/sửa/xoay/thu hồi token con, đặt secret CI, tạo dự án, đổi cấu hình. Theo
+   đúng rào chắn ADR-0031 mục 2.3 (stdin, hẹp nhất, có hạn, không leo thang, `verify` trước, sổ hạn + STATE). Mẫu:
+   `scripts/kv/README.md` mục 4.
+3. **Chưa có token gốc** ⇒ soạn bảng phạm vi theo `API_ACCESS.md` mục 8, ghi việc 👤 vào STATE kèm phiếu `XD` ở bộ quy ước, làm việc khác.
+4. **Token gốc hết hạn/thiếu quyền** (`verify` lỗi, HTTP 401/403, sổ hạn nhắc) ⇒ báo NGAY chủ dự án đúng: nền tảng, tên token gốc trên
+   dashboard, bó, quyền/hạn cần thêm, việc bị chặn; phiếu `XD` + dòng 👤 STATE; làm việc khác. Chủ dự án cập nhật xong ⇒ `verify`, sửa
+   sổ hạn, làm tiếp.
+5. Khoá ký phát hành (nhóm D), tên repo/org bất khả xâm phạm, xoá/đổi tên repo, `--admin`/force-push `main` vẫn ngoài phạm vi.
 
 ## 7. Nhiều agent làm song song
 

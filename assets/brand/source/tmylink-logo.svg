@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Tsu Tmy LINK">
+<!-- Logo Tsu Tmy LINK (nền Tối (mặc định)) - vòng vuông (đơn vị) lồng vòng tròn (con người), BRAND_ASSETS mục 15.1. Nguồn: assets/brand/README.md -->
+<defs>
+<linearGradient id="xanh" x1="56" y1="456" x2="312" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0F5BE0"/><stop offset="1" stop-color="#3B8BFF"/></linearGradient>
+<linearGradient id="vang" x1="200" y1="312" x2="436" y2="76" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFAE1A"/><stop offset="1" stop-color="#FFD84D"/></linearGradient>
+<clipPath id="tren"><path d="M0 0H512L0 512Z"/></clipPath>
+<clipPath id="duoi"><path d="M512 0V512H0Z"/></clipPath>
+<mask id="khe-vuong" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><circle cx="318" cy="194" r="118" fill="none" stroke="#000" stroke-width="74" clip-path="url(#tren)"/></mask>
+<mask id="khe-tron" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><rect x="76" y="200" width="236" height="236" rx="70" fill="none" stroke="#000" stroke-width="74" clip-path="url(#duoi)"/></mask>
+</defs>
+<g fill="none" stroke-width="50">
+<rect x="76" y="200" width="236" height="236" rx="70" stroke="url(#xanh)" mask="url(#khe-vuong)"/>
+<circle cx="318" cy="194" r="118" stroke="url(#vang)" mask="url(#khe-tron)"/>
+</g>
+</svg>

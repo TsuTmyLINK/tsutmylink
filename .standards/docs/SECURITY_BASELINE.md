@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.26.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.27.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -609,6 +609,9 @@ không theo `KEY=VALUE`, cảnh báo tệp mang tên bí mật đang bị git th
    bằng CSPRNG, phạm vi không rộng hơn, có hạn; trình tự tạo mới -> cập nhật mọi nơi dùng (không in giá trị) -> kiểm chứng -> **thu hồi cũ**
    (chưa thu hồi = chưa xoay) -> sổ hạn -> một dòng kiểm toán trong phiếu `XK`; bí mật của repo khác ⇒ phiếu `XK` con ở repo đó.
    **Bảo mật ưu tiên tuyệt đối**: phiếu `XK` mức CAO còn `MỞ` thì phần nhóm A, B đứng trước mọi task tính năng của repo.
+   **Token gốc** (từ v3.27.0, [ADR-0031](adr/0031-token-goc-agent-tu-quan-ly-token-va-tai-nguyen.md), chủ dự án 10/12/2026): nền tảng đã có
+   token gốc trong kho thì token của nó thuộc nhóm B (agent toàn phần); nhóm C chỉ còn bước tạo/gia hạn chính token gốc và token của nền tảng
+   chưa có token gốc.
 4. `MUST NOT` tự xoay khoá ký phát hành - nhóm D (updater, keystore APK, chứng chỉ ký mã): đổi khoá làm mọi bản đã cài không nhận
    cập nhật - chỉ chủ dự án quyết theo kế hoạch riêng.
 
@@ -663,8 +666,14 @@ check bắt buộc hay nhờ phiên khác duyệt/gộp hộ - kích lại bằn
 2. Script deploy `MUST` đọc theo thứ tự tầng 2 (nếu có lý do) → tầng 1, ghim `account_id`/`project_ref` trong repo, chạy `--kiem`
    chỉ đọc trước khi ghi và báo lỗi khi tài khoản của token khác giá trị ghim; `MUST NOT` dựa vào phiên đăng nhập chung
    (`wrangler login`, `vercel login`...); GitHub chọn tài khoản theo lệnh `GH_TOKEN=$(gh auth token --user <tk>) <lệnh>`.
-3. Agent `MUST NOT` tự tạo/xoay token nền tảng (chủ dự án tạo theo ADR-0003). Gộp token cũ: chuyển chỗ dùng sang token tầng mới +
-   kiểm chứng TRƯỚC, rồi mới thu hồi token cũ - không gián đoạn dịch vụ.
+3. **Token gốc** (từ v3.27.0, [ADR-0031](adr/0031-token-goc-agent-tu-quan-ly-token-va-tai-nguyen.md), chủ dự án 10/12/2026): chủ dự án tạo
+   một token gốc cho mỗi nền tảng, cất CHỈ trong kho (bó `<nen-tang>-<tai-khoan>-tao-token`, hạn <= 30 ngày, lọc IP, phạm vi chỉ quản lý
+   token/tài nguyên). Có token gốc thì agent `MAY` tự tạo, sửa, xoay, thu hồi token con và tài nguyên của nền tảng đó. Rào chắn `MUST`
+   (ADR-0031 mục 2.3): giá trị chỉ qua stdin, không in; token con hẹp nhất, có hạn (ghi production ở máy agent <= 30 ngày, CI và còn lại <= 90 ngày), tên `<repo>-<noi-dung>-<quyen>`; không
+   tạo token con có quyền quản lý token hay quyền hạ tầng nhạy (trừ phiên điều phối); `verify` + ghim tài khoản trước khi ghi; sổ hạn +
+   dòng STATE cho mỗi token con. Token gốc hết hạn/thiếu quyền ⇒ báo chủ dự án + phiếu `XD` (ADR-0031 mục 2.4). Nền tảng chưa có token gốc:
+   chủ dự án tạo token theo ADR-0003, agent soạn phạm vi/hạn. Gộp token cũ: chuyển chỗ dùng sang token mới + kiểm chứng TRƯỚC, rồi mới thu
+   hồi token cũ - không gián đoạn dịch vụ.
 4. Sổ hạn (HT1): mỗi token có hạn `MUST` có một dòng trong sổ hạn của máy `~/.local/share/tsumind/so-han.tsv` (CHỈ siêu dữ liệu:
    tệp, biến, nền tảng, dự án, quyền, ngày tạo, ngày hết hạn; `MUST NOT` giá trị, vài ký tự đầu/cuối hay id token), ghi bằng
    `python3 ~/.claude/hooks/so-han.py them ...`. Ngày nhắc = hết hạn - 14 ngày; hook đầu phiên nhắc khi tới ngày nhắc, khi đã hết

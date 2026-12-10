@@ -1,35 +1,31 @@
 #!/usr/bin/env node
 /**
- * Dây chuyền nhận diện Tsu Tmy LINK (BRAND_ASSETS mục 15, Phase BR-0001) - MỘT lệnh sinh mọi logo / icon / favicon của
- * website và app từ MỘT ảnh gốc `assets/brand/source/logo-tsutmylink.png`. Đổi logo = thay ảnh gốc + sửa `brand.json` + chạy lại.
+ * Dây chuyền nhận diện Tsu Tmy LINK (BRAND_ASSETS mục 15 + 15.1, phiếu HD-0127) - MỘT lệnh sinh mọi logo / icon / favicon của
+ * website và app từ logo VECTOR `assets/brand/source/tmylink-logo{,-light}.svg`. Đổi logo = sửa SVG + `brand.json` + chạy lại.
  *
  *   (cd site && npm ci)                          # một lần: dùng sharp đã ghim của website
  *   node site/scripts/brand-assets.mjs           # sinh lại, ghi tệp (chạy ở bất kỳ đâu)
- *   node site/scripts/brand-assets.mjs --check   # CI: báo lỗi nếu tệp đã commit lệch ảnh gốc / công cụ
+ *   node site/scripts/brand-assets.mjs --check   # CI: báo lỗi nếu tệp đã commit lệch nguồn / công cụ
  *
- * Hai bản dựng từ ảnh gốc:
- *   - Ô (`tile`): ô xanh đen bo góc vẽ sẵn - xoá nền trắng NỐI LIỀN mép (flood fill), giữ nguyên ô. Dùng cho icon ứng dụng
- *     của hệ điều hành (.ico Windows, MSIX, Android, PWA) - các nơi quy ước nền tảng cần ô nền đặc.
- *   - Dấu (`mark`): dải lụa xanh + vàng kim trong ô, nền TRONG SUỐT - khoá màu theo khoảng cách tới nền ô (nền chuyển sắc dọc),
- *     alpha mềm, khử pha trộn với nền để biên không viền tối. Dùng cho giao diện (header, favicon) - mục 15.4.
- *
- * Logo là logo MINH HOẠ (chuyển sắc, bóng khối): vector hoá bằng vtracer mất chuyển sắc, viền tối quanh nét vàng, SVG 85 KB
- * sau SVGO ⇒ dùng raster nền trong suốt theo ngoại lệ mục 15.4; bằng chứng ở `assets/brand/README.md`.
+ * Nguồn (nền trong suốt, không chữ - mục 15.1 điểm 1-2):
+ *   tmylink-logo.svg           màu sáng, dùng trên nền Tối (mặc định)
+ *   tmylink-logo-light.svg     màu đậm, dùng trên nền Sáng (vàng hổ phách đạt ~3:1 trên trắng)
+ *   tmylink-logo-adaptive.svg  một tệp tự đổi theo prefers-color-scheme (favicon SVG, nơi không biết nền)
  *
  * Đầu ra:
- *   site/public/brand/tmylink-mark-{32,64,128}.{png,webp,avif}   dấu cho <picture> (header, ảnh OG)
- *   apps/tmylink/assets/brand/{,2.0x/,3.0x/}tmylink-mark.png      dấu ở thanh bên app (28 dp)
- *   site/public/favicon.ico (7 lớp 16-256), favicon-{16,32,96}x.png  dấu nền trong suốt
- *   site/public/android-chrome-{192,512}x.png                     ô (PWA "any")
- *   site/public/android-chrome-maskable-{192,512}x.png            dấu trên nền đặc tràn viền, vùng an toàn 80 %
- *   site/public/apple-touch-icon.png                              dấu trên nền đặc 180 px (iOS tự bo góc)
+ *   site/public/brand/tmylink-logo{,-light,-adaptive}.svg       chép nguyên nguồn - header website, ảnh OG, phiếu WEB thẻ /apps
+ *   site/public/favicon.svg                                      bản adaptive
+ *   apps/tmylink/assets/brand/{,2.0x/,3.0x/}tmylink-mark{,-light}.png   logo ở thanh bên app (28 dp) theo nền Tối/Sáng
+ *   Icon hệ điều hành (nền đặc theo yêu cầu nền tảng, sinh TỪ logo - mục 15.1 điểm 1): "ô" = ô trắng bo góc + logo bản Sáng
+ *   site/public/favicon.ico (7 lớp 16-256), favicon-{16,32,96}x.png, android-chrome-{192,512}x.png   ô
+ *   site/public/android-chrome-maskable-{192,512}x.png, apple-touch-icon.png                        logo trên nền trắng tràn viền
  *   apps/tmylink/assets/icon/tmylink-icon-1024.png                ô 1024 px (đầu vào ghep-huy-hieu.mjs)
  *   apps/tmylink/windows/runner/resources/app_icon.ico            .ico 8 lớp 16-256 (Runner.rc, NSIS)
  *   apps/tmylink/windows/runner/resources/update-badge/           ô đã ghép huy hiệu "bản cũ" (+ -hc) + overlay của bộ chung
  *   packaging/windows/msix/Assets/*.png                           tile gói MSIX
- *   apps/tmylink/android/app/src/main/res/mipmap-*dpi/ic_launcher.png   launcher Android (bản thường; adaptive làm ở P9)
- * Ảnh OG (site/public/og-image.png) chụp bằng Playwright ở `site/scripts/tao-og.mjs` (dùng dấu 128 px ở trên).
- * Tái lập được: cùng ảnh gốc + cùng sharp (ghim trong site/package-lock.json) ⇒ cùng byte.
+ *   apps/tmylink/android/app/src/main/res/mipmap-*dpi/ic_launcher.png   launcher Android (bản thường)
+ * Ảnh OG (site/public/og-image.png) chụp bằng Playwright ở `site/scripts/tao-og.mjs` (dùng logo SVG ở trên).
+ * Tái lập được: cùng SVG + cùng sharp/librsvg (ghim trong site/package-lock.json) ⇒ cùng byte.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -46,79 +42,24 @@ const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/brand/brand.json'
 const CHECK = process.argv.includes('--check');
 const BADGE = path.join(ROOT, '.standards/templates/update-badge');
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
+const RENDER = 1024; // dựng vector ở 1024 px rồi thu nhỏ (lanczos3, sharp nhân alpha trước)
 
 const outputs = new Map(); // đường dẫn tương đối gốc repo -> Buffer
 const emit = (rel, buf) => outputs.set(rel, buf);
 const pub = (rel) => `site/public/${rel}`;
 const app = (rel) => `apps/tmylink/${rel}`;
 
-/** Ô: xoá nền trắng nối liền mép ảnh, khử nhân với trắng, cắt sát rồi chừa lề `tile.padding`. */
-async function tile(buf) {
-  const { whiteInner: inner, whiteOuter: outer, padding } = CFG.tile;
-  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const { width: W, height: H } = info;
-  const dev = (p) => 255 - Math.min(data[p * 4], data[p * 4 + 1], data[p * 4 + 2]);
-  const bg = new Uint8Array(W * H);
-  const st = [];
-  const push = (x, y) => {
-    if (x < 0 || y < 0 || x >= W || y >= H) return;
-    const p = y * W + x;
-    if (bg[p] || dev(p) > outer) return;
-    bg[p] = 1;
-    st.push(p);
-  };
-  for (let x = 0; x < W; x++) (push(x, 0), push(x, H - 1));
-  for (let y = 0; y < H; y++) (push(0, y), push(W - 1, y));
-  while (st.length) {
-    const p = st.pop();
-    const x = p % W;
-    const y = (p - x) / W;
-    push(x + 1, y), push(x - 1, y), push(x, y + 1), push(x, y - 1);
-  }
-  for (let p = 0; p < W * H; p++) {
-    if (!bg[p]) continue;
-    const d = dev(p);
-    const a = d <= inner ? 0 : Math.round(((d - inner) / (outer - inner)) * 255);
-    if (a > 0 && a < 255) {
-      const k = a / 255;
-      for (let c = 0; c < 3; c++) data[p * 4 + c] = clamp((data[p * 4 + c] - (1 - k) * 255) / k);
-    }
-    data[p * 4 + 3] = a;
-  }
-  return square(await sharp(data, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer(), padding);
+/** Đọc một SVG nguồn, kiểm SHA-256 ghi trong brand.json (chống sửa lén / sửa nhầm mà quên sinh lại). */
+function source(key) {
+  const { file, sha256 } = CFG.sources[key];
+  const raw = fs.readFileSync(path.join(ROOT, 'assets/brand/source', file));
+  const sha = createHash('sha256').update(raw).digest('hex');
+  if (sha !== sha256) throw new Error(`${file} lệch SHA-256 ghi trong brand.json (${sha}) - cập nhật brand.json khi cố ý đổi logo`);
+  return raw;
 }
 
-/** Dấu: cắt vùng dải lụa, khoá màu theo khoảng cách tới nền ô (chuyển sắc dọc), khử pha trộn. */
-async function mark(buf) {
-  const { crop, bgTop, bgBottom, bgY, alphaLo: lo, alphaHi: hi, padding } = CFG.mark;
-  const [left, top, width, height] = crop;
-  const { data } = await sharp(buf).extract({ left, top, width, height }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  for (let y = 0; y < height; y++) {
-    const t = Math.max(0, Math.min(1, (y + top - bgY[0]) / (bgY[1] - bgY[0])));
-    const bg = bgTop.map((v, i) => v + (bgBottom[i] - v) * t);
-    for (let x = 0; x < width; x++) {
-      const p = (y * width + x) * 4;
-      const d = Math.hypot(data[p] - bg[0], data[p + 1] - bg[1], data[p + 2] - bg[2]);
-      const a = d <= lo ? 0 : d >= hi ? 1 : (d - lo) / (hi - lo);
-      if (a > 0 && a < 1) for (let c = 0; c < 3; c++) data[p + c] = clamp((data[p + c] - (1 - a) * bg[c]) / a);
-      data[p + 3] = Math.round(a * 255);
-    }
-  }
-  return square(await sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer(), padding);
-}
-
-const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
-
-/** Cắt sát vùng có alpha, đặt giữa ô vuông trong suốt có lề `padding` mỗi bên. */
-async function square(png, padding) {
-  const trimmed = await sharp(png).trim({ threshold: 1 }).png().toBuffer();
-  const m = await sharp(trimmed).metadata();
-  const side = Math.round(Math.max(m.width, m.height) * (1 + 2 * padding));
-  return sharp({ create: { width: side, height: side, channels: 4, background: CLEAR } })
-    .composite([{ input: trimmed, left: Math.round((side - m.width) / 2), top: Math.round((side - m.height) / 2) }])
-    .png()
-    .toBuffer();
-}
+/** Dựng SVG thành PNG vuông RENDER px, nền trong suốt. */
+const render = (svg) => sharp(svg, { density: (72 * RENDER) / 512 }).resize(RENDER, RENDER).png().toBuffer();
 
 /** ICO nhiều lớp, mỗi lớp một PNG (Windows Vista+, mọi trình duyệt). */
 function ico(entries) {
@@ -140,55 +81,61 @@ function ico(entries) {
 }
 
 async function main() {
-  const raw = fs.readFileSync(path.join(ROOT, 'assets/brand', CFG.source));
-  const sha = createHash('sha256').update(raw).digest('hex');
-  if (sha !== CFG.sha256) throw new Error(`ảnh gốc lệch SHA-256 ghi trong brand.json (${sha}) - cập nhật brand.json khi cố ý đổi logo`);
-  const T = await tile(raw);
-  const M = await mark(raw);
+  const svgDark = source('dark');
+  const svgLight = source('light');
+  const svgAdaptive = source('adaptive');
+  const M = await render(svgDark);
+  const ML = await render(svgLight);
 
   const at = (src, n) => sharp(src).resize(n, n, { fit: 'contain', background: CLEAR, kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toBuffer();
   const icoOf = async (src, sizes) => ico(await Promise.all(sizes.map(async (n) => [n, await at(src, n)])));
-  const gradient = (n) =>
-    Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="${CFG.solidTop}"/><stop offset="1" stop-color="${CFG.solidBottom}"/></linearGradient></defs><rect width="${n}" height="${n}" fill="url(#g)"/></svg>`);
-  /** Dấu đặt giữa nền đặc tràn viền (không alpha). */
-  const onSolid = async (n, scale) => {
+  /** Logo bản Sáng thu theo `scale`, đặt giữa nền `bg` (SVG n×n). */
+  const onPlate = async (n, scale, bg) => {
     const inner = Math.round(n * scale);
     const pad = Math.round((n - inner) / 2);
-    return sharp(gradient(n)).composite([{ input: await at(M, inner), left: pad, top: pad }]).removeAlpha().png({ compressionLevel: 9 }).toBuffer();
-  };
-  /** Ô thu nhỏ theo `scale`, đặt giữa khung trong suốt n×n. */
-  const inset = async (src, n, scale) => {
-    const inner = Math.round(n * scale);
-    const pad = Math.round((n - inner) / 2);
-    return sharp({ create: { width: n, height: n, channels: 4, background: CLEAR } })
-      .composite([{ input: await at(src, inner), left: pad, top: pad }])
+    return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}">${bg(n)}</svg>`))
+      .composite([{ input: await at(ML, inner), left: pad, top: pad }])
       .png({ compressionLevel: 9 })
       .toBuffer();
   };
+  const { color, radius, scale } = CFG.tile;
+  const rounded = (n) => `<rect width="${n}" height="${n}" rx="${(n * radius).toFixed(2)}" fill="${color}"/>`;
+  const full = (n) => `<rect width="${n}" height="${n}" fill="${color}"/>`;
+  // Ô: ô trắng bo góc kín khung, logo bản Sáng ở giữa. Dựng ở RENDER px rồi thu nhỏ như mọi bản khác.
+  const T = await onPlate(RENDER, scale, rounded);
+  /** Ô thu nhỏ theo `k`, đặt giữa khung trong suốt n×n (launcher Android bản thường chừa lề). */
+  const inset = async (n, k) => {
+    const inner = Math.round(n * k);
+    const pad = Math.round((n - inner) / 2);
+    return sharp({ create: { width: n, height: n, channels: 4, background: CLEAR } })
+      .composite([{ input: await at(T, inner), left: pad, top: pad }])
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+  };
+  const solid = async (n, k) => sharp(await onPlate(n, k, full)).removeAlpha().png({ compressionLevel: 9 }).toBuffer();
 
-  // --- Website: dấu cho giao diện (<picture> AVIF → WebP → PNG).
-  for (const n of [32, 64, 128]) {
-    const b = await at(M, n);
-    emit(pub(`brand/tmylink-mark-${n}.png`), b);
-    emit(pub(`brand/tmylink-mark-${n}.webp`), await sharp(b).webp({ lossless: true, effort: 6 }).toBuffer());
-    emit(pub(`brand/tmylink-mark-${n}.avif`), await sharp(b).avif({ lossless: true, effort: 9 }).toBuffer());
+  // --- Website: SVG nguồn chép nguyên (header đổi bản theo data-theme, favicon SVG tự theo hệ điều hành).
+  emit(pub('brand/tmylink-logo.svg'), svgDark);
+  emit(pub('brand/tmylink-logo-light.svg'), svgLight);
+  emit(pub('brand/tmylink-logo-adaptive.svg'), svgAdaptive);
+  emit(pub('favicon.svg'), svgAdaptive);
+  // --- Giao diện app Flutter (thanh bên, 28 dp): ảnh theo mật độ 1x/2x/3x, bản Tối + Sáng.
+  for (const [d, n] of [['', 28], ['2.0x/', 56], ['3.0x/', 84]]) {
+    emit(app(`assets/brand/${d}tmylink-mark.png`), await at(M, n));
+    emit(app(`assets/brand/${d}tmylink-mark-light.png`), await at(ML, n));
   }
-  // --- Giao diện app Flutter (thanh bên, 28 dp): ảnh theo mật độ 1x/2x/3x.
-  for (const [d, n] of [['', 28], ['2.0x/', 56], ['3.0x/', 84]]) emit(app(`assets/brand/${d}tmylink-mark.png`), await at(M, n));
 
-  // --- Favicon (dấu nền trong suốt) + PWA (ô) + maskable/apple-touch (nền đặc).
-  emit(pub('favicon.ico'), await icoOf(M, [16, 24, 32, 48, 64, 128, 256]));
-  for (const n of [16, 32, 96]) emit(pub(`favicon-${n}x${n}.png`), await at(M, n));
+  // --- Favicon raster + PWA (ô) + maskable/apple-touch (nền trắng tràn viền).
+  emit(pub('favicon.ico'), await icoOf(T, [16, 24, 32, 48, 64, 128, 256]));
+  for (const n of [16, 32, 96]) emit(pub(`favicon-${n}x${n}.png`), await at(T, n));
   for (const n of [192, 512]) {
     emit(pub(`android-chrome-${n}x${n}.png`), await at(T, n));
-    emit(pub(`android-chrome-maskable-${n}x${n}.png`), await onSolid(n, CFG.maskableScale));
+    emit(pub(`android-chrome-maskable-${n}x${n}.png`), await solid(n, CFG.maskableScale));
   }
-  emit(pub('apple-touch-icon.png'), await onSolid(180, CFG.appleScale));
+  emit(pub('apple-touch-icon.png'), await solid(180, CFG.appleScale));
 
   // --- App Windows: ô 1024 (đầu vào ghép huy hiệu) + .ico 8 lớp.
-  const icon1024 = await at(T, 1024);
-  emit(app('assets/icon/tmylink-icon-1024.png'), icon1024);
+  emit(app('assets/icon/tmylink-icon-1024.png'), T);
   emit(app('windows/runner/resources/app_icon.ico'), await icoOf(T, [16, 20, 24, 32, 48, 64, 128, 256]));
 
   // --- Tile gói MSIX: vuông = cả ô; rộng 310x150 = ô 150 px giữa nền trong.
@@ -203,17 +150,17 @@ async function main() {
       .toBuffer(),
   );
 
-  // --- Launcher Android (bản thường; adaptive + monochrome thuộc Phase P9).
+  // --- Launcher Android (bản thường).
   const res = (d) => `apps/tmylink/android/app/src/main/res/mipmap-${d}/ic_launcher.png`;
   for (const [d, n] of [['mdpi', 48], ['hdpi', 72], ['xhdpi', 96], ['xxhdpi', 144], ['xxxhdpi', 192]])
-    emit(res(d), await inset(T, n, CFG.androidLegacyScale));
+    emit(res(d), await inset(n, CFG.androidLegacyScale));
 
   // --- Huy hiệu "bản cũ": ghép bằng công cụ chung (KHÔNG tự vẽ), overlay thanh tác vụ chép nguyên .ico của bộ chung.
   const ra = 'apps/tmylink/windows/runner/resources/update-badge';
   const tam = fs.mkdtempSync(path.join(os.tmpdir(), 'tmylink-brand-'));
   try {
     const vao = path.join(tam, 'icon-1024.png');
-    fs.writeFileSync(vao, icon1024);
+    fs.writeFileSync(vao, T);
     const out = path.join(tam, 'ra');
     execFileSync(process.execPath, [path.join(BADGE, 'ghep-huy-hieu.mjs'), '--icon', vao, '--ra', out, '--ten', CFG.id, '--hc'], { cwd: SITE, stdio: 'ignore' });
     for (const f of fs.readdirSync(out).sort()) emit(`${ra}/${f}`, fs.readFileSync(path.join(out, f)));
@@ -224,10 +171,21 @@ async function main() {
 
   // --- Thư mục do dây chuyền sở hữu: tệp lạ trong đó = lệch (sót từ bộ cũ).
   // site/public/brand còn logo thương hiệu mẹ (tsumind-symbol-*) ⇒ chỉ sở hữu tệp tiền tố `tmylink-`.
-  const owned = [[ra, ''], ['packaging/windows/msix/Assets', ''], ['site/public/brand', `${CFG.id}-`]];
+  const owned = [
+    [ra, ''],
+    ['packaging/windows/msix/Assets', ''],
+    ['site/public/brand', `${CFG.id}-`],
+    ['apps/tmylink/assets/brand', ''],
+    ['apps/tmylink/assets/brand/2.0x', ''],
+    ['apps/tmylink/assets/brand/3.0x', ''],
+  ];
   const thua = owned.flatMap(([d, tien]) =>
     fs.existsSync(path.join(ROOT, d))
-      ? fs.readdirSync(path.join(ROOT, d)).filter((f) => f.startsWith(tien)).map((f) => `${d}/${f}`).filter((r) => !outputs.has(r))
+      ? fs
+          .readdirSync(path.join(ROOT, d), { withFileTypes: true })
+          .filter((e) => e.isFile() && e.name.startsWith(tien))
+          .map((e) => `${d}/${e.name}`)
+          .filter((r) => !outputs.has(r))
       : [],
   );
 

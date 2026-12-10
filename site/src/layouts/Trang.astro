@@ -67,6 +67,7 @@ const taiVe = '/tai-ve/';
     <meta property="og:url" content={url}>
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
@@ -79,11 +80,8 @@ const taiVe = '/tai-ve/';
     <header class="dau-trang">
       <div class="khung dau-trang__trong">
         <a class="thuong-hieu" href={goc} aria-label={`${SAN_PHAM} - ${t.trangChu}`}>
-          <picture>
-            <source srcset="/brand/tmylink-mark-32.avif 1x, /brand/tmylink-mark-64.avif 2x" type="image/avif">
-            <source srcset="/brand/tmylink-mark-32.webp 1x, /brand/tmylink-mark-64.webp 2x" type="image/webp">
-            <img src="/brand/tmylink-mark-64.png" alt="" width="32" height="32">
-          </picture>
+          <img class="logo-toi" src="/brand/tmylink-logo.svg" alt="" width="32" height="32">
+          <img class="logo-sang" src="/brand/tmylink-logo-light.svg" alt="" width="32" height="32">
           <span>{SAN_PHAM}</span>
         </a>
         <nav aria-label={t.chinh}>

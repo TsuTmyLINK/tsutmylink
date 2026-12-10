@@ -56,8 +56,8 @@ App nhập/xuất sổ văn bản CSV/XLSX (lõi `tmylink-core::tabular`) ⇒ c�
 
 ## 5. Logo và biểu tượng
 
-Mọi logo, icon, favicon của website và app (`.ico` Windows, tile MSIX, launcher Android, huy hiệu "bản cũ", logo thanh bên app) sinh
-từ một ảnh gốc `assets/brand/source/logo-tsutmylink.png` bằng một lệnh:
+Mọi logo, icon, favicon của website và app sinh từ logo vector `assets/brand/source/tmylink-logo{,-light,-adaptive}.svg` (nền trong
+suốt, không chữ) bằng một lệnh:
 
 ```bash
 (cd site && npm ci)                   # một lần
@@ -65,6 +65,5 @@ node site/scripts/brand-assets.mjs    # sinh lại; CI chạy kèm --check
 (cd site && node scripts/tao-og.mjs)  # chụp lại ảnh chia sẻ
 ```
 
-Đổi logo: thay ảnh gốc, sửa `sha256` (và vùng cắt nếu bố cục khác) trong `assets/brand/brand.json`, chạy lại, rồi sinh lại golden
-bằng Flutter ghim (`flutter test --update-goldens test/layout_golden_test.dart`) vì logo hiện ở thanh bên. Chi tiết, bằng chứng chọn
-raster thay SVG và nợ độ phân giải: `assets/brand/README.md`.
+Đổi logo: sửa SVG, cập nhật `sha256` trong `assets/brand/brand.json`, chạy lại, rồi sinh lại golden và ảnh chụp website bằng Flutter
+ghim (`~/tools/flutter-3.47.8`) vì logo hiện ở thanh bên. Màu và quy tắc dùng: `assets/brand/README.md`.

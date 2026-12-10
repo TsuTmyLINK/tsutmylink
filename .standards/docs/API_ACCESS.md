@@ -1,4 +1,4 @@
-# API_ACCESS.md - Cấp quyền API để agent tự động thao tác nền tảng (v1.0.0)
+# API_ACCESS.md - Cấp quyền API để agent tự động thao tác nền tảng (v1.1.0)
 
 > Phiếu KN-0044 (tsutmylink, chủ dự án giao 09/12/2026). Bổ sung, không thay thế:
 > [ADR-0003](adr/0003-pham-vi-token-theo-tai-khoan-nhom-quyen.md) (token theo tài khoản × nhóm quyền, `SECURITY_BASELINE.md` mục 12.6) và
@@ -7,10 +7,15 @@
 
 ## 0. Nguyên tắc
 
-1. "Tự động hoàn toàn" luôn có **một điểm khởi đầu thủ công cho mỗi nền tảng**: tạo token/ứng dụng. Agent `MUST` soạn sẵn mọi giá trị chính
-   xác (tên, URL, callback, phạm vi quyền, hạn) để chủ dự án chỉ dán/bấm; agent `MUST NOT` tự tạo/xoay token (12.6 điểm 3).
-2. `MUST NOT` cấp cho token của agent quyền **tự tạo token khác** (Cloudflare `API Tokens: Edit`, GitHub `Administration` cấp org cho việc
-   không cần, Google `roles/iam.serviceAccountKeyAdmin`/`Owner`/`Editor`): token đó vô hiệu hoá mọi giới hạn còn lại.
+1. "Tự động hoàn toàn" luôn có **một điểm khởi đầu thủ công cho mỗi nền tảng**. Từ v1.1.0 ([ADR-0031](adr/0031-token-goc-agent-tu-quan-ly-token-va-tai-nguyen.md),
+   chủ dự án 10/12/2026), điểm đó là **token gốc**: chủ dự án tạo một lần, cất trong kho. Có token gốc thì agent tự tạo, xoay, thu hồi
+   token con và tài nguyên của nền tảng đó (mục 8). Nền tảng chưa có token gốc thì agent soạn sẵn mọi giá trị chính xác (tên, URL,
+   callback, phạm vi quyền, hạn) để chủ dự án chỉ dán/bấm.
+2. Quyền **tự tạo token khác** (Cloudflare `Account API Tokens: Edit`, Google `roles/iam.serviceAccountKeyAdmin`) CHỈ được nằm trong token
+   gốc: bó `<nen-tang>-<tai-khoan>-tao-token`, chỉ trong kho, hạn <= 30 ngày, lọc IP (ADR-0031 mục 2.1). Nền tảng có quyền quản lý token
+   riêng (Cloudflare) thì token gốc chỉ có đúng quyền đó. Nền tảng không có quyền riêng thì token gốc theo phạm vi nhỏ nhất ở mục 8 (ADR-0031
+   mục 2.1 điểm 2). `MUST NOT` cấp quyền tự tạo token cho token tầng 1-3 hay token con, và `MUST NOT` dùng `Owner`/`Editor`: token như vậy
+   vô hiệu hoá mọi giới hạn còn lại.
 3. `MUST NOT` dùng token quyền rộng (Global API Key, PAT classic `repo`+`admin:org`, Owner) hay đăng nhập trình duyệt bằng tài khoản chủ dự án
    để agent làm thay: lộ một khoá = mất cả hệ (12.4).
 4. Production deploy ưu tiên CI tầng 0 (Environment secret từng repo, OIDC khi nền tảng có). Token máy agent là tầng 1-3.
@@ -29,7 +34,8 @@
 
 | Việc | Tự động? | Ghi chú |
 | --- | --- | --- |
-| Tạo/xoay chính token | KHÔNG (theo thiết kế) | Chủ dự án tạo, agent dùng (12.6 điểm 3) |
+| Tạo/xoay token con khi nền tảng đã có token gốc | CÓ | ADR-0031, mục 8; token gốc do chủ dự án tạo/gia hạn |
+| Tạo/gia hạn chính token gốc | KHÔNG (theo thiết kế) | Chủ dự án làm trên web; agent báo khi hết hạn/thiếu quyền (ADR-0031 mục 2.4) |
 | GitHub: repo, ruleset, Environment, secret, Pages, nhãn, PR | CÓ | `gh` tài khoản máy `tsumind-tsudev` (ADR-0004/0005); thiếu quyền org ⇒ PAT chi tiết (mục 3.1) |
 | GitHub **OAuth App**: tạo/sửa | KHÔNG | GitHub không có API; agent soạn bảng giá trị, chủ dự án dán trên web (~2 phút) |
 | GitHub **App**: tạo | Gần như có | Luồng manifest: chủ dự án bấm MỘT lần "Create", agent đổi `code` lấy thông tin xác thực (mục 3.2) |
@@ -85,7 +91,8 @@ ADR-0008: sản phẩm dữ liệu-ở-thiết-bị KHÔNG có tài khoản/đă
 - Nhóm điều phối (chỉ phiên điều phối dùng, project kho `tsumind-dieu-phoi`, KHÔNG gộp vào token Pages/Workers): Zone › DNS: Edit,
   Zone › Workers Routes: Edit, Account › Workers Scripts: Edit (Custom Domain), Zone › Config Rules/Transform Rules/WAF: Edit cho
   `apply-zone.sh` của tsumind-infra - chỉ đúng zone `tsumind.com`/`tsudev.com`.
-- `MUST NOT` cấp `User › API Tokens: Edit` cho token nào của agent.
+- `MUST NOT` cấp `User › API Tokens: Edit` (token người dùng) cho token nào của agent. Token gốc Cloudflare là **Account** API token chỉ
+  `Account API Tokens: Edit` (mục 8).
 - Cloudflare chưa có OIDC cho GitHub Actions ⇒ CI dùng Environment secret từng repo.
 
 ## 6. Telegram
@@ -104,3 +111,28 @@ ADR-0008: sản phẩm dữ liệu-ở-thiết-bị KHÔNG có tài khoản/đă
 - Nhiều token còn ở tệp `.env` máy, chưa vào kho ⇒ chuyển theo `scripts/kv/README.md` (`tsu-kv tao-tep-nhap`).
 - Bó `cloudflare-tsumind-dns` đang ở project `tsumind-ghi` với ghi chú `han=2026-02-01` (sai) ⇒ chủ dự án sửa ghi chú + sổ hạn và chuyển sang
   `tsumind-dieu-phoi` theo mục 5.
+
+## 8. Token gốc theo nền tảng (ADR-0031, 10/12/2026)
+
+Chủ dự án tạo một token gốc cho mỗi nền tảng và dán vào kho, project `tsumind-ghi`, bó `<nen-tang>-<tai-khoan>-tao-token`, ghi chú
+`quyền tóm tắt; han=YYYY-MM-DD`. Hạn <= 30 ngày, lọc IP máy khi nền tảng hỗ trợ. Agent ghi sổ hạn `so-han.py them kho:<bo> ...` rồi tự làm
+mọi việc còn lại. Mẫu tạo token con không lộ giá trị: `scripts/kv/README.md` mục 4.
+
+| Nền tảng | Token gốc (phạm vi nhỏ nhất) | Bó | Trạng thái |
+| --- | --- | --- | --- |
+| Cloudflare | Account API token, đúng một quyền `Account API Tokens: Edit` | `cloudflare-tsumind-tao-token` | Có, hạn 09/01/2027 |
+| GitHub | Fine-grained PAT, Resource owner `tsumind-org`, mọi repo; Secrets, Environments, Variables: Read and write (Administration CHỈ thêm khi cần ruleset/cài đặt repo) | `github-tsumind-tao-token` | Chưa - 👤 khi cần |
+| Vercel | Team token phạm vi đúng team TsuMIND (Vercel không có quyền hẹp hơn) | `vercel-tsumind-tao-token` | Chưa - 👤 khi cần |
+| Render | API key (phủ cả tài khoản - Render không có phạm vi hẹp, không đặt được hạn) | `render-tsumind-tao-token` | Chưa - 👤 khi cần |
+
+- GitHub fine-grained PAT không tạo được token khác qua API. Nó là token gốc theo nghĩa **quản lý tài nguyên** (secret, Environment,
+  ruleset) cho mọi repo, thay cho từng PAT theo việc ở mục 3.1. Thao tác thường ngày vẫn dùng `gh` của tài khoản máy. `Administration`
+  đủ để xoá, đổi tên, chuyển repo: agent `MUST NOT` dùng token gốc cho các thao tác đó (rào chắn tên repo bất khả xâm phạm); hook chặn ở
+  `quyen-guard.py` là việc kế tiếp (STATE).
+- Vercel/Render không có phạm vi hẹp hơn cả team/tài khoản, nên agent dùng thẳng token gốc để làm việc. Dù vậy nó vẫn là token gốc: chỉ ở
+  kho, chỉ nạp qua `tsu-kv chay`, `MUST NOT` chép ra `~/.config/tsumind/*.env` (tầng 1). Agent không tạo token con rộng hơn việc cần; mọi lệnh
+  ghi chạy `--kiem` chỉ đọc trước (12.6 điểm 2).
+- Render không đặt được hạn: sổ hạn ghi hạn 30 ngày nhân tạo, tới hạn chủ dự án xoay (tạo mới, đặt trong kho, thu hồi cũ) - bước 👤 lặp lại
+  (ADR-0031 mục 2.1 điểm 3).
+- Token gốc hết hạn hoặc thiếu quyền: agent báo chủ dự án nền tảng, tên trên dashboard, bó, quyền/hạn cần thêm, việc bị chặn; tạo phiếu `XD` ở
+  bộ quy ước (ADR-0031 mục 2.4).

@@ -182,10 +182,12 @@ class _Brand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    // Logo sản phẩm (nền trong suốt, sinh bởi site/scripts/brand-assets.mjs - BRAND_ASSETS mục 15).
-    const mark = ExcludeSemantics(
+    // Logo sản phẩm (nền trong suốt, sinh bởi site/scripts/brand-assets.mjs - BRAND_ASSETS mục 15.1): bản mặc định cho
+    // nền Tối, bản -light (màu đậm hơn, đủ tương phản) cho nền Sáng.
+    final light = Theme.of(context).brightness == Brightness.light;
+    final mark = ExcludeSemantics(
       child: Image(
-        image: AssetImage('assets/brand/tmylink-mark.png'),
+        image: AssetImage(light ? 'assets/brand/tmylink-mark-light.png' : 'assets/brand/tmylink-mark.png'),
         width: 28,
         height: 28,
         filterQuality: FilterQuality.medium,
