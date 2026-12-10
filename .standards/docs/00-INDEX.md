@@ -56,6 +56,8 @@
 - [ADR-0031](adr/0031-token-goc-agent-tu-quan-ly-token-va-tai-nguyen.md) - **token gốc trong kho**: chủ dự án tạo một token gốc mỗi nền
   tảng; agent tự tạo/sửa/xoay/thu hồi token con và tài nguyên; token gốc hết hạn/thiếu quyền ⇒ báo chủ dự án (`API_ACCESS.md` mục 8,
   `AGENT_PROTOCOL.md` 6.7).
+- [ADR-0032](adr/0032-tac-gia-commit-la-chu-du-an.md) - **tác giả commit là chủ dự án**: máy ghi tác giả noreply `nguyentrangtinhsu`
+  (đóng góp dồn về chủ dự án), `tsumind-tsudev` vẫn đẩy/mở PR/gộp; danh mục bắt buộc trước khi xoá một tài khoản GitHub (XD-0048).
 - Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò

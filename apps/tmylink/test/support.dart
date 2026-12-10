@@ -508,9 +508,12 @@ Future<(FakePlatform, SettingsStore)> pumpApp(
   final s = await freshSettings({'locale': 'vi', ...prefs});
   await tester.pumpWidget(TmyApp(platform: p, settings: s));
   // Logo sản phẩm ở thanh bên là ảnh asset: giải mã ảnh chạy bất đồng bộ thật ⇒ nạp trước để golden có logo.
-  await tester.runAsync(
-    () => precacheImage(const AssetImage('assets/brand/tmylink-mark.png'), tester.element(find.byType(TmyApp))),
-  );
+  // Hai bản: mặc định (nền Tối) và -light (nền Sáng).
+  await tester.runAsync(() async {
+    for (final ten in const ['tmylink-mark.png', 'tmylink-mark-light.png']) {
+      await precacheImage(AssetImage('assets/brand/$ten'), tester.element(find.byType(TmyApp)));
+    }
+  });
   await tester.pumpAndSettle();
   return (p, s);
 }
