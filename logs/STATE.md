@@ -141,8 +141,8 @@
   có tài nguyên phải đổi), KN-0044 (hướng dẫn cấp quyền API GitHub/Google/Cloudflare/Telegram); đã nhắn `tsudev-standards-8a`.
 - [x] **HD-0127 - logo mới không nền, không chữ** (10/12, nhánh `hd-0127/logo-khong-nen`): chủ dự án ủy quyền agent thiết kế; logo SVG
   vòng vuông lồng vòng tròn (xanh dương + vàng) thay dải lụa; mọi icon website/app/MSIX/Android, golden, ảnh + video website, OG sinh
-  lại; cổng `check-logo-nen.py` trong `website.yml`; sync `13.75.0`. CÒN sau khi gộp: phiếu `WEB` website chính (thẻ `/apps`);
-  phát hành cùng bản kế.
+  lại; cổng `check-logo-nen.py` trong `website.yml`; sync `13.75.0`. XONG: PR #70 đã gộp, website deploy, phiếu `WEB-0021` gửi website chính.
+  Phát hành cùng bản kế.
 - [ ] **MAU-0002 - màu chủ đạo xanh dương + vàng** (chủ dự án giao 10/12, PLAN; LÀM TRƯỚC bản phát hành kế): đã gửi `HD-0136` sang bộ
   quy ước (10/12), chờ lớp `tmylink` mới rồi sync + sinh lại.
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
