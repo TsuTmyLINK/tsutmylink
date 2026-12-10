@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/directory_repository.dart';
+import '../../services/url_opener.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../packs/import_pack.dart';
@@ -17,7 +18,7 @@ typedef DirectoryData = ({List<GroupDto> groups, List<SystemDto> systems});
 
 /// Mở một hệ thống bằng trình duyệt của hệ điều hành; báo lỗi khi không mở được.
 Future<void> openSystem(BuildContext context, SystemDto s) async {
-  final ok = await AppScope.of(context).platform.urls.open(s.url);
+  final ok = await openDirectoryLink(AppScope.of(context).platform.urls, s.url);
   if (!ok && context.mounted) showError(context, const ApiError(code: 'open.failed', detail: ''));
 }
 

@@ -49,11 +49,12 @@ final class FakeBiometric implements BiometricAuth {
 
 final class FakeUrlOpener implements UrlOpener {
   final opened = <String>[];
+  final kinds = <LaunchKind>[];
   bool ok = true;
   @override
-  Future<bool> open(String url) async {
-    if (safeHttpsUri(url) == null) return false;
-    opened.add(url);
+  Future<bool> launch(Uri uri, LaunchKind kind) async {
+    opened.add(uri.toString());
+    kinds.add(kind);
     return ok;
   }
 }
@@ -222,10 +223,14 @@ final class FakeUpdateChecker implements UpdateChecker {
 }
 
 /// Quyết định cổng giả (bản kê đã kiểm chữ ký - phần kiểm chữ ký test ở `crates/tmylink-core/tests/integrity.rs`).
-UpdateGateDto fakeGate({required int behind, String latest = '26.12.1501'}) => UpdateGateDto(
+UpdateGateDto fakeGate({
+  required int behind,
+  String latest = '26.12.1501',
+  String updateUrl = 'https://github.com/TsuTmyLINK/tsutmylink/releases/latest',
+}) => UpdateGateDto(
   locked: behind > 0,
   latest: behind > 0 ? latest : null,
-  updateUrl: 'https://github.com/TsuTmyLINK/tsutmylink/releases/latest',
+  updateUrl: updateUrl,
   behind: behind,
   badge: switch (behind) {
     0 => UpdateBadge.none,

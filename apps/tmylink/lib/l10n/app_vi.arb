@@ -1128,5 +1128,44 @@
   "captureSettingHelp": "Tắt (mặc định): chặn chụp, ghi màn hình và che nội dung app trong danh sách ứng dụng gần đây để danh bạ, sổ văn bản không bị lộ.",
   "captureEnableTitle": "Cho phép chụp màn hình?",
   "captureEnableBody": "Ảnh chụp màn hình có thể chứa trích yếu văn bản, tên người và danh bạ hệ thống. Ảnh nằm ngoài vùng mã hoá của app và có thể được điện thoại tự sao lưu lên đám mây. Chỉ bật khi thật cần, tắt lại sau khi chụp xong.",
-  "captureEnable": "Cho phép"
+  "captureEnable": "Cho phép",
+  "supportButton": "Ủng hộ",
+  "supportTitle": "Ủng hộ tính năng mới",
+  "supportBody1": "Tsu Tmy LINK được tác giả xây dựng từ nhu cầu thực tế hằng ngày và phát hành miễn phí, không quảng cáo, không thu thập dữ liệu.",
+  "supportBody2": "Nếu Tsu Tmy LINK có ích với bạn, khoản ủng hộ giúp tác giả có thêm thời gian phát triển tính năng mới cho Tsu Tmy LINK. Ủng hộ là tự nguyện và không mở khoá gì thêm: mọi tính năng vẫn miễn phí cho tất cả mọi người.",
+  "supportBody3": "Kênh ủng hộ được công bố duy nhất tại tsumind.com.",
+  "supportOpen": "Mở trang ủng hộ",
+  "supportClose": "Đóng",
+  "externalTitle": "Mở {target} trên {domain}?",
+  "@externalTitle": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "externalBodyBrowser": "Tsu Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.",
+  "externalBodyStore": "Tsu Tmy LINK sẽ mở {store} tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.",
+  "@externalBodyStore": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "externalOpen": "Mở {target}",
+  "@externalOpen": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "externalCancel": "Huỷ",
+  "externalTargetSupport": "trang ủng hộ",
+  "externalTargetDownload": "trang tải về",
+  "externalTargetStore": "trang cửa hàng"
 }

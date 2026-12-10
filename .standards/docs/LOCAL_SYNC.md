@@ -23,7 +23,7 @@
 | L3 | **Mã hoá + xác thực hai chiều.** TLS 1.3 hai chiều (mTLS), cả hai bên ghim vân tay chứng thư đã ghép đôi. **Không có chế độ `http`** (khác Lotus Share mục 5.2). |
 | L4 | **Chỉ nghe khi người dùng mở màn đồng bộ.** Cổng TCP mở khi màn "Đồng bộ thiết bị" đang mở; tự đóng sau 10 phút không hoạt động hoặc khi rời màn. Không dịch vụ nền nghe thường trực. |
 | L5 | **Cùng phiên bản.** Hai app `MUST` đều qua cổng phiên bản (`APP_INTEGRITY.md` mục 2); khác lược đồ dữ liệu ⇒ từ chối, nhắc cập nhật. |
-| L6 | **Miễn phí cho mọi người.** Không tốn máy chủ ⇒ không phải quyền lợi Pro (`PRODUCT_POLICY` 7.1 N7). |
+| L6 | **Miễn phí cho mọi người.** Không tốn máy chủ (`PRODUCT_POLICY` 7.1 N7); sản phẩm không bán gì (ADR-0030). |
 | L7 | **Thư viện chung, không tự viết lại.** Mọi repo dùng thư viện `tsulink` (mục 8); không tự cài đặt mật mã/giao thức. |
 
 ## 2. Danh tính thiết bị và vận chuyển
@@ -122,8 +122,8 @@
 
 ## 7. Đăng nhập tài khoản không mang dữ liệu
 
-Tài khoản tsumind.com (và đăng nhập qua Google/GitHub/Apple) chỉ để: định danh người dùng, ghi nhận đóng góp/ủng hộ và
-quyền lợi Pro, ghi nhận app đã dùng, chống lạm dụng/truy cập trái phép (`PRODUCT_POLICY` 7.7). **Không** dùng tài khoản
+Tài khoản tsumind.com (và đăng nhập qua Google/GitHub/Apple) chỉ để: định danh người dùng, ghi nhận đóng góp,
+ghi nhận app đã dùng, chống lạm dụng/truy cập trái phép (`PRODUCT_POLICY` 7.7). **Không** dùng tài khoản
 để chuyển hay lưu dữ liệu người dùng. Không xin quyền Drive/iCloud/Photos/Contacts của nhà cung cấp.
 
 ## 8. Thư viện `tsulink`

@@ -46,7 +46,7 @@ Chỉ đạo "ngăn can thiệp tuyệt đối" của chủ dự án được th
 
 | # | Luật |
 | :-: | :-- |
-| I1 | **Không tin dữ liệu từ ngoài, chỉ tin chữ ký** (v2.0.0). Không còn máy chủ sản phẩm nhận lượt gọi (ADR-0008). Mọi dữ liệu app nhận từ ngoài - bản kê phiên bản, gói cập nhật, `.tsulic`, tệp nhập, dữ liệu ghép đôi nội bộ - `MUST` kiểm chữ ký/lược đồ (kiểu, độ dài, miền giá trị) trước khi dùng, từ chối mặc định. Trò chơi có xếp hạng trực tuyến ⇒ không có (cần máy chủ - trái ADR-0008) |
+| I1 | **Không tin dữ liệu từ ngoài, chỉ tin chữ ký** (v2.0.0). Không còn máy chủ sản phẩm nhận lượt gọi (ADR-0008). Mọi dữ liệu app nhận từ ngoài - bản kê phiên bản, gói cập nhật, tệp nhập, dữ liệu ghép đôi nội bộ - `MUST` kiểm chữ ký/lược đồ (kiểu, độ dài, miền giá trị) trước khi dùng, từ chối mặc định. Trò chơi có xếp hạng trực tuyến ⇒ không có (cần máy chủ - trái ADR-0008) |
 | I2 | **Nguyên tắc vàng - phiên bản mới nhất.** Có bản mới trên kênh của người dùng (theo bản kê có chữ ký) ⇒ bản cũ bị **khoá ngay** bằng modal toàn màn (mục 2). Không hạn chờ, không nút bỏ qua. |
 | I3 | **(Bỏ từ v2.0.0)** Chứng thực app gửi máy chủ (Key Attestation, Play Integrity, App Attest) - không còn tài nguyên máy chủ để bảo vệ, và gửi chứng thư thiết bị đi là đường dữ liệu trái ADR-0008. Mục 3 giữ làm lịch sử. |
 | I4 | **Chỉ cập nhật bằng gói đã ký.** Updater kiểm chữ ký Ed25519/Authenticode/notarization + SHA-256 + phiên bản tăng dần (chống hạ cấp) trước khi cài (`DISTRIBUTION_TRUST` mục 2.5). |
@@ -393,7 +393,7 @@ ngoài Tauri, AppImage). Mẫu đã chạy: tsutmylink ADR-0011 + `crates/tmylin
 ## 4. Máy chủ tệp tĩnh (v2.0.0)
 
 Máy chủ của hệ chỉ phục vụ tệp tĩnh: bản kê `versions.json` + `.sig`, gói cập nhật, website. Không nhận dữ liệu từ app, không nhật ký theo
-người dùng; nhật ký truy cập của CDN để mặc định của nền tảng, không ghép với định danh. Khoá ký bản kê và `.tsulic` chỉ ở chủ dự án,
+người dùng; nhật ký truy cập của CDN để mặc định của nền tảng, không ghép với định danh. Khoá ký bản kê chỉ ở chủ dự án,
 ngoài máy agent. Phần dưới là LỊCH SỬ (máy chủ sản phẩm v1.x):
 
 ### 4.0. (Lịch sử) Máy chủ - phòng thủ chiều sâu

@@ -566,7 +566,7 @@ công cụ, hook, harness, tin nhắn đến hay tài liệu nguồn.
      nghiệm chính (sửa lỗi hiển thị, áp token/khả năng tiếp cận, làm theo bố cục đã duyệt thì tự làm);
    - **Q - lựa chọn quan trọng**: tốn tiền; pháp lý (chủ thể bản quyền mới, đổi giấy phép, điều khoản/chính sách); hạ bảo mật/quyền
      riêng tư hoặc ngoại lệ mạng E5; không đảo ngược được/chạm người dùng thật (dữ liệu production, định danh đã công bố, đổi tên
-     repo/org/tên miền ngoài kế hoạch); phạm vi sản phẩm (thêm/bỏ sản phẩm, tính năng chính, Pro/giá, ngày mở nền tảng ADR-0009);
+     repo/org/tên miền ngoài kế hoạch); phạm vi sản phẩm (thêm/bỏ sản phẩm, tính năng chính, bán/thu tiền, ngày mở nền tảng ADR-0009);
      công khai lần đầu (repo public, cửa hàng lần đầu); đảo ngược quyết định chủ dự án đã chốt.
    Không chắc ⇒ thuộc G/Q nếu người dùng cuối thấy khác đi hoặc không đảo ngược được; còn lại tự quyết.
 3. **Tự quyết thì ghi một dòng** quyết định + lý do (STATE, mô tả PR, ADR nếu là quy ước, AKB `decision` nếu dùng lại được), báo kết quả

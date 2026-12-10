@@ -68,7 +68,9 @@ void main() {
     expect(p.updater.installed, isEmpty, reason: 'không chạy gói kiểm sai');
 
     await tester.tap(_key('update-manual'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(_key('external-open'));
+    await tester.pumpAndSettle();
     expect(p.urls.opened, hasLength(1), reason: 'Tải thủ công mở trang Release');
 
     await tester.tap(_key('update-retry'));
@@ -169,8 +171,10 @@ void main() {
     final p = await _pumpLocked(tester);
     p.updater.route = UpdateRoute.manual;
     await tester.tap(_key('update-now'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(p.updater.downloads, isEmpty);
+    await tester.tap(_key('external-open'));
+    await tester.pumpAndSettle();
     expect(p.urls.opened, hasLength(1));
   });
 

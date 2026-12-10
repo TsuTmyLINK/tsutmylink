@@ -113,6 +113,8 @@ void main() {
     expect(find.byKey(const ValueKey('unofficial-lock')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('unofficial-download')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('external-open')));
+    await tester.pumpAndSettle();
     expect(p.urls.opened.last.toString(), officialDownloadUrl);
   });
 }

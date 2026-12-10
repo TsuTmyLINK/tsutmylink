@@ -10,11 +10,13 @@ import '../../app_version.dart';
 import '../../bootstrap/platform.dart';
 import '../../services/app_updater.dart';
 import '../../services/data_backup.dart';
+import '../../services/link_policy.dart';
 import '../../services/system_badge.dart';
 import '../../services/unsaved_work.dart';
 import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../external/open_external.dart';
 import '../settings/backup_section.dart';
 
 /// Phủ modal khoá cập nhật (`APP_INTEGRITY.md` mục 2.2) lên TOÀN BỘ Navigator gốc khi bản kê có chữ ký cho biết có bản
@@ -67,7 +69,7 @@ class UpdateGateLayer extends StatelessWidget {
 }
 
 /// Navigator riêng cho modal: hộp thoại xuất dữ liệu (mật khẩu) mở được PHÍA TRÊN modal, Navigator gốc nằm dưới.
-class _UpdateLockHost extends StatelessWidget {
+class _UpdateLockHost extends StatefulWidget {
   const _UpdateLockHost({required this.controller, required this.platform, required this.backup, this.unsaved});
   final UpdateGateController controller;
   final PlatformBindings platform;
@@ -75,13 +77,30 @@ class _UpdateLockHost extends StatelessWidget {
   final UnsavedWork? unsaved;
 
   @override
+  State<_UpdateLockHost> createState() => _UpdateLockHostState();
+}
+
+class _UpdateLockHostState extends State<_UpdateLockHost> {
+  final _navigator = GlobalKey<NavigatorState>();
+
+  @override
   Widget build(BuildContext context) {
-    return ScaffoldMessenger(
-      child: HeroControllerScope.none(
-        child: Navigator(
-          onGenerateRoute: (_) => PageRouteBuilder<void>(
-            pageBuilder: (_, _, _) =>
-                UpdateLockModal(controller: controller, platform: platform, backup: backup, unsaved: unsaved),
+    // Nút quay lại của hệ điều hành đi vào Navigator riêng: đóng hộp thoại phía trên (vd. modal xác nhận mở ngoài = Huỷ);
+    // trang gốc là modal khoá nên không pop được.
+    return NestedNavigatorBack(
+      navigatorKey: _navigator,
+      child: ScaffoldMessenger(
+        child: HeroControllerScope.none(
+          child: Navigator(
+            key: _navigator,
+            onGenerateRoute: (_) => PageRouteBuilder<void>(
+              pageBuilder: (_, _, _) => UpdateLockModal(
+                controller: widget.controller,
+                platform: widget.platform,
+                backup: widget.backup,
+                unsaved: widget.unsaved,
+              ),
+            ),
           ),
         ),
       ),
@@ -213,8 +232,18 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
   /// **Tải thủ công** (và kênh không cài tại chỗ được): trang Release/cửa hàng trên trình duyệt.
   Future<void> _manual() async {
     final l = AppLocalizations.of(context);
-    final ok = await widget.platform.urls.open(widget.controller.status.updateUrl);
-    if (!ok && mounted) showWarning(context, l.updateOpenFailed);
+    final raw = widget.controller.status.updateUrl;
+    // Lõi lọc lỏng hơn danh sách trắng của app ⇒ URL trượt thì lùi về trang Release, không để người dùng kẹt ở modal khoá.
+    final url = allowedAppLink(raw) != null ? raw : defaultUpdateUrl;
+    await openExternal(
+      context,
+      widget.platform.urls,
+      url,
+      target: targetForDownloadUrl(url),
+      onRejected: () {
+        if (mounted) showWarning(context, l.updateOpenFailed);
+      },
+    );
   }
 
   String _errorText(AppLocalizations l) => switch (_error) {

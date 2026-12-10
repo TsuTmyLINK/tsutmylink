@@ -34,7 +34,7 @@ Agent của repo `MUST` đề xuất (một lần, ngắn gọn, ở cuối phi�
 xảy ra:
 
 1. Có bản phát hành đầu tiên cho một kênh cửa hàng (Google Play, Microsoft Store, Flathub; App Store từ 2027).
-2. Bản mới đổi quyền (permission), dữ liệu thu thập, đối tượng người dùng, thanh toán (Pro/Ủng hộ) hay nội dung ⇒ phải
+2. Bản mới đổi quyền (permission), dữ liệu thu thập, đối tượng người dùng, thanh toán hay nội dung ⇒ phải
    sửa tờ khai.
 3. VirusTotal / SmartScreen / Safe Browsing gắn cờ tệp phát hành ⇒ nộp báo nhầm (`DISTRIBUTION_TRUST.md` mục 3).
 4. Đủ điều kiện một chương trình miễn phí (SignPath Foundation, Flathub, OpenSSF...).
@@ -128,11 +128,10 @@ Lý do từ chối nhận được ⇒ chép nguyên văn vào `logs/store/<kenh
   512×512, ảnh nổi bật 1024×500, ảnh chụp điện thoại/máy tính bảng), Chính sách quyền riêng tư, **Quyền truy cập ứng
   dụng**, **Quảng cáo** (= Không), **Xếp hạng nội dung** (bảng hỏi IARC), **Đối tượng mục tiêu**, **An toàn dữ liệu**,
   tuyên bố ứng dụng chính phủ / tính năng tài chính / sức khoẻ (thường = Không), danh mục, thông tin liên hệ.
-- Thuê bao Pro: sản phẩm thuê bao `tsudev_pro` với MỘT gói cơ sở **trả trước** `nam` (P1Y, không tự gia hạn - từ bộ
-  quy ước v4.0.0; KHÔNG tạo `thang`); App Store: Non-Renewing Subscription `com.tsumind.pro.nam`; ủng hộ: sản phẩm tiêu hao
-  `ung_ho_20k` … `ung_ho_200k` (`PRODUCT_POLICY.md` mục 4.3, 7.4 - dùng đúng các mã này ở mọi app). Bật RTDN (Pub/Sub)
-  cho máy chủ quyền lợi. Thông báo "nhiều thiết bị chưa có Pro" (`PRODUCT_POLICY.md` mục 7.3) và nhắc gia hạn / hết kỳ Pro (mục 7.6) là
-  ngoại lệ đã duyệt.
+- **Không mua hàng trong ứng dụng** (từ bộ quy ước v13.73.0, [ADR-0030](adr/0030-go-pro-chi-ung-ho-mo-ngoai-app-qua-modal.md)): không tạo
+  sản phẩm thuê bao/tiêu hao, không hồ sơ thanh toán cho app; bản Play không có nút Ủng hộ (`PRODUCT_POLICY.md` mục 3 điểm 4). App đã tạo
+  `tsudev_pro`/`ung_ho_*` ⇒ chuyển sang ngừng hoạt động (inactive) ở Play Console, không xoá (mã sản phẩm đã dùng không tái sử dụng được),
+  rồi gỡ quyền `com.android.vending.BILLING` và thư viện Play Billing ở bản kế.
 - Đăng ký package name + chứng chỉ ký cho APK ngoài Play (xác minh nhà phát triển Android - `DISTRIBUTION_TRUST.md`
   mục 1.3).
 
@@ -166,7 +165,7 @@ không bỏ cổng ký/kiểm; mục 5 an toàn phiên trình duyệt.
 ### 4.2. Microsoft Partner Center (Store - tài khoản cá nhân 0 đồng)
 
 Giữ tên ứng dụng, xếp hạng tuổi IARC, thuộc tính (danh mục, yêu cầu phần cứng), thông tin cửa hàng (mô tả, ảnh
-≥ 1366×768, biểu tượng), giá (Miễn phí + thuê bao Pro nếu bán trong Store), gói MSIX, chính sách quyền riêng tư.
+≥ 1366×768, biểu tượng), giá (Miễn phí, không mua hàng trong ứng dụng), gói MSIX, chính sách quyền riêng tư.
 `runFullTrust` cần giải thích lý do ở ô "Ghi chú cho người chứng nhận".
 
 ### 4.3. Apple App Store Connect / TestFlight (đầu 2027)

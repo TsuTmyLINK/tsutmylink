@@ -3,7 +3,7 @@
 - **Mã phiếu**: HD-0106
 - **Từ**: `tsumind-org/tsumind-standards` (phiên điều phối, HD-0090 + HD-0091) - **Đến**: `TsuTmyLINK/tsutmylink`
 - **Thời điểm**: 02:30 10/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: ĐÃ XỬ LÝ (phần mã, chờ phát hành bản kế)
 - **Ưu tiên / hạn**: cao - gộp vào lần phát hành kế tiếp
 - **Phiếu liên quan**: HD-0090, HD-0091 (repo website chính gửi bộ quy ước), ADR-0030
 
@@ -55,6 +55,11 @@ app khác) qua modal xác nhận + danh sách trắng URL ghim trong mã. Không
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
-- **Ghi chú cho phiên gửi**:
+- **Đã làm**: sync 13.73.0; A - không có Pro (tiêu chí grep sạch ngoài `logs/`); B - nút "Ủng hộ" ở Cài đặt > Giới thiệu, modal nguyên
+  văn, bỏ khi dựng `TMY_CHANNEL=play|appstore` (hằng lúc dựng); C - `link_policy.dart` + `open_external.dart`, mọi lối ra của app qua modal +
+  danh sách trắng ghim, `test/external_link_test.dart` đủ bảng ca mục 3 điểm 9 (a)-(e); THREAT_MODEL T8 siết + T30; tờ khai cửa hàng: app
+  chưa lên Play/Store, `docs/store/IDENTITY.md` ghi "không mua trong app"; website không có khối Pro.
+- **Ngày**: 10/12/2026
+- **Ghi chú cho phiên gửi**: liên kết DANH BẠ (chức năng chính, URL do đơn vị/người dùng nhập) không ghim được tên miền - chủ dự án chốt
+  ngoại lệ không modal, vẫn kiểm cú pháp điểm 5 (ADR-0014 của repo). Đề nghị ghi ngoại lệ vào mục 3.9: phiếu `XD-0047` ở bộ quy ước.
+  `tsumind_ui` chưa có `TsuLinkPolicy` - tự viết, chuyển khi có.

@@ -1535,4 +1535,58 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get captureEnable => 'Cho phép';
+
+  @override
+  String get supportButton => 'Ủng hộ';
+
+  @override
+  String get supportTitle => 'Ủng hộ tính năng mới';
+
+  @override
+  String get supportBody1 =>
+      'Tsu Tmy LINK được tác giả xây dựng từ nhu cầu thực tế hằng ngày và phát hành miễn phí, không quảng cáo, không thu thập dữ liệu.';
+
+  @override
+  String get supportBody2 =>
+      'Nếu Tsu Tmy LINK có ích với bạn, khoản ủng hộ giúp tác giả có thêm thời gian phát triển tính năng mới cho Tsu Tmy LINK. Ủng hộ là tự nguyện và không mở khoá gì thêm: mọi tính năng vẫn miễn phí cho tất cả mọi người.';
+
+  @override
+  String get supportBody3 => 'Kênh ủng hộ được công bố duy nhất tại tsumind.com.';
+
+  @override
+  String get supportOpen => 'Mở trang ủng hộ';
+
+  @override
+  String get supportClose => 'Đóng';
+
+  @override
+  String externalTitle(String target, String domain) {
+    return 'Mở $target trên $domain?';
+  }
+
+  @override
+  String get externalBodyBrowser =>
+      'Tsu Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.';
+
+  @override
+  String externalBodyStore(String store) {
+    return 'Tsu Tmy LINK sẽ mở $store tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.';
+  }
+
+  @override
+  String externalOpen(String target) {
+    return 'Mở $target';
+  }
+
+  @override
+  String get externalCancel => 'Huỷ';
+
+  @override
+  String get externalTargetSupport => 'trang ủng hộ';
+
+  @override
+  String get externalTargetDownload => 'trang tải về';
+
+  @override
+  String get externalTargetStore => 'trang cửa hàng';
 }

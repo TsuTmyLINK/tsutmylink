@@ -64,7 +64,7 @@ Không telemetry (ADR-0008) nên chỉ dùng số liệu công khai/cửa hàng:
 '.[].assets[].download_count'`), Partner Center, Play Console, winget/Scoop. Agent `MUST` gợi ý lập Phase `⏰ Thêm ngôn ngữ <x>` vào
 `docs/PLAN.md` của repo (kèm số liệu đo được, ngôn ngữ đề xuất, ước lượng công) khi **đủ cả ba**:
 
-1. sản phẩm đã phát hành thương mại (có kênh Pro/Ủng hộ chạy thật, `PRODUCT_POLICY.md` mục 3);
+1. sản phẩm đã phát hành thương mại (có kênh Ủng hộ chạy thật, `PRODUCT_POLICY.md` mục 3);
 2. **3 tháng liên tiếp** mỗi tháng >= **1.000 lượt cài/tải mới** cộng mọi kênh;
 3. có tín hiệu nhu cầu ngôn ngữ: >= **20 %** lượt tải từ ngoài Việt Nam (số liệu cửa hàng theo quốc gia), hoặc yêu cầu ngôn ngữ từ người
    dùng qua kênh hỗ trợ.
@@ -91,7 +91,7 @@ này chỉ thêm một tệp chuỗi.
 các repo đang có vi/en (làm theo lần phát hành kế, không chen hàng đợi).
 
 **Việc phát sinh cần làm:**
-- [x] `PRODUCT_POLICY.md` v6.0.0 mục 1, 4.1, 5.1, 8; `AGENT_PROTOCOL.md` 6.5; ADR-0009 mục 2.2 điểm 4; `APPLE_CICD.md`; `NAMING_CONVENTION.md`
+- [x] `PRODUCT_POLICY.md` v6.0.0 mục 1, 4 (bảng huy hiệu, bỏ từ v7.0.0 - ADR-0030), 5.1, 8; `AGENT_PROTOCOL.md` 6.5; ADR-0009 mục 2.2 điểm 4; `APPLE_CICD.md`; `NAMING_CONVENTION.md`
       mục 3.3, 11.6; `AGENTS.md` mục 2.
 - [x] Phiếu `HD-0018` + phiếu con ở các repo đang có vi/en.
 - [ ] 👤 Chủ dự án thêm một dòng vào `~/.claude/CLAUDE.md` (agent không tự sửa tệp đó).

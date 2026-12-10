@@ -3,7 +3,7 @@
 - **Trạng thái**: ĐÃ CHẤP NHẬN - 02/12/2026, chủ dự án quyết (phiếu `20261202-NB1` mục 2: D-NB1 "Tuyệt đối - chỉ kiểm phiên bản",
   D-NB2, D-NB5). Bộ quy ước `v12.0.0` (MAJOR)
 - **Ngày**: 02/12/2026
-- **Thay thế một phần**: `PRODUCT_POLICY.md` mục 3.4, 6, 7.1 (N2, N4, N6, N7), 7.4, 7.6, 7.7; `APP_INTEGRITY.md` I1, I3, I4 (vế chứng thực),
+- **Thay thế một phần**: `PRODUCT_POLICY.md` (v4.x) mục 3.4, 6, 7.1 (N2, N4, N6, N7), 7.4, 7.6, 7.7; `APP_INTEGRITY.md` I1, I3, I4 (vế chứng thực),
   I5, mục 3, 4; `AUTH_AND_ACCOUNT.md` và `CROSS_DEVICE_LOGIN.md` (thành LỊCH SỬ với người dùng sản phẩm)
 - **Liên quan**: `LOCAL_SYNC.md` (E4), `DISTRIBUTION_TRUST.md` 2.5 (gói ký), `LEGAL_COMPLIANCE.md`, `SECURITY_BASELINE.md` 12.4, ADR-0009
 
@@ -67,6 +67,9 @@ ADR repo `MUST` nêu: chức năng chính nào cần internet, vì sao không l�
 7. Khai miền/lớp địa chỉ + phương thức trong `network-egress.json` mục `exceptions` để cổng egress nhận diện (mục 2.6).
 
 ### 2.4. Pro và Ủng hộ không cần tài khoản
+
+> **ĐÃ THAY bởi [ADR-0030](0030-go-pro-chi-ung-ho-mo-ngoai-app-qua-modal.md) (10/12/2026)**: không còn Pro, quyền lợi, `.tsulic`,
+> Play Billing; Ủng hộ chỉ trên `tsumind.com/ung-ho`, không đổi lấy gì. Mục này giữ làm lịch sử. E3 không còn gồm Play Billing.
 
 - Kênh **cửa hàng**: Play Billing / Microsoft Store add-on; app xác minh quyền bằng thư viện của cửa hàng trên thiết bị (Play Billing
   `queryPurchasesAsync`, Store `StoreContext.GetAppLicenseAsync`). Không gửi biên nhận về máy chủ TsuMIND; không `obfuscatedAccountId`

@@ -12,6 +12,7 @@ import '../../services/settings_store.dart';
 import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../external/open_external.dart';
 import '../lock/set_pin_dialog.dart';
 import '../packs/import_pack.dart';
 import '../sync/sync_page.dart';
@@ -678,6 +679,17 @@ class _About extends StatelessWidget {
           Text(l.aboutVersion(coreVersion), style: TextStyle(color: p.textSecondary)),
           const SizedBox(height: TsSpace.s2),
           Text(l.aboutPrivacy, style: TextStyle(color: p.textSecondary)),
+          // Nút "Ủng hộ" (ADR-0030, `PRODUCT_POLICY.md` 3.7): chỉ ở Giới thiệu (nằm trong Cài đặt); bản Play/App Store bỏ
+          // hẳn khi dựng (hằng `supportEnabled`).
+          if (supportEnabled) ...[
+            const SizedBox(height: TsSpace.s3),
+            OutlinedButton.icon(
+              key: const ValueKey('support-button'),
+              onPressed: () => unawaited(showSupportDialog(context, AppScope.of(context).platform.urls)),
+              icon: const Icon(Icons.favorite_border),
+              label: Text(l.supportButton),
+            ),
+          ],
         ],
       ),
     );
