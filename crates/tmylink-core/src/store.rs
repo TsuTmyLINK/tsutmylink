@@ -270,7 +270,7 @@ impl Store {
     pub fn insert_many<T: Content>(&mut self, items: &[T]) -> Result<Vec<String>> {
         let rows = items
             .iter()
-            .map(|d| Ok((uuid::Uuid::now_v7().to_string(), self.prepare(d)?)))
+            .map(|d| Ok((uuid::Uuid::now_v7().to_string(), self.prepare(d, None)?)))
             .collect::<Result<Vec<_>>>()?;
         let now = self.now_ms();
         let tx = self.conn.transaction()?;
@@ -289,8 +289,8 @@ impl Store {
     }
 
     /// Kiểm nghiệp vụ + tham chiếu + chuyển thành giá trị cột.
-    pub(crate) fn prepare<T: Content>(&self, data: &T) -> Result<Vec<SqlValue>> {
-        data.check()?;
+    pub(crate) fn prepare<T: Content>(&self, data: &T, old: Option<&T>) -> Result<Vec<SqlValue>> {
+        data.check_on_save(old)?;
         for (field, target, rid) in data.references() {
             if !self.exists(target, rid)? {
                 return Err(Error::BrokenReference { field });
@@ -303,7 +303,11 @@ impl Store {
     }
 
     fn write_local<T: Content>(&mut self, id: &str, data: &T, action: Action) -> Result<()> {
-        let values = self.prepare(data)?;
+        let old = match action {
+            Action::Update => self.get::<T>(id)?.map(|s| s.data),
+            _ => None,
+        };
+        let values = self.prepare(data, old.as_ref())?;
         self.write_values(T::ENTITY, id, &values, action)
     }
 
@@ -412,7 +416,7 @@ pub(crate) fn read_stored<T: Content>(row: &Row<'_>, entity: Entity) -> Result<S
 /// Kiểm nghiệp vụ + độ dài cột của một bản ghi mà không ghi (nhập tệp báo lỗi theo dòng trước khi ghi cả lô).
 /// Không kiểm tham chiếu (cần CSDL) - `insert`/`insert_many` vẫn kiểm lại đầy đủ.
 pub fn validate<T: Content>(data: &T) -> Result<()> {
-    data.check()?;
+    data.check_on_save(None)?;
     let Value::Object(map) = serde_json::to_value(data)? else {
         return Err(Error::InvalidChange("fields"));
     };

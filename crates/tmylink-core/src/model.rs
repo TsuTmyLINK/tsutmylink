@@ -212,6 +212,10 @@ pub trait Content: Serialize + DeserializeOwned + Clone {
     fn check(&self) -> Result<()> {
         Ok(())
     }
+    /// Kiểm khi lưu/nhập tại máy này (`old` = bản đang lưu khi sửa); mặc định như [`Content::check`].
+    fn check_on_save(&self, _old: Option<&Self>) -> Result<()> {
+        self.check()
+    }
     /// Các trường tham chiếu `(tên cột, loại đích, giá trị)` để kiểm bản ghi đích còn tồn tại khi ghi cục bộ.
     fn references(&self) -> Vec<(&'static str, Entity, &str)> {
         Vec::new()
@@ -384,6 +388,13 @@ impl System {
 
 impl Content for System {
     const ENTITY: Entity = Entity::System;
+    fn check_on_save(&self, old: Option<&Self>) -> Result<()> {
+        // Chỉ siết khi URL mới hoặc đổi: ghim/bật giám sát một bản ghi cũ (từ đồng bộ, gói) không được báo lỗi URL.
+        if old.is_none_or(|o| o.url != self.url) {
+            check_openable_url(&self.url)?;
+        }
+        self.check()
+    }
     fn check(&self) -> Result<()> {
         check_https_url(&self.url)?;
         let hosts: Vec<&str> = self.monitor_host_list().collect();
@@ -421,6 +432,28 @@ pub fn check_https_url(url: &str) -> Result<()> {
         && !host.ends_with(['.', '-']);
     if !host_ok || authority.contains('@') || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return Err(bad());
+    }
+    Ok(())
+}
+
+/// Luật chặt khi NGƯỜI DÙNG lưu hoặc nhập liên kết danh bạ - cùng luật với `allowedDirectoryLink` của app (ADR-0014),
+/// để không lưu được liên kết mà app sẽ từ chối mở. Không áp cho đồng bộ/sao lưu (bản ghi cũ không làm trượt cả lô).
+pub fn check_openable_url(url: &str) -> Result<()> {
+    check_https_url(url)?;
+    let authority = url["https://".len()..]
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
+    let (host, port) = authority.split_once(':').unwrap_or((authority, ""));
+    let hidden = |c: char| matches!(c, '\\' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{feff}');
+    let bad = url.chars().count() > 2048
+        || url.chars().any(hidden)
+        || host
+            .split('.')
+            .any(|l| l.is_empty() || l.to_ascii_lowercase().starts_with("xn--"))
+        || (authority.contains(':') && !port.parse::<u16>().is_ok_and(|p| p > 0));
+    if bad {
+        return Err(Error::invalid("url", Invalid::Format));
     }
     Ok(())
 }

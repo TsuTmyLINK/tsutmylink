@@ -64,6 +64,48 @@ fn civil_date() {
 }
 
 #[test]
+fn luu_lien_ket_chat_hon_dong_bo() {
+    for ok in [
+        "https://dvc.angiang.gov.vn",
+        "https://a.b:8443/x?y#z",
+        "https://a.vn/tra-cứu",
+    ] {
+        check_openable_url(ok).unwrap();
+    }
+    for bad in [
+        "https://a..vn",
+        "https://xn--80ak6aa92e.com/",
+        "https://XN--80ak6aa92e.com/",
+        "https://a.vn:0/",
+        "https://a.vn:99999/",
+        "https://a.vn/\\x",
+        "https://a.vn/\u{202e}x",
+    ] {
+        assert!(check_openable_url(bad).is_err(), "{bad}");
+        // Luật đồng bộ giữ nguyên.
+        check_https_url(bad).unwrap();
+    }
+    let s = System {
+        url: "https://a..vn".into(),
+        ..System::default()
+    };
+    assert!(s.check().is_ok() && s.check_on_save(None).is_err());
+    let pinned = System {
+        pinned: true,
+        ..s.clone()
+    };
+    assert!(
+        pinned.check_on_save(Some(&s)).is_ok(),
+        "URL không đổi thì không kiểm lại"
+    );
+    let doi = System {
+        url: "https://b..vn".into(),
+        ..s.clone()
+    };
+    assert!(doi.check_on_save(Some(&s)).is_err());
+}
+
+#[test]
 fn https_only() {
     for ok in [
         "https://dvc.angiang.gov.vn",

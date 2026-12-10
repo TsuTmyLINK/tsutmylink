@@ -315,25 +315,27 @@ pub fn app_header_value(current: &str, channel: Channel, platform: Platform) -> 
     format!("{PRODUCT}/{current}/{}/{}", channel.as_str(), platform.as_str())
 }
 
+/// Mã Microsoft Store của app - CHƯA có; khớp `msStoreProductId` của `link_policy.dart`. Rỗng ⇒ URL Store nào cũng trượt.
+const MS_STORE_PRODUCT_ID: &str = "";
+
 /// Chỉ nhận URL cập nhật trỏ tới nơi phát hành chính thức của sản phẩm này - bản kê đã ký, nhưng hạn chế thêm một lớp
 /// để một mục sai không đưa người dùng tới trang lạ. Không khớp ⇒ `None` (lớp gọi dùng [`DEFAULT_UPDATE_URL`]).
 #[must_use]
 pub fn allowed_update_url(url: &str) -> Option<String> {
-    // Tiền tố Play kết thúc giữa mã gói: chỉ nhận đúng mã gói (hết chuỗi hoặc tham số kế tiếp).
+    // Cùng luật với `allowedAppLink` của app: Play đúng MỘT tham số `id`; Microsoft Store ghim mã sản phẩm.
     const PLAY: &str = "https://play.google.com/store/apps/details?id=com.tsumind.tmylink";
     const PREFIXES: &[&str] = &[
         "https://github.com/TsuTmyLINK/tsutmylink/releases/",
         "https://tmylink.tsumind.com/",
-        PLAY,
-        "ms-windows-store://pdp/?productid=",
     ];
-    let ok = url.len() <= 512
-        && !url
-            .chars()
-            .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
-        && PREFIXES.iter().any(|p| url.starts_with(p))
+    let lower = url.to_ascii_lowercase();
+    let clean = url.len() <= 512
+        && url.bytes().all(|b| b.is_ascii_graphic() && b != b'\\')
         && !url.contains("..")
+        && !url.contains("/./")
+        && !["%2e", "%2f", "%5c"].iter().any(|e| lower.contains(e))
         && !url.contains('@');
-    let play_ok = !url.starts_with(PLAY) || matches!(url.as_bytes().get(PLAY.len()), None | Some(b'&'));
-    (ok && play_ok).then(|| url.to_owned())
+    let store = !MS_STORE_PRODUCT_ID.is_empty()
+        && url.strip_prefix("ms-windows-store://pdp/?productid=") == Some(MS_STORE_PRODUCT_ID);
+    (clean && (url == PLAY || store || PREFIXES.iter().any(|p| url.starts_with(p)))).then(|| url.to_owned())
 }

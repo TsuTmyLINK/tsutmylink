@@ -90,6 +90,11 @@ jobs:
           dart format -l 120 --set-exit-if-changed lib/main.dart lib/src/app.dart lib/src/app_scope.dart lib/src/bootstrap lib/src/data lib/src/features lib/src/services lib/src/utils lib/src/ui test tool
           flutter analyze --fatal-infos
           flutter test
+      - name: Kênh Play - không có nút Ủng hộ (PRODUCT_POLICY 3.9)
+        working-directory: apps/tmylink
+        env:
+          TMYLINK_REQUIRE_FFI: '1'
+        run: flutter test --dart-define=TMY_CHANNEL=play --dart-define=TMY_EXPECT_CHANNEL=play test/support_button_channel_test.dart
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '17' }
       # Bộ đệm phụ thuộc Gradle: Maven Central trả 429 khi runner tải lại từ đầu mỗi lượt (08/12/2026). Chỉ ở workflow kiểm -

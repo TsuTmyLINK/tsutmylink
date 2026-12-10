@@ -18,6 +18,9 @@
 - Nhóm C còn mở (chi tiết ở mục dưới): O2 (khẩn), O4, O5, O6, O9. O10 XONG 03/12 (chủ dự án cài ffmpeg). O3 XONG (secret Cloudflare có trong
   Environment `production`, kiểm 03/12).
 
+- 10/12: MAU-0002 (đổi màu xanh dương + vàng) CHỜ bộ quy ước làm `HD-0136` (đã nhận, xếp thứ 2 sau XD-0049); winget #496348 còn
+  `OPEN`. Bản phát hành kế chờ MAU-0002.
+
 ## Hàng đợi task (làm từ trên xuống)
 
 > Repo: `TsuTmyLINK/tsutmylink`. Tên `Tmy156/LINK` nay dành cho repo GỐC của `Tmy156` (chủ dự án chốt 03/12, ADR-0003 mục 2c) -
@@ -48,8 +51,8 @@
   GÓP Ý ⇒ đã sửa: `updateUrl` trượt danh sách trắng lùi về `defaultUpdateUrl` (không kẹt modal khoá), nút quay lại trên modal khoá đóng
   hộp thoại phía trên (`NestedNavigatorBack`), danh bạ cho chữ Việt ngoài authority + cổng 1..65535, log không in scheme lạ, `market:`
   chặn `@`, vai trò `alertDialog`. Phiên bộ quy ước đề nghị giữ modal cho danh bạ trong lúc chờ 13.74.0 - KHÔNG làm vì chủ dự án đã
-  chốt không modal; đã trả lời phiên đó. CÒN (nợ): lõi `allowed_update_url` siết theo luật Dart (Play một tham số `id`, productid ghim);
-  `check_https_url` kiểm cùng luật danh bạ lúc lưu; test CI dựng `TMY_CHANNEL=play` không có `support-button`.
+  chốt không modal; đã trả lời phiên đó. Nợ XONG 10/12 (PR #72): lõi `allowed_update_url` cùng luật Dart; `check_openable_url` áp lúc lưu/nhập (KHÔNG áp đồng bộ/sao
+  lưu để bản ghi cũ không làm trượt cả lô); CI chạy test kênh `play` kiểm không có `support-button`.
 - [x] **Phát hành `v26.12.1001`** - XONG 10/12 (chủ dự án chốt phát hành ngay, agent công bố): gom KN-0051, 6f, HD-0029, HD-0018, KN-0047,
   HD-0038. PR #67 (nâng phiên bản + sync 13.72.1 + gỡ dự phòng secret, làn C, rà độc lập ĐẠT) ⇒ thẻ trên `8f35f52` ⇒ run 48376597612 (duyệt
   Environment `release` qua `duyet-moi-truong.py`, rà độc lập ĐẠT) ⇒ Release nháp 16 tệp. Agent kiểm: SHA-256 13/13, 3 mô tả gói ký
@@ -99,7 +102,7 @@
      gỡ `packaging/tools/nang_ban_ke.py` + test; CỐ Ý không thêm job `nang-latest` vào release.yml (Release nháp). `--dry-run` ĐẠT.
      `check-standards.sh` đạt. PR #63 ĐÃ GỘP 09/12 (làn C), chạy tay trên `main` xanh. XD-0044 (10/12): phiên điều phối đặt `TSU_VERSIONS_TOKEN`,
      xoá `VERSIONS_RAISE_TOKEN` ⇒ gỡ dự phòng `||` khỏi `kenh-phat-hanh.yml` (PR #67). CÒN: 👤 ruleset thẻ `v*` (một dòng soạn sẵn trong
-     phiếu XD-0044 ở bộ quy ước; `--kiem` trượt riêng điều kiện này); sau `v26.12.1001` kiểm `versions.json`.
+     phiếu XD-0044 ở bộ quy ước; `--kiem` trượt riêng điều kiện này); 10/12: `versions.json` github = 26.12.1001 ĐẠT.
   6f. [ ] **Bản cài Scoop bị khoá khi bucket chậm** (cao, phát hiện 09/12 lúc rà PR #63): phần mã xong 10/12 (nhánh
      `fix-6f/scoop-doc-kenh-scoop`): bản chạy từ thư mục Scoop đọc kênh `scoop` của bản kê (`InstallRoute::manifest_channel`, ADR-0011 mục 2.2);
      bản kê chưa có kênh `scoop` hoặc bucket còn bản cũ ⇒ không khoá; 3 test. CÒN: phát hành cùng bản kế; thử trên Windows thật (P12).
