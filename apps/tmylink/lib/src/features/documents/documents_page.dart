@@ -271,7 +271,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
               Expanded(child: PageTitle(l.docsTitle)),
               PopupMenuButton<_Transfer>(
                 key: const ValueKey('doc-transfer'),
-                tooltip: l.docsMoreActions,
+                // Màn rộng đã có chữ trên nút: chuỗi rỗng tắt tooltip để trình đọc màn hình không đọc hai lần.
+                tooltip: narrow ? l.docsMoreActions : '',
                 borderRadius: BorderRadius.circular(TsRadius.control),
                 // Màn rộng: nút có chữ để người dùng thấy đường nhập tệp; màn hẹp chỉ đủ chỗ cho biểu tượng.
                 icon: narrow ? const Icon(Icons.import_export) : null,
@@ -865,21 +866,32 @@ class _TransferLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4),
-      decoration: BoxDecoration(
-        color: p.bgSurface,
-        border: Border.all(color: p.borderControl),
-        borderRadius: BorderRadius.circular(TsRadius.control),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.import_export, size: 18),
-          const SizedBox(width: TsSpace.s2),
-          Text(label, style: Theme.of(context).textTheme.labelLarge),
-        ],
+    // `InkWell` bọc ngoài vẽ hiệu ứng dưới nền đặc của nút nên phải tự vẽ viền focus (WCAG 2.4.7).
+    final focused = Focus.of(context).hasPrimaryFocus;
+    return Semantics(
+      button: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4),
+        decoration: BoxDecoration(
+          color: p.bgSurface,
+          border: Border.all(color: focused ? p.focusRing : p.borderControl),
+          borderRadius: BorderRadius.circular(TsRadius.control),
+        ),
+        foregroundDecoration: focused
+            ? BoxDecoration(
+                border: Border.all(color: p.focusRing, width: 2),
+                borderRadius: BorderRadius.circular(TsRadius.control),
+              )
+            : null,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.import_export, size: 18),
+            const SizedBox(width: TsSpace.s2),
+            Text(label, style: Theme.of(context).textTheme.labelLarge),
+          ],
+        ),
       ),
     );
   }

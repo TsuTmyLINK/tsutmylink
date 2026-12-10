@@ -10,6 +10,17 @@ import 'package:tmylink/src/data/document_repository.dart';
 import 'support.dart';
 
 void main() {
+  testWidgets('nút Nhập / Xuất tệp: focus bàn phím có viền nhìn thấy được', (tester) async {
+    await pumpApp(tester);
+    await openDocuments(tester);
+    final nhan = find.text('Nhập / Xuất tệp');
+    Container mat() => tester.widget<Container>(find.ancestor(of: nhan, matching: find.byType(Container)).first);
+    expect(mat().foregroundDecoration, isNull);
+    Focus.of(tester.element(nhan)).requestFocus();
+    await tester.pumpAndSettle();
+    expect(mat().foregroundDecoration, isNotNull);
+  });
+
   testWidgets('cảnh báo mật luôn hiện trước khi chọn tệp; huỷ thì không mở hộp chọn', (tester) async {
     final p = FakePlatform();
     p.tableFiles.error = StateError('không được gọi');

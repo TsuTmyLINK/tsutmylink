@@ -217,12 +217,15 @@ ThemeData buildTheme(Brightness brightness) {
 }
 
 /// Nút chính theo DESIGN_SYSTEM.md mục 5.1: gradient dọc `primary-from` → `primary-to`, viền sáng trong 1px, bóng
-/// `primary-shadow`; hover chỉ nâng bóng, nhấn bỏ bóng, vô hiệu mờ 0.5. Không dùng cho `FilledButton.tonal`.
+/// `primary-shadow`; hover chỉ nâng bóng, nhấn bỏ bóng, vô hiệu mờ 0.5.
 /// Chuyển sang widget của `tsumind_ui` khi gói có (phiếu HD-0138 bộ quy ước).
 ButtonStyle _primaryButtonStyle(TsPalette p, Size minimumSize, OutlinedBorder shape) => ButtonStyle(
   minimumSize: WidgetStatePropertyAll(minimumSize),
   shape: WidgetStatePropertyAll(shape),
-  backgroundColor: WidgetStatePropertyAll(p.primaryTo),
+  // Nền Material nằm DƯỚI lớp gradient: khi vô hiệu phải trong suốt, nếu không độ mờ 0.5 không thấy được.
+  backgroundColor: WidgetStateProperty.resolveWith(
+    (states) => states.contains(WidgetState.disabled) ? Colors.transparent : p.primaryTo,
+  ),
   foregroundColor: WidgetStatePropertyAll(p.onPrimary),
   iconColor: WidgetStatePropertyAll(p.onPrimary),
   overlayColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -232,7 +235,8 @@ ButtonStyle _primaryButtonStyle(TsPalette p, Size minimumSize, OutlinedBorder sh
     return states.contains(WidgetState.hovered) ? 6 : 3;
   }),
   backgroundBuilder: (context, states, child) {
-    // Nút phá huỷ đặt màu riêng (`dangerButtonStyle`) nên không đi qua đây.
+    // Nút phá huỷ đặt `backgroundBuilder` riêng (`dangerButtonStyle`) nên không đi qua đây. `FilledButton.tonal` dùng
+    // chung theme này: app không dùng tonal, nút phụ dùng `OutlinedButton`.
     final button = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -256,6 +260,9 @@ ButtonStyle _primaryButtonStyle(TsPalette p, Size minimumSize, OutlinedBorder sh
 ButtonStyle dangerButtonStyle(TsPalette p) => FilledButton.styleFrom(
   backgroundColor: p.danger,
   foregroundColor: p.onStatus,
+  disabledBackgroundColor: p.bgSubtle,
+  disabledForegroundColor: p.textMuted,
+  shadowColor: p.danger,
 ).copyWith(backgroundBuilder: (context, states, child) => child!);
 
 // tsumind_ui v0.12.0 dựng TextStyle nhãn không kèm fontFamily ⇒ nhãn rơi về Roboto (không có trên Windows, ra phông
