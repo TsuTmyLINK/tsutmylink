@@ -475,7 +475,7 @@
   "docsExportCsv": "Xuất CSV",
   "docsExportXlsx": "Xuất Excel (XLSX)",
   "docsExported": "Đã lưu tệp xuất.",
-  "docsMoreActions": "Nhập/xuất tệp",
+  "docsMoreActions": "Nhập / Xuất tệp",
   "importTitle": "Nhập sổ văn bản từ tệp",
   "importSecretTitle": "Trước khi nhập tệp",
   "importSecretBody": "Tệp KHÔNG được chứa văn bản mật, tối mật, tuyệt mật. Dòng có dấu hiệu độ mật sẽ bị bỏ qua. Chỉ nhập thông tin quản lý: số, ngày, trích yếu, người xử lý, hạn xử lý.",

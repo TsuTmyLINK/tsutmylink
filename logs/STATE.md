@@ -18,8 +18,7 @@
 - Nhóm C còn mở (chi tiết ở mục dưới): O2 (khẩn), O4, O5, O6, O9. O10 XONG 03/12 (chủ dự án cài ffmpeg). O3 XONG (secret Cloudflare có trong
   Environment `production`, kiểm 03/12).
 
-- 10/12: MAU-0002 (đổi màu xanh dương + vàng) CHỜ bộ quy ước làm `HD-0136` (đã nhận, xếp thứ 2 sau XD-0049); winget #496348 còn
-  `OPEN`. Bản phát hành kế chờ MAU-0002.
+- 10/12: winget #496348 còn `OPEN`. 👤 Nghiệm thu icon trên máy Windows + điện thoại Android thật (HD-0163) ở bản phát hành kế.
 
 ## Hàng đợi task (làm từ trên xuống)
 
@@ -146,8 +145,11 @@
   vòng vuông lồng vòng tròn (xanh dương + vàng) thay dải lụa; mọi icon website/app/MSIX/Android, golden, ảnh + video website, OG sinh
   lại; cổng `check-logo-nen.py` trong `website.yml`; sync `13.75.0`. XONG: PR #70 đã gộp, website deploy, phiếu `WEB-0021` gửi website chính.
   Phát hành cùng bản kế.
-- [ ] **MAU-0002 - màu chủ đạo xanh dương + vàng** (chủ dự án giao 10/12, PLAN; LÀM TRƯỚC bản phát hành kế): đã gửi `HD-0136` sang bộ
-  quy ước (10/12), chờ lớp `tmylink` mới rồi sync + sinh lại.
+- [x] **MAU-0002 - màu xanh coban + vàng nắng** (10-11/12, nhánh `mau-0002/xanh-vang`): sync `13.79.0`; app (nút chính gradient, vạch vàng
+  dưới tiêu đề, nút "Nhập / Xuất tệp" có chữ), website, golden, ảnh + video, OG. HD-0185: website chỉ còn Windows/Android + cổng CI.
+  HD-0163: cổng logo thêm `--css` + maskable, sửa ảnh website mất logo; còn 👤 nghiệm thu icon máy thật. Phiếu `WEB-0025`: báo phiên
+  website chính khi website deploy xong.
+- [ ] **PH-KE** - phát hành bản kế (MAU-0002 + HD-0106 + HD-0127), rồi VB1 → VB2 → VB3 → UI-51 (thứ tự ở `docs/PLAN.md`).
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 

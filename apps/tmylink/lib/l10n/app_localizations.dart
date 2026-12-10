@@ -1288,7 +1288,7 @@ abstract class AppLocalizations {
   /// No description provided for @docsMoreActions.
   ///
   /// In vi, this message translates to:
-  /// **'Nhập/xuất tệp'**
+  /// **'Nhập / Xuất tệp'**
   String get docsMoreActions;
 
   /// No description provided for @importTitle.

@@ -20,7 +20,7 @@ Không dùng cho văn bản mật.
 
 ## Nền tảng
 
-Windows, Android (giai đoạn 1) → Linux → macOS, iOS. Website: `tmylink.tsumind.com` (sắp có).
+Windows và Android. Website: `tmylink.tsumind.com`.
 
 ## Công nghệ
 

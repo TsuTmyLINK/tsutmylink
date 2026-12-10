@@ -29,6 +29,7 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   final s = await freshSettings({'locale': locale, 'theme': theme});
   await tester.pumpWidget(TmyApp(platform: FakePlatform(), settings: s));
+  await precacheLogo(tester);
   await tester.pumpAndSettle();
 }
 
@@ -93,6 +94,18 @@ const _vtt = {
   },
 };
 
+/// Ảnh website cần bóng thật; `flutter_test` mặc định vẽ bóng thành viền đặc (`debugDisableShadows`).
+void _shotTest(String name, WidgetTesterCallback body, {required bool skip}) {
+  testWidgets(name, (tester) async {
+    debugDisableShadows = false;
+    try {
+      await body(tester);
+    } finally {
+      debugDisableShadows = true;
+    }
+  }, skip: skip);
+}
+
 void main() {
   final dir = Platform.environment['WEBSITE_SHOTS_DIR'];
   final skip = dir == null ? 'chỉ chạy khi đặt WEBSITE_SHOTS_DIR (ảnh cho website)' : null;
@@ -102,7 +115,7 @@ void main() {
     group('ảnh website ($locale)', () {
       // 07:30 - Tổng quan: văn bản tới hạn hôm nay, tình trạng hệ thống
       for (final theme in const ['light', 'dark']) {
-        testWidgets('tổng quan $theme', (tester) async {
+        _shotTest('tổng quan $theme', (tester) async {
           await _pump(tester, locale: locale, theme: theme, size: _laptop);
           await openDashboard(tester);
           await _save(tester, dir!, '$locale/tong-quan-$theme');
@@ -110,7 +123,7 @@ void main() {
       }
 
       // 08:00 - Ctrl+K tìm "hộ tịch" (gõ không dấu vẫn ra)
-      testWidgets('bảng lệnh', (tester) async {
+      _shotTest('bảng lệnh', (tester) async {
         await _pump(tester, locale: locale, theme: 'light', size: _laptop);
         await tester.tap(find.byKey(const ValueKey('open-palette')));
         await tester.pumpAndSettle();
@@ -120,7 +133,7 @@ void main() {
       }, skip: skip != null);
 
       // 10:00 - Tình trạng hệ thống (cuộn tới phần giám sát của Tổng quan)
-      testWidgets('giám sát', (tester) async {
+      _shotTest('giám sát', (tester) async {
         await _pump(tester, locale: locale, theme: 'dark', size: _laptop);
         await openDashboard(tester);
         await tester.drag(find.byType(ListView).first, const Offset(0, -420));
@@ -129,13 +142,13 @@ void main() {
       }, skip: skip != null);
 
       // 14:00 - Sổ văn bản + biểu mẫu thêm văn bản đến
-      testWidgets('sổ văn bản', (tester) async {
+      _shotTest('sổ văn bản', (tester) async {
         await _pump(tester, locale: locale, theme: 'light', size: _laptop);
         await openDocuments(tester);
         await _save(tester, dir!, '$locale/so-van-ban');
       }, skip: skip != null);
 
-      testWidgets('biểu mẫu văn bản', (tester) async {
+      _shotTest('biểu mẫu văn bản', (tester) async {
         await _pump(tester, locale: locale, theme: 'light', size: _laptop);
         await openDocuments(tester);
         await tester.tap(find.byKey(const ValueKey('doc-add')).first);
@@ -144,19 +157,19 @@ void main() {
       }, skip: skip != null);
 
       // 17:00 - Trên điện thoại: danh bạ + sổ văn bản (cùng dữ liệu sau khi đồng bộ)
-      testWidgets('điện thoại danh bạ', (tester) async {
+      _shotTest('điện thoại danh bạ', (tester) async {
         await _pump(tester, locale: locale, theme: 'light', size: _phone);
         await _save(tester, dir!, '$locale/dt-danh-ba');
       }, skip: skip != null);
 
-      testWidgets('điện thoại sổ văn bản', (tester) async {
+      _shotTest('điện thoại sổ văn bản', (tester) async {
         await _pump(tester, locale: locale, theme: 'light', size: _phone);
         await openDocuments(tester);
         await _save(tester, dir!, '$locale/dt-so-van-ban');
       }, skip: skip != null);
 
       // Video 08:00 - Ctrl+K (khung 1366x768, mật độ 1)
-      testWidgets('video bảng lệnh', (tester) async {
+      _shotTest('video bảng lệnh', (tester) async {
         final t = _vtt[locale]!;
         await _pump(tester, locale: locale, theme: 'light', size: _laptop, dpr: 1);
         final film = _Film(tester, '${dir!}/video/$locale/bang-lenh');
@@ -178,7 +191,7 @@ void main() {
       }, skip: skip != null);
 
       // Video 14:00 - thêm văn bản đến, đặt hạn, lưu
-      testWidgets('video văn bản', (tester) async {
+      _shotTest('video văn bản', (tester) async {
         final t = _vtt[locale]!;
         await _pump(tester, locale: locale, theme: 'light', size: _laptop, dpr: 1);
         await openDocuments(tester);
@@ -212,7 +225,7 @@ void main() {
         await film.close();
       }, skip: skip != null);
 
-      testWidgets('cài đặt', (tester) async {
+      _shotTest('cài đặt', (tester) async {
         await _pump(tester, locale: locale, theme: 'dark', size: _laptop);
         await tester.tap(find.byIcon(Icons.settings_outlined).first);
         await tester.pumpAndSettle();

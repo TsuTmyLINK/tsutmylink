@@ -8,6 +8,7 @@ import '../../data/document_repository.dart';
 import '../../services/settings_store.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/page_title.dart';
 import '../../ui/widgets/record_footer.dart';
 import 'document_form.dart';
 import 'document_labels.dart';
@@ -257,7 +258,6 @@ class _DocumentsPageState extends State<DocumentsPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
     final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 600;
     final pad = narrow ? TsSpace.s4 : TsSpace.s6;
@@ -268,13 +268,13 @@ class _DocumentsPageState extends State<DocumentsPage> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Semantics(header: true, child: Text(l.docsTitle, style: t.headlineSmall)),
-              ),
+              Expanded(child: PageTitle(l.docsTitle)),
               PopupMenuButton<_Transfer>(
                 key: const ValueKey('doc-transfer'),
                 tooltip: l.docsMoreActions,
-                icon: const Icon(Icons.import_export),
+                borderRadius: BorderRadius.circular(TsRadius.control),
+                // Màn rộng: nút có chữ để người dùng thấy đường nhập tệp; màn hẹp chỉ đủ chỗ cho biểu tượng.
+                icon: narrow ? const Icon(Icons.import_export) : null,
                 onSelected: _onTransfer,
                 itemBuilder: (_) => [
                   PopupMenuItem(
@@ -294,6 +294,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     child: ListTile(leading: const Icon(Icons.text_snippet_outlined), title: Text(l.docsExportCsv)),
                   ),
                 ],
+                child: narrow ? null : _TransferLabel(l.docsMoreActions),
               ),
               const SizedBox(width: TsSpace.s2),
               narrow
@@ -851,6 +852,35 @@ class _Cards extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Mặt nút "Nhập / Xuất tệp" theo kiểu nút phụ; bấm và focus do `PopupMenuButton` bọc ngoài lo.
+class _TransferLabel extends StatelessWidget {
+  const _TransferLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4),
+      decoration: BoxDecoration(
+        color: p.bgSurface,
+        border: Border.all(color: p.borderControl),
+        borderRadius: BorderRadius.circular(TsRadius.control),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.import_export, size: 18),
+          const SizedBox(width: TsSpace.s2),
+          Text(label, style: Theme.of(context).textTheme.labelLarge),
+        ],
+      ),
     );
   }
 }

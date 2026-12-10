@@ -277,7 +277,7 @@ class _StartupError extends StatelessWidget {
             OutlinedButton(onPressed: onRetry, child: Text(l.actionRetry)),
             if (onReset != null)
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: p.onStatus),
+                style: dangerButtonStyle(p),
                 onPressed: () async {
                   final ok = await confirmDanger(
                     context,

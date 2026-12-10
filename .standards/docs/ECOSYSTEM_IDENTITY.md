@@ -257,7 +257,7 @@ Ngôn ngữ thiết kế (tham khảo supabase.com, không chép logo/chữ/ản
   ranh giới là khoảng trống. Xanh chỉ ở điểm nhấn; một quầng xanh lơ **tĩnh** ở đỉnh trang, không chuyển động nền.
 - Đầu trang dính, kính mờ trên cùng màu nền + một đường hairline; bên phải nút phụ + nút chính cao 32px.
 - Nút chính: nền `primary` + viền `primary-hover`, bo 6px, chữ `font-medium` 14px; nút phụ: nền bề mặt + viền
-  `border-control`. Không quầng sáng, không gradient trên nút.
+  `border-control`. Từ ADR-0033 nút chính `SHOULD` dùng gradient cùng tông của `DESIGN_SYSTEM.md` mục 5.1; nền phẳng là dự phòng.
 - Thẻ: nền bề mặt + viền hairline, bo 8px; hover đậm viền + nền một bậc; không nhấc, không quầng màu.
 - Hero canh giữa, tiêu đề `font-semibold`, một cụm chữ xanh lơ → xanh dương tĩnh; nhãn nhỏ kiểu mono chữ hoa màu liên kết.
 - Icon trong nút/ô nền đặc ăn màu chữ của nút (`currentColor`); biểu tượng app trên ô nền xanh nhạt, chênh ≥ 4.5:1.

@@ -1,5 +1,5 @@
 // TỆP SINH TỰ ĐỘNG bởi tool/gen_tokens.dart - KHÔNG SỬA TAY.
-// Nguồn: .standards/tokens/design-tokens.json v4.0.0 + products/tmylink.json
+// Nguồn: .standards/tokens/design-tokens.json v4.1.0 + products/tmylink.json
 
 import 'dart:ui' show Color;
 
@@ -26,12 +26,17 @@ final class TsPalette {
     required this.glow,
     required this.iconInfo,
     required this.iconNav,
+    required this.primaryFrom,
+    required this.primaryTo,
+    required this.primaryShadow,
+    required this.highlight,
     required this.success,
     required this.warning,
     required this.danger,
     required this.info,
     required this.onStatus,
     required this.overlay,
+    required this.buttonEdge,
   });
   final Color bgBase;
   final Color bgSurface;
@@ -53,12 +58,17 @@ final class TsPalette {
   final Color glow;
   final Color iconInfo;
   final Color iconNav;
+  final Color primaryFrom;
+  final Color primaryTo;
+  final Color primaryShadow;
+  final Color highlight;
   final Color success;
   final Color warning;
   final Color danger;
   final Color info;
   final Color onStatus;
   final Color overlay;
+  final Color buttonEdge;
   static const light = TsPalette(
     bgBase: Color(0xFFEEF1F5),
     bgSurface: Color(0xFFF8FAFC),
@@ -70,22 +80,27 @@ final class TsPalette {
     textPrimary: Color(0xFF0A0A0A),
     textSecondary: Color(0xFF334155),
     textMuted: Color(0xFF475569),
-    textLink: Color(0xFF784C55),
-    primary: Color(0xFF8A5D66),
-    primaryHover: Color(0xFF784C55),
-    primaryActive: Color(0xFF663C45),
+    textLink: Color(0xFF0148CB),
+    primary: Color(0xFF0148CB),
+    primaryHover: Color(0xFF003FB4),
+    primaryActive: Color(0xFF01369C),
     onPrimary: Color(0xFFFFFFFF),
-    focusRing: Color(0xFF8A5D66),
-    accent: Color(0xFF6B4049),
-    glow: Color(0x1A8A5D66),
-    iconInfo: Color(0xFF8A5D66),
-    iconNav: Color(0xFF784C55),
+    focusRing: Color(0xFF0148CB),
+    accent: Color(0xFF01369C),
+    glow: Color(0x1A0148CB),
+    iconInfo: Color(0xFF0148CB),
+    iconNav: Color(0xFF0148CB),
+    primaryFrom: Color(0xFF1A61EB),
+    primaryTo: Color(0xFF0143BF),
+    primaryShadow: Color(0x420148CB),
+    highlight: Color(0xFFF2B000),
     success: Color(0xFF15803D),
     warning: Color(0xFFB45309),
     danger: Color(0xFFDC2626),
     info: Color(0xFF0369A1),
     onStatus: Color(0xFFFFFFFF),
     overlay: Color(0x730A0A0A),
+    buttonEdge: Color(0x61FFFFFF),
   );
   static const dark = TsPalette(
     bgBase: Color(0xFF0A0A0A),
@@ -98,32 +113,36 @@ final class TsPalette {
     textPrimary: Color(0xFFEDEDED),
     textSecondary: Color(0xFFB4B4B4),
     textMuted: Color(0xFF8F8F8F),
-    textLink: Color(0xFFD5AAB2),
-    primary: Color(0xFFCA98A1),
-    primaryHover: Color(0xFFD9AEB5),
-    primaryActive: Color(0xFFB3838C),
+    textLink: Color(0xFF7FAAFF),
+    primary: Color(0xFF4785FF),
+    primaryHover: Color(0xFF6398FD),
+    primaryActive: Color(0xFF3075FE),
     onPrimary: Color(0xFF0A0A0A),
-    focusRing: Color(0xFFCA98A1),
-    accent: Color(0xFFE7C3C9),
-    glow: Color(0x24CA98A1),
-    iconInfo: Color(0xFFCA98A1),
-    iconNav: Color(0xFFD5AAB2),
+    focusRing: Color(0xFF4785FF),
+    accent: Color(0xFFAAC8FF),
+    glow: Color(0x244785FF),
+    iconInfo: Color(0xFF4785FF),
+    iconNav: Color(0xFF7FAAFF),
+    primaryFrom: Color(0xFF7FAAFF),
+    primaryTo: Color(0xFF4785FF),
+    primaryShadow: Color(0x424785FF),
+    highlight: Color(0xFFFFD84D),
     success: Color(0xFF4ADE80),
     warning: Color(0xFFFBBF24),
     danger: Color(0xFFF87171),
     info: Color(0xFF38BDF8),
     onStatus: Color(0xFF0A0A0A),
     overlay: Color(0x99000000),
+    buttonEdge: Color(0x61FFFFFF),
   );
 }
 
-/// Bo góc (px).
+/// Bo góc của app (px).
 abstract final class TsRadius {
-  static const double none = 0.0;
-  static const double sm = 4.0;
-  static const double md = 6.0;
-  static const double lg = 8.0;
-  static const double control = 6.0;
+  static const double sm = 6.0;
+  static const double md = 10.0;
+  static const double lg = 14.0;
+  static const double control = 10.0;
 }
 
 /// Khoảng cách bội số 4px.

@@ -6,7 +6,8 @@ import 'dart:io';
 
 const _out = 'lib/src/ui/theme/tokens.g.dart';
 const _src = '../../.standards/tokens/design-tokens.json';
-// Lớp bản sắc riêng `tmylink` (hồng phấn trầm, MAU-0001 / HD-0037 bộ quy ước v13.44.0).
+// Lớp bản sắc riêng `tmylink` (xanh coban + vàng nắng, MAU-0002 / HD-0136 bộ quy ước v13.77.0).
+// Khối `app` (DESIGN_SYSTEM.md mục 5.1): bo góc của app lấy `app.radius`, không lấy `radius`/`shape` của website.
 const _product = 'tmylink';
 const _productSrc = '../../.standards/tokens/products/$_product.json';
 
@@ -32,11 +33,14 @@ double _px(String v) => double.parse(v.replaceAll('px', '').replaceAll('ms', '')
 String generate(Map<String, Object?> json, Map<String, Object?> product) {
   final color = json['color']! as Map<String, Object?>;
   final accent = product['colors']! as Map<String, Object?>;
-  final light = {
-    ...(color['light']! as Map).cast<String, String>(),
-    ...(accent['light']! as Map).cast<String, String>(),
+  final app = json['app']! as Map<String, Object?>;
+  Map<String, String> merge(String mode) => {
+    ...(color[mode]! as Map).cast<String, String>(),
+    ...(accent[mode]! as Map).cast<String, String>(),
+    'button-edge': (app[mode]! as Map)['button-edge']! as String,
   };
-  final dark = {...(color['dark']! as Map).cast<String, String>(), ...(accent['dark']! as Map).cast<String, String>()};
+  final light = merge('light');
+  final dark = merge('dark');
   final keys = light.keys.toList();
   final b = StringBuffer()
     ..writeln('// TỆP SINH TỰ ĐỘNG bởi tool/gen_tokens.dart - KHÔNG SỬA TAY.')
@@ -80,7 +84,7 @@ String generate(Map<String, Object?> json, Map<String, Object?> product) {
   }
 
   final typo = json['typography']! as Map<String, Object?>;
-  numbers('TsRadius', 'Bo góc (px).', (json['radius']! as Map).cast());
+  numbers('TsRadius', 'Bo góc của app (px).', (app['radius']! as Map).cast());
   numbers('TsSpace', 'Khoảng cách bội số 4px.', (json['spacing']! as Map).cast(), prefix: 's');
   numbers('TsFontSize', 'Cỡ chữ (px).', (typo['font-size']! as Map).cast());
   final motion = (json['motion']! as Map).cast<String, String>()..remove('easing');

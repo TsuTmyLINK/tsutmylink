@@ -1,6 +1,7 @@
 # ADR-0016: Vòng trầm - sản phẩm mới khi vòng sắc độ đậm đã kín
 
-- **Trạng thái**: Chấp nhận (03/12/2026)
+- **Trạng thái**: Bị thay một phần bởi [ADR-0033](0033-mau-duoc-trung-chuan-app-chung.md) (10/12/2026): bỏ luật cách màu giữa hai sản phẩm;
+  còn hiệu lực sàn độ bão hoà 0.04 và khoảng cách với `danger`. Chấp nhận lần đầu 03/12/2026
 - **Người quyết định**: phiên điều phối (chủ dự án giao agent chọn phương án bản sắc - `DESIGN_SYSTEM.md` từ v5.0.0 bộ quy ước)
 - **Bổ sung**: `DESIGN_SYSTEM.md` v4.5.0 mục 1.2; `scripts/check-products.mjs`
 - **Nguồn**: phiếu `logs/handover/20261203-HD8_tsutmylink-lop-ban-sac-va-dns-website.md`

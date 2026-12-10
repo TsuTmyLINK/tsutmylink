@@ -1,8 +1,11 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.36.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.37.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.37.0** (10/12/2026, bộ quy ước v13.78.0, HD-0137 - chủ dự án yêu cầu): mục 4.2 điểm 2a - Phase/PR đụng logo, favicon, icon
+> `MUST` có ảnh chụp thật trong tiêu chí xong (`BRAND_ASSETS.md` mục 15.2).
 >
 > **v2.36.0** (10/12/2026, bộ quy ước v13.76.0, [ADR-0032](adr/0032-tac-gia-commit-la-chu-du-an.md), XD-0048 - chủ dự án chọn): mục 6.3.1
 > điểm 2a - email tác giả commit của máy đổi sang noreply của `nguyentrangtinhsu` (đóng góp dồn về chủ dự án); `tsumind-tsudev` vẫn đẩy,
@@ -211,6 +214,9 @@ Nguồn sự thật của tiến độ là **tệp**, không phải lịch sử 
    cập nhật `logs/STATE.md` kèm bước tiếp -> commit -> AKB nếu có -> **dừng** và báo đúng một dòng:
    `✅ Phase <id> xong. Gõ /clear rồi "tiếp" để sang Phase <id kế>.`
    `MUST NOT` tự bắt đầu Phase kế trong cùng ngữ cảnh.
+   2a. Phase/PR đụng **logo, favicon, icon ứng dụng/khay** (từ v2.37.0, HD-0137): tiêu chí xong `MUST` gồm `check-logo-nen.py` (kèm
+   `--css`) đạt và **ảnh chụp thật** - đầu trang website 390/1280 px Sáng/Tối, favicon trên tab, icon trên hệ điều hành đang hỗ trợ - cho
+   thấy hình trọn vẹn, sắc nét ([`BRAND_ASSETS.md`](BRAND_ASSETS.md) mục 15.2). Bản xem thử trong công cụ sinh không thay được ảnh chụp.
 3. Phase dài: mỗi mốc nhỏ xong ghi tiến độ vào PLAN/STATE ngay, để nén ngữ cảnh lúc nào cũng không mất gì.
 4. Sau `/clear` hoặc nén: đọc khối ngữ cảnh do hook `SessionStart` chèn (Phase đang mở, STATE, phiếu mới nhất), đọc lại
    phần liên quan của PLAN/STATE, làm tiếp - không hỏi lại điều đã ghi.

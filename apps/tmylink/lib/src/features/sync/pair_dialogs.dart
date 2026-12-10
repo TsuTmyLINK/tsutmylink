@@ -177,7 +177,7 @@ class _HostPairDialogState extends State<HostPairDialog> {
           if (_left > 0)
             Text(l.syncQrExpiresIn(_left))
           else
-            FilledButton.tonal(onPressed: _newQr, child: Text(l.syncQrRenew)),
+            OutlinedButton(onPressed: _newQr, child: Text(l.syncQrRenew)),
           if (addresses.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(l.syncAddressHint(addresses.join(', ')), textAlign: TextAlign.center),

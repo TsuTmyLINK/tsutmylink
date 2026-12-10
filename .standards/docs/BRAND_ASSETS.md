@@ -1,10 +1,15 @@
-# TÀI SẢN THƯƠNG HIỆU (v4.9.0)
+# TÀI SẢN THƯƠNG HIỆU (v4.10.0)
 
 > Logo, dấu hiệu thu gọn, wordmark, favicon và icon ứng dụng của hệ sinh thái
 > TsuMIND: bản gốc nằm ở đâu, sinh ra bằng gì, dùng dấu hiệu nào ở cỡ nào.
 >
 > Màu giao diện nằm ở [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md), không phải ở đây.
 > Tài liệu này nói về **hình ảnh nhận diện** và **màu của chính dấu hiệu**.
+>
+> **v4.10.0** (10/12/2026, bộ quy ước v13.78.0, phiếu HD-0137 từ tsutramon, chủ dự án yêu cầu 10/12/2026): mục 15.2 MỚI - bộ
+> biểu tượng/logo/favicon `MUST` hiện trọn vẹn, sắc nét trên mọi hệ điều hành và thiết bị: không cắt vào hình ở bất kỳ cỡ nào, không
+> bo/cắt logo trong suốt bằng CSS, icon có mặt nạ thu vừa vùng an toàn (đo bằng máy), đủ lớp mật độ điểm ảnh, nghiệm thu bằng ảnh chụp
+> thật. Cổng `check-logo-nen.py` thêm luật chạm mép, vùng an toàn maskable/Android adaptive, `--css`. Mục 6, 8, 14, 15 điểm 2 sửa theo.
 >
 > **v4.9.0** (10/12/2026, bộ quy ước v13.75.0, phiếu HD-0092 từ repo website chính, chủ dự án yêu cầu 10/12/2026): mục 15.1 MỚI -
 > logo dùng trên giao diện ở MỌI website/phần mềm/tool/app không nền màu, không khung, không chữ thừa trong ảnh; cổng
@@ -120,10 +125,13 @@ nạ để không thủng các mảng đen nằm trong lòng logo - trên nền 
 | Logo đầy đủ (có tagline) | cạnh ngắn **160px**; dưới đó dùng dấu hiệu thu gọn |
 | Logo đầy đủ khi in | **30mm** |
 | Dấu hiệu thu gọn, trên màn hình | cạnh ngắn **16px** |
-| Favicon | `.ico` nhiều lớp 16/32/48, `MUST NOT` co một ảnh PNG duy nhất |
+| Favicon | `.ico` nhiều lớp 16/24/32/48/64/128/256 + PNG 16/32/96, `MUST NOT` co một ảnh PNG duy nhất (mục 15.2 điểm 4) |
 
 **Vùng an toàn**: chừa quanh dấu hiệu khoảng trống tối thiểu bằng **1/4 cạnh
 ngắn** của chính nó. Không đặt chữ, viền, hay ảnh khác vào vùng này.
+
+Vùng an toàn ở đây là khoảng trống quanh dấu hiệu **trên giao diện**; vùng an toàn của icon có mặt nạ hệ điều hành (maskable,
+Android adaptive) đo theo mục 15.2 điểm 3.
 
 ## 7. Sinh bộ icon
 
@@ -148,6 +156,8 @@ Hai bản cài đặt tham chiếu, dùng cho hai loại sản phẩm:
 `MUST NOT`:
 
 - Kéo méo, xoay, lật, cắt cụt, hay đổi tỉ lệ giữa các phần của dấu hiệu.
+- Làm "dấu hiệu thu gọn" bằng cách cắt phóng vào một phần logo khi phần cắt làm mất đường bao (tai, đỉnh, góc) - mục 15.2 điểm 1.
+- Đặt `border-radius`, `clip-path`, `mask`, `object-fit: cover` hay khung tròn lên logo nền trong suốt - mục 15.2 điểm 2.
 - Đổi màu dấu hiệu, thêm đổ bóng, viền, hay hiệu ứng chuyển màu.
 - Đặt logo lên nền đặc khác `#0A0A0A` ở chỗ cần nền đặc (mục 4), hoặc dựng thêm chữ HTML cạnh logo (mục 2).
 - Sửa file trong `apps/*/public/` thay vì sửa bản gốc rồi chạy lại dây chuyền.
@@ -209,7 +219,7 @@ việc để dành làm sau.
 | Dấu hiệu thu gọn trong giao diện | `MUST` | `MUST` | mục 2 |
 | Đọc được trên cả nền Sáng và Tối (một bản, hoặc bản `-dark` nếu logo riêng cần) | `MUST` | `MUST` | mục 4 |
 | Icon ứng dụng theo nền tảng (`.ico`, `.icns`, PNG bộ Linux) | - | `MUST` | mục 7 |
-| Icon khay hệ thống `16/32` | - | `MUST` khi có khay | mục 6 |
+| Icon khay hệ thống `16/20/24/32/40/48/64` (DPI 100-400%) | - | `MUST` khi có khay | mục 15.2 điểm 4 |
 | Ảnh mở đầu bản cài | - | `MUST` khi có bộ cài | mục 2 |
 | Ảnh đại diện tổ chức/repo trên GitHub | `MUST` | `MUST` | dấu hiệu thu gọn |
 
@@ -245,8 +255,8 @@ Sản phẩm desktop thay danh sách trên bằng danh sách icon của nền t�
 
 - Logo TsuMIND là một, `MUST NOT` vẽ biến thể "cho hợp với sản phẩm này". Nơi nó xuất hiện (chân trang, khối "nhà
   làm", thẻ trên tsumind.com/apps) giữ đúng logo và màu chữ ở mục 5, ở MỌI sản phẩm.
-- Sản phẩm `MAY` có logo riêng khi chủ dự án duyệt (mục 15) và `MUST` có bản sắc riêng (màu nhấn, bố cục, bo góc,
-  hoạ tiết, font tiêu đề) theo `DESIGN_SYSTEM.md` mục 1.2 - khai ở repo này, có cổng kiểm chống trùng. Bảng màu
+- Sản phẩm `MAY` có logo riêng khi chủ dự án duyệt (mục 15) và `MUST` khai lớp bản sắc theo
+  `DESIGN_SYSTEM.md` mục 1.2 ở repo này: màu được trùng sản phẩm khác, chỉ bố cục website phải khác (ADR-0033). Bảng màu
   riêng tự khai tại repo con, ngoài lớp bản sắc, vẫn là lỗi.
 - **Liên kết về tsumind.com (từ v4.1.0).** Mọi phần mềm/app/tool có liên kết tới `tsumind.com` (chân trang, Giới thiệu,
   Tài khoản, Ủng hộ) `MUST` đặt **dấu hiệu TsuMIND** (logo mục 2, ≥ 16px, kèm `alt="TsuMIND"`) ngay trước chữ liên kết,
@@ -291,6 +301,8 @@ không phải bằng chứng. Chuỗi băm mới là bằng chứng.
 9. Bộ tài sản bắt buộc ở mục 12 đã đủ, và cổng kiểm CI của repo đã canh nó.
 10. File ảnh nhận được từ bên ngoài đã đối chiếu chuỗi băm theo mục 13.
 11. Logo giao diện đạt mục 15.1 (không nền, không chữ thừa) và `check-logo-nen.py` đạt.
+12. Hiện trọn vẹn, sắc nét theo mục 15.2: không cắt vào hình, không bo/cắt bằng CSS (`check-logo-nen.py --css`), icon có mặt nạ trong
+    vùng an toàn, đủ lớp mật độ điểm ảnh, và có ảnh chụp thật ghi trong tiêu chí xong của Phase.
 
 ## 15. Logo sản phẩm riêng (từ v3.6.0)
 
@@ -311,6 +323,9 @@ Một sản phẩm `MAY` có logo riêng thay logo thương hiệu mẹ khi **ch
      sinh đủ bảng mục 12.1 + Android adaptive (có `monochrome`), iOS (không alpha), macOS (lưới 824/1024), `.ico` 7 lớp, web Flutter,
      asset 1x/2x/3x. **`--check` chỉ dùng thư viện chuẩn**: so SHA-256 nguồn + công cụ + tệp sinh với `MANIFEST.json`, báo thiếu/lệch/
      rỗng/thừa ⇒ CI không cần Pillow và không phụ thuộc tính tất định của bộ mã hoá ảnh giữa các phiên bản (mẫu `SHOULD` cho repo mới).
+   - Ô cắt (`mark_box`, toạ độ vùng dấu hiệu trong `brand.json`) `MUST` chứa trọn đường bao của dấu hiệu - kể cả tai, đỉnh, góc -
+     cộng lề trong suốt; cắt bớt khoảng trống quanh hình thì được, cắt vào hình thì không (mục 15.2 điểm 1). Chế độ `tile` (giữ ô nền,
+     bo góc) chỉ cho icon hệ điều hành/cửa hàng, `MUST NOT` dùng làm logo giao diện (mục 15.1).
    - **Bẫy khi sinh** (`MUST` tránh): thu nhỏ ảnh có alpha bằng LANCZOS trên màu CHƯA nhân alpha ⇒ viền tối quanh nét - nhân alpha trước,
      thu nhỏ, khử nhân sau. Icon Android `monochrome` chỉ dùng alpha ⇒ quầng sáng (alpha thấp) loang thành vệt trắng - cắt alpha dưới
      ~0,45 cho riêng lớp `monochrome`.
@@ -347,6 +362,7 @@ không vỡ. Áp cho logo sản phẩm riêng (mục 15) và mọi nơi đặt l
    **Ngoại lệ** - icon của hệ điều hành/cửa hàng giữ nền đặc theo yêu cầu nền tảng, sinh TỪ logo trong suốt và đặt tên rõ để cổng nhận
    diện: launcher Android (`mipmap-*`, `ic_launcher*`), `.ico`/`.icns`, `apple-touch-icon*`, `*maskable*`, `og-image*`, ảnh cửa hàng
    (`*store*`), màn hình chờ (`*splash*`), ô Windows (`*-tile*`, `mstile-*`), favicon trình duyệt (`favicon*`, `android-chrome-*`), `*app-icon*`, bộ `*.iconset`/`*.appiconset`/`Assets.xcassets`.
+   Ngoại lệ này chỉ miễn luật nền/chữ: icon raster maskable và Android adaptive foreground/monochrome vẫn bị kiểm vùng an toàn (mục 15.2 điểm 3, 6).
 2. **Hai chế độ**: logo không đủ tương phản (>= 3:1) trên cả nền Sáng và Tối ⇒ thêm bản `-light` (dùng trên nền Sáng) cạnh bản mặc định
    (nền Tối), và `-adaptive.svg` theo `prefers-color-scheme` khi cần một tệp - như `swico.svg`/`swico-light.svg`/`swico-adaptive.svg`
    ở `apps/frontend-main/public/eco/` của repo website chính (mục 15 điểm 4).
@@ -367,6 +383,48 @@ không vỡ. Áp cho logo sản phẩm riêng (mục 15) và mọi nơi đặt l
    qua phiếu `WEB` (`AGENT_PROTOCOL.md` mục 7.2); repo website chính lấy về `apps/frontend-main/public/eco/` (mục 15 điểm 6), không tự vẽ
    lại hay tách nền thay repo sản phẩm trừ khi chờ quá một lần phát hành (ghi nợ trong PLAN của website).
 
+
+### 15.2. Hiển thị trọn vẹn, sắc nét trên mọi hệ điều hành và thiết bị (từ v4.10.0, MỌI sản phẩm)
+
+Chủ dự án yêu cầu 10/12/2026 (phiếu HD-0137, ca `tramon.tsumind.com`: logo đầu trang mất tai cú vì dấu hiệu thu gọn cắt phóng vào mặt
+cú và CSS bo góc 22%): mọi lập trình viên/agent khi xây dựng, phát triển sản phẩm `MUST` chú ý bộ biểu tượng/logo/favicon để hình ảnh
+của dự án hiện **hoàn chỉnh, sắc nét** trên mọi hệ điều hành, mọi thiết bị, mọi chế độ Sáng/Tối. Áp cho logo TsuMIND (mục 16) và logo
+sản phẩm (mục 15, 15.1).
+
+1. **Không cắt vào hình ở bất kỳ cỡ nào.** Cỡ nhỏ dùng **nguyên hình**, chỉ bớt lề; `MUST NOT` làm dấu hiệu thu gọn bằng cách cắt phóng
+   vào một phần logo khi phần cắt làm mất đường bao đặc trưng (tai, đỉnh, góc, đuôi). Hình quá chi tiết ở 16 px ⇒ vẽ một bản đơn giản
+   hoá **trọn hình** (bớt chi tiết, giữ đường bao) và chủ dự án duyệt, không cắt. Tệp logo raster giữ **lề trong suốt** quanh hình (cổng
+   đòi tối thiểu 0,5% cạnh ngắn, >= 2 px) để bộ lọc thu nhỏ và khử răng cưa không xén nét.
+2. **CSS/giao diện không bo, không cắt logo trong suốt**: `MUST NOT` đặt `border-radius`, `clip-path`, `mask`/`-webkit-mask`,
+   `object-fit: cover`, khung tròn hay `overflow: hidden` bo góc lên logo nền trong suốt (kể cả lớp tiện ích kiểu `rounded-full`).
+   Co giãn bằng `width`/`height` một chiều + `object-fit: contain` (hoặc không đặt), giữ tỉ lệ gốc. Logo cần ô nền (icon ứng dụng trên
+   giao diện) dùng tệp icon có ô nền sinh sẵn, không bo bằng CSS.
+3. **Icon có mặt nạ của hệ điều hành** - PWA `maskable`, Android adaptive (`ic_launcher_foreground`/`monochrome`), khay/launcher bo tròn:
+   đo **bằng máy** điểm có nội dung xa tâm nhất rồi thu hình vừa vùng an toàn, không ước bằng mắt. Vùng an toàn: maskable = vòng tròn
+   bán kính **40%** cạnh, phủ kín nền tới mép; Android adaptive = vòng tròn đường kính **66dp trong 108dp** (bán kính ~30,6% cạnh), lớp
+   foreground nền trong suốt. Dây chuyền sinh icon (mục 7, 15 điểm 2) tính tỉ lệ thu từ hộp bao nội dung đo được, không hằng số đoán.
+4. **Đủ lớp cho mọi mật độ điểm ảnh**: `.ico` 16/24/32/48/64/128/256; favicon PNG 16/32/96 (+ `favicon.svg` khi logo là vector);
+   `apple-touch-icon` 180 nền đặc; PWA 192/512 + maskable 192/512; icon khay Windows 16/20/24/32/40/48/64 (DPI 100-400%); asset giao
+   diện 1x/2x/3x hoặc `srcset` theo mật độ. Mọi lớp **thu nhỏ từ nguồn >= 512 px** (hoặc SVG), nhân alpha trước khi thu (bẫy mục 15
+   điểm 2), không phóng to lớp nhỏ.
+5. **Nghiệm thu bằng ảnh chụp thật** - tiêu chí xong của mọi Phase/PR đụng tới logo, favicon, icon `MUST` có ảnh chụp (đính PR hoặc lưu
+   `docs/brand/anh-chup/`, ghi đường dẫn trong PLAN): đầu trang website ở **390 px và 1280 px**, chế độ **Sáng và Tối**; favicon trên tab
+   trình duyệt; icon ứng dụng + icon khay trên hệ điều hành đang hỗ trợ (ADR-0009: Windows, Android); maskable xem qua mặt nạ tròn/giọt
+   nước. Xem đủ hình ở cỡ nhỏ nhất (16 px) và trên màn hình mật độ cao (>= 2x). Bản xem thử cỡ lớn trong công cụ sinh KHÔNG thay được
+   ảnh chụp: cổng chỉ so tệp sinh với nguồn nên không bắt được ô cắt sai.
+6. **Cổng kiểm** `check-logo-nen.py` (mục 15.1 điểm 4) có thêm:
+   - raster logo giao diện có điểm đục trong lề ngoài cùng (0,5% cạnh ngắn, >= 2 px) ⇒ LỖI "chạm mép" - dấu hiệu của ô cắt phóng vào
+     hình. Cổng không phân biệt được "cắt sát" với "cắt vào hình rồi thêm lề", nên ảnh chụp ở điểm 5 vẫn bắt buộc; logo xuất kiểu cắt
+     sát hộp bao (trim) - rất phổ biến - sẽ trượt: thêm lề trong suốt khi sinh, không phải ảnh bị hỏng;
+   - icon raster `*maskable*`, `ic_launcher_foreground*`, `ic_launcher_monochrome*`, `*adaptive*foreground*`/`*adaptive*monochrome*` có
+     nội dung ngoài vùng an toàn điểm 3, hoặc maskable có góc trong suốt ⇒ LỖI (áp cả khi tệp thuộc ngoại lệ mục 15.1 điểm 1; chỉ
+     `--bo-qua` bỏ được);
+   - `--css <thư mục>`: bộ chọn logo (chứa `logo`/`brand`/`thuong-hieu`/`bieu-tuong`/`mark`) đặt `clip-path`, `mask`, `object-fit: cover`,
+     hoặc `border-radius` lên `img`/`svg`/`picture` (hay lớp `*logo`/`*mark` kèm `overflow: hidden`) ⇒ LỖI. Quét `.css`/`.scss`/`.less`
+     và khối `<style>` trong `.html`/`.astro`/`.vue`/`.svelte`.
+   Repo có website `MUST` chạy trong CI: `python3 -I .standards/scripts/check-logo-nen.py <thư mục logo>... --css <thư mục giao diện>`;
+   repo app thêm thư mục icon maskable/adaptive. SVG/XML vector drawable có mặt nạ, lớp tiện ích CSS và style nội dòng soát bằng mắt
+   qua ảnh chụp điểm 5.
 
 ## 16. Bộ nhận diện TsuMIND (từ v10.0.0; bộ chuẩn hoá từ v10.2.0)
 

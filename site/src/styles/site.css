@@ -1,5 +1,5 @@
 /* Giao diện tmylink.tsumind.com - token tsumind-standards v5 (.standards/tokens/tokens.css + products.css, nạp ở
-   layouts/Trang.astro). Lớp bản sắc `tmylink` (hồng phấn trầm) chọn bằng data-product; KHÔNG chép mã màu vào đây.
+   layouts/Trang.astro). Lớp bản sắc `tmylink` (xanh coban + vàng nắng) chọn bằng data-product; KHÔNG chép mã màu vào đây.
    Ngôn ngữ thiết kế: một nền liền mạch, nhấn bằng khoảng trắng; trang chủ là DÒNG THỜI GIAN một ngày làm việc
    (docs/ARCHITECTURE.md mục 4) - cột giờ dính bên trái, chữ + ảnh/video bên phải; chuyển động chỉ khi người dùng
    không chọn giảm chuyển động. Chế độ màu do public/theme.js đặt vào data-theme; CSS không hỏi hệ điều hành. */
@@ -75,9 +75,9 @@ kbd { border: 1px solid var(--border-strong); border-bottom-width: 2px; border-r
   border: 1px solid transparent; transition: background-color 0.15s ease, border-color 0.15s ease; cursor: pointer; font-family: inherit;
 }
 .nut--nho { min-height: 2rem; padding: 0.3rem 0.75rem; font-size: 0.875rem; font-weight: 500; }
-.nut--chinh { background: var(--primary); border-color: var(--primary-hover); color: var(--on-primary); }
-.nut--chinh:hover { background: var(--primary-hover); color: var(--on-primary); }
-.nut--chinh:active { background: var(--primary-active); }
+.nut--chinh { background: var(--button-gradient); border-color: var(--primary-to); color: var(--on-primary); box-shadow: inset 0 1px 0 var(--button-edge), 0 6px 14px var(--primary-shadow); }
+.nut--chinh:hover { color: var(--on-primary); box-shadow: inset 0 1px 0 var(--button-edge), 0 8px 20px var(--primary-shadow); }
+.nut--chinh:active { transform: translateY(1px); box-shadow: none; }
 .nut--phu { background: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary); }
 .nut--phu:hover { background: var(--bg-hover); border-color: var(--border-control); color: var(--text-primary); }
 .nut[hidden] { display: none; }
@@ -161,15 +161,9 @@ kbd { border: 1px solid var(--border-strong); border-bottom-width: 2px; border-r
 .nen-tang li[data-trang-thai="sap-co"] .nen-tang__trang-thai { color: var(--text-link); }
 .nen-tang__may-nay { display: none; font-size: 0.8rem; color: var(--text-link); }
 html[data-os="windows"] .nen-tang li[data-nen-tang="windows"],
-html[data-os="android"] .nen-tang li[data-nen-tang="android"],
-html[data-os="linux"] .nen-tang li[data-nen-tang="linux"],
-html[data-os="macos"] .nen-tang li[data-nen-tang="macos"],
-html[data-os="ios"] .nen-tang li[data-nen-tang="ios"] { border-color: var(--primary); }
+html[data-os="android"] .nen-tang li[data-nen-tang="android"] { border-color: var(--primary); }
 html[data-os="windows"] li[data-nen-tang="windows"] .nen-tang__may-nay,
-html[data-os="android"] li[data-nen-tang="android"] .nen-tang__may-nay,
-html[data-os="linux"] li[data-nen-tang="linux"] .nen-tang__may-nay,
-html[data-os="macos"] li[data-nen-tang="macos"] .nen-tang__may-nay,
-html[data-os="ios"] li[data-nen-tang="ios"] .nen-tang__may-nay { display: block; }
+html[data-os="android"] li[data-nen-tang="android"] .nen-tang__may-nay { display: block; }
 
 /* Câu hỏi thường gặp (<details>, không JS) */
 .hoi-dap { display: grid; gap: 0.6rem; max-width: 52rem; }

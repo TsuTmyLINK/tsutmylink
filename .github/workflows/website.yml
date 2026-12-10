@@ -5,10 +5,10 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "packs/**", ".standards/tokens/**", ".github/workflows/website.yml", "assets/brand/**", ".standards/templates/update-badge/**", "apps/tmylink/assets/brand/**", "apps/tmylink/assets/icon/**", "apps/tmylink/windows/runner/resources/**", "apps/tmylink/android/app/src/main/res/mipmap-*/**", "packaging/windows/msix/Assets/**"]
+    paths: ["site/**", "packs/**", ".standards/tokens/**", ".github/workflows/website.yml", "assets/brand/**", ".standards/templates/update-badge/**", "apps/tmylink/assets/brand/**", "apps/tmylink/lib/**", "README.md", ".standards/scripts/**", "apps/tmylink/assets/icon/**", "apps/tmylink/windows/runner/resources/**", "apps/tmylink/android/app/src/main/res/mipmap-*/**", "packaging/windows/msix/Assets/**"]
   pull_request:
     branches: [main]
-    paths: ["site/**", "packs/**", ".standards/tokens/**", ".github/workflows/website.yml", "assets/brand/**", ".standards/templates/update-badge/**", "apps/tmylink/assets/brand/**", "apps/tmylink/assets/icon/**", "apps/tmylink/windows/runner/resources/**", "apps/tmylink/android/app/src/main/res/mipmap-*/**", "packaging/windows/msix/Assets/**"]
+    paths: ["site/**", "packs/**", ".standards/tokens/**", ".github/workflows/website.yml", "assets/brand/**", ".standards/templates/update-badge/**", "apps/tmylink/assets/brand/**", "apps/tmylink/lib/**", "README.md", ".standards/scripts/**", "apps/tmylink/assets/icon/**", "apps/tmylink/windows/runner/resources/**", "apps/tmylink/android/app/src/main/res/mipmap-*/**", "packaging/windows/msix/Assets/**"]
   workflow_dispatch:
 
 permissions:
@@ -47,9 +47,12 @@ jobs:
         working-directory: .
         run: |
           # Logo tsumind-symbol-* là thương hiệu mẹ (nguồn ở bộ quy ước), không thuộc repo này.
-          python3 -I .standards/scripts/check-logo-nen.py --bo-qua '*tsumind-symbol-*' assets/brand site/public/brand
+          python3 -I .standards/scripts/check-logo-nen.py --bo-qua '*tsumind-symbol-*' --css site/src assets/brand site/public/brand site/public/android-chrome-maskable-192x192.png site/public/android-chrome-maskable-512x512.png
           # Bản phục vụ trong app đã thu theo mật độ điểm ảnh 1x/2x/3x của ô 28 dp.
           python3 -I .standards/scripts/check-logo-nen.py --min-px 28 apps/tmylink/assets/brand
+      - name: Không hiện nền tảng đã dừng (PRODUCT_POLICY 5.1 điểm 4a, HD-0151)
+        working-directory: .
+        run: python3 -I .standards/scripts/check-nen-tang-dung.py site/src site/public apps/tmylink/lib/l10n/app_vi.arb apps/tmylink/lib/src README.md
       # Site tĩnh: mọi gói npm chỉ dùng lúc dựng - không gói nào tới trình duyệt. Cổng chặn lỗ hổng mức high (phiếu AN1).
       - name: Soát lỗ hổng phụ thuộc (npm audit)
         run: npm audit --audit-level=high
