@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PredictiveBackEvent;
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_version.dart';
@@ -180,32 +182,38 @@ Future<void> showSupportDialog(BuildContext context, UrlOpener opener) async {
 }
 
 /// Nút quay lại của hệ điều hành cho một Navigator riêng nằm NGOÀI Navigator gốc (lớp modal khoá trong `Stack`): đóng hộp
-/// thoại trên cùng của Navigator đó (vd. modal xác nhận mở ngoài = Huỷ). Trang đầu (modal khoá) không pop được ⇒ để
-/// hệ thống xử lý như cũ.
+/// thoại trên cùng của Navigator đó (vd. modal xác nhận mở ngoài = Huỷ). Trang đầu (modal khoá) không pop được ⇒ gọi
+/// [onRootBack] (modal khoá: đưa app xuống nền - `APP_INTEGRITY.md` v2.8.0 mục 2.2, không giữ người dùng trong app);
+/// không có [onRootBack] thì để hệ thống xử lý như cũ.
+///
+/// Quay lại đi qua [ModalBackDispatcher] - observer cài TRƯỚC `MaterialApp` ([installModalBackDispatcher]) nên chạy trước
+/// `Navigator` gốc: khi modal đang hiện, trang/hộp thoại của Navigator gốc nằm dưới modal KHÔNG bị pop ngầm (mất biểu mẫu sửa dở).
 class NestedNavigatorBack extends StatefulWidget {
-  const NestedNavigatorBack({super.key, required this.navigatorKey, required this.child});
+  const NestedNavigatorBack({super.key, required this.navigatorKey, this.onRootBack, required this.child});
   final GlobalKey<NavigatorState> navigatorKey;
+
+  /// Quay lại khi Navigator riêng chỉ còn trang đầu; `null` ⇒ hệ thống xử lý.
+  final Future<void> Function()? onRootBack;
   final Widget child;
 
   @override
   State<NestedNavigatorBack> createState() => _NestedNavigatorBackState();
 }
 
-class _NestedNavigatorBackState extends State<NestedNavigatorBack> with WidgetsBindingObserver {
+class _NestedNavigatorBackState extends State<NestedNavigatorBack> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    ModalBackDispatcher.instance._attach(this);
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    ModalBackDispatcher.instance._detach(this);
     super.dispose();
   }
 
-  @override
-  Future<bool> didPopRoute() async {
+  bool _popNested() {
     final nav = widget.navigatorKey.currentState;
     if (nav == null || !nav.canPop()) return false;
     nav.pop();
@@ -214,4 +222,59 @@ class _NestedNavigatorBackState extends State<NestedNavigatorBack> with WidgetsB
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Cài [ModalBackDispatcher] - gọi trong `initState` của widget dựng `MaterialApp` (TRƯỚC khi `WidgetsApp` đăng ký observer của
+/// nó: `WidgetsBinding` gọi observer theo thứ tự đăng ký). Gọi nhiều lần vô hại.
+void installModalBackDispatcher() => ModalBackDispatcher.instance._install();
+
+/// Một observer chung cho mọi [NestedNavigatorBack] đang hiện. Không có modal nào ⇒ trả `false`, để `Navigator` gốc xử lý như
+/// thường. Có modal ⇒ (1) đóng hộp thoại trên cùng của bất kỳ Navigator riêng nào (modal gắn sau ưu tiên trước), (2) không còn
+/// gì để đóng ⇒ [NestedNavigatorBack.onRootBack] của modal gắn sau cùng. Cử chỉ quay lại dự đoán (Android 14+) cũng bị nhận
+/// trước để Navigator gốc không bắt đầu hiệu ứng đóng trang nằm dưới modal.
+final class ModalBackDispatcher with WidgetsBindingObserver {
+  ModalBackDispatcher._();
+  static final ModalBackDispatcher instance = ModalBackDispatcher._();
+
+  bool _installed = false;
+  final _active = <_NestedNavigatorBackState>[];
+
+  void _install() {
+    if (_installed) return;
+    _installed = true;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _attach(_NestedNavigatorBackState s) {
+    _install(); // dự phòng khi không đi qua app (test widget đơn lẻ): vẫn chạy, chỉ là sau Navigator gốc.
+    _active.add(s);
+  }
+
+  void _detach(_NestedNavigatorBackState s) => _active.remove(s);
+
+  bool get _handles => _active.any(
+    (s) => s.mounted && (s.widget.onRootBack != null || s.widget.navigatorKey.currentState?.canPop() == true),
+  );
+
+  @override
+  Future<bool> didPopRoute() async {
+    final live = _active.where((s) => s.mounted).toList();
+    for (final s in live.reversed) {
+      if (s._popNested()) return true;
+    }
+    for (final s in live.reversed) {
+      final onRootBack = s.widget.onRootBack;
+      if (onRootBack != null) {
+        await onRootBack();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) => _handles;
+
+  @override
+  void handleCommitBackGesture() => unawaited(didPopRoute());
 }

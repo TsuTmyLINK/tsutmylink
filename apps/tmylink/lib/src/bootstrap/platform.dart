@@ -2,6 +2,7 @@ import '../data/directory_repository.dart';
 import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/app_updater.dart';
+import '../services/app_window.dart';
 import '../services/data_backup.dart';
 import '../services/device_guard.dart';
 import '../services/device_sync.dart';
@@ -80,4 +81,7 @@ abstract interface class PlatformBindings {
 
   /// Chống chụp màn hình + tự kiểm bản chính thức (P11; chỉ Android có, nơi khác bản rỗng).
   DeviceGuard get guard;
+
+  /// Lối ra khi modal cập nhật/không chính thức đang hiện: Quay lại ⇒ đưa app xuống nền (Android; nơi khác bản rỗng).
+  AppWindow get window;
 }

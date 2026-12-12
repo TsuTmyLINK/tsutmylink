@@ -19,8 +19,12 @@ import '../../ui/widgets/feedback.dart';
 import '../external/open_external.dart';
 import '../settings/backup_section.dart';
 
-/// Phủ modal khoá cập nhật (`APP_INTEGRITY.md` mục 2.2) lên TOÀN BỘ Navigator gốc khi bản kê có chữ ký cho biết có bản
-/// mới hơn. Phần bên dưới bị loại khỏi cây ngữ nghĩa + focus (bẫy focus), bấm nền không tới được (modal đục, toàn màn).
+/// Phủ modal khoá cập nhật (`APP_INTEGRITY.md` mục 2.2) lên Navigator gốc khi bản kê có chữ ký cho biết có bản mới hơn.
+/// Phần bên dưới bị loại khỏi cây ngữ nghĩa + focus (bẫy focus), bấm nền không tới được (modal đục, phủ vùng của app).
+///
+/// Chỉ khoá vùng giao diện của CHÍNH app (v2.8.0, HD-0207): modal nằm trong cửa sổ thường của app - không toàn màn, không
+/// luôn-trên-cùng, không overlay hệ thống; thu nhỏ/đóng cửa sổ bằng nút hệ điều hành vẫn được; Quay lại (Android) đưa app
+/// xuống nền ([AppWindow]). App không có biểu tượng khay ⇒ X/Alt+F4 đóng hẳn app (không giữ người dùng lại).
 ///
 /// Đặt DƯỚI màn khoá app: app đang khoá PIN thì người dùng mở khoá trước - nút **Xuất dữ liệu** không được vượt PIN.
 class UpdateGateLayer extends StatelessWidget {
@@ -86,9 +90,10 @@ class _UpdateLockHostState extends State<_UpdateLockHost> {
   @override
   Widget build(BuildContext context) {
     // Nút quay lại của hệ điều hành đi vào Navigator riêng: đóng hộp thoại phía trên (vd. modal xác nhận mở ngoài = Huỷ);
-    // trang gốc là modal khoá nên không pop được.
+    // ở trang gốc (modal khoá) ⇒ đưa app xuống nền, modal giữ nguyên khi mở lại (v2.8.0 mục 2.2).
     return NestedNavigatorBack(
       navigatorKey: _navigator,
+      onRootBack: widget.platform.window.moveToBackground,
       child: ScaffoldMessenger(
         child: HeroControllerScope.none(
           child: Navigator(
@@ -108,7 +113,7 @@ class _UpdateLockHostState extends State<_UpdateLockHost> {
   }
 }
 
-/// Modal khoá: không đóng được (Quay lại/Esc vô hiệu), đúng hai nút, nội dung nguyên văn vi/en.
+/// Modal khoá: không bỏ qua được (Esc vô hiệu, Quay lại chỉ đưa app xuống nền), đúng hai nút, nội dung nguyên văn vi.
 class UpdateLockModal extends StatefulWidget {
   const UpdateLockModal({
     super.key,

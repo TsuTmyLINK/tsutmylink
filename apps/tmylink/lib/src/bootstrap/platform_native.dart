@@ -15,6 +15,7 @@ import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/app_updater.dart';
 import '../services/app_updater_android.dart';
+import '../services/app_window.dart';
 import '../services/data_backup.dart';
 import '../services/device_guard.dart';
 import '../services/device_sync.dart';
@@ -82,6 +83,8 @@ final class _NativeBindings implements PlatformBindings {
   final SystemBadge systemBadge = Platform.isWindows ? ChannelSystemBadge() : const NoSystemBadge();
   @override
   final DeviceGuard guard = ChannelDeviceGuard.forPlatform();
+  @override
+  final AppWindow window = Platform.isAndroid ? const ChannelAppWindow() : const NoAppWindow();
   @override
   String get coreVersion => api.coreVersion();
   @override

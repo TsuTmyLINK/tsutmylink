@@ -50,7 +50,7 @@ enum UpdateBadge {
 
 /// Quyết định của cổng.
 class UpdateGateDto {
-  /// Có bản mới hơn ⇒ hiện modal khoá (không đóng được).
+  /// Có bản mới hơn ⇒ hiện modal khoá (chỉ khoá vùng của app, không bỏ qua được).
   final bool locked;
 
   /// Phiên bản mới nhất (hiện trong modal).

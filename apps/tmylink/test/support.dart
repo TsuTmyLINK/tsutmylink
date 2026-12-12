@@ -12,6 +12,7 @@ import 'package:tmylink/src/data/memory_directory.dart';
 import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
 import 'package:tmylink/src/services/app_updater.dart';
+import 'package:tmylink/src/services/app_window.dart';
 import 'package:tmylink/src/services/data_backup.dart';
 import 'package:tmylink/src/services/device_guard.dart';
 import 'package:tmylink/src/services/key_storage.dart';
@@ -179,6 +180,8 @@ final class FakePlatform implements PlatformBindings {
   @override
   final FakeDeviceGuard guard = FakeDeviceGuard();
   @override
+  final FakeAppWindow window = FakeAppWindow();
+  @override
   String get coreVersion => '0.1.0';
   DirectoryOpenResult? result;
   int resets = 0;
@@ -195,6 +198,13 @@ final class FakePlatform implements PlatformBindings {
     result = null;
     return DirectoryReady(repo, docs, backup: backup);
   }
+}
+
+/// Cửa sổ giả: đếm số lần đưa app xuống nền (Quay lại trên modal cập nhật/không chính thức).
+final class FakeAppWindow implements AppWindow {
+  int backgrounded = 0;
+  @override
+  Future<void> moveToBackground() async => backgrounded++;
 }
 
 /// Huy hiệu hệ điều hành giả: ghi lại mọi lần đặt (mức, nhãn).
