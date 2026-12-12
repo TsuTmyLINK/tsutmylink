@@ -60,7 +60,7 @@
   run 48427483034 nâng `versions.json` github ⇒ 26.12.1001 (lần đầu qua `TSU_VERSIONS_TOKEN`). Theo sau: `kenh:cai` (PR), winget bản mới
   (khi #496348 gộp), Scoop: bản 26.12.0401 đã cài vẫn đọc kênh `github` ⇒ BỊ KHOÁ tới khi bucket lên bản mới (LO-0029, scoop-bucket).
   Gợi ý rà độc lập (chưa làm): tách `check-install-update.sh` khỏi job `publish` (`contents: write`) sang job chỉ đọc chạy trước `ky-cap-nhat`.
-- [ ] **PH-KE (12/12)** - nâng phiên bản `26.12.1201` (nhánh `ph-ke/nang-phien-ban-26.12.1201`); gom MAU-0002, HD-0106, HD-0127, HD-0207/0199. Còn: gộp PR, thẻ `v26.12.1201`, duyệt Environment `release`, kiểm tệp, công bố, `kenh:cai`, Scoop. 👤 nghiệm thu HD-0163 trên máy thật.
+- [x] **PH-KE** - XONG 13/12: `v26.12.1201` ĐÃ CÔNG BỐ (Latest; run 48998517232, rà độc lập opus ĐẠT, SHA-256 13/13, attestation 3 tệp chính ĐẠT); `kenh:cai` (release=26.12.1201). Còn: winget #496348 (OPEN) rồi bản mới, Scoop bucket lên bản mới (LO-0029), 👤 nghiệm thu HD-0163 trên máy thật.
 - [ ] **Phiếu nhận 04-05/12** (làm trước P9; gom vào bản phát hành Windows KẾ TIẾP), thứ tự đề xuất:
   1. [x] HD-0029 (cao) - ghim thêm khoá bản kê `tsu-versions-2026b`: mã + test xong 05/12, nhánh `hd-0029/ghim-khoa-ban-ke-2026b`;
      còn: phát hành bản ghim hai khoá rồi báo phiên `tsumind`; bản SAU khi tsumind chuyển ký ⇒ gỡ `tsu-versions-2026`.
