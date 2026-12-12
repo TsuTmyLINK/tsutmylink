@@ -46,6 +46,8 @@ Modal/thẻ cập nhật không toàn màn, không luôn-trên-cùng, thu nhỏ/
     modal; hộp thoại phía trên modal thì Quay lại đóng hộp thoại trước. Không overlay hệ thống (manifest không `SYSTEM_ALERT_WINDOW`).
   - Test: `update_gate_test.dart` (Quay lại ⇒ xuống nền, modal giữ; chốt runner/manifest không topmost/maximize/overlay; kênh
     `window`), `device_guard_test.dart`; sửa chú thích "toàn màn/không đóng được" ở `update_lock.dart`, `unofficial_gate.dart`, FFI.
+  - Rà độc lập opus bắt: observer của Navigator gốc chạy trước nên Quay lại có thể pop ngầm trang dưới modal (mất biểu mẫu sửa dở) ⇒
+    `ModalBackDispatcher` (cài trước `MaterialApp`, xử lý cả cử chỉ quay lại dự đoán) + test trang dưới còn nguyên.
   - Chưa: sync bộ quy ước `13.88.0` (main đã 13.88.0 nhưng chưa có nhãn - sync ở lượt kế).
 - **Ngày**: 12/12/2026
 - **Ghi chú cho phiên gửi**: app Flutter một cửa sổ không khay: cách tối giản là giữ modal trong cửa sổ thường + Quay lại = `moveTaskToBack`.

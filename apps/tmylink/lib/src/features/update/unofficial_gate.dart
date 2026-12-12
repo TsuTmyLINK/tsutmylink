@@ -15,8 +15,9 @@ import '../settings/backup_section.dart';
 const String officialDownloadUrl = 'https://tmylink.tsumind.com/tai-ve';
 
 /// Modal "Phiên bản không chính thức" (`APP_INTEGRITY.md` 2.3, P11): gói đang chạy ký bằng chứng thư khác vân tay ghim lúc dựng
-/// (Android) ⇒ phủ vùng của app (không overlay hệ thống, Quay lại đưa app xuống nền - v2.8.0 mục 2.2), đúng hai nút. Chỉ hiện khi kiểm trả `false`; `null` (không kiểm được) không
-/// bao giờ khoá. Đặt DƯỚI màn khoá app như modal cập nhật: **Xuất dữ liệu** không vượt PIN.
+/// (Android) ⇒ phủ vùng của app (không overlay hệ thống, Quay lại đưa app xuống nền - v2.8.0 mục 2.2), đúng hai nút.
+/// Chỉ hiện khi kiểm trả `false`; `null` (không kiểm được) không bao giờ khoá.
+/// Đặt DƯỚI màn khoá app như modal cập nhật: **Xuất dữ liệu** không vượt PIN.
 class UnofficialGate extends StatefulWidget {
   const UnofficialGate({super.key, required this.platform, required this.backup, required this.child});
   final PlatformBindings platform;

@@ -8,6 +8,7 @@ import 'app_scope.dart';
 import 'bootstrap/platform.dart';
 import 'data/directory_repository.dart';
 import 'data/document_repository.dart';
+import 'features/external/open_external.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/shell/home_shell.dart';
 import 'features/update/unofficial_gate.dart';
@@ -103,6 +104,8 @@ class _TmyAppState extends State<TmyApp> {
   @override
   void initState() {
     super.initState();
+    // Trước MaterialApp: Quay lại khi modal cập nhật/không chính thức đang hiện không pop trang nằm dưới modal.
+    installModalBackDispatcher();
     _updates = UpdateGateController(widget.platform.updates, now: widget.platform.now)..attach();
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -89,6 +90,48 @@ void main() {
     expect(p.window.backgrounded, 1);
     expect(_modal, findsOneWidget);
     expect(find.text(_viTitle), findsOneWidget);
+  });
+
+  testWidgets('Quay lại khi modal hiện KHÔNG pop trang Navigator gốc nằm dưới; hết modal thì Quay lại như thường', (
+    tester,
+  ) async {
+    final p = FakePlatform()..backup = FakeDataBackup();
+    p.updates.checkResult = unknownUpdateGate;
+    await pumpApp(tester, platform: p, size: const Size(1366, 900));
+    final root = tester.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(root.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('trang-duoi')))));
+    await tester.pumpAndSettle();
+    expect(find.text('trang-duoi'), findsOneWidget);
+
+    // Không có modal: Quay lại pop trang như thường, không đưa app xuống nền.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('trang-duoi'), findsNothing);
+    expect(p.window.backgrounded, 0);
+
+    unawaited(root.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('trang-duoi')))));
+    await tester.pumpAndSettle();
+    // Bản kê mới báo có bản mới (quay lại app sau ≥ 30 phút) ⇒ modal khoá hiện trên trang đang mở.
+    p.updates.checkResult = fakeGate(behind: 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    p.clock = p.clock.add(const Duration(minutes: 31));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(_modal, findsOneWidget);
+
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(p.window.backgrounded, 1);
+    expect(
+      find.text('trang-duoi', skipOffstage: false),
+      findsOneWidget,
+      reason: 'trang sửa dở dưới modal không bị pop ngầm',
+    );
+    expect(_modal, findsOneWidget);
   });
 
   test('không che phần mềm khác: runner Windows cửa sổ thường, Android không overlay hệ thống (v2.8.0 mục 2.2)', () {
