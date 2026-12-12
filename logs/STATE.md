@@ -149,7 +149,7 @@
   dưới tiêu đề, nút "Nhập / Xuất tệp" có chữ), website, golden, ảnh + video, OG. HD-0185: website chỉ còn Windows/Android + cổng CI.
   HD-0163: cổng logo thêm `--css` + maskable, sửa ảnh website mất logo; còn 👤 nghiệm thu icon máy thật. XONG: PR #74 gộp `a31a7f8`, website deploy 11/12, đã báo
   phiên website chính xử lý `WEB-0025`.
-- [x] **HD-0207 + HD-0199** (12/12, nhánh `hd-0207/modal-cap-nhat-trong-app`): modal cập nhật/không chính thức chỉ khoá vùng app
+- [x] **HD-0207 + HD-0199** (12/12, PR #77 ĐÃ GỘP `1f863f0`, làn C; Scorecard `CIIBestPracticesID` đã dismiss "won't fix"): modal cập nhật/không chính thức chỉ khoá vùng app
   (Android Quay lại ⇒ `moveTaskToBack`, kênh `com.tsumind.tmylink/window`; Windows cửa sổ thường đã đạt, test chốt runner/manifest);
   gỡ khoá bản kê nghi lộ `tsu-versions-2026` (chỉ ghim `2026b`, bản kê thật ký khoá cũ ⇒ `UnknownKey`, mẫu thật 12/12). Rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa: Quay lại không pop trang
   Navigator gốc nằm dưới modal (bộ điều phối `ModalBackDispatcher` cài trước `MaterialApp`, kiểm ngược: bỏ bản sửa thì test đỏ). Còn: sync nhãn
