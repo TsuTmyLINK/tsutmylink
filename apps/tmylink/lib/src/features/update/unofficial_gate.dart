@@ -15,7 +15,7 @@ import '../settings/backup_section.dart';
 const String officialDownloadUrl = 'https://tmylink.tsumind.com/tai-ve';
 
 /// Modal "Phiên bản không chính thức" (`APP_INTEGRITY.md` 2.3, P11): gói đang chạy ký bằng chứng thư khác vân tay ghim lúc dựng
-/// (Android) ⇒ phủ toàn bộ app, không đóng được, đúng hai nút. Chỉ hiện khi kiểm trả `false`; `null` (không kiểm được) không
+/// (Android) ⇒ phủ vùng của app (không overlay hệ thống, Quay lại đưa app xuống nền - v2.8.0 mục 2.2), đúng hai nút. Chỉ hiện khi kiểm trả `false`; `null` (không kiểm được) không
 /// bao giờ khoá. Đặt DƯỚI màn khoá app như modal cập nhật: **Xuất dữ liệu** không vượt PIN.
 class UnofficialGate extends StatefulWidget {
   const UnofficialGate({super.key, required this.platform, required this.backup, required this.child});
@@ -51,9 +51,10 @@ class _UnofficialGateState extends State<UnofficialGate> {
         ),
         if (_unofficial)
           Positioned.fill(
-            // Quay lại đi vào Navigator riêng (đóng hộp thoại phía trên; modal khoá không pop được).
+            // Quay lại đi vào Navigator riêng (đóng hộp thoại phía trên); ở modal ⇒ đưa app xuống nền.
             child: NestedNavigatorBack(
               navigatorKey: _modalNavigator,
+              onRootBack: widget.platform.window.moveToBackground,
               child: ScaffoldMessenger(
                 child: HeroControllerScope.none(
                   child: Navigator(

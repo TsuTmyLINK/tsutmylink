@@ -22,7 +22,7 @@ pub enum UpdateBadge {
 /// Quyết định của cổng.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UpdateGateDto {
-    /// Có bản mới hơn ⇒ hiện modal khoá (không đóng được).
+    /// Có bản mới hơn ⇒ hiện modal khoá (chỉ khoá vùng của app, không bỏ qua được).
     pub locked: bool,
     /// Phiên bản mới nhất (hiện trong modal).
     pub latest: Option<String>,

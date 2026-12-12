@@ -9,6 +9,7 @@ import 'package:tmylink/src/bootstrap/platform.dart';
 import 'package:tmylink/src/features/lock/lock_screen.dart';
 import 'package:tmylink/src/features/update/update_lock.dart';
 import 'package:tmylink/src/services/app_updater.dart';
+import 'package:tmylink/src/services/app_window.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/system_badge.dart';
 import 'package:tmylink/src/services/update_gate.dart';
@@ -75,15 +76,63 @@ void main() {
     expect(find.text('Update required'), findsNothing);
   });
 
-  testWidgets('không đóng được: Esc, nút Quay lại', (tester) async {
-    await _pumpLocked(tester);
+  testWidgets('Esc không bỏ qua modal; Quay lại chỉ đưa app xuống nền, modal giữ nguyên (v2.8.0 mục 2.2)', (
+    tester,
+  ) async {
+    final p = await _pumpLocked(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(_modal, findsOneWidget);
-    await tester.binding.handlePopRoute();
+    expect(p.window.backgrounded, 0);
+    expect(await tester.binding.handlePopRoute(), isTrue, reason: 'Quay lại được xử lý, không pop trang bên dưới');
     await tester.pumpAndSettle();
+    expect(p.window.backgrounded, 1);
     expect(_modal, findsOneWidget);
     expect(find.text(_viTitle), findsOneWidget);
+  });
+
+  test('không che phần mềm khác: runner Windows cửa sổ thường, Android không overlay hệ thống (v2.8.0 mục 2.2)', () {
+    final runner = Directory('windows/runner')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.cpp') || f.path.endsWith('.h'))
+        .map((f) => f.readAsStringSync())
+        .join('\n');
+    for (final banned in [
+      'HWND_TOPMOST',
+      'WS_EX_TOPMOST',
+      'SW_MAXIMIZE',
+      'SW_SHOWMAXIMIZED',
+      'WS_MAXIMIZE',
+      'WS_POPUP',
+    ]) {
+      expect(runner, isNot(contains(banned)), reason: banned);
+    }
+    expect(runner, contains('SW_SHOWNORMAL'));
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    for (final banned in ['SYSTEM_ALERT_WINDOW', 'USE_FULL_SCREEN_INTENT']) {
+      expect(manifest, isNot(contains(banned)), reason: banned);
+    }
+    final activity = File('android/app/src/main/kotlin/com/tsumind/tmylink/MainActivity.kt').readAsStringSync();
+    expect(activity, contains('"com.tsumind.tmylink/window"'));
+    expect(activity, contains('moveTaskToBack(true)'));
+  });
+
+  test('kênh com.tsumind.tmylink/window: moveToBack; lỗi kênh không ném', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('com.tsumind.tmylink/window');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    await const ChannelAppWindow().moveToBackground();
+    expect(calls, ['moveToBack']);
+    messenger.setMockMethodCallHandler(channel, (call) async => throw PlatformException(code: 'x'));
+    await expectLater(const ChannelAppWindow().moveToBackground(), completes);
+    messenger.setMockMethodCallHandler(channel, null);
+    await expectLater(const ChannelAppWindow().moveToBackground(), completes);
   });
 
   testWidgets('bẫy focus: Tab chỉ đi giữa các nút của modal', (tester) async {
@@ -148,6 +197,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('external-dialog')), findsNothing);
     expect(p.urls.opened, isEmpty);
+    expect(p.window.backgrounded, 0, reason: 'Quay lại đóng hộp thoại phía trên trước, chưa đưa app xuống nền');
     expect(_modal, findsOneWidget);
   });
 

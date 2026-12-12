@@ -180,11 +180,15 @@ Future<void> showSupportDialog(BuildContext context, UrlOpener opener) async {
 }
 
 /// Nút quay lại của hệ điều hành cho một Navigator riêng nằm NGOÀI Navigator gốc (lớp modal khoá trong `Stack`): đóng hộp
-/// thoại trên cùng của Navigator đó (vd. modal xác nhận mở ngoài = Huỷ). Trang đầu (modal khoá) không pop được ⇒ để
-/// hệ thống xử lý như cũ.
+/// thoại trên cùng của Navigator đó (vd. modal xác nhận mở ngoài = Huỷ). Trang đầu (modal khoá) không pop được ⇒ gọi
+/// [onRootBack] (modal khoá: đưa app xuống nền - `APP_INTEGRITY.md` v2.8.0 mục 2.2, không giữ người dùng trong app);
+/// không có [onRootBack] thì để hệ thống xử lý như cũ.
 class NestedNavigatorBack extends StatefulWidget {
-  const NestedNavigatorBack({super.key, required this.navigatorKey, required this.child});
+  const NestedNavigatorBack({super.key, required this.navigatorKey, this.onRootBack, required this.child});
   final GlobalKey<NavigatorState> navigatorKey;
+
+  /// Quay lại khi Navigator riêng chỉ còn trang đầu; `null` ⇒ hệ thống xử lý.
+  final Future<void> Function()? onRootBack;
   final Widget child;
 
   @override
@@ -207,8 +211,13 @@ class _NestedNavigatorBackState extends State<NestedNavigatorBack> with WidgetsB
   @override
   Future<bool> didPopRoute() async {
     final nav = widget.navigatorKey.currentState;
-    if (nav == null || !nav.canPop()) return false;
-    nav.pop();
+    if (nav != null && nav.canPop()) {
+      nav.pop();
+      return true;
+    }
+    final onRootBack = widget.onRootBack;
+    if (onRootBack == null) return false;
+    await onRootBack();
     return true;
   }
 

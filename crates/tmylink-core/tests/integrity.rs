@@ -1,7 +1,8 @@
 //! Cổng phiên bản: kiểm bản kê (`APP_INTEGRITY.md` mục 6) + quyết định khoá/huy hiệu (mục 2.1.1, 2.6).
 //!
 //! Khoá thử sinh từ hạt giống cố định - KHÔNG BAO GIỜ là khoá production. Mẫu `tests/mau/versions/that-*.json` là bản
-//! kê thật tải từ tsumind.com ngày 03/12/2026: chứng minh khoá ghim xác minh được dữ liệu production.
+//! kê thật tải từ tsumind.com: `that-20261212` (ký `tsu-versions-2026b`) chứng minh khoá ghim xác minh được dữ liệu production;
+//! `that-20261203` (ký khoá cũ `tsu-versions-2026`, đã gỡ - HD-0199) chứng minh bản kê ký bằng khoá nghi lộ bị từ chối.
 
 #![allow(
     missing_docs,
@@ -71,12 +72,13 @@ fn gh(entry: serde_json::Value) -> serde_json::Value {
 
 #[test]
 fn ban_ke_that_tu_tsumind_com_xac_minh_bang_khoa_ghim() {
-    let body = include_bytes!("mau/versions/that-20261203.json");
-    let sig = include_bytes!("mau/versions/that-20261203.json.sig");
+    let body = include_bytes!("mau/versions/that-20261212.json");
+    let sig = include_bytes!("mau/versions/that-20261212.json.sig");
     let issued: serde_json::Value = serde_json::from_slice(body).unwrap();
     let now = issued["issued_at"].as_i64().unwrap() + 60;
     let m = verify(body, sig, now, None, keys::PRODUCTION).expect("bản kê production phải xác minh được");
     assert!(m.channel("tsudisk", "github").is_some());
+    assert!(m.channel("tsutmylink", "github").is_some());
     // Sửa một byte ⇒ chữ ký hỏng.
     let mut tampered = body.to_vec();
     let i = tampered.iter().position(|&b| b == b'7').unwrap();
@@ -92,41 +94,44 @@ fn ban_ke_that_tu_tsumind_com_xac_minh_bang_khoa_ghim() {
     );
 }
 
-/// Xoay khoá (phiếu HD-0029): bản dựng ghim cả `tsu-versions-2026` lẫn `tsu-versions-2026b`. Không có khoá riêng production nên
-/// kiểm hai mặt: (1) danh sách nhiều khoá nhận chữ ký của khoá thứ hai, từ chối kid lạ; (2) với khoá production, header kid
-/// `tsu-versions-2026b` đi tới bước kiểm chữ ký (`BadSignature`, không phải `UnknownKey`) - tức kid đã được ghim.
+/// Xoay khoá xong (phiếu HD-0029 ⇒ HD-0199): bản dựng chỉ ghim `tsu-versions-2026b`. Bản kê THẬT ký bằng khoá cũ nghi lộ
+/// `tsu-versions-2026` (03/12) bị từ chối `UnknownKey` dù chữ ký đúng; kid mới đi tới bước kiểm chữ ký; kid lạ bị từ chối.
 #[test]
-fn xoay_khoa_ghim_ca_hai_kid() {
+fn khoa_cu_bi_go_chi_nhan_khoa_moi() {
+    let body = include_bytes!("mau/versions/that-20261203.json");
+    let sig = include_bytes!("mau/versions/that-20261203.json.sig");
+    let issued: serde_json::Value = serde_json::from_slice(body).unwrap();
+    let now = issued["issued_at"].as_i64().unwrap() + 60;
+    assert_eq!(
+        verify(body, sig, now, None, keys::PRODUCTION),
+        Err(Rejected::UnknownKey),
+        "bản kê ký bằng khoá đã gỡ phải bị từ chối"
+    );
+
     let body = body_with(gh(serde_json::json!({ "latest": "26.12.0101" })));
-    let other = SigningKey::from_bytes(&[9u8; 32]);
-    let keys: Vec<PinnedKey> = vec![
-        (KID, signer().verifying_key().to_bytes()),
-        (keys::KID_2026B, other.verifying_key().to_bytes()),
-    ];
-    let h = B64.encode(format!(r#"{{"alg":"EdDSA","kid":"{}"}}"#, keys::KID_2026B));
-    let sig = other.sign(format!("{h}.{}", B64.encode(&body)).as_bytes());
-    let jws = format!("{h}..{}", B64.encode(sig.to_bytes())).into_bytes();
-    assert!(
-        verify(&body, &jws, NOW, None, &keys).is_ok(),
-        "khoá thứ hai phải được nhận"
+    let cu = sign_header(
+        &format!(r#"{{"alg":"EdDSA","kid":"{}"}}"#, keys::KID_2026_REVOKED),
+        &body,
     );
-    assert!(
-        verify(&body, &sign(&body), NOW, None, &keys).is_ok(),
-        "khoá cũ vẫn được nhận"
+    assert_eq!(
+        verify(&body, &cu, NOW, None, keys::PRODUCTION),
+        Err(Rejected::UnknownKey)
     );
-
+    let moi = sign_header(
+        &format!(r#"{{"alg":"EdDSA","kid":"{}"}}"#, keys::KID_2026B),
+        &body,
+    );
+    assert_eq!(
+        verify(&body, &moi, NOW, None, keys::PRODUCTION),
+        Err(Rejected::BadSignature),
+        "kid mới phải được ghim (đi tới bước kiểm chữ ký)"
+    );
     let la = sign_header(r#"{"alg":"EdDSA","kid":"tsu-versions-2026c"}"#, &body);
-    assert_eq!(verify(&body, &la, NOW, None, &keys), Err(Rejected::UnknownKey));
-
-    for kid in [keys::KID_2026, keys::KID_2026B] {
-        assert!(keys::find(keys::PRODUCTION, kid).is_some(), "chưa ghim `{kid}`");
-        let jws = sign_header(&format!(r#"{{"alg":"EdDSA","kid":"{kid}"}}"#), &body);
-        assert_eq!(
-            verify(&body, &jws, NOW, None, keys::PRODUCTION),
-            Err(Rejected::BadSignature)
-        );
-    }
-    assert_eq!(keys::PRODUCTION.len(), 2);
+    assert_eq!(
+        verify(&body, &la, NOW, None, keys::PRODUCTION),
+        Err(Rejected::UnknownKey)
+    );
+    assert_eq!(keys::PRODUCTION.len(), 1);
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! Bản kê phiên bản có chữ ký (`APP_INTEGRITY.md` mục 2.1, 2.1.1, 2.6) và phép kiểm.
 //!
 //! `versions.json.sig` là JWS payload tách: `<b64url(header)>..<b64url(chữ ký)>`, header
-//! `{"alg":"EdDSA","kid":"tsu-versions-2026"}`. Chữ ký phủ `b64url(header) + "." + b64url(đúng các byte đã tải)` -
+//! `{"alg":"EdDSA","kid":"tsu-versions-2026b"}`. Chữ ký phủ `b64url(header) + "." + b64url(đúng các byte đã tải)` -
 //! không phân tích hay chuẩn hoá gì trước khi chữ ký đứng vững.
 //!
 //! Thứ tự, mỗi bước sai ⇒ bỏ bản kê (KHÔNG BAO GIỜ là lý do khoá người dùng): giới hạn cỡ ⇒ `.sig` đúng ba phần, phần

@@ -149,7 +149,12 @@
   dưới tiêu đề, nút "Nhập / Xuất tệp" có chữ), website, golden, ảnh + video, OG. HD-0185: website chỉ còn Windows/Android + cổng CI.
   HD-0163: cổng logo thêm `--css` + maskable, sửa ảnh website mất logo; còn 👤 nghiệm thu icon máy thật. XONG: PR #74 gộp `a31a7f8`, website deploy 11/12, đã báo
   phiên website chính xử lý `WEB-0025`.
-- [ ] **PH-KE** - phát hành bản kế (MAU-0002 + HD-0106 + HD-0127), rồi VB1 → VB2 → VB3 → UI-51 (thứ tự ở `docs/PLAN.md`).
+- [x] **HD-0207 + HD-0199** (12/12, nhánh `hd-0207/modal-cap-nhat-trong-app`): modal cập nhật/không chính thức chỉ khoá vùng app
+  (Android Quay lại ⇒ `moveTaskToBack`, kênh `com.tsumind.tmylink/window`; Windows cửa sổ thường đã đạt, test chốt runner/manifest);
+  gỡ khoá bản kê nghi lộ `tsu-versions-2026` (chỉ ghim `2026b`, bản kê thật ký khoá cũ ⇒ `UnknownKey`, mẫu thật 12/12). Còn: sync nhãn
+  `v13.88.0` khi bộ quy ước gắn nhãn (12/12 main đã 13.88.0, chưa nhãn). Rà 12/12: Scorecard `CIIBestPracticesID` ghi rủi ro chấp nhận
+  THREAT_MODEL mục 4 ⇒ dismiss "won't fix" SAU khi PR gộp; `BranchProtectionID` = trần thiết kế (không dismiss).
+- [ ] **PH-KE** - phát hành bản kế (MAU-0002 + HD-0106 + HD-0127 + HD-0207 + HD-0199), rồi VB1 → VB2 → VB3 → UI-51 (thứ tự ở `docs/PLAN.md`).
 - [ ] P12 - Nghiệm thu đa thiết bị (trình duyệt + adb) + v1.0.0
 - [ ] P13 (GĐ2) Linux · P14 (GĐ3) macOS + iOS - ⏸ DỪNG (ADR-0009), chờ chủ dự án chốt ngày
 
