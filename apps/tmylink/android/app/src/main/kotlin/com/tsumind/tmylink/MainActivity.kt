@@ -47,6 +47,17 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Modal cập nhật/không chính thức (APP_INTEGRITY v2.8.0 mục 2.2, HD-0207): Quay lại chỉ đưa app xuống nền, không giữ
+        // người dùng trong app và không đóng hẳn (mở lại vẫn thấy modal).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/window")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "moveToBack") {
+                    moveTaskToBack(true)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         // Cập nhật một chạm (P9, ADR-0012): mỗi flavor có `UpdateBridge` riêng - `github` cài APK bằng PackageInstaller,
         // `play` dùng In-App Updates.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/update")

@@ -107,9 +107,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('unofficial-export')), findsOneWidget);
-    // Phần dưới bị loại khỏi focus: Quay lại không đóng được modal.
+    // Quay lại chỉ đưa app xuống nền (v2.8.0 mục 2.2), modal giữ nguyên.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    expect(p.window.backgrounded, 1);
     expect(find.byKey(const ValueKey('unofficial-lock')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('unofficial-download')));
     await tester.pumpAndSettle();
