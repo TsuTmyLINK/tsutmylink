@@ -143,6 +143,20 @@ void main() {
     expect(find.byKey(const ValueKey('update-now')), findsOneWidget);
   });
 
+  testWidgets('Android đang cài ⇒ câu không hứa chắc tự mở lại (Android 15+ chặn, LO-0041)', (tester) async {
+    final p = await _pumpLocked(tester);
+    p.updater.route = UpdateRoute.apk;
+    await tester.tap(_key('update-now'));
+    await tester.pump();
+    p.updater.events!.add(UpdateProgressEvent(_pkgSize, _pkgSize, _pkg));
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.text('Đang cài đặt. Nếu ứng dụng không tự mở lại, hãy chạm vào thông báo hoặc biểu tượng ứng dụng.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('Android chưa cho phép cài ứng dụng ⇒ câu hướng dẫn + Thử lại', (tester) async {
     final p = await _pumpLocked(tester);
     p.updater.route = UpdateRoute.apk;

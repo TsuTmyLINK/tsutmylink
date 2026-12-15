@@ -76,7 +76,10 @@ object Relaunch {
         }
     }
 
-    private fun openIntent(app: Context) = Intent(app, MainActivity::class.java)
+    /** Cùng dạng với intent của màn hình chính (MAIN + LAUNCHER + lớp) ⇒ chạm biểu tượng sau đó về đúng task, không chồng activity. */
+    private fun openIntent(app: Context) = Intent(Intent.ACTION_MAIN)
+        .addCategory(Intent.CATEGORY_LAUNCHER)
+        .setClass(app, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
     private fun isPending(app: Context): Boolean {

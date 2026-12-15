@@ -1494,6 +1494,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get updateInstalling => 'Đang cài đặt - ứng dụng sẽ tự mở lại.';
 
   @override
+  String get updateInstallingAndroid =>
+      'Đang cài đặt. Nếu ứng dụng không tự mở lại, hãy chạm vào thông báo hoặc biểu tượng ứng dụng.';
+
+  @override
   String get updateRetry => 'Thử lại';
 
   @override

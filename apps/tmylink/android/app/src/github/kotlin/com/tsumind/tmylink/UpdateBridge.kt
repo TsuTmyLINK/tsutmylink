@@ -14,6 +14,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.provider.Settings
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -25,6 +28,29 @@ import java.util.concurrent.Executors
  * Kết quả trả về Dart chỉ khi KHÔNG cài (huỷ/lỗi); cài xong hệ điều hành dừng tiến trình.
  */
 class UpdateBridge(private val activity: Activity) {
+    private var resumed = false
+    private val giveUp = Runnable(::giveUpStuckSession)
+
+    init {
+        // Gắn vào khi activity đang chạy thì nhận lại ngay các sự kiện tới trạng thái hiện tại.
+        (activity as LifecycleOwner).lifecycle.addObserver(
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> {
+                        resumed = true
+                        commitWaiting()
+                        armGiveUp()
+                    }
+                    Lifecycle.Event.ON_PAUSE -> {
+                        resumed = false
+                        main.removeCallbacks(giveUp)
+                    }
+                    else -> Unit
+                }
+            },
+        )
+    }
+
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "arch" -> result.success(UpdateRules.pickArch(Build.SUPPORTED_ABIS.toList(), Process.is64Bit()))
@@ -73,7 +99,12 @@ class UpdateBridge(private val activity: Activity) {
         io.execute {
             val reject = try {
                 check(file) ?: run {
-                    commit(file)
+                    val id = prepare(file)
+                    main.post {
+                        pendingSession = id
+                        waitingCommit = id
+                        if (resumed) commitWaiting()
+                    }
                     null
                 }
             } catch (e: Exception) {
@@ -96,7 +127,8 @@ class UpdateBridge(private val activity: Activity) {
         )
     }
 
-    private fun commit(file: File) {
+    /** Chép gói vào phiên cài của hệ điều hành (từ đây tệp trong bộ đệm không còn ảnh hưởng); chưa `commit`. */
+    private fun prepare(file: File): Int {
         val installer = activity.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(activity.packageName)
@@ -105,12 +137,54 @@ class UpdateBridge(private val activity: Activity) {
             if (Build.VERSION.SDK_INT >= 34) setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
         }
         val id = installer.createSession(params)
-        installer.openSession(id).use { s ->
-            s.openWrite("base.apk", 0, file.length()).use { out ->
-                file.inputStream().use { it.copyTo(out) }
-                s.fsync(out)
+        try {
+            installer.openSession(id).use { s ->
+                s.openWrite("base.apk", 0, file.length()).use { out ->
+                    file.inputStream().use { it.copyTo(out) }
+                    s.fsync(out)
+                }
             }
-            pendingSession = id
+        } catch (e: Exception) {
+            runCatching { installer.abandonSession(id) }
+            throw e
+        }
+        return id
+    }
+
+    /**
+     * Chỉ `commit` khi app đang ở trước mặt người dùng: màn xác nhận cài là activity, app ở nền (người dùng sang app khác lúc tải) thì
+     * Android chặn im lặng và lượt cài treo mãi. App ở nền ⇒ chờ tới lần quay lại (`ON_RESUME`). Chạy trên luồng chính.
+     */
+    private fun commitWaiting() {
+        val id = waitingCommit ?: return
+        waitingCommit = null
+        try {
+            commit(id)
+            armGiveUp()
+        } catch (e: Exception) {
+            runCatching { activity.packageManager.packageInstaller.abandonSession(id) }
+            finishInstall(id, "update.io")
+        }
+    }
+
+    /** Tính giờ lại từ đầu mỗi lần app quay lại hoặc vừa `commit`. */
+    private fun armGiveUp() {
+        main.removeCallbacks(giveUp)
+        main.postDelayed(giveUp, STUCK_MS)
+    }
+
+    /**
+     * Lưới an toàn: app ở trước mặt liên tục [STUCK_MS] mà phiên vẫn chưa có kết quả (màn xác nhận bị chặn hoặc bị bỏ dở) ⇒ bỏ phiên, báo
+     * Dart để người dùng bấm Thử lại. Màn xác nhận đang hiện thì app tạm dừng nên không tính giờ.
+     */
+    private fun giveUpStuckSession() {
+        val id = pendingSession ?: return
+        runCatching { activity.packageManager.packageInstaller.abandonSession(id) }
+        finishInstall(id, "update.cancelled")
+    }
+
+    private fun commit(id: Int) {
+        activity.packageManager.packageInstaller.openSession(id).use { s ->
             // Kết quả phiên cài gửi tới ACTIVITY trung chuyển (không phải broadcast): cài xong, hệ điều hành gửi kết quả vào tiến trình
             // của bản MỚI ⇒ tự mở lại app (APP_INTEGRITY.md 2.7.2, HD-0214). Android 15+ chặn lượt mở này vì tiến trình mới chưa có
             // cửa sổ (BAL_BLOCK, LO-0041) ⇒ `PackageReplacedReceiver` hiện thông báo "chạm để mở lại".
@@ -138,6 +212,10 @@ class UpdateBridge(private val activity: Activity) {
 
     private companion object {
         const val PERMISSION_REQUEST = 4128
+        const val STUCK_MS = 60_000L
+
+        /** Phiên đã chép xong gói, chờ app ở trước mặt để `commit` (chỉ luồng chính). */
+        var waitingCommit: Int? = null
         var waitingPermission: Pair<String, MethodChannel.Result>? = null
         val io = Executors.newSingleThreadExecutor()
         val main = Handler(Looper.getMainLooper())
