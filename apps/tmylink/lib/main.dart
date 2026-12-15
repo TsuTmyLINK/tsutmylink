@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,7 +14,8 @@ Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final platform = await loadPlatform();
   final settings = SettingsStore(await SharedPreferences.getInstance());
-  // Bộ cài mở lại app sau khi cập nhật (ADR-0011 mục 2.1): dọn gói đã cài; màn hình đã lưu do HomeShell đọc lại.
-  if (args.contains(afterUpdateArg)) platform.updater.clean();
+  // Bộ cài mở lại app sau khi cập nhật (ADR-0011 mục 2.1, APP_INTEGRITY 2.7.2): dọn gói đã cài; màn hình đã lưu do HomeShell
+  // đọc lại. Android mở lại qua `Relaunch` (Kotlin) không truyền tham số ⇒ dọn ở mọi lần mở - lúc này chưa có lượt tải nào chạy.
+  if (args.contains(afterUpdateArg) || Platform.isAndroid) platform.updater.clean();
   runApp(TmyApp(platform: platform, settings: settings));
 }

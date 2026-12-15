@@ -93,13 +93,39 @@ LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã
   ${Loop}
 !macroend
 
-; Mở lại app đúng một lần.
+; Mở lại app đúng một lần (APP_INTEGRITY.md 2.7.2, HD-0214) - chỉ khi app tự cập nhật (/RELAUNCH); người dùng tự chạy bộ cài thì
+; không tự bật app. Mở lỗi ⇒ ghi nhật ký cục bộ (không gửi mạng, ADR-0008); người dùng vẫn mở tay bình thường.
 Function MoLaiApp
   ${If} $MoLai = 1
-  ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
     StrCpy $MoLai 0
-    SetOutPath "$INSTDIR"
-    Exec '"$INSTDIR\${EXE}" --after-update'
+    ${If} ${FileExists} "$INSTDIR\${EXE}"
+      SetOutPath "$INSTDIR"
+      ClearErrors
+      Exec '"$INSTDIR\${EXE}" --after-update'
+      ${If} ${Errors}
+        StrCpy $R9 "không chạy được $INSTDIR\${EXE}"
+        Call GhiNhatKyMoLai
+      ${EndIf}
+    ${Else}
+      StrCpy $R9 "không thấy $INSTDIR\${EXE}"
+      Call GhiNhatKyMoLai
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+; Thêm một dòng `<thời điểm> mở lại sau cập nhật lỗi: $R9` vào %LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Logs\cap-nhat.log.
+Function GhiNhatKyMoLai
+  CreateDirectory "$LOCALAPPDATA\${COMPANY}\${PRODUCT}\Logs"
+  ${GetTime} "" "L" $0 $1 $2 $3 $4 $5 $6
+  ClearErrors
+  FileOpen $7 "$LOCALAPPDATA\${COMPANY}\${PRODUCT}\Logs\cap-nhat.log" a
+  ${IfNot} ${Errors}
+    FileSeek $7 0 END $8
+    ${If} $8 = 0
+      FileWriteWord $7 0xFEFF ; BOM UTF-16LE - tệp mới, đọc đúng chữ Việt
+    ${EndIf}
+    FileWriteUTF16LE $7 "$2-$1-$0 $4:$5:$6 ${VERSION} mở lại sau cập nhật lỗi: $R9$\r$\n"
+    FileClose $7
   ${EndIf}
 FunctionEnd
 

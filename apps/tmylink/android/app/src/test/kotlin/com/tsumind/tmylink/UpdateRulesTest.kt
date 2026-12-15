@@ -34,4 +34,23 @@ class UpdateRulesTest {
         assertEquals("update.mismatch", UpdateRules.acceptable(p, 26121001, p, 26120401, false))
         assertEquals("update.mismatch", UpdateRules.acceptable(null, 26121001, p, 26120401, true))
     }
+
+    @Test
+    fun tuMoLaiChiKhiChinhAppCapNhatDungMotLan() {
+        val p = "com.tsumind.tmylink"
+        val t = 1_800_000_000_000L
+        assertTrue(UpdateRules.shouldRelaunch(p, p, t, t + 3_000, 0))
+        // Bên cài khác: adb, Google Play, trình cài của hệ điều hành (người dùng tự mở APK), không rõ.
+        assertFalse(UpdateRules.shouldRelaunch("com.android.shell", p, t, t + 3_000, 0))
+        assertFalse(UpdateRules.shouldRelaunch("com.android.vending", p, t, t + 3_000, 0))
+        assertFalse(UpdateRules.shouldRelaunch("com.google.android.packageinstaller", p, t, t + 3_000, 0))
+        assertFalse(UpdateRules.shouldRelaunch(null, p, t, t + 3_000, 0))
+        // Quá cửa sổ, đồng hồ lùi, chưa từng cập nhật.
+        assertFalse(UpdateRules.shouldRelaunch(p, p, t, t + UpdateRules.RELAUNCH_WINDOW_MS + 1, 0))
+        assertFalse(UpdateRules.shouldRelaunch(p, p, t, t - 1, 0))
+        assertFalse(UpdateRules.shouldRelaunch(p, p, 0, 3_000, 0))
+        // Đã mở lại cho đúng lần cập nhật này ⇒ không mở lần hai; lần cập nhật sau thì mở.
+        assertFalse(UpdateRules.shouldRelaunch(p, p, t, t + 3_000, t))
+        assertTrue(UpdateRules.shouldRelaunch(p, p, t + 10, t + 3_000, t))
+    }
 }
