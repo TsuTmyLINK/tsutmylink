@@ -80,9 +80,12 @@
   `attachment_check` (+ matrix `rust.yml` ⇒ làn C). CI 16/16 xanh; rà độc lập opus 2 lượt (lượt 1 KHÔNG ĐẠT: quét tên PDF cả
   dữ liệu luồng nén ⇒ bản quét bị từ chối nhầm; lượt 2 ĐẠT CÓ GÓP Ý) - đã sửa hết, bộ quét PDF nay tách từ tố như trình đọc. Tồn đọng:
   XLM trong .xls, tên trong ObjStm nén (ADR-0017 mục 3). Còn: 👤 thử tệp thật (PDF ký số của tỉnh, .doc/.xls cũ) xem có bị từ chối nhầm.
-- [x] **PN3 - LO-0041** (nhánh `lo-0041/android-mo-lai-bal`): mã + đo máy ảo Android 16 XONG 16/12: màn xác nhận cài hiện, Android chặn tự mở
+- [x] **PN3 - LO-0041** (PR #88 ĐÃ GỘP 16/12): mã + đo máy ảo Android 16 XONG 16/12: màn xác nhận cài hiện, Android chặn tự mở
   (`BAL_BLOCK`) ⇒ thông báo "chạm để mở lại" hoạt động; `device_check` đã ghi; sync `v13.98.0`. Phát hành cùng bản kế. Còn: 👤 thử máy thật
-  với gói ký thật (PN2/P12). Bước kế: GV2, nhánh mới từ `main`.
+  với gói ký thật (PN2/P12). Rà độc lập bắt thêm lỗi kẹt modal khi app ở nền lúc tải xong ⇒ đã sửa (chỉ `commit` khi RESUMED, bỏ phiên kẹt
+  60 giây / 3 phút); phiếu `KN-0063` gửi bộ quy ước (đề nghị báo lotus-share, tsuscan). Tồn đọng thấp: bỏ dở màn xác nhận phải chờ 3 phút (cân
+  nhắc nút Huỷ sau 30 giây); nếu thêm quyền `UPDATE_PACKAGES_WITHOUT_USER_ACTION` thì phải nâng mốc 60 giây ở `UpdateRules.stuckTimeoutMs`.
+  Bước kế: GV2, nhánh mới từ `main`.
 - [ ] **HD-0219** (ADR-0035 bộ quy ước, XD-0068 đóng): GV3-GV6 hết bị bộ quy ước chặn, còn chờ HD-0216 + HD-0218 ở `ubnd`. Trước GV3 (đã sync
   `v13.98.0`): sửa ADR-0015 và khai `org_identity` theo phiếu. `TMY_UBND` giữ TẮT.
 - [x] **GV1 - giao việc theo mẫu đơn vị** - XONG 15/12, PR #84 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa). Bước kế: GV2 (bảng đôn đốc + xuất đúng mẫu), nhánh `gv2/bang-don-doc`; gom thêm: chọn trang ở màn xem trước (trang Tổng hợp trùng tiêu đề), trần tổng dòng chỉ tính trang được lấy. (chủ dự án 15/12: rà `mau-theo-doi-don-doc-cong-viec.xlsx` + đăng nhập tài khoản

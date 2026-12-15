@@ -534,6 +534,7 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 - [ ] 👤 thử thật "cập nhật từ bản N-1 ⇒ tự mở lại, đúng màn hình, dữ liệu còn" trên Windows + Android rồi ghi `device_check` (cổng
   luật H đã xanh nhờ lượt đo máy ảo PN3 - việc này VẪN còn). Bản N-1 trên Android là 26.12.1201 (receiver cũ `InstallResultReceiver`); thử lần hai
   từ bản PN2 lên bản sau để kiểm đường activity trung chuyển.
+  Thử thêm: rời app khi đang tải, bấm HOME ở màn xác nhận, chia màn hình, máy chưa cấp quyền thông báo (PN3).
   Chọn máy Android 14+ (giới hạn mở activity từ nền), thử cả ca huỷ ở màn xác nhận: phải về lại app, không rơi ra màn hình chính.
 
 **Nghiệm thu**: luật H đạt, test xanh, 👤 thử thật cập nhật từ bản N-1. **Mô hình**: Opus lập phương án (nhiều nền tảng), Sonnet thực thi
@@ -545,7 +546,7 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 - [x] Đo máy ảo Android 16 (xác nhận, huỷ, cài xong, chạm thông báo, cài qua adb không báo) + `device_check`; sync `v13.98.0`
 - [x] Rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa: app ở nền lúc tải xong thì chờ quay lại mới `commit` + lưới bỏ phiên kẹt 60 giây / 3 phút (trước đó modal kẹt
   vĩnh viễn), câu "Đang cài đặt" riêng cho Android, intent mở lại dạng MAIN/LAUNCHER
-- [ ] CI xanh, gộp PR
+- [x] CI xanh, gộp PR (#88, 16/12; rà lượt 3 ĐẠT)
 
 **Nghiệm thu**: luật H đạt; test xanh; đo Android 15+ đạt. Thử máy thật với gói ký thật: gom ở PN2/P12. **Mô hình**: Opus
 
