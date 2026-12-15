@@ -174,24 +174,50 @@ fn header_signature(h: &[String]) -> Vec<String> {
     k
 }
 
+/// Số ký tự tối đa của tên trang tính đưa ra giao diện (Excel giới hạn 31, XML tự sửa có thể dài hơn).
+const MAX_SHEET_NAME_CHARS: usize = 64;
+
+/// Tên trang tính là dữ liệu không tin cậy: bỏ ký tự điều khiển và ký tự định dạng vô hình/đảo chiều (giả nhãn "Trang …,
+/// dòng …"), cắt theo KÝ TỰ (không theo byte) ở [`MAX_SHEET_NAME_CHARS`].
+fn clean_sheet_name(name: &str) -> String {
+    let invisible = |c: char| {
+        c.is_control()
+            || matches!(c, '\u{00ad}' | '\u{061c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}'
+                | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206f}' | '\u{feff}' | '\u{fff9}'..='\u{fffb}')
+    };
+    let s: String = name.chars().filter(|c| !invisible(*c)).collect();
+    let s = s.trim();
+    let mut out: String = s.chars().take(MAX_SHEET_NAME_CHARS).collect();
+    if s.chars().nth(MAX_SHEET_NAME_CHARS).is_some() {
+        out.push('…');
+    }
+    out
+}
+
 /// Chuẩn hoá dòng thô `(số dòng, ô)` của từng trang thành [`Table`]: bỏ dòng rỗng, dò tiêu đề, gộp trang cùng tiêu đề, đệm ô.
 fn shape(format: TableFormat, sheets: Vec<(String, RawRows)>) -> Result<Table> {
+    let sheets: Vec<(String, RawRows, Option<usize>)> = sheets
+        .into_iter()
+        .filter_map(|(name, raw)| {
+            let raw: RawRows = raw
+                .into_iter()
+                .filter(|(_, cells)| cells.iter().any(|c| !c.is_empty()))
+                .collect();
+            let found = find_header(&raw);
+            (!raw.is_empty()).then_some((name, raw, found))
+        })
+        .collect();
+    // Có trang dò được tiêu đề ⇒ chỉ lấy các trang đó (trang bìa/hướng dẫn đứng đầu không chiếm chỗ tiêu đề); không trang
+    // nào dò được ⇒ như trước: dòng đầu của trang đầu là tiêu đề, người dùng tự ghép cột.
+    let any_found = sheets.iter().any(|(_, _, f)| f.is_some());
     let mut headers: Option<Vec<String>> = None;
     let mut names = Vec::new();
     let mut rows: Vec<Row> = Vec::new();
-    for (name, raw) in sheets {
-        let raw: Vec<_> = raw
-            .into_iter()
-            .filter(|(_, cells)| cells.iter().any(|c| !c.is_empty()))
-            .collect();
-        if raw.is_empty() {
-            continue;
-        }
-        let start = match (&headers, find_header(&raw)) {
+    for (name, raw, found) in sheets {
+        let start = match (&headers, found) {
             (_, Some(i)) => i,
-            // Trang đầu không nhận diện được tiêu đề ⇒ như trước: dòng đầu là tiêu đề, người dùng tự ghép cột.
-            (None, None) => 0,
-            (Some(_), None) => continue,
+            (None, None) if !any_found => 0,
+            _ => continue,
         };
         let mut it = raw.into_iter().skip(start);
         let Some((_, h)) = it.next() else { continue };
@@ -201,7 +227,7 @@ fn shape(format: TableFormat, sheets: Vec<(String, RawRows)>) -> Result<Table> {
             Some(_) => continue,
         }
         let sheet = u32::try_from(names.len()).unwrap_or(u32::MAX);
-        names.push(name);
+        names.push(clean_sheet_name(&name));
         for (line, cells) in it {
             if rows.len() == MAX_ROWS {
                 return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
@@ -692,6 +718,8 @@ pub struct ImportPlan {
     pub documents: Vec<(u32, Document)>,
     /// Dòng bị bỏ (theo thứ tự dòng).
     pub issues: Vec<RowIssue>,
+    /// Số dòng đệm của mẫu (chỉ STT, khối chữ ký) được bỏ qua - không phải văn bản, không phải lỗi.
+    pub skipped: u32,
 }
 
 /// Khoá chống trùng: hướng + số, ký hiệu (chữ thường, bỏ khoảng trắng thừa) + ngày ban hành. Văn bản không có số
@@ -710,7 +738,8 @@ const SIGNATURE_CELLS: [&str; 4] = [
     "lanh dao van phong phong tong hop",
 ];
 
-/// Dòng không phải văn bản: mọi ô đã ghép cột đều trống (dòng chỉ có STT của mẫu in sẵn), hoặc trống trích yếu mà có ô chữ ký.
+/// Dòng không phải văn bản: mọi ô đã ghép cột đều trống và ô còn lại chỉ là STT (số) hoặc chữ ký (dòng in sẵn của mẫu),
+/// hoặc trống trích yếu mà có ô chữ ký. Dòng có dữ liệu ở cột chưa ghép KHÔNG bị bỏ im lặng - đi kiểm như dòng thường.
 fn is_filler_row(row: &Row, mapping: &[Option<Field>]) -> bool {
     let mapped = || {
         row.cells
@@ -718,15 +747,19 @@ fn is_filler_row(row: &Row, mapping: &[Option<Field>]) -> bool {
             .zip(mapping)
             .filter_map(|(c, f)| f.map(|f| (c, f)))
     };
+    let signature = |c: &String| SIGNATURE_CELLS.contains(&header_key(c).as_str());
     if mapped().all(|(c, _)| c.is_empty()) {
-        return true;
-    }
-    let summary_empty = mapped().any(|(c, f)| f == Field::Summary && c.is_empty());
-    summary_empty
-        && row
+        let serial = |c: &String| {
+            let t = c.trim();
+            !t.is_empty() && t.len() <= 6 && t.chars().all(|ch| ch.is_ascii_digit() || ch == '.')
+        };
+        return row
             .cells
             .iter()
-            .any(|c| SIGNATURE_CELLS.contains(&header_key(c).as_str()))
+            .all(|c| c.trim().is_empty() || serial(c) || signature(c));
+    }
+    let summary_empty = mapped().any(|(c, f)| f == Field::Summary && c.is_empty());
+    summary_empty && row.cells.iter().any(signature)
 }
 
 /// Kiểm từng dòng theo ánh xạ: trích yếu bắt buộc, ngày/trạng thái/ưu tiên đúng dạng, quy tắc nghiệp vụ của
@@ -760,6 +793,7 @@ pub fn plan_import<S: BuildHasher>(
     let mut in_file = HashSet::new();
     for row in &table.rows {
         if is_filler_row(row, mapping) {
+            plan.skipped = plan.skipped.saturating_add(1);
             continue;
         }
         let issue = |kind| RowIssue {
@@ -1104,7 +1138,8 @@ pub fn export_xlsx(docs: &[Document]) -> Result<Vec<u8>> {
         }
     }
     let last_row = u32::try_from(docs.len()).map_err(|_| Error::from(TableError::Export))?;
-    ws.autofilter(0, 0, last_row, 11).map_err(x)?;
+    let last_col = u16::try_from(Field::ALL.len() - 1).map_err(|_| Error::from(TableError::Export))?;
+    ws.autofilter(0, 0, last_row, last_col).map_err(x)?;
     ws.set_freeze_panes(1, 0).map_err(x)?;
     wb.save_to_buffer().map_err(x)
 }

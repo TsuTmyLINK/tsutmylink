@@ -403,9 +403,18 @@ class _ImportDocumentsPageState extends State<ImportDocumentsPage> {
                 children: [
                   SizedBox(
                     width: 88,
-                    child: Text(
-                      i.sheet.isEmpty ? l.importLine(i.line) : l.importSheetLine(i.sheet, i.line),
-                      style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    // Tên trang tính lấy từ tệp (không tin cậy): số dòng luôn hiện đủ, tên cắt 2 dòng; trình đọc màn hình nghe nhãn đầy đủ.
+                    child: Semantics(
+                      label: i.sheet.isEmpty ? l.importLine(i.line) : l.importSheetLine(i.sheet, i.line),
+                      excludeSemantics: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.importLine(i.line), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                          if (i.sheet.isNotEmpty)
+                            Text(i.sheet, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodySmall),
+                        ],
+                      ),
                     ),
                   ),
                   Expanded(child: Text(issueText(l, i), style: t.bodyMedium)),

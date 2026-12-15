@@ -458,6 +458,11 @@ fn nhap_mau_bang_theo_doi_don_doc() -> Result<()> {
         p.issues
     );
     assert_eq!(p.documents.len(), 4);
+    assert_eq!(p.skipped, 5, "dòng chỉ STT + 2 dòng chữ ký mỗi trang");
+    assert_eq!(
+        p.documents.len() + p.issues.len() + p.skipped as usize,
+        t.rows.len()
+    );
     let d = |i: usize| &p.documents[i].1;
     let ngay = |y, m, d| CivilDate::new(y, m, d).ok();
     assert_eq!(
@@ -521,5 +526,124 @@ fn trang_dau_khong_nhan_dien_duoc_tieu_de_giu_cach_cu() -> Result<()> {
     let t = table("Cột A,Cột B\nx,y\n")?;
     assert_eq!(t.headers, ["Cột A", "Cột B"]);
     assert_eq!(t.sheets.len(), 0);
+    Ok(())
+}
+
+#[test]
+fn xuat_xlsx_loc_du_moi_cot() -> Result<()> {
+    use std::io::Read as _;
+    let bytes = export_xlsx(&[doc("Lọc", "1/L")])?;
+    let mut z = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| TableError::Malformed)?;
+    let mut xml = String::new();
+    z.by_name("xl/worksheets/sheet1.xml")
+        .map_err(|_| TableError::Malformed)?
+        .read_to_string(&mut xml)
+        .map_err(|_| TableError::Malformed)?;
+    assert!(
+        xml.contains("<autoFilter ref=\"A1:P2\""),
+        "nút lọc phủ đủ 16 cột (gồm 4 cột giao việc)"
+    );
+    Ok(())
+}
+
+#[test]
+fn trang_bia_dung_dau_khong_chiem_tieu_de() -> Result<()> {
+    use rust_xlsxwriter::Workbook;
+    let mut wb = Workbook::new();
+    let bia = wb.add_worksheet();
+    bia.set_name("Hướng dẫn").map_err(|_| TableError::Export)?;
+    bia.write_string(0, 0, "Điền mỗi cán bộ một trang")
+        .map_err(|_| TableError::Export)?;
+    let ws = wb.add_worksheet();
+    ws.set_name("Cán bộ Giả").map_err(|_| TableError::Export)?;
+    for (c, h) in ["Số ký hiệu", "Trích yếu", "Lãnh đạo chỉ đạo"].iter().enumerate() {
+        ws.write_string(2, u16::try_from(c).unwrap_or(0), *h)
+            .map_err(|_| TableError::Export)?;
+    }
+    for (c, v) in ["1/GIA", "Việc giả", "Lãnh đạo Giả"].iter().enumerate() {
+        ws.write_string(3, u16::try_from(c).unwrap_or(0), *v)
+            .map_err(|_| TableError::Export)?;
+    }
+    let t = read_table(&wb.save_to_buffer().map_err(|_| TableError::Export)?)?;
+    assert_eq!(t.sheets, ["Cán bộ Giả"]);
+    assert_eq!(t.headers[1], "Trích yếu");
+    assert_eq!(t.rows.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn dong_co_du_lieu_o_cot_chua_ghep_khong_bi_bo_im_lang() -> Result<()> {
+    let t = table("Trích yếu,Số ký hiệu,Khác\nViệc A,1/X,\n,,dữ liệu thật\n,,5\n")?;
+    let m = [Some(Field::Summary), Some(Field::Number), None];
+    let p = plan_import(&t, &m, Direction::Incoming, &HashSet::new())?;
+    let lines: Vec<(u32, IssueKind)> = p.issues.iter().map(|i| (i.line, i.kind.clone())).collect();
+    assert_eq!(
+        lines,
+        [(
+            3,
+            IssueKind::Invalid {
+                field: "summary",
+                reason: Invalid::Empty
+            }
+        )],
+        "dòng chỉ có STT vẫn là dòng đệm"
+    );
+    assert_eq!((p.documents.len(), p.skipped), (1, 1));
+    Ok(())
+}
+
+/// Hồi quy fuzz `table_read`: mọi dòng phải thuộc đúng một nhóm (hợp lệ / lỗi / dòng đệm).
+#[test]
+fn moi_dong_thuoc_dung_mot_nhom() -> Result<()> {
+    let t = read_table(include_bytes!(
+        "../../../../fuzz/seeds/table_read/hoi-quy-dong-dem.csv"
+    ))?;
+    let by_position: Vec<Option<Field>> = (0..t.headers.len()).map(|i| Field::ALL.get(i).copied()).collect();
+    for m in [guess_mapping(&t.headers), by_position] {
+        if let Ok(p) = plan_import(&t, &m, Direction::Incoming, &HashSet::new()) {
+            assert_eq!(
+                p.documents.len() + p.issues.len() + p.skipped as usize,
+                t.rows.len()
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn ten_trang_tinh_duoc_lam_sach() {
+    assert_eq!(clean_sheet_name(" Cán bộ\u{202e}A\u{0007} "), "Cán bộA");
+    let dai = "ạ".repeat(100);
+    let s = clean_sheet_name(&dai);
+    assert_eq!(s.chars().count(), MAX_SHEET_NAME_CHARS + 1);
+    assert!(s.ends_with('…'));
+}
+
+#[test]
+fn truong_giao_viec_qua_tran_va_chong_cong_thuc() -> Result<()> {
+    let dai = "a".repeat(201);
+    let t = table(&format!("Trích yếu,Lãnh đạo chỉ đạo\nViệc,{dai}\n"))?;
+    let m = guess_mapping(&t.headers);
+    let p = plan_import(&t, &m, Direction::Incoming, &HashSet::new())?;
+    assert!(
+        matches!(
+            p.issues.first().map(|i| &i.kind),
+            Some(IssueKind::Invalid {
+                field: "leader",
+                reason: Invalid::TooLong { .. }
+            })
+        ),
+        "{:?}",
+        p.issues
+    );
+    let mut d = doc("Việc", "1/C");
+    d.leader = "=1+1".into();
+    d.co_departments = "+Phòng".into();
+    d.expected_output = "-Báo cáo".into();
+    d.remark = "@ghi chú".into();
+    let csv = String::from_utf8(export_csv(&[d])?).map_err(|_| TableError::Encoding)?;
+    for v in ["'=1+1", "'+Phòng", "'-Báo cáo", "'@ghi chú"] {
+        assert!(csv.contains(v), "thiếu {v} trong {csv}");
+    }
     Ok(())
 }
