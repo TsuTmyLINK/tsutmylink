@@ -10,6 +10,10 @@
     "test": "apps/tmylink/test/update_gate_test.dart",
     "silent_test": "crates/tmylink-core/src/integrity/update.rs",
     "unofficial_test": "apps/tmylink/test/device_guard_test.dart",
+    "relaunch": {
+      "test": "apps/tmylink/android/app/src/test/kotlin/com/tsumind/tmylink/UpdateRulesTest.kt",
+      "device_check": ""
+    },
     "badge": {
       "icons": "apps/tmylink/windows/runner/resources/update-badge",
       "test": "crates/tmylink-core/tests/integrity.rs"

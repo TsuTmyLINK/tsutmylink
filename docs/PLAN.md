@@ -522,10 +522,18 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 ### Phase PN2 - HD-0214: tự mở lại app sau cập nhật
 
-- [ ] Windows: bộ cài NSIS chạy im lặng từ cập nhật một chạm ⇒ mở lại `tmylink.exe` đúng một lần (chỉ khi app tự cập nhật).
-- [ ] Android: sau `PackageInstaller` cài xong ⇒ mở lại (không `startActivity` trần từ receiver - Android 10+ chặn; bảng 2.7.2).
-- [ ] Mở lại đúng màn đang dùng; lỗi mở lại ⇒ nhật ký cục bộ.
-- [ ] Test luồng mở lại + `app-integrity.json` `update_gate.relaunch` {test, device_check}; luật H hết LƯU Ý.
+- [x] Windows: bộ cài NSIS chạy im lặng từ cập nhật một chạm ⇒ mở lại `tmylink.exe` đúng một lần (chỉ khi app tự cập nhật) - đã có từ
+  DP-0003 (`/RELAUNCH` + `--after-update`); 15/12 thêm nhật ký lỗi mở lại + kiểm "đúng một lần" và "người dùng tự chạy bộ cài thì không
+  tự bật app" trong `test-install.ps1` (CI cài thật).
+- [x] Android: kết quả phiên `PackageInstaller` gửi tới `InstallResultActivity` (`PendingIntent.getActivity`), dự phòng
+  `MY_PACKAGE_REPLACED`; `Relaunch` chỉ mở khi bên cài là chính app, trong 5 phút, đúng một lần (mẫu tsuscan). Receiver cũ giữ cho phiên do
+  bản <= 26.12.1201 mở.
+- [x] Mở lại đúng màn đang dùng (thẻ + nháp biểu mẫu - có từ DP-0003, dùng chung hai nền tảng); lỗi mở lại ⇒ logcat / `Logs\cap-nhat.log`.
+  Android dọn APK tạm ở mỗi lần mở app.
+- [x] Test luồng mở lại (`UpdateRulesTest.tuMoLaiChiKhiChinhAppCapNhatDungMotLan`) + `app-integrity.json` `update_gate.relaunch`.
+- [ ] 👤 thử thật "cập nhật từ bản N-1 ⇒ tự mở lại, đúng màn hình, dữ liệu còn" trên Windows + Android rồi ghi `device_check` (tới lúc đó
+  luật H còn LƯU Ý, hạn 01/02/2027). Bản N-1 trên Android là 26.12.1201 (receiver cũ ⇒ đường mở lại là `MY_PACKAGE_REPLACED`); thử lần hai
+  từ bản PN2 lên bản sau để kiểm đường activity trung chuyển.
 
 **Nghiệm thu**: luật H đạt, test xanh, 👤 thử thật cập nhật từ bản N-1. **Mô hình**: Opus lập phương án (nhiều nền tảng), Sonnet thực thi
 

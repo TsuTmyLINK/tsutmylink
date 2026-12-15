@@ -65,7 +65,11 @@
   `check-giao-dien-app.py` + test đo tương phản), KN-0057 (`biometric:1.4.0` + chữ hộp sinh trắc tiếng Việt), HD-0211 (`--kiem-da-noi` ở
   `release.yml`, `--kiem-sau` + Issue ở `kenh-phat-hanh.yml`, `unofficial_test`), KN-0061 (ghi nhận - không nâng quyền). Rà sâu 15/12: 1 vi
   phạm = lượt Dependabot cũ đã `fixed` ⇒ lý do ở THREAT_MODEL. Còn: 👤 thử máy thật (Android 9 vân tay, cổng cập nhật) ở P12.
-- [ ] **PN2 - HD-0214 tự mở lại app sau cập nhật** (cao, luật H TRƯỢT từ 01/02/2027) - LÀM TRƯỚC bản phát hành kế.
+- [x] **PN2 - HD-0214 tự mở lại app sau cập nhật** - phần mã XONG 15/12 (nhánh `pn2/tu-mo-lai-sau-cap-nhat`): Android activity trung
+  chuyển `InstallResultActivity` + dự phòng `MY_PACKAGE_REPLACED` + `Relaunch` (chỉ khi chính app cài, 5 phút, đúng một lần; mẫu tsuscan);
+  Windows đã có `/RELAUNCH` từ DP-0003, thêm nhật ký lỗi `Logs\cap-nhat.log` + kiểm đúng một lần/không tự bật khi người dùng chạy bộ cài
+  trong `test-install.ps1`; `app-integrity.json` `update_gate.relaunch` (test `UpdateRulesTest.kt`, `device_check` rỗng ⇒ luật H còn LƯU Ý
+  tới 01/02/2027). Còn: 👤 thử thật cập nhật từ bản N-1 trên Windows + Android rồi ghi ngày vào `device_check`. Phát hành cùng bản kế.
 - [ ] **Phiếu nhận 04-05/12** (làm trước P9; gom vào bản phát hành Windows KẾ TIẾP), thứ tự đề xuất:
   1. [x] HD-0029 (cao) - ghim thêm khoá bản kê `tsu-versions-2026b`: mã + test xong 05/12, nhánh `hd-0029/ghim-khoa-ban-ke-2026b`;
      còn: phát hành bản ghim hai khoá rồi báo phiên `tsumind`; bản SAU khi tsumind chuyển ký ⇒ gỡ `tsu-versions-2026`.

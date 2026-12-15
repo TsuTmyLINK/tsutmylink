@@ -85,6 +85,9 @@ function Assert-NoLeftover {
 Write-Host '== Cập nhật: cài bản N ở chỗ cũ, app đang chạy'
 $p = Start-Process -FilePath $setupPath -ArgumentList "/S /D=$dir" -Wait -PassThru
 if ($p.ExitCode -ne 0 -or -not (Test-Path $exe)) { throw "Cài ở chỗ cũ lỗi (mã $($p.ExitCode))" }
+Start-Sleep -Seconds 3
+# APP_INTEGRITY 2.7.2 điểm 3: người dùng tự chạy bộ cài (không /RELAUNCH) ⇒ KHÔNG tự bật app.
+if (@(Get-App).Count -ne 0) { throw 'Bộ cài do người dùng chạy đã tự bật app' }
 Set-ItemProperty $key DisplayVersion $old
 Set-Content -Path $oldLnk -Value 'x'                                  # lối tắt của bản cũ ở gốc Start Menu
 Set-Content -Path (Join-Path $dir 'data\tep-thua.txt') -Value 'x'     # tệp mã của bản cũ: phải mất
@@ -100,6 +103,8 @@ Wait-Setup $u 0 'cập nhật N -> N+1'
 Wait-Until { @(Get-App).Count -gt 0 } 30 'app tự mở lại'
 $cmd = (Get-CimInstance Win32_Process -Filter "Name='tmylink.exe'" | Select-Object -First 1).CommandLine
 if ($cmd -notmatch '--after-update') { throw "App mở lại thiếu --after-update: $cmd" }
+Start-Sleep -Seconds 3
+if (@(Get-App).Count -ne 1) { throw "App mở lại $(@(Get-App).Count) lần - cần đúng một lần (APP_INTEGRITY 2.7.2)" }
 $reg = Get-ItemProperty $key
 if ($reg.DisplayVersion -ne $Version -or $reg.InstallLocation -ne $dir) { throw "Sau cập nhật: $($reg.DisplayVersion) / $($reg.InstallLocation)" }
 if (Test-Path (Join-Path $dir 'data\tep-thua.txt')) { throw 'Còn tệp mã của bản cũ' }

@@ -4,6 +4,21 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Lặp lại cờ của manifest chính để cổng egress kiểm được từng tệp (ADR-0008 2.2: không sao lưu đám mây). -->
     <application android:allowBackup="false">
+        <!-- Kết quả phiên cài: activity trung chuyển trong suốt - cài xong hệ thống mở nó trong tiến trình bản mới ⇒ tự mở lại app
+             (APP_INTEGRITY 2.7.2, HD-0214). Receiver cũ giữ cho phiên do bản <= 26.12.1201 mở. Không export: chỉ PendingIntent của app. -->
+        <activity
+            android:name=".InstallResultActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <receiver android:name=".InstallResultReceiver" android:exported="false" />
+        <!-- Dự phòng tự mở lại: chỉ khi chính app là bên cài và vừa cập nhật (`Relaunch`); cài qua adb/cửa hàng không bật app. -->
+        <receiver android:name=".PackageReplacedReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -21,6 +21,8 @@ class MainActivity : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
         // FLAG_SECURE trước khung hình đầu (P11, MASVS PLATFORM-3).
         guard.apply()
+        // Đã mở ⇒ lần cập nhật hiện tại không cần tự mở lại nữa (APP_INTEGRITY.md 2.7.2, `Relaunch`).
+        Relaunch.markHandled(this)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
