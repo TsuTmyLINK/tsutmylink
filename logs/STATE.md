@@ -73,7 +73,7 @@
 - [ ] **GV1 - giao việc theo mẫu đơn vị** (chủ dự án 15/12: rà `mau-theo-doi-don-doc-cong-viec.xlsx` + đăng nhập tài khoản
   `quantri.xanuicam.vn` + RBAC; nhánh `gv/giao-viec-theo-mau-va-ubnd`): ADR-0015 + THREAT_MODEL T32-T36 + Phase GV1-GV5 trong PLAN.
   Lõi lược đồ v5 (4 trường: lãnh đạo chỉ đạo, đơn vị phối hợp, sản phẩm, ghi chú), `.tsubak` v4 ⇒ v5, nhập đúng mẫu nhiều trang tính,
-  cầu FFI sinh lại, biểu mẫu Flutter 4 ô mới + tên trang tính ở lỗi nhập. `flutter analyze` + `flutter test` (266) xanh 15/12. Còn: PR + rà độc lập opus (đổi lược đồ ⇒ làn C) rồi gộp.
+  cầu FFI sinh lại, biểu mẫu Flutter 4 ô mới + tên trang tính ở lỗi nhập. `flutter analyze` + `flutter test` (266) xanh 15/12. PR #84 đã mở 15/12. Còn: chờ CI, rà độc lập opus (đổi lược đồ ⇒ làn C), gộp qua `duyet-pr.py`.
   Hướng chủ dự án chốt: tích hợp hệ `ubnd` qua OIDC + PKCE (`id.xanuicam.vn`), quyền do máy chủ `ubnd` quyết; GV3-GV5 CHỜ phiếu
   `XD-0068` (bộ quy ước - ngoại lệ ADR-0008) + `HD-0216` (`ubnd` - client OIDC `tsutmylink`, trường giao việc, API). Tệp Excel của đơn vị
   có họ tên cán bộ thật - KHÔNG chép vào repo/test (test dùng tệp giả cùng khuôn).
