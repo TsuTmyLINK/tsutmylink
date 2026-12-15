@@ -38,4 +38,7 @@ Chuẩn: [`docs/APP_INTEGRITY.md`](../../docs/APP_INTEGRITY.md) mục 2.1.2-2.1.
 - Release xuất bản bằng `GITHUB_TOKEN` không kích hoạt `on: release` ⇒ cần job `nang-latest` trong `release.yml`; `kenh-phat-hanh.yml` lo
   phần bù và kênh đến sau (Scoop, winget).
 - Kênh cửa hàng (`play`, `msstore`): script bỏ qua; pipeline của kênh tự xác nhận đã duyệt rồi gọi API nâng.
-- Repo mới chỉ có pre-release: `--version tu-release` in "bỏ qua", mã 0 (LO-0037) - không cần chặn tạm trong workflow.
+- Bản thử (HD-0212, máy chủ hỗ trợ từ 15/12/2026): Release pre-release thẻ `vYY.M.DDNN-beta.N` ⇒ script nâng `latest_pre` CHỈ kênh `github`
+  (thân `{"latest_pre", "url"}`, không kèm `latest`); kênh khác bị từ chối trước khi gọi máy chủ; `-rc.N` và `-beta.0`/`-beta.01`/`-beta.1000` (đúng VERSIONING.md nhưng
+  máy chủ không nhận) bỏ qua mã 0; hậu tố khác là lỗi khuôn. `tu-release` không nâng pre-release có gốc <= bản chính thức mới nhất. Repo chỉ có pre-release: `--version tu-release` chọn pre-release `-beta.N` mới nhất đã xuất bản (thay cho
+  "bỏ qua" của LO-0037); `--pre` ép chọn bản thử khi repo đã có bản chính thức. `--kiem-sau` với bản thử kiểm `latest_pre`.

@@ -1,7 +1,10 @@
-# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v7.2.0)
+# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v7.3.0)
 
 > Áp dụng cho MỌI phần mềm / tool / app / trò chơi / website sản phẩm của hệ sinh thái TsuMIND, ở mọi giai đoạn xây
 > dựng và phát triển. Quyết định của chủ dự án ngày **19/11/2026**. Tài liệu này nói **sản phẩm phải như thế nào**;
+> **v7.3.0** (15/12/2026, bộ quy ước v13.96.0, phiếu `XD-0068` từ tsutmylink, chủ dự án xác nhận): ngoại lệ đăng nhập duy nhất - app công vụ
+> dùng định danh đơn vị chủ quản (ADR-0035), hiện chỉ `tsutmylink`.
+>
 > **v7.2.0** (11/12/2026, bộ quy ước v13.85.0, phiếu `XD-0047` từ tsutmylink): mục 3.9 điểm 5 MỚI - ngoại lệ có điều kiện cho liên kết là
 > DỮ LIỆU của người dùng/đơn vị mà mở liên kết là chức năng chính của sản phẩm (danh bạ liên kết, dấu trang, trình đọc RSS): miễn danh sách
 > trắng tên miền + modal, giữ kiểm cú pháp, bắt buộc ADR; mẫu `UNG_HO_VA_MO_NGOAI_APP.md` mục 3.1.
@@ -334,7 +337,7 @@ sản phẩm `MUST` có từ phiên bản đầu, không để "làm sau":
   mã đọc dữ liệu không tin cậy, cảnh báo = lỗi, crypto-agility): [`LANGUAGE_SELECTION.md`](LANGUAGE_SELECTION.md) mục 5.2.
 - Dữ liệu nhạy cảm mã hoá khi lưu (Keystore/Keychain/DPAPI); đồng bộ chỉ trực tiếp giữa thiết bị (`LOCAL_SYNC.md`);
   chỉ TLS; ghim khoá ký cập nhật; chống can thiệp và bắt buộc cập nhật theo [`APP_INTEGRITY.md`](APP_INTEGRITY.md).
-- **Không tài khoản/đăng nhập trong sản phẩm** (ADR-0008); không mua bán, không kiểm quyền lợi (ADR-0030); lối ra ngoài app qua danh sách
+- **Không tài khoản/đăng nhập trong sản phẩm** (ADR-0008; ngoại lệ duy nhất: app công vụ có tên trong ADR-0035); không mua bán, không kiểm quyền lợi (ADR-0030); lối ra ngoài app qua danh sách
   trắng URL ghim trong mã (mục 3.9).
 - Chuỗi cung ứng: phụ thuộc ghim phiên bản + lockfile, Dependabot, cổng audit trong CI, gitleaks, CodeQL, SBOM,
   Sigstore, chứng thực nguồn gốc dựng.
@@ -358,7 +361,7 @@ thử nghiệm trên máy chủ sản phẩm (nếu có).
 | # | Nguyên tắc | Cụ thể |
 | --- | --- | --- |
 | N1 | **Cục bộ trước** | Dữ liệu chính ở thiết bị: SQLite/SQLCipher (app), IndexedDB/OPFS (web), tệp cục bộ (desktop). Mọi thao tác ghi cục bộ rồi cập nhật giao diện ngay. Mục tiêu: phản hồi thao tác < 100 ms, cuộn/hoạt ảnh 60 khung/giây; việc nặng (mật mã, nhập tệp, báo cáo, đồng bộ) chạy ở isolate/worker/luồng nền |
-| N2 | **Dữ liệu tuyệt đối ở thiết bị** (v5.0.0) | Áp cho MỌI người dùng. Mạng chỉ dùng cho danh sách đóng E1-E5 của [ADR-0008](adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md): kiểm bản kê phiên bản, tải gói đã ký, cơ chế cửa hàng, mạng nội bộ, ngoại lệ chức năng chính có ADR. `MUST NOT` tài khoản, telemetry, báo lỗi qua mạng, tải dữ liệu/tệp/ảnh/danh bạ/vị trí lên máy chủ TsuMIND hay dịch vụ bên thứ ba (Drive, iCloud, OneDrive, Dropbox, GitHub...). Dữ liệu nhập từ ngoài (gói cấu hình kể cả đã ký, tệp, QR) `MUST NOT` tự bật tính năng có mạng - chỉ gợi ý, người dùng tự chọn (ADR-0008 mục 2.3 điểm 3) |
+| N2 | **Dữ liệu tuyệt đối ở thiết bị** (v5.0.0) | Áp cho MỌI người dùng. Mạng chỉ dùng cho danh sách đóng E1-E5 của [ADR-0008](adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md): kiểm bản kê phiên bản, tải gói đã ký, cơ chế cửa hàng, mạng nội bộ, ngoại lệ chức năng chính có ADR. Riêng app công vụ có tên trong [ADR-0035](adr/0035-app-cong-vu-dung-dinh-danh-don-vi.md) được đăng nhập và đồng bộ với máy chủ của đơn vị chủ quản theo điều kiện ở đó. `MUST NOT` tài khoản, telemetry, báo lỗi qua mạng, tải dữ liệu/tệp/ảnh/danh bạ/vị trí lên máy chủ TsuMIND hay dịch vụ bên thứ ba (Drive, iCloud, OneDrive, Dropbox, GitHub...). Dữ liệu nhập từ ngoài (gói cấu hình kể cả đã ký, tệp, QR) `MUST NOT` tự bật tính năng có mạng - chỉ gợi ý, người dùng tự chọn (ADR-0008 mục 2.3 điểm 3) |
 | N3 | **Đồng bộ = TsuLink** | Giữa hai thiết bị của người dùng, hai app đang mở, cùng mạng nội bộ; ghép đôi bằng QR/so mã số/BLE; TLS 1.3 hai chiều ghim vân tay (`LOCAL_SYNC.md`). Không máy chủ, không relay |
 | N4 | **Không quyền lợi để kiểm** (v7.0.0, ADR-0030) | Không bán gì nên không còn kiểm quyền lợi (bỏ Play Billing, Microsoft Store add-on, `.tsulic`). Không có gì trên máy chủ để bảo vệ |
 | N5 | **Mang dữ liệu đi tự do** | Xuất/nhập **ra tệp** `.tsubak` (định dạng mở, mã hoá tuỳ chọn - `LOCAL_SYNC.md` mục 9) miễn phí mãi; không khoá dữ liệu của người dùng |
@@ -401,6 +404,6 @@ kiểm phiên bản/tải bản cập nhật; không mua bán trong app (ADR-003
 - [ ] Đồng bộ giữa thiết bị qua TsuLink đạt `LOCAL_SYNC.md` mục 10 (nếu sản phẩm có dữ liệu người dùng); xuất/nhập
   `.tsubak` có test.
 - [ ] Cổng phiên bản + modal khoá + cập nhật một chạm đạt `APP_INTEGRITY.md` mục 8.
-- [ ] Không tài khoản/đăng nhập, không báo lỗi qua mạng; `/privacy` nêu đúng mục 7.7 (v5.0.0).
+- [ ] Không tài khoản/đăng nhập (trừ sản phẩm có tên trong ADR-0035), không báo lỗi qua mạng; `/privacy` nêu đúng mục 7.7 (v5.0.0).
 - [ ] Số đo phản hồi thao tác chính < 100 ms ghi trong PR (N1).
 - [ ] Phiếu rà soát bảo mật + THREAT_MODEL cập nhật (app bị sửa, URL ngoài danh sách trắng, ghép đôi giả, liệt kê thiết bị, đường mạng ngoài E1-E5).

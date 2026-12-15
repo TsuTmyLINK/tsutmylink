@@ -310,7 +310,14 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
         return [
           const LinearProgressIndicator(key: ValueKey('update-installing')),
           const SizedBox(height: TsSpace.s2),
-          Semantics(liveRegion: true, child: Text(l.updateInstalling, textAlign: TextAlign.center)),
+          Semantics(
+            liveRegion: true,
+            // Android 15+ chặn tự mở lại sau cài đè (LO-0041) ⇒ không hứa chắc như Windows.
+            child: Text(
+              _updater.route == UpdateRoute.apk ? l.updateInstallingAndroid : l.updateInstalling,
+              textAlign: TextAlign.center,
+            ),
+          ),
         ];
       case _Step.failed:
         return [

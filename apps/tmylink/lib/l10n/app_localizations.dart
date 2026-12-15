@@ -2593,6 +2593,12 @@ abstract class AppLocalizations {
   /// **'Đang cài đặt - ứng dụng sẽ tự mở lại.'**
   String get updateInstalling;
 
+  /// No description provided for @updateInstallingAndroid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang cài đặt. Nếu ứng dụng không tự mở lại, hãy chạm vào thông báo hoặc biểu tượng ứng dụng.'**
+  String get updateInstallingAndroid;
+
   /// No description provided for @updateRetry.
   ///
   /// In vi, this message translates to:

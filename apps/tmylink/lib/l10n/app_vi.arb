@@ -1116,6 +1116,7 @@
   },
   "updateCancel": "Huỷ",
   "updateInstalling": "Đang cài đặt - ứng dụng sẽ tự mở lại.",
+  "updateInstallingAndroid": "Đang cài đặt. Nếu ứng dụng không tự mở lại, hãy chạm vào thông báo hoặc biểu tượng ứng dụng.",
   "updateRetry": "Thử lại",
   "updateManualDownload": "Tải thủ công",
   "updateErrorNetwork": "Không tải được bản cập nhật - hãy kiểm tra kết nối mạng rồi thử lại.",

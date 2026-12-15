@@ -29,6 +29,12 @@ object UpdateRules {
         else -> null
     }
 
+    /**
+     * Thời gian (ms) app ở trước mặt mà phiên cài chưa có kết quả thì coi là kẹt. Hệ điều hành đã hỏi xác nhận ([confirmRequested]) ⇒ người
+     * dùng có thể vừa đồng ý và máy chậm đang quét/cài thật, nên chờ lâu hơn để không huỷ nhầm.
+     */
+    fun stuckTimeoutMs(confirmRequested: Boolean): Long = if (confirmRequested) 3 * 60 * 1000L else 60 * 1000L
+
     /** Cửa sổ thời gian (ms) sau khi cài xong mà app còn được tự mở lại. */
     const val RELAUNCH_WINDOW_MS = 5 * 60 * 1000L
 

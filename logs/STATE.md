@@ -80,11 +80,11 @@
   `attachment_check` (+ matrix `rust.yml` ⇒ làn C). CI 16/16 xanh; rà độc lập opus 2 lượt (lượt 1 KHÔNG ĐẠT: quét tên PDF cả
   dữ liệu luồng nén ⇒ bản quét bị từ chối nhầm; lượt 2 ĐẠT CÓ GÓP Ý) - đã sửa hết, bộ quét PDF nay tách từ tố như trình đọc. Tồn đọng:
   XLM trong .xls, tên trong ObjStm nén (ADR-0017 mục 3). Còn: 👤 thử tệp thật (PDF ký số của tỉnh, .doc/.xls cũ) xem có bị từ chối nhầm.
-- [ ] **LO-0041.tsutmylink** (ưu tiên cao, cùng HD-0214, hạn cổng 01/02/2027): Android 15+ không tự mở lại sau cài đè (`BAL_BLOCK`). Việc:
-  `PendingIntent` API 34+ kèm `ActivityOptions` cho phép BAL phía bên tạo; receiver `MY_PACKAGE_REPLACED` hiện thông báo "Đã cập nhật - chạm để
-  mở lại"; ghi `update_gate.relaunch.device_check`; sync bộ quy ước >= 13.96.1. Làm NGAY sau DK1 (trước GV2), nhánh riêng.
-- [ ] **HD-0219** (ADR-0035 bộ quy ước, XD-0068 đóng): GV3-GV6 hết bị bộ quy ước chặn, còn chờ HD-0216 + HD-0218 ở `ubnd`. Trước GV3: sync
-  `v13.96.0`, sửa ADR-0015 và khai `org_identity` theo phiếu. `TMY_UBND` giữ TẮT.
+- [x] **PN3 - LO-0041** (nhánh `lo-0041/android-mo-lai-bal`): mã + đo máy ảo Android 16 XONG 16/12: màn xác nhận cài hiện, Android chặn tự mở
+  (`BAL_BLOCK`) ⇒ thông báo "chạm để mở lại" hoạt động; `device_check` đã ghi; sync `v13.98.0`. Phát hành cùng bản kế. Còn: 👤 thử máy thật
+  với gói ký thật (PN2/P12). Bước kế: GV2, nhánh mới từ `main`.
+- [ ] **HD-0219** (ADR-0035 bộ quy ước, XD-0068 đóng): GV3-GV6 hết bị bộ quy ước chặn, còn chờ HD-0216 + HD-0218 ở `ubnd`. Trước GV3 (đã sync
+  `v13.98.0`): sửa ADR-0015 và khai `org_identity` theo phiếu. `TMY_UBND` giữ TẮT.
 - [x] **GV1 - giao việc theo mẫu đơn vị** - XONG 15/12, PR #84 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa). Bước kế: GV2 (bảng đôn đốc + xuất đúng mẫu), nhánh `gv2/bang-don-doc`; gom thêm: chọn trang ở màn xem trước (trang Tổng hợp trùng tiêu đề), trần tổng dòng chỉ tính trang được lấy. (chủ dự án 15/12: rà `mau-theo-doi-don-doc-cong-viec.xlsx` + đăng nhập tài khoản
   `quantri.xanuicam.vn` + RBAC; nhánh `gv/giao-viec-theo-mau-va-ubnd`): ADR-0015 + THREAT_MODEL T32-T36 + Phase GV1-GV5 trong PLAN.
   Lõi lược đồ v5 (4 trường: lãnh đạo chỉ đạo, đơn vị phối hợp, sản phẩm, ghi chú), `.tsubak` v4 ⇒ v5, nhập đúng mẫu nhiều trang tính,

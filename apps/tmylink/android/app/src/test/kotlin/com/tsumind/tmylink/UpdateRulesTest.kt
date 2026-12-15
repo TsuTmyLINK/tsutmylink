@@ -53,4 +53,10 @@ class UpdateRulesTest {
         assertFalse(UpdateRules.shouldRelaunch(p, p, t, t + 3_000, t))
         assertTrue(UpdateRules.shouldRelaunch(p, p, t + 10, t + 3_000, t))
     }
+
+    @Test
+    fun phienDaHoiXacNhanThiChoLauHonTruocKhiBo() {
+        assertTrue(UpdateRules.stuckTimeoutMs(false) == 60_000L)
+        assertTrue(UpdateRules.stuckTimeoutMs(true) >= 3 * UpdateRules.stuckTimeoutMs(false))
+    }
 }

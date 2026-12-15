@@ -531,12 +531,23 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 - [x] Mở lại đúng màn đang dùng (thẻ + nháp biểu mẫu - có từ DP-0003, dùng chung hai nền tảng); lỗi mở lại ⇒ logcat / `Logs\cap-nhat.log`.
   Android dọn APK tạm ở mỗi lần mở app.
 - [x] Test luồng mở lại (`UpdateRulesTest.tuMoLaiChiKhiChinhAppCapNhatDungMotLan`) + `app-integrity.json` `update_gate.relaunch`.
-- [ ] 👤 thử thật "cập nhật từ bản N-1 ⇒ tự mở lại, đúng màn hình, dữ liệu còn" trên Windows + Android rồi ghi `device_check` (tới lúc đó
-  luật H còn LƯU Ý, hạn 01/02/2027). Bản N-1 trên Android là 26.12.1201 (receiver cũ ⇒ đường mở lại là `MY_PACKAGE_REPLACED`); thử lần hai
+- [ ] 👤 thử thật "cập nhật từ bản N-1 ⇒ tự mở lại, đúng màn hình, dữ liệu còn" trên Windows + Android rồi ghi `device_check` (cổng
+  luật H đã xanh nhờ lượt đo máy ảo PN3 - việc này VẪN còn). Bản N-1 trên Android là 26.12.1201 (receiver cũ `InstallResultReceiver`); thử lần hai
   từ bản PN2 lên bản sau để kiểm đường activity trung chuyển.
   Chọn máy Android 14+ (giới hạn mở activity từ nền), thử cả ca huỷ ở màn xác nhận: phải về lại app, không rơi ra màn hình chính.
 
 **Nghiệm thu**: luật H đạt, test xanh, 👤 thử thật cập nhật từ bản N-1. **Mô hình**: Opus lập phương án (nhiều nền tảng), Sonnet thực thi
+
+### Phase PN3 - LO-0041: Android 15+ chặn tự mở lại sau cài đè
+
+- [x] `PendingIntent` kết quả cài cho phép mở activity phía bên tạo (API 34+); màn xác nhận cài hiện trên Android 16
+- [x] `MY_PACKAGE_REPLACED` ⇒ thông báo "Đã cập nhật - chạm để mở lại", cùng luật `Relaunch`; mở app thì gỡ; không `startActivity` từ receiver
+- [x] Đo máy ảo Android 16 (xác nhận, huỷ, cài xong, chạm thông báo, cài qua adb không báo) + `device_check`; sync `v13.98.0`
+- [x] Rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa: app ở nền lúc tải xong thì chờ quay lại mới `commit` + lưới bỏ phiên kẹt 60 giây / 3 phút (trước đó modal kẹt
+  vĩnh viễn), câu "Đang cài đặt" riêng cho Android, intent mở lại dạng MAIN/LAUNCHER
+- [ ] CI xanh, gộp PR
+
+**Nghiệm thu**: luật H đạt; test xanh; đo Android 15+ đạt. Thử máy thật với gói ký thật: gom ở PN2/P12. **Mô hình**: Opus
 
 ### Phase GV1 - Sổ văn bản theo mẫu "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" (chủ dự án 15/12/2026, ADR-0015)
 

@@ -63,6 +63,8 @@
 - [ADR-0032](adr/0032-tac-gia-commit-la-chu-du-an.md) - **tác giả commit là chủ dự án**: máy ghi tác giả noreply `nguyentrangtinhsu`
   (đóng góp dồn về chủ dự án), `tsumind-tsudev` vẫn đẩy/mở PR/gộp; danh mục bắt buộc trước khi xoá một tài khoản GitHub (XD-0048); mục 2.4 khoá ký commit riêng đăng ký trên tài khoản của
   email tác giả (XD-0049, `v13.82.0`).
+- [ADR-0035](adr/0035-app-cong-vu-dung-dinh-danh-don-vi.md) - **ngoại lệ "app công vụ dùng định danh đơn vị"**: TsuTmyLINK đăng nhập qua
+  `id.xanuicam.vn`, đồng bộ việc giao, nhắc hạn hai lớp, quyền do máy chủ UBND quyết; khối `org_identity` của `network-egress.json`, `v13.96.0`
 - Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò
