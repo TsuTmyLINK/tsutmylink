@@ -570,7 +570,7 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
   nội dung không bị tính, `#xx` trong tên PDF)
 - [x] FFI `AttachmentLimits.kinds` + `max_document_bytes`; app kiểm đuôi + trần của loại trước khi đọc tệp; hộp chọn chỉ 7 loại; chữ
   gợi ý và thông báo lỗi nêu trần + cách sửa; `rust_bridge_test` đối chiếu bảng trần Dart = lõi
-- [ ] CI xanh, rà độc lập opus (làn C - đụng kiểm tệp không tin cậy), gộp PR
+- [x] CI xanh, rà độc lập opus (làn C - đụng kiểm tệp không tin cậy), gộp PR (#86, 15/12; rà lượt 1 KHÔNG ĐẠT - PDF quét bị từ chối nhầm, lượt 2 ĐẠT CÓ GÓP Ý - đều đã sửa)
 - [ ] 👤 Thử thật: đính kèm PDF ký số của hệ thống tỉnh, .docx/.xlsx/.doc/.xls thật, ảnh điện thoại - không bị từ chối nhầm
 
 **Nghiệm thu**: `cargo test`, `cargo clippy -D warnings`, `flutter analyze`, `flutter test` xanh. **Mô hình**: Opus

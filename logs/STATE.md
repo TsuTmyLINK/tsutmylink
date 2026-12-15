@@ -74,11 +74,12 @@
   tiên" ⇒ "Độ khẩn" Thường/Khẩn/Hoả tốc (dữ liệu cũ Cao ⇒ Khẩn, Khẩn ⇒ Khẩn); khu "Tệp đính kèm" ở biểu mẫu văn bản (50 MB/tệp, 20 tệp/văn
   bản, mã hoá trong kho, mở bằng app mặc định). Cổng cục bộ xanh 15/12 (cargo test/clippy, flutter analyze, flutter test 273). Tệp CHƯA vào
   `.tsubak`/TsuLink (DK2). PR #85 mở 15/12. Rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa: nháp v1 đổi Khẩn 2 ⇒ 1, lỗi lạ khi ghi tệp chờ không tạo văn bản trùng + thông báo tệp lỗi không bị "Đã lưu" đè, trần 20 tệp khi chọn, tên tệp 200 byte + bỏ ký tự định dạng vô hình + thêm tên dành riêng Windows, nhập "2"/"urgent" ⇒ Khẩn, hộp xoá văn bản báo số tệp, dọn bản tạm cũ khi app quay lại, Android mở thẳng `ACTION_VIEW`; để DK2: chọn tệp Android đọc cả tệp vào RAM. Còn: CI lượt sửa, gộp; 👤 thử mở PDF/Word thật trên Windows + Android. Bước kế: GV2, nhánh mới từ `main`.
-- [ ] **DK1b - chính sách tiếp nhận tệp** (chủ dự án 15/12, ADR-0017, nhánh `dk1b/chinh-sach-tiep-nhan-tep`; PHẢI vào bản phát hành
+- [x] **DK1b - chính sách tiếp nhận tệp** (PR #86 ĐÃ GỘP 15/12) (chủ dự án 15/12, ADR-0017, nhánh `dk1b/chinh-sach-tiep-nhan-tep`; PHẢI vào bản phát hành
   kế cùng DK1): danh sách trắng đóng PDF/DOCX/XLSX/DOC/XLS/JPG/PNG (bỏ PPT/PPTX/ODT/ODS/TXT), trần theo loại 30/20/20/10/10/10/10 MiB,
   100 MiB/văn bản; lõi kiểm cấu trúc ZIP/OLE + từ chối macro/ActiveX/JavaScript PDF (`attachment.active_content`); FFI `kinds`; đích fuzz
-  `attachment_check` (+ matrix `rust.yml` ⇒ làn C). Cổng cục bộ: cargo test/clippy/fmt, flutter analyze xanh. Còn: CI, rà độc lập opus,
-  gộp; 👤 thử tệp thật (PDF ký số của tỉnh, .doc/.xls cũ) xem có bị từ chối nhầm.
+  `attachment_check` (+ matrix `rust.yml` ⇒ làn C). CI 16/16 xanh; rà độc lập opus 2 lượt (lượt 1 KHÔNG ĐẠT: quét tên PDF cả
+  dữ liệu luồng nén ⇒ bản quét bị từ chối nhầm; lượt 2 ĐẠT CÓ GÓP Ý) - đã sửa hết, bộ quét PDF nay tách từ tố như trình đọc. Tồn đọng:
+  XLM trong .xls, tên trong ObjStm nén (ADR-0017 mục 3). Còn: 👤 thử tệp thật (PDF ký số của tỉnh, .doc/.xls cũ) xem có bị từ chối nhầm.
 - [ ] **LO-0041.tsutmylink** (ưu tiên cao, cùng HD-0214, hạn cổng 01/02/2027): Android 15+ không tự mở lại sau cài đè (`BAL_BLOCK`). Việc:
   `PendingIntent` API 34+ kèm `ActivityOptions` cho phép BAL phía bên tạo; receiver `MY_PACKAGE_REPLACED` hiện thông báo "Đã cập nhật - chạm để
   mở lại"; ghi `update_gate.relaunch.device_check`; sync bộ quy ước >= 13.96.1. Làm NGAY sau DK1 (trước GV2), nhánh riêng.
