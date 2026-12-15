@@ -61,10 +61,10 @@
   (khi #496348 gộp), Scoop: bản 26.12.0401 đã cài vẫn đọc kênh `github` ⇒ BỊ KHOÁ tới khi bucket lên bản mới (LO-0029, scoop-bucket).
   Gợi ý rà độc lập (chưa làm): tách `check-install-update.sh` khỏi job `publish` (`contents: write`) sang job chỉ đọc chạy trước `ky-cap-nhat`.
 - [x] **PH-KE** - XONG 13/12: `v26.12.1201` ĐÃ CÔNG BỐ (Latest; run 48998517232, rà độc lập opus ĐẠT, SHA-256 13/13, attestation 3 tệp chính ĐẠT); `kenh:cai` (release=26.12.1201). Còn: winget #496348 (OPEN) rồi bản mới, Scoop bucket lên bản mới (LO-0029), 👤 nghiệm thu HD-0163 trên máy thật.
-- [ ] **PN1 - phiếu nhận 13-15/12** (15/12, nhánh `pn1/sync-13.95-phieu-nhan`): sync `13.95.2`; HD-0209 (Sáng / Tối / Hệ thống + cổng
+- [x] **PN1 - phiếu nhận 13-15/12** - XONG 15/12, PR #81 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa: đọc chứng thư lỗi ⇒ `false`): sync `13.95.2`; HD-0209 (Sáng / Tối / Hệ thống + cổng
   `check-giao-dien-app.py` + test đo tương phản), KN-0057 (`biometric:1.4.0` + chữ hộp sinh trắc tiếng Việt), HD-0211 (`--kiem-da-noi` ở
   `release.yml`, `--kiem-sau` + Issue ở `kenh-phat-hanh.yml`, `unofficial_test`), KN-0061 (ghi nhận - không nâng quyền). Rà sâu 15/12: 1 vi
-  phạm = lượt Dependabot cũ đã `fixed` ⇒ lý do ở THREAT_MODEL. Còn: PR + CI + gộp; 👤 thử máy thật (Android 9 vân tay, cổng cập nhật) ở P12.
+  phạm = lượt Dependabot cũ đã `fixed` ⇒ lý do ở THREAT_MODEL. Còn: 👤 thử máy thật (Android 9 vân tay, cổng cập nhật) ở P12.
 - [ ] **PN2 - HD-0214 tự mở lại app sau cập nhật** (cao, luật H TRƯỢT từ 01/02/2027) - LÀM TRƯỚC bản phát hành kế.
 - [ ] **Phiếu nhận 04-05/12** (làm trước P9; gom vào bản phát hành Windows KẾ TIẾP), thứ tự đề xuất:
   1. [x] HD-0029 (cao) - ghim thêm khoá bản kê `tsu-versions-2026b`: mã + test xong 05/12, nhánh `hd-0029/ghim-khoa-ban-ke-2026b`;
