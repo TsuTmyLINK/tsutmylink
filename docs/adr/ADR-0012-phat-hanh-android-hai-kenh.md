@@ -65,7 +65,7 @@ chạy`, `asset` đúng khuôn, `size`, SHA-256). Cùng khoá updater `tmylink-u
    chỉ chạy khi chính app là bên cài, trong 5 phút, đúng một lần (`UpdateRules.shouldRelaunch`).
    Người dùng chưa cho phép thông báo (Android 13+; app chỉ hỏi khi bật nhắc việc) ⇒ không có thông báo, phải tự mở app; câu ở bước cài nói rõ.
    `commit` chỉ gọi khi app đang ở trước mặt (app ở nền ⇒ chờ quay lại, vì màn xác nhận sẽ bị chặn); phiên không có kết quả sau 60 giây app
-   ở trước mặt ⇒ bỏ phiên, về modal để bấm lại.
+   ở trước mặt (3 phút khi hệ điều hành đã hỏi xác nhận, vì có thể đang cài thật) ⇒ bỏ phiên, về modal để bấm lại.
 7. Lỗi/huỷ ⇒ một câu + **Thử lại** + **Tải thủ công** (trang Release); bản đang chạy không bị đụng.
 
 ### 2.4. Cập nhật một chạm kênh `play`

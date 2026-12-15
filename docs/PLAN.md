@@ -543,7 +543,7 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 - [x] `PendingIntent` kết quả cài cho phép mở activity phía bên tạo (API 34+); màn xác nhận cài hiện trên Android 16
 - [x] `MY_PACKAGE_REPLACED` ⇒ thông báo "Đã cập nhật - chạm để mở lại", cùng luật `Relaunch`; mở app thì gỡ; không `startActivity` từ receiver
 - [x] Đo máy ảo Android 16 (xác nhận, huỷ, cài xong, chạm thông báo, cài qua adb không báo) + `device_check`; sync `v13.98.0`
-- [x] Rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa: app ở nền lúc tải xong thì chờ quay lại mới `commit` + lưới 60 giây (trước đó modal kẹt
+- [x] Rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa: app ở nền lúc tải xong thì chờ quay lại mới `commit` + lưới bỏ phiên kẹt 60 giây / 3 phút (trước đó modal kẹt
   vĩnh viễn), câu "Đang cài đặt" riêng cho Android, intent mở lại dạng MAIN/LAUNCHER
 - [ ] CI xanh, gộp PR
 

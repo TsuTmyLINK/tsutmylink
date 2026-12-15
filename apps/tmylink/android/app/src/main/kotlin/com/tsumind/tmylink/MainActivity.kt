@@ -64,8 +64,10 @@ class MainActivity : FlutterFragmentActivity() {
             }
         // Cập nhật một chạm (P9, ADR-0012): mỗi flavor có `UpdateBridge` riêng - `github` cài APK bằng PackageInstaller,
         // `play` dùng In-App Updates.
+        // Tạo cầu ngay (không đợi lời gọi đầu) để nó theo dõi vòng đời activity từ đầu.
+        val bridge = update
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/update")
-            .setMethodCallHandler { call, result -> update.handle(call, result) }
+            .setMethodCallHandler { call, result -> bridge.handle(call, result) }
         // Chống chụp màn hình + tự kiểm bản chính thức (P11).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/guard")
             .setMethodCallHandler { call, result -> guard.handle(call, result) }

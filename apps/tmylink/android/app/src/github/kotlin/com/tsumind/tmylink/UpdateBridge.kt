@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -28,8 +29,8 @@ import java.util.concurrent.Executors
  * Kết quả trả về Dart chỉ khi KHÔNG cài (huỷ/lỗi); cài xong hệ điều hành dừng tiến trình.
  */
 class UpdateBridge(private val activity: Activity) {
-    private var resumed = false
     private val giveUp = Runnable(::giveUpStuckSession)
+    private var armedAt = 0L
 
     init {
         // Gắn vào khi activity đang chạy thì nhận lại ngay các sự kiện tới trạng thái hiện tại.
@@ -37,12 +38,12 @@ class UpdateBridge(private val activity: Activity) {
             LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_RESUME -> {
-                        resumed = true
+                        active = this
                         commitWaiting()
                         armGiveUp()
                     }
                     Lifecycle.Event.ON_PAUSE -> {
-                        resumed = false
+                        if (active === this) active = null
                         main.removeCallbacks(giveUp)
                     }
                     else -> Unit
@@ -103,7 +104,8 @@ class UpdateBridge(private val activity: Activity) {
                     main.post {
                         pendingSession = id
                         waitingCommit = id
-                        if (resumed) commitWaiting()
+                        // Bridge đang ở trước mặt có thể là bridge khác (activity dựng lại lúc đang chép gói).
+                        active?.commitWaiting()
                     }
                     null
                 }
@@ -136,6 +138,8 @@ class UpdateBridge(private val activity: Activity) {
             if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             if (Build.VERSION.SDK_INT >= 34) setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
         }
+        // Mỗi lúc chỉ một lượt cài ⇒ phiên còn sót (app bị dừng khi đang chờ) là rác ~50 MB, bỏ trước khi tạo phiên mới.
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
         val id = installer.createSession(params)
         try {
             installer.openSession(id).use { s ->
@@ -170,15 +174,22 @@ class UpdateBridge(private val activity: Activity) {
     /** Tính giờ lại từ đầu mỗi lần app quay lại hoặc vừa `commit`. */
     private fun armGiveUp() {
         main.removeCallbacks(giveUp)
-        main.postDelayed(giveUp, STUCK_MS)
+        armedAt = SystemClock.elapsedRealtime()
+        main.postDelayed(giveUp, UpdateRules.stuckTimeoutMs(confirmRequested = false))
     }
 
     /**
-     * Lưới an toàn: app ở trước mặt liên tục [STUCK_MS] mà phiên vẫn chưa có kết quả (màn xác nhận bị chặn hoặc bị bỏ dở) ⇒ bỏ phiên, báo
-     * Dart để người dùng bấm Thử lại. Màn xác nhận đang hiện thì app tạm dừng nên không tính giờ.
+     * Lưới an toàn: app ở trước mặt liên tục quá [UpdateRules.stuckTimeoutMs] mà phiên vẫn chưa có kết quả (màn xác nhận bị chặn hoặc bị
+     * bỏ dở) ⇒ bỏ phiên, báo Dart để người dùng bấm lại. Thường thì màn xác nhận hiện làm app tạm dừng nên không tính giờ (trừ chia màn hình).
      */
     private fun giveUpStuckSession() {
         val id = pendingSession ?: return
+        val left = UpdateRules.stuckTimeoutMs(confirmRequested == id) - (SystemClock.elapsedRealtime() - armedAt)
+        if (left > 0) {
+            main.postDelayed(giveUp, left)
+            return
+        }
+        waitingCommit = null
         runCatching { activity.packageManager.packageInstaller.abandonSession(id) }
         finishInstall(id, "update.cancelled")
     }
@@ -212,7 +223,8 @@ class UpdateBridge(private val activity: Activity) {
 
     private companion object {
         const val PERMISSION_REQUEST = 4128
-        const val STUCK_MS = 60_000L
+
+        var active: UpdateBridge? = null // bridge của activity đang RESUMED
 
         /** Phiên đã chép xong gói, chờ app ở trước mặt để `commit` (chỉ luồng chính). */
         var waitingCommit: Int? = null
@@ -261,6 +273,7 @@ private fun handleInstallStatus(context: Context, intent: Intent) {
     if (session != pendingSession) return
     when (status) {
         PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+            confirmRequested = session
             @Suppress("DEPRECATION")
             val confirm = if (Build.VERSION.SDK_INT >= 33) {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
@@ -292,6 +305,9 @@ private const val GRANT_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.
 /** Kết quả đang chờ của lượt cài (một lượt một lúc) + mã phiên `PackageInstaller` của nó. */
 internal var pendingResult: MethodChannel.Result? = null
 @Volatile internal var pendingSession: Int? = null
+
+// Phiên mà hệ điều hành đã đòi người dùng xác nhận.
+internal var confirmRequested: Int? = null
 
 /** Trả kết quả đúng một lần; `session` null = lỗi trước khi mở phiên. Chạy trên luồng chính. */
 internal fun finishInstall(session: Int?, code: String?) {
