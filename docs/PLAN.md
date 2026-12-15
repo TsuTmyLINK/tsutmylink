@@ -534,6 +534,7 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 - [ ] 👤 thử thật "cập nhật từ bản N-1 ⇒ tự mở lại, đúng màn hình, dữ liệu còn" trên Windows + Android rồi ghi `device_check` (tới lúc đó
   luật H còn LƯU Ý, hạn 01/02/2027). Bản N-1 trên Android là 26.12.1201 (receiver cũ ⇒ đường mở lại là `MY_PACKAGE_REPLACED`); thử lần hai
   từ bản PN2 lên bản sau để kiểm đường activity trung chuyển.
+  Chọn máy Android 14+ (giới hạn mở activity từ nền), thử cả ca huỷ ở màn xác nhận: phải về lại app, không rơi ra màn hình chính.
 
 **Nghiệm thu**: luật H đạt, test xanh, 👤 thử thật cập nhật từ bản N-1. **Mô hình**: Opus lập phương án (nhiều nền tảng), Sonnet thực thi
 
