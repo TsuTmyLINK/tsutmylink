@@ -176,7 +176,7 @@ fn nang_cap_tu_v3_cap_seq_theo_hlc() {
         s.insert(&doc("Giả 1")).unwrap();
         s.insert(&doc("Giả 2")).unwrap();
     }
-    // Hạ về v3: bỏ bảng/trigger v4, như kho của bản P6.
+    // Hạ về v3: bỏ bảng/trigger v4 và cột v5, như kho của bản P6 - mở lại phải chạy lần lượt migration v4 rồi v5.
     {
         let c = Connection::open(&path).unwrap();
         let hex = "42".repeat(32);
@@ -195,12 +195,15 @@ fn nang_cap_tu_v3_cap_seq_theo_hlc() {
             c.execute_batch(&format!("DROP TRIGGER {t};")).unwrap();
         }
         c.execute_batch(
-            "DROP TABLE sync_log; DROP TABLE sync_seq; DROP TABLE sync_cursors; PRAGMA user_version = 3;",
+            "DROP TABLE sync_log; DROP TABLE sync_seq; DROP TABLE sync_cursors;
+             ALTER TABLE documents DROP COLUMN leader; ALTER TABLE documents DROP COLUMN co_departments;
+             ALTER TABLE documents DROP COLUMN expected_output; ALTER TABLE documents DROP COLUMN remark;
+             PRAGMA user_version = 3;",
         )
         .unwrap();
     }
     let s = Store::open(&path, &keys, false).unwrap();
-    assert_eq!(s.schema_version().unwrap(), 4);
+    assert_eq!(s.schema_version().unwrap(), tmylink_core::store::SCHEMA_VERSION);
     let rows = all(&s);
     assert_eq!(rows.len(), 4, "2 bản ghi + 2 dòng nhật ký");
     let hlcs: Vec<&str> = rows.iter().map(|(_, r)| r.hlc()).collect();

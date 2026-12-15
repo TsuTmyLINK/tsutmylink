@@ -65,6 +65,10 @@ Văn bản nhập (5):
             day: 18,
         },
     ),
+    leader: "",
+    co_departments: "",
+    expected_output: "",
+    remark: "",
 }
   dòng 3: Document {
     direction: Outgoing,
@@ -91,6 +95,10 @@ Văn bản nhập (5):
     status: InProgress,
     priority: 2,
     done_on: None,
+    leader: "",
+    co_departments: "",
+    expected_output: "",
+    remark: "",
 }
   dòng 5: Document {
     direction: Incoming,
@@ -117,6 +125,10 @@ Văn bản nhập (5):
     status: New,
     priority: 1,
     done_on: None,
+    leader: "",
+    co_departments: "",
+    expected_output: "",
+    remark: "",
 }
   dòng 6: Document {
     direction: Outgoing,
@@ -137,6 +149,10 @@ Văn bản nhập (5):
     status: Cancelled,
     priority: 0,
     done_on: None,
+    leader: "",
+    co_departments: "",
+    expected_output: "",
+    remark: "",
 }
   dòng 10: Document {
     direction: Incoming,
@@ -151,4 +167,8 @@ Văn bản nhập (5):
     status: New,
     priority: 0,
     done_on: None,
+    leader: "",
+    co_departments: "",
+    expected_output: "",
+    remark: "",
 }

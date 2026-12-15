@@ -52,6 +52,10 @@ Văn bản nhập (3):
     status: InProgress,
     priority: 2,
     done_on: None,
+    leader: "",
+    co_departments: "",
+    expected_output: "",
+    remark: "",
 }
   dòng 3: Document {
     direction: Outgoing,
@@ -78,6 +82,10 @@ Văn bản nhập (3):
             day: 13,
         },
     ),
+    leader: "",
+    co_departments: "",
+    expected_output: "",
+    remark: "",
 }
   dòng 4: Document {
     direction: Incoming,
@@ -110,4 +118,8 @@ Văn bản nhập (3):
     status: New,
     priority: 0,
     done_on: None,
+    leader: "",
+    co_departments: "",
+    expected_output: "",
+    remark: "",
 }

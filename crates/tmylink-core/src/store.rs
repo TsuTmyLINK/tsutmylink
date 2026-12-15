@@ -45,10 +45,15 @@ const MIGRATIONS: &[Migration] = &[
         name: "0004_sync_log",
         sql: include_str!("../migrations/0004_sync_log.sql"),
     },
+    Migration {
+        version: 5,
+        name: "0005_giao_viec",
+        sql: include_str!("../migrations/0005_giao_viec.sql"),
+    },
 ];
 
 /// Phiên bản lược đồ cao nhất bản này hiểu.
-pub const SCHEMA_VERSION: i64 = 4;
+pub const SCHEMA_VERSION: i64 = 5;
 
 /// Thao tác ghi trong nhật ký.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

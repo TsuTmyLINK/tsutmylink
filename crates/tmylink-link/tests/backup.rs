@@ -286,3 +286,55 @@ fn hat_giong_fuzz_hop_le() {
     let p = parse_backup(&seed, None).unwrap();
     assert_eq!((p.changes.len(), p.audit.len()), (0, 0));
 }
+
+/// Bộ bản ghi như bản sao lưu lược đồ v4 thật: văn bản KHÔNG có 4 trường v5 (ADR-0015).
+fn du_bang_v4(a: &Store) -> Vec<Entry> {
+    let mut v = du_bang(a);
+    let path = entity_path(Entity::Document);
+    let e = v.iter_mut().find(|e| e.path == path).unwrap();
+    let mut rows: Vec<tmylink_core::Change> = serde_json::from_slice(&e.data).unwrap();
+    for r in &mut rows {
+        for f in ["leader", "co_departments", "expected_output", "remark"] {
+            r.fields.remove(f);
+        }
+    }
+    e.data = serde_json::to_vec(&rows).unwrap();
+    v
+}
+
+#[test]
+fn khoi_phuc_ban_sao_luu_v4_vao_v5() {
+    assert_eq!(
+        SCHEMA_VERSION, 5,
+        "đường nâng chỉ viết cho v4 ⇒ v5; lên v6 phải viết lại"
+    );
+    let (a, id, gone) = kho_mau();
+    let v4 = dong(4, &du_bang_v4(&a.store));
+    assert!(inspect_backup(&v4).is_ok());
+    let mut b = kho();
+    let r = restore_backup(&mut b.store, &v4, None).unwrap();
+    assert!(r.applied > 0);
+    let d = b.store.get::<Document>(&id).unwrap().unwrap().data;
+    assert_eq!(d.summary, "Công văn giả số 1 (đã sửa)");
+    assert_eq!((d.leader.as_str(), d.remark.as_str()), ("", ""));
+    assert!(
+        b.store.get::<Document>(&gone).unwrap().is_none(),
+        "bia mộ giữ nguyên"
+    );
+
+    // Bản ghi đã mang trường v5 mà khai lược đồ v4 ⇒ không phải bản v4 thật ⇒ từ chối, kho không đổi.
+    let gia = dong(4, &du_bang(&a.store));
+    let mut c = kho();
+    let truoc = snapshot(&c.store);
+    assert!(matches!(
+        restore_backup(&mut c.store, &gia, None),
+        Err(BackupError::Format(_))
+    ));
+    assert_eq!(snapshot(&c.store), truoc);
+
+    // Lược đồ cũ hơn v4 vẫn bị từ chối.
+    assert!(matches!(
+        inspect_backup(&dong(3, &du_bang_v4(&a.store))),
+        Err(BackupError::SchemaMismatch { .. })
+    ));
+}
