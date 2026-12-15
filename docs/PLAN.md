@@ -538,6 +538,52 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 **Nghiệm thu**: luật H đạt, test xanh, 👤 thử thật cập nhật từ bản N-1. **Mô hình**: Opus lập phương án (nhiều nền tảng), Sonnet thực thi
 
+### Phase GV1 - Sổ văn bản theo mẫu "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" (chủ dự án 15/12/2026, ADR-0015)
+
+- [x] ADR-0015 + THREAT_MODEL T32-T36 + phiếu `XD-0068` (bộ quy ước - ngoại lệ) + `HD-0216` (`ubnd` - client OIDC, API giao việc)
+- [ ] Lõi: `Document` thêm `leader`, `co_departments`, `expected_output`, `remark`; migration `0005_giao_viec.sql` (lược đồ v5); `.tsubak`
+  v4 ⇒ v5 nâng tự động có kiểm; test migration + khôi phục bản cũ
+- [ ] Nhập bảng tính: dò dòng tiêu đề (20 dòng đầu), đọc mọi trang tính cùng tiêu đề, tách "Số, ký hiệu & Ngày tháng", chuẩn hoá trạng thái
+  ghi nhầm ở cột sản phẩm, bỏ dòng trống/chữ ký; nhận diện đủ 11 tiêu đề của mẫu; xuất CSV/XLSX có 4 cột mới; test bằng tệp giả cùng khuôn
+- [ ] FFI + app: biểu mẫu văn bản có 4 trường mới, tìm kiếm theo lãnh đạo chỉ đạo; `flutter analyze` + `flutter test` xanh
+
+**Nghiệm thu**: `cargo test` + `cargo clippy -D warnings` + `flutter test` xanh; nhập tệp giả cùng khuôn mẫu đơn vị ra đúng số dòng/trường.
+**Mô hình**: Opus (ADR) → Sonnet
+
+### Phase GV2 - Bảng đôn đốc + xuất đúng mẫu + mốc nhắc
+
+- [ ] Bảng đôn đốc: lọc theo lãnh đạo chỉ đạo / phòng chủ trì / chuyên viên; nhóm Quá hạn, Đến hạn <= 3 ngày, Chưa có hạn, Đang xử lý
+- [ ] Xuất XLSX đúng mẫu: quốc hiệu, tên đơn vị (từ gói cấu hình), kỳ theo dõi (tháng/quý/năm), dòng tiêu đề, mỗi cán bộ một trang tính,
+  khối chữ ký; tô màu quá hạn/sắp hạn; cố định dòng tiêu đề; chống chèn công thức (T21)
+- [ ] Mốc nhắc chọn được (mặc định 3 ngày, 1 ngày, đúng hạn) + nhắc "chưa có hạn"; thông báo chỉ số đếm (T20)
+- [ ] Thao tác nhanh: đổi trạng thái/ghi sản phẩm/gia hạn từ bảng; chọn nhiều (gộp với VB1)
+
+**Nghiệm thu**: test golden bảng đôn đốc, test nội dung ô tệp xuất (mở bằng `openpyxl` trong CI), test lập lịch nhắc. **Mô hình**: Sonnet
+
+### Phase GV3 - Đăng nhập tài khoản UBND (OIDC + PKCE) - ⏳ chờ `XD-0068` (bộ quy ước) + `HD-0216` (`ubnd`)
+
+- [ ] Lõi Rust: PKCE, `state`, `nonce`, kiểm `id_token` qua JWKS; loopback Windows một lần; App Link Android
+- [ ] Refresh token trong kho bí mật HĐH, mở sau khoá app; đăng xuất thu hồi + xoá bộ đệm; hằng dựng `TMY_UBND` mặc định tắt
+- [ ] `network-egress.json` khai miền đơn vị theo loại mới của bộ quy ước; test ca chặn mã/`state` sai/`nonce` sai/token hết hạn
+
+**Nghiệm thu**: đăng nhập thật bằng tài khoản thử của `quantri.xanuicam.vn` trên Windows + Android; rà độc lập opus ĐẠT. **Mô hình**: Opus
+
+### Phase GV4 - Đồng bộ việc giao với hệ thống UBND
+
+- [ ] Bộ đệm SQLCipher riêng (không TsuLink/`.tsubak`), kéo tăng dần `updated_since` + ETag, hàng đợi ngoại tuyến + `If-Match`
+- [ ] Giao diện theo vai trò (Lãnh đạo / Văn thư / Trưởng phòng / Chuyên viên - ADR-0015 mục 2.3), quyền do máy chủ quyết
+- [ ] "Đưa lên hệ thống UBND" từ sổ cá nhân (chọn dòng), nút "Đôn đốc" cho lãnh đạo
+
+**Nghiệm thu**: test hợp đồng API với máy chủ thử của `ubnd`; ca 403/412/mất mạng; xoá bộ đệm khi đăng xuất. **Mô hình**: Opus → Sonnet
+
+### Phase GV5 - Nhắc hạn hai lớp + rà soát bảo mật + nghiệm thu
+
+- [ ] Nhắc từ máy chủ (`task_reminders`) + thông báo cục bộ từ bộ đệm; không trùng lặp
+- [ ] Rà độc lập opus toàn luồng (T33-T36), cập nhật An toàn dữ liệu kênh `play`, ghi chú phát hành "lược đồ v5: cập nhật mọi máy"
+- [ ] 👤 Lãnh đạo + chuyên viên thử thật một kỳ theo dõi
+
+**Nghiệm thu**: kịch bản giao việc → nhắc → cập nhật → đôn đốc → đóng chạy thật trên Windows + Android. **Mô hình**: Opus → Sonnet
+
 ### Phase VB1 - Sổ văn bản: thùng rác + chọn nhiều (chủ dự án ủy quyền 10/12/2026) - sau bản phát hành có MAU-0002
 
 - [ ] ADR + THREAT_MODEL trước mã: xoá mềm (`deleted_at`), migration có phiên bản, đồng bộ/sao lưu giữa bản cũ và mới không mất dữ liệu
