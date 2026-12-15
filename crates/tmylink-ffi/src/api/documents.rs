@@ -78,6 +78,14 @@ pub struct DocumentDto {
     pub priority: i64,
     /// Ngày xong.
     pub done_on: Option<String>,
+    /// Lãnh đạo chỉ đạo.
+    pub leader: String,
+    /// Phòng / đơn vị phối hợp.
+    pub co_departments: String,
+    /// Sản phẩm / văn bản kết quả.
+    pub expected_output: String,
+    /// Ghi chú.
+    pub remark: String,
     /// Lần sửa cuối (ms Unix).
     pub updated_ms: i64,
 }
@@ -109,6 +117,14 @@ pub struct DocumentInput {
     pub priority: i64,
     /// Ngày xong - chỉ giữ khi trạng thái `Done` (trạng thái khác ⇒ bỏ).
     pub done_on: Option<String>,
+    /// Lãnh đạo chỉ đạo.
+    pub leader: String,
+    /// Phòng / đơn vị phối hợp.
+    pub co_departments: String,
+    /// Sản phẩm / văn bản kết quả.
+    pub expected_output: String,
+    /// Ghi chú.
+    pub remark: String,
 }
 
 /// Truy vấn bảng văn bản.
@@ -248,6 +264,10 @@ fn dto(s: Stored<Document>) -> DocumentDto {
         status: d.status.into(),
         priority: d.priority,
         done_on: text(d.done_on),
+        leader: d.leader,
+        co_departments: d.co_departments,
+        expected_output: d.expected_output,
+        remark: d.remark,
         updated_ms: s.updated_ms,
     }
 }
@@ -273,6 +293,10 @@ pub(crate) fn to_document(i: DocumentInput) -> ApiResult<Document> {
         status,
         priority: i.priority,
         done_on,
+        leader: i.leader.trim().to_owned(),
+        co_departments: i.co_departments.trim().to_owned(),
+        expected_output: i.expected_output.trim().to_owned(),
+        remark: i.remark.trim().to_owned(),
     })
 }
 
@@ -388,6 +412,10 @@ mod tests {
             status: DocStatus::New,
             priority: 1,
             done_on: Some("2026-12-05".into()),
+            leader: " Lãnh đạo Mẫu ".into(),
+            co_departments: "Phòng Mẫu".into(),
+            expected_output: "Báo cáo".into(),
+            remark: String::new(),
         }
     }
 
@@ -420,6 +448,11 @@ mod tests {
         let (_dir, h) = open()?;
         let a = h.create_document(input("Kế hoạch chuyển đổi số mẫu"))?;
         assert_eq!(a.number, "12/UBND-VP");
+        assert_eq!(
+            (a.leader.as_str(), a.expected_output.as_str()),
+            ("Lãnh đạo Mẫu", "Báo cáo"),
+            "4 trường v5 khứ hồi + cắt khoảng trắng"
+        );
         // Trạng thái khác `Done` ⇒ bỏ ngày xong.
         assert_eq!(a.done_on, None);
         let mut b = input("Báo cáo tình hình mẫu");

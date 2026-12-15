@@ -3161,7 +3161,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DocumentDto dco_decode_document_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 14) throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    if (arr.length != 18) throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
     return DocumentDto(
       id: dco_decode_String(arr[0]),
       direction: dco_decode_doc_direction(arr[1]),
@@ -3176,7 +3176,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       status: dco_decode_doc_status(arr[10]),
       priority: dco_decode_i_64(arr[11]),
       doneOn: dco_decode_opt_String(arr[12]),
-      updatedMs: dco_decode_i_64(arr[13]),
+      leader: dco_decode_String(arr[13]),
+      coDepartments: dco_decode_String(arr[14]),
+      expectedOutput: dco_decode_String(arr[15]),
+      remark: dco_decode_String(arr[16]),
+      updatedMs: dco_decode_i_64(arr[17]),
     );
   }
 
@@ -3184,7 +3188,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DocumentInput dco_decode_document_input(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12) throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 16) throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
     return DocumentInput(
       direction: dco_decode_doc_direction(arr[0]),
       number: dco_decode_String(arr[1]),
@@ -3198,6 +3202,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       status: dco_decode_doc_status(arr[9]),
       priority: dco_decode_i_64(arr[10]),
       doneOn: dco_decode_opt_String(arr[11]),
+      leader: dco_decode_String(arr[12]),
+      coDepartments: dco_decode_String(arr[13]),
+      expectedOutput: dco_decode_String(arr[14]),
+      remark: dco_decode_String(arr[15]),
     );
   }
 
@@ -3314,12 +3322,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ImportIssue dco_decode_import_issue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return ImportIssue(
-      line: dco_decode_u_32(arr[0]),
-      kind: dco_decode_import_issue_kind(arr[1]),
-      field: dco_decode_opt_String(arr[2]),
-      max: dco_decode_opt_box_autoadd_u_32(arr[3]),
+      sheet: dco_decode_String(arr[0]),
+      line: dco_decode_u_32(arr[1]),
+      kind: dco_decode_import_issue_kind(arr[2]),
+      field: dco_decode_opt_String(arr[3]),
+      max: dco_decode_opt_box_autoadd_u_32(arr[4]),
     );
   }
 
@@ -3333,7 +3342,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ImportPreview dco_decode_import_preview(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return ImportPreview(
       kind: dco_decode_table_kind(arr[0]),
       headers: dco_decode_list_String(arr[1]),
@@ -3341,6 +3350,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sample: dco_decode_list_list_String(arr[3]),
       sampleLines: dco_decode_list_prim_u_32_strict(arr[4]),
       rowCount: dco_decode_u_32(arr[5]),
+      sheets: dco_decode_list_String(arr[6]),
     );
   }
 
@@ -4241,6 +4251,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_status = sse_decode_doc_status(deserializer);
     var var_priority = sse_decode_i_64(deserializer);
     var var_doneOn = sse_decode_opt_String(deserializer);
+    var var_leader = sse_decode_String(deserializer);
+    var var_coDepartments = sse_decode_String(deserializer);
+    var var_expectedOutput = sse_decode_String(deserializer);
+    var var_remark = sse_decode_String(deserializer);
     var var_updatedMs = sse_decode_i_64(deserializer);
     return DocumentDto(
       id: var_id,
@@ -4256,6 +4270,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       status: var_status,
       priority: var_priority,
       doneOn: var_doneOn,
+      leader: var_leader,
+      coDepartments: var_coDepartments,
+      expectedOutput: var_expectedOutput,
+      remark: var_remark,
       updatedMs: var_updatedMs,
     );
   }
@@ -4275,6 +4293,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_status = sse_decode_doc_status(deserializer);
     var var_priority = sse_decode_i_64(deserializer);
     var var_doneOn = sse_decode_opt_String(deserializer);
+    var var_leader = sse_decode_String(deserializer);
+    var var_coDepartments = sse_decode_String(deserializer);
+    var var_expectedOutput = sse_decode_String(deserializer);
+    var var_remark = sse_decode_String(deserializer);
     return DocumentInput(
       direction: var_direction,
       number: var_number,
@@ -4288,6 +4310,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       status: var_status,
       priority: var_priority,
       doneOn: var_doneOn,
+      leader: var_leader,
+      coDepartments: var_coDepartments,
+      expectedOutput: var_expectedOutput,
+      remark: var_remark,
     );
   }
 
@@ -4413,11 +4439,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   ImportIssue sse_decode_import_issue(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sheet = sse_decode_String(deserializer);
     var var_line = sse_decode_u_32(deserializer);
     var var_kind = sse_decode_import_issue_kind(deserializer);
     var var_field = sse_decode_opt_String(deserializer);
     var var_max = sse_decode_opt_box_autoadd_u_32(deserializer);
-    return ImportIssue(line: var_line, kind: var_kind, field: var_field, max: var_max);
+    return ImportIssue(sheet: var_sheet, line: var_line, kind: var_kind, field: var_field, max: var_max);
   }
 
   @protected
@@ -4436,6 +4463,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_sample = sse_decode_list_list_String(deserializer);
     var var_sampleLines = sse_decode_list_prim_u_32_strict(deserializer);
     var var_rowCount = sse_decode_u_32(deserializer);
+    var var_sheets = sse_decode_list_String(deserializer);
     return ImportPreview(
       kind: var_kind,
       headers: var_headers,
@@ -4443,6 +4471,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sample: var_sample,
       sampleLines: var_sampleLines,
       rowCount: var_rowCount,
+      sheets: var_sheets,
     );
   }
 
@@ -5531,6 +5560,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_doc_status(self.status, serializer);
     sse_encode_i_64(self.priority, serializer);
     sse_encode_opt_String(self.doneOn, serializer);
+    sse_encode_String(self.leader, serializer);
+    sse_encode_String(self.coDepartments, serializer);
+    sse_encode_String(self.expectedOutput, serializer);
+    sse_encode_String(self.remark, serializer);
     sse_encode_i_64(self.updatedMs, serializer);
   }
 
@@ -5549,6 +5582,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_doc_status(self.status, serializer);
     sse_encode_i_64(self.priority, serializer);
     sse_encode_opt_String(self.doneOn, serializer);
+    sse_encode_String(self.leader, serializer);
+    sse_encode_String(self.coDepartments, serializer);
+    sse_encode_String(self.expectedOutput, serializer);
+    sse_encode_String(self.remark, serializer);
   }
 
   @protected
@@ -5641,6 +5678,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_import_issue(ImportIssue self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.sheet, serializer);
     sse_encode_u_32(self.line, serializer);
     sse_encode_import_issue_kind(self.kind, serializer);
     sse_encode_opt_String(self.field, serializer);
@@ -5662,6 +5700,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_list_String(self.sample, serializer);
     sse_encode_list_prim_u_32_strict(self.sampleLines, serializer);
     sse_encode_u_32(self.rowCount, serializer);
+    sse_encode_list_String(self.sheets, serializer);
   }
 
   @protected

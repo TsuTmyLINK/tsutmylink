@@ -303,6 +303,7 @@ fn xlsx_bom_zip_bi_chan_theo_co_khai() -> Result<()> {
 
 /// Tệp giả cùng khuôn "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" (ADR-0015 mục 1.1): quốc hiệu + tên bảng ở trên, tiêu đề
 /// dòng 7, mỗi cán bộ một trang, dòng chỉ có STT, khối chữ ký cuối trang; thêm một trang khác tiêu đề phải bị bỏ.
+#[allow(clippy::too_many_lines)] // dữ liệu giả của 3 trang tính viết thẳng cho dễ đối chiếu với mẫu
 fn mau_bang_theo_doi() -> Vec<u8> {
     use rust_xlsxwriter::Workbook;
     const TIEU_DE: [&str; 11] = [

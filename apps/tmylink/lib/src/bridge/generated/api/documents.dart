@@ -93,6 +93,18 @@ class DocumentDto {
   /// Ngày xong.
   final String? doneOn;
 
+  /// Lãnh đạo chỉ đạo.
+  final String leader;
+
+  /// Phòng / đơn vị phối hợp.
+  final String coDepartments;
+
+  /// Sản phẩm / văn bản kết quả.
+  final String expectedOutput;
+
+  /// Ghi chú.
+  final String remark;
+
   /// Lần sửa cuối (ms Unix).
   final PlatformInt64 updatedMs;
 
@@ -110,6 +122,10 @@ class DocumentDto {
     required this.status,
     required this.priority,
     this.doneOn,
+    required this.leader,
+    required this.coDepartments,
+    required this.expectedOutput,
+    required this.remark,
     required this.updatedMs,
   });
 
@@ -128,6 +144,10 @@ class DocumentDto {
       status.hashCode ^
       priority.hashCode ^
       doneOn.hashCode ^
+      leader.hashCode ^
+      coDepartments.hashCode ^
+      expectedOutput.hashCode ^
+      remark.hashCode ^
       updatedMs.hashCode;
 
   @override
@@ -148,6 +168,10 @@ class DocumentDto {
           status == other.status &&
           priority == other.priority &&
           doneOn == other.doneOn &&
+          leader == other.leader &&
+          coDepartments == other.coDepartments &&
+          expectedOutput == other.expectedOutput &&
+          remark == other.remark &&
           updatedMs == other.updatedMs;
 }
 
@@ -189,6 +213,18 @@ class DocumentInput {
   /// Ngày xong - chỉ giữ khi trạng thái `Done` (trạng thái khác ⇒ bỏ).
   final String? doneOn;
 
+  /// Lãnh đạo chỉ đạo.
+  final String leader;
+
+  /// Phòng / đơn vị phối hợp.
+  final String coDepartments;
+
+  /// Sản phẩm / văn bản kết quả.
+  final String expectedOutput;
+
+  /// Ghi chú.
+  final String remark;
+
   const DocumentInput({
     required this.direction,
     required this.number,
@@ -202,6 +238,10 @@ class DocumentInput {
     required this.status,
     required this.priority,
     this.doneOn,
+    required this.leader,
+    required this.coDepartments,
+    required this.expectedOutput,
+    required this.remark,
   });
 
   @override
@@ -217,7 +257,11 @@ class DocumentInput {
       dueOn.hashCode ^
       status.hashCode ^
       priority.hashCode ^
-      doneOn.hashCode;
+      doneOn.hashCode ^
+      leader.hashCode ^
+      coDepartments.hashCode ^
+      expectedOutput.hashCode ^
+      remark.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -235,7 +279,11 @@ class DocumentInput {
           dueOn == other.dueOn &&
           status == other.status &&
           priority == other.priority &&
-          doneOn == other.doneOn;
+          doneOn == other.doneOn &&
+          leader == other.leader &&
+          coDepartments == other.coDepartments &&
+          expectedOutput == other.expectedOutput &&
+          remark == other.remark;
 }
 
 /// Một trang kết quả + tổng để hiện "1-10 / 42 (lọc từ 128)".

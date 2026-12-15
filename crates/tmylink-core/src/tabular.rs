@@ -592,6 +592,13 @@ impl Field {
             ],
             Self::Priority => &["do uu tien", "uu tien", "do khan", "muc do khan", "priority"],
             Self::DoneOn => &["ngay xong", "ngay hoan thanh", "ngay xu ly xong", "done on"],
+            Self::Leader | Self::CoDepartments | Self::ExpectedOutput | Self::Remark => self.aliases_v5(),
+        }
+    }
+
+    /// Tên tiêu đề của các trường lược đồ v5 (mẫu bảng theo dõi, ADR-0015).
+    fn aliases_v5(self) -> &'static [&'static str] {
+        match self {
             Self::Leader => &[
                 "lanh dao chi dao",
                 "lanh dao phu trach",
@@ -615,6 +622,7 @@ impl Field {
                 "expected output",
             ],
             Self::Remark => &["ghi chu", "remark", "note"],
+            _ => &[],
         }
     }
 }

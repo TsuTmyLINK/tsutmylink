@@ -43,6 +43,14 @@ pub enum DocField {
     Priority,
     /// Ngày xong.
     DoneOn,
+    /// Lãnh đạo chỉ đạo.
+    Leader,
+    /// Phòng / đơn vị phối hợp.
+    CoDepartments,
+    /// Sản phẩm / văn bản kết quả.
+    ExpectedOutput,
+    /// Ghi chú.
+    Remark,
 }
 
 impl From<DocField> for Field {
@@ -60,6 +68,10 @@ impl From<DocField> for Field {
             DocField::Status => Self::Status,
             DocField::Priority => Self::Priority,
             DocField::DoneOn => Self::DoneOn,
+            DocField::Leader => Self::Leader,
+            DocField::CoDepartments => Self::CoDepartments,
+            DocField::ExpectedOutput => Self::ExpectedOutput,
+            DocField::Remark => Self::Remark,
         }
     }
 }
@@ -79,6 +91,10 @@ impl From<Field> for DocField {
             Field::Status => Self::Status,
             Field::Priority => Self::Priority,
             Field::DoneOn => Self::DoneOn,
+            Field::Leader => Self::Leader,
+            Field::CoDepartments => Self::CoDepartments,
+            Field::ExpectedOutput => Self::ExpectedOutput,
+            Field::Remark => Self::Remark,
         }
     }
 }
@@ -107,6 +123,8 @@ pub struct ImportPreview {
     pub sample_lines: Vec<u32>,
     /// Tổng số dòng dữ liệu.
     pub row_count: u32,
+    /// Các trang tính đã gộp (mẫu bảng theo dõi: mỗi cán bộ một trang cùng tiêu đề; CSV rỗng).
+    pub sheets: Vec<String>,
 }
 
 /// Lý do một dòng bị bỏ.
@@ -129,6 +147,8 @@ pub enum ImportIssueKind {
 /// Một dòng bị bỏ.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportIssue {
+    /// Tên trang tính chứa dòng (rỗng với CSV hoặc XLSX chỉ gộp một trang).
+    pub sheet: String,
     /// Số dòng trong tệp.
     pub line: u32,
     /// Lý do.
@@ -181,11 +201,12 @@ impl ImportDraft {
             sample: head.clone().map(|r| r.cells.clone()).collect(),
             sample_lines: head.map(|r| r.line).collect(),
             row_count: u32::try_from(t.rows.len()).unwrap_or(u32::MAX),
+            sheets: t.sheets.clone(),
         }
     }
 }
 
-fn issue(i: tabular::RowIssue) -> ImportIssue {
+fn issue(sheets: &[String], i: tabular::RowIssue) -> ImportIssue {
     let (kind, field, max) = match i.kind {
         IssueKind::Confidential => (ImportIssueKind::Confidential, None, None),
         IssueKind::Duplicate => (ImportIssueKind::Duplicate, None, None),
@@ -199,7 +220,18 @@ fn issue(i: tabular::RowIssue) -> ImportIssue {
             (kind, Some(field.to_owned()), max)
         }
     };
+    // Chỉ ghi tên trang khi tệp gộp nhiều trang - một trang thì số dòng đã đủ chỉ chỗ.
+    let sheet = if sheets.len() > 1 {
+        usize::try_from(i.sheet)
+            .ok()
+            .and_then(|k| sheets.get(k))
+            .cloned()
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
     ImportIssue {
+        sheet,
         line: i.line,
         kind,
         field,
@@ -233,7 +265,11 @@ impl DirectoryHandle {
         let p = plan(&*self.lock()?, draft, mapping, default_direction)?;
         Ok(ImportCheck {
             valid: u32::try_from(p.documents.len()).unwrap_or(u32::MAX),
-            issues: p.issues.into_iter().map(issue).collect(),
+            issues: p
+                .issues
+                .into_iter()
+                .map(|i| issue(&draft.table.sheets, i))
+                .collect(),
         })
     }
 
