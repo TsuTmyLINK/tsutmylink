@@ -222,10 +222,6 @@ const PDF_ACTIVE_NAMES: [&[u8]; 9] = [
     b"ImportData",
 ];
 
-fn is_pdf_space(c: u8) -> bool {
-    matches!(c, b' ' | b'\t' | b'\r' | b'\n' | b'\x0c' | 0)
-}
-
 fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
     hay.get(from..)?
         .windows(needle.len())
@@ -233,9 +229,11 @@ fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
         .map(|p| p + from)
 }
 
-/// Quét mọi tên PDF (`/Ten`) NGOÀI dữ liệu luồng đã nén/mã hoá (`/Filter`): byte ngẫu nhiên của ảnh/luồng nén có thể chứa
-/// `/JS` làm từ chối nhầm bản quét (rà độc lập PR #86). Tên nằm trong luồng nén (ObjStm) vốn không đọc được - tồn đọng
-/// ADR-0017 mục 3. Giải mã `#xx` (PDF 1.2+) để `/J#61vaScript` không lọt.
+/// Quét mọi tên PDF (`/Ten`) theo cách trình đọc PDF tách từ tố: bỏ qua ghi chú `%…` và chuỗi `(…)` (có lồng ngoặc, ký tự
+/// thoát `\`); chỉ nhận `stream` ngay sau `>>`; dữ liệu luồng KHÔNG quét (byte nén/ảnh ngẫu nhiên trùng `/JS` làm từ chối
+/// nhầm bản quét; trình đọc không phân tích dữ liệu luồng thành đối tượng) - trừ luồng đối tượng `/ObjStm` không nén. Tên
+/// trong ObjStm nén không đọc được - tồn đọng ADR-0017 mục 3. Giải mã `#xx` (PDF 1.2+) để `/J#61vaScript` không lọt. Rà độc
+/// lập PR #86 lượt 1-2.
 fn check_pdf(b: &[u8]) -> Result<(), AttachmentError> {
     if !b.starts_with(b"%PDF-") {
         return Err(AttachmentError::BadType);
@@ -244,56 +242,82 @@ fn check_pdf(b: &[u8]) -> Result<(), AttachmentError> {
     if !tail.windows(5).any(|w| w == b"%%EOF") {
         return Err(AttachmentError::BadType);
     }
-    let mut i = 0;
-    let mut filtered = false;
+    let (mut i, mut filtered, mut objstm) = (0, false, false);
     let mut name = Vec::with_capacity(32);
     while i < b.len() {
-        let c = b[i];
-        if c == b's'
-            && b[i..].starts_with(b"stream")
-            && (i == 0 || is_pdf_space(b[i - 1]) || b[i - 1] == b'>')
-        {
-            let after = b.get(i + 6).copied();
-            if matches!(after, Some(b'\r' | b'\n')) {
-                if filtered {
-                    // Nhảy tới `endstream`; không thấy ⇒ phần còn lại là dữ liệu luồng.
-                    i = find(b, b"endstream", i + 6).map_or(b.len(), |p| p + 9);
-                } else {
-                    i += 6;
+        match b[i] {
+            b'%' => {
+                while i < b.len() && !matches!(b[i], b'\r' | b'\n') {
+                    i += 1;
                 }
-                filtered = false;
-                continue;
             }
-        }
-        if c == b'e' && b[i..].starts_with(b"endobj") {
-            filtered = false;
-            i += 6;
-            continue;
-        }
-        if c != b'/' {
-            i += 1;
-            continue;
-        }
-        i += 1;
-        name.clear();
-        while i < b.len() && is_pdf_name_char(b[i]) && name.len() < 64 {
-            if b[i] == b'#'
-                && i + 2 < b.len()
-                && let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2]))
+            b'(' => i = skip_pdf_string(b, i),
+            b's' if b[i..].starts_with(b"stream")
+                && matches!(b.get(i + 6), Some(b'\r' | b'\n'))
+                && after_dict_end(b, i) =>
             {
-                name.push(h << 4 | l);
-                i += 3;
-                continue;
+                i += 6;
+                if filtered || !objstm {
+                    // Nhảy qua dữ liệu luồng; không thấy `endstream` ⇒ phần còn lại là dữ liệu luồng.
+                    i = find(b, b"endstream", i).map_or(b.len(), |p| p + 9);
+                }
+                (filtered, objstm) = (false, false);
             }
-            name.push(b[i]);
-            i += 1;
+            b'e' if b[i..].starts_with(b"endobj") => {
+                (filtered, objstm) = (false, false);
+                i += 6;
+            }
+            b'/' => {
+                i += 1;
+                name.clear();
+                while i < b.len() && is_pdf_name_char(b[i]) && name.len() < 64 {
+                    if b[i] == b'#'
+                        && i + 2 < b.len()
+                        && let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2]))
+                    {
+                        name.push(h << 4 | l);
+                        i += 3;
+                        continue;
+                    }
+                    name.push(b[i]);
+                    i += 1;
+                }
+                if PDF_ACTIVE_NAMES.contains(&name.as_slice()) {
+                    return Err(AttachmentError::ActiveContent);
+                }
+                filtered |= name == b"Filter";
+                objstm |= name == b"ObjStm";
+            }
+            _ => i += 1,
         }
-        if PDF_ACTIVE_NAMES.contains(&name.as_slice()) {
-            return Err(AttachmentError::ActiveContent);
-        }
-        filtered |= name == b"Filter";
     }
     Ok(())
+}
+
+/// Vị trí ngay sau chuỗi literal PDF bắt đầu ở `start` (`(`): ngoặc lồng nhau cân bằng, `\` thoát ký tự kế.
+fn skip_pdf_string(b: &[u8], start: usize) -> usize {
+    let (mut i, mut depth) = (start + 1, 1_usize);
+    while i < b.len() {
+        match b[i] {
+            b'\\' => i += 1,
+            b'(' => depth += 1,
+            b')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return i + 1;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    b.len()
+}
+
+/// Ngay trước `pos` (bỏ khoảng trắng) là `>>` - từ khoá `stream` chỉ hợp lệ sau từ điển luồng.
+fn after_dict_end(b: &[u8], pos: usize) -> bool {
+    let head = b[..pos].trim_ascii_end();
+    head.ends_with(b">>")
 }
 
 /// Ký tự thường của tên PDF (khác khoảng trắng và ký tự phân cách `()<>[]{}/%`).
@@ -353,13 +377,18 @@ fn check_ole(b: &[u8], streams: &[&str]) -> Result<(), AttachmentError> {
 }
 
 /// Số mục khai trong bản ghi cuối thư mục trung tâm (EOCD) ≤ [`MAX_ZIP_ENTRIES`] - đọc TRƯỚC khi `ZipArchive` phân tích cả
-/// thư mục (tệp 20 MiB có thể khai hàng trăm nghìn mục). ZIP64 (`0xFFFF`) ⇒ không nhận (tệp Office cỡ này không cần).
+/// thư mục (tệp 20 MiB có thể khai hàng trăm nghìn mục). ZIP64 (`0xFFFF` hoặc có bộ định vị EOCD64 ngay trước) ⇒ không
+/// nhận (tệp Office cỡ này không cần).
 fn eocd_entries_ok(b: &[u8]) -> bool {
     let start = b.len().saturating_sub(22 + 65_535);
     let Some(pos) = b[start..].windows(4).rposition(|w| w == b"PK\x05\x06") else {
         return false;
     };
-    let e = &b[start + pos..];
+    let at = start + pos;
+    if at >= 20 && b[at - 20..].starts_with(b"PK\x06\x07") {
+        return false;
+    }
+    let e = &b[at..];
     match (e.get(8..10), e.get(10..12)) {
         (Some(disk), Some(total)) => {
             let (disk, total) = (

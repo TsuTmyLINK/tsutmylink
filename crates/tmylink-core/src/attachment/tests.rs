@@ -275,12 +275,18 @@ fn pdf_binary_stream_is_not_scanned() {
     assert!(classify("a.pdf", &img).is_ok());
     let flate = pdf_with_stream(b"/Filter [/FlateDecode] /Length 30", noisy);
     assert!(classify("a.pdf", &flate).is_ok());
-    // Luồng KHÔNG nén vẫn bị quét; tên ngoài luồng sau `endstream` vẫn bị quét.
-    let plain = pdf_with_stream(b"/Length 30", b"/S /JavaScript");
+    // Dữ liệu luồng thường không bị quét; luồng đối tượng /ObjStm KHÔNG nén thì có; tên sau `endstream` vẫn bị quét.
+    assert!(classify("a.pdf", &pdf_with_stream(b"/Length 14", b"/S /JavaScript")).is_ok());
+    let objstm = pdf_with_stream(b"/Type /ObjStm /N 1 /First 4 /Length 20", b"3 0 << /S /Launch >>");
     assert_eq!(
-        classify("a.pdf", &plain).err(),
+        classify("a.pdf", &objstm).err(),
         Some(AttachmentError::ActiveContent)
     );
+    let packed = pdf_with_stream(
+        b"/Type /ObjStm /Filter /FlateDecode /Length 6",
+        b"/JS\x00\x01\x02",
+    );
+    assert!(classify("a.pdf", &packed).is_ok());
     let mut after = pdf_with_stream(b"/Filter /FlateDecode", b"\x00\x01");
     let at = after.len() - 6;
     after.splice(at..at, b"3 0 obj << /S /Launch >> endobj\n".iter().copied());
@@ -288,13 +294,18 @@ fn pdf_binary_stream_is_not_scanned() {
         classify("a.pdf", &after).err(),
         Some(AttachmentError::ActiveContent)
     );
-    // `/Filter` của từ điển chữ ký (không có luồng) không làm bỏ qua luồng không nén ở đối tượng sau.
-    let mut sig = b"%PDF-1.7\n1 0 obj << /Type /Sig /Filter /Adobe.PPKLite >> endobj\n".to_vec();
-    sig.extend_from_slice(&pdf_with_stream(b"/Length 9", b"/S /Launch")[9..]);
-    assert_eq!(
-        classify("a.pdf", &sig).err(),
-        Some(AttachmentError::ActiveContent)
-    );
+    // Rà độc lập lượt 2: `/Filter stream` trong ghi chú hoặc chuỗi không được làm bỏ qua đối tượng thật ở sau.
+    for evil in [
+        &b"%PDF-1.7\n% /Filter stream\n1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\n% endstream\n%%EOF"[..],
+        b"%PDF-1.7\n9 0 obj (/Filter stream\n) endobj\n1 0 obj << /S /Launch >> endobj\n2 0 obj (endstream) endobj\n%%EOF",
+        b"%PDF-1.7\n9 0 obj << /Filter /F >> (x) stream\n1 0 obj << /S /Launch >> endobj\nendstream\n%%EOF",
+    ] {
+        assert_eq!(classify("a.pdf", evil).err(), Some(AttachmentError::ActiveContent));
+    }
+    // Chuỗi (kể cả chuỗi đã mã hoá của PDF đặt mật khẩu, ngoặc lồng, ký tự thoát) không bị quét tên.
+    let strings =
+        b"%PDF-1.7\n1 0 obj << /Title (a /JS b \\) (c) /JS) /Author (x\xff/Launch\x00) >> endobj\n%%EOF";
+    assert!(classify("a.pdf", strings).is_ok());
     // 2 MiB byte giả ngẫu nhiên trong luồng nén: luôn nhận.
     let mut x: u32 = 0x1234_5678;
     let random: Vec<u8> = (0..2 * MIB)
@@ -357,6 +368,11 @@ fn ooxml_structure_and_active_content() {
         classify("a.docx", &bs).err(),
         Some(AttachmentError::ActiveContent)
     );
+    // Bộ định vị ZIP64 ngay trước EOCD ⇒ không nhận.
+    let mut z64 = docx();
+    let n = z64.len();
+    z64.splice(n - 22..n - 22, b"PK\x06\x07".iter().copied().chain([0_u8; 16]));
+    assert_eq!(classify("a.docx", &z64).err(), Some(AttachmentError::BadType));
     // EOCD khai quá số mục ⇒ từ chối trước khi phân tích thư mục trung tâm.
     let mut lie = docx();
     let n = lie.len();

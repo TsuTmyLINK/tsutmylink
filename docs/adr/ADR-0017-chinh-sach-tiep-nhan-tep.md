@@ -22,7 +22,7 @@
 
 | Loại | Đuôi nhận | Trần một tệp | Lý do trần | Kiểm nội dung (lõi Rust, không giải nén, không chạy gì) |
 | --- | --- | --- | --- | --- |
-| PDF | `.pdf` | **30 MiB** | Bản quét nhiều trang (300 dpi) thường 1-20 MB | `%PDF-` ở đầu; có `%%EOF` trong 1 KiB cuối (tệp cụt/ghép); KHÔNG có tên `/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile(s)`, `/RichMedia`, `/XFA`, `/GoToE`, `/ImportData` (giải mã `#xx`; bỏ qua dữ liệu luồng có `/Filter` - byte nén ngẫu nhiên trùng `/JS` làm từ chối nhầm bản quét) |
+| PDF | `.pdf` | **30 MiB** | Bản quét nhiều trang (300 dpi) thường 1-20 MB | `%PDF-` ở đầu; có `%%EOF` trong 1 KiB cuối (tệp cụt/ghép); KHÔNG có tên `/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile(s)`, `/RichMedia`, `/XFA`, `/GoToE`, `/ImportData` (giải mã `#xx`; tách từ tố như trình đọc PDF: bỏ ghi chú `%` và chuỗi `(…)`, `stream` chỉ sau `>>`, không quét dữ liệu luồng - byte nén ngẫu nhiên trùng `/JS` làm từ chối nhầm bản quét - trừ `/ObjStm` không nén) |
 | Word | `.docx` | **20 MiB** | Văn bản có ảnh nhúng | ZIP hợp lệ (đọc thư mục trung tâm); có `[Content_Types].xml` và phần `word/`; KHÔNG có `vbaProject.bin`, `activeX/`, `macrosheets/` (XLM), mục mã hoá; ≤ 2 000 mục (đọc ở EOCD TRƯỚC khi phân tích thư mục, ZIP64 ⇒ không nhận); tổng cỡ giải nén khai báo ≤ 256 MiB |
 | Excel | `.xlsx` | **20 MiB** | Bảng tính nhiều trang | Như `.docx` nhưng phần `xl/` |
 | Word 97-2003 | `.doc` | **10 MiB** | Định dạng cũ, bề mặt tấn công lớn hơn ⇒ trần thấp hơn | Chữ ký OLE; có luồng `WordDocument`; KHÔNG có `_VBA_PROJECT`/`Macros` (tên luồng UTF-16LE) |
@@ -69,4 +69,4 @@
 - Rủi ro tồn đọng: tên nguy hiểm nằm trong luồng nén của PDF (ObjStm) không bị phát hiện; macro Excel 4.0 (XLM) trong luồng `Workbook`
   của `.xls` không bị phát hiện (không phân tích BIFF); `vbaProject.bin` đổi tên không bị bắt (Office chỉ nạp VBA khi content type là
   macroEnabled - không đọc `[Content_Types].xml` để không giải nén); lỗ hổng của chính app mở tệp - giảm bằng Chế độ bảo vệ.
-- Rà độc lập opus PR #86: KHÔNG ĐẠT lượt 1 (từ chối nhầm PDF quét) ⇒ đã sửa toàn bộ mục chặn + nên sửa.
+- Rà độc lập opus PR #86: KHÔNG ĐẠT lượt 1 (từ chối nhầm PDF quét) ⇒ sửa; lượt 2 ĐẠT CÓ GÓP Ý (lách bằng `/Filter stream` trong ghi chú/chuỗi, ZIP64) ⇒ sửa.
