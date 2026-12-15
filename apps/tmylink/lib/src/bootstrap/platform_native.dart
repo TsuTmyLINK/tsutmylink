@@ -17,6 +17,7 @@ import '../services/app_lock.dart';
 import '../services/app_updater.dart';
 import '../services/app_updater_android.dart';
 import '../services/app_window.dart';
+import '../services/attachment_files.dart';
 import '../services/data_backup.dart';
 import '../services/device_guard.dart';
 import '../services/device_sync.dart';
@@ -76,6 +77,8 @@ final class _NativeBindings implements PlatformBindings {
   final PackFilePicker packPicker = const SystemPackFilePicker();
   @override
   final TableFiles tableFiles = const SystemTableFiles();
+  @override
+  final AttachmentFiles attachmentFiles = const SystemAttachmentFiles();
   @override
   final UpdateChecker updates;
   @override

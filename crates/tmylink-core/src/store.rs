@@ -50,10 +50,15 @@ const MIGRATIONS: &[Migration] = &[
         name: "0005_giao_viec",
         sql: include_str!("../migrations/0005_giao_viec.sql"),
     },
+    Migration {
+        version: 6,
+        name: "0006_dinh_kem_do_khan",
+        sql: include_str!("../migrations/0006_dinh_kem_do_khan.sql"),
+    },
 ];
 
 /// Phiên bản lược đồ cao nhất bản này hiểu.
-pub const SCHEMA_VERSION: i64 = 5;
+pub const SCHEMA_VERSION: i64 = 6;
 
 /// Thao tác ghi trong nhật ký.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

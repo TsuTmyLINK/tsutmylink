@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/bridge/generated/api.dart';
+import 'package:tmylink/src/bridge/generated/api/attachments.dart';
 import 'package:tmylink/src/bridge/generated/api/directory.dart';
 import 'package:tmylink/src/bridge/generated/api/documents.dart';
 import 'package:tmylink/src/bridge/generated/api/error.dart';
@@ -13,6 +14,7 @@ import 'package:tmylink/src/bridge/generated/api/link.dart';
 import 'package:tmylink/src/bridge/generated/api/pin.dart';
 import 'package:tmylink/src/bridge/generated/frb_generated.dart';
 import 'package:tmylink/src/data/directory_repository.dart' show RustDirectoryRepository, fingerprintMatches;
+import 'package:tmylink/src/services/attachment_files.dart';
 import 'package:tmylink/src/services/data_backup.dart';
 
 String? _libPath() {
@@ -67,6 +69,13 @@ void main() {
     expect((await apiError(pinCreateVerifier(pin: '12'))).code, 'pin.invalid');
     expect(pinLockoutSeconds(failures: 4), 0);
     expect(pinLockoutSeconds(failures: 5), 30);
+  }, skip: skip);
+
+  test('hạn mức tệp đính kèm ở Dart khớp lõi (ADR-0016)', () {
+    final r = attachmentLimits();
+    expect(r.maxFileBytes, BigInt.from(maxAttachmentBytes));
+    expect(r.maxPerDocument, maxAttachmentsPerDocument);
+    expect(r.extensions.toSet(), attachmentExtensions.toSet());
   }, skip: skip);
 
   test('tạo CSDL mã hoá, sai khoá bị từ chối, cài + tìm + gỡ gói mẫu', () async {

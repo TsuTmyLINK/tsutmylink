@@ -53,7 +53,7 @@ enum DocField {
   /// Trạng thái.
   status,
 
-  /// Độ ưu tiên.
+  /// Độ khẩn.
   priority,
 
   /// Ngày xong.
@@ -133,7 +133,7 @@ enum ImportIssueKind {
   /// Quá dài (xem `max`).
   tooLong,
 
-  /// Sai định dạng (ngày, trạng thái, ưu tiên, hướng).
+  /// Sai định dạng (ngày, trạng thái, độ khẩn, hướng).
   format,
 
   /// Ngoài khoảng / trái quy tắc (vd. hạn trước ngày ban hành).

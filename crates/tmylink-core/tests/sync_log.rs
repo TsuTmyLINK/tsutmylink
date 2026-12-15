@@ -176,7 +176,7 @@ fn nang_cap_tu_v3_cap_seq_theo_hlc() {
         s.insert(&doc("Giả 1")).unwrap();
         s.insert(&doc("Giả 2")).unwrap();
     }
-    // Hạ về v3: bỏ bảng/trigger v4 và cột v5, như kho của bản P6 - mở lại phải chạy lần lượt migration v4 rồi v5.
+    // Hạ về v3: bỏ bảng/trigger v4, cột v5 và bảng v6, như kho của bản P6 - mở lại phải chạy lần lượt migration v4, v5, v6.
     {
         let c = Connection::open(&path).unwrap();
         let hex = "42".repeat(32);
@@ -196,6 +196,7 @@ fn nang_cap_tu_v3_cap_seq_theo_hlc() {
         }
         c.execute_batch(
             "DROP TABLE sync_log; DROP TABLE sync_seq; DROP TABLE sync_cursors;
+             DROP TABLE attachments; DROP TABLE attachment_blobs;
              ALTER TABLE documents DROP COLUMN leader; ALTER TABLE documents DROP COLUMN co_departments;
              ALTER TABLE documents DROP COLUMN expected_output; ALTER TABLE documents DROP COLUMN remark;
              PRAGMA user_version = 3;",

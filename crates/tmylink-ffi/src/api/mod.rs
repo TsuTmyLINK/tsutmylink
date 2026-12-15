@@ -2,6 +2,7 @@
 //! [`directory::DirectoryHandle`] bọc kho.
 #![forbid(unsafe_code)]
 
+pub mod attachments;
 pub mod backup;
 pub mod dashboard;
 pub mod directory;

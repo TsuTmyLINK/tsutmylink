@@ -11,10 +11,10 @@ String statusLabel(AppLocalizations l, DocStatus s) => switch (s) {
   DocStatus.cancelled => l.statusCancelled,
 };
 
-String priorityLabel(AppLocalizations l, int p) => switch (p) {
-  2 => l.priorityUrgent,
-  1 => l.priorityHigh,
-  _ => l.priorityNormal,
+String urgencyLabel(AppLocalizations l, int p) => switch (p) {
+  2 => l.urgencyFlash,
+  1 => l.urgencyUrgent,
+  _ => l.urgencyNormal,
 };
 
 /// `YYYY-MM-DD` ⇒ `dd/mm/yyyy` (cách viết ngày của văn bản hành chính); rỗng ⇒ ''.

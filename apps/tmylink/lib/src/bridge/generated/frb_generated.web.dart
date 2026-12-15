@@ -7,6 +7,7 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api.dart';
+import 'api/attachments.dart';
 import 'api/backup.dart';
 import 'api/dashboard.dart';
 import 'api/directory.dart';
@@ -194,6 +195,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiError dco_decode_api_error(dynamic raw);
 
   @protected
+  AttachmentContent dco_decode_attachment_content(dynamic raw);
+
+  @protected
+  AttachmentCount dco_decode_attachment_count(dynamic raw);
+
+  @protected
+  AttachmentDto dco_decode_attachment_dto(dynamic raw);
+
+  @protected
+  AttachmentLimits dco_decode_attachment_limits(dynamic raw);
+
+  @protected
   BackupFile dco_decode_backup_file(dynamic raw);
 
   @protected
@@ -300,6 +313,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<AttachmentCount> dco_decode_list_attachment_count(dynamic raw);
+
+  @protected
+  List<AttachmentDto> dco_decode_list_attachment_dto(dynamic raw);
 
   @protected
   List<DocStatus> dco_decode_list_doc_status(dynamic raw);
@@ -630,6 +649,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiError sse_decode_api_error(SseDeserializer deserializer);
 
   @protected
+  AttachmentContent sse_decode_attachment_content(SseDeserializer deserializer);
+
+  @protected
+  AttachmentCount sse_decode_attachment_count(SseDeserializer deserializer);
+
+  @protected
+  AttachmentDto sse_decode_attachment_dto(SseDeserializer deserializer);
+
+  @protected
+  AttachmentLimits sse_decode_attachment_limits(SseDeserializer deserializer);
+
+  @protected
   BackupFile sse_decode_backup_file(SseDeserializer deserializer);
 
   @protected
@@ -736,6 +767,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<AttachmentCount> sse_decode_list_attachment_count(SseDeserializer deserializer);
+
+  @protected
+  List<AttachmentDto> sse_decode_list_attachment_dto(SseDeserializer deserializer);
 
   @protected
   List<DocStatus> sse_decode_list_doc_status(SseDeserializer deserializer);
@@ -1095,6 +1132,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_api_error(ApiError self, SseSerializer serializer);
 
   @protected
+  void sse_encode_attachment_content(AttachmentContent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_attachment_count(AttachmentCount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_attachment_dto(AttachmentDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_attachment_limits(AttachmentLimits self, SseSerializer serializer);
+
+  @protected
   void sse_encode_backup_file(BackupFile self, SseSerializer serializer);
 
   @protected
@@ -1201,6 +1250,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_attachment_count(List<AttachmentCount> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_attachment_dto(List<AttachmentDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_doc_status(List<DocStatus> self, SseSerializer serializer);

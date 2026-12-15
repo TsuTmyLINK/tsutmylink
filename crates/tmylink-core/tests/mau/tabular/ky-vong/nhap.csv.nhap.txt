@@ -93,7 +93,7 @@ Văn bản nhập (5):
         },
     ),
     status: InProgress,
-    priority: 2,
+    priority: 1,
     done_on: None,
     leader: "",
     co_departments: "",

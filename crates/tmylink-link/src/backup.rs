@@ -7,7 +7,8 @@
 //!   vào bản sao lưu - giống đồng bộ.
 //! - Khôi phục = hợp theo LWW qua `Store::restore` (cùng đường kiểm với đồng bộ): bản cục bộ mới hơn được giữ, bia
 //!   mộ không bị làm sống lại, lặp lại không tạo bản sao; kho giữ mã nút của chính nó (ADR-0004 mục 4.7).
-//! - Khác `schema_version` ⇒ từ chối (luật L5); riêng v4 ⇒ v5 nâng tự động (chỉ thêm trường văn bản rỗng, ADR-0015).
+//! - Khác `schema_version` ⇒ từ chối (luật L5); riêng v4/v5 ⇒ v6 nâng tự động: v4 ⇒ v5 chỉ thêm trường văn bản rỗng
+//!   (ADR-0015), v5 ⇒ v6 đổi độ ưu tiên "Khẩn" cũ (2) thành độ khẩn "Khẩn" (1) (ADR-0016 mục 2.1).
 
 use std::collections::BTreeSet;
 
@@ -148,15 +149,15 @@ pub fn inspect_backup(bytes: &[u8]) -> Result<BackupInfo, BackupError> {
     })
 }
 
-/// Lược đồ cũ còn nâng được lên lược đồ hiện hành khi khôi phục (ADR-0015 mục 2.1 điểm 2).
-const UPGRADABLE_SCHEMA: u32 = 4;
+/// Lược đồ cũ còn nâng được lên lược đồ hiện hành khi khôi phục (ADR-0015 mục 2.1 điểm 2, ADR-0016 mục 2.1).
+const UPGRADABLE_SCHEMAS: [u32; 2] = [4, 5];
 
 /// Trường văn bản thêm ở lược đồ v5 (`0005_giao_viec.sql`): bản sao lưu v4 không có, khôi phục điền rỗng.
 const V5_DOCUMENT_FIELDS: [&str; 4] = ["leader", "co_departments", "expected_output", "remark"];
 
 fn check_schema(backup: u32) -> Result<(), BackupError> {
     let local = local_schema();
-    if backup == local || (backup == UPGRADABLE_SCHEMA && local == UPGRADABLE_SCHEMA + 1) {
+    if backup == local || (UPGRADABLE_SCHEMAS.contains(&backup) && local == 6) {
         Ok(())
     } else {
         Err(BackupError::SchemaMismatch { backup, local })
@@ -179,6 +180,21 @@ fn upgrade_v4(changes: &mut [Change]) -> Result<(), BackupError> {
         }
     }
     Ok(())
+}
+
+/// Nâng bản ghi văn bản v4/v5 lên v6: độ ưu tiên cũ Thường/Cao/Khẩn (0/1/2) ⇒ độ khẩn theo NHÃN, Cao và Khẩn đều thành
+/// Khẩn (1) - không tự nâng lên Hoả tốc (cùng luật `0006_dinh_kem_do_khan.sql`). Giá trị lạ để nguyên cho đường kiểm của lõi.
+fn upgrade_v5(changes: &mut [Change]) {
+    for c in changes
+        .iter_mut()
+        .filter(|c| c.entity == Entity::Document && !c.deleted)
+    {
+        if let Some(p) = c.fields.get_mut("priority")
+            && p.as_i64() == Some(2)
+        {
+            *p = serde_json::Value::from(1);
+        }
+    }
 }
 
 /// Kết quả khôi phục.
@@ -234,8 +250,11 @@ pub fn parse_backup(bytes: &[u8], password: Option<&str>) -> Result<ParsedBackup
         return Err(BackupError::Format("thiếu bảng"));
     }
     let audit = audit.ok_or(BackupError::Format("thiếu nhật ký thao tác"))?;
-    if schema != local_schema() {
+    if schema == 4 {
         upgrade_v4(&mut changes)?;
+    }
+    if schema < 6 {
+        upgrade_v5(&mut changes);
     }
     Ok(ParsedBackup { changes, audit })
 }

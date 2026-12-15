@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../bridge/generated/api/error.dart';
+import '../services/attachment_files.dart' show attachmentExtensions;
 import '../utils/vi_text.dart';
 import 'document_repository.dart';
 
@@ -25,6 +26,9 @@ final class MemoryDocumentRepository implements DocumentRepository {
 
   /// Đặt lỗi cho lần ghi kế (test lỗi trường lõi trả về).
   Object? failNextWrite;
+
+  /// Đặt lỗi cho lần đính kèm tệp kế (test lỗi khi ghi tệp chờ sau khi đã tạo văn bản).
+  Object? failAttachmentNext;
 
   void _maybeFailWrite() {
     if (failNextWrite case final e?) {
@@ -55,6 +59,51 @@ final class MemoryDocumentRepository implements DocumentRepository {
 
   @override
   Future<void> clearDraft(String slot) async => drafts.remove(slot);
+
+  /// Tệp đính kèm (mô phỏng lõi: chỉ kiểm đuôi + văn bản còn sống; loại theo chữ ký do test Rust phủ).
+  final files = <AttachmentContent>[];
+
+  @override
+  Future<List<AttachmentDto>> attachments(String documentId) async => [
+    for (final f in files)
+      if (f.meta.documentId == documentId) f.meta,
+  ];
+
+  @override
+  Future<AttachmentDto> addAttachment(String documentId, String name, Uint8List data) async {
+    if (failAttachmentNext case final e?) {
+      failAttachmentNext = null;
+      throw e;
+    }
+    _maybeFailWrite();
+    if (!_docs.any((d) => d.id == documentId)) {
+      throw const ApiError(code: 'record.not_found', detail: 'không tìm thấy văn bản');
+    }
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+    if (!attachmentExtensions.contains(ext)) {
+      throw const ApiError(code: 'attachment.bad_type', detail: 'loại tệp không được phép');
+    }
+    final meta = AttachmentDto(
+      id: 'tep-${++_seq}',
+      documentId: documentId,
+      name: name,
+      mime: ext == 'pdf' ? 'application/pdf' : 'application/octet-stream',
+      size: BigInt.from(data.length),
+      sha256: '',
+      createdMs: _seq,
+    );
+    files.add(AttachmentContent(meta: meta, data: data));
+    return meta;
+  }
+
+  @override
+  Future<AttachmentContent> readAttachment(String id) async => files.firstWhere(
+    (f) => f.meta.id == id,
+    orElse: () => throw const ApiError(code: 'attachment.not_found', detail: 'không tìm thấy tệp'),
+  );
+
+  @override
+  Future<void> deleteAttachment(String id) async => files.removeWhere((f) => f.meta.id == id);
 
   @override
   Future<DocumentPage> query(DocumentQuery q) async {
@@ -137,7 +186,10 @@ final class MemoryDocumentRepository implements DocumentRepository {
   }
 
   @override
-  Future<void> delete(String id) async => _docs.removeWhere((d) => d.id == id);
+  Future<void> delete(String id) async {
+    _docs.removeWhere((d) => d.id == id);
+    files.removeWhere((f) => f.meta.documentId == id);
+  }
 
   /// Tệp nhập giả cho lần mở kế (test). `null` ⇒ lõi giả báo `import.malformed`.
   MemoryImport? nextImport;

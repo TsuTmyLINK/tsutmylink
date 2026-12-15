@@ -145,4 +145,13 @@ void main() {
     expect(back.direction, DocDirection.outgoing);
     expect(back.texts, {'number': '1/QĐ'}, reason: 'chỉ nhận ô đã biết');
   });
+
+  test('nháp v1 của bản cũ: Khẩn (2) ⇒ Khẩn (1), không tự nâng lên Hoả tốc (ADR-0016)', () {
+    String v1(int p) => '{"v":1,"direction":"incoming","status":"new_","priority":$p,"texts":{}}';
+    expect(DocumentDraft.fromJson(v1(2))!.priority, 1);
+    expect(DocumentDraft.fromJson(v1(1))!.priority, 1);
+    expect(DocumentDraft.fromJson(v1(0))!.priority, 0);
+    const d = DocumentDraft(direction: DocDirection.incoming, status: DocStatus.new_, priority: 2, texts: {});
+    expect(DocumentDraft.fromJson(d.toJson())!.priority, 2, reason: 'nháp v2 giữ Hoả tốc');
+  });
 }

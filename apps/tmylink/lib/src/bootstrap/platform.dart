@@ -3,6 +3,7 @@ import '../data/document_repository.dart';
 import '../services/app_lock.dart';
 import '../services/app_updater.dart';
 import '../services/app_window.dart';
+import '../services/attachment_files.dart';
 import '../services/data_backup.dart';
 import '../services/device_guard.dart';
 import '../services/device_sync.dart';
@@ -69,6 +70,9 @@ abstract interface class PlatformBindings {
 
   /// Chọn tệp CSV/XLSX để nhập sổ văn bản + lưu tệp xuất.
   TableFiles get tableFiles;
+
+  /// Chọn tệp đính kèm + mở tệp đã đính kèm qua thư mục tạm riêng (ADR-0016).
+  AttachmentFiles get attachmentFiles;
 
   /// Cổng phiên bản (P8, `APP_INTEGRITY.md` mục 2.2): bản kê có chữ ký, đệm ở thư mục hỗ trợ của app.
   UpdateChecker get updates;

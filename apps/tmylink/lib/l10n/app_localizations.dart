@@ -913,11 +913,11 @@ abstract class AppLocalizations {
   /// **'Trạng thái'**
   String get docsColStatus;
 
-  /// No description provided for @docsColPriority.
+  /// No description provided for @docsColUrgency.
   ///
   /// In vi, this message translates to:
-  /// **'Độ ưu tiên'**
-  String get docsColPriority;
+  /// **'Độ khẩn'**
+  String get docsColUrgency;
 
   /// No description provided for @docsColDoneOn.
   ///
@@ -979,23 +979,23 @@ abstract class AppLocalizations {
   /// **'Đã huỷ'**
   String get statusCancelled;
 
-  /// No description provided for @priorityNormal.
+  /// No description provided for @urgencyNormal.
   ///
   /// In vi, this message translates to:
   /// **'Thường'**
-  String get priorityNormal;
+  String get urgencyNormal;
 
-  /// No description provided for @priorityHigh.
-  ///
-  /// In vi, this message translates to:
-  /// **'Cao'**
-  String get priorityHigh;
-
-  /// No description provided for @priorityUrgent.
+  /// No description provided for @urgencyUrgent.
   ///
   /// In vi, this message translates to:
   /// **'Khẩn'**
-  String get priorityUrgent;
+  String get urgencyUrgent;
+
+  /// No description provided for @urgencyFlash.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoả tốc'**
+  String get urgencyFlash;
 
   /// No description provided for @dueOverdue.
   ///
@@ -1066,7 +1066,7 @@ abstract class AppLocalizations {
   /// No description provided for @docsSecretWarning.
   ///
   /// In vi, this message translates to:
-  /// **'Không nhập văn bản mật, tối mật, tuyệt mật. Chỉ ghi thông tin quản lý (số, ngày, trích yếu, người xử lý), không đính kèm nội dung văn bản.'**
+  /// **'Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá và chỉ lưu trên máy này.'**
   String get docsSecretWarning;
 
   /// No description provided for @docsNoNumber.
@@ -2808,6 +2808,156 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'trang cửa hàng'**
   String get externalTargetStore;
+
+  /// No description provided for @attachmentsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp đính kèm'**
+  String get attachmentsTitle;
+
+  /// No description provided for @attachmentsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã hoá, chỉ lưu trên máy này. Tối đa 50 MB mỗi tệp: PDF, Word, Excel, PowerPoint, ODT/ODS, ảnh JPG/PNG, TXT.'**
+  String get attachmentsHint;
+
+  /// No description provided for @attachmentsUpload.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải tệp lên'**
+  String get attachmentsUpload;
+
+  /// No description provided for @attachmentsEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có tệp nào.'**
+  String get attachmentsEmpty;
+
+  /// No description provided for @attachmentsPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp được lưu cùng văn bản khi bấm Lưu.'**
+  String get attachmentsPending;
+
+  /// No description provided for @attachmentsFileType.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài liệu'**
+  String get attachmentsFileType;
+
+  /// No description provided for @attachmentOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở'**
+  String get attachmentOpen;
+
+  /// No description provided for @attachmentSaveAs.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ra máy'**
+  String get attachmentSaveAs;
+
+  /// No description provided for @attachmentDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tệp'**
+  String get attachmentDelete;
+
+  /// No description provided for @attachmentDeleteConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tệp \"{name}\"? Không hoàn tác được.'**
+  String attachmentDeleteConfirm(String name);
+
+  /// No description provided for @attachmentWarnTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trước khi đính kèm'**
+  String get attachmentWarnTitle;
+
+  /// No description provided for @attachmentWarnBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được mã hoá trong kho của app và chỉ lưu trên máy này: không đồng bộ sang thiết bị khác, chưa có trong bản sao lưu .tsubak.'**
+  String get attachmentWarnBody;
+
+  /// No description provided for @attachmentWarnContinue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tệp'**
+  String get attachmentWarnContinue;
+
+  /// No description provided for @docsDeleteAttachments.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp đính kèm của văn bản cũng bị xoá vĩnh viễn (chưa có trong bản sao lưu).'**
+  String docsDeleteAttachments(int count);
+
+  /// No description provided for @attachmentsSomeFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản đã lưu; {count} tệp không đính kèm được.'**
+  String attachmentsSomeFailed(int count);
+
+  /// No description provided for @attachmentAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đính kèm {count} tệp.'**
+  String attachmentAdded(int count);
+
+  /// No description provided for @errorAttachmentTooLarge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp lớn hơn 50 MB.'**
+  String get errorAttachmentTooLarge;
+
+  /// No description provided for @errorAttachmentTooMany.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi văn bản đính kèm tối đa 20 tệp.'**
+  String get errorAttachmentTooMany;
+
+  /// No description provided for @errorAttachmentQuota.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dùng hết 2 GB dành cho tệp đính kèm trên máy này.'**
+  String get errorAttachmentQuota;
+
+  /// No description provided for @errorAttachmentBadType.
+  ///
+  /// In vi, this message translates to:
+  /// **'Loại tệp không được hỗ trợ, hoặc nội dung không khớp đuôi tệp.'**
+  String get errorAttachmentBadType;
+
+  /// No description provided for @errorAttachmentBadName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên tệp không hợp lệ.'**
+  String get errorAttachmentBadName;
+
+  /// No description provided for @errorAttachmentConfidential.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên tệp có dấu hiệu văn bản mật - không đính kèm.'**
+  String get errorAttachmentConfidential;
+
+  /// No description provided for @errorAttachmentEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp rỗng.'**
+  String get errorAttachmentEmpty;
+
+  /// No description provided for @errorAttachmentCorrupt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp đính kèm bị hỏng, không mở được.'**
+  String get errorAttachmentCorrupt;
+
+  /// No description provided for @errorAttachmentNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy tệp đính kèm.'**
+  String get errorAttachmentNotFound;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -449,7 +449,7 @@ pub enum Field {
     DueOn,
     /// Trạng thái.
     Status,
-    /// Độ ưu tiên.
+    /// Độ khẩn.
     Priority,
     /// Ngày xong.
     DoneOn,
@@ -521,7 +521,7 @@ impl Field {
             Self::Department => "Bộ phận xử lý",
             Self::DueOn => "Hạn xử lý",
             Self::Status => "Trạng thái",
-            Self::Priority => "Độ ưu tiên",
+            Self::Priority => "Độ khẩn",
             Self::DoneOn => "Ngày xong",
             Self::Leader => "Lãnh đạo chỉ đạo",
             Self::CoDepartments => "Phòng / Đơn vị phối hợp",
@@ -616,7 +616,7 @@ impl Field {
                 "tien do",
                 "status",
             ],
-            Self::Priority => &["do uu tien", "uu tien", "do khan", "muc do khan", "priority"],
+            Self::Priority => &["do khan", "muc do khan", "do uu tien", "uu tien", "priority"],
             Self::DoneOn => &["ngay xong", "ngay hoan thanh", "ngay xu ly xong", "done on"],
             Self::Leader | Self::CoDepartments | Self::ExpectedOutput | Self::Remark => self.aliases_v5(),
         }
@@ -762,7 +762,7 @@ fn is_filler_row(row: &Row, mapping: &[Option<Field>]) -> bool {
     summary_empty && row.cells.iter().any(signature)
 }
 
-/// Kiểm từng dòng theo ánh xạ: trích yếu bắt buộc, ngày/trạng thái/ưu tiên đúng dạng, quy tắc nghiệp vụ của
+/// Kiểm từng dòng theo ánh xạ: trích yếu bắt buộc, ngày/trạng thái/độ khẩn đúng dạng, quy tắc nghiệp vụ của
 /// [`Document`], độ dài cột, dấu hiệu văn bản mật, trùng `existing` hoặc trùng dòng trước trong tệp.
 pub fn plan_import<S: BuildHasher>(
     table: &Table,
@@ -967,8 +967,11 @@ fn parse_status(s: &str) -> std::result::Result<Status, ()> {
 fn parse_priority(s: &str) -> std::result::Result<i64, ()> {
     match header_key(s).as_str() {
         "" | "0" | "thuong" | "binh thuong" | "normal" => Ok(0),
-        "1" | "cao" | "high" => Ok(1),
-        "2" | "khan" | "thuong khan" | "hoa toc" | "hoa toc hen gio" | "urgent" => Ok(2),
+        // Độ khẩn (ADR-0016): "Cao" của bản cũ = Khẩn; Thượng khẩn làm tròn LÊN Hoả tốc để không lỡ hạn. Số "2" và
+        // "urgent" mang nghĩa Khẩn ở bảng tính soạn theo bản cũ ⇒ Khẩn (không tự nâng lên Hoả tốc); Hoả tốc chỉ nhận
+        // từ nhãn chữ.
+        "1" | "2" | "khan" | "cao" | "high" | "urgent" => Ok(1),
+        "hoa toc" | "thuong khan" | "hoa toc hen gio" => Ok(2),
         _ => Err(()),
     }
 }
@@ -1038,8 +1041,8 @@ fn status_label(s: Status) -> &'static str {
 
 fn priority_label(p: i64) -> &'static str {
     match p {
-        1 => "Cao",
-        2 => "Khẩn",
+        1 => "Khẩn",
+        2 => "Hoả tốc",
         _ => "Thường",
     }
 }

@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'attachments.dart';
 import 'backup.dart';
 import 'dashboard.dart';
 import 'documents.dart';
@@ -31,6 +32,13 @@ List<Highlight> highlightRanges({required String text, required String query}) =
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>>
 abstract class DirectoryHandle implements RustOpaqueInterface {
+  /// Đính kèm tệp vào văn bản. Lỗi `attachment.*` (loại, tên, cỡ, số tệp, dung lượng, dấu hiệu mật) hoặc
+  /// `record.not_found` khi văn bản không còn.
+  Future<AttachmentDto> addAttachment({required String documentId, required String name, required List<int> data});
+
+  /// Số tệp của các văn bản (chỉ văn bản có tệp) - biểu tượng kẹp giấy ở bảng.
+  Future<List<AttachmentCount>> attachmentCounts({required List<String> documentIds});
+
   /// Tạo bản sao lưu. `password` = `None` ⇒ không mã hoá (giao diện chỉ cho khi người dùng chủ động tắt, có cảnh
   /// báo). Mật khẩu < 10 ký tự ⇒ `backup.weak_password`. Argon2id mất vài giây - Dart hiện vòng chờ.
   Future<BackupFile> backupExport({String? password});
@@ -66,6 +74,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Thêm văn bản. Sai ⇒ `record.invalid` kèm `field`.
   Future<DocumentDto> createDocument({required DocumentInput input});
 
+  /// Xoá một tệp đính kèm.
+  Future<void> deleteAttachment({required String id});
+
   /// Xoá văn bản (bia mộ - đồng bộ xoá sang thiết bị khác).
   Future<void> deleteDocument({required String id});
 
@@ -94,6 +105,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Gói đã cài.
   Future<List<InstalledPackDto>> installedPacks();
 
+  /// Tệp đính kèm của một văn bản, cũ trước.
+  Future<List<AttachmentDto>> listAttachments({required String documentId});
+
   /// Công tắc tổng "Giám sát truy cập" (cài đặt của thiết bị, mặc định TẮT, không đồng bộ).
   Future<bool> monitorEnabled();
 
@@ -110,6 +124,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
 
   /// Lọc + sắp + phân trang sổ văn bản.
   Future<DocumentPage> queryDocuments({required DocumentQuery query});
+
+  /// Nội dung một tệp; hỏng ⇒ `attachment.corrupt`, không có ⇒ `attachment.not_found`.
+  Future<AttachmentContent> readAttachment({required String id});
 
   /// Gỡ gói (xoá mọi mục gói quản lý, bỏ ghim khoá). Trả về số bản ghi đã xoá.
   Future<int> removePack({required String packId});

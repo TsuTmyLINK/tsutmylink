@@ -543,7 +543,7 @@ pub struct Document {
     pub due_on: Option<CivilDate>,
     /// Trạng thái.
     pub status: Status,
-    /// Độ ưu tiên: 0 thường, 1 cao, 2 khẩn.
+    /// Độ khẩn: 0 Thường, 1 Khẩn, 2 Hoả tốc (ADR-0016; trước v6 là độ ưu tiên Thường/Cao/Khẩn).
     pub priority: i64,
     /// Ngày xong.
     pub done_on: Option<CivilDate>,

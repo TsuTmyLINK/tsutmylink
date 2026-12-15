@@ -6,9 +6,11 @@ import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/directory_repository.dart' show ApiError;
 import '../../data/document_repository.dart';
+import '../../services/attachment_files.dart';
 import '../../services/unsaved_work.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import 'document_attachments.dart';
 import 'document_labels.dart';
 
 /// Độ dài tối đa - khớp lõi (`model.rs`: SHORT 100, NAME 200, LONG 4000).
@@ -32,8 +34,9 @@ final class DocumentDraft {
     required this.texts,
   });
 
-  /// Phiên bản định dạng nháp (đổi trường ⇒ tăng; bản lạ ⇒ bỏ nháp).
-  static const version = 1;
+  /// Phiên bản định dạng nháp (đổi trường ⇒ tăng; bản lạ ⇒ bỏ nháp). v2 (lược đồ v6, ADR-0016): `priority` là độ khẩn
+  /// Thường/Khẩn/Hoả tốc; nháp v1 do bản cũ ghi trước khi cập nhật mang nghĩa Thường/Cao/Khẩn ⇒ 2 đổi về 1 như migration 0006.
+  static const version = 2;
 
   /// Tên các ô chữ (khớp khoá `doc-<tên>` của biểu mẫu).
   /// Thêm ô mới KHÔNG cần tăng [version]: [fromJson] bỏ qua ô thiếu, nên nháp do bản cũ ghi trước khi cập nhật vẫn mở lại được.
@@ -73,7 +76,9 @@ final class DocumentDraft {
   static DocumentDraft? fromJson(String raw) {
     try {
       final m = jsonDecode(raw);
-      if (m is! Map<String, Object?> || m['v'] != version) return null;
+      if (m is! Map<String, Object?>) return null;
+      final v = m['v'];
+      if (v != version && v != 1) return null;
       final texts = m['texts'];
       if (texts is! Map<String, Object?>) return null;
       final id = m['id'];
@@ -82,7 +87,7 @@ final class DocumentDraft {
         id: id is String ? id : null,
         direction: DocDirection.values.byName(m['direction']! as String),
         status: DocStatus.values.byName(m['status']! as String),
-        priority: priority is int && priority >= 0 && priority <= 2 ? priority : 0,
+        priority: priority is int && priority >= 0 && priority <= 2 ? (v == 1 && priority == 2 ? 1 : priority) : 0,
         texts: {
           for (final f in fields)
             if (texts[f] case final String v) f: v,
@@ -94,9 +99,22 @@ final class DocumentDraft {
   }
 }
 
-/// Mở biểu mẫu thêm (khi [existing] `null`) hoặc sửa văn bản. Trả về bản ghi đã lưu, `null` khi huỷ. [draft] (mở lại
+/// Kết quả lưu biểu mẫu: bản ghi + số tệp chờ không đính kèm được (văn bản vẫn đã lưu).
+typedef DocumentSaved = ({DocumentDto doc, int failedFiles});
+
+/// Báo kết quả lưu: "Đã lưu" hoặc cảnh báo khi có tệp không đính kèm được (một thông báo - cái sau không đè cái trước).
+void showDocumentSaved(BuildContext context, DocumentSaved r) {
+  final l = AppLocalizations.of(context);
+  if (r.failedFiles > 0) {
+    showWarning(context, l.attachmentsSomeFailed(r.failedFiles));
+  } else {
+    showInfo(context, l.docsSaved);
+  }
+}
+
+/// Mở biểu mẫu thêm (khi [existing] `null`) hoặc sửa văn bản. Trả về kết quả lưu, `null` khi huỷ. [draft] (mở lại
 /// sau cập nhật) đè nội dung ban đầu.
-Future<DocumentDto?> showDocumentForm(
+Future<DocumentSaved?> showDocumentForm(
   BuildContext context, {
   DocumentDto? existing,
   DocDirection? direction,
@@ -108,7 +126,7 @@ Future<DocumentDto?> showDocumentForm(
     direction: draft?.direction ?? direction ?? existing?.direction ?? DocDirection.incoming,
     draft: draft,
   );
-  return showDialog<DocumentDto>(
+  return showDialog<DocumentSaved>(
     context: context,
     barrierDismissible: false,
     builder: (_) => narrow
@@ -177,6 +195,9 @@ class _DocumentFormState extends State<DocumentForm> {
   /// Lỗi lõi trả về theo tên trường (`record.invalid` + `field`) - hiện ngay dưới đúng ô.
   final _serverErrors = <String, String>{};
   bool _saving = false;
+
+  /// Tệp chọn khi thêm văn bản mới - ghi sau khi văn bản được tạo (ADR-0016).
+  final _pendingFiles = <PickedAttachment>[];
 
   @override
   void initState() {
@@ -280,8 +301,10 @@ class _DocumentFormState extends State<DocumentForm> {
     try {
       final repo = scope.documents;
       final saved = widget.existing == null ? await repo.create(input) : await repo.update(widget.existing!.id, input);
+      final failed = _pendingFiles.isEmpty ? 0 : await uploadPending(repo, saved.id, _pendingFiles);
       scope.documentChanges.bump();
-      if (mounted) Navigator.of(context).pop(saved);
+      if (!mounted) return;
+      Navigator.of(context).pop((doc: saved, failedFiles: failed));
     } on ApiError catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -504,9 +527,9 @@ class _DocumentFormState extends State<DocumentForm> {
                       key: const ValueKey('doc-priority'),
                       style: t.bodyLarge,
                       initialValue: _priority,
-                      decoration: InputDecoration(labelText: l.docsColPriority),
+                      decoration: InputDecoration(labelText: l.docsColUrgency),
                       items: [
-                        for (final v in const [0, 1, 2]) DropdownMenuItem(value: v, child: Text(priorityLabel(l, v))),
+                        for (final v in const [0, 1, 2]) DropdownMenuItem(value: v, child: Text(urgencyLabel(l, v))),
                       ],
                       onChanged: (v) => setState(() => _priority = v ?? 0),
                     ),
@@ -543,6 +566,12 @@ class _DocumentFormState extends State<DocumentForm> {
                     _text(l, 'remark', DocLimits.summary),
                     maxLines: 3,
                     maxLength: DocLimits.summary,
+                  ),
+                  const SizedBox(height: TsSpace.s4),
+                  DocumentAttachments(
+                    key: const ValueKey('doc-attachments'),
+                    documentId: widget.existing?.id,
+                    pending: _pendingFiles,
                   ),
                   const SizedBox(height: TsSpace.s4),
                 ],

@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
+import '../bridge/generated/api/attachments.dart';
 import '../bridge/generated/api/dashboard.dart';
 import '../bridge/generated/api/directory.dart';
 import '../bridge/generated/api/documents.dart';
 import '../bridge/generated/api/table_io.dart';
 
+export '../bridge/generated/api/attachments.dart' show AttachmentContent, AttachmentDto;
 export '../bridge/generated/api/dashboard.dart' show DocumentStatsDto, StatusCountsDto;
 export '../bridge/generated/api/documents.dart'
     show DocDirection, DocSort, DocStatus, DocumentDto, DocumentInput, DocumentPage, DocumentQuery;
@@ -55,6 +57,16 @@ abstract interface class DocumentRepository {
 
   /// Xoá nháp (cài đặt lỗi ⇒ nháp đã ghi thành cũ).
   Future<void> clearDraft(String slot);
+
+  /// Tệp đính kèm của văn bản (ADR-0016) - nội dung trong kho mã hoá, chỉ trên máy này.
+  Future<List<AttachmentDto>> attachments(String documentId);
+
+  /// Lõi kiểm loại (chữ ký đầu tệp khớp đuôi), tên, cỡ, số tệp, dấu hiệu mật ⇒ lỗi `attachment.*`.
+  Future<AttachmentDto> addAttachment(String documentId, String name, Uint8List data);
+
+  /// Nội dung đã kiểm SHA-256; hỏng ⇒ `attachment.corrupt`.
+  Future<AttachmentContent> readAttachment(String id);
+  Future<void> deleteAttachment(String id);
 }
 
 final class RustDocumentRepository implements DocumentRepository {
@@ -83,6 +95,15 @@ final class RustDocumentRepository implements DocumentRepository {
   Future<String?> takeDraft(String slot) => _h.takeDraft(slot: slot);
   @override
   Future<void> clearDraft(String slot) => _h.clearDraft(slot: slot);
+  @override
+  Future<List<AttachmentDto>> attachments(String documentId) => _h.listAttachments(documentId: documentId);
+  @override
+  Future<AttachmentDto> addAttachment(String documentId, String name, Uint8List data) =>
+      _h.addAttachment(documentId: documentId, name: name, data: data);
+  @override
+  Future<AttachmentContent> readAttachment(String id) => _h.readAttachment(id: id);
+  @override
+  Future<void> deleteAttachment(String id) => _h.deleteAttachment(id: id);
 }
 
 final class _RustImport implements DocumentImport {

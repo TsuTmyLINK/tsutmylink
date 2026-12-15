@@ -89,6 +89,15 @@ pub enum Error {
     #[cfg(feature = "tabular")]
     #[error(transparent)]
     Table(crate::tabular::TableError),
+    /// Tệp đính kèm bị từ chối (ADR-0016).
+    #[error(transparent)]
+    Attachment(crate::attachment::AttachmentError),
+    /// Không có tệp đính kèm (đã xoá, hoặc văn bản đã xoá).
+    #[error("không tìm thấy tệp đính kèm")]
+    AttachmentNotFound,
+    /// Nội dung tệp đính kèm không khớp SHA-256 đã ghi.
+    #[error("tệp đính kèm bị hỏng")]
+    AttachmentCorrupt,
     /// Lỗi SQLite.
     #[error(transparent)]
     Sqlite(#[from] rusqlite::Error),
@@ -116,6 +125,9 @@ impl Error {
             Self::Pack(e) => e.code(),
             #[cfg(feature = "tabular")]
             Self::Table(e) => e.code(),
+            Self::Attachment(e) => e.code(),
+            Self::AttachmentNotFound => "attachment.not_found",
+            Self::AttachmentCorrupt => "attachment.corrupt",
             Self::Sqlite(_) => "db.sqlite",
             Self::Json(_) => "internal.json",
         }

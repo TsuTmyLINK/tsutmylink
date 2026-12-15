@@ -10,7 +10,7 @@ Tiêu đề (16):
   [7] "Bộ phận xử lý" -> Some(Department)
   [8] "Hạn xử lý" -> Some(DueOn)
   [9] "Trạng thái" -> Some(Status)
-  [10] "Độ ưu tiên" -> Some(Priority)
+  [10] "Độ khẩn" -> Some(Priority)
   [11] "Ngày xong" -> Some(DoneOn)
   [12] "Lãnh đạo chỉ đạo" -> Some(Leader)
   [13] "Phòng / Đơn vị phối hợp" -> Some(CoDepartments)

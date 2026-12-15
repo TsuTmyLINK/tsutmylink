@@ -74,7 +74,7 @@ pub struct DocumentDto {
     pub due_on: Option<String>,
     /// Trạng thái.
     pub status: DocStatus,
-    /// Độ ưu tiên 0 thường, 1 cao, 2 khẩn.
+    /// Độ khẩn 0 Thường, 1 Khẩn, 2 Hoả tốc (ADR-0016).
     pub priority: i64,
     /// Ngày xong.
     pub done_on: Option<String>,
@@ -113,7 +113,7 @@ pub struct DocumentInput {
     pub due_on: Option<String>,
     /// Trạng thái.
     pub status: DocStatus,
-    /// Độ ưu tiên 0-2.
+    /// Độ khẩn 0-2: Thường, Khẩn, Hoả tốc (ADR-0016).
     pub priority: i64,
     /// Ngày xong - chỉ giữ khi trạng thái `Done` (trạng thái khác ⇒ bỏ).
     pub done_on: Option<String>,
