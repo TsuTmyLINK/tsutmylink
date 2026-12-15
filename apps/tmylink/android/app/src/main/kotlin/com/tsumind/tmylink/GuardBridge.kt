@@ -40,10 +40,9 @@ class GuardBridge(private val activity: Activity) {
                 result.success(true)
             }
             "official" -> {
-                val own = packageInfo(activity.packageManager, activity.packageName, null)
                 result.success(
-                    GuardRules.official(
-                        own?.let { signers(it) } ?: emptyList(),
+                    GuardRules.officialReading(
+                        { packageInfo(activity.packageManager, activity.packageName, null)?.let { signers(it) } ?: emptyList() },
                         GuardRules.parsePins(BuildConfig.SIGNING_CERT_SHA256),
                         BuildConfig.DEBUG,
                     ),

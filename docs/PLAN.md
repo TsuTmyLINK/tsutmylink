@@ -512,7 +512,9 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
   `test/tuong_phan_dieu_huong_test.dart` (NavigationBar + NavigationRail, hai chế độ).
 - [x] KN-0057: `androidx.biometric:biometric:1.4.0`; `BiometricText` + `AndroidAuthMessages` tiếng Việt.
 - [x] HD-0211: `release.yml` chạy `nang-ban-ke.py --kiem-da-noi` ở job đầu; `kenh-phat-hanh.yml` thêm `--kiem-sau` + Issue khi lệch (repo
-  không có job `nang-latest` - Release nháp); `update_gate.unofficial_test` = `device_guard_test.dart` (Android; Windows chưa ký Authenticode - O4).
+  không có job `nang-latest` - Release nháp); `update_gate.unofficial_test` = `device_guard_test.dart` - CHỈ phủ Android; **Windows = "na"**: bản GitHub chưa ký Authenticode (O4,
+  chi phí 0) nên chưa có cơ chế cục bộ, khoá `unofficial_test` chỉ nhận một chuỗi (đã góp ý bộ quy ước trong phiếu HD-0211). Có chứng thư
+  ⇒ thêm kiểm `WinVerifyTrust` + test Windows. Android lỗi đọc chứng thư ⇒ `false` (đóng an toàn, `GuardRules.officialReading`).
 - [x] KN-0061: không có luồng nâng quyền (NSIS `RequestExecutionLevel user`) ⇒ chỉ ghi nhận.
 - [ ] 👤 thử thật: KN-0057 trên máy ảo/máy Android 9 có vân tay; HD-0211 cài bản cũ ⇒ modal ⇒ "Cập nhật ngay" (gom vào P12).
 

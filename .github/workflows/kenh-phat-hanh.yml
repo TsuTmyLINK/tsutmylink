@@ -76,6 +76,8 @@ jobs:
             "- 401/503: thiếu/sai \`TSU_VERSIONS_TOKEN\` ở Environment \`versions\` (bí mật RIÊNG sản phẩm) - gửi phiếu cho phiên website chính \`tsumind\`; 403 = kênh chưa được cấp." \
             "- \`download_unverified\`: kiểm trang Release; lịch 6 giờ của workflow này tự thử lại." > body.md
           title="Chưa nâng latest kênh github cho $TAG"
-          so="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
+          # Tiêu đề so khớp qua jq --arg (tên thẻ có thể chứa dấu nháy - không nhúng vào biểu thức jq).
+          so="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "Chưa nâng latest kênh github in:title" --json number,title \
+            | jq -r --arg t "$title" '.[] | select(.title == $t) | .number' | head -1)"
           if [[ -n "$so" ]]; then gh issue comment "$so" -R "$GITHUB_REPOSITORY" --body-file body.md
           else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file body.md; fi
