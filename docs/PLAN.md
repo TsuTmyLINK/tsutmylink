@@ -496,7 +496,7 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 1. ~~**PH-KE**~~ XONG 13/12 (`v26.12.1201`) - phát hành bản Windows + Android kế (gom MAU-0002, HD-0106, HD-0127): nâng phiên bản, thẻ, kiểm tệp, công bố,
    `kenh:cai`, Scoop. Nghiệm thu HD-0163 trên máy thật (icon Windows, khay, launcher Android) là 👤.
-2. **PN1** - phiếu nhận 13-15/12 (sync `13.95.2`, HD-0209, KN-0057, HD-0211, KN-0061) - mục dưới.
+2. ~~**PN1**~~ XONG 15/12 (PR #81) - phiếu nhận 13-15/12 (sync `13.95.2`, HD-0209, KN-0057, HD-0211, KN-0061) - mục dưới.
 3. **PN2** - HD-0214 tự mở lại app sau cập nhật (Windows + Android) - LÀM TRƯỚC bản phát hành kế.
 4. **VB1** - thùng rác + chọn nhiều dòng.
 5. **VB2** - lịch sử sửa văn bản.
