@@ -2,7 +2,8 @@
 //! không có bản rõ trên đĩa. DK1: chỉ trên máy này - không đồng bộ TsuLink, không vào `.tsubak`, không ghi nhật ký thao
 //! tác (nhật ký đi sang máy khác).
 //!
-//! Lõi tự kiểm mọi thứ, không tin giao diện: cỡ, số tệp, tổng dung lượng, tên tệp, loại tệp theo CHỮ KÝ đầu tệp khớp đuôi,
+//! Lõi tự kiểm mọi thứ, không tin giao diện (ADR-0017): danh sách trắng 7 loại tệp với trần cỡ riêng, nội dung khớp đuôi
+//! (chữ ký + cấu trúc ZIP/OLE, không giải nén), từ chối macro/ActiveX/JavaScript PDF, số tệp và tổng dung lượng, tên tệp,
 //! dấu hiệu văn bản mật ở tên.
 
 use rusqlite::{OptionalExtension, params};
@@ -13,16 +14,24 @@ use crate::error::{Error, Result};
 use crate::model::Entity;
 use crate::store::{Store, not_found};
 
-/// Cỡ tối đa một tệp.
-pub const MAX_FILE_BYTES: usize = 50 * 1024 * 1024;
+/// Cỡ tối đa một tệp của loại lớn nhất (PDF) - trần riêng từng loại ở [`kinds`] (ADR-0017).
+pub const MAX_FILE_BYTES: usize = 30 * MIB;
 /// Số tệp tối đa của một văn bản.
 pub const MAX_PER_DOCUMENT: usize = 20;
+/// Tổng dung lượng tệp đính kèm tối đa của một văn bản.
+pub const MAX_DOCUMENT_BYTES: u64 = 100 * MIB as u64;
 /// Tổng dung lượng tệp đính kèm tối đa của một kho.
-pub const MAX_TOTAL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+pub const MAX_TOTAL_BYTES: u64 = 2 * 1024 * MIB as u64;
 /// Độ dài tên tệp tối đa (ký tự Unicode, kể cả đuôi).
 pub const MAX_NAME_CHARS: usize = 120;
 /// Độ dài tên tệp tối đa theo byte UTF-8: hệ tệp Android (ext4/f2fs) giới hạn 255 byte, chữ Việt có dấu tốn tới 3 byte.
 pub const MAX_NAME_BYTES: usize = 200;
+/// Số mục tối đa trong một tệp Office Open XML (tệp Word/Excel thật có vài chục tới vài trăm mục).
+pub const MAX_ZIP_ENTRIES: usize = 2_000;
+/// Tổng cỡ giải nén khai báo tối đa của một tệp Office Open XML (chặn bom zip trước khi app Office mở).
+pub const MAX_ZIP_UNPACKED: u64 = 256 * MIB as u64;
+
+const MIB: usize = 1024 * 1024;
 
 /// Lý do từ chối một tệp đính kèm. Mã ổn định ở [`AttachmentError::code`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -31,12 +40,15 @@ pub enum AttachmentError {
     /// Tệp rỗng.
     #[error("tệp rỗng")]
     Empty,
-    /// Lớn hơn [`MAX_FILE_BYTES`].
+    /// Lớn hơn trần của loại tệp (ADR-0017 mục 2.1).
     #[error("tệp quá lớn")]
     TooLarge,
     /// Văn bản đã có [`MAX_PER_DOCUMENT`] tệp.
     #[error("quá số tệp của một văn bản")]
     TooMany,
+    /// Vượt [`MAX_DOCUMENT_BYTES`] của một văn bản.
+    #[error("quá tổng dung lượng tệp của một văn bản")]
+    DocumentFull,
     /// Vượt [`MAX_TOTAL_BYTES`].
     #[error("hết dung lượng dành cho tệp đính kèm")]
     QuotaExceeded,
@@ -46,6 +58,9 @@ pub enum AttachmentError {
     /// Loại tệp không nằm trong danh sách cho phép, hoặc nội dung không khớp đuôi.
     #[error("loại tệp không được phép")]
     BadType,
+    /// Tệp có nội dung chạy được: macro VBA, ActiveX, JavaScript/lệnh mở chương trình/tệp nhúng trong PDF.
+    #[error("tệp có nội dung chạy được")]
+    ActiveContent,
     /// Tên tệp mang dấu hiệu văn bản mật (THREAT_MODEL T12).
     #[error("tên tệp có dấu hiệu văn bản mật")]
     Confidential,
@@ -59,9 +74,11 @@ impl AttachmentError {
             Self::Empty => "attachment.empty",
             Self::TooLarge => "attachment.too_large",
             Self::TooMany => "attachment.too_many",
+            Self::DocumentFull => "attachment.document_full",
             Self::QuotaExceeded => "attachment.quota",
             Self::BadName => "attachment.bad_name",
             Self::BadType => "attachment.bad_type",
+            Self::ActiveContent => "attachment.active_content",
             Self::Confidential => "attachment.confidential",
         }
     }
@@ -86,90 +103,85 @@ pub struct Attachment {
     pub created_ms: i64,
 }
 
-/// Loại tệp được phép: đuôi, MIME, và cách kiểm nội dung.
-struct Kind {
-    ext: &'static str,
-    mime: &'static str,
+/// Một loại tệp được phép (ADR-0017 mục 2.1): đuôi, MIME, trần cỡ, cách kiểm nội dung.
+#[derive(Debug)]
+pub struct Kind {
+    /// Đuôi (chữ thường, không dấu chấm).
+    pub ext: &'static str,
+    /// Kiểu MIME.
+    pub mime: &'static str,
+    /// Cỡ tối đa một tệp (byte).
+    pub max_bytes: usize,
     magic: Magic,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 enum Magic {
     Pdf,
-    Ole,
-    Zip,
+    /// OLE (Word/Excel 97-2003): tên luồng bắt buộc (một trong các tên).
+    Ole(&'static [&'static str]),
+    /// Office Open XML: thư mục phần chính bắt buộc.
+    Ooxml(&'static str),
     Jpeg,
     Png,
-    Text,
 }
 
 const KINDS: &[Kind] = &[
     Kind {
         ext: "pdf",
         mime: "application/pdf",
+        max_bytes: 30 * MIB,
         magic: Magic::Pdf,
-    },
-    Kind {
-        ext: "doc",
-        mime: "application/msword",
-        magic: Magic::Ole,
-    },
-    Kind {
-        ext: "xls",
-        mime: "application/vnd.ms-excel",
-        magic: Magic::Ole,
-    },
-    Kind {
-        ext: "ppt",
-        mime: "application/vnd.ms-powerpoint",
-        magic: Magic::Ole,
     },
     Kind {
         ext: "docx",
         mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        magic: Magic::Zip,
+        max_bytes: 20 * MIB,
+        magic: Magic::Ooxml("word/"),
     },
     Kind {
         ext: "xlsx",
         mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        magic: Magic::Zip,
+        max_bytes: 20 * MIB,
+        magic: Magic::Ooxml("xl/"),
     },
     Kind {
-        ext: "pptx",
-        mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        magic: Magic::Zip,
+        ext: "doc",
+        mime: "application/msword",
+        max_bytes: 10 * MIB,
+        magic: Magic::Ole(&["WordDocument"]),
     },
     Kind {
-        ext: "odt",
-        mime: "application/vnd.oasis.opendocument.text",
-        magic: Magic::Zip,
-    },
-    Kind {
-        ext: "ods",
-        mime: "application/vnd.oasis.opendocument.spreadsheet",
-        magic: Magic::Zip,
+        ext: "xls",
+        mime: "application/vnd.ms-excel",
+        max_bytes: 10 * MIB,
+        magic: Magic::Ole(&["Workbook", "Book"]),
     },
     Kind {
         ext: "jpg",
         mime: "image/jpeg",
+        max_bytes: 10 * MIB,
         magic: Magic::Jpeg,
     },
     Kind {
         ext: "jpeg",
         mime: "image/jpeg",
+        max_bytes: 10 * MIB,
         magic: Magic::Jpeg,
     },
     Kind {
         ext: "png",
         mime: "image/png",
+        max_bytes: 10 * MIB,
         magic: Magic::Png,
     },
-    Kind {
-        ext: "txt",
-        mime: "text/plain",
-        magic: Magic::Text,
-    },
 ];
+
+/// Các loại tệp được phép, kèm trần cỡ (giao diện dùng cho hộp chọn tệp và kiểm trước khi đọc tệp).
+#[must_use]
+pub fn kinds() -> &'static [Kind] {
+    KINDS
+}
 
 /// Đuôi tệp được phép (giao diện dùng cho hộp chọn tệp).
 #[must_use]
@@ -177,18 +189,154 @@ pub fn allowed_extensions() -> Vec<&'static str> {
     KINDS.iter().map(|k| k.ext).collect()
 }
 
+const OLE_MAGIC: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+
 impl Magic {
-    fn matches(self, b: &[u8]) -> bool {
-        match self {
-            Self::Pdf => b.starts_with(b"%PDF-"),
-            Self::Ole => b.starts_with(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]),
-            Self::Zip => b.starts_with(b"PK\x03\x04"),
+    /// Kiểm nội dung khớp loại; `Err(ActiveContent)` khi khớp loại nhưng có nội dung chạy được.
+    fn check(self, b: &[u8]) -> Result<(), AttachmentError> {
+        let ok = match self {
+            Self::Pdf => return check_pdf(b),
+            Self::Ole(streams) => return check_ole(b, streams),
+            Self::Ooxml(part) => return check_ooxml(b, part),
             Self::Jpeg => b.starts_with(&[0xFF, 0xD8, 0xFF]),
-            Self::Png => b.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]),
-            // Văn bản: UTF-8 hợp lệ, không có NUL (tệp nhị phân đổi đuôi thành .txt bị loại).
-            Self::Text => !b.contains(&0) && std::str::from_utf8(b).is_ok(),
+            Self::Png => {
+                b.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A])
+                    && b.get(12..16) == Some(b"IHDR")
+            }
+        };
+        if ok { Ok(()) } else { Err(AttachmentError::BadType) }
+    }
+}
+
+/// Tên PDF bị cấm (so sau khi giải mã `#xx`): chạy mã, mở chương trình, nhúng tệp/đa phương tiện.
+const PDF_ACTIVE_NAMES: [&[u8]; 5] = [b"JavaScript", b"JS", b"Launch", b"EmbeddedFile", b"RichMedia"];
+
+fn check_pdf(b: &[u8]) -> Result<(), AttachmentError> {
+    if !b.starts_with(b"%PDF-") {
+        return Err(AttachmentError::BadType);
+    }
+    let tail = &b[b.len().saturating_sub(1024)..];
+    if !tail.windows(5).any(|w| w == b"%%EOF") {
+        return Err(AttachmentError::BadType);
+    }
+    // Quét mọi tên PDF (`/Ten`), giải mã `#xx` (PDF 1.2+) để `/J#61vaScript` không lọt.
+    let mut i = 0;
+    let mut name = Vec::with_capacity(32);
+    while i < b.len() {
+        if b[i] != b'/' {
+            i += 1;
+            continue;
+        }
+        i += 1;
+        name.clear();
+        while i < b.len() && is_pdf_name_char(b[i]) && name.len() < 64 {
+            if b[i] == b'#'
+                && i + 2 < b.len()
+                && let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2]))
+            {
+                name.push(h << 4 | l);
+                i += 3;
+                continue;
+            }
+            name.push(b[i]);
+            i += 1;
+        }
+        if PDF_ACTIVE_NAMES.contains(&name.as_slice()) {
+            return Err(AttachmentError::ActiveContent);
         }
     }
+    Ok(())
+}
+
+/// Ký tự thường của tên PDF (khác khoảng trắng và ký tự phân cách `()<>[]{}/%`).
+fn is_pdf_name_char(c: u8) -> bool {
+    c > b' '
+        && c < 0x7F
+        && !matches!(
+            c,
+            b'(' | b')' | b'<' | b'>' | b'[' | b']' | b'{' | b'}' | b'/' | b'%'
+        )
+}
+
+fn hex(c: u8) -> Option<u8> {
+    char::from(c).to_digit(16).and_then(|d| u8::try_from(d).ok())
+}
+
+/// Có mục thư mục CFB tên `name` (so không phân biệt hoa thường ASCII). Mục thư mục dài 128 byte và luôn bắt đầu ở vị trí
+/// chia hết cho 128 (đầu tệp 512 byte, cung 512/4096 byte): tên UTF-16LE 64 byte, độ dài tên (byte, kể cả NUL) ở byte 64,
+/// loại mục ở byte 66 (1 kho, 2 luồng). So đúng khuôn này - chữ "Macros" trong NỘI DUNG văn bản không bị tính.
+/// Không dựng cây CFB (không thêm bộ phân tích vào lõi; ADR-0017 mục 3).
+fn ole_has_entry(b: &[u8], name: &str) -> bool {
+    let want: Vec<u16> = name.encode_utf16().collect();
+    let name_bytes = want.len() * 2;
+    b.as_chunks::<128>().0.iter().skip(4).any(|e| {
+        usize::from(u16::from_le_bytes([e[64], e[65]])) == name_bytes + 2
+            && matches!(e[66], 1 | 2)
+            && e.get(name_bytes..name_bytes + 2) == Some(&[0, 0][..])
+            && e.as_chunks::<2>()
+                .0
+                .iter()
+                .take(want.len())
+                .map(|c| u16::from_le_bytes(*c))
+                .zip(&want)
+                .all(|(got, w)| same_ascii_ci(got, *w))
+    })
+}
+
+fn same_ascii_ci(a: u16, b: u16) -> bool {
+    match (u8::try_from(a), u8::try_from(b)) {
+        (Ok(x), Ok(y)) => x.eq_ignore_ascii_case(&y),
+        _ => a == b,
+    }
+}
+
+/// OLE (CFB): chữ ký + có luồng chính của đúng loại + không có kho macro/dự án VBA.
+fn check_ole(b: &[u8], streams: &[&str]) -> Result<(), AttachmentError> {
+    if !b.starts_with(&OLE_MAGIC) || !streams.iter().any(|s| ole_has_entry(b, s)) {
+        return Err(AttachmentError::BadType);
+    }
+    if ["_VBA_PROJECT", "_VBA_PROJECT_CUR", "Macros", "VBA"]
+        .iter()
+        .any(|s| ole_has_entry(b, s))
+    {
+        return Err(AttachmentError::ActiveContent);
+    }
+    Ok(())
+}
+
+/// Office Open XML: thư mục trung tâm ZIP hợp lệ, có `[Content_Types].xml` + phần chính đúng loại; không có macro VBA,
+/// ActiveX, mục mã hoá; số mục và tổng cỡ giải nén khai báo có trần. Không giải nén byte nào.
+fn check_ooxml(b: &[u8], part: &str) -> Result<(), AttachmentError> {
+    if !b.starts_with(b"PK\x03\x04") {
+        return Err(AttachmentError::BadType);
+    }
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(b)).map_err(|_| AttachmentError::BadType)?;
+    if zip.len() > MAX_ZIP_ENTRIES {
+        return Err(AttachmentError::BadType);
+    }
+    let (mut types, mut main, mut active, mut unpacked) = (false, false, false, 0_u64);
+    for i in 0..zip.len() {
+        let f = zip.by_index_raw(i).map_err(|_| AttachmentError::BadType)?;
+        if f.encrypted() {
+            return Err(AttachmentError::BadType);
+        }
+        unpacked = unpacked.saturating_add(f.size());
+        let name = f
+            .name()
+            .map_err(|_| AttachmentError::BadType)?
+            .to_ascii_lowercase();
+        types |= name == "[content_types].xml";
+        main |= name.starts_with(part);
+        active |=
+            name.ends_with("vbaproject.bin") || name.contains("activex/") || name.ends_with("vbadata.xml");
+    }
+    if !types || !main || unpacked > MAX_ZIP_UNPACKED {
+        return Err(AttachmentError::BadType);
+    }
+    if active {
+        return Err(AttachmentError::ActiveContent);
+    }
+    Ok(())
 }
 
 /// Tên thiết bị dành riêng của Windows (không phân biệt hoa thường, kể cả khi có đuôi).
@@ -296,10 +444,31 @@ fn classify(name: &str, data: &[u8]) -> Result<(String, &'static Kind), Attachme
         .iter()
         .find(|k| k.ext == ext)
         .ok_or(AttachmentError::BadType)?;
-    if !kind.magic.matches(data) {
-        return Err(AttachmentError::BadType);
+    if data.len() > kind.max_bytes {
+        return Err(AttachmentError::TooLarge);
     }
+    kind.magic.check(data)?;
     Ok((name, kind))
+}
+
+/// Kiểm một tệp sắp đính kèm như [`Store::add_attachment`] (trừ hạn mức của kho): tên đã làm sạch + loại tệp. Dùng cho
+/// fuzz và cho đường nhận tệp sau này (DK2: khôi phục/đồng bộ đi lại qua cùng bộ kiểm - ADR-0017).
+pub fn validate(name: &str, data: &[u8]) -> Result<(String, &'static Kind), AttachmentError> {
+    classify(name, data)
+}
+
+/// Hạn mức khi thêm một tệp cỡ `size` vào văn bản đang có `count` tệp / `doc_bytes` byte, kho đang có `total` byte.
+fn check_quota(count: u64, doc_bytes: u64, total: u64, size: u64) -> Result<(), AttachmentError> {
+    if count >= MAX_PER_DOCUMENT as u64 {
+        return Err(AttachmentError::TooMany);
+    }
+    if doc_bytes.saturating_add(size) > MAX_DOCUMENT_BYTES {
+        return Err(AttachmentError::DocumentFull);
+    }
+    if total.saturating_add(size) > MAX_TOTAL_BYTES {
+        return Err(AttachmentError::QuotaExceeded);
+    }
+    Ok(())
 }
 
 /// SHA-256 dạng hex thường.
@@ -347,17 +516,20 @@ impl Store {
         let sha256 = sha256_hex(data);
         let now = self.now_ms();
         let tx = self.conn.transaction()?;
-        let (count, total): (i64, i64) = tx.query_row(
-            "SELECT (SELECT count(*) FROM attachments WHERE document_id = ?1), (SELECT coalesce(sum(size), 0) FROM attachments)",
+        let (count, doc_bytes, total): (i64, i64, i64) = tx.query_row(
+            "SELECT (SELECT count(*) FROM attachments WHERE document_id = ?1), \
+                    (SELECT coalesce(sum(size), 0) FROM attachments WHERE document_id = ?1), \
+                    (SELECT coalesce(sum(size), 0) FROM attachments)",
             [document_id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
-        if usize::try_from(count).unwrap_or(usize::MAX) >= MAX_PER_DOCUMENT {
-            return Err(Error::Attachment(AttachmentError::TooMany));
-        }
-        if u64::try_from(total).unwrap_or(u64::MAX).saturating_add(size) > MAX_TOTAL_BYTES {
-            return Err(Error::Attachment(AttachmentError::QuotaExceeded));
-        }
+        check_quota(
+            u64::try_from(count).unwrap_or(u64::MAX),
+            u64::try_from(doc_bytes).unwrap_or(u64::MAX),
+            u64::try_from(total).unwrap_or(u64::MAX),
+            size,
+        )
+        .map_err(Error::Attachment)?;
         tx.execute(
             "INSERT INTO attachments (id, document_id, name, mime, size, sha256, created_ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![id, document_id, name, kind.mime, i64::try_from(size).unwrap_or(i64::MAX), sha256, now],

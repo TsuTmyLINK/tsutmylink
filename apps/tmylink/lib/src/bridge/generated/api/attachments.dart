@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Hạn mức và loại tệp được phép.
 AttachmentLimits attachmentLimits() => RustLib.instance.api.crateApiAttachmentsAttachmentLimits();
@@ -111,6 +111,32 @@ class AttachmentDto {
           createdMs == other.createdMs;
 }
 
+/// Trần cỡ của một loại tệp.
+class AttachmentKindLimit {
+  /// Đuôi (chữ thường, không dấu chấm).
+  final String ext;
+
+  /// Kiểu MIME.
+  final String mime;
+
+  /// Cỡ tối đa một tệp (byte).
+  final BigInt maxBytes;
+
+  const AttachmentKindLimit({required this.ext, required this.mime, required this.maxBytes});
+
+  @override
+  int get hashCode => ext.hashCode ^ mime.hashCode ^ maxBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AttachmentKindLimit &&
+          runtimeType == other.runtimeType &&
+          ext == other.ext &&
+          mime == other.mime &&
+          maxBytes == other.maxBytes;
+}
+
 /// Hạn mức áp ở lõi (giao diện kiểm cỡ trước khi đọc tệp vào bộ nhớ).
 class AttachmentLimits {
   /// Cỡ tối đa một tệp (byte).
@@ -119,13 +145,30 @@ class AttachmentLimits {
   /// Số tệp tối đa của một văn bản.
   final int maxPerDocument;
 
+  /// Tổng dung lượng tệp tối đa của một văn bản (byte).
+  final BigInt maxDocumentBytes;
+
   /// Đuôi tệp được phép (chữ thường, không dấu chấm).
   final List<String> extensions;
 
-  const AttachmentLimits({required this.maxFileBytes, required this.maxPerDocument, required this.extensions});
+  /// Trần cỡ theo từng loại (ADR-0017 mục 2.1).
+  final List<AttachmentKindLimit> kinds;
+
+  const AttachmentLimits({
+    required this.maxFileBytes,
+    required this.maxPerDocument,
+    required this.maxDocumentBytes,
+    required this.extensions,
+    required this.kinds,
+  });
 
   @override
-  int get hashCode => maxFileBytes.hashCode ^ maxPerDocument.hashCode ^ extensions.hashCode;
+  int get hashCode =>
+      maxFileBytes.hashCode ^
+      maxPerDocument.hashCode ^
+      maxDocumentBytes.hashCode ^
+      extensions.hashCode ^
+      kinds.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -134,5 +177,7 @@ class AttachmentLimits {
           runtimeType == other.runtimeType &&
           maxFileBytes == other.maxFileBytes &&
           maxPerDocument == other.maxPerDocument &&
-          extensions == other.extensions;
+          maxDocumentBytes == other.maxDocumentBytes &&
+          extensions == other.extensions &&
+          kinds == other.kinds;
 }

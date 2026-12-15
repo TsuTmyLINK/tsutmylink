@@ -41,8 +41,23 @@ pub struct AttachmentLimits {
     pub max_file_bytes: u64,
     /// Số tệp tối đa của một văn bản.
     pub max_per_document: u32,
+    /// Tổng dung lượng tệp tối đa của một văn bản (byte).
+    pub max_document_bytes: u64,
     /// Đuôi tệp được phép (chữ thường, không dấu chấm).
     pub extensions: Vec<String>,
+    /// Trần cỡ theo từng loại (ADR-0017 mục 2.1).
+    pub kinds: Vec<AttachmentKindLimit>,
+}
+
+/// Trần cỡ của một loại tệp.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AttachmentKindLimit {
+    /// Đuôi (chữ thường, không dấu chấm).
+    pub ext: String,
+    /// Kiểu MIME.
+    pub mime: String,
+    /// Cỡ tối đa một tệp (byte).
+    pub max_bytes: u64,
 }
 
 /// Số tệp đính kèm của một văn bản.
@@ -73,9 +88,18 @@ pub fn attachment_limits() -> AttachmentLimits {
     AttachmentLimits {
         max_file_bytes: attachment::MAX_FILE_BYTES as u64,
         max_per_document: u32::try_from(attachment::MAX_PER_DOCUMENT).unwrap_or(u32::MAX),
+        max_document_bytes: attachment::MAX_DOCUMENT_BYTES,
         extensions: attachment::allowed_extensions()
             .into_iter()
             .map(str::to_owned)
+            .collect(),
+        kinds: attachment::kinds()
+            .iter()
+            .map(|k| AttachmentKindLimit {
+                ext: k.ext.to_owned(),
+                mime: k.mime.to_owned(),
+                max_bytes: k.max_bytes as u64,
+            })
             .collect(),
     }
 }
@@ -133,6 +157,8 @@ mod tests {
     use crate::api::directory::generate_db_key;
     use crate::api::documents::{DocDirection, DocStatus, DocumentInput};
 
+    const PDF: &[u8] = b"%PDF-1.7 x\n%%EOF";
+
     fn input() -> DocumentInput {
         DocumentInput {
             direction: DocDirection::Incoming,
@@ -161,10 +187,10 @@ mod tests {
         let path = dir.path().join("t.db").to_string_lossy().into_owned();
         let h = DirectoryHandle::open(path, generate_db_key()?, true)?;
         let d = h.create_document(input())?;
-        let a = h.add_attachment(d.id.clone(), "Công văn.pdf".into(), b"%PDF-1.7 x".to_vec())?;
+        let a = h.add_attachment(d.id.clone(), "Công văn.pdf".into(), PDF.to_vec())?;
         assert_eq!(a.mime, "application/pdf");
         assert_eq!(h.list_attachments(d.id.clone())?, vec![a.clone()]);
-        assert_eq!(h.read_attachment(a.id.clone())?.data, b"%PDF-1.7 x");
+        assert_eq!(h.read_attachment(a.id.clone())?.data, PDF);
         let err = h
             .add_attachment(d.id.clone(), "virus.exe".into(), b"MZ".to_vec())
             .err()
@@ -172,7 +198,10 @@ mod tests {
         assert_eq!(err.as_deref(), Some("attachment.bad_type"));
         h.delete_attachment(a.id)?;
         assert_eq!(h.list_attachments(d.id)?, Vec::new());
-        assert!(attachment_limits().extensions.contains(&"pdf".to_owned()));
+        let l = attachment_limits();
+        assert!(l.extensions.contains(&"pdf".to_owned()));
+        assert_eq!(l.kinds.len(), l.extensions.len());
+        assert!(l.kinds.iter().all(|k| k.max_bytes <= l.max_file_bytes));
         Ok(())
     }
 }

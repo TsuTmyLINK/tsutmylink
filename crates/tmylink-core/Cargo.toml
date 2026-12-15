@@ -27,15 +27,15 @@ x509-parser = { workspace = true, optional = true }
 url = { workspace = true, optional = true }
 # Android: kho gốc Mozilla thay `rustls-platform-verifier` (cần khởi tạo JNI + thành phần Kotlin) - ADR-0007 mục 9.
 webpki-root-certs = { workspace = true, optional = true }
-# Nhập/xuất CSV/XLSX (P5).
+# Nhập/xuất CSV/XLSX (P5). `zip` luôn có: kiểm cấu trúc tệp đính kèm Word/Excel (ADR-0017).
 calamine = { workspace = true, optional = true }
 csv = { workspace = true, optional = true }
 rust_xlsxwriter = { workspace = true, optional = true }
-zip = { workspace = true, optional = true }
+zip.workspace = true
 
 [features]
 default = ["monitor", "tabular"]
-tabular = ["dep:calamine", "dep:csv", "dep:rust_xlsxwriter", "dep:zip"]
+tabular = ["dep:calamine", "dep:csv", "dep:rust_xlsxwriter"]
 monitor = ["dep:reqwest", "dep:rustls", "dep:tokio", "dep:x509-parser", "dep:url", "dep:webpki-root-certs"]
 
 [dev-dependencies]

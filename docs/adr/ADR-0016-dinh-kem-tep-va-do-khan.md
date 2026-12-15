@@ -44,6 +44,8 @@
 - Bảng `attachments` (siêu dữ liệu: `id`, `document_id`, `name`, `mime`, `size`, `sha256`, `created_ms`) + `attachment_blobs` (`id`,
   `data BLOB`) - tách để liệt kê không phải đọc nội dung. Văn bản bị xoá (bia mộ, kể cả xoá đến từ đồng bộ/khôi phục) ⇒ trigger xoá tệp
   của nó trong cùng giao dịch.
+- > **Đã thay bởi ADR-0017** (15/12/2026, DK1b): đoạn "Trần" và "Loại tệp" dưới đây - nay 7 loại PDF/DOCX/XLSX/DOC/XLS/JPG/PNG,
+  trần riêng từng loại, 100 MiB/văn bản, từ chối macro/ActiveX/JavaScript PDF.
 - **Trần**: 50 MiB một tệp (đủ bản quét PDF thường gặp; hệ thống tỉnh cho 500 MB vì ở máy chủ), 20 tệp một văn bản, 2 GiB tổng mỗi kho;
   kiểm ở lõi TRƯỚC khi ghi; app kiểm số tệp ngay khi chọn. Windows: Dart kiểm cỡ tệp trước khi đọc vào RAM. **Android**: plugin chọn tệp
   (`file_selector_android`) đọc cả tệp ở phía native rồi mới trả về Dart, nên tệp rất lớn có thể làm app hết bộ nhớ trước khi bị từ chối

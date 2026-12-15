@@ -3238,14 +3238,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AttachmentLimits dco_decode_attachment_limits(dynamic raw) {
+  AttachmentKindLimit dco_decode_attachment_kind_limit(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return AttachmentKindLimit(
+      ext: dco_decode_String(arr[0]),
+      mime: dco_decode_String(arr[1]),
+      maxBytes: dco_decode_u_64(arr[2]),
+    );
+  }
+
+  @protected
+  AttachmentLimits dco_decode_attachment_limits(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return AttachmentLimits(
       maxFileBytes: dco_decode_u_64(arr[0]),
       maxPerDocument: dco_decode_u_32(arr[1]),
-      extensions: dco_decode_list_String(arr[2]),
+      maxDocumentBytes: dco_decode_u_64(arr[2]),
+      extensions: dco_decode_list_String(arr[3]),
+      kinds: dco_decode_list_attachment_kind_limit(arr[4]),
     );
   }
 
@@ -3615,6 +3629,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<AttachmentDto> dco_decode_list_attachment_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_attachment_dto).toList();
+  }
+
+  @protected
+  List<AttachmentKindLimit> dco_decode_list_attachment_kind_limit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_attachment_kind_limit).toList();
   }
 
   @protected
@@ -4383,15 +4403,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AttachmentKindLimit sse_decode_attachment_kind_limit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_ext = sse_decode_String(deserializer);
+    var var_mime = sse_decode_String(deserializer);
+    var var_maxBytes = sse_decode_u_64(deserializer);
+    return AttachmentKindLimit(ext: var_ext, mime: var_mime, maxBytes: var_maxBytes);
+  }
+
+  @protected
   AttachmentLimits sse_decode_attachment_limits(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_maxFileBytes = sse_decode_u_64(deserializer);
     var var_maxPerDocument = sse_decode_u_32(deserializer);
+    var var_maxDocumentBytes = sse_decode_u_64(deserializer);
     var var_extensions = sse_decode_list_String(deserializer);
+    var var_kinds = sse_decode_list_attachment_kind_limit(deserializer);
     return AttachmentLimits(
       maxFileBytes: var_maxFileBytes,
       maxPerDocument: var_maxPerDocument,
+      maxDocumentBytes: var_maxDocumentBytes,
       extensions: var_extensions,
+      kinds: var_kinds,
     );
   }
 
@@ -4820,6 +4853,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <AttachmentDto>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_attachment_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AttachmentKindLimit> sse_decode_list_attachment_kind_limit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AttachmentKindLimit>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_attachment_kind_limit(deserializer));
     }
     return ans_;
   }
@@ -5763,11 +5808,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_attachment_kind_limit(AttachmentKindLimit self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.ext, serializer);
+    sse_encode_String(self.mime, serializer);
+    sse_encode_u_64(self.maxBytes, serializer);
+  }
+
+  @protected
   void sse_encode_attachment_limits(AttachmentLimits self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self.maxFileBytes, serializer);
     sse_encode_u_32(self.maxPerDocument, serializer);
+    sse_encode_u_64(self.maxDocumentBytes, serializer);
     sse_encode_list_String(self.extensions, serializer);
+    sse_encode_list_attachment_kind_limit(self.kinds, serializer);
   }
 
   @protected
@@ -6088,6 +6143,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_attachment_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_attachment_kind_limit(List<AttachmentKindLimit> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_attachment_kind_limit(item, serializer);
     }
   }
 

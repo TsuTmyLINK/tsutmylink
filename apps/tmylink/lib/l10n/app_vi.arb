@@ -1187,7 +1187,7 @@
   "externalTargetDownload": "trang tải về",
   "externalTargetStore": "trang cửa hàng",
   "attachmentsTitle": "Tệp đính kèm",
-  "attachmentsHint": "Mã hoá, chỉ lưu trên máy này. Tối đa 50 MB mỗi tệp: PDF, Word, Excel, PowerPoint, ODT/ODS, ảnh JPG/PNG, TXT.",
+  "attachmentsHint": "Mã hoá, chỉ lưu trên máy này. Nhận PDF (tối đa 30 MB), Word/Excel .docx/.xlsx (20 MB), .doc/.xls (10 MB), ảnh JPG/PNG (10 MB); không nhận tệp có macro.",
   "attachmentsUpload": "Tải tệp lên",
   "attachmentsEmpty": "Chưa có tệp nào.",
   "attachmentsPending": "Tệp được lưu cùng văn bản khi bấm Lưu.",
@@ -1230,10 +1230,12 @@
       }
     }
   },
-  "errorAttachmentTooLarge": "Tệp lớn hơn 50 MB.",
+  "errorAttachmentTooLarge": "Tệp vượt dung lượng cho phép: PDF tối đa 30 MB; .docx/.xlsx 20 MB; .doc/.xls và ảnh JPG/PNG 10 MB.",
   "errorAttachmentTooMany": "Mỗi văn bản đính kèm tối đa 20 tệp.",
+  "errorAttachmentDocumentFull": "Tổng tệp đính kèm của một văn bản tối đa 100 MB.",
   "errorAttachmentQuota": "Đã dùng hết 2 GB dành cho tệp đính kèm trên máy này.",
-  "errorAttachmentBadType": "Loại tệp không được hỗ trợ, hoặc nội dung không khớp đuôi tệp.",
+  "errorAttachmentBadType": "Chỉ nhận PDF, Word (.docx, .doc), Excel (.xlsx, .xls), ảnh JPG/PNG - đúng nội dung với đuôi tệp, không đặt mật khẩu.",
+  "errorAttachmentActiveContent": "Tệp có macro hoặc mã chạy được - lưu lại thành bản thường (.docx, .xlsx) hoặc in ra PDF rồi đính kèm.",
   "errorAttachmentBadName": "Tên tệp không hợp lệ.",
   "errorAttachmentConfidential": "Tên tệp có dấu hiệu văn bản mật - không đính kèm.",
   "errorAttachmentEmpty": "Tệp rỗng.",

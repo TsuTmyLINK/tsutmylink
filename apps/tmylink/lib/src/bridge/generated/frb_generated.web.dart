@@ -204,6 +204,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AttachmentDto dco_decode_attachment_dto(dynamic raw);
 
   @protected
+  AttachmentKindLimit dco_decode_attachment_kind_limit(dynamic raw);
+
+  @protected
   AttachmentLimits dco_decode_attachment_limits(dynamic raw);
 
   @protected
@@ -319,6 +322,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AttachmentDto> dco_decode_list_attachment_dto(dynamic raw);
+
+  @protected
+  List<AttachmentKindLimit> dco_decode_list_attachment_kind_limit(dynamic raw);
 
   @protected
   List<DocStatus> dco_decode_list_doc_status(dynamic raw);
@@ -658,6 +664,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AttachmentDto sse_decode_attachment_dto(SseDeserializer deserializer);
 
   @protected
+  AttachmentKindLimit sse_decode_attachment_kind_limit(SseDeserializer deserializer);
+
+  @protected
   AttachmentLimits sse_decode_attachment_limits(SseDeserializer deserializer);
 
   @protected
@@ -773,6 +782,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AttachmentDto> sse_decode_list_attachment_dto(SseDeserializer deserializer);
+
+  @protected
+  List<AttachmentKindLimit> sse_decode_list_attachment_kind_limit(SseDeserializer deserializer);
 
   @protected
   List<DocStatus> sse_decode_list_doc_status(SseDeserializer deserializer);
@@ -1141,6 +1153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_attachment_dto(AttachmentDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_attachment_kind_limit(AttachmentKindLimit self, SseSerializer serializer);
+
+  @protected
   void sse_encode_attachment_limits(AttachmentLimits self, SseSerializer serializer);
 
   @protected
@@ -1256,6 +1271,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_attachment_dto(List<AttachmentDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_attachment_kind_limit(List<AttachmentKindLimit> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_doc_status(List<DocStatus> self, SseSerializer serializer);

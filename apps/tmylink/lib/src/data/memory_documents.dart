@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../bridge/generated/api/error.dart';
-import '../services/attachment_files.dart' show attachmentExtensions;
+import '../services/attachment_files.dart' show attachmentExt, checkAttachmentBeforeRead;
 import '../utils/vi_text.dart';
 import 'document_repository.dart';
 
@@ -79,10 +79,8 @@ final class MemoryDocumentRepository implements DocumentRepository {
     if (!_docs.any((d) => d.id == documentId)) {
       throw const ApiError(code: 'record.not_found', detail: 'không tìm thấy văn bản');
     }
-    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
-    if (!attachmentExtensions.contains(ext)) {
-      throw const ApiError(code: 'attachment.bad_type', detail: 'loại tệp không được phép');
-    }
+    checkAttachmentBeforeRead(name, data.length);
+    final ext = attachmentExt(name);
     final meta = AttachmentDto(
       id: 'tep-${++_seq}',
       documentId: documentId,

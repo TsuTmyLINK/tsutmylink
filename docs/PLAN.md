@@ -556,14 +556,29 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 - [x] ADR-0016 + THREAT_MODEL T12/T37
 - [x] Lõi: lược đồ v6 (độ khẩn Thường/Khẩn/Hoả tốc, bảng tệp đính kèm), nâng `.tsubak` v4/v5, nhãn nhập/xuất bảng tính
 - [x] FFI + app: khu "Tệp đính kèm" ở biểu mẫu thêm/sửa (tải lên, mở, lưu ra máy, xoá), nhắc văn bản mật, "Độ khẩn"
-- [ ] CI xanh (gồm build Windows + Android), rà độc lập, gộp PR
+- [x] CI xanh (gồm build Windows + Android), rà độc lập, gộp PR (#85, 15/12)
 - [ ] 👤 Thử thật: mở PDF/Word đính kèm trên Windows (Chế độ bảo vệ) và Android
+
+**Nghiệm thu**: `cargo test`, `cargo clippy -D warnings`, `flutter analyze`, `flutter test` xanh. **Mô hình**: Opus
+
+### Phase DK1b - Chính sách tiếp nhận tệp: 7 loại + trần theo loại (chủ dự án 15/12/2026, ADR-0017) - trước bản phát hành kế
+
+- [x] ADR-0017 (thay một phần ADR-0016 mục 2.2) + bảng mọi đường nhận tệp của app + THREAT_MODEL T37
+- [x] Lõi: danh sách trắng đóng PDF/DOCX/XLSX/DOC/XLS/JPG/PNG, trần riêng (30/20/20/10/10/10/10 MiB), 100 MiB/văn bản; kiểm cấu trúc
+  ZIP (thư mục trung tâm, không giải nén) và mục thư mục OLE; lỗi `attachment.active_content` (macro, ActiveX, JavaScript/Launch/tệp
+  nhúng PDF), `attachment.document_full`; test đủ ca (đuôi giả, .docm/.xlsm đổi đuôi, .jar đổi đuôi, tệp mật khẩu, chữ "Macros" trong
+  nội dung không bị tính, `#xx` trong tên PDF)
+- [x] FFI `AttachmentLimits.kinds` + `max_document_bytes`; app kiểm đuôi + trần của loại trước khi đọc tệp; hộp chọn chỉ 7 loại; chữ
+  gợi ý và thông báo lỗi nêu trần + cách sửa; `rust_bridge_test` đối chiếu bảng trần Dart = lõi
+- [ ] CI xanh, rà độc lập opus (làn C - đụng kiểm tệp không tin cậy), gộp PR
+- [ ] 👤 Thử thật: đính kèm PDF ký số của hệ thống tỉnh, .docx/.xlsx/.doc/.xls thật, ảnh điện thoại - không bị từ chối nhầm
 
 **Nghiệm thu**: `cargo test`, `cargo clippy -D warnings`, `flutter analyze`, `flutter test` xanh. **Mô hình**: Opus
 
 ### Phase DK2 - Tệp đính kèm trong sao lưu + đồng bộ
 
-- [ ] ADR bổ sung: `.tsubak` kèm tệp (trần cỡ mới), truyền tệp qua TsuLink theo khúc, kiểm SHA-256
+- [ ] ADR bổ sung: `.tsubak` kèm tệp (trần cỡ mới), truyền tệp qua TsuLink theo khúc, kiểm SHA-256; tệp nhận từ khôi phục/đồng bộ
+  đi lại qua cùng bộ kiểm ADR-0017 (`classify`) - không tin máy gửi
 - [ ] Thực thi + test; Cài đặt hiện dung lượng tệp; bảng văn bản có biểu tượng kẹp giấy; bỏ câu "chỉ lưu trên máy này"
 - [ ] Android: chọn tệp đính kèm qua kênh riêng trả URI, đọc cỡ (`OpenableColumns.SIZE`) trước khi đọc nội dung (rà độc lập DK1 mục 3)
 

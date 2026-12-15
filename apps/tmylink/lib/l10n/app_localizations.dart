@@ -2818,7 +2818,7 @@ abstract class AppLocalizations {
   /// No description provided for @attachmentsHint.
   ///
   /// In vi, this message translates to:
-  /// **'Mã hoá, chỉ lưu trên máy này. Tối đa 50 MB mỗi tệp: PDF, Word, Excel, PowerPoint, ODT/ODS, ảnh JPG/PNG, TXT.'**
+  /// **'Mã hoá, chỉ lưu trên máy này. Nhận PDF (tối đa 30 MB), Word/Excel .docx/.xlsx (20 MB), .doc/.xls (10 MB), ảnh JPG/PNG (10 MB); không nhận tệp có macro.'**
   String get attachmentsHint;
 
   /// No description provided for @attachmentsUpload.
@@ -2908,7 +2908,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorAttachmentTooLarge.
   ///
   /// In vi, this message translates to:
-  /// **'Tệp lớn hơn 50 MB.'**
+  /// **'Tệp vượt dung lượng cho phép: PDF tối đa 30 MB; .docx/.xlsx 20 MB; .doc/.xls và ảnh JPG/PNG 10 MB.'**
   String get errorAttachmentTooLarge;
 
   /// No description provided for @errorAttachmentTooMany.
@@ -2916,6 +2916,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Mỗi văn bản đính kèm tối đa 20 tệp.'**
   String get errorAttachmentTooMany;
+
+  /// No description provided for @errorAttachmentDocumentFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng tệp đính kèm của một văn bản tối đa 100 MB.'**
+  String get errorAttachmentDocumentFull;
 
   /// No description provided for @errorAttachmentQuota.
   ///
@@ -2926,8 +2932,14 @@ abstract class AppLocalizations {
   /// No description provided for @errorAttachmentBadType.
   ///
   /// In vi, this message translates to:
-  /// **'Loại tệp không được hỗ trợ, hoặc nội dung không khớp đuôi tệp.'**
+  /// **'Chỉ nhận PDF, Word (.docx, .doc), Excel (.xlsx, .xls), ảnh JPG/PNG - đúng nội dung với đuôi tệp, không đặt mật khẩu.'**
   String get errorAttachmentBadType;
+
+  /// No description provided for @errorAttachmentActiveContent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp có macro hoặc mã chạy được - lưu lại thành bản thường (.docx, .xlsx) hoặc in ra PDF rồi đính kèm.'**
+  String get errorAttachmentActiveContent;
 
   /// No description provided for @errorAttachmentBadName.
   ///

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tmylink/src/data/directory_repository.dart' show ApiError;
 import 'package:tmylink/src/features/documents/document_attachments.dart';
 import 'package:tmylink/src/services/attachment_files.dart';
 
@@ -23,6 +24,21 @@ void main() {
     expect(formatBytes(900), '900 B');
     expect(formatBytes(1536), '1,5 KB');
     expect(formatBytes(50 * 1024 * 1024), '50,0 MB');
+  });
+
+  test('kiểm loại + trần cỡ theo từng loại trước khi đọc tệp (ADR-0017)', () {
+    const mib = 1024 * 1024;
+    Matcher code(String c) => throwsA(isA<ApiError>().having((e) => e.code, 'code', c));
+    expect(attachmentExtensions, ['pdf', 'docx', 'xlsx', 'doc', 'xls', 'jpg', 'jpeg', 'png']);
+    checkAttachmentBeforeRead('Công văn.PDF', 30 * mib);
+    expect(() => checkAttachmentBeforeRead('Công văn.pdf', 30 * mib + 1), code('attachment.too_large'));
+    checkAttachmentBeforeRead('Bảng.xlsx', 20 * mib);
+    expect(() => checkAttachmentBeforeRead('Bảng.xlsx', 20 * mib + 1), code('attachment.too_large'));
+    expect(() => checkAttachmentBeforeRead('Cũ.doc', 10 * mib + 1), code('attachment.too_large'));
+    expect(() => checkAttachmentBeforeRead('Ảnh.png', 10 * mib + 1), code('attachment.too_large'));
+    for (final n in ['a.txt', 'a.pptx', 'a.docm', 'a.xlsm', 'a.zip', 'a.exe', 'a.svg', 'khong-duoi']) {
+      expect(() => checkAttachmentBeforeRead(n, 1), code('attachment.bad_type'), reason: n);
+    }
   });
 
   testWidgets('sửa văn bản: nhắc văn bản mật, đính kèm, mở, xoá', (tester) async {
@@ -51,7 +67,12 @@ void main() {
     p.attachmentFiles.next = [PickedAttachment('chay.exe', _pdf)];
     await _upload(tester);
     expect(find.text('Trước khi đính kèm'), findsNothing);
-    expect(find.text('Loại tệp không được hỗ trợ, hoặc nội dung không khớp đuôi tệp.'), findsOneWidget);
+    expect(
+      find.text(
+        'Chỉ nhận PDF, Word (.docx, .doc), Excel (.xlsx, .xls), ảnh JPG/PNG - đúng nội dung với đuôi tệp, không đặt mật khẩu.',
+      ),
+      findsOneWidget,
+    );
     expect(p.docs.files, hasLength(1));
 
     await tester.tap(find.byTooltip('Mở'));
