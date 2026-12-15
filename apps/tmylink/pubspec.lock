@@ -462,7 +462,7 @@ packages:
     source: hosted
     version: "3.0.2"
   local_auth_android:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: local_auth_android
       sha256: f1c2f15c34438c2d6cecd5326713ff6337bb0181fdc21f46e89719f85e87dfb8

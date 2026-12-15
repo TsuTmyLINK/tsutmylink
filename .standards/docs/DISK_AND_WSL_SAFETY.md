@@ -1,4 +1,4 @@
-# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.4.0)
+# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.5.0)
 
 > Bài học từ sự cố 27-28/11/2026 (phiếu `logs/handover/20261128-WR1_*`): `ext4.vhdx` của WSL bị hỏng sau một script thu nhỏ
 > VHDX chạy dở trên ổ `C:` còn 7% trống; 346 tệp giữ nguyên kích thước nhưng toàn byte 0, kể cả object git cũ hàng tháng.
@@ -7,7 +7,7 @@
 
 | Mục | Nội dung |
 | --- | --- |
-| **Phiên bản** | 1.4.0 (06/12/2026, bộ quy ước v13.51.0, ADR-0025: thu nhỏ VHDX tại chỗ khi có bản xuất đã kiểm chứng ở máy khác) |
+| **Phiên bản** | 1.5.0 (10/12/2026, bộ quy ước v13.80.0, ADR-0034: mục 7 sao lưu); 1.4.0 (06/12/2026, bộ quy ước v13.51.0, ADR-0025: thu nhỏ VHDX tại chỗ khi có bản xuất đã kiểm chứng ở máy khác) |
 | **Áp dụng** | Mã mới và bản phát hành kế tiếp của sản phẩm có thao tác ghi lên ổ đĩa/phân vùng/VHDX; mọi phiên agent; mục 5, 6 cho mọi lập trình viên, agent và máy WSL |
 | **Liên quan** | `SECURITY_BASELINE.md` mục 12.2 (bí mật lúc lưu trữ), `AGENT_PROTOCOL.md` mục 6, `TESTING_QUALITY.md` |
 
@@ -205,10 +205,17 @@ Giữ bản build đang dùng cho nhánh hiện tại: xoá đi chỉ tốn th�
 2. Ổ nào còn trống dưới 15% ⇒ báo chủ dự án kèm số đo và các thư mục nặng nhất, không bắt đầu build lớn mới.
 3. Dọn trong WSL giúp VHDX không phình thêm nhưng **không trả dung lượng về ổ C**. Thu nhỏ VHDX là việc 👤 theo D1-D2.
 
+## 7. Sao lưu máy agent (MUST, từ v1.5.0)
+
+1. Chuẩn: `SECURITY_BASELINE.md` mục 12.12, ADR-0034 mục 3.5 (3-2-1).
+2. Ổ ảo WSL và mọi phân vùng cùng một ổ vật lý mất cùng nhau: bản sao ở phân vùng khác chỉ chống hỏng đĩa ảo, xoá nhầm, ghi đè.
+3. Trước thao tác đĩa/VHDX vẫn phải có bản xuất đã kiểm chứng ở máy khác (D2.3 ở mục 1, ADR-0025); mirror GitHub không thay được.
+
 ## Lịch sử
 
 | Phiên bản | Ngày | Thay đổi |
 | --- | --- | --- |
+| 1.5.0 | 10/12/2026 | Mục 7 sao lưu máy agent 3-2-1 (ADR-0034, HD-0172) |
 | 1.4.0 | 06/12/2026 | D2.3 thêm ngoại lệ ADR-0025 (thu nhỏ tại chỗ khi có bản xuất đã kiểm chứng ở máy khác); mục 3 bẫy `wsl --export` dừng distro đang chạy |
 | 1.3.0 | 04/12/2026 | Mục 5.2 điểm 4-6: thanh tmux tối giản, báo "cần xem" (`can-xem`), bảo mật cấu hình tmux, `da` chống trùng repo |
 | 1.2.0 | 04/12/2026 | Mục 6 "Dọn bản build và tệp lỗi thời" (chủ dự án, phiếu KN-0016) |

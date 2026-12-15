@@ -25,8 +25,15 @@
         run: |
           set -euo pipefail
           python3 -I .standards/scripts/nang-ban-ke.py --channel github --version "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Kiểm sau phát hành - bản kê công khai thấy bản vừa xuất bản (HD-0211)
+        id: kiem
+        if: steps.nang.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 -I .standards/scripts/nang-ban-ke.py --kiem-sau --version "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Mở Issue - chưa nâng được latest
-        if: steps.nang.outcome == 'failure'
+        if: steps.nang.outcome == 'failure' || steps.kiem.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -34,7 +41,7 @@
           set -euo pipefail
           printf '%s\n' "Release \`v$VERSION\` đã xuất bản nhưng chưa nâng được \`latest\` kênh \`github\` trên bản kê tsumind.com (APP_INTEGRITY.md 2.1.3)." "" \
             "- Lượt chạy: $RUN" \
-            "- 401/503: thiếu/sai \`TSU_VERSIONS_TOKEN\` ở Environment \`versions\` - phiên điều phối chạy \`<bộ quy ước>/scripts/dat-versions-env.sh\`." \
+            "- 401/503: thiếu/sai \`TSU_VERSIONS_TOKEN\` ở Environment \`versions\` (bí mật RIÊNG sản phẩm) - gửi phiếu cho phiên website chính \`tsumind\` cấp/xoay bằng \`scripts/bi-mat-nang-ban-ke.sh\`; 403 = kênh chưa được cấp." \
             "- \`download_unverified\`: kiểm trang Release; workflow \`Kenh phat hanh\` tự thử lại mỗi 6 giờ." > body.md
           title="Chưa nâng latest kênh github cho v$VERSION"
           so="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)"

@@ -7,6 +7,8 @@
   - `AGENT_PROTOCOL.md` mục 6.3.1 điểm 2a: email tác giả commit của máy đổi từ noreply `tsumind-tsudev` sang noreply `nguyentrangtinhsu`.
   - Hook `phase-context.py` (`danh_tinh_git`): chấp nhận noreply của login vai trò `agent` HOẶC `nguoi-duyet`.
   - ADR-0004, ADR-0005: thêm dẫn chiếu, không đổi vai trò.
+  - Bổ sung 11/12/2026 (bộ quy ước v13.82.0, phiếu XD-0049 của tsutramon): mục 2.4 khoá ký commit; `duyet-pr.py` rào 4b (commit chưa
+    Verified ở nhánh bắt buộc ký ⇒ trượt trước Approve, in lý do); hook `phase-context.py` dòng `[ADR-0032 2.4]`; sửa tiêu chí kiểm sau gộp.
 - **Không thay**:
   - Vai trò tài khoản (ADR-0004/0005): `tsumind-tsudev` = `agent` (đẩy nhánh, mở PR, gộp); `nguyentrangtinhsu` = `nguoi-duyet` (Approve,
     không bao giờ active); `tsudev-tsudev` = `cam` (giữ tên).
@@ -71,6 +73,38 @@ và GitHub không cho tự duyệt PR mình mở ⇒ mất người duyệt đ�
 6. Tên login nằm trong luật BẤT KHẢ XÂM PHẠM ⇒ KHÔNG xoá (chuyển hướng tên chết ngay khi tên được tạo lại).
 7. Đo >= 14 ngày sau bước 1-5 không còn gì gọi tới (log Pages, lỗi deploy, webhook), rồi mới xoá. Xoá xong: dòng trong `tai-khoan-may.tsv`
    gỡ, `gh auth logout --user <nhãn>`.
+
+### 2.4. Khoá ký commit (bổ sung 11/12/2026, XD-0049)
+
+GitHub chỉ đánh dấu chữ ký commit **Verified** khi khoá ký được đăng ký làm *Signing key* trên **chính tài khoản có email đã xác minh trùng
+email COMMITTER** (không phải tài khoản đẩy). Trên máy author và committer cùng lấy `user.email` (mục 2.1); rebase/amend/cherry-pick hay
+`GIT_COMMITTER_EMAIL` khác làm lệch thì GitHub báo `bad_email`/`unknown_key`. Sau mục 2.1, khoá ký SSH cũ đăng ký trên `tsumind-tsudev` cho kết quả `unknown_key` ⇒ ruleset có luật
+`required_signatures` chặn gộp (tsutramon PR #143 `BLOCKED` dù check xanh và đã Approve).
+
+- Repo có ruleset `required_signatures` hoặc tự bật `commit.gpgsign` `MUST` ký bằng **khoá SSH riêng chỉ để ký**
+  (`~/.ssh/tsumind_ky_commit_ed25519`, ed25519, tệp khoá riêng `600` trên ổ Linux). `MUST NOT` dùng lại khoá xác thực (đẩy/SSH): khoá
+  *Signing key* không đẩy hay xác thực được, lộ thì thiệt hại thấp nhất.
+- Khoá công khai `.pub` đăng ký loại **Signing Key** trên `nguyentrangtinhsu` (tài khoản của email committer = tác giả, mục 2.1). Đây là việc 👤 chủ dự
+  án qua web (Settings › SSH and GPG keys › New SSH key › Key type: *Signing Key*): token người duyệt không có `admin:ssh_signing_key` và
+  KHÔNG được nới (ADR-0005). Khoá cũ trên `tsumind-tsudev` giữ nguyên để commit cũ vẫn Verified.
+- Cấu hình repo: `gpg.format ssh`, `user.signingkey` = đường dẫn THẬT của tệp `.pub` (không qua symlink tên người dùng cũ như
+  `/home/devtsuitstmy`), `commit.gpgsign true`, `gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers` (dòng `<email noreply> <khoá công
+  khai>`) để kiểm tại máy bằng `git log --show-signature`.
+- Xoay khoá ký commit (lộ, mất): agent tạo khoá mới + cấu hình lại; 👤 chủ dự án đăng ký khoá mới và xoá khoá cũ trên GitHub. Khoá này
+  KHÔNG thuộc nhóm khoá ký phát hành (updater, keystore, code signing).
+- Rào chắn: `duyet-pr.py` (rào 4b, chẩn đoán sớm - rào thực thi vẫn là ruleset + gộp chỉ khi `clean`) đọc luật ruleset của nhánh đích;
+  có `required_signatures` mà commit của PR chưa Verified ⇒ trượt TRƯỚC Approve, in sha + lý do GitHub (`unknown_key`, `unsigned`,
+  `bad_email`...); gộp gặp `blocked` in lý do chữ ký, "không do chữ ký" hoặc "không xác định" (đọc luật lỗi). Bảo vệ nhánh kiểu cũ
+  (`branches/<b>/protection`) không được đọc - repo hệ dùng ruleset (ADR-0011). Hook SessionStart
+  `phase-context.py` in dòng `[ADR-0032 2.4]` khi repo bật ký SSH mà khoá `.pub` chưa có trong danh sách Signing key công khai của login
+  trong `user.email` (API công khai, không token, luồng giới hạn 2,5 giây; đệm 24 giờ khi đã đăng ký, 30 phút khi chưa; lỗi mạng im lặng).
+- Mọi thay đổi `user.email` của máy về sau `MUST` kèm danh mục "repo nào ký commit" và kiểm khoá ký trước khi áp.
+
+**Kiểm sau gộp (sửa tiêu chí ghi ở STATE 13.76.0)**: gộp squash ⇒ commit trên nhánh mặc định có tác giả là người gộp (agent `tsumind-tsudev`,
+cũng là tác giả PR),
+committer `web-flow` (GitHub ký, Verified) và dòng `Co-authored-by: Tsu MIND <75172546+nguyentrangtinhsu@users.noreply.github.com>` do
+GitHub sinh. Đó là kết quả ĐÚNG của mục 2.1, đóng góp tính cho `nguyentrangtinhsu` qua dòng đồng tác giả; KHÔNG kỳ vọng `author.login` =
+`nguyentrangtinhsu` ở gộp squash. Gộp merge/rebase thì `author.login` = `nguyentrangtinhsu`. Đo 11/12/2026 trên `main` (#387-#390): đạt.
 
 ## 3. Hệ quả
 

@@ -1,10 +1,13 @@
-# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.3.0)
+# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.5.0)
 
 > **Bắt buộc** với mọi project/tool/phần mềm trong hệ sinh thái TsuMIND, áp dụng
 > cho cả lập trình viên và agent AI. Muốn đi ra ngoài bảng này thì theo quy trình
 > ngoại lệ ở mục 7, không tự quyết.
 >
 > Ký hiệu mức độ: `MUST` = bắt buộc, `SHOULD` = nên, `MAY` = tùy chọn.
+>
+> **v4.5.0** (15/12/2026, bộ quy ước v13.95.0, phiếu KN-0059 từ tsuguard): mục 5.5 MỚI - provider mật mã của rustls (`ring` lỗi thời
+> từ 0.23.48) chọn theo dữ liệu đi qua kênh; PowerShell 5 cần UTF-8 có BOM.
 >
 > **v4.3.0** (10/12/2026, bộ quy ước v13.79.0, phiếu `HD-0151`): mục 5.3 điểm 2 - giao diện không hiện nền tảng đã dừng (thay câu
 > "website ghi 'Tạm dừng phát triển'"), `PRODUCT_POLICY.md` 5.1 điểm 4a.
@@ -307,6 +310,30 @@ lõi Rust gọi qua `flutter_rust_bridge` (mục 5.1, 5.2) khi tới bước And
    `FOREGROUND_SERVICE*`) - quyền thừa làm hỏng nguyên tắc quyền tối thiểu (mục 5.2 điểm 5) và gây câu hỏi khai báo trên Play Console.
    Kiểm manifest đã gộp (`build/app/intermediates/merged_manifests/` hoặc `aapt dump permissions` trên APK) trước phát hành; quyền không
    dùng ⇒ gỡ bằng `<uses-permission android:name="..." tools:node="remove" />` (khai `xmlns:tools`), ghi lý do trong `docs/ARCHITECTURE.md`.
+5. **Sinh trắc `local_auth` trên Android 8/9** (`MUST` khi minSdk < 29, v4.4.0, phiếu KN-0057 từ tsuscan): `local_auth_android` 2.3.x kéo
+   `androidx.biometric:biometric:1.1.0`, trên API <= 28 thư viện này hỏi `FingerprintManagerCompat` của `androidx.core`; từ core **1.18.0**
+   lớp đó là bản rỗng (luôn `false`) ⇒ plugin nào kéo core >= 1.18 làm app báo "chưa cài sinh trắc" dù đã đăng ký vân tay, không log nào
+   (`isDeviceSupported()` đúng, `getAvailableBiometrics()` rỗng). Ép `implementation("androidx.biometric:biometric:1.4.0")` trong
+   `android/app/build.gradle.kts` (có `FingerprintManagerCompat` nội bộ, kèm quy tắc R8) tới khi `local_auth_android` tự kéo >= 1.4.0; thử thật
+   trên giả lập API 28 (điểm 2). Luôn truyền `AndroidAuthMessages(signInTitle, signInHint, cancelButton)` tiếng Việt - không truyền thì
+   plugin hiện chữ tiếng Anh, trái ADR-0021.
+
+## 5.5. Rust: provider mật mã của rustls, script Windows (v4.5.0, phiếu KN-0059 từ tsuguard)
+
+1. **`rustls::crypto::ring::default_provider` lỗi thời từ rustls 0.23.48** ("no support for post-quantum algorithms") ⇒ `clippy -D warnings`
+   đỏ ở mọi repo đặt provider `ring` tường minh (thường lộ ra ở PR Dependabot nhóm cargo-minor). Chọn theo **dữ liệu thật đi qua kênh**, không
+   đổi thư viện theo phản xạ:
+   - Client chỉ tải dữ liệu CÔNG KHAI đã ký (bản kê phiên bản + gói có chữ ký/sha256, ADR-0008 E1-E2) **được giữ** `ring` với
+     `#[expect(deprecated, reason = "...")]` tại đúng chỗ gọi + ghi ADR repo. Lý do: trao đổi khoá hậu lượng tử chỉ bảo vệ tính BÍ MẬT
+     ("thu trước, giải mã sau"); dữ liệu công khai đã ký không có gì để giữ bí mật, tính toàn vẹn do chữ ký lo. Mẫu: tsuguard
+     `crates/tsuguard-cli/src/update_cmd.rs`, `docs/adr/0013-*.md` (mục 4.1) của repo tsuguard.
+   - Client mang dữ liệu bí mật (đồng bộ nội bộ có nội dung người dùng, khoá, mã ghép đôi) `MUST` chuyển `aws-lc-rs` với
+     `prefer-post-quantum`.
+   - `MUST NOT` dùng `#[allow(deprecated)]` phủ cả crate/mô-đun: `#[expect]` đặt hẹp sẽ tự báo khi cảnh báo hết (rustls bỏ hẳn `ring`).
+2. **PowerShell 5 (`powershell.exe`) đọc `.ps1` UTF-8 KHÔNG BOM theo mã trang cũ** ⇒ chuỗi tiếng Việt vỡ hoặc lỗi cú pháp. Script `.ps1` có
+   tiếng Việt `MUST` lưu UTF-8 có BOM (PowerShell 7 `pwsh` không cần, nhưng máy người dùng có thể chỉ có bản 5).
+3. **Gọi `cmd.exe` từ WSL** khi thư mục hiện tại là đường dẫn WSL (UNC `\\wsl$\...`): `cmd` không vào được thư mục hiện tại, biến như
+   `%TEMP%` trả rỗng ⇒ `cd /mnt/c` trước khi gọi.
 
 ## 6. Quy trình trước khi khởi tạo project
 

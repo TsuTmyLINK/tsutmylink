@@ -33,6 +33,8 @@ jobs:
         env:
           NAMING_LEGACY: full
           NAMING_STRICT: "1"
+      - name: Giao diện - tương phản điều hướng, bộ chọn Sáng / Tối / Hệ thống (DESIGN_SYSTEM.md 1.1, HD-0209)
+        run: python3 -I .standards/scripts/check-giao-dien-app.py apps/tmylink/lib apps/tmylink/android/app/src/main/res site/src
       - name: Test bộ sinh manifest winget/Scoop (PACKAGING.md 3-4)
         run: python3 -I -m unittest discover -s packaging/tools -p 'test_*.py'
 

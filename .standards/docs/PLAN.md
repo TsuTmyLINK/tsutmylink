@@ -995,3 +995,57 @@ Nghiệm thu: test hook + cổng có ca đạt và ca chặn; `check-standards.s
       sản phẩm). `app-la-ban` chưa có bản sao trên máy nên chưa gửi phiếu
 
 Nghiệm thu: mọi cổng token/màu/tương phản + `check-standards.sh` đạt; CI xanh; bản phát hành có `tmylink` mới.
+
+## Chương trình CL - agent trên cloud + sao lưu 3-2-1 (ADR-0034, phiếu HD-0172, chủ dự án duyệt 10/12/2026)
+
+> Mỗi ngữ cảnh một Phase. Sao lưu (CL2-CL3) làm trước cloud (CL5-CL6).
+
+## Phase CL1 - ADR-0034 + quy chuẩn (`13.80.0`) - XONG
+
+- [x] ADR-0034; `AGENT_PROTOCOL.md` 7.3; `SECURITY_BASELINE.md` 12.11-12.12; `DISK_AND_WSL_SAFETY.md` mục 7; CHANGELOG, chỉ mục
+- [x] Phiếu XK-0008, LO-0034; kiểm tài liệu chính thức Claude Code cloud
+- [x] Rà độc lập opus, PR #387, `duyet-pr.py --gop`, thẻ + Release `v13.80.0`, "Kết quả" HD-0172
+
+Nghiệm thu: `check-standards.sh` + CI đạt, đã phát hành.
+
+## Phase CL2 - Mirror GitHub (lớp 1)
+
+- [x] `scripts/sao-luu/sao-luu-github` + test: lặp từng tài khoản bằng `GH_TOKEN` chỉ đọc, không token trong URL hay cấu hình mirror,
+      không prune, `gc` không xoá đối tượng, LFS, lỗi một repo không dừng cả lượt, log; mirror ở `~/sao-luu/github` (700)
+- [x] Timer systemd 6 giờ; metadata (issues, PR, releases, rulesets) + tệp release của repo có updater hằng tuần
+
+Nghiệm thu: số mirror = số repo từng chủ sở hữu; khôi phục 2 repo (1 có submodule/LFS) và build được.
+
+Kết quả 11/12/2026 (`13.81.0`): 35/35 mirror (tsumind-org 24, TsuGameLabs 8, tsumind-tsudev 3; 1,7 GB), ref mirror = ref GitHub;
+khôi phục `tsumind-standards` (cổng kiểm đạt) và `lotus-share` (gitlink submodule `flutter` đúng SHA, lõi Rust build đạt); lượt `--meta`
+đạt (tệp Release tsucwico, tsutramon, tsufiles; 12 repo Private gói Free không có ruleset). Chưa có repo dùng LFS. 👤 token chỉ đọc: xem STATE.
+
+## Phase CL3 - Lớp 2 và lớp 3
+
+- [ ] Phiếu thêm `~/sao-luu/github` vào phạm vi restic LM (sau LO-0034)
+- [ ] `[OWNER]` bật R2 (cần phương thức thanh toán)
+- [ ] R2: bucket riêng, khoá chống xoá theo tiền tố (không khoá `locks/`) + token chỉ bucket đó (ADR-0031); restic hằng ngày
+- [ ] Khôi phục thử từ LM và R2
+
+Nghiệm thu: khôi phục đạt cả hai, `restic check` đạt, chi phí 0.
+
+## Phase CL4 - Kiểm kê chỉ đọc
+
+- [ ] `~/projects` + GitHub: chưa đẩy/stash, công khai/riêng, ruleset, secret cấp repo (chỉ tên), phút Actions, nhóm A/B/C, số đo "trước"
+
+Nghiệm thu: 100% repo có dòng trong bảng, không in giá trị bí mật.
+
+## Phase CL5 - Nền cloud
+
+- [ ] Bổ sung ADR-0034: quy định cloud scheduled tasks và Auto-fix PR (HD-0172 mục 6, CL1 còn thiếu) - làm trước khi bật hai tính năng này
+- [ ] `templates/cloud/` (setup script, cấu hình repo, luật); `[OWNER]` cài GitHub App 2-3 repo đủ điều kiện + tạo môi trường
+- [ ] Phiên thử: đo tác giả commit/PR; đo quyền của App (contents, pull_requests, workflows, actions, administration) và thử các thao
+      tác phải bị từ chối: gộp, tạo thẻ qua REST, tạo Release, `workflow_dispatch`, sửa ruleset
+
+Nghiệm thu: PR thử tiếng Việt, tác giả đúng ADR-0032, không `Co-Authored-By`, duyệt được qua `duyet-pr.py`; bảng kết quả từng thao tác.
+
+## Phase CL6 - Thí điểm
+
+- [ ] 2-3 repo, đo hạn mức 2 tuần, quyết mở rộng + tối ưu laptop
+
+Nghiệm thu: >= 5 PR cloud gộp, CI xanh, có số đo.

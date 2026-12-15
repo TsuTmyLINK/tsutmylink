@@ -76,6 +76,9 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // KN-0057: local_auth_android 2.3.x kéo biometric 1.1.0, trên API <= 28 dùng FingerprintManagerCompat - từ androidx.core 1.18
+    // chỉ còn bản rỗng ⇒ "chưa cài sinh trắc" dù đã đăng ký vân tay. Giữ tới khi plugin tự kéo biometric >= 1.4.0.
+    implementation("androidx.biometric:biometric:1.4.0")
     // In-App Updates CHỈ ở bản Play (ADR-0012 mục 2.4); bản GitHub không có mã đóng của Google.
     "playImplementation"("com.google.android.play:app-update:2.1.0")
     testImplementation("junit:junit:4.13.2")

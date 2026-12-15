@@ -10,10 +10,21 @@ abstract interface class PinCrypto {
   int lockoutSeconds(int failures);
 }
 
+/// Chữ của hộp xác thực sinh trắc: `reason` cho mọi nền tảng; `title`/`hint`/`cancel` cho hộp Android (không truyền thì plugin hiện
+/// chữ tiếng Anh, trái ADR-0021 - phiếu KN-0057).
+final class BiometricText {
+  const BiometricText({required this.reason, required this.title, required this.hint, required this.cancel});
+
+  final String reason;
+  final String title;
+  final String hint;
+  final String cancel;
+}
+
 /// Sinh trắc học / Windows Hello của hệ điều hành.
 abstract interface class BiometricAuth {
   Future<bool> available();
-  Future<bool> authenticate(String reason);
+  Future<bool> authenticate(BiometricText text);
 }
 
 /// Kết quả một lần nhập PIN.
@@ -132,9 +143,9 @@ class AppLockController extends ChangeNotifier with WidgetsBindingObserver {
     return PinRejected(failures, waitNext);
   }
 
-  Future<bool> unlockWithBiometric(String reason) async {
+  Future<bool> unlockWithBiometric(BiometricText text) async {
     if (!settings.biometricEnabled) return false;
-    if (!await biometric.authenticate(reason)) return false;
+    if (!await biometric.authenticate(text)) return false;
     await _resetFailures();
     _unlock();
     return true;

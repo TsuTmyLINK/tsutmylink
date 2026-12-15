@@ -1,6 +1,6 @@
 # Mẫu: modal "Ủng hộ tính năng mới" + modal xác nhận mở ra ngoài app
 
-> Áp cho MỌI app TsuMIND (điện thoại, máy tính, web dạng app). Căn cứ: `PRODUCT_POLICY.md` v7.0.0 mục 3, 3.7, 3.9;
+> Áp cho MỌI app TsuMIND (điện thoại, máy tính, web dạng app). Căn cứ: `PRODUCT_POLICY.md` v7.2.0 mục 3, 3.7, 3.9;
 > [ADR-0030](../adr/0030-go-pro-chi-ung-ho-mo-ngoai-app-qua-modal.md). Chuỗi chỉ tiếng Việt (ADR-0021), đặt trong tệp chuỗi `vi` của app.
 > `{ten}` = tên sản phẩm hiển thị (vd. `TsuFiles`), `{slug}` = mã sản phẩm trong `tokens/products/<id>.json`.
 
@@ -85,6 +85,14 @@ Hành vi (`MUST`):
    | `market://details?id=<applicationId của app>` | `https://github.com/tsumind-org/../khac/x`, `https://github.com.evil.vn/tsumind-org/` |
    | `https://play.google.com/store/apps/details?id=<applicationId của app>` | cùng trang với `id` của app khác, hoặc `id` lặp hai lần |
    | | `https://xn--tsumnd-x.com/`, `https://tsumínd.com/`, `javascript:alert(1)`, `intent://...`, `file:///`, `data:text/html,x` |
+
+### 3.1. Ngoại lệ: liên kết là dữ liệu của người dùng/đơn vị (phiếu `XD-0047`)
+
+Chỉ cho sản phẩm mà mở liên kết do người dùng/đơn vị nhập là chức năng chính (danh bạ liên kết, dấu trang, trình đọc RSS); điều kiện ở
+`PRODUCT_POLICY.md` mục 3.9 điểm 5. Với liên kết đó: KHÔNG danh sách trắng tên miền, KHÔNG modal (bấm "Mở" trên thẻ đã là ý định rõ; modal
+mỗi lần làm mòn giá trị của modal ở lối ra thật). `MUST` giữ toàn bộ kiểm cú pháp điểm 5 ở mục 3 và ca "Trượt" của bảng điểm 9 trừ các ca
+chỉ về danh sách trắng tên miền; cổng khác `443` được phép. Test: mọi ca cú pháp trượt vẫn trượt; liên kết hợp lệ mở đúng chuỗi tuần tự
+hoá lại, đúng một lần, chỉ sau thao tác bấm. Lối ra của chính app trong cùng sản phẩm vẫn đúng mục 3.
 
 ## 4. Thành phần dùng chung
 

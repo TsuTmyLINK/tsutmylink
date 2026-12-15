@@ -454,7 +454,7 @@ abstract class AppLocalizations {
   /// No description provided for @themeSystem.
   ///
   /// In vi, this message translates to:
-  /// **'Theo hệ thống'**
+  /// **'Hệ thống'**
   String get themeSystem;
 
   /// No description provided for @themeLight.
@@ -528,6 +528,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Mở khoá Tsu Tmy LINK'**
   String get lockBiometricReason;
+
+  /// No description provided for @lockBiometricTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần xác thực'**
+  String get lockBiometricTitle;
+
+  /// No description provided for @lockBiometricHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác minh danh tính'**
+  String get lockBiometricHint;
+
+  /// No description provided for @lockBiometricCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng mã PIN'**
+  String get lockBiometricCancel;
 
   /// No description provided for @lockWrongPin.
   ///

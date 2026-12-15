@@ -1,7 +1,11 @@
-# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v7.1.0)
+# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v7.2.0)
 
 > Áp dụng cho MỌI phần mềm / tool / app / trò chơi / website sản phẩm của hệ sinh thái TsuMIND, ở mọi giai đoạn xây
 > dựng và phát triển. Quyết định của chủ dự án ngày **19/11/2026**. Tài liệu này nói **sản phẩm phải như thế nào**;
+> **v7.2.0** (11/12/2026, bộ quy ước v13.85.0, phiếu `XD-0047` từ tsutmylink): mục 3.9 điểm 5 MỚI - ngoại lệ có điều kiện cho liên kết là
+> DỮ LIỆU của người dùng/đơn vị mà mở liên kết là chức năng chính của sản phẩm (danh bạ liên kết, dấu trang, trình đọc RSS): miễn danh sách
+> trắng tên miền + modal, giữ kiểm cú pháp, bắt buộc ADR; mẫu `UNG_HO_VA_MO_NGOAI_APP.md` mục 3.1.
+>
 > **v7.1.0** (10/12/2026, bộ quy ước v13.79.0, phiếu `HD-0151` từ tsutmylink, chủ dự án yêu cầu trực tiếp 10/12/2026): mục 5.1 điểm 4a
 > MỚI - website, app, README, hồ sơ cửa hàng chỉ hiện nền tảng đang phát triển; không thẻ/modal/ghi chú "Tạm dừng phát triển" của
 > Linux/macOS/iOS đã dừng; cổng `scripts/check-nen-tang-dung.py`. ADR-0009 mục 2.4 điểm 2a.
@@ -238,6 +242,14 @@ trong website.
    không thêm modal; nếu nó mở trình duyệt tới trang tải thì vẫn phải qua danh sách trắng ở điểm 2.
 4. Nội dung nguyên văn, hành vi, bảng ca test và thành phần dùng chung (Flutter `tsumind_ui`, Tauri, C#):
    [`templates/UNG_HO_VA_MO_NGOAI_APP.md`](templates/UNG_HO_VA_MO_NGOAI_APP.md) mục 3-4 (ca test ở mục 3 điểm 9). Test là `MUST`.
+5. **Ngoại lệ: liên kết là dữ liệu của người dùng/đơn vị** (v7.2.0, phiếu `XD-0047`). Điểm 1-2 áp cho lối ra do CHÍNH app quyết định (đích
+   cố định). Khi mở liên kết do người dùng/đơn vị nhập là chức năng chính của sản phẩm (danh bạ liên kết, dấu trang, trình đọc RSS) và URL
+   không thể ghim tên miền, sản phẩm được miễn danh sách trắng tên miền và modal cho đúng các liên kết đó, với đủ ba điều kiện `MUST`:
+   (a) hành động mở là thao tác chủ động của người dùng trên chính liên kết đó (bấm "Mở" trên thẻ), không bao giờ tự mở; (b) vẫn qua đủ kiểm
+   cú pháp ở mẫu mục 3 điểm 5 (chuỗi gốc ASCII, không `\`, authority không `%`, chỉ `https`, không `userinfo` kể cả `@` rỗng, không dấu chấm
+   cuối, không `xn--`, mở chuỗi tuần tự hoá lại) và có ca test; (c) repo `MUST` có ADR ghi phạm vi ngoại lệ. Lối ra của chính app (cập nhật,
+   tải bản chính thức, Ủng hộ, trang sản phẩm) vẫn đúng điểm 1-2; liên kết nhập từ nguồn ngoài chưa được người dùng xác nhận (tệp nhập, QR,
+   bản kê) vẫn qua danh sách trắng hoặc phải được người dùng chấp nhận trước khi lưu.
 
 ## 4. (Bỏ từ v7.0.0) Huy hiệu Pro / Ủng hộ
 

@@ -162,7 +162,7 @@
   "settingsTitle": "Cài đặt",
   "settingsAppearance": "Giao diện",
   "settingsTheme": "Chế độ màu",
-  "themeSystem": "Theo hệ thống",
+  "themeSystem": "Hệ thống",
   "themeLight": "Sáng",
   "themeDark": "Tối",
   "settingsSecurity": "Bảo mật",
@@ -182,6 +182,9 @@
   "lockUnlock": "Mở khoá",
   "lockUseBiometric": "Dùng sinh trắc học / Windows Hello",
   "lockBiometricReason": "Mở khoá Tsu Tmy LINK",
+  "lockBiometricTitle": "Cần xác thực",
+  "lockBiometricHint": "Xác minh danh tính",
+  "lockBiometricCancel": "Dùng mã PIN",
   "lockWrongPin": "{count, plural, =1{PIN sai (1 lần)} other{PIN sai ({count} lần)}}",
   "@lockWrongPin": {
     "placeholders": {
