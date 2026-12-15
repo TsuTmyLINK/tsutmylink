@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.27.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.29.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -270,6 +270,15 @@ Phần lớn mã chạy trong sản phẩm là mã của người khác. Đối 
   đặt về `Read repository contents`.
 - `MUST NOT` dùng `pull_request_target` với việc checkout mã của PR đến, trừ khi
   đã hiểu rõ và có rà soát riêng - đây là lỗ hổng chiếm quyền workflow phổ biến nhất.
+- **`pull_request_target` ở repo công khai bị GitHub chặn mặc định** (từ 03/12/2026, v3.29.0, phiếu KN-0056): run kết thúc
+  `startup_failure`, 0 job, KHÔNG có log - lý do chỉ hiện ở annotation trên trang web của run ("GitHub restricts `pull_request_target`
+  on public repositories by default..."); `actionlint`/`zizmor` không bắt. Đã đo 13/12/2026: workflow chỉ đọc (cổng bản quyền
+  `templates/ban-quyen/`) vẫn chạy; workflow có quyền ghi (gắn nhãn PR, `pull-requests: write`) bị chặn. Cách làm (`MUST`): workflow mới
+  dùng `pull_request` và chỉ chạy việc cần ghi khi `github.event.pull_request.head.repo.full_name == github.repository` và
+  `github.event.pull_request.user.login != 'dependabot[bot]'` (fork + Dependabot chỉ có token đọc; theo tác giả PR, không theo
+  `github.actor` - người đẩy thêm commit/chạy lại làm `actor` đổi); `MUST NOT` nới chính sách Actions của org/repo để mở lại.
+  `gh-ra-quet.sh` tính workflow có lượt hoàn tất gần nhất (mọi nhánh, trong 100 lượt gần nhất) là `startup_failure` vào số
+  workflow đỏ - PR làm hỏng YAML cũng đỏ tới khi workflow chạy lại; repo rất nhiều lượt chạy có thể trượt khỏi cửa sổ.
 - `MUST` rà soát trước khi thêm phụ thuộc mới: gói có được bảo trì không (commit
   gần nhất, số người bảo trì), giấy phép có tương thích không, có gói tương đương
   đã dùng trong project chưa, kích thước có xứng đáng không.
@@ -798,6 +807,24 @@ Sự cố 05/12/2026: deploy key của bot excavator (scoop-bucket) và bot cậ
    thay cả cặp trong cùng một lần, ghi dòng STATE. Secret còn mà khoá công khai đã gỡ (hoặc ngược lại) là trạng thái hỏng, không phải "dọn dở".
 4. **Bot đang dừng** (ví dụ kênh phát hành của nền tảng tạm dừng theo ADR-0009): `KHOA_MAT` vẫn phải xử lý - tạo lại khoá nếu bot sẽ
    chạy lại, hoặc xoá secret mồ côi + `gh workflow disable` kèm lý do trong STATE; không để cặp lệch.
+
+### 12.11. Phiên agent trên cloud (MUST - ADR-0034, 10/12/2026, v3.28.0)
+
+1. Bí mật `MUST NOT` lên môi trường cloud: không biến môi trường, không tệp, không dán vào phiên. Network secret chỉ khi có ADR riêng
+   cho từng khoá (hạn ngắn, phạm vi hẹp).
+2. Token `gh` của máy `MUST NOT` gửi lên claude.ai (`/web-setup`). Quyền vào repo chỉ qua GitHub App chọn từng repo.
+3. Repo chỉ được gắn khi máy chủ cưỡng chế ruleset và không đường nào (secret, `GITHUB_TOKEN` tự nâng quyền, OIDC,
+   `pull_request_target`/`workflow_run`, thẻ) cho mã nhánh `claude/*` dùng quyền ghi - chi tiết ADR-0034 mục 3.2.
+4. Quy trình, phạm vi: `AGENT_PROTOCOL.md` mục 7.3.
+
+### 12.12. Sao lưu máy agent 3-2-1 (MUST - ADR-0034, 10/12/2026, v3.28.0)
+
+1. Ba lớp theo ADR-0034 mục 3.5: mirror mọi repo trên máy; restic trên thiết bị thứ hai; restic ngoài địa điểm. Mã hoá ở máy nguồn
+   trước khi rời máy; máy nguồn không xoá được bản cũ (chỉ-thêm hoặc khoá đối tượng).
+2. Phân vùng khác nhau trên cùng một ổ vật lý `MUST NOT` tính là bản sao khác thiết bị. Kiểm bằng `Get-Partition` + `Get-Disk` (Windows)
+   hoặc `lsblk` (Linux) trước khi coi một ổ là bản sao lưu.
+3. Khoá giải mã bản sao lưu `MUST NOT` nằm bản rõ cạnh bản sao hay trên ổ Windows; giữ một bản ngoài máy.
+4. Bản sao lưu trượt quá 26 giờ (kể cả chỉ trượt bước kiểm toàn vẹn) `MUST` báo chủ dự án. Khôi phục thử hằng tháng.
 
 ## 13. Tài liệu liên quan
 

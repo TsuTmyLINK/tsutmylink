@@ -42,7 +42,7 @@ final class FakeBiometric implements BiometricAuth {
   @override
   Future<bool> available() async => ok;
   @override
-  Future<bool> authenticate(String reason) async {
+  Future<bool> authenticate(BiometricText text) async {
     calls++;
     return ok;
   }

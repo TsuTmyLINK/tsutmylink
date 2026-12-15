@@ -1,4 +1,4 @@
-# CHUẨN KHẢ NĂNG TRUY CẬP (v2.0.0)
+# CHUẨN KHẢ NĂNG TRUY CẬP (v2.1.0)
 
 > Mục tiêu: **WCAG 2.1 mức AA** cho mọi giao diện TsuMIND, web lẫn desktop.
 > Đây là yêu cầu tối thiểu, không phải tính năng thêm vào sau.
@@ -85,7 +85,7 @@ Phím tắt chuẩn cho danh sách kết quả và menu:
 
 | Cách | Công cụ | Bắt buộc |
 | --- | --- | --- |
-| Tự động trong CI | `axe-core` (`@axe-core/playwright` hoặc `jest-axe`) | `MUST` |
+| Tự động trong CI | `axe-core` (`@axe-core/playwright` với `setLegacyMode(true)` - chống treo, `TESTING_QUALITY.md` mục 5; hoặc `jest-axe`) | `MUST` |
 | Tương phản token | `scripts/check-contrast.mjs` | `MUST` |
 | Kiểm nhanh trên trình duyệt | Lighthouse, axe DevTools | `SHOULD` |
 | Đi hết màn hình **chỉ bằng bàn phím** | Thủ công | `MUST` trước mỗi lần phát hành |
@@ -102,5 +102,7 @@ Một màn hình chỉ được coi là xong khi:
 - [ ] `axe-core` không báo vi phạm mức nghiêm trọng.
 - [ ] Mọi ô nhập có nhãn, mọi ảnh có `alt`, mọi nút icon có `aria-label`.
 - [ ] Tương phản đạt ngưỡng ở **cả hai** chế độ Sáng / Tối (lựa chọn "Hệ thống" giải về một trong hai).
+- [ ] Biểu tượng, icon, mục menu, nhãn tab tương phản với **nền thật ngay sau nó** ở mọi trạng thái (thường, đang chọn, hover, nhấn,
+      vô hiệu): biểu tượng ≥ 3:1, chữ ≥ 4.5:1; cổng `check-giao-dien-app.py` + test đo thật đạt (`DESIGN_SYSTEM.md` mục 1.1, XD-0061).
 - [ ] Phóng to trình duyệt lên 200% không mất nội dung và không xuất hiện cuộn ngang.
 - [ ] Thông báo lỗi được trình đọc màn hình đọc lên, không chỉ đổi màu viền.

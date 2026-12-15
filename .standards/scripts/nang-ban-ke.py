@@ -6,6 +6,15 @@ Chỉ thư viện chuẩn Python 3.9+.
 
   TSU_VERSIONS_TOKEN=... python3 -I .standards/scripts/nang-ban-ke.py --channel github|scoop|winget|tu-dong \\
     --version YY.M.DDNN|tu-release [--config app-integrity.json] [--retries 3] [--retry-delay 120] [--dry-run]
+  python3 -I .standards/scripts/nang-ban-ke.py --kiem-da-noi --version <V> [--config app-integrity.json]
+  python3 -I .standards/scripts/nang-ban-ke.py --kiem-sau --version <V> [--config app-integrity.json] [--retries 5] [--retry-delay 60]
+
+--kiem-da-noi (HD-0211, APP_INTEGRITY.md 8.1 "cổng đã nối", chạy TRƯỚC khi ký/xuất bản, không cần token): TRƯỢT khi repo đã có Release
+  chính thức mà bản kê công khai thiếu `latest` kênh `github` của sản phẩm, hay `latest` đó thấp hơn Release chính thức mới nhất (bản trước
+  chưa từng nâng ⇒ cổng cập nhật chưa bao giờ hoạt động), hoặc không đọc được bản kê. Bản chính thức đầu tiên: LƯU Ý (job nang-latest +
+  --kiem-sau bắt lỗi sau xuất bản). Kênh scoop/winget thiếu mục chỉ LƯU Ý (phụ thuộc duyệt bên ngoài).
+--kiem-sau (HD-0211, mục 2.1.3 điểm 6, sau job nâng): bản kê công khai có `latest` kênh `github` >= V, thử lại khi CDN chưa kịp làm mới.
+Release chính thức chưa có (chỉ có pre-release, `releases/latest` 404) với `--version tu-release` ⇒ "bỏ qua", mã 0 (LO-0037).
 
 Cấu hình đọc từ app-integrity.json: "product" (mã sản phẩm trên bản kê), "channels", và "version_raise":
   { "environment": "versions", "workflow": ".github/workflows/kenh-phat-hanh.yml",
@@ -186,6 +195,13 @@ def _json(text):
 
 def latest_release(cfg, gh_token="", http_fn=http):
     st, t = http_fn("GET", f"https://api.github.com/repos/{cfg['repo']}/releases/latest", _gh_headers(gh_token))
+    if st == 404:
+        # 404 cũng là "không thấy repo" (repo riêng thiếu/sai token, gõ sai version_raise.repo, đổi tên) ⇒ chỉ coi là "chưa có Release
+        # chính thức" (LO-0037) khi chính repo đọc được; còn lại là lỗi (đóng an toàn, rà độc lập PR #425).
+        st2, _ = http_fn("GET", f"https://api.github.com/repos/{cfg['repo']}", _gh_headers(gh_token))
+        if st2 == 200:
+            return None
+        raise Loi(f"GET releases/latest {cfg['repo']} -> 404 và GET repos/{cfg['repo']} -> {st2} - repo không đọc được (token/tên repo)")
     if st != 200:
         raise Loi(f"GET releases/latest {cfg['repo']} -> {st}")
     tag = _json(t).get("tag_name")
@@ -193,6 +209,79 @@ def latest_release(cfg, gh_token="", http_fn=http):
     if not VERSION_RE.fullmatch(v):
         raise Loi(f"Release mới nhất '{tag}' không phải bản chính thức vYY.M.DDNN")
     return v
+
+
+def ban_ke_cong_khai(http_fn=http):
+    """Bản kê công khai (dict) hoặc ném Loi - dùng cho cổng, nên KHÔNG nuốt lỗi như current_latest."""
+    st, t = http_fn("GET", MANIFEST_URL, {"cache-control": "no-cache"})
+    if st != 200:
+        raise Loi(f"GET {MANIFEST_URL} -> {st}")
+    d = _json(t)
+    if not isinstance(d, dict) or not isinstance(d.get("products"), dict):
+        raise Loi("bản kê công khai không đúng khuôn (thiếu products)")
+    return d
+
+
+def latest_tren_ban_ke(ban_ke, cfg, channel):
+    cur = ((((ban_ke.get("products") or {}).get(cfg["product"]) or {}).get("channels") or {}).get(channel) or {}).get("latest")
+    return cur if isinstance(cur, str) and VERSION_RE.fullmatch(cur) else None
+
+
+def kiem_da_noi(cfg, version, gh_token="", http_fn=http):
+    """Cổng "đã nối" trước khi xuất bản (HD-0211). Trả (lỗi[], lưu ý[])."""
+    loi, luu_y = [], []
+    try:
+        truoc = latest_release(cfg, gh_token, http_fn)
+    except Loi as e:
+        if "không phải bản chính thức" in str(e):
+            luu_y.append(f"{e} - coi như chưa có bản chính thức theo khuôn vYY.M.DDNN")
+            truoc = None
+        else:
+            loi.append(str(e))
+            return loi, luu_y
+    if truoc is None:
+        luu_y.append("bản chính thức đầu tiên: chưa có gì để đối chiếu; sau khi xuất bản, job nang-latest + --kiem-sau phải đạt "
+                     "(`dat-versions-env.sh --kiem` ĐẠT trước)")
+        return loi, luu_y
+    if truoc == version:
+        luu_y.append(f"chạy lại cùng phiên bản v{version} (đã xuất bản) - không đối chiếu bản kê; --kiem-sau và rà 24 giờ kiểm bản này")
+        return loi, luu_y
+    try:
+        bk = ban_ke_cong_khai(http_fn)
+    except Loi as e:
+        loi.append(f"{e} - không đọc được bản kê thì không xác nhận được cổng (đóng an toàn, chạy lại sau)")
+        return loi, luu_y
+    for c in [c for c in cfg["channels"] if c in RAISE_CHANNELS]:
+        cur = latest_tren_ban_ke(bk, cfg, c)
+        if c != "github":
+            if cur is None:
+                luu_y.append(f"kênh {c}: bản kê chưa có mục `{cfg['product']}` (chờ duyệt bucket/winget-pkgs rồi `Kenh phat hanh` tự nâng)")
+            continue
+        if cur is None:
+            loi.append(f"bản kê công khai chưa có products.{cfg['product']}.channels.github.latest dù đã có Release v{truoc} - "
+                       "cổng cập nhật CHƯA BAO GIỜ hoạt động; kiểm Environment `versions`, phiếu cấp kênh cho tsumind, lượt `Kenh phat hanh`")
+        elif cmp_version(cur, truoc) < 0:
+            loi.append(f"bản kê github đang ở {cur}, thấp hơn Release chính thức mới nhất v{truoc} - bản trước chưa được nâng")
+    return loi, luu_y
+
+
+def kiem_sau(cfg, version, http_fn=http, retries=5, retry_delay=60.0, log=lambda m: None, sleep=time.sleep):
+    """Sau khi nâng (HD-0211): bản kê công khai có latest github >= version. Ném Loi khi hết lượt."""
+    lan = 0
+    while True:
+        try:
+            cur = latest_tren_ban_ke(ban_ke_cong_khai(http_fn), cfg, "github")
+        except Loi as e:
+            cur, ly_do = None, str(e)
+        else:
+            if cur and cmp_version(cur, version) >= 0:
+                return f"bản kê công khai: github latest = {cur} (>= {version})"
+            ly_do = f"github latest = {cur or 'chưa có'}"
+        if lan >= retries:
+            raise Loi(f"sau phát hành, bản kê công khai chưa thấy {version}: {ly_do}")
+        lan += 1
+        log(f"{ly_do} - thử lại sau {int(retry_delay)} giây ({lan}/{retries})")
+        sleep(retry_delay)
 
 
 def current_latest(cfg, channel, http_fn=http):
@@ -207,23 +296,31 @@ def current_latest(cfg, channel, http_fn=http):
         return None
 
 
+# Mã máy đọc cho các lý do "bỏ qua" (LO-0031): đổi câu chữ hiển thị không được đổi hành vi.
+MA_THIEU_RELEASE = "thieu-release"
+MA_RELEASE_NHAP = "release-nhap"
+MA_WINGET_CHUA_GOP = "winget-chua-gop"
+MA_SCOOP_THIEU = "scoop-thieu-manifest"
+MA_SCOOP_LECH = "scoop-lech-ban"
+
+
 def resolve_channel_url(cfg, channel, version, gh_token="", http_fn=http):
-    """Trả {"url": ...} hoặc {"skip": lý do}."""
+    """Trả {"url": ...} hoặc {"skip": lý do hiển thị, "ma": mã máy đọc (MA_*)}. Luồng điều khiển chỉ so "ma" (LO-0031)."""
     if channel == "github":
         st, t = http_fn("GET", f"https://api.github.com/repos/{cfg['repo']}/releases/tags/v{version}", _gh_headers(gh_token))
         if st == 404:
-            return {"skip": f"chưa có Release v{version} đã xuất bản"}
+            return {"skip": f"chưa có Release v{version} đã xuất bản", "ma": MA_THIEU_RELEASE}
         if st != 200:
             raise Loi(f"GET releases/tags/v{version} -> {st}")
         rel = _json(t)
         if rel.get("draft") or rel.get("prerelease"):
-            return {"skip": f"Release v{version} còn nháp/pre-release"}
+            return {"skip": f"Release v{version} còn nháp/pre-release", "ma": MA_RELEASE_NHAP}
         return {"url": github_release_url(cfg, version)}
     if channel == "winget":
         path = f"{winget_dir(cfg['winget'])}/{version}"
         st, _ = http_fn("GET", f"https://api.github.com/repos/{WINGET_REPO}/contents/{path}", _gh_headers(gh_token))
         if st == 404:
-            return {"skip": f"winget-pkgs chưa có {path} (PR chưa gộp)"}
+            return {"skip": f"winget-pkgs chưa có {path} (PR chưa gộp)", "ma": MA_WINGET_CHUA_GOP}
         if st != 200:
             raise Loi(f"GET winget-pkgs {path} -> {st}")
         return {"url": f"https://github.com/{WINGET_REPO}/tree/master/{path}"}
@@ -231,13 +328,13 @@ def resolve_channel_url(cfg, channel, version, gh_token="", http_fn=http):
         f = f"bucket/{cfg['scoop']['manifest']}.json"
         st, t = http_fn("GET", f"https://api.github.com/repos/{SCOOP_BUCKET}/contents/{f}", _gh_headers(gh_token, "application/vnd.github.raw+json"))
         if st == 404:
-            return {"skip": f"{SCOOP_BUCKET} chưa có {f}"}
+            return {"skip": f"{SCOOP_BUCKET} chưa có {f}", "ma": MA_SCOOP_THIEU}
         if st != 200:
             raise Loi(f"GET {SCOOP_BUCKET} {f} -> {st}")
         m = _json(t)
         url = scoop_download_url(m, cfg, version)
         if not url:
-            return {"skip": f"bucket Scoop đang ở {m.get('version', '?')} hoặc url khác tệp mong đợi, chưa phải {version}"}
+            return {"skip": f"bucket Scoop đang ở {m.get('version', '?')} hoặc url khác tệp mong đợi, chưa phải {version}", "ma": MA_SCOOP_LECH}
         return {"url": url}
     raise Loi(f"kênh không hỗ trợ: {channel}")
 
@@ -288,12 +385,12 @@ def run_channel(cfg, channel, version, token, gh_token="", http_fn=http, dry=Fal
         return f"bỏ qua {channel}: bản kê đang ở {cur}"
     res = resolve_channel_url(cfg, channel, version, gh_token, http_fn)
     lan = 0
-    while "skip" in res and bat_buoc_release and res["skip"].startswith("chưa có Release") and lan < 2:
+    while bat_buoc_release and res.get("ma") == MA_THIEU_RELEASE and lan < 2:
         lan += 1  # API có thể tạm trả 404 ngay sau sự kiện `release: published` (độ trễ nhất quán)
         log(f"{res['skip']} - thử lại sau {int(retry_delay)} giây ({lan}/2)")
         sleep(retry_delay)
         res = resolve_channel_url(cfg, channel, version, gh_token, http_fn)
-    if "skip" in res and bat_buoc_release and res["skip"].startswith("chưa có Release"):
+    if bat_buoc_release and res.get("ma") == MA_THIEU_RELEASE:
         raise Loi(f"{res['skip']} - kiểm lại số bản")
     if "skip" in res:
         return f"bỏ qua {channel}: {res['skip']}"
@@ -307,7 +404,40 @@ def _opt(argv, k, default=None):
     return argv[argv.index(f"--{k}") + 1] if f"--{k}" in argv and argv.index(f"--{k}") + 1 < len(argv) else default
 
 
+def main_kiem(argv):
+    """--kiem-da-noi / --kiem-sau: không cần TSU_VERSIONS_TOKEN."""
+    che_a, che_b = che_bang(os.environ.get("GH_TOKEN", "")), che_bang(os.environ.get("GITHUB_TOKEN", ""))
+    che = lambda m: che_b(che_a(m))
+    say = lambda m: print(f"[nang-ban-ke] {che(m)}", flush=True)
+    try:
+        cfg = load_config(json.load(open(_opt(argv, "config", "app-integrity.json"), encoding="utf-8")), os.environ.get("GITHUB_REPOSITORY"))
+        version = _opt(argv, "version")
+        if not isinstance(version, str) or not re.fullmatch(VERSION_RE.pattern + r"(?:-[0-9A-Za-z.]+)?", version):
+            raise Loi("--version phải là YY.M.DDNN hoặc YY.M.DDNN-<thử nghiệm>")
+        if "--kiem-sau" in argv:
+            if "-" in version:
+                say(f"bỏ qua: {version} là bản thử (pre-release), bản kê chưa có kênh thử nghiệm")
+                return 0
+            say(kiem_sau(cfg, version, retries=int(_opt(argv, "retries", "5")), retry_delay=float(_opt(argv, "retry-delay", "60")), log=say))
+            return 0
+        gh_token = token_sach("GH_TOKEN") or token_sach("GITHUB_TOKEN")
+        loi, luu_y = kiem_da_noi(cfg, version.split("-")[0], gh_token)
+        for m in luu_y:
+            say(f"LƯU Ý {m}")
+        for m in loi:
+            print(f"[nang-ban-ke] TRƯỢT {che(m)}", file=sys.stderr)
+        if loi:
+            return 1
+        say("ĐẠT cổng đã nối (APP_INTEGRITY.md 8.1)")
+        return 0
+    except (Loi, OSError, ValueError) as e:
+        print(f"[nang-ban-ke] {che(e)}", file=sys.stderr)
+        return 1
+
+
 def main(argv):
+    if "--kiem-da-noi" in argv or "--kiem-sau" in argv:
+        return main_kiem(argv)
     che = che_bang(os.environ.get("TSU_VERSIONS_TOKEN", ""))
     try:
         token = token_sach("TSU_VERSIONS_TOKEN")
@@ -326,6 +456,9 @@ def main(argv):
         tu_chon = version not in (None, "tu-release")  # số bản gõ tay: thiếu Release là lỗi, không phải "bỏ qua"
         if version == "tu-release":
             version = latest_release(cfg, gh_token)
+            if version is None:
+                say("bỏ qua: repo chưa có Release chính thức (chỉ nháp/pre-release), không có gì để nâng")
+                return 0
         if isinstance(version, str) and "-" in version:
             say(f"bỏ qua: {version} là bản thử (pre-release), không nâng bản kê")
             return 0

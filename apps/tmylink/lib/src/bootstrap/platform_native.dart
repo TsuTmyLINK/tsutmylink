@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:local_auth_android/local_auth_android.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../app_version.dart';
@@ -184,10 +185,14 @@ final class _LocalBiometric implements BiometricAuth {
   }
 
   @override
-  Future<bool> authenticate(String reason) async {
+  Future<bool> authenticate(BiometricText text) async {
     if (!_platformHasPlugin) return false;
     try {
-      return await _auth.authenticate(localizedReason: reason, biometricOnly: true);
+      return await _auth.authenticate(
+        localizedReason: text.reason,
+        biometricOnly: true,
+        authMessages: [AndroidAuthMessages(signInTitle: text.title, signInHint: text.hint, cancelButton: text.cancel)],
+      );
     } on PlatformException {
       return false;
     } on LocalAuthException {

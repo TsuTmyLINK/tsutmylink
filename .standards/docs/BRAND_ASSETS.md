@@ -361,7 +361,7 @@ không vỡ. Áp cho logo sản phẩm riêng (mục 15) và mọi nơi đặt l
    chữ lồng) thì được, vì đó là hình chứ không phải tên.
    **Ngoại lệ** - icon của hệ điều hành/cửa hàng giữ nền đặc theo yêu cầu nền tảng, sinh TỪ logo trong suốt và đặt tên rõ để cổng nhận
    diện: launcher Android (`mipmap-*`, `ic_launcher*`), `.ico`/`.icns`, `apple-touch-icon*`, `*maskable*`, `og-image*`, ảnh cửa hàng
-   (`*store*`), màn hình chờ (`*splash*`), ô Windows (`*-tile*`, `mstile-*`), favicon trình duyệt (`favicon*`, `android-chrome-*`), `*app-icon*`, bộ `*.iconset`/`*.appiconset`/`Assets.xcassets`.
+   (`*store*`), màn hình chờ (`*splash*`), ô Windows (`*-tile*`, `mstile-*`), favicon trình duyệt (`favicon*`, `android-chrome-*`), `*app-icon*`, đầu ra huy hiệu cập nhật của `templates/update-badge/ghep-huy-hieu.mjs` (`*-warning[-hc]-<n>.png`, `*-critical[-hc]-<n>.png`; huy hiệu cố ý sát góc, cỡ đích đã thu nhỏ - chỉ quét nguồn SVG, XD-0052), bộ `*.iconset`/`*.appiconset`/`Assets.xcassets`.
    Ngoại lệ này chỉ miễn luật nền/chữ: icon raster maskable và Android adaptive foreground/monochrome vẫn bị kiểm vùng an toàn (mục 15.2 điểm 3, 6).
 2. **Hai chế độ**: logo không đủ tương phản (>= 3:1) trên cả nền Sáng và Tối ⇒ thêm bản `-light` (dùng trên nền Sáng) cạnh bản mặc định
    (nền Tối), và `-adaptive.svg` theo `prefers-color-scheme` khi cần một tệp - như `swico.svg`/`swico-light.svg`/`swico-adaptive.svg`

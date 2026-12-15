@@ -90,6 +90,10 @@ TUOI='(($now|tonumber) - (sub("\\.[0-9]+Z$";"Z")|fromdateiso8601)) / 86400 | flo
 # ---------- Thu thập (từ xa) ----------
 gh run list -R "$R" --branch "$BR" --limit 50 --json workflowName,conclusion,databaseId,status > "$TMP/run.json" 2>/dev/null \
   || echo '[]' > "$TMP/run.json"
+# Mọi nhánh/sự kiện: `startup_failure` (trigger bị chặn, vd. pull_request_target theo chính sách mặc định của GitHub) không để lại log và
+# thường không chạy trên nhánh mặc định - KN-0056 (im lặng 10 ngày ở tsufiles).
+gh run list -R "$R" --limit 100 --json workflowName,conclusion,databaseId,status > "$TMP/run_all.json" 2>/dev/null \
+  || echo '[]' > "$TMP/run_all.json"
 lay cs "repos/$R/code-scanning/alerts?state=open&per_page=100"
 lay db "repos/$R/dependabot/alerts?state=open&per_page=100"
 lay ss "repos/$R/secret-scanning/alerts?state=open&per_page=100"
@@ -108,7 +112,12 @@ if [ "$SAU" = 0 ]; then
 fi
 gh pr list -R "$R" --state open --limit 100 --json number,title,author,createdAt > "$TMP/pr.json" 2>/dev/null || echo '[]' > "$TMP/pr.json"
 
-DO=$(jq '[group_by(.workflowName)[]|map(select(.status=="completed"))|.[0]|select(.!=null)|select(.conclusion=="failure")]|length' "$TMP/run.json")
+DO=$(jq '[group_by(.workflowName)[]|map(select(.status=="completed"))|.[0]|select(.!=null)|select(.conclusion=="failure" or .conclusion=="startup_failure")]|length' "$TMP/run.json")
+# Workflow mà lượt hoàn tất gần nhất (mọi nhánh) là startup_failure, chưa tính ở trên ⇒ cộng vào số đỏ.
+SF_TEN=$(jq -r --slurpfile m "$TMP/run.json" '($m[0]|group_by(.workflowName)|map(map(select(.status=="completed"))|.[0]|select(.!=null)|select(.conclusion=="failure" or .conclusion=="startup_failure")|.workflowName)) as $da
+  | group_by(.workflowName)[]|map(select(.status=="completed"))|.[0]|select(.!=null)|select(.conclusion=="startup_failure")|select(.workflowName as $w|$da|index($w)|not)|"\(.workflowName)\t\(.databaseId)"' "$TMP/run_all.json" 2>/dev/null || true)
+SF=$(printf '%s' "$SF_TEN" | grep -c . || true)
+DO=$((DO + SF))
 CS=$(dem cs 'length'); DB=$(dem db 'length'); SS=$(dem ss 'length')
 jqn() { jq -r --arg now "$BAY_GIO" "$2" "$1" 2>/dev/null || echo "-"; }
 [ -f "$TMP/db.json" ] && DB_CAO_CU=$(jqn "$TMP/db.json" "[.[]|select(.security_advisory.severity|test(\"high|critical\"))|select((.created_at|$TUOI) > $NGAY_TRAN)]|length") || DB_CAO_CU="-"
@@ -153,7 +162,31 @@ if [ -f "$TMP/cs.json" ]; then
   fi
 else CS_CAO_CU="-"; fi
 
-[ "$DO" != "0" ] && VI_PHAM+=("workflow đỏ trên $BR: $DO")
+# HD-0211: Release chính thức mới nhất cao hơn `latest` kênh github trên bản kê công khai quá 24 giờ = cổng cập nhật không hoạt động
+# (bản cũ không bao giờ bị khoá). Chỉ repo có app-integrity.json khai version_raise (không "na") và kênh github.
+BK_LECH=""
+if ai=$(gh api "repos/$R/contents/app-integrity.json?ref=$BR" --jq .content 2>/dev/null) \
+   && printf '%s' "$ai" | base64 -d > "$TMP/ai.json" 2>/dev/null; then
+  SP=$(jq -r 'select((.version_raise|type)=="object" and (.version_raise.na==null) and ((.channels//[])|index("github")))
+               | .product // empty' "$TMP/ai.json" 2>/dev/null || true)
+  if [ -n "$SP" ] && rl=$(gh api "repos/$R/releases/latest" --jq '.tag_name + "\t" + .published_at' 2>/dev/null); then
+    RL_V="${rl%%$'\t'*}"; RL_V="${RL_V#v}"; RL_T="${rl#*$'\t'}"
+    if [[ "$RL_V" =~ ^[0-9]{2}\.([1-9]|1[0-2])\.[0-3][0-9][0-9]{2}$ ]]; then
+      BK_V=$(curl -fsS --max-time 20 -H 'cache-control: no-cache' "https://tsumind.com/.well-known/tsudev/versions.json" 2>/dev/null \
+             | jq -r --arg p "$SP" '.products[$p].channels.github.latest // ""' 2>/dev/null) || BK_V="?"
+      # Giá trị sai khuôn trên bản kê = như chưa có (app coi là không đọc được); thời điểm xuất bản lạ ⇒ không kết luận.
+      [[ "$BK_V" == "?" || "$BK_V" =~ ^[0-9]{2}\.([1-9]|1[0-2])\.[0-3][0-9]{3}$ ]] || BK_V=""
+      RL_GIO=-1
+      [[ "$RL_T" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T ]] && RL_GIO=$(( (BAY_GIO - $(date -d "$RL_T" +%s 2>/dev/null || echo "$BAY_GIO")) / 3600 ))
+      if [ "$BK_V" != "?" ] && { [ -z "$BK_V" ] || [ "$(printf '%s\n%s\n' "$BK_V" "$RL_V" | sort -V | head -1)" != "$RL_V" ]; } \
+         && [ "$RL_GIO" -gt 24 ]; then
+        BK_LECH="bản kê github của $SP = ${BK_V:-chưa có}, Release chính thức v$RL_V đã $RL_GIO giờ (> 24) - cổng cập nhật không hoạt động (APP_INTEGRITY.md 8.1, HD-0211)"
+      fi
+    fi
+  fi
+fi
+[ -n "$BK_LECH" ] && VI_PHAM+=("$BK_LECH")
+[ "$DO" != "0" ] && VI_PHAM+=("workflow đỏ trên $BR hoặc startup_failure: $DO")
 case "$SS" in -|0) ;; *) VI_PHAM+=("secret scanning mở: $SS (HARD STOP 4(c))") ;; esac
 case "$CS_CAO_CU" in -|0) ;; *) VI_PHAM+=("code scanning cao/nghiêm trọng mở > $NGAY_TRAN ngày: $CS_CAO_CU") ;; esac
 case "$DB_CAO_CU" in -|0) ;; *) VI_PHAM+=("Dependabot cao/nghiêm trọng mở > $NGAY_TRAN ngày: $DB_CAO_CU") ;; esac
@@ -263,8 +296,9 @@ if [ "$TOM_TAT" = 1 ]; then
     "$AUDIT" "$GL" "$TG" "${#VI_PHAM[@]}"
 else
   echo "== $R  (nhánh mặc định: $BR, ngưỡng $NGAY_TRAN ngày)"
-  echo; echo "-- Workflow ở lượt hoàn tất gần nhất trên $BR (failure = ĐỎ): $DO đỏ"
+  echo; echo "-- Workflow ở lượt hoàn tất gần nhất trên $BR (failure/startup_failure = ĐỎ; startup_failure tính cả nhánh khác, cửa sổ 100 lượt): $DO đỏ"
   jq -r 'group_by(.workflowName)[]|map(select(.status=="completed"))|.[0]|select(.!=null)|"\(.conclusion)\t\(.workflowName)\t\(.databaseId)"' "$TMP/run.json"
+  [ -n "$SF_TEN" ] && printf '%s\n' "$SF_TEN" | sed 's/^/startup_failure (nhánh khác, KN-0056: đọc annotation trên trang web của run)\t/'
   echo; echo "-- Code scanning mở: $CS (cao/nghiêm trọng quá hạn: $CS_CAO_CU)"
   case "$CS_TRAN" in -|0) ;; *) echo "   chỉ báo (XD-0034): $CS_TRAN cảnh báo Scorecard BranchProtectionID không tính vi phạm - ruleset đạt RQ1, phần còn lại là trần ADR-0011" ;; esac
   [ -f "$TMP/cs.json" ] && jq -r '.[]|"\(.number) \(.tool.name) \(.rule.security_severity_level // .rule.severity) \(.rule.id) \(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)"' "$TMP/cs.json" || cat "$TMP/cs.err" 2>/dev/null

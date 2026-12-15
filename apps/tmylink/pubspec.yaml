@@ -28,6 +28,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   # Windows Hello / vân tay - khuôn mặt Android (khoá app).
   local_auth: ^3.0.2
+  # AndroidAuthMessages: chữ tiếng Việt cho hộp sinh trắc (local_auth không xuất lại) - KN-0057.
+  local_auth_android: ^2.3.1
   shared_preferences: ^2.5.6
   path_provider: ^2.1.6
   # Chọn tệp gói cấu hình `.tmypack`.

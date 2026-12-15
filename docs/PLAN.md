@@ -494,13 +494,40 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 ### Thứ tự còn lại (mỗi dòng MỘT phiên / một ngữ cảnh)
 
-1. **PH-KE** - phát hành bản Windows + Android kế (gom MAU-0002, HD-0106, HD-0127): nâng phiên bản, thẻ, kiểm tệp, công bố,
+1. ~~**PH-KE**~~ XONG 13/12 (`v26.12.1201`) - phát hành bản Windows + Android kế (gom MAU-0002, HD-0106, HD-0127): nâng phiên bản, thẻ, kiểm tệp, công bố,
    `kenh:cai`, Scoop. Nghiệm thu HD-0163 trên máy thật (icon Windows, khay, launcher Android) là 👤.
-2. **VB1** - thùng rác + chọn nhiều dòng.
-3. **VB2** - lịch sử sửa văn bản.
-4. **VB3** - in sổ đăng ký văn bản.
-5. **UI-51** - kính mờ, bóng theo `app.*` bằng widget `tsumind_ui` (CHỜ bộ quy ước phát hành gói, HD-0138).
-6. **P11 còn lại / P12** - nghiệm thu đa thiết bị + v1.0.0.
+2. **PN1** - phiếu nhận 13-15/12 (sync `13.95.2`, HD-0209, KN-0057, HD-0211, KN-0061) - mục dưới.
+3. **PN2** - HD-0214 tự mở lại app sau cập nhật (Windows + Android) - LÀM TRƯỚC bản phát hành kế.
+4. **VB1** - thùng rác + chọn nhiều dòng.
+5. **VB2** - lịch sử sửa văn bản.
+6. **VB3** - in sổ đăng ký văn bản.
+7. **UI-51** - kính mờ, bóng theo `app.*` bằng widget `tsumind_ui` (CHỜ bộ quy ước phát hành gói, HD-0138).
+8. **P11 còn lại / P12** - nghiệm thu đa thiết bị + v1.0.0.
+
+### Phase PN1 - Phiếu nhận 13-15/12/2026 (sync bộ quy ước `13.95.2`)
+
+- [x] Rà sâu định kỳ (`gh-ra-quet.sh`): 1 vi phạm = lượt `Dependabot Updates` đỏ cũ (css-what đã `fixed`) - lý do ở THREAT_MODEL mục 4.
+- [x] Sync `13.95.2` (`check-standards.sh` đạt; token `tmylink` không đổi).
+- [x] HD-0209: bộ chọn Sáng / Tối / Hệ thống, nhãn "Hệ thống"; cổng `check-giao-dien-app.py` trong `ci.yml`; test đo tương phản
+  `test/tuong_phan_dieu_huong_test.dart` (NavigationBar + NavigationRail, hai chế độ).
+- [x] KN-0057: `androidx.biometric:biometric:1.4.0`; `BiometricText` + `AndroidAuthMessages` tiếng Việt.
+- [x] HD-0211: `release.yml` chạy `nang-ban-ke.py --kiem-da-noi` ở job đầu; `kenh-phat-hanh.yml` thêm `--kiem-sau` + Issue khi lệch (repo
+  không có job `nang-latest` - Release nháp); `update_gate.unofficial_test` = `device_guard_test.dart` - CHỈ phủ Android; **Windows = "na"**: bản GitHub chưa ký Authenticode (O4,
+  chi phí 0) nên chưa có cơ chế cục bộ, khoá `unofficial_test` chỉ nhận một chuỗi (đã góp ý bộ quy ước trong phiếu HD-0211). Có chứng thư
+  ⇒ thêm kiểm `WinVerifyTrust` + test Windows. Android lỗi đọc chứng thư ⇒ `false` (đóng an toàn, `GuardRules.officialReading`).
+- [x] KN-0061: không có luồng nâng quyền (NSIS `RequestExecutionLevel user`) ⇒ chỉ ghi nhận.
+- [ ] 👤 thử thật: KN-0057 trên máy ảo/máy Android 9 có vân tay; HD-0211 cài bản cũ ⇒ modal ⇒ "Cập nhật ngay" (gom vào P12).
+
+**Nghiệm thu**: `check-standards.sh` mục 5e không còn LƯU Ý luật F/G; `flutter analyze` + `flutter test` xanh; CI xanh. **Mô hình**: Sonnet
+
+### Phase PN2 - HD-0214: tự mở lại app sau cập nhật
+
+- [ ] Windows: bộ cài NSIS chạy im lặng từ cập nhật một chạm ⇒ mở lại `tmylink.exe` đúng một lần (chỉ khi app tự cập nhật).
+- [ ] Android: sau `PackageInstaller` cài xong ⇒ mở lại (không `startActivity` trần từ receiver - Android 10+ chặn; bảng 2.7.2).
+- [ ] Mở lại đúng màn đang dùng; lỗi mở lại ⇒ nhật ký cục bộ.
+- [ ] Test luồng mở lại + `app-integrity.json` `update_gate.relaunch` {test, device_check}; luật H hết LƯU Ý.
+
+**Nghiệm thu**: luật H đạt, test xanh, 👤 thử thật cập nhật từ bản N-1. **Mô hình**: Opus lập phương án (nhiều nền tảng), Sonnet thực thi
 
 ### Phase VB1 - Sổ văn bản: thùng rác + chọn nhiều (chủ dự án ủy quyền 10/12/2026) - sau bản phát hành có MAU-0002
 

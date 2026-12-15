@@ -61,6 +61,13 @@ jobs:
             echo "pre=$([ -n "${BASH_REMATCH[5]}" ] && echo true || echo false)"
           } >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
+      # HD-0211 (APP_INTEGRITY.md 8.1): cổng cập nhật phải HOẠT ĐỘNG THẬT - bản kê tsumind.com có mục sản phẩm và `latest` kênh github
+      # khớp Release mới nhất đã xuất bản. Chặn TRƯỚC mọi bước dựng/ký, kể cả bản thử nghiệm. Chỉ đọc, không cần TSU_VERSIONS_TOKEN.
+      - name: Cổng đã nối - bản kê phiên bản thật có mục sản phẩm (HD-0211)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.v }}
+        run: python3 -I .standards/scripts/nang-ban-ke.py --kiem-da-noi --version "$VERSION"
 
   cong-ci:
     name: Cổng - quy ước + gitleaks

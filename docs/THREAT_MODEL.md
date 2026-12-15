@@ -92,3 +92,7 @@
   repo - huy hiệu phải đăng ký thủ công ở bestpractices.dev, không có nội dung kỹ thuật thay đổi; chấp nhận, dismiss "won't fix" trích mục
   này (`SECURITY_BASELINE.md` 4.5.1 điểm 4). `BranchProtectionID` KHÔNG dismiss: là trần thiết kế khi ruleset `main-bao-ve` đã đúng
   ADR-0011/RQ1 (1 người duyệt, `bypass_actors` = 0, không bật "up-to-date branches") - phiếu XD-0034 bộ quy ước.
+- Rà sâu 12/12 + 15/12/2026 (`gh-ra-quet.sh`, 1 vi phạm "workflow đỏ trên main"): lượt `Dependabot Updates` 48522164462 (10/12 10:10)
+  đỏ khi cố mở PR vá `css-what` trong `site/` - cả 3 cảnh báo đã tự đóng `fixed` lúc 10:35 cùng ngày vì `site/package.json` ép
+  `css-what` 8.1.0 (`overrides`); `npm audit` 0 lỗ hổng. Không còn rủi ro: lượt đỏ chỉ là lượt hoàn tất gần nhất của workflow động này
+  (chỉ chạy lại khi có cảnh báo mới), không phải lỗi CI. Chấp nhận, không mở PR (`SECURITY_BASELINE.md` 4.5.1).

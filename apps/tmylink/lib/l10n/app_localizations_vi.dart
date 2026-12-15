@@ -220,7 +220,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsTheme => 'Chế độ màu';
 
   @override
-  String get themeSystem => 'Theo hệ thống';
+  String get themeSystem => 'Hệ thống';
 
   @override
   String get themeLight => 'Sáng';
@@ -260,6 +260,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get lockBiometricReason => 'Mở khoá Tsu Tmy LINK';
+
+  @override
+  String get lockBiometricTitle => 'Cần xác thực';
+
+  @override
+  String get lockBiometricHint => 'Xác minh danh tính';
+
+  @override
+  String get lockBiometricCancel => 'Dùng mã PIN';
 
   @override
   String lockWrongPin(int count) {

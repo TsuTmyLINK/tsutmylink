@@ -37,6 +37,19 @@ minisign -V -P <khoá-công-khai-đã-có-từ-bản-cũ> -m <ma>.json -x <ma>.j
 Chữ ký `.sig` và chuỗi `pubkey` kiểu Tauri là base64 của tệp minisign: giải `base64 -d` trước khi đưa cho `minisign -V`
 (`-P` nhận dòng thứ hai của tệp khoá công khai).
 
+## Thuật toán `alg` (cổng `kiem-lien-tuc-khoa.py`)
+
+| `alg` | `public_key` | Chữ ký `.sig` | Vân tay |
+| --- | --- | --- | --- |
+| `minisign` | dòng base64 của khoá công khai minisign (hoặc cả tệp mã hoá base64 như cấu hình Tauri) | tệp minisign (hoặc base64 của nó) | `minisign:<id khoá>` |
+| `ed25519` | base64 32 byte thô | base64 64 byte | `sha256:` + SHA-256 khoá thô |
+| `ecdsa-p256` | base64 SubjectPublicKeyInfo DER P-256 không nén (91 byte) - đúng chuỗi app .NET ghim | base64 64 byte `r\|\|s` (IEEE P1363) trên SHA-256 của tệp | `sha256:` + SHA-256 của SPKI DER (khớp `sha256sum` của DER do `openssl` xuất) |
+| `openpgp` | khoá OpenPGP bọc ASCII | chữ ký tách bọc ASCII | `openpgp:<40 hex>` |
+
+`ecdsa-p256` (XD-0045): ký bằng đúng công cụ ký tệp kiểm tổng của sản phẩm (vd. `tools/sign-checksums-vn.sh` của TsuFiles), chủ dự án ký
+ngoại tuyến; cổng chỉ KIỂM (khoá công khai), viết thuần Python, không gói ngoài. Khoá đã ghim trong bản cài KHÔNG được đổi thuật toán để
+qua cổng - đổi là xoay khoá.
+
 ## Cấm
 
 - Đưa khoá riêng, mật khẩu, tệp `*.key` vào tuyên bố hay repo (script từ chối tệp có dấu hiệu khoá riêng).

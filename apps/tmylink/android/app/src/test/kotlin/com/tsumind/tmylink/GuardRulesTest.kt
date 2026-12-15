@@ -33,4 +33,13 @@ class GuardRulesTest {
         // Không đọc được chứng thư ⇒ không chính thức (không coi là "không kiểm").
         assertFalse(GuardRules.official(emptyList(), setOf(pin), debug = false)!!)
     }
+
+    @Test
+    fun docChungThuLoiThiDongAnToan() {
+        val loi: () -> List<ByteArray> = { throw SecurityException("giả lập PackageManager từ chối") }
+        assertFalse(GuardRules.officialReading(loi, setOf(pin), debug = false)!!)
+        assertNull(GuardRules.officialReading(loi, emptySet(), debug = false))
+        assertNull(GuardRules.officialReading(loi, setOf(pin), debug = true))
+        assertEquals(true, GuardRules.officialReading({ listOf(cert) }, setOf(pin), debug = false))
+    }
 }

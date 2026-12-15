@@ -56,10 +56,13 @@
 - [ADR-0031](adr/0031-token-goc-agent-tu-quan-ly-token-va-tai-nguyen.md) - **token gốc trong kho**: chủ dự án tạo một token gốc mỗi nền
   tảng; agent tự tạo/sửa/xoay/thu hồi token con và tài nguyên; token gốc hết hạn/thiếu quyền ⇒ báo chủ dự án (`API_ACCESS.md` mục 8,
   `AGENT_PROTOCOL.md` 6.7).
+- [ADR-0034](adr/0034-chay-agent-tren-cloud-va-sao-luu-may-agent.md) - **agent trên cloud có ranh giới** (chỉ sửa mã + mở PR, GitHub App theo
+  repo, không bí mật) và **sao lưu máy agent 3-2-1** (`AGENT_PROTOCOL.md` 7.3, `SECURITY_BASELINE.md` 12.11-12.12; 10/12/2026, `v13.80.0`).
 - [ADR-0033](adr/0033-mau-duoc-trung-chuan-app-chung.md) - **màu được trùng giữa các sản phẩm, chỉ bố cục website phải khác**; một chuẩn
   giao diện cho mọi app (kính nhẹ, nút gradient dịu): [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) mục 5.1, mẫu `templates/app-ui/` (10/12/2026, `v13.77.0`)
 - [ADR-0032](adr/0032-tac-gia-commit-la-chu-du-an.md) - **tác giả commit là chủ dự án**: máy ghi tác giả noreply `nguyentrangtinhsu`
-  (đóng góp dồn về chủ dự án), `tsumind-tsudev` vẫn đẩy/mở PR/gộp; danh mục bắt buộc trước khi xoá một tài khoản GitHub (XD-0048).
+  (đóng góp dồn về chủ dự án), `tsumind-tsudev` vẫn đẩy/mở PR/gộp; danh mục bắt buộc trước khi xoá một tài khoản GitHub (XD-0048); mục 2.4 khoá ký commit riêng đăng ký trên tài khoản của
+  email tác giả (XD-0049, `v13.82.0`).
 - Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò
@@ -141,10 +144,10 @@
 | [`KNOWLEDGE_BASE.md`](KNOWLEDGE_BASE.md) | Kho tri thức agent ngoài repo (AKB): cấu trúc, schema, CLI `akb`, lint | Bất khả xâm phạm |
 | [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) | Chuẩn bảo mật kỹ thuật | Bất khả xâm phạm |
 | [`GITIGNORE_POLICY.md`](GITIGNORE_POLICY.md) | Duy trì `.gitignore` | Bất khả xâm phạm |
-| [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) | Nhánh, commit, PR, phát hành | Bất khả xâm phạm |
+| [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) | Nhánh, commit, PR, phát hành; mục 4.8 workflow định kỳ chỉ kiểm + mở issue (`v13.84.0`) | Bất khả xâm phạm |
 | [`VERSIONING.md`](VERSIONING.md) | Ba khuôn phiên bản, thẻ git, tên tệp phát hành | Bất khả xâm phạm |
 | [`SYNC.md`](SYNC.md) | Đồng bộ quy ước xuống repo con | Bất khả xâm phạm |
-| [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) | Cây thư mục chuẩn | Bất khả xâm phạm |
+| [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) | Cây thư mục chuẩn; mục 2.1 tài nguyên tĩnh package dùng chung có ở mọi host (`v13.83.0`) | Bất khả xâm phạm |
 | [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md) | Bố cục `~/projects/<org>/<kind>-<slug>`, tên chuẩn, `.tsu/project.json`, tầng điều hướng agent (ADR-0010) | Bất khả xâm phạm |
 | [`PROJECTS_MIGRATION.md`](PROJECTS_MIGRATION.md) | Kế hoạch chuyển `~/projects` sang bố cục mới, quy trình một dự án, hoàn tác, sẵn sàng bàn giao | Kế hoạch |
 | [`AUTH_AND_ACCOUNT.md`](AUTH_AND_ACCOUNT.md) | (LỊCH SỬ từ v12.0.0, ADR-0008) Đăng nhập, đăng ký, xác minh tài khoản - chỉ dùng khi gỡ | Lịch sử |
@@ -194,6 +197,7 @@
 | `templates/AGENTS.downstream.md` | Mẫu `AGENTS.md` cho repo con |
 | `scripts/sync-standards.sh` | Đồng bộ quy ước xuống repo con |
 | `scripts/check-standards.sh` | Cổng kiểm quy ước |
+| `scripts/sao-luu/` | Sao lưu máy agent lớp 1: mirror GitHub + timer systemd (ADR-0034 mục 3.5) |
 | `scripts/build-tokens.mjs` | Sinh `tokens.css` từ JSON |
 | `scripts/check-contrast.mjs` | Cổng canh tương phản WCAG |
 | `proposals/` | Đề xuất đẩy ngược từ repo con |

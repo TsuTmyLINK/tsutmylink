@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../services/app_lock.dart';
 import '../../ui/theme/app_theme.dart';
+import 'biometric_text.dart';
 
 /// Màn khoá: nhập PIN, hoặc sinh trắc học nếu đã bật. Chờ tăng dần sau 5 lần sai.
 class LockScreen extends StatefulWidget {
@@ -55,7 +56,7 @@ class _LockScreenState extends State<LockScreen> {
 
   Future<void> _biometric() async {
     if (!mounted) return;
-    await widget.controller.unlockWithBiometric(AppLocalizations.of(context).lockBiometricReason);
+    await widget.controller.unlockWithBiometric(biometricTextOf(AppLocalizations.of(context)));
   }
 
   Future<void> _submit() async {

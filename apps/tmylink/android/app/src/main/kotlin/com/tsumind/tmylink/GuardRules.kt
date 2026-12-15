@@ -21,4 +21,18 @@ object GuardRules {
         signers.isEmpty() -> false
         else -> signers.all { sha256Hex(it) in pins }
     }
+
+    /**
+     * Như [official] nhưng nhận hàm đọc chứng thư: đọc ném ngoại lệ (vd. `SecurityException` của `PackageManager`) ⇒ coi như không
+     * đọc được ⇒ `false` khi đã ghim (đóng an toàn, APP_INTEGRITY.md 2.3) - không để ngoại lệ thành `PlatformException` mà Dart bỏ qua.
+     */
+    fun officialReading(read: () -> List<ByteArray>, pins: Set<String>, debug: Boolean): Boolean? {
+        if (debug || pins.isEmpty()) return null
+        val signers = try {
+            read()
+        } catch (e: Exception) {
+            emptyList()
+        }
+        return official(signers, pins, debug)
+    }
 }

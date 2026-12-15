@@ -36,11 +36,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30 # 3 kênh × (3 lần thử lại × 120 giây + chờ HTTP)
     environment: versions
+    permissions:
+      contents: read
+      issues: write # HD-0211: mở Issue khi Release đã công bố mà bản kê chưa thấy
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Nâng latest các kênh đã có bản
+        id: nang
         env:
           TSU_VERSIONS_TOKEN: ${{ secrets.TSU_VERSIONS_TOKEN }}
           GH_TOKEN: ${{ github.token }}
@@ -50,3 +54,30 @@ jobs:
           set -euo pipefail
           v="${INPUT_VERSION:-${TAG#v}}"
           python3 -I .standards/scripts/nang-ban-ke.py --channel tu-dong --version "${v:-tu-release}" | tee -a "$GITHUB_STEP_SUMMARY"
+      # HD-0211 (APP_INTEGRITY.md 2.1.3 điểm 6): kiểm KẾT QUẢ - bản kê công khai thấy bản vừa công bố (thử lại khi CDN chưa làm mới).
+      - name: Kiểm sau phát hành - bản kê công khai thấy bản vừa công bố (HD-0211)
+        id: kiem
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          python3 -I .standards/scripts/nang-ban-ke.py --kiem-sau --version "${TAG#v}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Mở Issue - chưa nâng được latest
+        if: failure() && github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "Release \`$TAG\` đã công bố nhưng bản kê tsumind.com chưa có \`latest\` kênh \`github\` tương ứng (APP_INTEGRITY.md 2.1.3)." "" \
+            "- Lượt chạy: $RUN" \
+            "- 401/503: thiếu/sai \`TSU_VERSIONS_TOKEN\` ở Environment \`versions\` (bí mật RIÊNG sản phẩm) - gửi phiếu cho phiên website chính \`tsumind\`; 403 = kênh chưa được cấp." \
+            "- \`download_unverified\`: kiểm trang Release; lịch 6 giờ của workflow này tự thử lại." > body.md
+          title="Chưa nâng latest kênh github cho $TAG"
+          # Tiêu đề so khớp qua jq --arg (tên thẻ có thể chứa dấu nháy - không nhúng vào biểu thức jq).
+          so="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "Chưa nâng latest kênh github in:title" --json number,title \
+            | jq -r --arg t "$title" '.[] | select(.title == $t) | .number' | head -1)"
+          if [[ -n "$so" ]]; then gh issue comment "$so" -R "$GITHUB_REPOSITORY" --body-file body.md
+          else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file body.md; fi

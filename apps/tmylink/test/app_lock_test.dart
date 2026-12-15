@@ -71,12 +71,12 @@ void main() {
 
   test('sinh trắc chỉ dùng được khi đã bật và hệ điều hành xác thực', () async {
     final c = await make(prefs: {'app_lock_biometric': true});
-    expect(await c.unlockWithBiometric('x'), isFalse);
+    expect(await c.unlockWithBiometric(_text), isFalse);
     bio.ok = true;
-    expect(await c.unlockWithBiometric('x'), isTrue);
+    expect(await c.unlockWithBiometric(_text), isTrue);
     expect(c.locked, isFalse);
     final no = await make(prefs: {'app_lock_biometric': false});
-    expect(await no.unlockWithBiometric('x'), isFalse);
+    expect(await no.unlockWithBiometric(_text), isFalse);
   });
 
   test('đặt PIN khi đang mở không tự khoá; tắt khoá xoá bộ kiểm và sinh trắc', () async {
@@ -200,3 +200,5 @@ void main() {
     expect(await p.storage.read(SecretKeys.pinVerifier), 'fake\$13579');
   });
 }
+
+const _text = BiometricText(reason: 'r', title: 't', hint: 'h', cancel: 'c');

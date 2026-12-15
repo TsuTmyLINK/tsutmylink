@@ -14,6 +14,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
 import '../external/open_external.dart';
+import '../lock/biometric_text.dart';
 import '../lock/set_pin_dialog.dart';
 import '../packs/import_pack.dart';
 import '../sync/sync_page.dart';
@@ -142,9 +143,9 @@ class _ThemePicker extends StatelessWidget {
       control: SegmentedButton<ThemeChoice>(
         showSelectedIcon: false,
         segments: [
-          ButtonSegment(value: ThemeChoice.system, label: Text(l.themeSystem)),
           ButtonSegment(value: ThemeChoice.light, label: Text(l.themeLight)),
           ButtonSegment(value: ThemeChoice.dark, label: Text(l.themeDark)),
+          ButtonSegment(value: ThemeChoice.system, label: Text(l.themeSystem)),
         ],
         selected: {s.theme},
         onSelectionChanged: (v) => unawaited(s.setTheme(v.first)),
@@ -416,7 +417,7 @@ class _LockSettingsState extends State<_LockSettings> {
   Future<void> _toggleBiometric(bool v) async {
     final scope = AppScope.of(context);
     final l = AppLocalizations.of(context);
-    if (v && !await scope.platform.biometric.authenticate(l.lockBiometricReason)) return;
+    if (v && !await scope.platform.biometric.authenticate(biometricTextOf(l))) return;
     await scope.settings.setBiometricEnabled(v);
   }
 

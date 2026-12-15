@@ -33,7 +33,8 @@ border-*-radius, clip, overflow-x/y. Lớp tiện ích (vd. Tailwind rounded-ful
 có dấu phẩy không dò được - soát bằng mắt. Quét tuyến tính (không regex lười) để tệp CSS xấu không treo CI.
 
 Ngoại lệ mặc định (icon hệ điều hành/cửa hàng, nền đặc theo yêu cầu nền tảng - mục 15.1 điểm 1): tên tệp khớp
-apple-touch-icon*, *maskable*, og-image*, ic_launcher*, *app-icon*, *store*, *splash*, *-tile*, hoặc nằm trong
+apple-touch-icon*, *maskable*, og-image*, ic_launcher*, *app-icon*, *store*, *splash*, *-tile*,
+đầu ra huy hiệu cập nhật của ghep-huy-hieu.mjs (*-warning[-hc]-<n>, *-critical[-hc]-<n>; chỉ quét nguồn SVG), hoặc nằm trong
 thư mục mipmap-*, *.iconset, *.appiconset, Assets.xcassets. Thêm bằng --bo-qua (glob theo đường dẫn tương đối).
 Mỗi lần chạy in LƯU Ý số tệp được bỏ qua để ngoại lệ không vô hình.
 
@@ -70,6 +71,8 @@ THU_MUC_BO = {"node_modules", ".git", "build", "dist", ".dart_tool", "target", "
 MAU_NGOAI_LE = [
     "apple-touch-icon*", "*maskable*", "og-image*", "ic_launcher*", "*app-icon*", "*store*", "*splash*", "*-tile*",
     "favicon*", "android-chrome-*", "mstile-*",
+    # đầu ra của templates/update-badge/ghep-huy-hieu.mjs (APP_INTEGRITY 2.6): huy hiệu cố ý sát góc, cỡ đích đã thu nhỏ (XD-0052)
+    "*-warning-[0-9]*.png", "*-warning-hc-[0-9]*.png", "*-critical-[0-9]*.png", "*-critical-hc-[0-9]*.png",
 ]
 THU_MUC_NGOAI_LE = ["mipmap-*", "*.iconset", "*.appiconset", "Assets.xcassets"]
 LECH_MAU = 8
