@@ -34,8 +34,9 @@ final class DocumentDraft {
     required this.texts,
   });
 
-  /// Phiên bản định dạng nháp (đổi trường ⇒ tăng; bản lạ ⇒ bỏ nháp).
-  static const version = 1;
+  /// Phiên bản định dạng nháp (đổi trường ⇒ tăng; bản lạ ⇒ bỏ nháp). v2 (lược đồ v6, ADR-0016): `priority` là độ khẩn
+  /// Thường/Khẩn/Hoả tốc; nháp v1 do bản cũ ghi trước khi cập nhật mang nghĩa Thường/Cao/Khẩn ⇒ 2 đổi về 1 như migration 0006.
+  static const version = 2;
 
   /// Tên các ô chữ (khớp khoá `doc-<tên>` của biểu mẫu).
   /// Thêm ô mới KHÔNG cần tăng [version]: [fromJson] bỏ qua ô thiếu, nên nháp do bản cũ ghi trước khi cập nhật vẫn mở lại được.
@@ -75,7 +76,9 @@ final class DocumentDraft {
   static DocumentDraft? fromJson(String raw) {
     try {
       final m = jsonDecode(raw);
-      if (m is! Map<String, Object?> || m['v'] != version) return null;
+      if (m is! Map<String, Object?>) return null;
+      final v = m['v'];
+      if (v != version && v != 1) return null;
       final texts = m['texts'];
       if (texts is! Map<String, Object?>) return null;
       final id = m['id'];
@@ -84,7 +87,7 @@ final class DocumentDraft {
         id: id is String ? id : null,
         direction: DocDirection.values.byName(m['direction']! as String),
         status: DocStatus.values.byName(m['status']! as String),
-        priority: priority is int && priority >= 0 && priority <= 2 ? priority : 0,
+        priority: priority is int && priority >= 0 && priority <= 2 ? (v == 1 && priority == 2 ? 1 : priority) : 0,
         texts: {
           for (final f in fields)
             if (texts[f] case final String v) f: v,
@@ -96,9 +99,22 @@ final class DocumentDraft {
   }
 }
 
-/// Mở biểu mẫu thêm (khi [existing] `null`) hoặc sửa văn bản. Trả về bản ghi đã lưu, `null` khi huỷ. [draft] (mở lại
+/// Kết quả lưu biểu mẫu: bản ghi + số tệp chờ không đính kèm được (văn bản vẫn đã lưu).
+typedef DocumentSaved = ({DocumentDto doc, int failedFiles});
+
+/// Báo kết quả lưu: "Đã lưu" hoặc cảnh báo khi có tệp không đính kèm được (một thông báo - cái sau không đè cái trước).
+void showDocumentSaved(BuildContext context, DocumentSaved r) {
+  final l = AppLocalizations.of(context);
+  if (r.failedFiles > 0) {
+    showWarning(context, l.attachmentsSomeFailed(r.failedFiles));
+  } else {
+    showInfo(context, l.docsSaved);
+  }
+}
+
+/// Mở biểu mẫu thêm (khi [existing] `null`) hoặc sửa văn bản. Trả về kết quả lưu, `null` khi huỷ. [draft] (mở lại
 /// sau cập nhật) đè nội dung ban đầu.
-Future<DocumentDto?> showDocumentForm(
+Future<DocumentSaved?> showDocumentForm(
   BuildContext context, {
   DocumentDto? existing,
   DocDirection? direction,
@@ -110,7 +126,7 @@ Future<DocumentDto?> showDocumentForm(
     direction: draft?.direction ?? direction ?? existing?.direction ?? DocDirection.incoming,
     draft: draft,
   );
-  return showDialog<DocumentDto>(
+  return showDialog<DocumentSaved>(
     context: context,
     barrierDismissible: false,
     builder: (_) => narrow
@@ -288,10 +304,7 @@ class _DocumentFormState extends State<DocumentForm> {
       final failed = _pendingFiles.isEmpty ? 0 : await uploadPending(repo, saved.id, _pendingFiles);
       scope.documentChanges.bump();
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.maybeOf(context);
-      final l = AppLocalizations.of(context);
-      Navigator.of(context).pop(saved);
-      if (failed > 0) messenger?.showSnackBar(SnackBar(content: Text(l.attachmentsSomeFailed(failed))));
+      Navigator.of(context).pop((doc: saved, failedFiles: failed));
     } on ApiError catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);

@@ -93,7 +93,7 @@ final class FakeAttachmentFiles implements AttachmentFiles {
   Future<void> open(String name, String mime, Uint8List data) async => opened.add((name, mime, data));
 
   @override
-  Future<void> purge() async => purges++;
+  Future<void> purge({Duration? olderThan}) async => purges++;
 }
 
 final class FakeTableFiles implements TableFiles {

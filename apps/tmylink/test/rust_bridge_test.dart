@@ -74,6 +74,7 @@ void main() {
   test('hạn mức tệp đính kèm ở Dart khớp lõi (ADR-0016)', () {
     final r = attachmentLimits();
     expect(r.maxFileBytes, BigInt.from(maxAttachmentBytes));
+    expect(r.maxPerDocument, maxAttachmentsPerDocument);
     expect(r.extensions.toSet(), attachmentExtensions.toSet());
   }, skip: skip);
 

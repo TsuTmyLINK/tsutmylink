@@ -967,9 +967,11 @@ fn parse_status(s: &str) -> std::result::Result<Status, ()> {
 fn parse_priority(s: &str) -> std::result::Result<i64, ()> {
     match header_key(s).as_str() {
         "" | "0" | "thuong" | "binh thuong" | "normal" => Ok(0),
-        // Độ khẩn (ADR-0016): "Cao" của bản cũ = Khẩn; Thượng khẩn làm tròn LÊN Hoả tốc để không lỡ hạn.
-        "1" | "khan" | "cao" | "high" => Ok(1),
-        "2" | "hoa toc" | "thuong khan" | "hoa toc hen gio" | "urgent" => Ok(2),
+        // Độ khẩn (ADR-0016): "Cao" của bản cũ = Khẩn; Thượng khẩn làm tròn LÊN Hoả tốc để không lỡ hạn. Số "2" và
+        // "urgent" mang nghĩa Khẩn ở bảng tính soạn theo bản cũ ⇒ Khẩn (không tự nâng lên Hoả tốc); Hoả tốc chỉ nhận
+        // từ nhãn chữ.
+        "1" | "2" | "khan" | "cao" | "high" | "urgent" => Ok(1),
+        "hoa toc" | "thuong khan" | "hoa toc hen gio" => Ok(2),
         _ => Err(()),
     }
 }

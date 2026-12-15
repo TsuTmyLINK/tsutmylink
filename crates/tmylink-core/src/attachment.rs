@@ -21,6 +21,8 @@ pub const MAX_PER_DOCUMENT: usize = 20;
 pub const MAX_TOTAL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// Độ dài tên tệp tối đa (ký tự Unicode, kể cả đuôi).
 pub const MAX_NAME_CHARS: usize = 120;
+/// Độ dài tên tệp tối đa theo byte UTF-8: hệ tệp Android (ext4/f2fs) giới hạn 255 byte, chữ Việt có dấu tốn tới 3 byte.
+pub const MAX_NAME_BYTES: usize = 200;
 
 /// Lý do từ chối một tệp đính kèm. Mã ổn định ở [`AttachmentError::code`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -190,19 +192,29 @@ impl Magic {
 }
 
 /// Tên thiết bị dành riêng của Windows (không phân biệt hoa thường, kể cả khi có đuôi).
-const WINDOWS_RESERVED: [&str; 22] = [
-    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
-    "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+const WINDOWS_RESERVED: [&str; 32] = [
+    "con", "prn", "aux", "nul", "conin$", "conout$", "com0", "com1", "com2", "com3", "com4", "com5", "com6",
+    "com7", "com8", "com9", "com¹", "com²", "com³", "lpt0", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6",
+    "lpt7", "lpt8", "lpt9", "lpt¹", "lpt²", "lpt³",
 ];
 
+/// Ký tự định dạng vô hình (nhóm Cf hay gặp): đảo chiều RTL/LTR, độ rộng 0, gạch nối mềm, BOM - dùng để tên tệp hiển
+/// thị đánh lừa (vd. "hoso\u{202E}xcod.pdf").
+fn is_invisible_format(ch: char) -> bool {
+    matches!(ch, '\u{00AD}' | '\u{061C}' | '\u{180E}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
+        | '\u{2060}'..='\u{206F}' | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}')
+}
+
 /// Làm sạch tên tệp: chỉ lấy phần sau dấu `/` hoặc `\` cuối, NFC, bỏ ký tự điều khiển và `<>:"|?*`, gộp khoảng trắng,
-/// bỏ dấu chấm/khoảng trắng đầu-cuối, cắt phần tên (giữ đuôi) về [`MAX_NAME_CHARS`]. Rỗng / tên thiết bị Windows ⇒ lỗi.
+/// bỏ ký tự định dạng vô hình, bỏ dấu chấm/khoảng trắng đầu-cuối, cắt phần tên (giữ đuôi) về [`MAX_NAME_CHARS`] ký tự
+/// và [`MAX_NAME_BYTES`] byte. Rỗng / tên thiết bị Windows ⇒ lỗi.
 pub fn sanitize_name(raw: &str) -> Result<String, AttachmentError> {
     let base = raw.rsplit(['/', '\\']).next().unwrap_or("");
     let mut out = String::new();
     let mut space = false;
     for ch in base.nfc() {
-        if ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '|' | '?' | '*') {
+        if ch.is_control() || is_invisible_format(ch) || matches!(ch, '<' | '>' | ':' | '"' | '|' | '?' | '*')
+        {
             continue;
         }
         if ch.is_whitespace() {
@@ -223,7 +235,16 @@ pub fn sanitize_name(raw: &str) -> Result<String, AttachmentError> {
         return Err(AttachmentError::BadName);
     }
     let room = MAX_NAME_CHARS.saturating_sub(ext.chars().count() + 1);
-    let stem: String = stem.chars().take(room).collect();
+    let room_bytes = MAX_NAME_BYTES.saturating_sub(ext.len() + 1);
+    let mut used = 0;
+    let stem: String = stem
+        .chars()
+        .take(room)
+        .take_while(|c| {
+            used += c.len_utf8();
+            used <= room_bytes
+        })
+        .collect();
     Ok(format!("{}.{ext}", stem.trim_end_matches(['.', ' '])))
 }
 

@@ -85,6 +85,52 @@ void main() {
     expect(p.docs.files.single.meta.name, 'Phụ lục.pdf');
   });
 
+  testWidgets('quá 20 tệp một văn bản ⇒ báo lỗi ngay, không giữ tệp chờ', (tester) async {
+    final (p, _) = await pumpApp(tester, platform: FakePlatform(docs: sampleDocuments(empty: true)));
+    await openDocuments(tester);
+    await tester.tap(find.byKey(const ValueKey('doc-add')).first);
+    await tester.pumpAndSettle();
+    p.attachmentFiles.next = [for (var i = 0; i < 21; i++) PickedAttachment('tep-$i.pdf', _pdf)];
+    await _upload(tester);
+    await tester.tap(find.byKey(const ValueKey('attachment-warn-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tệp được lưu cùng văn bản khi bấm Lưu.'), findsNothing);
+    expect(find.byKey(const ValueKey('attachment-pending-0')), findsNothing);
+  });
+
+  testWidgets('lỗi lạ khi ghi tệp chờ: văn bản đã lưu, không tạo trùng', (tester) async {
+    final (p, _) = await pumpApp(tester, platform: FakePlatform(docs: sampleDocuments(empty: true)));
+    await openDocuments(tester);
+    await tester.tap(find.byKey(const ValueKey('doc-add')).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('doc-summary')), 'Văn bản giả');
+    p.attachmentFiles.next = [PickedAttachment('a.pdf', _pdf)];
+    await _upload(tester);
+    await tester.tap(find.byKey(const ValueKey('attachment-warn-continue')));
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey('doc-save'));
+    // Ghi văn bản thành công, ghi tệp ném lỗi không phải ApiError.
+    final docs = p.docs;
+    docs.failAttachmentNext = StateError('kênh hỏng');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(docs.all, hasLength(1));
+    expect(save, findsNothing, reason: 'biểu mẫu đã đóng');
+    expect(find.text('Văn bản đã lưu; 1 tệp không đính kèm được.'), findsOneWidget);
+  });
+
+  testWidgets('xoá văn bản có tệp: hộp xác nhận báo số tệp bị xoá', (tester) async {
+    final (p, _) = await pumpApp(tester);
+    await p.docs.addAttachment('d2', 'a.pdf', _pdf);
+    await p.docs.addAttachment('d2', 'b.pdf', _pdf);
+    await openDocuments(tester);
+    await tester.tap(find.byTooltip('Thao tác cho văn bản 45/SNV-TCBC'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xoá').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 tệp đính kèm của văn bản cũng bị xoá vĩnh viễn'), findsOneWidget);
+  });
+
   testWidgets('độ khẩn: Thường / Khẩn / Hoả tốc', (tester) async {
     await pumpApp(tester);
     await openDocuments(tester);

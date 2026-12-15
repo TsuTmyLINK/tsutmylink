@@ -73,7 +73,10 @@
 - [ ] **DK1 - độ khẩn + tệp đính kèm trên máy** (chủ dự án 15/12, ADR-0016, nhánh `dk1/dinh-kem-do-khan`; làm TRƯỚC GV2): lược đồ v6, "Độ ưu
   tiên" ⇒ "Độ khẩn" Thường/Khẩn/Hoả tốc (dữ liệu cũ Cao ⇒ Khẩn, Khẩn ⇒ Khẩn); khu "Tệp đính kèm" ở biểu mẫu văn bản (50 MB/tệp, 20 tệp/văn
   bản, mã hoá trong kho, mở bằng app mặc định). Cổng cục bộ xanh 15/12 (cargo test/clippy, flutter analyze, flutter test 273). Tệp CHƯA vào
-  `.tsubak`/TsuLink (DK2). PR #85 mở 15/12. Rà độc lập opus lượt 1 bị NGẮT (hết hạn mức 5 giờ, mở lại 22:10 15/12) ⇒ chạy lại rà độc lập rồi mới gộp (làn C). Còn: CI, rà độc lập, gộp; 👤 thử mở PDF/Word thật trên Windows + Android. Bước kế: GV2, nhánh mới từ `main`.
+  `.tsubak`/TsuLink (DK2). PR #85 mở 15/12. Rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa: nháp v1 đổi Khẩn 2 ⇒ 1, lỗi lạ khi ghi tệp chờ không tạo văn bản trùng + thông báo tệp lỗi không bị "Đã lưu" đè, trần 20 tệp khi chọn, tên tệp 200 byte + bỏ ký tự định dạng vô hình + thêm tên dành riêng Windows, nhập "2"/"urgent" ⇒ Khẩn, hộp xoá văn bản báo số tệp, dọn bản tạm cũ khi app quay lại, Android mở thẳng `ACTION_VIEW`; để DK2: chọn tệp Android đọc cả tệp vào RAM. Còn: CI lượt sửa, gộp; 👤 thử mở PDF/Word thật trên Windows + Android. Bước kế: GV2, nhánh mới từ `main`.
+- [ ] **LO-0041.tsutmylink** (ưu tiên cao, cùng HD-0214, hạn cổng 01/02/2027): Android 15+ không tự mở lại sau cài đè (`BAL_BLOCK`). Việc:
+  `PendingIntent` API 34+ kèm `ActivityOptions` cho phép BAL phía bên tạo; receiver `MY_PACKAGE_REPLACED` hiện thông báo "Đã cập nhật - chạm để
+  mở lại"; ghi `update_gate.relaunch.device_check`; sync bộ quy ước >= 13.96.1. Làm NGAY sau DK1 (trước GV2), nhánh riêng.
 - [ ] **HD-0219** (ADR-0035 bộ quy ước, XD-0068 đóng): GV3-GV6 hết bị bộ quy ước chặn, còn chờ HD-0216 + HD-0218 ở `ubnd`. Trước GV3: sync
   `v13.96.0`, sửa ADR-0015 và khai `org_identity` theo phiếu. `TMY_UBND` giữ TẮT.
 - [x] **GV1 - giao việc theo mẫu đơn vị** - XONG 15/12, PR #84 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa). Bước kế: GV2 (bảng đôn đốc + xuất đúng mẫu), nhánh `gv2/bang-don-doc`; gom thêm: chọn trang ở màn xem trước (trang Tổng hợp trùng tiêu đề), trần tổng dòng chỉ tính trang được lấy. (chủ dự án 15/12: rà `mau-theo-doi-don-doc-cong-viec.xlsx` + đăng nhập tài khoản

@@ -1660,6 +1660,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get attachmentWarnContinue => 'Chọn tệp';
 
   @override
+  String docsDeleteAttachments(int count) {
+    return '$count tệp đính kèm của văn bản cũng bị xoá vĩnh viễn (chưa có trong bản sao lưu).';
+  }
+
+  @override
   String attachmentsSomeFailed(int count) {
     return 'Văn bản đã lưu; $count tệp không đính kèm được.';
   }

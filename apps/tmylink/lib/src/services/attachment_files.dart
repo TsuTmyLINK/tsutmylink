@@ -11,6 +11,9 @@ import '../data/directory_repository.dart' show ApiError;
 /// Cỡ tối đa một tệp đính kèm - khớp `attachment::MAX_FILE_BYTES` của lõi (test `rust_bridge_test` đối chiếu).
 const maxAttachmentBytes = 50 * 1024 * 1024;
 
+/// Số tệp tối đa của một văn bản - khớp `attachment::MAX_PER_DOCUMENT` của lõi.
+const maxAttachmentsPerDocument = 20;
+
 /// Đuôi được phép - khớp `attachment::allowed_extensions()` của lõi (lõi kiểm lại theo chữ ký đầu tệp).
 const attachmentExtensions = [
   'pdf', 'doc', 'xls', 'ppt', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'jpg', 'jpeg', 'png', 'txt', //
@@ -47,8 +50,9 @@ abstract interface class AttachmentFiles {
   /// mở ở Chế độ bảo vệ. Lỗi ⇒ `open.failed`.
   Future<void> open(String name, String mime, Uint8List data);
 
-  /// Xoá mọi bản tạm đã giải mã (gọi khi mở app, khi khoá app).
-  Future<void> purge();
+  /// Xoá bản tạm đã giải mã: mọi bản (khi mở app, khi khoá app) hoặc chỉ bản cũ hơn [olderThan] (khi app quay lại
+  /// trước - bản mới có thể còn đang mở ở app khác).
+  Future<void> purge({Duration? olderThan});
 }
 
 final class SystemAttachmentFiles implements AttachmentFiles {
@@ -117,10 +121,22 @@ final class SystemAttachmentFiles implements AttachmentFiles {
   }
 
   @override
-  Future<void> purge() async {
+  Future<void> purge({Duration? olderThan}) async {
     try {
       final root = await _root();
-      if (await root.exists()) await root.delete(recursive: true);
+      if (!await root.exists()) return;
+      if (olderThan == null) {
+        await root.delete(recursive: true);
+        return;
+      }
+      final cutoff = DateTime.now().subtract(olderThan);
+      await for (final e in root.list(followLinks: false)) {
+        try {
+          if ((await e.stat()).modified.isBefore(cutoff)) await e.delete(recursive: true);
+        } on Object {
+          // Tệp đang bị app khác giữ ⇒ lần sau.
+        }
+      }
     } on Object {
       // Tệp đang bị app khác giữ (Windows) ⇒ lần sau dọn tiếp; không chặn luồng chính.
     }

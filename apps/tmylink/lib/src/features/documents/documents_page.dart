@@ -218,12 +218,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
 
   Future<void> _add() async {
     final saved = await showDocumentForm(context, direction: _direction);
-    if (saved != null && mounted) showInfo(context, AppLocalizations.of(context).docsSaved);
+    if (saved != null && mounted) showDocumentSaved(context, saved);
   }
 
   Future<void> _edit(DocumentDto d) async {
     final saved = await showDocumentForm(context, existing: d);
-    if (saved != null && mounted) showInfo(context, AppLocalizations.of(context).docsSaved);
+    if (saved != null && mounted) showDocumentSaved(context, saved);
   }
 
   Future<void> _import() async {
@@ -240,10 +240,18 @@ class _DocumentsPageState extends State<DocumentsPage> {
   Future<void> _delete(DocumentDto d) async {
     final l = AppLocalizations.of(context);
     final scope = AppScope.of(context);
+    final body = l.docsDeleteBody(d.number.isEmpty ? l.docsNoNumber : d.number);
+    var files = 0;
+    try {
+      files = (await scope.documents.attachments(d.id)).length;
+    } on Object {
+      // Không đọc được danh sách tệp ⇒ vẫn hỏi xoá như cũ.
+    }
+    if (!mounted) return;
     final ok = await confirmDanger(
       context,
       title: l.docsDeleteTitle,
-      body: l.docsDeleteBody(d.number.isEmpty ? l.docsNoNumber : d.number),
+      body: files == 0 ? body : '$body ${l.docsDeleteAttachments(files)}',
     );
     if (!ok) return;
     try {

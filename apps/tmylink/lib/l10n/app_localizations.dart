@@ -2887,6 +2887,12 @@ abstract class AppLocalizations {
   /// **'Chọn tệp'**
   String get attachmentWarnContinue;
 
+  /// No description provided for @docsDeleteAttachments.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp đính kèm của văn bản cũng bị xoá vĩnh viễn (chưa có trong bản sao lưu).'**
+  String docsDeleteAttachments(int count);
+
   /// No description provided for @attachmentsSomeFailed.
   ///
   /// In vi, this message translates to:

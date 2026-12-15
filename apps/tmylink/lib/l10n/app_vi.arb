@@ -1206,6 +1206,14 @@
   "attachmentWarnTitle": "Trước khi đính kèm",
   "attachmentWarnBody": "Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được mã hoá trong kho của app và chỉ lưu trên máy này: không đồng bộ sang thiết bị khác, chưa có trong bản sao lưu .tsubak.",
   "attachmentWarnContinue": "Chọn tệp",
+  "docsDeleteAttachments": "{count} tệp đính kèm của văn bản cũng bị xoá vĩnh viễn (chưa có trong bản sao lưu).",
+  "@docsDeleteAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "attachmentsSomeFailed": "Văn bản đã lưu; {count} tệp không đính kèm được.",
   "@attachmentsSomeFailed": {
     "placeholders": {

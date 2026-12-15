@@ -565,6 +565,7 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 - [ ] ADR bổ sung: `.tsubak` kèm tệp (trần cỡ mới), truyền tệp qua TsuLink theo khúc, kiểm SHA-256
 - [ ] Thực thi + test; Cài đặt hiện dung lượng tệp; bảng văn bản có biểu tượng kẹp giấy; bỏ câu "chỉ lưu trên máy này"
+- [ ] Android: chọn tệp đính kèm qua kênh riêng trả URI, đọc cỡ (`OpenableColumns.SIZE`) trước khi đọc nội dung (rà độc lập DK1 mục 3)
 
 **Nghiệm thu**: khôi phục và đồng bộ hai máy giữ nguyên tệp. **Mô hình**: Opus
 

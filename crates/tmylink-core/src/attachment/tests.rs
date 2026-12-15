@@ -49,12 +49,26 @@ fn sanitize_name_cases() {
         "com1.tar.pdf",
         "a.p d f",
         "a.",
+        "CONIN$.txt",
+        "com0.pdf",
+        "LPT¹.pdf",
+        "\u{202E}\u{200B}.pdf",
     ] {
         assert_eq!(sanitize_name(bad), Err(AttachmentError::BadName), "{bad:?}");
     }
-    let long = format!("{}.pdf", "ắ".repeat(500));
+    // Ký tự định dạng vô hình (giả mạo hiển thị) bị bỏ.
+    assert_eq!(
+        sanitize_name("hoso\u{202E}xcod\u{200B}.pdf").unwrap(),
+        "hosoxcod.pdf"
+    );
+    let long = format!("{}.pdf", "a".repeat(500));
     let n = sanitize_name(&long).unwrap();
     assert_eq!(n.chars().count(), MAX_NAME_CHARS);
+    assert_eq!(split_ext(&n).map(|x| x.1), Some("pdf"));
+    // Chữ có dấu 3 byte: trần byte cắt trước trần ký tự, không cắt giữa ký tự.
+    let n = sanitize_name(&format!("{}.pdf", "ắ".repeat(500))).unwrap();
+    assert!(n.len() <= MAX_NAME_BYTES, "{}", n.len());
+    assert_eq!(n.chars().count(), 65 + 4);
     assert_eq!(split_ext(&n).map(|x| x.1), Some("pdf"));
 }
 

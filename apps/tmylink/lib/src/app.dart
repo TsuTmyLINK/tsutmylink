@@ -47,6 +47,11 @@ class _TmyAppState extends State<TmyApp> {
   final _unsaved = UnsavedWork();
   late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
 
+  /// Máy không bật PIN thì không bao giờ khoá ⇒ thêm lượt dọn bản tạm cũ mỗi khi app quay lại trước (ADR-0016).
+  late final _lifecycle = AppLifecycleListener(
+    onResume: () => unawaited(widget.platform.attachmentFiles.purge(olderThan: const Duration(minutes: 30))),
+  );
+
   /// Mở kho + đọc trạng thái khoá app (bộ kiểm PIN trong kho bí mật) song song.
   Future<(DirectoryOpenResult, AppLockController)> _start(Future<DirectoryOpenResult> Function() action) async {
     final result = action();
@@ -61,6 +66,7 @@ class _TmyAppState extends State<TmyApp> {
           enabled: await AppLockController.readEnabled(widget.platform.storage),
         )..attach());
     if (_lock == null) {
+      _lifecycle;
       // Bản tạm giải mã của tệp đính kèm (ADR-0016): dọn khi mở app và mỗi lần app khoá.
       unawaited(widget.platform.attachmentFiles.purge());
       lock.addListener(() {
@@ -118,6 +124,7 @@ class _TmyAppState extends State<TmyApp> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _updates.dispose();
     if (widget.lock == null) _lock?.dispose();
     _reminders?.dispose();

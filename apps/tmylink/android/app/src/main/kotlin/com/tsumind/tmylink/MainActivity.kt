@@ -135,7 +135,8 @@ class MainActivity : FlutterFragmentActivity() {
                 setDataAndType(uri, mime ?: "application/octet-stream")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(intent, null))
+            // Gọi thẳng (không qua chooser): không có app nào mở được ⇒ ActivityNotFoundException ⇒ Dart báo `open.failed`.
+            startActivity(intent)
             true
         } catch (e: Exception) {
             false

@@ -27,6 +27,7 @@ class DocumentAttachments extends StatefulWidget {
 class _DocumentAttachmentsState extends State<DocumentAttachments> {
   List<AttachmentDto> _saved = const [];
   bool _busy = false;
+  bool _loaded = false;
 
   /// Hộp nhắc văn bản mật hiện một lần mỗi lần mở biểu mẫu.
   bool _warned = false;
@@ -34,7 +35,10 @@ class _DocumentAttachmentsState extends State<DocumentAttachments> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (widget.documentId != null && _saved.isEmpty && !_busy) _reload();
+    if (widget.documentId != null && !_loaded) {
+      _loaded = true;
+      _reload();
+    }
   }
 
   Future<void> _reload() async {
@@ -84,6 +88,11 @@ class _DocumentAttachmentsState extends State<DocumentAttachments> {
       return;
     }
     if (picked.isEmpty || !mounted) return;
+    // Giới hạn số tệp ngay ở app (lõi vẫn kiểm lại): không giữ cả loạt tệp lớn trong bộ nhớ chờ Lưu.
+    if (_saved.length + widget.pending.length + picked.length > maxAttachmentsPerDocument) {
+      showError(context, const ApiError(code: 'attachment.too_many', detail: 'quá số tệp của một văn bản'));
+      return;
+    }
     final id = widget.documentId;
     if (id == null) {
       setState(() => widget.pending.addAll(picked));
@@ -167,7 +176,7 @@ class _DocumentAttachmentsState extends State<DocumentAttachments> {
     } on Object catch (e) {
       if (mounted) showError(context, e);
     }
-    await _reload();
+    if (mounted) await _reload();
   }
 
   @override
@@ -290,13 +299,14 @@ String formatBytes(int n) {
   return '${mb.toStringAsFixed(1).replaceAll('.', ',')} MB'; // l10n-ok
 }
 
-/// Ghi các tệp chờ của văn bản vừa tạo; trả số tệp lỗi (văn bản vẫn giữ - người dùng thêm lại sau).
+/// Ghi các tệp chờ của văn bản vừa tạo; trả số tệp lỗi (văn bản vẫn giữ - người dùng thêm lại sau). Bắt MỌI lỗi: văn
+/// bản đã tạo, lỗi lọt ra ngoài sẽ để biểu mẫu ở chế độ thêm mới và lần bấm Lưu kế tạo văn bản trùng.
 Future<int> uploadPending(DocumentRepository repo, String documentId, List<PickedAttachment> pending) async {
   var failed = 0;
   for (final f in pending) {
     try {
       await repo.addAttachment(documentId, f.name, f.bytes);
-    } on ApiError {
+    } on Object {
       failed++;
     }
   }

@@ -86,7 +86,7 @@ class _HomeShellState extends State<HomeShell> {
     if (!mounted) return;
     setState(() => _index = 1);
     final saved = await showDocumentForm(context, existing: existing, draft: draft);
-    if (saved != null && mounted) showInfo(context, AppLocalizations.of(context).docsSaved);
+    if (saved != null && mounted) showDocumentSaved(context, saved);
   }
 
   void _showDashboard() {
