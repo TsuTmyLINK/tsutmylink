@@ -70,7 +70,7 @@
   Windows đã có `/RELAUNCH` từ DP-0003, thêm nhật ký lỗi `Logs\cap-nhat.log` + kiểm đúng một lần/không tự bật khi người dùng chạy bộ cài
   trong `test-install.ps1`; `app-integrity.json` `update_gate.relaunch` (test `UpdateRulesTest.kt`, `device_check` rỗng ⇒ luật H còn LƯU Ý
   tới 01/02/2027). Còn: 👤 thử thật cập nhật từ bản N-1 trên Windows + Android rồi ghi ngày vào `device_check`. Phát hành cùng bản kế.
-- [ ] **GV1 - giao việc theo mẫu đơn vị** (chủ dự án 15/12: rà `mau-theo-doi-don-doc-cong-viec.xlsx` + đăng nhập tài khoản
+- [x] **GV1 - giao việc theo mẫu đơn vị** - XONG 15/12, PR #84 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa). Bước kế: GV2 (bảng đôn đốc + xuất đúng mẫu), nhánh `gv2/bang-don-doc`; gom thêm: chọn trang ở màn xem trước (trang Tổng hợp trùng tiêu đề), trần tổng dòng chỉ tính trang được lấy. (chủ dự án 15/12: rà `mau-theo-doi-don-doc-cong-viec.xlsx` + đăng nhập tài khoản
   `quantri.xanuicam.vn` + RBAC; nhánh `gv/giao-viec-theo-mau-va-ubnd`): ADR-0015 + THREAT_MODEL T32-T36 + Phase GV1-GV5 trong PLAN.
   Lõi lược đồ v5 (4 trường: lãnh đạo chỉ đạo, đơn vị phối hợp, sản phẩm, ghi chú), `.tsubak` v4 ⇒ v5, nhập đúng mẫu nhiều trang tính,
   cầu FFI sinh lại, biểu mẫu Flutter 4 ô mới + tên trang tính ở lỗi nhập. `flutter analyze` + `flutter test` (266) xanh 15/12. PR #84 đã mở 15/12. Rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa (autofilter 16 cột, trang bìa, dòng đệm đếm `skipped`, tên trang tính làm sạch; Fuzz `table_read` đỏ lượt đầu do bất biến dòng đệm ⇒ sửa + hạt hồi quy); để sau: trang "Tổng hợp" trùng tiêu đề nhân đôi dòng không số (cho chọn trang ở GV2), trần tổng dòng tính cả trang bị bỏ. Còn: CI lượt 2 xanh ⇒ gộp qua `duyet-pr.py`.
