@@ -71,11 +71,13 @@ void main() {
     expect(pinLockoutSeconds(failures: 5), 30);
   }, skip: skip);
 
-  test('hạn mức tệp đính kèm ở Dart khớp lõi (ADR-0016)', () {
+  test('hạn mức tệp đính kèm ở Dart khớp lõi (ADR-0016, ADR-0017)', () {
     final r = attachmentLimits();
     expect(r.maxFileBytes, BigInt.from(maxAttachmentBytes));
     expect(r.maxPerDocument, maxAttachmentsPerDocument);
+    expect(r.maxDocumentBytes, BigInt.from(maxAttachmentBytesPerDocument));
     expect(r.extensions.toSet(), attachmentExtensions.toSet());
+    expect({for (final k in r.kinds) k.ext: k.maxBytes.toInt()}, attachmentMaxBytesByExt);
   }, skip: skip);
 
   test('tạo CSDL mã hoá, sai khoá bị từ chối, cài + tìm + gỡ gói mẫu', () async {

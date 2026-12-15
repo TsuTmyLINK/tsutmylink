@@ -4260,16 +4260,34 @@ impl SseDecode for crate::api::attachments::AttachmentDto {
     }
 }
 
+impl SseDecode for crate::api::attachments::AttachmentKindLimit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_ext = <String>::sse_decode(deserializer);
+        let mut var_mime = <String>::sse_decode(deserializer);
+        let mut var_maxBytes = <u64>::sse_decode(deserializer);
+        return crate::api::attachments::AttachmentKindLimit {
+            ext: var_ext,
+            mime: var_mime,
+            max_bytes: var_maxBytes,
+        };
+    }
+}
+
 impl SseDecode for crate::api::attachments::AttachmentLimits {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_maxFileBytes = <u64>::sse_decode(deserializer);
         let mut var_maxPerDocument = <u32>::sse_decode(deserializer);
+        let mut var_maxDocumentBytes = <u64>::sse_decode(deserializer);
         let mut var_extensions = <Vec<String>>::sse_decode(deserializer);
+        let mut var_kinds = <Vec<crate::api::attachments::AttachmentKindLimit>>::sse_decode(deserializer);
         return crate::api::attachments::AttachmentLimits {
             max_file_bytes: var_maxFileBytes,
             max_per_document: var_maxPerDocument,
+            max_document_bytes: var_maxDocumentBytes,
             extensions: var_extensions,
+            kinds: var_kinds,
         };
     }
 }
@@ -4752,6 +4770,20 @@ impl SseDecode for Vec<crate::api::attachments::AttachmentDto> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::attachments::AttachmentDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::attachments::AttachmentKindLimit> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::attachments::AttachmentKindLimit>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -5950,12 +5982,36 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::attachments::AttachmentDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::attachments::AttachmentKindLimit {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.ext.into_into_dart().into_dart(),
+            self.mime.into_into_dart().into_dart(),
+            self.max_bytes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::attachments::AttachmentKindLimit
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::attachments::AttachmentKindLimit>
+    for crate::api::attachments::AttachmentKindLimit
+{
+    fn into_into_dart(self) -> crate::api::attachments::AttachmentKindLimit {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::attachments::AttachmentLimits {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.max_file_bytes.into_into_dart().into_dart(),
             self.max_per_document.into_into_dart().into_dart(),
+            self.max_document_bytes.into_into_dart().into_dart(),
             self.extensions.into_into_dart().into_dart(),
+            self.kinds.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7156,12 +7212,23 @@ impl SseEncode for crate::api::attachments::AttachmentDto {
     }
 }
 
+impl SseEncode for crate::api::attachments::AttachmentKindLimit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.ext, serializer);
+        <String>::sse_encode(self.mime, serializer);
+        <u64>::sse_encode(self.max_bytes, serializer);
+    }
+}
+
 impl SseEncode for crate::api::attachments::AttachmentLimits {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u64>::sse_encode(self.max_file_bytes, serializer);
         <u32>::sse_encode(self.max_per_document, serializer);
+        <u64>::sse_encode(self.max_document_bytes, serializer);
         <Vec<String>>::sse_encode(self.extensions, serializer);
+        <Vec<crate::api::attachments::AttachmentKindLimit>>::sse_encode(self.kinds, serializer);
     }
 }
 
@@ -7528,6 +7595,16 @@ impl SseEncode for Vec<crate::api::attachments::AttachmentDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::attachments::AttachmentDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::attachments::AttachmentKindLimit> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::attachments::AttachmentKindLimit>::sse_encode(item, serializer);
         }
     }
 }

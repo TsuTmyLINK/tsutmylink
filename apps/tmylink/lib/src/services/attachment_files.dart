@@ -8,30 +8,54 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/directory_repository.dart' show ApiError;
 
-/// Cỡ tối đa một tệp đính kèm - khớp `attachment::MAX_FILE_BYTES` của lõi (test `rust_bridge_test` đối chiếu).
-const maxAttachmentBytes = 50 * 1024 * 1024;
+const _mib = 1024 * 1024;
+
+/// Trần cỡ theo đuôi tệp (ADR-0017 mục 2.1) - khớp `attachment::kinds()` của lõi (test `rust_bridge_test` đối chiếu). Lõi
+/// kiểm lại cỡ, chữ ký và cấu trúc tệp; app kiểm trước để không đọc tệp quá cỡ vào bộ nhớ.
+const attachmentMaxBytesByExt = <String, int>{
+  'pdf': 30 * _mib,
+  'docx': 20 * _mib,
+  'xlsx': 20 * _mib,
+  'doc': 10 * _mib,
+  'xls': 10 * _mib,
+  'jpg': 10 * _mib,
+  'jpeg': 10 * _mib,
+  'png': 10 * _mib,
+};
+
+/// Cỡ tối đa một tệp của loại lớn nhất - khớp `attachment::MAX_FILE_BYTES` của lõi.
+const maxAttachmentBytes = 30 * _mib;
 
 /// Số tệp tối đa của một văn bản - khớp `attachment::MAX_PER_DOCUMENT` của lõi.
 const maxAttachmentsPerDocument = 20;
 
-/// Đuôi được phép - khớp `attachment::allowed_extensions()` của lõi (lõi kiểm lại theo chữ ký đầu tệp).
-const attachmentExtensions = [
-  'pdf', 'doc', 'xls', 'ppt', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'jpg', 'jpeg', 'png', 'txt', //
-];
+/// Tổng dung lượng tệp của một văn bản - khớp `attachment::MAX_DOCUMENT_BYTES` của lõi.
+const maxAttachmentBytesPerDocument = 100 * _mib;
+
+/// Đuôi được phép - khớp `attachment::allowed_extensions()` của lõi.
+final attachmentExtensions = attachmentMaxBytesByExt.keys.toList(growable: false);
+
+/// Đuôi tệp (chữ thường) của [name]; rỗng khi không có.
+String attachmentExt(String name) {
+  final dot = name.lastIndexOf('.');
+  return dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
+}
+
+/// Kiểm đuôi + cỡ TRƯỚC khi đọc nội dung: đuôi lạ ⇒ `attachment.bad_type`, quá trần của loại ⇒ `attachment.too_large`.
+void checkAttachmentBeforeRead(String name, int size) {
+  final cap = attachmentMaxBytesByExt[attachmentExt(name)];
+  if (cap == null) throw const ApiError(code: 'attachment.bad_type', detail: 'loại tệp không được phép');
+  if (size > cap) throw const ApiError(code: 'attachment.too_large', detail: 'tệp vượt trần của loại tệp');
+}
 
 const _mimeTypes = [
   'application/pdf',
-  'application/msword',
-  'application/vnd.ms-excel',
-  'application/vnd.ms-powerpoint',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'application/vnd.oasis.opendocument.text',
-  'application/vnd.oasis.opendocument.spreadsheet',
+  'application/msword',
+  'application/vnd.ms-excel',
   'image/jpeg',
   'image/png',
-  'text/plain',
 ];
 
 /// Một tệp người dùng vừa chọn (chưa ghi vào kho).
@@ -43,7 +67,8 @@ final class PickedAttachment {
 
 /// Chọn tệp để đính kèm và mở tệp đã đính kèm bằng app mặc định của hệ điều hành (ADR-0016 mục 2.2).
 abstract interface class AttachmentFiles {
-  /// Chọn một hay nhiều tệp; rỗng khi huỷ. Tệp > [maxAttachmentBytes] ⇒ `attachment.too_large` (không đọc vào bộ nhớ).
+  /// Chọn một hay nhiều tệp; rỗng khi huỷ. Đuôi ngoài danh sách trắng ⇒ `attachment.bad_type`, tệp vượt trần của loại
+  /// ([attachmentMaxBytesByExt]) ⇒ `attachment.too_large` (không đọc vào bộ nhớ).
   Future<List<PickedAttachment>> pick({required String typeLabel});
 
   /// Ghi nội dung ra thư mục tạm riêng của app rồi mở bằng app mặc định. Windows gắn Mark-of-the-Web để Office/Acrobat
@@ -76,9 +101,7 @@ final class SystemAttachmentFiles implements AttachmentFiles {
     final out = <PickedAttachment>[];
     for (final f in files) {
       try {
-        if (await f.length() > maxAttachmentBytes) {
-          throw const ApiError(code: 'attachment.too_large', detail: 'tệp lớn hơn 50 MiB');
-        }
+        checkAttachmentBeforeRead(f.name, await f.length());
         out.add(PickedAttachment(f.name, await f.readAsBytes()));
       } on ApiError {
         rethrow;

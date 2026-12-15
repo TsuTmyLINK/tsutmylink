@@ -1621,7 +1621,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get attachmentsHint =>
-      'Mã hoá, chỉ lưu trên máy này. Tối đa 50 MB mỗi tệp: PDF, Word, Excel, PowerPoint, ODT/ODS, ảnh JPG/PNG, TXT.';
+      'Mã hoá, chỉ lưu trên máy này. Nhận PDF (tối đa 30 MB), Word/Excel .docx/.xlsx (20 MB), .doc/.xls (10 MB), ảnh JPG/PNG (10 MB); không nhận tệp có macro.';
 
   @override
   String get attachmentsUpload => 'Tải tệp lên';
@@ -1675,16 +1675,25 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get errorAttachmentTooLarge => 'Tệp lớn hơn 50 MB.';
+  String get errorAttachmentTooLarge =>
+      'Tệp vượt dung lượng cho phép: PDF tối đa 30 MB; .docx/.xlsx 20 MB; .doc/.xls và ảnh JPG/PNG 10 MB.';
 
   @override
   String get errorAttachmentTooMany => 'Mỗi văn bản đính kèm tối đa 20 tệp.';
 
   @override
+  String get errorAttachmentDocumentFull => 'Tổng tệp đính kèm của một văn bản tối đa 100 MB.';
+
+  @override
   String get errorAttachmentQuota => 'Đã dùng hết 2 GB dành cho tệp đính kèm trên máy này.';
 
   @override
-  String get errorAttachmentBadType => 'Loại tệp không được hỗ trợ, hoặc nội dung không khớp đuôi tệp.';
+  String get errorAttachmentBadType =>
+      'Chỉ nhận PDF, Word (.docx, .doc), Excel (.xlsx, .xls), ảnh JPG/PNG - đúng nội dung với đuôi tệp, không đặt mật khẩu. Tệp xuất từ phần mềm khác: mở bằng Word/Excel rồi Lưu thành .docx/.xlsx.';
+
+  @override
+  String get errorAttachmentActiveContent =>
+      'Tệp có macro, mã chạy được hoặc tệp nhúng - lưu lại thành bản thường (.docx, .xlsx) hoặc in ra PDF rồi đính kèm.';
 
   @override
   String get errorAttachmentBadName => 'Tên tệp không hợp lệ.';
