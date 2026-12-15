@@ -541,11 +541,12 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 ### Phase GV1 - Sổ văn bản theo mẫu "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" (chủ dự án 15/12/2026, ADR-0015)
 
 - [x] ADR-0015 + THREAT_MODEL T32-T36 + phiếu `XD-0068` (bộ quy ước - ngoại lệ) + `HD-0216` (`ubnd` - client OIDC, API giao việc)
-- [ ] Lõi: `Document` thêm `leader`, `co_departments`, `expected_output`, `remark`; migration `0005_giao_viec.sql` (lược đồ v5); `.tsubak`
-  v4 ⇒ v5 nâng tự động có kiểm; test migration + khôi phục bản cũ
-- [ ] Nhập bảng tính: dò dòng tiêu đề (20 dòng đầu), đọc mọi trang tính cùng tiêu đề, tách "Số, ký hiệu & Ngày tháng", chuẩn hoá trạng thái
+- [x] Lõi: `Document` thêm `leader`, `co_departments`, `expected_output`, `remark`; migration `0005_giao_viec.sql` (lược đồ v5); `.tsubak`
+  v4 ⇒ v5 nâng tự động có kiểm; test migration + khôi phục bản cũ (15/12, `khoi_phuc_ban_sao_luu_v4_vao_v5`)
+- [x] Nhập bảng tính: dò dòng tiêu đề (20 dòng đầu), đọc mọi trang tính cùng tiêu đề, tách "Số, ký hiệu & Ngày tháng", chuẩn hoá trạng thái
   ghi nhầm ở cột sản phẩm, bỏ dòng trống/chữ ký; nhận diện đủ 11 tiêu đề của mẫu; xuất CSV/XLSX có 4 cột mới; test bằng tệp giả cùng khuôn
-- [ ] FFI + app: biểu mẫu văn bản có 4 trường mới, tìm kiếm theo lãnh đạo chỉ đạo; `flutter analyze` + `flutter test` xanh
+  (15/12, `nhap_mau_bang_theo_doi_don_doc`; tệp kỳ vọng `tests/mau/tabular/ky-vong/` sinh lại: chỉ thêm 4 trường rỗng + 4 cột xuất)
+- [x] FFI + app: biểu mẫu văn bản có 4 trường mới, tìm kiếm theo lãnh đạo chỉ đạo; `flutter analyze` + `flutter test` xanh (15/12)
 
 **Nghiệm thu**: `cargo test` + `cargo clippy -D warnings` + `flutter test` xanh; nhập tệp giả cùng khuôn mẫu đơn vị ra đúng số dòng/trường.
 **Mô hình**: Opus (ADR) → Sonnet

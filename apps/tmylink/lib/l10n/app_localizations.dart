@@ -925,6 +925,30 @@ abstract class AppLocalizations {
   /// **'Ngày xong'**
   String get docsColDoneOn;
 
+  /// No description provided for @docsColLeader.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lãnh đạo chỉ đạo'**
+  String get docsColLeader;
+
+  /// No description provided for @docsColCoDepartments.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phòng / đơn vị phối hợp'**
+  String get docsColCoDepartments;
+
+  /// No description provided for @docsColExpectedOutput.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sản phẩm / văn bản kết quả'**
+  String get docsColExpectedOutput;
+
+  /// No description provided for @docsColRemark.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú'**
+  String get docsColRemark;
+
   /// No description provided for @docsDirection.
   ///
   /// In vi, this message translates to:
@@ -1386,6 +1410,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Dòng {line}'**
   String importLine(int line);
+
+  /// No description provided for @importSheetLine.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang \"{sheet}\", dòng {line}'**
+  String importSheetLine(String sheet, int line);
 
   /// No description provided for @importChecking.
   ///

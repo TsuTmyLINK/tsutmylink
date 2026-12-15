@@ -472,6 +472,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get docsColDoneOn => 'Ngày xong';
 
   @override
+  String get docsColLeader => 'Lãnh đạo chỉ đạo';
+
+  @override
+  String get docsColCoDepartments => 'Phòng / đơn vị phối hợp';
+
+  @override
+  String get docsColExpectedOutput => 'Sản phẩm / văn bản kết quả';
+
+  @override
+  String get docsColRemark => 'Ghi chú';
+
+  @override
   String get docsDirection => 'Loại văn bản';
 
   @override
@@ -755,6 +767,11 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String importLine(int line) {
     return 'Dòng $line';
+  }
+
+  @override
+  String importSheetLine(String sheet, int line) {
+    return 'Trang \"$sheet\", dòng $line';
   }
 
   @override

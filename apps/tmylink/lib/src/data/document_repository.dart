@@ -158,4 +158,8 @@ DocumentInput inputOf(DocumentDto d) => DocumentInput(
   status: d.status,
   priority: d.priority,
   doneOn: d.doneOn,
+  leader: d.leader,
+  coDepartments: d.coDepartments,
+  expectedOutput: d.expectedOutput,
+  remark: d.remark,
 );

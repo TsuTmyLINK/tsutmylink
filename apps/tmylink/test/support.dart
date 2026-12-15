@@ -435,6 +435,10 @@ DocumentDto fakeDoc(
   priority: priority,
   doneOn: status == DocStatus.done ? '2026-11-30' : null,
   updatedMs: 1_780_000_000_000 + updated,
+  leader: '',
+  coDepartments: '',
+  expectedOutput: '',
+  remark: '',
 );
 
 /// Sổ văn bản GIẢ: đủ các tình trạng hạn so với [fakeNow] (quá hạn, hôm nay, sắp tới, còn xa, đã xong, không hạn).
@@ -554,6 +558,10 @@ DocumentInput importInput(String summary, String number) => DocumentInput(
   department: '',
   status: DocStatus.new_,
   priority: 0,
+  leader: '',
+  coDepartments: '',
+  expectedOutput: '',
+  remark: '',
 );
 
 MemoryImport sampleImport() => MemoryImport(
@@ -568,10 +576,11 @@ MemoryImport sampleImport() => MemoryImport(
     ],
     sampleLines: Uint32List.fromList([2, 3, 4]),
     rowCount: 3,
+    sheets: const ['Cán bộ Giả A'],
   ),
   result: const ImportCheck(
     valid: 2,
-    issues: [ImportIssue(line: 4, kind: ImportIssueKind.empty, field: 'summary')],
+    issues: [ImportIssue(line: 4, kind: ImportIssueKind.empty, field: 'summary', sheet: '')],
   ),
   toInsert: [importInput('Kế hoạch giả nhập từ tệp', '15/GIA'), importInput('Báo cáo giả nhập từ tệp', '16/GIA')],
 );
