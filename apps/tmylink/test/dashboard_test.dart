@@ -104,6 +104,10 @@ void main() {
         dueOn: '2026-11-01',
         status: DocStatus.inProgress,
         priority: 0,
+        leader: '',
+        coDepartments: '',
+        expectedOutput: '',
+        remark: '',
       ),
     );
     // Màn khác báo sổ đổi (như biểu mẫu/nhập tệp làm).

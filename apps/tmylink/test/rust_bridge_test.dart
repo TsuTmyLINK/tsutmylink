@@ -128,6 +128,10 @@ void main() {
       dueOn: due,
       status: DocStatus.new_,
       priority: 0,
+      leader: '',
+      coDepartments: '',
+      expectedOutput: '',
+      remark: '',
     );
     final a = await h.createDocument(input: input('Kế hoạch chuyển đổi số (giả)', due: '2026-12-03'));
     await h.createDocument(input: input('Báo cáo giả', due: '2026-12-20'));
@@ -244,6 +248,10 @@ void main() {
           department: '',
           status: DocStatus.new_,
           priority: 0,
+          leader: '',
+          coDepartments: '',
+          expectedOutput: '',
+          remark: '',
         ),
       );
       final file = await RustDataBackup(a).export(password: 'mat-khau-gia-test');

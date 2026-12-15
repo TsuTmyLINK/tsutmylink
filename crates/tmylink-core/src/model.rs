@@ -149,6 +149,10 @@ impl Entity {
                         col("status", RequiredText, 16),
                         col("priority", Int, 0),
                         col("done_on", OptText, DATE),
+                        col("leader", Text, NAME),
+                        col("co_departments", Text, LONG),
+                        col("expected_output", Text, LONG),
+                        col("remark", Text, LONG),
                     ]
                 }
             }
@@ -189,7 +193,15 @@ impl Entity {
     #[must_use]
     pub fn fts_columns(self) -> &'static [&'static str] {
         match self {
-            Self::Document => &["number", "summary", "issuer", "assignee", "department"],
+            Self::Document => &[
+                "number",
+                "summary",
+                "issuer",
+                "assignee",
+                "department",
+                "leader",
+                "co_departments",
+            ],
             Self::System => &["name", "description", "url"],
             _ => &[],
         }
@@ -535,6 +547,19 @@ pub struct Document {
     pub priority: i64,
     /// Ngày xong.
     pub done_on: Option<CivilDate>,
+    /// Lãnh đạo chỉ đạo (lược đồ v5, ADR-0015). `serde(default)`: thay đổi của bản v4 vẫn đọc được ở lớp kiểu; số trường do
+    /// `to_values` kiểm riêng.
+    #[serde(default)]
+    pub leader: String,
+    /// Phòng / đơn vị phối hợp (nhiều đơn vị ngăn bằng dấu phẩy hoặc chấm phẩy, giữ nguyên như người dùng nhập).
+    #[serde(default)]
+    pub co_departments: String,
+    /// Sản phẩm / văn bản kết quả phải có (báo cáo, công văn góp ý...).
+    #[serde(default)]
+    pub expected_output: String,
+    /// Ghi chú của dòng theo dõi.
+    #[serde(default)]
+    pub remark: String,
 }
 
 impl Content for Document {

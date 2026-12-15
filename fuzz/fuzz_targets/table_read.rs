@@ -17,7 +17,7 @@ fuzz_target!(|data: &[u8]| {
     let by_position: Vec<Option<Field>> = (0..table.headers.len()).map(|i| Field::ALL.get(i).copied()).collect();
     for mapping in [guessed, by_position] {
         let Ok(plan) = plan_import(&table, &mapping, Direction::Incoming, &HashSet::new()) else { continue };
-        assert_eq!(plan.documents.len() + plan.issues.len(), table.rows.len());
+        assert_eq!(plan.documents.len() + plan.issues.len() + plan.skipped as usize, table.rows.len());
         let docs: Vec<_> = plan.documents.into_iter().map(|(_, d)| d).collect();
         if docs.is_empty() {
             continue;

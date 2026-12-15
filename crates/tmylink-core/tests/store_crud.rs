@@ -259,6 +259,7 @@ fn document_fields_roundtrip() {
         status: Status::InProgress,
         priority: 2,
         done_on: None,
+        ..Document::default()
     };
     let s = f.store.insert(&d).unwrap();
     assert_eq!(f.store.get::<Document>(&s.id).unwrap().unwrap().data, d);

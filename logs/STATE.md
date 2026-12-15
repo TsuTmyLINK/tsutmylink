@@ -70,6 +70,13 @@
   Windows đã có `/RELAUNCH` từ DP-0003, thêm nhật ký lỗi `Logs\cap-nhat.log` + kiểm đúng một lần/không tự bật khi người dùng chạy bộ cài
   trong `test-install.ps1`; `app-integrity.json` `update_gate.relaunch` (test `UpdateRulesTest.kt`, `device_check` rỗng ⇒ luật H còn LƯU Ý
   tới 01/02/2027). Còn: 👤 thử thật cập nhật từ bản N-1 trên Windows + Android rồi ghi ngày vào `device_check`. Phát hành cùng bản kế.
+- [ ] **GV1 - giao việc theo mẫu đơn vị** (chủ dự án 15/12: rà `mau-theo-doi-don-doc-cong-viec.xlsx` + đăng nhập tài khoản
+  `quantri.xanuicam.vn` + RBAC; nhánh `gv/giao-viec-theo-mau-va-ubnd`): ADR-0015 + THREAT_MODEL T32-T36 + Phase GV1-GV5 trong PLAN.
+  Lõi lược đồ v5 (4 trường: lãnh đạo chỉ đạo, đơn vị phối hợp, sản phẩm, ghi chú), `.tsubak` v4 ⇒ v5, nhập đúng mẫu nhiều trang tính,
+  cầu FFI sinh lại, biểu mẫu Flutter 4 ô mới + tên trang tính ở lỗi nhập. `flutter analyze` + `flutter test` (266) xanh 15/12. PR #84 đã mở 15/12. Rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa (autofilter 16 cột, trang bìa, dòng đệm đếm `skipped`, tên trang tính làm sạch; Fuzz `table_read` đỏ lượt đầu do bất biến dòng đệm ⇒ sửa + hạt hồi quy); để sau: trang "Tổng hợp" trùng tiêu đề nhân đôi dòng không số (cho chọn trang ở GV2), trần tổng dòng tính cả trang bị bỏ. Còn: CI lượt 2 xanh ⇒ gộp qua `duyet-pr.py`.
+  Hướng chủ dự án chốt: tích hợp hệ `ubnd` qua OIDC + PKCE (`id.xanuicam.vn`), quyền do máy chủ `ubnd` quyết; GV3-GV5 CHỜ phiếu
+  `XD-0068` (bộ quy ước - ngoại lệ ADR-0008) + `HD-0216` (`ubnd` - client OIDC `tsutmylink`, trường giao việc, API). Tệp Excel của đơn vị
+  có họ tên cán bộ thật - KHÔNG chép vào repo/test (test dùng tệp giả cùng khuôn).
 - [ ] **Phiếu nhận 04-05/12** (làm trước P9; gom vào bản phát hành Windows KẾ TIẾP), thứ tự đề xuất:
   1. [x] HD-0029 (cao) - ghim thêm khoá bản kê `tsu-versions-2026b`: mã + test xong 05/12, nhánh `hd-0029/ghim-khoa-ban-ke-2026b`;
      còn: phát hành bản ghim hai khoá rồi báo phiên `tsumind`; bản SAU khi tsumind chuyển ký ⇒ gỡ `tsu-versions-2026`.

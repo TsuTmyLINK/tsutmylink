@@ -4028,6 +4028,10 @@ impl SseDecode for crate::api::table_io::DocField {
             9 => crate::api::table_io::DocField::Status,
             10 => crate::api::table_io::DocField::Priority,
             11 => crate::api::table_io::DocField::DoneOn,
+            12 => crate::api::table_io::DocField::Leader,
+            13 => crate::api::table_io::DocField::CoDepartments,
+            14 => crate::api::table_io::DocField::ExpectedOutput,
+            15 => crate::api::table_io::DocField::Remark,
             _ => unreachable!("Invalid variant for DocField: {}", inner),
         };
     }
@@ -4078,6 +4082,10 @@ impl SseDecode for crate::api::documents::DocumentDto {
         let mut var_status = <crate::api::documents::DocStatus>::sse_decode(deserializer);
         let mut var_priority = <i64>::sse_decode(deserializer);
         let mut var_doneOn = <Option<String>>::sse_decode(deserializer);
+        let mut var_leader = <String>::sse_decode(deserializer);
+        let mut var_coDepartments = <String>::sse_decode(deserializer);
+        let mut var_expectedOutput = <String>::sse_decode(deserializer);
+        let mut var_remark = <String>::sse_decode(deserializer);
         let mut var_updatedMs = <i64>::sse_decode(deserializer);
         return crate::api::documents::DocumentDto {
             id: var_id,
@@ -4093,6 +4101,10 @@ impl SseDecode for crate::api::documents::DocumentDto {
             status: var_status,
             priority: var_priority,
             done_on: var_doneOn,
+            leader: var_leader,
+            co_departments: var_coDepartments,
+            expected_output: var_expectedOutput,
+            remark: var_remark,
             updated_ms: var_updatedMs,
         };
     }
@@ -4113,6 +4125,10 @@ impl SseDecode for crate::api::documents::DocumentInput {
         let mut var_status = <crate::api::documents::DocStatus>::sse_decode(deserializer);
         let mut var_priority = <i64>::sse_decode(deserializer);
         let mut var_doneOn = <Option<String>>::sse_decode(deserializer);
+        let mut var_leader = <String>::sse_decode(deserializer);
+        let mut var_coDepartments = <String>::sse_decode(deserializer);
+        let mut var_expectedOutput = <String>::sse_decode(deserializer);
+        let mut var_remark = <String>::sse_decode(deserializer);
         return crate::api::documents::DocumentInput {
             direction: var_direction,
             number: var_number,
@@ -4126,6 +4142,10 @@ impl SseDecode for crate::api::documents::DocumentInput {
             status: var_status,
             priority: var_priority,
             done_on: var_doneOn,
+            leader: var_leader,
+            co_departments: var_coDepartments,
+            expected_output: var_expectedOutput,
+            remark: var_remark,
         };
     }
 }
@@ -4284,11 +4304,13 @@ impl SseDecode for crate::api::table_io::ImportCheck {
 impl SseDecode for crate::api::table_io::ImportIssue {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sheet = <String>::sse_decode(deserializer);
         let mut var_line = <u32>::sse_decode(deserializer);
         let mut var_kind = <crate::api::table_io::ImportIssueKind>::sse_decode(deserializer);
         let mut var_field = <Option<String>>::sse_decode(deserializer);
         let mut var_max = <Option<u32>>::sse_decode(deserializer);
         return crate::api::table_io::ImportIssue {
+            sheet: var_sheet,
             line: var_line,
             kind: var_kind,
             field: var_field,
@@ -4322,6 +4344,7 @@ impl SseDecode for crate::api::table_io::ImportPreview {
         let mut var_sample = <Vec<Vec<String>>>::sse_decode(deserializer);
         let mut var_sampleLines = <Vec<u32>>::sse_decode(deserializer);
         let mut var_rowCount = <u32>::sse_decode(deserializer);
+        let mut var_sheets = <Vec<String>>::sse_decode(deserializer);
         return crate::api::table_io::ImportPreview {
             kind: var_kind,
             headers: var_headers,
@@ -4329,6 +4352,7 @@ impl SseDecode for crate::api::table_io::ImportPreview {
             sample: var_sample,
             sample_lines: var_sampleLines,
             row_count: var_rowCount,
+            sheets: var_sheets,
         };
     }
 }
@@ -5568,6 +5592,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::table_io::DocField {
             Self::Status => 9.into_dart(),
             Self::Priority => 10.into_dart(),
             Self::DoneOn => 11.into_dart(),
+            Self::Leader => 12.into_dart(),
+            Self::CoDepartments => 13.into_dart(),
+            Self::ExpectedOutput => 14.into_dart(),
+            Self::Remark => 15.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -5634,6 +5662,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::documents::DocumentDto {
             self.status.into_into_dart().into_dart(),
             self.priority.into_into_dart().into_dart(),
             self.done_on.into_into_dart().into_dart(),
+            self.leader.into_into_dart().into_dart(),
+            self.co_departments.into_into_dart().into_dart(),
+            self.expected_output.into_into_dart().into_dart(),
+            self.remark.into_into_dart().into_dart(),
             self.updated_ms.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -5663,6 +5695,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::documents::DocumentInput {
             self.status.into_into_dart().into_dart(),
             self.priority.into_into_dart().into_dart(),
             self.done_on.into_into_dart().into_dart(),
+            self.leader.into_into_dart().into_dart(),
+            self.co_departments.into_into_dart().into_dart(),
+            self.expected_output.into_into_dart().into_dart(),
+            self.remark.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5842,6 +5878,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::table_io::ImportCheck>
 impl flutter_rust_bridge::IntoDart for crate::api::table_io::ImportIssue {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.sheet.into_into_dart().into_dart(),
             self.line.into_into_dart().into_dart(),
             self.kind.into_into_dart().into_dart(),
             self.field.into_into_dart().into_dart(),
@@ -5890,6 +5927,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::table_io::ImportPreview {
             self.sample.into_into_dart().into_dart(),
             self.sample_lines.into_into_dart().into_dart(),
             self.row_count.into_into_dart().into_dart(),
+            self.sheets.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -6683,6 +6721,10 @@ impl SseEncode for crate::api::table_io::DocField {
                 crate::api::table_io::DocField::Status => 9,
                 crate::api::table_io::DocField::Priority => 10,
                 crate::api::table_io::DocField::DoneOn => 11,
+                crate::api::table_io::DocField::Leader => 12,
+                crate::api::table_io::DocField::CoDepartments => 13,
+                crate::api::table_io::DocField::ExpectedOutput => 14,
+                crate::api::table_io::DocField::Remark => 15,
                 _ => {
                     unimplemented!("");
                 }
@@ -6745,6 +6787,10 @@ impl SseEncode for crate::api::documents::DocumentDto {
         <crate::api::documents::DocStatus>::sse_encode(self.status, serializer);
         <i64>::sse_encode(self.priority, serializer);
         <Option<String>>::sse_encode(self.done_on, serializer);
+        <String>::sse_encode(self.leader, serializer);
+        <String>::sse_encode(self.co_departments, serializer);
+        <String>::sse_encode(self.expected_output, serializer);
+        <String>::sse_encode(self.remark, serializer);
         <i64>::sse_encode(self.updated_ms, serializer);
     }
 }
@@ -6764,6 +6810,10 @@ impl SseEncode for crate::api::documents::DocumentInput {
         <crate::api::documents::DocStatus>::sse_encode(self.status, serializer);
         <i64>::sse_encode(self.priority, serializer);
         <Option<String>>::sse_encode(self.done_on, serializer);
+        <String>::sse_encode(self.leader, serializer);
+        <String>::sse_encode(self.co_departments, serializer);
+        <String>::sse_encode(self.expected_output, serializer);
+        <String>::sse_encode(self.remark, serializer);
     }
 }
 
@@ -6877,6 +6927,7 @@ impl SseEncode for crate::api::table_io::ImportCheck {
 impl SseEncode for crate::api::table_io::ImportIssue {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.sheet, serializer);
         <u32>::sse_encode(self.line, serializer);
         <crate::api::table_io::ImportIssueKind>::sse_encode(self.kind, serializer);
         <Option<String>>::sse_encode(self.field, serializer);
@@ -6913,6 +6964,7 @@ impl SseEncode for crate::api::table_io::ImportPreview {
         <Vec<Vec<String>>>::sse_encode(self.sample, serializer);
         <Vec<u32>>::sse_encode(self.sample_lines, serializer);
         <u32>::sse_encode(self.row_count, serializer);
+        <Vec<String>>::sse_encode(self.sheets, serializer);
     }
 }
 

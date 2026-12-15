@@ -262,6 +262,10 @@
   "docsColStatus": "Trạng thái",
   "docsColPriority": "Độ ưu tiên",
   "docsColDoneOn": "Ngày xong",
+  "docsColLeader": "Lãnh đạo chỉ đạo",
+  "docsColCoDepartments": "Phòng / đơn vị phối hợp",
+  "docsColExpectedOutput": "Sản phẩm / văn bản kết quả",
+  "docsColRemark": "Ghi chú",
   "docsDirection": "Loại văn bản",
   "statusNew": "Mới",
   "statusInProgress": "Đang xử lý",
@@ -518,6 +522,17 @@
   "importLine": "Dòng {line}",
   "@importLine": {
     "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "importSheetLine": "Trang \"{sheet}\", dòng {line}",
+  "@importSheetLine": {
+    "placeholders": {
+      "sheet": {
+        "type": "String"
+      },
       "line": {
         "type": "int"
       }

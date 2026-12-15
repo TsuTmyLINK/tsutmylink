@@ -51,6 +51,10 @@ fn input(summary: &str) -> DocumentInput {
         status: DocStatus::New,
         priority: 0,
         done_on: None,
+        leader: String::new(),
+        co_departments: String::new(),
+        expected_output: String::new(),
+        remark: String::new(),
     }
 }
 

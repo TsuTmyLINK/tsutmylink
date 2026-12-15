@@ -201,6 +201,10 @@ final class MemoryDocumentRepository implements DocumentRepository {
       status: i.status,
       priority: i.priority,
       doneOn: done,
+      leader: i.leader.trim(),
+      coDepartments: i.coDepartments.trim(),
+      expectedOutput: i.expectedOutput.trim(),
+      remark: i.remark.trim(),
       updatedMs: 1_800_000_000_000 + _seq++,
     );
   }

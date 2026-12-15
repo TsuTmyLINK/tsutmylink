@@ -161,6 +161,10 @@ void main() {
           status: DocStatus.done,
           priority: d3.priority,
           doneOn: '2026-12-02',
+          leader: '',
+          coDepartments: '',
+          expectedOutput: '',
+          remark: '',
         ),
       );
       changes.bump();

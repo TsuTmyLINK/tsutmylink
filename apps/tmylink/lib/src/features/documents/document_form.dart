@@ -36,7 +36,22 @@ final class DocumentDraft {
   static const version = 1;
 
   /// Tên các ô chữ (khớp khoá `doc-<tên>` của biểu mẫu).
-  static const fields = ['number', 'issuer', 'summary', 'assignee', 'department', 'issued', 'received', 'due', 'done'];
+  /// Thêm ô mới KHÔNG cần tăng [version]: [fromJson] bỏ qua ô thiếu, nên nháp do bản cũ ghi trước khi cập nhật vẫn mở lại được.
+  static const fields = [
+    'number',
+    'issuer',
+    'summary',
+    'assignee',
+    'department',
+    'issued',
+    'received',
+    'due',
+    'done',
+    'leader',
+    'co_departments',
+    'expected_output',
+    'remark',
+  ];
 
   /// Id văn bản đang sửa; `null` = đang thêm mới.
   final String? id;
@@ -126,6 +141,10 @@ class _DocumentFormState extends State<DocumentForm> {
   late final _summary = _controller('summary', widget.existing?.summary);
   late final _assignee = _controller('assignee', widget.existing?.assignee);
   late final _department = _controller('department', widget.existing?.department);
+  late final _leader = _controller('leader', widget.existing?.leader);
+  late final _coDepartments = _controller('co_departments', widget.existing?.coDepartments);
+  late final _expectedOutput = _controller('expected_output', widget.existing?.expectedOutput);
+  late final _remark = _controller('remark', widget.existing?.remark);
   late final _issued = _controller('issued', displayDate(widget.existing?.issuedOn));
   late final _received = _controller('received', displayDate(widget.existing?.receivedOn));
   late final _due = _controller('due', displayDate(widget.existing?.dueOn));
@@ -140,6 +159,10 @@ class _DocumentFormState extends State<DocumentForm> {
     'summary': _summary,
     'assignee': _assignee,
     'department': _department,
+    'leader': _leader,
+    'co_departments': _coDepartments,
+    'expected_output': _expectedOutput,
+    'remark': _remark,
     'issued': _issued,
     'received': _received,
     'due': _due,
@@ -248,6 +271,10 @@ class _DocumentFormState extends State<DocumentForm> {
       priority: _priority,
       // Đánh dấu xong mà chưa ghi ngày ⇒ hôm nay (giờ địa phương).
       doneOn: _status == DocStatus.done ? (_civil(_done) ?? today) : null,
+      leader: _leader.text,
+      coDepartments: _coDepartments.text,
+      expectedOutput: _expectedOutput.text,
+      remark: _remark.text,
     );
     setState(() => _saving = true);
     try {
@@ -439,6 +466,23 @@ class _DocumentFormState extends State<DocumentForm> {
                   const SizedBox(height: TsSpace.s4),
                   pair(
                     field(
+                      'leader',
+                      _leader,
+                      l.docsColLeader,
+                      _text(l, 'leader', DocLimits.name),
+                      maxLength: DocLimits.name,
+                    ),
+                    field(
+                      'co_departments',
+                      _coDepartments,
+                      l.docsColCoDepartments,
+                      _text(l, 'co_departments', DocLimits.summary),
+                      maxLength: DocLimits.summary,
+                    ),
+                  ),
+                  const SizedBox(height: TsSpace.s4),
+                  pair(
+                    field(
                       'assignee',
                       _assignee,
                       l.docsColAssignee,
@@ -482,6 +526,23 @@ class _DocumentFormState extends State<DocumentForm> {
                     _status == DocStatus.done
                         ? date('done', _done, l.docsColDoneOn, _date(l, 'done_on'))
                         : const SizedBox.shrink(),
+                  ),
+                  const SizedBox(height: TsSpace.s4),
+                  field(
+                    'expected_output',
+                    _expectedOutput,
+                    l.docsColExpectedOutput,
+                    _text(l, 'expected_output', DocLimits.summary),
+                    maxLength: DocLimits.summary,
+                  ),
+                  const SizedBox(height: TsSpace.s4),
+                  field(
+                    'remark',
+                    _remark,
+                    l.docsColRemark,
+                    _text(l, 'remark', DocLimits.summary),
+                    maxLines: 3,
+                    maxLength: DocLimits.summary,
                   ),
                   const SizedBox(height: TsSpace.s4),
                 ],

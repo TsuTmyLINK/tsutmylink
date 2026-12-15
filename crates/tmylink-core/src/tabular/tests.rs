@@ -300,3 +300,350 @@ fn xlsx_bom_zip_bi_chan_theo_co_khai() -> Result<()> {
     assert_eq!(code(read_table(&liar)), Some("import.malformed"));
     Ok(())
 }
+
+/// Tệp giả cùng khuôn "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" (ADR-0015 mục 1.1): quốc hiệu + tên bảng ở trên, tiêu đề
+/// dòng 7, mỗi cán bộ một trang, dòng chỉ có STT, khối chữ ký cuối trang; thêm một trang khác tiêu đề phải bị bỏ.
+#[allow(clippy::too_many_lines)] // dữ liệu giả của 3 trang tính viết thẳng cho dễ đối chiếu với mẫu
+fn mau_bang_theo_doi() -> Vec<u8> {
+    use rust_xlsxwriter::Workbook;
+    const TIEU_DE: [&str; 11] = [
+        "STT",
+        "Số, ký hiệu & Ngày tháng văn bản",
+        "Trích yếu nội dung nhiệm vụ giao",
+        "Lãnh đạo chỉ đạo",
+        "Phòng chuyên môn chủ trì",
+        "Chuyên viên trực tiếp xử lý",
+        "Phòng / Đơn vị phối hợp",
+        "Thời hạn hoàn thành",
+        "Sản phẩm / Văn bản kết quả",
+        "Tình trạng tiến độ",
+        "Ghi chú",
+    ];
+    let mut wb = Workbook::new();
+    let trang: [(&str, &[[&str; 11]]); 3] = [
+        (
+            "Cán bộ Giả A",
+            &[
+                [
+                    "1",
+                    "101/GIA-STC ngày 14/12/2026",
+                    "Báo cáo kinh phí (giả)",
+                    "Lãnh đạo Giả",
+                    "Phòng Giả",
+                    "Chuyên viên Giả 1",
+                    "",
+                    "17/12/2026",
+                    "Báo cáo",
+                    "",
+                    "",
+                ],
+                [
+                    "2",
+                    "Công văn số 102/GIA-PGD\n ngày 11/12/2026",
+                    "Điều chỉnh kế hoạch vốn (giả)",
+                    "Lãnh đạo Giả",
+                    "Phòng Giả",
+                    "Chuyên viên Giả 1",
+                    "Trạm Giả",
+                    "",
+                    "Phụ lục",
+                    "Đang xử lý",
+                    "gấp",
+                ],
+                [
+                    "3",
+                    "103/TTr-GIA 15/12/2026",
+                    "Tờ trình mẫu (giả)",
+                    "Lãnh đạo Giả",
+                    "Phòng Giả",
+                    "Chuyên viên Giả 2",
+                    "",
+                    "15/12/2026",
+                    "Đã xử lý ",
+                    "",
+                    "",
+                ],
+                ["4", "", "", "", "", "", "", "", "", "", ""],
+            ],
+        ),
+        (
+            "Cán bộ Giả B",
+            &[[
+                "1",
+                "104/GIA",
+                "Góp ý dự thảo (giả)",
+                "Lãnh đạo Giả 2",
+                "Phòng Giả 2",
+                "Chuyên viên Giả 3",
+                "",
+                "18/12/2026",
+                "Văn bản góp ý",
+                "",
+                "",
+            ]],
+        ),
+        ("Khác", &[["x", "y", "z", "", "", "", "", "", "", "", ""]]),
+    ];
+    for (i, (ten, dong)) in trang.iter().enumerate() {
+        let ws = wb.add_worksheet();
+        ws.set_name(*ten).unwrap_or_else(|_| unreachable!());
+        let w = |ws: &mut rust_xlsxwriter::Worksheet, r: u32, c: u16, v: &str| {
+            if ws.write_string(r, c, v).is_err() {
+                unreachable!();
+            }
+        };
+        w(ws, 0, 0, "UBND XÃ GIẢ");
+        w(ws, 0, 6, "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM");
+        w(ws, 3, 0, "BẢNG THEO DÕI, ĐÔN ĐỐC THỰC HIỆN VĂN BẢN GIAO VIỆC");
+        w(ws, 4, 0, "(Kỳ theo dõi: Tháng 12 / Quý IV / Năm 2026)");
+        if i == 2 {
+            for (c, h) in ["Mã", "Tên", "Giá trị"].iter().enumerate() {
+                w(ws, 6, u16::try_from(c).unwrap_or(0), h);
+            }
+        } else {
+            for (c, h) in TIEU_DE.iter().enumerate() {
+                w(ws, 6, u16::try_from(c).unwrap_or(0), h);
+            }
+        }
+        let mut r = 7;
+        for d in *dong {
+            for (c, v) in d.iter().enumerate() {
+                if !v.is_empty() {
+                    w(ws, r, u16::try_from(c).unwrap_or(0), v);
+                }
+            }
+            r += 1;
+        }
+        w(ws, r + 1, 1, "NGƯỜI LẬP BIỂU");
+        w(ws, r + 1, 7, "LÃNH ĐẠO VĂN PHÒNG / PHÒNG TỔNG HỢP");
+        w(ws, r + 2, 1, "(Ký, ghi rõ họ tên)");
+        w(ws, r + 2, 7, "(Ký, ghi rõ họ tên)");
+    }
+    wb.save_to_buffer().unwrap_or_else(|_| unreachable!())
+}
+
+#[test]
+fn nhap_mau_bang_theo_doi_don_doc() -> Result<()> {
+    let t = read_table(&mau_bang_theo_doi())?;
+    assert_eq!(
+        t.sheets,
+        ["Cán bộ Giả A", "Cán bộ Giả B"],
+        "trang khác tiêu đề bị bỏ"
+    );
+    assert_eq!(
+        t.headers[1], "Số, ký hiệu & Ngày tháng văn bản",
+        "tiêu đề dò được ở dòng 7"
+    );
+    let m = guess_mapping(&t.headers);
+    assert_eq!(
+        m,
+        [
+            None,
+            Some(Field::Number),
+            Some(Field::Summary),
+            Some(Field::Leader),
+            Some(Field::Department),
+            Some(Field::Assignee),
+            Some(Field::CoDepartments),
+            Some(Field::DueOn),
+            Some(Field::ExpectedOutput),
+            Some(Field::Status),
+            Some(Field::Remark),
+        ]
+    );
+    let p = plan_import(&t, &m, Direction::Incoming, &HashSet::new())?;
+    assert!(
+        p.issues.is_empty(),
+        "dòng chỉ STT + khối chữ ký không thành lỗi: {:?}",
+        p.issues
+    );
+    assert_eq!(p.documents.len(), 4);
+    assert_eq!(p.skipped, 5, "dòng chỉ STT + 2 dòng chữ ký mỗi trang");
+    assert_eq!(
+        p.documents.len() + p.issues.len() + p.skipped as usize,
+        t.rows.len()
+    );
+    let d = |i: usize| &p.documents[i].1;
+    let ngay = |y, m, d| CivilDate::new(y, m, d).ok();
+    assert_eq!(
+        (d(0).number.as_str(), d(0).issued_on),
+        ("101/GIA-STC", ngay(2026, 12, 14))
+    );
+    assert_eq!(d(0).leader, "Lãnh đạo Giả");
+    assert_eq!(d(0).expected_output, "Báo cáo");
+    assert_eq!(d(0).due_on, ngay(2026, 12, 17));
+    assert_eq!(
+        (d(1).number.as_str(), d(1).issued_on),
+        ("Công văn số 102/GIA-PGD", ngay(2026, 12, 11)),
+        "xuống dòng + 'ngày' được tách"
+    );
+    assert_eq!(
+        (d(1).status, d(1).co_departments.as_str(), d(1).remark.as_str()),
+        (Status::InProgress, "Trạm Giả", "gấp")
+    );
+    assert_eq!(
+        d(1).expected_output,
+        "Phụ lục",
+        "cột tiến độ có giá trị ⇒ không đụng sản phẩm"
+    );
+    assert_eq!(
+        (d(2).number.as_str(), d(2).issued_on),
+        ("103/TTr-GIA", ngay(2026, 12, 15))
+    );
+    assert_eq!(
+        (d(2).status, d(2).expected_output.as_str()),
+        (Status::Done, ""),
+        "'Đã xử lý' ghi nhầm ở cột sản phẩm ⇒ trạng thái"
+    );
+    assert_eq!(p.documents[3].0, 8);
+    assert_eq!(d(3).assignee, "Chuyên viên Giả 3");
+    Ok(())
+}
+
+#[test]
+fn tach_so_ky_hieu_va_ngay() {
+    let n = |y, m, d| CivilDate::new(y, m, d).ok();
+    assert_eq!(split_number_date("12/UBND"), ("12/UBND".into(), None));
+    assert_eq!(
+        split_number_date("  12/UBND   ngày  05/12/2026 "),
+        ("12/UBND".into(), n(2026, 12, 5))
+    );
+    assert_eq!(
+        split_number_date("12/UBND, NGÀY 5/12/2026"),
+        ("12/UBND".into(), n(2026, 12, 5))
+    );
+    assert_eq!(split_number_date("05/12/2026"), (String::new(), n(2026, 12, 5)));
+    assert_eq!(split_number_date("196/BC/"), ("196/BC/".into(), None));
+    assert_eq!(
+        split_number_date("12/UBND ngày 31/02/2026"),
+        ("12/UBND ngày 31/02/2026".into(), None),
+        "ngày sai giữ nguyên"
+    );
+}
+
+#[test]
+fn trang_dau_khong_nhan_dien_duoc_tieu_de_giu_cach_cu() -> Result<()> {
+    let t = table("Cột A,Cột B\nx,y\n")?;
+    assert_eq!(t.headers, ["Cột A", "Cột B"]);
+    assert_eq!(t.sheets.len(), 0);
+    Ok(())
+}
+
+#[test]
+fn xuat_xlsx_loc_du_moi_cot() -> Result<()> {
+    use std::io::Read as _;
+    let bytes = export_xlsx(&[doc("Lọc", "1/L")])?;
+    let mut z = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| TableError::Malformed)?;
+    let mut xml = String::new();
+    z.by_name("xl/worksheets/sheet1.xml")
+        .map_err(|_| TableError::Malformed)?
+        .read_to_string(&mut xml)
+        .map_err(|_| TableError::Malformed)?;
+    assert!(
+        xml.contains("<autoFilter ref=\"A1:P2\""),
+        "nút lọc phủ đủ 16 cột (gồm 4 cột giao việc)"
+    );
+    Ok(())
+}
+
+#[test]
+fn trang_bia_dung_dau_khong_chiem_tieu_de() -> Result<()> {
+    use rust_xlsxwriter::Workbook;
+    let mut wb = Workbook::new();
+    let bia = wb.add_worksheet();
+    bia.set_name("Hướng dẫn").map_err(|_| TableError::Export)?;
+    bia.write_string(0, 0, "Điền mỗi cán bộ một trang")
+        .map_err(|_| TableError::Export)?;
+    let ws = wb.add_worksheet();
+    ws.set_name("Cán bộ Giả").map_err(|_| TableError::Export)?;
+    for (c, h) in ["Số ký hiệu", "Trích yếu", "Lãnh đạo chỉ đạo"].iter().enumerate() {
+        ws.write_string(2, u16::try_from(c).unwrap_or(0), *h)
+            .map_err(|_| TableError::Export)?;
+    }
+    for (c, v) in ["1/GIA", "Việc giả", "Lãnh đạo Giả"].iter().enumerate() {
+        ws.write_string(3, u16::try_from(c).unwrap_or(0), *v)
+            .map_err(|_| TableError::Export)?;
+    }
+    let t = read_table(&wb.save_to_buffer().map_err(|_| TableError::Export)?)?;
+    assert_eq!(t.sheets, ["Cán bộ Giả"]);
+    assert_eq!(t.headers[1], "Trích yếu");
+    assert_eq!(t.rows.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn dong_co_du_lieu_o_cot_chua_ghep_khong_bi_bo_im_lang() -> Result<()> {
+    let t = table("Trích yếu,Số ký hiệu,Khác\nViệc A,1/X,\n,,dữ liệu thật\n,,5\n")?;
+    let m = [Some(Field::Summary), Some(Field::Number), None];
+    let p = plan_import(&t, &m, Direction::Incoming, &HashSet::new())?;
+    let lines: Vec<(u32, IssueKind)> = p.issues.iter().map(|i| (i.line, i.kind.clone())).collect();
+    assert_eq!(
+        lines,
+        [(
+            3,
+            IssueKind::Invalid {
+                field: "summary",
+                reason: Invalid::Empty
+            }
+        )],
+        "dòng chỉ có STT vẫn là dòng đệm"
+    );
+    assert_eq!((p.documents.len(), p.skipped), (1, 1));
+    Ok(())
+}
+
+/// Hồi quy fuzz `table_read`: mọi dòng phải thuộc đúng một nhóm (hợp lệ / lỗi / dòng đệm).
+#[test]
+fn moi_dong_thuoc_dung_mot_nhom() -> Result<()> {
+    let t = read_table(include_bytes!(
+        "../../../../fuzz/seeds/table_read/hoi-quy-dong-dem.csv"
+    ))?;
+    let by_position: Vec<Option<Field>> = (0..t.headers.len()).map(|i| Field::ALL.get(i).copied()).collect();
+    for m in [guess_mapping(&t.headers), by_position] {
+        if let Ok(p) = plan_import(&t, &m, Direction::Incoming, &HashSet::new()) {
+            assert_eq!(
+                p.documents.len() + p.issues.len() + p.skipped as usize,
+                t.rows.len()
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn ten_trang_tinh_duoc_lam_sach() {
+    assert_eq!(clean_sheet_name(" Cán bộ\u{202e}A\u{0007} "), "Cán bộA");
+    let dai = "ạ".repeat(100);
+    let s = clean_sheet_name(&dai);
+    assert_eq!(s.chars().count(), MAX_SHEET_NAME_CHARS + 1);
+    assert!(s.ends_with('…'));
+}
+
+#[test]
+fn truong_giao_viec_qua_tran_va_chong_cong_thuc() -> Result<()> {
+    let dai = "a".repeat(201);
+    let t = table(&format!("Trích yếu,Lãnh đạo chỉ đạo\nViệc,{dai}\n"))?;
+    let m = guess_mapping(&t.headers);
+    let p = plan_import(&t, &m, Direction::Incoming, &HashSet::new())?;
+    assert!(
+        matches!(
+            p.issues.first().map(|i| &i.kind),
+            Some(IssueKind::Invalid {
+                field: "leader",
+                reason: Invalid::TooLong { .. }
+            })
+        ),
+        "{:?}",
+        p.issues
+    );
+    let mut d = doc("Việc", "1/C");
+    d.leader = "=1+1".into();
+    d.co_departments = "+Phòng".into();
+    d.expected_output = "-Báo cáo".into();
+    d.remark = "@ghi chú".into();
+    let csv = String::from_utf8(export_csv(&[d])?).map_err(|_| TableError::Encoding)?;
+    for v in ["'=1+1", "'+Phòng", "'-Báo cáo", "'@ghi chú"] {
+        assert!(csv.contains(v), "thiếu {v} trong {csv}");
+    }
+    Ok(())
+}

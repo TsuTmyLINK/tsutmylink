@@ -59,6 +59,7 @@ pub fn document(i: u32) -> Document {
         status: [Status::New, Status::InProgress, Status::Done, Status::Cancelled][(i % 4) as usize],
         priority: i64::from(i % 3),
         done_on: None,
+        ..Document::default()
     }
 }
 

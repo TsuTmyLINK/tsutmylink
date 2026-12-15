@@ -7,7 +7,7 @@
 //!   vào bản sao lưu - giống đồng bộ.
 //! - Khôi phục = hợp theo LWW qua `Store::restore` (cùng đường kiểm với đồng bộ): bản cục bộ mới hơn được giữ, bia
 //!   mộ không bị làm sống lại, lặp lại không tạo bản sao; kho giữ mã nút của chính nó (ADR-0004 mục 4.7).
-//! - Khác `schema_version` ⇒ từ chối (luật L5), chưa có bộ chuyển đổi.
+//! - Khác `schema_version` ⇒ từ chối (luật L5); riêng v4 ⇒ v5 nâng tự động (chỉ thêm trường văn bản rỗng, ADR-0015).
 
 use std::collections::BTreeSet;
 
@@ -148,13 +148,37 @@ pub fn inspect_backup(bytes: &[u8]) -> Result<BackupInfo, BackupError> {
     })
 }
 
+/// Lược đồ cũ còn nâng được lên lược đồ hiện hành khi khôi phục (ADR-0015 mục 2.1 điểm 2).
+const UPGRADABLE_SCHEMA: u32 = 4;
+
+/// Trường văn bản thêm ở lược đồ v5 (`0005_giao_viec.sql`): bản sao lưu v4 không có, khôi phục điền rỗng.
+const V5_DOCUMENT_FIELDS: [&str; 4] = ["leader", "co_departments", "expected_output", "remark"];
+
 fn check_schema(backup: u32) -> Result<(), BackupError> {
     let local = local_schema();
-    if backup == local {
+    if backup == local || (backup == UPGRADABLE_SCHEMA && local == UPGRADABLE_SCHEMA + 1) {
         Ok(())
     } else {
         Err(BackupError::SchemaMismatch { backup, local })
     }
+}
+
+/// Nâng bản ghi văn bản của bản sao lưu v4: chỉ THÊM các trường v5 (rỗng). Bản ghi đã có trường v5 ⇒ không phải bản v4 thật ⇒ từ chối.
+/// Số trường còn lại được kiểm như mọi bản ghi khác ở đường áp của lõi.
+fn upgrade_v4(changes: &mut [Change]) -> Result<(), BackupError> {
+    for c in changes
+        .iter_mut()
+        .filter(|c| c.entity == Entity::Document && !c.deleted)
+    {
+        for f in V5_DOCUMENT_FIELDS {
+            if c.fields.contains_key(f) {
+                return Err(BackupError::Format("bản ghi"));
+            }
+            c.fields
+                .insert(f.to_owned(), serde_json::Value::String(String::new()));
+        }
+    }
+    Ok(())
 }
 
 /// Kết quả khôi phục.
@@ -180,7 +204,8 @@ pub struct ParsedBackup {
 /// Mở `.tsubak` (kiểm toàn vẹn từng tệp, mật khẩu, app, lược đồ) và phân tích nội dung - không chạm kho.
 pub fn parse_backup(bytes: &[u8], password: Option<&str>) -> Result<ParsedBackup, BackupError> {
     let backup = tsubak::import(bytes, APP_ID, password)?;
-    check_schema(backup.manifest.schema_version)?;
+    let schema = backup.manifest.schema_version;
+    check_schema(schema)?;
     let mut changes = Vec::new();
     let mut audit = None;
     let mut seen = BTreeSet::new();
@@ -209,6 +234,9 @@ pub fn parse_backup(bytes: &[u8], password: Option<&str>) -> Result<ParsedBackup
         return Err(BackupError::Format("thiếu bảng"));
     }
     let audit = audit.ok_or(BackupError::Format("thiếu nhật ký thao tác"))?;
+    if schema != local_schema() {
+        upgrade_v4(&mut changes)?;
+    }
     Ok(ParsedBackup { changes, audit })
 }
 

@@ -28,6 +28,10 @@ String fieldLabel(AppLocalizations l, DocField f) => switch (f) {
   DocField.status => l.docsColStatus,
   DocField.priority => l.docsColPriority,
   DocField.doneOn => l.docsColDoneOn,
+  DocField.leader => l.docsColLeader,
+  DocField.coDepartments => l.docsColCoDepartments,
+  DocField.expectedOutput => l.docsColExpectedOutput,
+  DocField.remark => l.docsColRemark,
 };
 
 /// Tên trường lõi (`due_on`...) ⇒ nhãn.
@@ -51,6 +55,10 @@ String _coreName(DocField f) => switch (f) {
   DocField.status => 'status',
   DocField.priority => 'priority',
   DocField.doneOn => 'done_on',
+  DocField.leader => 'leader',
+  DocField.coDepartments => 'co_departments',
+  DocField.expectedOutput => 'expected_output',
+  DocField.remark => 'remark',
 };
 
 String issueText(AppLocalizations l, ImportIssue i) {
@@ -395,7 +403,19 @@ class _ImportDocumentsPageState extends State<ImportDocumentsPage> {
                 children: [
                   SizedBox(
                     width: 88,
-                    child: Text(l.importLine(i.line), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    // Tên trang tính lấy từ tệp (không tin cậy): số dòng luôn hiện đủ, tên cắt 2 dòng; trình đọc màn hình nghe nhãn đầy đủ.
+                    child: Semantics(
+                      label: i.sheet.isEmpty ? l.importLine(i.line) : l.importSheetLine(i.sheet, i.line),
+                      excludeSemantics: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.importLine(i.line), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                          if (i.sheet.isNotEmpty)
+                            Text(i.sheet, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodySmall),
+                        ],
+                      ),
+                    ),
                   ),
                   Expanded(child: Text(issueText(l, i), style: t.bodyMedium)),
                 ],

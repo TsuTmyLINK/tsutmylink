@@ -58,6 +58,18 @@ enum DocField {
 
   /// Ngày xong.
   doneOn,
+
+  /// Lãnh đạo chỉ đạo.
+  leader,
+
+  /// Phòng / đơn vị phối hợp.
+  coDepartments,
+
+  /// Sản phẩm / văn bản kết quả.
+  expectedOutput,
+
+  /// Ghi chú.
+  remark,
 }
 
 /// Kết quả kiểm.
@@ -81,6 +93,9 @@ class ImportCheck {
 
 /// Một dòng bị bỏ.
 class ImportIssue {
+  /// Tên trang tính chứa dòng (rỗng với CSV hoặc XLSX chỉ gộp một trang).
+  final String sheet;
+
   /// Số dòng trong tệp.
   final int line;
 
@@ -93,16 +108,17 @@ class ImportIssue {
   /// Độ dài tối đa với [`ImportIssueKind::TooLong`].
   final int? max;
 
-  const ImportIssue({required this.line, required this.kind, this.field, this.max});
+  const ImportIssue({required this.sheet, required this.line, required this.kind, this.field, this.max});
 
   @override
-  int get hashCode => line.hashCode ^ kind.hashCode ^ field.hashCode ^ max.hashCode;
+  int get hashCode => sheet.hashCode ^ line.hashCode ^ kind.hashCode ^ field.hashCode ^ max.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ImportIssue &&
           runtimeType == other.runtimeType &&
+          sheet == other.sheet &&
           line == other.line &&
           kind == other.kind &&
           field == other.field &&
@@ -150,6 +166,9 @@ class ImportPreview {
   /// Tổng số dòng dữ liệu.
   final int rowCount;
 
+  /// Các trang tính đã gộp (mẫu bảng theo dõi: mỗi cán bộ một trang cùng tiêu đề; CSV rỗng).
+  final List<String> sheets;
+
   const ImportPreview({
     required this.kind,
     required this.headers,
@@ -157,11 +176,18 @@ class ImportPreview {
     required this.sample,
     required this.sampleLines,
     required this.rowCount,
+    required this.sheets,
   });
 
   @override
   int get hashCode =>
-      kind.hashCode ^ headers.hashCode ^ mapping.hashCode ^ sample.hashCode ^ sampleLines.hashCode ^ rowCount.hashCode;
+      kind.hashCode ^
+      headers.hashCode ^
+      mapping.hashCode ^
+      sample.hashCode ^
+      sampleLines.hashCode ^
+      rowCount.hashCode ^
+      sheets.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -173,7 +199,8 @@ class ImportPreview {
           mapping == other.mapping &&
           sample == other.sample &&
           sampleLines == other.sampleLines &&
-          rowCount == other.rowCount;
+          rowCount == other.rowCount &&
+          sheets == other.sheets;
 }
 
 /// Định dạng tệp.
