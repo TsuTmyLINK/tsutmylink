@@ -1,6 +1,7 @@
 package com.tsumind.tmylink
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -111,14 +112,28 @@ class UpdateBridge(private val activity: Activity) {
             }
             pendingSession = id
             // Kết quả phiên cài gửi tới ACTIVITY trung chuyển (không phải broadcast): cài xong, hệ điều hành gửi kết quả vào tiến trình
-            // của bản MỚI - activity do hệ thống mở là đường Android 10+ cho phép để TỰ MỞ LẠI app (APP_INTEGRITY.md 2.7.2, HD-0214).
+            // của bản MỚI ⇒ tự mở lại app (APP_INTEGRITY.md 2.7.2, HD-0214). Android 15+ chặn lượt mở này vì tiến trình mới chưa có
+            // cửa sổ (BAL_BLOCK, LO-0041) ⇒ `PackageReplacedReceiver` hiện thông báo "chạm để mở lại".
             val intent = Intent(activity, InstallResultActivity::class.java)
                 .setPackage(activity.packageName)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            s.commit(PendingIntent.getActivity(activity, id, intent, flags).intentSender)
+            s.commit(PendingIntent.getActivity(activity, id, intent, flags, creatorOptions()).intentSender)
         }
+    }
+
+    /**
+     * Hệ điều hành gửi `PendingIntent` mà không cho mượn quyền mở màn hình, và app nhắm Android 15+ mặc định cũng không cho ⇒ phải cho
+     * phép rõ ràng phía bên tạo, nếu không màn xác nhận cài bị chặn im lặng kể cả khi app đang mở (LO-0041). An toàn: intent chỉ đích
+     * danh [InstallResultActivity] không export của chính app.
+     */
+    private fun creatorOptions(): Bundle? {
+        if (Build.VERSION.SDK_INT < 34) return null
+        @Suppress("DEPRECATION")
+        return ActivityOptions.makeBasic()
+            .setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+            .toBundle()
     }
 
     private companion object {
@@ -143,10 +158,13 @@ class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = handleInstallStatus(context, intent)
 }
 
-/** Dự phòng: hệ điều hành báo gói của chính app vừa được thay ⇒ mở lại nếu đúng là cập nhật một chạm (`Relaunch`). */
+/**
+ * Dự phòng: hệ điều hành báo gói của chính app vừa được thay ⇒ nếu đúng là cập nhật một chạm thì hiện thông báo "chạm để mở lại"
+ * (`Relaunch`). KHÔNG mở activity từ đây: Android 10+ chặn im lặng (LO-0041).
+ */
 class PackageReplacedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Relaunch.openIfSelfUpdated(context, "package-replaced")
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Relaunch.notifyIfSelfUpdated(context)
     }
 }
 

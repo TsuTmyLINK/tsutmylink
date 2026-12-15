@@ -315,7 +315,8 @@ git grep -lP '\x{2014}' -- . | grep -v '^migrations/'
   [`docs/DATA_TABLE.md`](docs/DATA_TABLE.md).
 - **Dữ liệu tuyệt đối ở thiết bị** (từ `v12.0.0`, [ADR-0008](docs/adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md)): sản phẩm KHÔNG có tài
   khoản/đăng nhập, telemetry, báo lỗi qua mạng, chứng thực gửi máy chủ, SDK bên thứ ba có mạng; mạng chỉ để kiểm bản kê phiên bản +
-  tải gói đã ký (E1-E5). Repo sản phẩm khai `network-egress.json`, cổng `.standards/scripts/check-network-egress.sh` phải đạt. Quy tắc
+  tải gói đã ký (E1-E5). Ngoại lệ đăng nhập duy nhất: app công vụ có tên trong
+  [ADR-0035](docs/adr/0035-app-cong-vu-dung-dinh-danh-don-vi.md) (hiện chỉ TsuTmyLINK với UBND). Repo sản phẩm khai `network-egress.json`, cổng `.standards/scripts/check-network-egress.sh` phải đạt. Quy tắc
   "một cổng đăng nhập" `v9.0.0` (`check-central-login.sh`) chỉ còn dùng khi gỡ đăng nhập cũ.
 - **Thứ tự nền tảng tuyệt đối** (từ `v12.0.0`, [ADR-0009](docs/adr/0009-thu-tu-nen-tang-website-windows-android.md)): website giới thiệu
   riêng (tối giản, không trùng bố cục) → Windows hoàn thiện (`.exe` + `winget`/`scoop`) → Android. Linux/macOS/iOS **dừng**, không job

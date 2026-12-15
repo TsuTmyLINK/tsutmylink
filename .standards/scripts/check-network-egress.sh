@@ -16,6 +16,8 @@
 # "kind": "event-web" (web sự kiện riêng tư có máy chủ, ADR-0028, phiếu XD-0026): bắt buộc "adr" trỏ tệp của repo có nhắc ADR-0028;
 #   đích máy chủ/trình duyệt khai ở "server_egress": [{"hosts": [...], "from": "server|browser|server+browser", "purpose": "..."}];
 #   "update_hosts" (nguồn chính của trang) được rỗng. "server_egress" bị từ chối ở mọi kind khác.
+# "org_identity" (app công vụ dùng định danh đơn vị chủ quản, ADR-0035, phiếu XD-0068; chỉ "kind": "app"): {"adr": tệp của repo nhắc
+#   ADR-0035, "issuer": máy chủ OIDC, "egress": [{"hosts": [...], "purpose": "..."}]}; product + miền đơn vị phải có ở bảng mục 4 ADR-0035.
 # Mã thoát: 0 đạt, 1 có vi phạm, 2 tệp khai sai/thiếu (fail-closed).
 # Giới hạn: không bắt được URL ghép chuỗi hay mã nhị phân - bổ sung bằng test chế độ máy bay + đo proxy (ADR-0008).
 set -euo pipefail
@@ -26,7 +28,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --root) ROOT="$2"; shift 2 ;;
     --manifest) MANIFEST="$2"; shift 2 ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 0 ;;
     *) echo "Tham số không hiểu: $1" >&2; exit 2 ;;
   esac
 done
@@ -73,32 +75,49 @@ def host_list(key):
         die(f'"{key}" phải là danh sách tên miền đủ điều kiện (>= 2 nhãn, không scheme/cổng/đường dẫn/ký tự đại diện)')
     return v
 
+def bang_duyet(so, nhan):
+    """Nội dung mục 4 (bảng chủ dự án duyệt) của ADR-<so> trong BỘ QUY ƯỚC cạnh cổng (.standards/ ở repo con - sync --check bắt sửa
+    trộm), không đọc từ tài liệu của repo."""
+    adrs = glob.glob(os.path.join(std_dir, "docs", "adr", f"{so}-*.md"))
+    if len(adrs) != 1:
+        die(f"không tìm thấy ADR-{so} của bộ quy ước cạnh cổng - không xác nhận được {nhan}")
+    with open(adrs[0], encoding="utf-8") as f:
+        txt = f.read()
+    # Bỏ khối mã và chú thích HTML trước khi dò: dòng ví dụ trong đó không phải dòng duyệt (rà PR #430).
+    txt = re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", txt, flags=re.S | re.M)
+    txt = re.sub(r"<!--.*?-->", "", txt, flags=re.S)
+    sec = re.findall(r"^## 4\..*?(?=^## )", txt, re.S | re.M)
+    if len(sec) != 1:
+        die(f"ADR-{so} của bộ quy ước phải có đúng một mục 4 - không xác nhận được {nhan}")
+    if re.search(r"```|~~~|<!--|<pre|^(?: {4}|\t)\s*\|", sec[0], re.M | re.I):  # khối không đóng/lồng: không phân biệt được ví dụ với dòng duyệt
+        die(f"mục 4 ADR-{so} của bộ quy ước còn khối mã/chú thích chưa đóng hoặc bảng thụt lề - không xác nhận được {nhan}")
+    return sec[0]
+
+def kiem_adr_rieng(adr, so, nhan):
+    """"adr" phải là tài liệu RIÊNG của repo (không .standards/, không symlink ra ngoài) có nhắc ADR-<so>."""
+    root_real = os.path.realpath(root)
+    if isinstance(adr, str) and "\0" in adr:
+        die('"adr" có ký tự không hợp lệ')
+    real = os.path.realpath(os.path.join(root, adr)) if isinstance(adr, str) and adr and not os.path.isabs(adr) else ""
+    if not real or os.path.commonpath([real, root_real]) != root_real or not os.path.isfile(real):
+        die(f'{nhan} cần "adr" trỏ tệp có thật trong repo (ADR/ARCHITECTURE nhắc ADR-{so})')
+    if os.path.commonpath([real, os.path.join(root_real, ".standards")]) == os.path.join(root_real, ".standards"):
+        die('"adr" phải là tài liệu riêng của repo (vd. docs/ARCHITECTURE.md), không phải bản sao bộ quy ước .standards/')
+    with open(real, encoding="utf-8", errors="replace") as f:
+        if not re.search(rf"\bADR-{so}\b", f.read()):
+            die(f'"adr" ({adr}) phải nhắc ADR-{so} ({nhan})')
+
 update_hosts = host_list("update_hosts")
 browser_hosts = host_list("allow_open_in_browser")
 kind = m.get("kind", "app")  # "library": thư viện/crate/gói dùng chung - không updater, không bản kê (LO2 03/12/2026)
 if kind not in ("app", "library", "event-web"):
     die('"kind" phải là "app" (mặc định), "library" hoặc "event-web"')
 if kind == "event-web":
-    # Chỉ sản phẩm chủ dự án đã duyệt vào loại web sự kiện (bảng mục 4 ADR-0028 của bộ quy ước, phiếu XD-0026) mới được khai đích máy
-    # chủ. Bảng đọc từ bộ quy ước cạnh cổng (.standards/ ở repo con - sync --check bắt sửa trộm), không từ tài liệu của repo.
-    adrs = glob.glob(os.path.join(std_dir, "docs", "adr", "0028-*.md"))
-    if len(adrs) != 1:
-        die("không tìm thấy ADR-0028 của bộ quy ước cạnh cổng - không xác nhận được loại event-web")
-    with open(adrs[0], encoding="utf-8") as f:
-        sec = re.search(r"^## 4\..*?(?=^## )", f.read(), re.S | re.M)
-    duyet = set(re.findall(r"^\|[^|\n]*\|\s*`([^`]+)`\s*\|", sec.group(0), re.M)) if sec else set()
+    # Chỉ sản phẩm chủ dự án đã duyệt (bảng mục 4 ADR-0028, phiếu XD-0026) mới được khai đích máy chủ.
+    duyet = set(re.findall(r"^\|[^|\n]*\|\s*`([^`]+)`\s*\|", bang_duyet("0028", "loại event-web"), re.M))
     if m["product"] not in duyet:
         die(f'"product" {m["product"]!r} chưa có trong bảng mục 4 ADR-0028 (chủ dự án duyệt) - không được khai "kind": "event-web"')
-    adr = m.get("adr")
-    root_real = os.path.realpath(root)
-    real = os.path.realpath(os.path.join(root, adr)) if isinstance(adr, str) and adr and not os.path.isabs(adr) else ""
-    if not real or os.path.commonpath([real, root_real]) != root_real or not os.path.isfile(real):
-        die('"kind": "event-web" cần "adr" trỏ tệp có thật trong repo (ADR/ARCHITECTURE nhắc ADR-0028)')
-    if os.path.commonpath([real, os.path.join(root_real, ".standards")]) == os.path.join(root_real, ".standards"):
-        die('"adr" phải là tài liệu riêng của repo (vd. docs/ARCHITECTURE.md), không phải bản sao bộ quy ước .standards/')
-    with open(real, encoding="utf-8", errors="replace") as f:
-        if not re.search(r"\bADR-0028\b", f.read()):
-            die(f'"adr" ({adr}) phải nhắc ADR-0028 (loại web sự kiện riêng tư có máy chủ)')
+    kiem_adr_rieng(m.get("adr"), "0028", '"kind": "event-web"')
 server_egress = m.get("server_egress", [])
 if not isinstance(server_egress, list):
     die('"server_egress" phải là danh sách')
@@ -116,6 +135,40 @@ for i, e in enumerate(server_egress):
     if not isinstance(e.get("purpose"), str) or not e["purpose"].strip():
         die(f'server_egress[{i}].purpose phải ghi mục đích')
     srv_hosts += hs
+# App công vụ dùng định danh đơn vị chủ quản (ADR-0035, phiếu XD-0068): product VÀ miền đơn vị do chủ dự án duyệt trong bộ quy ước.
+org_hosts = []
+HANG_0035 = re.compile(r"^\|[^|\n]*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|", re.M)
+if "org_identity" in m:
+    oi = m["org_identity"]
+    if not isinstance(oi, dict):
+        die('"org_identity" phải là đối tượng')
+    if kind != "app":
+        die('"org_identity" chỉ hợp lệ với "kind": "app" (ADR-0035)')
+    la = sorted(set(oi) - {"adr", "issuer", "egress"})
+    if la:
+        die(f'"org_identity" có trường lạ: {", ".join(la)}')
+    mien = {d.lower() for sp, d in HANG_0035.findall(bang_duyet("0035", "ngoại lệ org_identity")) if sp == m["product"]}
+    if not mien:
+        die(f'"product" {m["product"]!r} chưa có trong bảng mục 4 ADR-0035 (chủ dự án duyệt) - không được khai "org_identity"')
+    kiem_adr_rieng(oi.get("adr"), "0035", '"org_identity"')
+    eg = oi.get("egress")
+    if not isinstance(eg, list) or not eg:
+        die('"org_identity.egress" phải là danh sách khác rỗng')
+    for i, e in enumerate(eg):
+        hs = norm_hosts(e.get("hosts")) if isinstance(e, dict) else None
+        if isinstance(e, dict) and set(e) - {"hosts", "purpose"}:
+            die(f'org_identity.egress[{i}] chỉ nhận "hosts" và "purpose"')
+        if not hs:
+            die(f'org_identity.egress[{i}].hosts phải là danh sách tên miền đủ điều kiện khác rỗng')
+        for h in hs:
+            if not any(h.endswith("." + d) for d in mien):
+                die(f'org_identity.egress[{i}]: {h!r} không phải tên miền con cụ thể của miền đã duyệt ({", ".join(sorted(mien))}, ADR-0035 mục 4)')
+        if not isinstance(e.get("purpose"), str) or not e["purpose"].strip():
+            die(f'org_identity.egress[{i}].purpose phải ghi mục đích')
+        org_hosts += hs
+    iss = norm_hosts([oi.get("issuer")])
+    if not iss or iss[0] not in org_hosts:
+        die('"org_identity.issuer" phải là tên miền máy chủ định danh và có trong "egress"')
 if not update_hosts and kind == "app":
     die('"update_hosts" rỗng - tối thiểu phải có máy chủ bản kê phiên bản (E1); thư viện khai "kind": "library"')
 local_network = m.get("local_network", False)
@@ -141,6 +194,21 @@ for i, e in enumerate(exceptions):
     if hs is None:
         die(f'exceptions[{i}].hosts phải là "user-provided" hoặc danh sách tên miền đủ điều kiện')
     exc_hosts += hs
+# Miền đơn vị (mọi dòng bảng ADR-0035) CHỈ đi qua org_identity: khai ở danh sách khác là lách điều kiện của ngoại lệ. Riêng mở trình
+# duyệt: sản phẩm được duyệt khai tên miền con cụ thể. Bộ quy ước cũ chưa có ADR-0035 ⇒ chưa có miền nào để kiểm.
+mien_dv = set()
+if glob.glob(os.path.join(std_dir, "docs", "adr", "0035-*.md")):
+    for sp, d in HANG_0035.findall(bang_duyet("0035", "miền đơn vị")):
+        d = d.lower()
+        mien_dv.add(d)
+        for ten, ds in (("update_hosts", update_hosts), ("exceptions", exc_hosts), ("server_egress", srv_hosts),
+                        ("neutral_hosts", host_list("neutral_hosts")), ("allow_open_in_browser", browser_hosts)):
+            for h in ds:
+                if h != d and not h.endswith("." + d) and not d.endswith("." + h):  # cả miền cha: host_ok so theo hậu tố
+                    continue
+                if ten == "allow_open_in_browser" and h.endswith("." + d) and org_hosts and sp == m["product"]:
+                    continue
+                die(f'"{ten}" có {h!r}: miền đơn vị {d} chỉ được khai trong "org_identity" của sản phẩm đã duyệt (ADR-0035 mục 3)')
 scan_exclude = m.get("scan_exclude", [])
 if not isinstance(scan_exclude, list) or not all(isinstance(x, str) for x in scan_exclude):
     die('"scan_exclude" phải là danh sách mẫu glob')
@@ -165,7 +233,7 @@ for i, c in enumerate(os_components):
     os_declared.add(c["name"])
 
 neutral_extra = host_list("neutral_hosts")  # không gian tên XML/định dạng tệp riêng của repo - không phải đường mạng
-allowed = set(update_hosts + browser_hosts + exc_hosts + srv_hosts)
+allowed = set(update_hosts + browser_hosts + exc_hosts + srv_hosts + org_hosts)
 
 # Máy chủ không phải đường mạng: không gian tên XML/lược đồ, giấy phép, tên miền dành riêng cho ví dụ/test (RFC 2606/6761).
 NEUTRAL = {
@@ -205,6 +273,13 @@ TEST_NAME = re.compile(r"(_test\.|\.test\.|\.spec\.|_spec\.|Tests?\.cs$|Test\.kt
 RUST_TEST_ATTR = re.compile(r"^\s*#\[cfg\(test\)\]\s*$")
 RUST_TEST_MOD = re.compile(r"^\s*(pub(\([\w:]+\))?\s+)?mod\s+\w+\s*\{")
 
+KHONG_MA_HOA = re.compile(r"(?i)(?:http|ws)://")
+
+def la_don_vi(h):
+    """Máy chủ thuộc miền đơn vị nào đó trong bảng ADR-0035."""
+    h = h.lower().strip(".")
+    return any(h == d or h.endswith("." + d) for d in mien_dv)
+
 def excluded(rel):
     return any(fnmatch.fnmatch(rel, g) for g in scan_exclude)
 
@@ -224,7 +299,7 @@ def files():
         yield rel
 
 # phần userinfo@ (https://user:tok@host, https://x:${TOKEN}@host) bỏ qua trước khi tách host - RFC 3986 3.2.1
-URL_RE = re.compile(r"\b(?:https?|wss?)://(?:[\w.~%!$&()*+,;=:{}-]*@)?(\[[0-9a-fA-F:]+\]|[A-Za-z0-9._-]+)")
+URL_RE = re.compile(r"(?i)\b(?:https?|wss?)://(?:[\w.~%!$&()*+,;=:{}-]*@)?(\[[0-9a-fA-F:]+\]|[A-Za-z0-9._-]+)")
 INTERP_RE = re.compile(r"\$\{|\{\{?|\$\(|#\{|\$[A-Za-z_]|%[sd]|\{[A-Za-z_]")  # nội suy chuỗi ngay sau phần máy chủ
 SDK_RE = {
     "package.json": re.compile(r'"(firebase|@firebase/[^"]+|@sentry/[^"]+|@amplitude/[^"]+|amplitude-js|mixpanel[^"]*|@supabase/[^"]+|'
@@ -259,7 +334,7 @@ WV2_DEP = {
     ".csproj": re.compile(r'Include="Microsoft\.Web\.WebView2"'),
 }
 CSP_BARE = {"*", "https:", "http:", "wss:", "ws:"}
-CSP_SRC = re.compile(r"^(?:(?:https?|wss?)://)?(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+|:\*)?(/\S*)?$")
+CSP_SRC = re.compile(r"(?i)^(?:(?:https?|wss?)://)?(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+|:\*)?(/\S*)?$")
 
 for rel in files():
     path = os.path.join(root, rel)
@@ -310,6 +385,12 @@ for rel in files():
                 if NEUTRAL_URL.match(ln, mt.start()):
                     continue
                 h = mt.group(1).strip(".")
+                # Nội suy ngay sau phần máy chủ: so tiền tố với mọi máy chủ đơn vị đã khai (http://id.${D}).
+                dong_dv = INTERP_RE.match(ln, mt.end()) and mt.group(1).endswith(".") and any(
+                    a.startswith(mt.group(1).lower()) and la_don_vi(a) for a in allowed)
+                if KHONG_MA_HOA.match(mt.group(0)) and (la_don_vi(h) or dong_dv):
+                    viol.append(f"{rel}:{n}: '{mt.group(0)}' không mã hoá tới máy chủ đơn vị - phải https/wss (ADR-0035 mục 2)")
+                    continue
                 if INTERP_RE.match(ln, mt.end()):
                     # https://sub.${DOMAIN}: phần trước nội suy chỉ là tiền tố, KHÔNG phải máy chủ (LES-20261204-2132-0ef3).
                     # Đạt khi có máy chủ đã khai bắt đầu bằng đúng tiền tố đó; còn lại báo - không nới cổng cho máy chủ động.
@@ -334,7 +415,10 @@ for rel in files():
                 if t in CSP_BARE:
                     viol.append(f"{rel}:{line}: CSP connect-src có nguồn trần '{t}'")
                     continue
-                h = re.sub(r"^(?:https?|wss?)://", "", t).split("/")[0].split(":")[0].lstrip("*.")
+                h = re.sub(r"(?i)^(?:https?|wss?)://", "", t).split("/")[0].split(":")[0].lstrip("*.")
+                if KHONG_MA_HOA.match(t) and la_don_vi(h):
+                    viol.append(f"{rel}:{line}: CSP connect-src '{t}' không mã hoá tới máy chủ đơn vị - phải https/wss (ADR-0035 mục 2)")
+                    continue
                 if h and not host_ok(h):
                     viol.append(f"{rel}:{line}: CSP connect-src '{t}' ngoài network-egress.json")
 
@@ -364,5 +448,8 @@ extra = f"; thành phần HĐH đã khai: {', '.join(sorted(os_declared))}" if o
 if srv_hosts:
     extra += f"; {len(set(srv_hosts))} đích server_egress đã khai mục đích"
     print("LƯU Ý: đích lấy từ biến môi trường (DB, cache, lưu trữ) cổng không thấy trong mã - server_egress phải liệt kê cả chúng (XD-0026).")
+if org_hosts:
+    extra += f"; định danh đơn vị ADR-0035: {', '.join(sorted(set(org_hosts)))}"
+    print("LƯU Ý: org_identity - cổng tĩnh không kiểm được PKCE, nơi cất token, quyền ở máy chủ: cần test của repo + rà độc lập (ADR-0035 mục 2).")
 print(f"check-network-egress: ĐẠT - {m['product']} ({kind}) chỉ dùng đường mạng đã khai{extra}.")
 PY

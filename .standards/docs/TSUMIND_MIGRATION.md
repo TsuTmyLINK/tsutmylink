@@ -2,7 +2,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản | 1.5 (bộ quy ước `v13.70.0`, KN-0049: mục 0.5.1 hàng Flutter Windows - bước chép theo nơi dữ liệu THẬT nằm). 1.4 (bộ quy ước `v13.65.0`: D-07/P5-T03 theo ADR-0029). 1.3 (bộ quy ước `v11.1.1`: mục 0.6.4 TM7U). 1.2 (bộ quy ước `v10.11.0`: mục 0.5.1 DL1). 1.1 - bộ quy ước `v10.0.0` |
+| Phiên bản | 1.6 (bộ quy ước `v13.98.0`, HD-0217: mục 0.5 thêm điểm "mã gói `tsudev` đổi ở bản phát hành kế" theo `NAMING_CONVENTION.md` mục 21.4). 1.5 (bộ quy ước `v13.70.0`, KN-0049: mục 0.5.1 hàng Flutter Windows - bước chép theo nơi dữ liệu THẬT nằm). 1.4 (bộ quy ước `v13.65.0`: D-07/P5-T03 theo ADR-0029). 1.3 (bộ quy ước `v11.1.1`: mục 0.6.4 TM7U). 1.2 (bộ quy ước `v10.11.0`: mục 0.5.1 DL1). 1.1 - bộ quy ước `v10.0.0` |
 | Ngày lập | 2026-11-27 |
 | Chủ sở hữu | Nguyễn Trang Tình Sử (An Giang, Việt Nam) |
 | Phạm vi | Tên miền `tsumind.com` (Cloudflare) + chuyển đổi toàn bộ hệ sinh thái TsuDEV → TsuMIND |
@@ -151,6 +151,11 @@ chỉ thêm việc chuyển đổi: `AGENTS.md`, `SECURITY_BASELINE.md` (Zero Se
 | APT/RPM | Gói mới theo slug; gói cũ thành gói chuyển tiếp (transitional, `Depends`/`Obsoletes` gói mới). Tệp nguồn `tsumind.list`/`tsumind.repo`, khoá `tsumind.gpg` (cùng khoá); giữ tệp cũ tới TM11 | `apt upgrade` tự theo |
 | npm/Dart nội bộ | Đổi tên gói; gói cũ chưa từng công khai thì đổi thẳng | - |
 | Web (localStorage, cookie) | Khoá `tsumind.*`; đọc khoá `tsudev.*` nếu khoá mới trống rồi ghi khoá mới. Cookie `__Host-` theo tên miền mới (TM5) | Đăng nhập lại một lần ở tên miền mới |
+
+**Thời điểm đổi (HD-0217, chủ dự án 15/12/2026)**: mã gói và định danh cài đặt `tsudev` (winget, Scoop, APT/RPM, Homebrew, lệnh cài, tên
+miền sản phẩm) `MUST` đổi sang `tsumind` ở **bản phát hành kế** của từng repo, không đợi Phase riêng - bảng đích và cách đổi an toàn:
+`NAMING_CONVENTION.md` mục 21.4; cổng `check-ma-goi.py` (LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027). Chưa có người dùng thật nên cột
+"Người dùng cũ" chỉ áp khi sản phẩm đã có người dùng (`NAMING_CONVENTION.md` mục 21.1).
 
 #### 0.5.1. Định danh ngầm quyết định thư mục dữ liệu (phiếu DL1, v10.11.0)
 
@@ -727,7 +732,7 @@ Thực hiện toàn bộ **Phần A (A1-A8)**. Mã task `P1-T01` … `P1-T40`.
 |---|---|---|---|
 | P8-T01 | Kiểm kê toàn bộ gói theo từng kênh và người dùng cuối thực tế (nếu có số liệu) | `inventory/package-managers.json` | - |
 | P8-T02 | **winget:** soạn manifest ID mới `tsumind.<tên>` (ví dụ `tsumind.cwico`) với siêu dữ liệu mới (Publisher, URL, mô tả). Kiểm tra bằng `winget validate` và thử cài trên máy sạch | Manifest | - |
-| P8-T03 | **winget - chuyển tiếp:** giữ **ID cũ còn cập nhật được** trong giai đoạn chuyển (bản cuối của ID cũ ghi chú rõ việc chuyển sang ID mới, installer cùng chuỗi tin cậy). Soạn hướng dẫn người dùng gỡ gói cũ/cài gói mới (`winget uninstall tsudev.cwico` → `winget install tsumind.cwico`) và kiểm tra chính sách winget về việc ngừng gói cũ trước khi đề nghị (G8) | Manifest + tài liệu | Giữ ID cũ |
+| P8-T03 | <!-- TMNC-EXCEPTION: dòng kế hoạch lịch sử, HD-0217 thay bằng NAMING_CONVENTION.md 21.4 --> **winget - chuyển tiếp:** giữ **ID cũ còn cập nhật được** trong giai đoạn chuyển (bản cuối của ID cũ ghi chú rõ việc chuyển sang ID mới, installer cùng chuỗi tin cậy). Soạn hướng dẫn người dùng gỡ gói cũ/cài gói mới (`winget uninstall tsudev.cwico` → `winget install tsumind.cwico`) và kiểm tra chính sách winget về việc ngừng gói cũ trước khi đề nghị (G8) | Manifest + tài liệu | Giữ ID cũ |
 | P8-T04 | **Scoop:** đổi/tạo bucket mới `tsumind-org/scoop-bucket`; giữ bucket cũ cập nhật cầu nối trong giai đoạn chuyển; hướng dẫn `scoop bucket rm/add` | Bucket | Giữ bucket cũ |
 | P8-T05 | **Homebrew:** tạo tap `tsumind-org/homebrew-tap`; giữ tap cũ với formula cầu nối (thông báo `caveats`) | Tap | Giữ tap cũ |
 | P8-T06 | **APT/DNF:** dựng kho mới `pkg.tsumind.com` (lưu trên R2 qua custom domain nếu trong hạn mức, hoặc GitHub Pages/Releases). Giữ **khóa GPG kho** nguyên vẹn. Phát hành **gói chuyển tiếp** trong kho cũ cập nhật tệp nguồn (`sources.list.d`/`.repo`) sang kho mới và thêm gói `tsumind-*` (dùng `Provides/Replaces/Obsoletes` để thay thế `tsudev-*` mượt) | Kho + gói | Giữ kho cũ |

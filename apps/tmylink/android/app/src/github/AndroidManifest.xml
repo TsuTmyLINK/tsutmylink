@@ -14,7 +14,8 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <receiver android:name=".InstallResultReceiver" android:exported="false" />
-        <!-- Dự phòng tự mở lại: chỉ khi chính app là bên cài và vừa cập nhật (`Relaunch`); cài qua adb/cửa hàng không bật app. -->
+        <!-- Dự phòng khi Android chặn tự mở lại (Android 15+, LO-0041): thông báo "chạm để mở lại", chỉ khi chính app là bên cài và
+             vừa cập nhật (`Relaunch`); cài qua adb/cửa hàng không báo. -->
         <receiver android:name=".PackageReplacedReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

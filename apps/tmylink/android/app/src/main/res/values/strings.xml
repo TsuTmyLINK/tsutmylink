@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thông báo dự phòng khi Android chặn tự mở lại sau cập nhật một chạm (Relaunch.kt, LO-0041). -->
+    <string name="update_channel">Cập nhật ứng dụng</string>
+    <string name="update_done_title">Đã cập nhật Tsu Tmy LINK</string>
+    <string name="update_done_text">Chạm để mở lại ứng dụng.</string>
+</resources>

@@ -538,6 +538,15 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 **Nghiệm thu**: luật H đạt, test xanh, 👤 thử thật cập nhật từ bản N-1. **Mô hình**: Opus lập phương án (nhiều nền tảng), Sonnet thực thi
 
+### Phase PN3 - LO-0041: Android 15+ chặn tự mở lại sau cài đè
+
+- [x] `PendingIntent` kết quả cài cho phép mở activity phía bên tạo (API 34+); màn xác nhận cài hiện trên Android 16
+- [x] `MY_PACKAGE_REPLACED` ⇒ thông báo "Đã cập nhật - chạm để mở lại", cùng luật `Relaunch`; mở app thì gỡ; không `startActivity` từ receiver
+- [x] Đo máy ảo Android 16 (xác nhận, huỷ, cài xong, chạm thông báo, cài qua adb không báo) + `device_check`; sync `v13.98.0`
+- [ ] CI xanh, rà độc lập, gộp PR
+
+**Nghiệm thu**: luật H đạt; test xanh; đo Android 15+ đạt. Thử máy thật với gói ký thật: gom ở PN2/P12. **Mô hình**: Opus
+
 ### Phase GV1 - Sổ văn bản theo mẫu "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" (chủ dự án 15/12/2026, ADR-0015)
 
 - [x] ADR-0015 + THREAT_MODEL T32-T36 + phiếu `XD-0068` (bộ quy ước - ngoại lệ) + `HD-0216` (`ubnd` - client OIDC, API giao việc)

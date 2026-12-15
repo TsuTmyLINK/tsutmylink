@@ -12,7 +12,7 @@
     "unofficial_test": "apps/tmylink/test/device_guard_test.dart",
     "relaunch": {
       "test": "apps/tmylink/android/app/src/test/kotlin/com/tsumind/tmylink/UpdateRulesTest.kt",
-      "device_check": ""
+      "device_check": "16/12/2026 - Android 16 máy ảo (targetSdk 36), thông báo chạm để mở; Windows: CI cài thật (test-install.ps1), chưa thử máy người dùng"
     },
     "badge": {
       "icons": "apps/tmylink/windows/runner/resources/update-badge",
