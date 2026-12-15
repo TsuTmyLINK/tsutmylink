@@ -91,7 +91,7 @@ fn doan_anh_xa_theo_tieu_de_co_khong_dau() {
 fn ke_hoach_nhap_bao_loi_theo_dong() -> Result<()> {
     let t = table(concat!(
         "\"Số, ký hiệu\",Ngày ban hành,Trích yếu,Hạn xử lý,Trạng thái,Độ ưu tiên,Hướng,Ngày xong\n",
-        "1/UBND,01/12/2026,Hợp lệ,2026-12-10,Đang xử lý,Khẩn,Đi,02/12/2026\n",
+        "1/UBND,01/12/2026,Hợp lệ,2026-12-10,Đang xử lý,Hoả tốc,Đi,02/12/2026\n",
         "2/UBND,31/02/2026,Sai ngày,,,,,\n",
         "3/UBND,,,,,,,\n",
         "4/UBND,01/12/2026,Hạn trước ngày ban hành,30/11/2026,,,,\n",
@@ -180,7 +180,7 @@ fn xuat_csv_chong_cong_thuc_va_nhap_lai_khu_hoi() -> Result<()> {
     let text = String::from_utf8_lossy(&bytes);
     assert!(text.contains("'=HYPERLINK"), "chống chèn công thức");
     assert!(text.contains("01/12/2026"));
-    assert!(text.contains(",Khẩn,"));
+    assert!(text.contains(",Hoả tốc,"));
     let t = read_table(&bytes)?;
     let m = guess_mapping(&t.headers);
     assert!(

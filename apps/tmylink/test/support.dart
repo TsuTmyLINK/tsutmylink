@@ -13,6 +13,7 @@ import 'package:tmylink/src/data/memory_documents.dart';
 import 'package:tmylink/src/services/app_lock.dart';
 import 'package:tmylink/src/services/app_updater.dart';
 import 'package:tmylink/src/services/app_window.dart';
+import 'package:tmylink/src/services/attachment_files.dart';
 import 'package:tmylink/src/services/data_backup.dart';
 import 'package:tmylink/src/services/device_guard.dart';
 import 'package:tmylink/src/services/key_storage.dart';
@@ -71,6 +72,30 @@ final class FakePicker implements PackFilePicker {
 }
 
 /// Chọn/lưu tệp bảng giả: trả [next] khi chọn, ghi lại tệp đã lưu.
+final class FakeAttachmentFiles implements AttachmentFiles {
+  List<PickedAttachment> next = const [];
+  Object? error;
+  final opened = <(String, String, Uint8List)>[];
+  int purges = 0;
+
+  @override
+  Future<List<PickedAttachment>> pick({required String typeLabel}) async {
+    if (error case final e?) {
+      error = null;
+      throw e;
+    }
+    final r = next;
+    next = const [];
+    return r;
+  }
+
+  @override
+  Future<void> open(String name, String mime, Uint8List data) async => opened.add((name, mime, data));
+
+  @override
+  Future<void> purge() async => purges++;
+}
+
 final class FakeTableFiles implements TableFiles {
   Uint8List? next;
   Object? error;
@@ -171,6 +196,8 @@ final class FakePlatform implements PlatformBindings {
   final FakePicker packPicker = FakePicker();
   @override
   final FakeTableFiles tableFiles = FakeTableFiles();
+  @override
+  final FakeAttachmentFiles attachmentFiles = FakeAttachmentFiles();
   @override
   final FakeUpdateChecker updates = FakeUpdateChecker();
   @override

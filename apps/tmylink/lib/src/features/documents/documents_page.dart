@@ -60,7 +60,7 @@ String columnLabel(AppLocalizations l, DocColumn c, DocDirection d) => switch (c
   DocColumn.department => l.docsColDepartment,
   DocColumn.dueOn => l.docsColDueOn,
   DocColumn.status => l.docsColStatus,
-  DocColumn.priority => l.docsColPriority,
+  DocColumn.priority => l.docsColUrgency,
 };
 
 /// Màn Sổ văn bản: đến/đi, tìm, lọc trạng thái/hạn, sắp, phân trang chuẩn, chọn cột, thêm/sửa/xoá.
@@ -653,8 +653,13 @@ class _Table extends StatelessWidget {
       DocColumn.dueOn => DueCell(doc: d, today: today),
       DocColumn.status => Align(alignment: Alignment.centerLeft, child: DocStatusChip(d.status)),
       DocColumn.priority => text(
-        priorityLabel(l, d.priority),
-        style: d.priority > 0 ? small.copyWith(color: p.danger, fontWeight: FontWeight.w600) : small,
+        urgencyLabel(l, d.priority),
+        // Độ khẩn (ADR-0016): Khẩn màu cảnh báo, Hoả tốc màu lỗi + đậm hơn.
+        style: switch (d.priority) {
+          2 => small.copyWith(color: p.danger, fontWeight: FontWeight.w700),
+          1 => small.copyWith(color: p.warning, fontWeight: FontWeight.w600),
+          _ => small,
+        },
       ),
     };
   }

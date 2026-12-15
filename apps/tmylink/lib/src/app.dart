@@ -60,6 +60,13 @@ class _TmyAppState extends State<TmyApp> {
           biometric: widget.platform.biometric,
           enabled: await AppLockController.readEnabled(widget.platform.storage),
         )..attach());
+    if (_lock == null) {
+      // Bản tạm giải mã của tệp đính kèm (ADR-0016): dọn khi mở app và mỗi lần app khoá.
+      unawaited(widget.platform.attachmentFiles.purge());
+      lock.addListener(() {
+        if (lock.locked) unawaited(widget.platform.attachmentFiles.purge());
+      });
+    }
     _lock = lock;
     final opened = await result;
     if (opened is DirectoryReady) {

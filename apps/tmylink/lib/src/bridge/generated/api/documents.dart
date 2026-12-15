@@ -87,7 +87,7 @@ class DocumentDto {
   /// Trạng thái.
   final DocStatus status;
 
-  /// Độ ưu tiên 0 thường, 1 cao, 2 khẩn.
+  /// Độ khẩn 0 Thường, 1 Khẩn, 2 Hoả tốc (ADR-0016).
   final PlatformInt64 priority;
 
   /// Ngày xong.
@@ -207,7 +207,7 @@ class DocumentInput {
   /// Trạng thái.
   final DocStatus status;
 
-  /// Độ ưu tiên 0-2.
+  /// Độ khẩn 0-2: Thường, Khẩn, Hoả tốc (ADR-0016).
   final PlatformInt64 priority;
 
   /// Ngày xong - chỉ giữ khi trạng thái `Done` (trạng thái khác ⇒ bỏ).

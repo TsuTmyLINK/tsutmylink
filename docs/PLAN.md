@@ -551,6 +551,23 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 **Nghiệm thu**: `cargo test` + `cargo clippy -D warnings` + `flutter test` xanh; nhập tệp giả cùng khuôn mẫu đơn vị ra đúng số dòng/trường.
 **Mô hình**: Opus (ADR) → Sonnet
 
+### Phase DK1 - Độ khẩn + tệp đính kèm trên máy (chủ dự án 15/12/2026, ADR-0016) - làm trước GV2
+
+- [x] ADR-0016 + THREAT_MODEL T12/T37
+- [x] Lõi: lược đồ v6 (độ khẩn Thường/Khẩn/Hoả tốc, bảng tệp đính kèm), nâng `.tsubak` v4/v5, nhãn nhập/xuất bảng tính
+- [x] FFI + app: khu "Tệp đính kèm" ở biểu mẫu thêm/sửa (tải lên, mở, lưu ra máy, xoá), nhắc văn bản mật, "Độ khẩn"
+- [ ] CI xanh (gồm build Windows + Android), rà độc lập, gộp PR
+- [ ] 👤 Thử thật: mở PDF/Word đính kèm trên Windows (Chế độ bảo vệ) và Android
+
+**Nghiệm thu**: `cargo test`, `cargo clippy -D warnings`, `flutter analyze`, `flutter test` xanh. **Mô hình**: Opus
+
+### Phase DK2 - Tệp đính kèm trong sao lưu + đồng bộ
+
+- [ ] ADR bổ sung: `.tsubak` kèm tệp (trần cỡ mới), truyền tệp qua TsuLink theo khúc, kiểm SHA-256
+- [ ] Thực thi + test; Cài đặt hiện dung lượng tệp; bảng văn bản có biểu tượng kẹp giấy; bỏ câu "chỉ lưu trên máy này"
+
+**Nghiệm thu**: khôi phục và đồng bộ hai máy giữ nguyên tệp. **Mô hình**: Opus
+
 ### Phase GV2 - Bảng đôn đốc + xuất đúng mẫu + mốc nhắc
 
 - [ ] Bảng đôn đốc: lọc theo lãnh đạo chỉ đạo / phòng chủ trì / chuyên viên; nhóm Quá hạn, Đến hạn <= 3 ngày, Chưa có hạn, Đang xử lý

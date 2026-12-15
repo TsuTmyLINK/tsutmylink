@@ -466,7 +466,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get docsColStatus => 'Trạng thái';
 
   @override
-  String get docsColPriority => 'Độ ưu tiên';
+  String get docsColUrgency => 'Độ khẩn';
 
   @override
   String get docsColDoneOn => 'Ngày xong';
@@ -499,13 +499,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get statusCancelled => 'Đã huỷ';
 
   @override
-  String get priorityNormal => 'Thường';
+  String get urgencyNormal => 'Thường';
 
   @override
-  String get priorityHigh => 'Cao';
+  String get urgencyUrgent => 'Khẩn';
 
   @override
-  String get priorityUrgent => 'Khẩn';
+  String get urgencyFlash => 'Hoả tốc';
 
   @override
   String dueOverdue(int days) {
@@ -548,7 +548,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get docsSecretWarning =>
-      'Không nhập văn bản mật, tối mật, tuyệt mật. Chỉ ghi thông tin quản lý (số, ngày, trích yếu, người xử lý), không đính kèm nội dung văn bản.';
+      'Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá và chỉ lưu trên máy này.';
 
   @override
   String get docsNoNumber => '(chưa có số)';
@@ -1615,4 +1615,84 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get externalTargetStore => 'trang cửa hàng';
+
+  @override
+  String get attachmentsTitle => 'Tệp đính kèm';
+
+  @override
+  String get attachmentsHint =>
+      'Mã hoá, chỉ lưu trên máy này. Tối đa 50 MB mỗi tệp: PDF, Word, Excel, PowerPoint, ODT/ODS, ảnh JPG/PNG, TXT.';
+
+  @override
+  String get attachmentsUpload => 'Tải tệp lên';
+
+  @override
+  String get attachmentsEmpty => 'Chưa có tệp nào.';
+
+  @override
+  String get attachmentsPending => 'Tệp được lưu cùng văn bản khi bấm Lưu.';
+
+  @override
+  String get attachmentsFileType => 'Tài liệu';
+
+  @override
+  String get attachmentOpen => 'Mở';
+
+  @override
+  String get attachmentSaveAs => 'Lưu ra máy';
+
+  @override
+  String get attachmentDelete => 'Xoá tệp';
+
+  @override
+  String attachmentDeleteConfirm(String name) {
+    return 'Xoá tệp \"$name\"? Không hoàn tác được.';
+  }
+
+  @override
+  String get attachmentWarnTitle => 'Trước khi đính kèm';
+
+  @override
+  String get attachmentWarnBody =>
+      'Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được mã hoá trong kho của app và chỉ lưu trên máy này: không đồng bộ sang thiết bị khác, chưa có trong bản sao lưu .tsubak.';
+
+  @override
+  String get attachmentWarnContinue => 'Chọn tệp';
+
+  @override
+  String attachmentsSomeFailed(int count) {
+    return 'Văn bản đã lưu; $count tệp không đính kèm được.';
+  }
+
+  @override
+  String attachmentAdded(int count) {
+    return 'Đã đính kèm $count tệp.';
+  }
+
+  @override
+  String get errorAttachmentTooLarge => 'Tệp lớn hơn 50 MB.';
+
+  @override
+  String get errorAttachmentTooMany => 'Mỗi văn bản đính kèm tối đa 20 tệp.';
+
+  @override
+  String get errorAttachmentQuota => 'Đã dùng hết 2 GB dành cho tệp đính kèm trên máy này.';
+
+  @override
+  String get errorAttachmentBadType => 'Loại tệp không được hỗ trợ, hoặc nội dung không khớp đuôi tệp.';
+
+  @override
+  String get errorAttachmentBadName => 'Tên tệp không hợp lệ.';
+
+  @override
+  String get errorAttachmentConfidential => 'Tên tệp có dấu hiệu văn bản mật - không đính kèm.';
+
+  @override
+  String get errorAttachmentEmpty => 'Tệp rỗng.';
+
+  @override
+  String get errorAttachmentCorrupt => 'Tệp đính kèm bị hỏng, không mở được.';
+
+  @override
+  String get errorAttachmentNotFound => 'Không tìm thấy tệp đính kèm.';
 }

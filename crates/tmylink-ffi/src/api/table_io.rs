@@ -39,7 +39,7 @@ pub enum DocField {
     DueOn,
     /// Trạng thái.
     Status,
-    /// Độ ưu tiên.
+    /// Độ khẩn.
     Priority,
     /// Ngày xong.
     DoneOn,
@@ -134,7 +134,7 @@ pub enum ImportIssueKind {
     Empty,
     /// Quá dài (xem `max`).
     TooLong,
-    /// Sai định dạng (ngày, trạng thái, ưu tiên, hướng).
+    /// Sai định dạng (ngày, trạng thái, độ khẩn, hướng).
     Format,
     /// Ngoài khoảng / trái quy tắc (vd. hạn trước ngày ban hành).
     OutOfRange,

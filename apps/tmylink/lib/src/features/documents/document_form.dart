@@ -6,9 +6,11 @@ import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/directory_repository.dart' show ApiError;
 import '../../data/document_repository.dart';
+import '../../services/attachment_files.dart';
 import '../../services/unsaved_work.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import 'document_attachments.dart';
 import 'document_labels.dart';
 
 /// Độ dài tối đa - khớp lõi (`model.rs`: SHORT 100, NAME 200, LONG 4000).
@@ -178,6 +180,9 @@ class _DocumentFormState extends State<DocumentForm> {
   final _serverErrors = <String, String>{};
   bool _saving = false;
 
+  /// Tệp chọn khi thêm văn bản mới - ghi sau khi văn bản được tạo (ADR-0016).
+  final _pendingFiles = <PickedAttachment>[];
+
   @override
   void initState() {
     super.initState();
@@ -280,8 +285,13 @@ class _DocumentFormState extends State<DocumentForm> {
     try {
       final repo = scope.documents;
       final saved = widget.existing == null ? await repo.create(input) : await repo.update(widget.existing!.id, input);
+      final failed = _pendingFiles.isEmpty ? 0 : await uploadPending(repo, saved.id, _pendingFiles);
       scope.documentChanges.bump();
-      if (mounted) Navigator.of(context).pop(saved);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      final l = AppLocalizations.of(context);
+      Navigator.of(context).pop(saved);
+      if (failed > 0) messenger?.showSnackBar(SnackBar(content: Text(l.attachmentsSomeFailed(failed))));
     } on ApiError catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -504,9 +514,9 @@ class _DocumentFormState extends State<DocumentForm> {
                       key: const ValueKey('doc-priority'),
                       style: t.bodyLarge,
                       initialValue: _priority,
-                      decoration: InputDecoration(labelText: l.docsColPriority),
+                      decoration: InputDecoration(labelText: l.docsColUrgency),
                       items: [
-                        for (final v in const [0, 1, 2]) DropdownMenuItem(value: v, child: Text(priorityLabel(l, v))),
+                        for (final v in const [0, 1, 2]) DropdownMenuItem(value: v, child: Text(urgencyLabel(l, v))),
                       ],
                       onChanged: (v) => setState(() => _priority = v ?? 0),
                     ),
@@ -543,6 +553,12 @@ class _DocumentFormState extends State<DocumentForm> {
                     _text(l, 'remark', DocLimits.summary),
                     maxLines: 3,
                     maxLength: DocLimits.summary,
+                  ),
+                  const SizedBox(height: TsSpace.s4),
+                  DocumentAttachments(
+                    key: const ValueKey('doc-attachments'),
+                    documentId: widget.existing?.id,
+                    pending: _pendingFiles,
                   ),
                   const SizedBox(height: TsSpace.s4),
                 ],

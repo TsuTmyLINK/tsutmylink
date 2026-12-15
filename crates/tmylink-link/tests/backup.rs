@@ -303,10 +303,10 @@ fn du_bang_v4(a: &Store) -> Vec<Entry> {
 }
 
 #[test]
-fn khoi_phuc_ban_sao_luu_v4_vao_v5() {
+fn khoi_phuc_ban_sao_luu_v4_vao_v6() {
     assert_eq!(
-        SCHEMA_VERSION, 5,
-        "đường nâng chỉ viết cho v4 ⇒ v5; lên v6 phải viết lại"
+        SCHEMA_VERSION, 6,
+        "đường nâng chỉ viết cho v4/v5 ⇒ v6; lên v7 phải viết lại"
     );
     let (a, id, gone) = kho_mau();
     let v4 = dong(4, &du_bang_v4(&a.store));
@@ -337,4 +337,32 @@ fn khoi_phuc_ban_sao_luu_v4_vao_v5() {
         inspect_backup(&dong(3, &du_bang_v4(&a.store))),
         Err(BackupError::SchemaMismatch { .. })
     ));
+}
+
+/// Đặt độ ưu tiên của mọi văn bản còn sống trong bộ bản ghi.
+fn dat_do_khan(v: &mut [Entry], p: i64) {
+    let path = entity_path(Entity::Document);
+    let e = v.iter_mut().find(|e| e.path == path).unwrap();
+    let mut rows: Vec<tmylink_core::Change> = serde_json::from_slice(&e.data).unwrap();
+    for r in rows.iter_mut().filter(|r| !r.deleted) {
+        r.fields.insert("priority".into(), serde_json::Value::from(p));
+    }
+    e.data = serde_json::to_vec(&rows).unwrap();
+}
+
+/// ADR-0016 mục 2.1: bản v4/v5 mang "Khẩn" cũ (2) ⇒ khôi phục thành Khẩn (1), không thành Hoả tốc; bản v6 giữ Hoả tốc (2).
+#[test]
+fn khoi_phuc_doi_do_uu_tien_cu_thanh_do_khan() {
+    let (a, id, _) = kho_mau();
+    for (schema, mut entries, want) in [
+        (4, du_bang_v4(&a.store), 1),
+        (5, du_bang(&a.store), 1),
+        (6, du_bang(&a.store), 2),
+    ] {
+        dat_do_khan(&mut entries, 2);
+        let mut b = kho();
+        restore_backup(&mut b.store, &dong(schema, &entries), None).unwrap();
+        let d = b.store.get::<Document>(&id).unwrap().unwrap().data;
+        assert_eq!(d.priority, want, "lược đồ {schema}");
+    }
 }
