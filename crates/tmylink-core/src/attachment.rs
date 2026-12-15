@@ -208,9 +208,34 @@ impl Magic {
     }
 }
 
-/// Tên PDF bị cấm (so sau khi giải mã `#xx`): chạy mã, mở chương trình, nhúng tệp/đa phương tiện.
-const PDF_ACTIVE_NAMES: [&[u8]; 5] = [b"JavaScript", b"JS", b"Launch", b"EmbeddedFile", b"RichMedia"];
+/// Tên PDF bị cấm (so sau khi giải mã `#xx`): chạy mã (JavaScript, biểu mẫu XFA chứa `<script>`), mở chương trình/tài
+/// liệu ngoài, nhập dữ liệu, nhúng tệp/đa phương tiện. PDF/A-3 nhúng XML (hoá đơn điện tử) cũng bị từ chối - chủ ý (ADR-0017).
+const PDF_ACTIVE_NAMES: [&[u8]; 9] = [
+    b"JavaScript",
+    b"JS",
+    b"Launch",
+    b"EmbeddedFile",
+    b"EmbeddedFiles",
+    b"RichMedia",
+    b"XFA",
+    b"GoToE",
+    b"ImportData",
+];
 
+fn is_pdf_space(c: u8) -> bool {
+    matches!(c, b' ' | b'\t' | b'\r' | b'\n' | b'\x0c' | 0)
+}
+
+fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
+    hay.get(from..)?
+        .windows(needle.len())
+        .position(|w| w == needle)
+        .map(|p| p + from)
+}
+
+/// Quét mọi tên PDF (`/Ten`) NGOÀI dữ liệu luồng đã nén/mã hoá (`/Filter`): byte ngẫu nhiên của ảnh/luồng nén có thể chứa
+/// `/JS` làm từ chối nhầm bản quét (rà độc lập PR #86). Tên nằm trong luồng nén (ObjStm) vốn không đọc được - tồn đọng
+/// ADR-0017 mục 3. Giải mã `#xx` (PDF 1.2+) để `/J#61vaScript` không lọt.
 fn check_pdf(b: &[u8]) -> Result<(), AttachmentError> {
     if !b.starts_with(b"%PDF-") {
         return Err(AttachmentError::BadType);
@@ -219,11 +244,33 @@ fn check_pdf(b: &[u8]) -> Result<(), AttachmentError> {
     if !tail.windows(5).any(|w| w == b"%%EOF") {
         return Err(AttachmentError::BadType);
     }
-    // Quét mọi tên PDF (`/Ten`), giải mã `#xx` (PDF 1.2+) để `/J#61vaScript` không lọt.
     let mut i = 0;
+    let mut filtered = false;
     let mut name = Vec::with_capacity(32);
     while i < b.len() {
-        if b[i] != b'/' {
+        let c = b[i];
+        if c == b's'
+            && b[i..].starts_with(b"stream")
+            && (i == 0 || is_pdf_space(b[i - 1]) || b[i - 1] == b'>')
+        {
+            let after = b.get(i + 6).copied();
+            if matches!(after, Some(b'\r' | b'\n')) {
+                if filtered {
+                    // Nhảy tới `endstream`; không thấy ⇒ phần còn lại là dữ liệu luồng.
+                    i = find(b, b"endstream", i + 6).map_or(b.len(), |p| p + 9);
+                } else {
+                    i += 6;
+                }
+                filtered = false;
+                continue;
+            }
+        }
+        if c == b'e' && b[i..].starts_with(b"endobj") {
+            filtered = false;
+            i += 6;
+            continue;
+        }
+        if c != b'/' {
             i += 1;
             continue;
         }
@@ -244,6 +291,7 @@ fn check_pdf(b: &[u8]) -> Result<(), AttachmentError> {
         if PDF_ACTIVE_NAMES.contains(&name.as_slice()) {
             return Err(AttachmentError::ActiveContent);
         }
+        filtered |= name == b"Filter";
     }
     Ok(())
 }
@@ -264,14 +312,14 @@ fn hex(c: u8) -> Option<u8> {
 
 /// Có mục thư mục CFB tên `name` (so không phân biệt hoa thường ASCII). Mục thư mục dài 128 byte và luôn bắt đầu ở vị trí
 /// chia hết cho 128 (đầu tệp 512 byte, cung 512/4096 byte): tên UTF-16LE 64 byte, độ dài tên (byte, kể cả NUL) ở byte 64,
-/// loại mục ở byte 66 (1 kho, 2 luồng). So đúng khuôn này - chữ "Macros" trong NỘI DUNG văn bản không bị tính.
+/// loại mục ở byte 66 (1 kho, 2 luồng). So tên + NUL kết thúc + loại mục ở đúng khuôn này (không tin trường độ dài - mục
+/// `Macros` khai sai độ dài vẫn bị bắt) - chữ "Macros" trong NỘI DUNG văn bản không bị tính.
 /// Không dựng cây CFB (không thêm bộ phân tích vào lõi; ADR-0017 mục 3).
 fn ole_has_entry(b: &[u8], name: &str) -> bool {
     let want: Vec<u16> = name.encode_utf16().collect();
     let name_bytes = want.len() * 2;
     b.as_chunks::<128>().0.iter().skip(4).any(|e| {
-        usize::from(u16::from_le_bytes([e[64], e[65]])) == name_bytes + 2
-            && matches!(e[66], 1 | 2)
+        matches!(e[66], 1 | 2)
             && e.get(name_bytes..name_bytes + 2) == Some(&[0, 0][..])
             && e.as_chunks::<2>()
                 .0
@@ -304,10 +352,30 @@ fn check_ole(b: &[u8], streams: &[&str]) -> Result<(), AttachmentError> {
     Ok(())
 }
 
+/// Số mục khai trong bản ghi cuối thư mục trung tâm (EOCD) ≤ [`MAX_ZIP_ENTRIES`] - đọc TRƯỚC khi `ZipArchive` phân tích cả
+/// thư mục (tệp 20 MiB có thể khai hàng trăm nghìn mục). ZIP64 (`0xFFFF`) ⇒ không nhận (tệp Office cỡ này không cần).
+fn eocd_entries_ok(b: &[u8]) -> bool {
+    let start = b.len().saturating_sub(22 + 65_535);
+    let Some(pos) = b[start..].windows(4).rposition(|w| w == b"PK\x05\x06") else {
+        return false;
+    };
+    let e = &b[start + pos..];
+    match (e.get(8..10), e.get(10..12)) {
+        (Some(disk), Some(total)) => {
+            let (disk, total) = (
+                u16::from_le_bytes([disk[0], disk[1]]),
+                u16::from_le_bytes([total[0], total[1]]),
+            );
+            disk == total && total != u16::MAX && usize::from(total) <= MAX_ZIP_ENTRIES
+        }
+        _ => false,
+    }
+}
+
 /// Office Open XML: thư mục trung tâm ZIP hợp lệ, có `[Content_Types].xml` + phần chính đúng loại; không có macro VBA,
 /// ActiveX, mục mã hoá; số mục và tổng cỡ giải nén khai báo có trần. Không giải nén byte nào.
 fn check_ooxml(b: &[u8], part: &str) -> Result<(), AttachmentError> {
-    if !b.starts_with(b"PK\x03\x04") {
+    if !b.starts_with(b"PK\x03\x04") || !eocd_entries_ok(b) {
         return Err(AttachmentError::BadType);
     }
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(b)).map_err(|_| AttachmentError::BadType)?;
@@ -324,11 +392,14 @@ fn check_ooxml(b: &[u8], part: &str) -> Result<(), AttachmentError> {
         let name = f
             .name()
             .map_err(|_| AttachmentError::BadType)?
-            .to_ascii_lowercase();
+            .to_ascii_lowercase()
+            .replace('\\', "/");
         types |= name == "[content_types].xml";
         main |= name.starts_with(part);
-        active |=
-            name.ends_with("vbaproject.bin") || name.contains("activex/") || name.ends_with("vbadata.xml");
+        active |= name.ends_with("vbaproject.bin")
+            || name.ends_with("vbadata.xml")
+            || name.contains("activex/")
+            || name.contains("macrosheets/");
     }
     if !types || !main || unpacked > MAX_ZIP_UNPACKED {
         return Err(AttachmentError::BadType);

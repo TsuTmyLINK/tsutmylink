@@ -22,8 +22,8 @@
 
 | Loại | Đuôi nhận | Trần một tệp | Lý do trần | Kiểm nội dung (lõi Rust, không giải nén, không chạy gì) |
 | --- | --- | --- | --- | --- |
-| PDF | `.pdf` | **30 MiB** | Bản quét nhiều trang (300 dpi) thường 1-20 MB | `%PDF-` ở đầu; có `%%EOF` trong 1 KiB cuối (tệp cụt/ghép); KHÔNG có tên `/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`, `/RichMedia` (giải mã `#xx` trong tên trước khi so) |
-| Word | `.docx` | **20 MiB** | Văn bản có ảnh nhúng | ZIP hợp lệ (đọc thư mục trung tâm); có `[Content_Types].xml` và phần `word/`; KHÔNG có `vbaProject.bin`, `activeX/`, mục mã hoá; ≤ 2 000 mục; tổng cỡ giải nén khai báo ≤ 256 MiB |
+| PDF | `.pdf` | **30 MiB** | Bản quét nhiều trang (300 dpi) thường 1-20 MB | `%PDF-` ở đầu; có `%%EOF` trong 1 KiB cuối (tệp cụt/ghép); KHÔNG có tên `/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile(s)`, `/RichMedia`, `/XFA`, `/GoToE`, `/ImportData` (giải mã `#xx`; bỏ qua dữ liệu luồng có `/Filter` - byte nén ngẫu nhiên trùng `/JS` làm từ chối nhầm bản quét) |
+| Word | `.docx` | **20 MiB** | Văn bản có ảnh nhúng | ZIP hợp lệ (đọc thư mục trung tâm); có `[Content_Types].xml` và phần `word/`; KHÔNG có `vbaProject.bin`, `activeX/`, `macrosheets/` (XLM), mục mã hoá; ≤ 2 000 mục (đọc ở EOCD TRƯỚC khi phân tích thư mục, ZIP64 ⇒ không nhận); tổng cỡ giải nén khai báo ≤ 256 MiB |
 | Excel | `.xlsx` | **20 MiB** | Bảng tính nhiều trang | Như `.docx` nhưng phần `xl/` |
 | Word 97-2003 | `.doc` | **10 MiB** | Định dạng cũ, bề mặt tấn công lớn hơn ⇒ trần thấp hơn | Chữ ký OLE; có luồng `WordDocument`; KHÔNG có `_VBA_PROJECT`/`Macros` (tên luồng UTF-16LE) |
 | Excel 97-2003 | `.xls` | **10 MiB** | Như trên | Chữ ký OLE; có luồng `Workbook` hoặc `Book`; KHÔNG có `_VBA_PROJECT` |
@@ -64,4 +64,9 @@
   theo tính năng `tabular`), lỗi `ActiveContent`, `DocumentFull` (tổng 100 MiB). FFI `AttachmentLimits.kinds`.
 - Giao diện: dòng gợi ý liệt kê 7 loại + trần; thông báo lỗi nêu trần của loại tệp.
 - Không thêm phụ thuộc mới. Không phân tích sâu PDF/OLE (không thêm bộ phân tích - tránh bề mặt tấn công mới trong lõi).
-- Rủi ro tồn đọng: tên nguy hiểm nằm trong luồng nén của PDF không bị phát hiện; lỗ hổng của chính app mở tệp - giảm bằng Chế độ bảo vệ.
+- Từ chối CÓ CHỦ Ý: PDF/A-3 nhúng XML (hoá đơn điện tử), PDF biểu mẫu XFA/JavaScript - người dùng in ra PDF thường rồi đính kèm.
+  Tệp `.xls`/`.doc` thực chất là HTML/RTF (xuất từ phần mềm khác) ⇒ `bad_type`, câu lỗi gợi ý mở bằng Word/Excel rồi Lưu thành .docx/.xlsx.
+- Rủi ro tồn đọng: tên nguy hiểm nằm trong luồng nén của PDF (ObjStm) không bị phát hiện; macro Excel 4.0 (XLM) trong luồng `Workbook`
+  của `.xls` không bị phát hiện (không phân tích BIFF); `vbaProject.bin` đổi tên không bị bắt (Office chỉ nạp VBA khi content type là
+  macroEnabled - không đọc `[Content_Types].xml` để không giải nén); lỗ hổng của chính app mở tệp - giảm bằng Chế độ bảo vệ.
+- Rà độc lập opus PR #86: KHÔNG ĐẠT lượt 1 (từ chối nhầm PDF quét) ⇒ đã sửa toàn bộ mục chặn + nên sửa.

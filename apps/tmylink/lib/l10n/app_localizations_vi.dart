@@ -1689,11 +1689,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorAttachmentBadType =>
-      'Chỉ nhận PDF, Word (.docx, .doc), Excel (.xlsx, .xls), ảnh JPG/PNG - đúng nội dung với đuôi tệp, không đặt mật khẩu.';
+      'Chỉ nhận PDF, Word (.docx, .doc), Excel (.xlsx, .xls), ảnh JPG/PNG - đúng nội dung với đuôi tệp, không đặt mật khẩu. Tệp xuất từ phần mềm khác: mở bằng Word/Excel rồi Lưu thành .docx/.xlsx.';
 
   @override
   String get errorAttachmentActiveContent =>
-      'Tệp có macro hoặc mã chạy được - lưu lại thành bản thường (.docx, .xlsx) hoặc in ra PDF rồi đính kèm.';
+      'Tệp có macro, mã chạy được hoặc tệp nhúng - lưu lại thành bản thường (.docx, .xlsx) hoặc in ra PDF rồi đính kèm.';
 
   @override
   String get errorAttachmentBadName => 'Tên tệp không hợp lệ.';

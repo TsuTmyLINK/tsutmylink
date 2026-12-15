@@ -2932,13 +2932,13 @@ abstract class AppLocalizations {
   /// No description provided for @errorAttachmentBadType.
   ///
   /// In vi, this message translates to:
-  /// **'Chỉ nhận PDF, Word (.docx, .doc), Excel (.xlsx, .xls), ảnh JPG/PNG - đúng nội dung với đuôi tệp, không đặt mật khẩu.'**
+  /// **'Chỉ nhận PDF, Word (.docx, .doc), Excel (.xlsx, .xls), ảnh JPG/PNG - đúng nội dung với đuôi tệp, không đặt mật khẩu. Tệp xuất từ phần mềm khác: mở bằng Word/Excel rồi Lưu thành .docx/.xlsx.'**
   String get errorAttachmentBadType;
 
   /// No description provided for @errorAttachmentActiveContent.
   ///
   /// In vi, this message translates to:
-  /// **'Tệp có macro hoặc mã chạy được - lưu lại thành bản thường (.docx, .xlsx) hoặc in ra PDF rồi đính kèm.'**
+  /// **'Tệp có macro, mã chạy được hoặc tệp nhúng - lưu lại thành bản thường (.docx, .xlsx) hoặc in ra PDF rồi đính kèm.'**
   String get errorAttachmentActiveContent;
 
   /// No description provided for @errorAttachmentBadName.

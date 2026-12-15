@@ -234,9 +234,78 @@ fn pdf_structure_and_active_content() {
             String::from_utf8_lossy(bad)
         );
     }
-    // Tên gần giống không bị tính: /JSON, /Launcher, /EmbeddedFiles (chỉ cây tên, không kèm tệp).
+    // Tên gần giống không bị tính.
     let ok = b"%PDF-1.7\n/JSON /Launcher /JavaScripts\n%%EOF";
     assert!(classify("a.pdf", ok).is_ok());
+    // Tệp nhúng không có /Type /EmbeddedFile (chỉ cây tên), biểu mẫu XFA, mở tài liệu nhúng, nhập dữ liệu.
+    for bad in [
+        &b"/Names << /EmbeddedFiles 3 0 R >>"[..],
+        b"/AcroForm << /XFA 9 0 R >>",
+        b"/S /GoToE",
+        b"/S /ImportData",
+    ] {
+        let mut pdf = b"%PDF-1.7\n".to_vec();
+        pdf.extend_from_slice(bad);
+        pdf.extend_from_slice(b"\n%%EOF\n");
+        assert_eq!(
+            classify("a.pdf", &pdf).err(),
+            Some(AttachmentError::ActiveContent)
+        );
+    }
+}
+
+/// PDF gồm một ảnh (luồng `/Filter /DCTDecode`) mang `data` làm dữ liệu luồng.
+fn pdf_with_stream(dict: &[u8], data: &[u8]) -> Vec<u8> {
+    let mut pdf = b"%PDF-1.7\n1 0 obj\n<< ".to_vec();
+    pdf.extend_from_slice(dict);
+    pdf.extend_from_slice(b" >>\nstream\r\n");
+    pdf.extend_from_slice(data);
+    pdf.extend_from_slice(b"\r\nendstream\nendobj\n2 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
+    pdf
+}
+
+#[test]
+fn pdf_binary_stream_is_not_scanned() {
+    // Rà độc lập PR #86: byte ngẫu nhiên trong luồng nén trùng `/JS` làm bản quét bị từ chối nhầm.
+    let noisy = b"\xff\xd8\xff\x00/JS\x00/Launch\x01/JavaScript\xfe stream\n";
+    let img = pdf_with_stream(
+        b"/Type /XObject /Subtype /Image /Filter /DCTDecode /Length 30",
+        noisy,
+    );
+    assert!(classify("a.pdf", &img).is_ok());
+    let flate = pdf_with_stream(b"/Filter [/FlateDecode] /Length 30", noisy);
+    assert!(classify("a.pdf", &flate).is_ok());
+    // Luồng KHÔNG nén vẫn bị quét; tên ngoài luồng sau `endstream` vẫn bị quét.
+    let plain = pdf_with_stream(b"/Length 30", b"/S /JavaScript");
+    assert_eq!(
+        classify("a.pdf", &plain).err(),
+        Some(AttachmentError::ActiveContent)
+    );
+    let mut after = pdf_with_stream(b"/Filter /FlateDecode", b"\x00\x01");
+    let at = after.len() - 6;
+    after.splice(at..at, b"3 0 obj << /S /Launch >> endobj\n".iter().copied());
+    assert_eq!(
+        classify("a.pdf", &after).err(),
+        Some(AttachmentError::ActiveContent)
+    );
+    // `/Filter` của từ điển chữ ký (không có luồng) không làm bỏ qua luồng không nén ở đối tượng sau.
+    let mut sig = b"%PDF-1.7\n1 0 obj << /Type /Sig /Filter /Adobe.PPKLite >> endobj\n".to_vec();
+    sig.extend_from_slice(&pdf_with_stream(b"/Length 9", b"/S /Launch")[9..]);
+    assert_eq!(
+        classify("a.pdf", &sig).err(),
+        Some(AttachmentError::ActiveContent)
+    );
+    // 2 MiB byte giả ngẫu nhiên trong luồng nén: luôn nhận.
+    let mut x: u32 = 0x1234_5678;
+    let random: Vec<u8> = (0..2 * MIB)
+        .map(|_| {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            x.to_le_bytes()[0]
+        })
+        .collect();
+    assert!(classify("a.pdf", &pdf_with_stream(b"/Filter /DCTDecode", &random)).is_ok());
 }
 
 #[test]
@@ -270,6 +339,30 @@ fn ooxml_structure_and_active_content() {
         classify("a.docx", &ax).err(),
         Some(AttachmentError::ActiveContent)
     );
+    // Macro Excel 4.0 (XLM) ở OOXML, tên mục dùng `\\`.
+    for m in ["xl/macrosheets/sheet1.xml", "xl/intlmacrosheets/sheet1.xml"] {
+        let z = zip_of(&["[Content_Types].xml", "xl/workbook.xml", m]);
+        assert_eq!(
+            classify("a.xlsx", &z).err(),
+            Some(AttachmentError::ActiveContent),
+            "{m}"
+        );
+    }
+    let bs = zip_of(&[
+        "[Content_Types].xml",
+        "word/document.xml",
+        "word\\activeX\\activeX1.xml",
+    ]);
+    assert_eq!(
+        classify("a.docx", &bs).err(),
+        Some(AttachmentError::ActiveContent)
+    );
+    // EOCD khai quá số mục ⇒ từ chối trước khi phân tích thư mục trung tâm.
+    let mut lie = docx();
+    let n = lie.len();
+    lie[n - 12..n - 10].copy_from_slice(&u16::MAX.to_le_bytes());
+    lie[n - 10..n - 8].copy_from_slice(&u16::MAX.to_le_bytes());
+    assert_eq!(classify("a.docx", &lie).err(), Some(AttachmentError::BadType));
     // Đối tượng nhúng thường (bảng Excel trong Word) vẫn nhận.
     let emb = zip_of(&[
         "[Content_Types].xml",
@@ -311,6 +404,21 @@ fn ole_macros_and_lookalike_text() {
     text.extend_from_slice(&[0; 7]);
     text.extend_from_slice(&units);
     assert!(classify("a.doc", &text).is_ok());
+    // Mục `Macros` khai sai độ dài tên vẫn bị bắt.
+    let mut lying = with("Macros");
+    let last = lying.len() - 128;
+    lying[last + 64] = 0x7E;
+    assert_eq!(
+        classify("a.doc", &lying).err(),
+        Some(AttachmentError::ActiveContent)
+    );
+    // OLE phiên bản 4 (cung 4096 byte): thư mục ở 4096 + k*4096, vẫn căn 128.
+    let mut v4 = ole_of(&[]);
+    v4.resize(4096, 0);
+    v4.extend_from_slice(&ole_of(&[("Root Entry", 5), ("WordDocument", 2), ("Macros", 1)])[512..]);
+    assert_eq!(classify("a.doc", &v4).err(), Some(AttachmentError::ActiveContent));
+    v4.truncate(4096 + 256);
+    assert!(classify("a.doc", &v4).is_ok());
     // .docx có mật khẩu (vỏ OLE) ⇒ không nhận.
     let enc = ole_of(&[("Root Entry", 5), ("EncryptedPackage", 2)]);
     assert_eq!(classify("a.docx", &enc).err(), Some(AttachmentError::BadType));
