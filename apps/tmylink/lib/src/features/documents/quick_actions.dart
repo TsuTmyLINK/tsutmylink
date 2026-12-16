@@ -21,12 +21,15 @@ Future<void> runQuickAction(BuildContext context, DocumentDto d, QuickAction a) 
     QuickAction.output => _editOutput(context, d),
     QuickAction.extend => _extend(context, d, now),
   };
-  final change = await ask;
-  if (change == null || !context.mounted) return;
-  final input = change(inputOf(d), today);
   final l = AppLocalizations.of(context);
+  final change = await ask;
+  // Không dừng khi dòng đã dựng lại (`context` hết gắn) - người dùng đã bấm Lưu; chỉ thông báo cần `context`.
+  if (change == null) return;
   try {
-    await scope.documents.update(d.id, input);
+    // Đọc bản MỚI NHẤT rồi mới áp thay đổi: dòng `d` là ảnh chụp lúc mở menu, có thể đã cũ (thao tác nhanh liên tiếp trước khi
+    // bảng tải lại, đồng bộ, cửa sổ khác) - ghi cả bản ghi từ ảnh cũ sẽ trả các trường khác về giá trị cũ.
+    final latest = await scope.documents.get(d.id);
+    await scope.documents.update(d.id, change(inputOf(latest), today));
     scope.documentChanges.bump();
     if (context.mounted) showInfo(context, l.docsSaved);
   } on Object catch (e) {

@@ -68,6 +68,15 @@ repo không tự xếp mình vào ngoại lệ.
 4. Nhắc hạn (đã có từ P5): thông báo gộp theo ngày - quá hạn, tới hạn hôm nay, sắp tới hạn trong N ngày (mặc định 3, chỉnh ở Cài đặt);
    thông báo chỉ chứa SỐ ĐẾM (T20). GV2 thêm bảng đôn đốc: lọc theo lãnh đạo chỉ đạo / phòng chủ trì / chuyên viên, nhóm "Quá hạn",
    "Đến hạn ≤ 3 ngày", "Chưa có hạn", và xuất đúng mẫu bảng theo dõi (quốc hiệu, kỳ theo dõi, mỗi cán bộ một trang tính, chữ ký).
+   Bổ sung khi làm GV2 (16/12/2026):
+   - Nhắc theo MỐC chọn được (7/5/3/2/1 ngày, đúng hạn; mặc định 3, 1, đúng hạn) thay cho "nhắc mỗi ngày trong N ngày"; quá hạn vẫn
+     nhắc hằng ngày; văn bản chưa có hạn nhắc thứ Hai hằng tuần (tắt được).
+   - Kỳ theo dõi gồm: văn bản giao trong kỳ; giao trước kỳ mà còn mở, hoặc xong từ đầu kỳ trở đi (kể cả xong sau kỳ); đã xong không
+     ghi ngày xong thì chỉ tính khi có ngày giao. Xuất từ màn Đôn đốc không áp mặc định "chỉ việc còn mở" của bảng trên màn.
+   - Cột J "Quá hạn" và tô màu tính theo NGÀY XUẤT, không theo cuối kỳ (chủ ý: bảng dùng để đôn đốc hôm nay; xuất lại kỳ đã qua
+     phản ánh tình trạng hiện tại).
+   - Nhập lại bảng theo dõi: ô "Quá hạn" thành "Đang xử lý" (văn bản "Mới" quá hạn nhập lại thành "Đang xử lý") - chấp nhận.
+   - Nhập tệp nhiều trang: người dùng chọn trang (trang "Tổng hợp" mặc định bỏ); trần 20.000 dòng tính trên trang được chọn.
 
 ### 2.2. Đăng nhập bằng tài khoản UBND (GV3)
 

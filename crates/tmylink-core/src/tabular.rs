@@ -174,6 +174,8 @@ type RawRows = Vec<(u32, Vec<String>)>;
 
 /// Số dòng không rỗng đầu trang được dò tìm dòng tiêu đề (mẫu đơn vị: quốc hiệu, tên đơn vị, tên bảng, kỳ theo dõi ở trên).
 pub const HEADER_SCAN_ROWS: usize = 20;
+/// Dòng dư cho khối chữ ký cuối trang (mẫu bảng theo dõi: 3 dòng; để dư) khi chặn cỡ một trang lúc đọc.
+const SIGNATURE_ROWS: usize = 10;
 
 /// Vị trí dòng tiêu đề trong các dòng không rỗng: dòng đầu tiên nhận diện được cột trích yếu và ít nhất 3 trường.
 fn find_header(rows: &[(u32, Vec<String>)]) -> Option<usize> {
@@ -399,7 +401,8 @@ fn xlsx_cells<RS: Read + Seek>(wb: &mut Xlsx<RS>, sheet: &str) -> Result<Vec<(u3
             }
             Some((l, _)) if *l > line => return Err(TableError::Malformed.into()),
             _ => {
-                if out.len() > MAX_ROWS {
+                // Trần mỗi trang tính cả dòng đầu trang/chữ ký của mẫu đơn vị: trang đủ MAX_ROWS dòng dữ liệu vẫn mở được.
+                if out.len() > MAX_ROWS + HEADER_SCAN_ROWS + SIGNATURE_ROWS {
                     return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
                 }
                 let mut row = vec![String::new(); col + 1];

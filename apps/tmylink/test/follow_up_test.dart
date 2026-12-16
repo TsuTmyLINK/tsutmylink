@@ -72,6 +72,15 @@ void main() {
     await tester.pumpAndSettle();
     final (q, o) = p.docs.lastTrackingExport!;
     expect(q.direction, isNull);
+    expect(
+      q.statuses,
+      isEmpty,
+      reason: 'bảng theo dõi gồm cả việc đã xong trong kỳ - không áp mặc định "chỉ việc còn mở"',
+    );
+    expect(p.docs.lastQuery!.statuses, [
+      DocStatus.new_,
+      DocStatus.inProgress,
+    ], reason: 'bảng trên màn vẫn chỉ việc còn mở');
     expect((o.period, o.year, o.index, o.today), (TrackingPeriodKind.quarter, 2026, 4, '2026-12-02'));
     expect(o.dueSoonDays, dueSoonDays - 1);
     final (name, mime, _) = p.tableFiles.saved.single;
@@ -89,12 +98,35 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Ghi sản phẩm.
+    // Ghi sản phẩm; trong lúc hộp thoại mở, bản ghi bị sửa nơi khác (đồng bộ) ⇒ không bị ghi đè bằng ảnh chụp cũ.
     await menu('d3', 'output');
+    final old = inputOf(await p.docs.get('d3'));
+    await p.docs.update(
+      'd3',
+      DocumentInput(
+        direction: old.direction,
+        number: old.number,
+        issuedOn: old.issuedOn,
+        receivedOn: old.receivedOn,
+        issuer: old.issuer,
+        summary: old.summary,
+        assignee: old.assignee,
+        department: old.department,
+        dueOn: old.dueOn,
+        status: old.status,
+        priority: old.priority,
+        doneOn: old.doneOn,
+        leader: old.leader,
+        coDepartments: old.coDepartments,
+        expectedOutput: old.expectedOutput,
+        remark: 'Ghi chú từ máy khác (giả)',
+      ),
+    );
     await tester.enterText(find.byKey(const ValueKey('quick-output')), '  Báo cáo giả số 5  ');
     await tester.tap(find.byKey(const ValueKey('quick-output-save')));
     await tester.pumpAndSettle();
     expect((await p.docs.get('d3')).expectedOutput, 'Báo cáo giả số 5');
+    expect((await p.docs.get('d3')).remark, 'Ghi chú từ máy khác (giả)');
     expect(find.text('Đã lưu văn bản.'), findsOneWidget);
 
     // Gia hạn: chọn ngày 20 của tháng đang hiện (hạn cũ 04/12/2026).

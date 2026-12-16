@@ -181,6 +181,20 @@ fn thuoc_ky_theo_doi() {
         ..doc("x", "")
     };
     assert!(!in_period(&issued, s, e));
+    // Rà độc lập GV2: giao trước kỳ, xong SAU kỳ ⇒ suốt kỳ còn mở ⇒ thuộc kỳ (xuất lại kỳ đã qua).
+    assert!(in_period(
+        &mk(Some(day(2026, 11, 5)), Status::Done, Some(day(2027, 1, 10))),
+        s,
+        e
+    ));
+    assert!(
+        in_period(&mk(Some(day(2026, 11, 5)), Status::Done, None), s, e),
+        "đã xong không ngày xong, giao trước kỳ"
+    );
+    assert!(
+        !in_period(&mk(None, Status::Done, None), s, e),
+        "không ngày nào ⇒ không lặp ở mọi kỳ"
+    );
 }
 
 #[test]

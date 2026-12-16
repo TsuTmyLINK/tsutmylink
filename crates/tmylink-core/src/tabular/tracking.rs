@@ -176,7 +176,9 @@ pub fn urgency(d: &Document, today: CivilDate, due_soon_days: u16) -> Urgency {
 }
 
 /// Văn bản thuộc kỳ theo dõi `[start, end]`: ngày giao (ngày nhận, không có thì ngày ban hành) trong kỳ; hoặc giao trước kỳ
-/// (hay không ghi ngày) mà vẫn còn mở; hoặc xong trong kỳ. Văn bản giao SAU kỳ không thuộc kỳ.
+/// (hay không ghi ngày) mà vẫn còn mở; hoặc đã xong nhưng xong từ đầu kỳ trở đi (kể cả xong SAU kỳ - suốt kỳ nó còn mở; xuất
+/// lại kỳ đã qua vẫn đủ dòng). Đã xong mà không ghi ngày xong (thường do nhập từ tệp): thuộc kỳ nếu có ngày giao trước kỳ,
+/// không có cả hai ngày thì không (tránh lặp ở mọi kỳ). Văn bản giao SAU kỳ không thuộc kỳ.
 #[must_use]
 pub fn in_period(d: &Document, start: CivilDate, end: CivilDate) -> bool {
     let assigned = d.received_on.or(d.issued_on);
@@ -186,7 +188,10 @@ pub fn in_period(d: &Document, start: CivilDate, end: CivilDate) -> bool {
     if assigned.is_some_and(|a| a >= start) || is_open(d.status) {
         return true;
     }
-    d.done_on.is_some_and(|x| (start..=end).contains(&x))
+    match d.done_on {
+        Some(x) => x >= start,
+        None => assigned.is_some(),
+    }
 }
 
 /// Tiêu đề 11 cột A-K đúng mẫu (khớp bảng nhận diện khi nhập lại).

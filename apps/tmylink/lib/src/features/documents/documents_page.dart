@@ -168,15 +168,17 @@ class _DocumentsPageState extends State<DocumentsPage> {
     super.dispose();
   }
 
-  /// Truy vấn đúng bộ lọc đang hiện (dùng cho bảng và xuất tệp).
-  DocumentQuery _currentQuery() {
+  /// Truy vấn đúng bộ lọc đang hiện (dùng cho bảng và xuất tệp). [tracking]: xuất bảng theo dõi - KHÔNG áp mặc định "chỉ việc
+  /// còn mở" của bảng đôn đốc (bảng theo dõi phải có cả việc đã xong trong kỳ; lõi lọc theo kỳ), chỉ giữ tình trạng người
+  /// dùng tự chọn.
+  DocumentQuery _currentQuery({bool tracking = false}) {
     final today = AppScope.of(context).platform.now();
     final todayCivil = civilDate(today);
     return DocumentQuery(
       text: _search.text.trim().isEmpty ? null : _search.text.trim(),
       direction: _followUp ? null : _direction,
       // Bảng đôn đốc: mặc định chỉ việc còn mở.
-      statuses: _statuses.isEmpty && _followUp
+      statuses: _statuses.isEmpty && _followUp && !tracking
           ? const [DocStatus.new_, DocStatus.inProgress]
           : (_statuses.toList()..sort((a, b) => a.index.compareTo(b.index))),
       leader: _followUp ? _leader : null,
@@ -293,7 +295,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
     _Transfer.import => _import(),
     _Transfer.csv => exportDocuments(context, query: _currentQuery(), kind: TableKind.csv),
     _Transfer.xlsx => exportDocuments(context, query: _currentQuery(), kind: TableKind.xlsx),
-    _Transfer.tracking => exportTracking(context, query: _currentQuery()),
+    _Transfer.tracking => exportTracking(context, query: _currentQuery(tracking: true)),
   };
 
   Future<void> _delete(DocumentDto d) async {
