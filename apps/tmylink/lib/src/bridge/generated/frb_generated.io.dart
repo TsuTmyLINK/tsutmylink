@@ -256,9 +256,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiscoveredPeerDto dco_decode_discovered_peer_dto(dynamic raw);
 
   @protected
-  DocColumn dco_decode_doc_column(dynamic raw);
-
-  @protected
   DocDirection dco_decode_doc_direction(dynamic raw);
 
   @protected
@@ -269,6 +266,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DocStatus dco_decode_doc_status(dynamic raw);
+
+  @protected
+  DocValueColumn dco_decode_doc_value_column(dynamic raw);
 
   @protected
   DocumentDto dco_decode_document_dto(dynamic raw);
@@ -728,9 +728,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiscoveredPeerDto sse_decode_discovered_peer_dto(SseDeserializer deserializer);
 
   @protected
-  DocColumn sse_decode_doc_column(SseDeserializer deserializer);
-
-  @protected
   DocDirection sse_decode_doc_direction(SseDeserializer deserializer);
 
   @protected
@@ -741,6 +738,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DocStatus sse_decode_doc_status(SseDeserializer deserializer);
+
+  @protected
+  DocValueColumn sse_decode_doc_value_column(SseDeserializer deserializer);
 
   @protected
   DocumentDto sse_decode_document_dto(SseDeserializer deserializer);
@@ -1229,9 +1229,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_discovered_peer_dto(DiscoveredPeerDto self, SseSerializer serializer);
 
   @protected
-  void sse_encode_doc_column(DocColumn self, SseSerializer serializer);
-
-  @protected
   void sse_encode_doc_direction(DocDirection self, SseSerializer serializer);
 
   @protected
@@ -1242,6 +1239,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_doc_status(DocStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_doc_value_column(DocValueColumn self, SseSerializer serializer);
 
   @protected
   void sse_encode_document_dto(DocumentDto self, SseSerializer serializer);

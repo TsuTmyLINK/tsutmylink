@@ -473,3 +473,122 @@ Future<void> exportDocuments(BuildContext context, {required DocumentQuery query
     if (context.mounted) showError(context, e);
   }
 }
+
+/// Xuất "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" đúng mẫu đơn vị: chọn kỳ (tháng/quý/năm) rồi lưu `.xlsx`.
+Future<void> exportTracking(BuildContext context, {required DocumentQuery query}) async {
+  final l = AppLocalizations.of(context);
+  final scope = AppScope.of(context);
+  final now = scope.platform.now();
+  final picked = await showDialog<TrackingExport>(
+    context: context,
+    builder: (_) => _TrackingDialog(now: now),
+  );
+  if (picked == null || !context.mounted) return;
+  try {
+    final bytes = await scope.documents.exportTracking(query, picked);
+    final saved = await scope.platform.tableFiles.save(
+      suggestedName: 'bang-theo-doi-don-doc-${civilDate(now)}.xlsx', // l10n-ok - tên tệp ASCII
+      mimeType: xlsxMime,
+      bytes: bytes,
+    );
+    if (saved && context.mounted) showInfo(context, l.docsExported);
+  } on Object catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+class _TrackingDialog extends StatefulWidget {
+  const _TrackingDialog({required this.now});
+
+  final DateTime now;
+
+  @override
+  State<_TrackingDialog> createState() => _TrackingDialogState();
+}
+
+class _TrackingDialogState extends State<_TrackingDialog> {
+  late TrackingPeriodKind _kind = TrackingPeriodKind.month;
+  late int _year = widget.now.year;
+  late int _month = widget.now.month;
+  late int _quarter = (widget.now.month - 1) ~/ 3 + 1;
+
+  TrackingExport _result() => TrackingExport(
+    period: _kind,
+    year: _year,
+    index: switch (_kind) {
+      TrackingPeriodKind.month => _month,
+      TrackingPeriodKind.quarter => _quarter,
+      TrackingPeriodKind.year => 0,
+    },
+    today: civilDate(widget.now),
+    // "Đến hạn ≤ N ngày" của bảng (gồm hôm nay) ⇒ lõi tô vàng hạn trong [hôm nay, hôm nay + N - 1].
+    dueSoonDays: dueSoonDays - 1,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final years = [for (var y = widget.now.year - 2; y <= widget.now.year + 1; y++) y];
+    Widget drop(String key, String label, int value, List<(int, String)> items, void Function(int) set) => SizedBox(
+      width: 160,
+      child: DropdownButtonFormField<int>(
+        key: ValueKey(key),
+        initialValue: value,
+        decoration: InputDecoration(isDense: true, labelText: label),
+        items: [for (final (v, t) in items) DropdownMenuItem(value: v, child: Text(t))],
+        onChanged: (v) => setState(() => set(v ?? value)),
+      ),
+    );
+    return AlertDialog(
+      title: Text(l.trackingTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.trackingPeriod),
+          const SizedBox(height: TsSpace.s2),
+          SegmentedButton<TrackingPeriodKind>(
+            key: const ValueKey('tracking-kind'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: TrackingPeriodKind.month, label: Text(l.trackingMonth)),
+              ButtonSegment(value: TrackingPeriodKind.quarter, label: Text(l.trackingQuarter)),
+              ButtonSegment(value: TrackingPeriodKind.year, label: Text(l.trackingYear)),
+            ],
+            selected: {_kind},
+            onSelectionChanged: (v) => setState(() => _kind = v.first),
+          ),
+          const SizedBox(height: TsSpace.s3),
+          Wrap(
+            spacing: TsSpace.s2,
+            runSpacing: TsSpace.s2,
+            children: [
+              if (_kind == TrackingPeriodKind.month)
+                drop('tracking-month', l.trackingMonth, _month, [
+                  for (var m = 1; m <= 12; m++) (m, l.trackingMonthValue(m)),
+                ], (v) => _month = v),
+              if (_kind == TrackingPeriodKind.quarter)
+                drop('tracking-quarter', l.trackingQuarter, _quarter, [
+                  for (var q = 1; q <= 4; q++) (q, l.trackingQuarterValue(q)),
+                ], (v) => _quarter = v),
+              drop('tracking-year', l.trackingYear, _year, [for (final y in years) (y, '$y')], (v) => _year = v),
+            ],
+          ),
+          const SizedBox(height: TsSpace.s3),
+          Text(
+            l.trackingHint,
+            style: TextStyle(color: context.palette.textSecondary, fontSize: TsFontSize.sm),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
+        FilledButton(
+          key: const ValueKey('tracking-export'),
+          onPressed: () => Navigator.of(context).pop(_result()),
+          child: Text(l.trackingExport),
+        ),
+      ],
+    );
+  }
+}

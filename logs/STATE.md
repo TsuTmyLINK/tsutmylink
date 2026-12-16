@@ -86,6 +86,18 @@
   60 giây / 3 phút); phiếu `KN-0063` gửi bộ quy ước (đề nghị báo lotus-share, tsuscan). Tồn đọng thấp: bỏ dở màn xác nhận phải chờ 3 phút (cân
   nhắc nút Huỷ sau 30 giây); nếu thêm quyền `UPDATE_PACKAGES_WITHOUT_USER_ACTION` thì phải nâng mốc 60 giây ở `UpdateRules.stuckTimeoutMs`.
   Bước kế: GV2, nhánh mới từ `main`.
+- [ ] **GV2 - bảng đôn đốc** (ĐANG LÀM, nhánh `gv2/bang-don-doc`, chưa mở PR): XONG 16/12 lõi + FFI (`tabular::tracking`, lọc
+  leader/department/no_due, `document_values`), giao diện "Đôn đốc" ở Sổ văn bản + xuất bảng theo dõi theo kỳ (chủ dự án chốt 16/12: vị trí
+  cạnh Đến|Đi; đầu trang CHỈ từ gói cấu hình); golden cập nhật (màn 360 bỏ biểu tượng trên 3 lựa chọn). CÒN: mốc nhắc chọn được (3/1/0 ngày)
+  + nhắc "chưa có hạn"; thao tác nhanh từ bảng; gom GV1 (chọn trang tính khi nhập); kiểm tệp xuất bằng `openpyxl` trong CI; rà độc lập
+  opus (làn C - đụng xuất tệp) ⇒ PR ⇒ gộp.
+- [ ] **UH1 - gỡ nút "Ủng hộ"** (chủ dự án 16/12/2026; nhánh riêng từ `main`, SAU GV2): gỡ nút ở Cài đặt > Giới thiệu, `showSupportDialog`,
+  `supportEnabled`, chuỗi `supportButton`, mục URL ủng hộ ở `link_policy.dart`, `support_button_channel_test.dart` + bước CI kênh `play`
+  kiểm `support-button`; ADR repo (ngoại lệ ADR-0030 bộ quy ước - ADR-0030 chỉ quy định chỗ đặt, không bắt buộc có nút) + phiếu `XD` gửi
+  bộ quy ước; giữ modal liên kết ngoài cho các lối ra còn lại.
+- [ ] **HD-0220** (phiếu 16/12 `logs/handover/20261216_HD-0220.tsutmylink_go-lien-ket-github.md`, KN-0063 đóng ở bộ quy ước v13.99.0): gỡ
+  liên kết GitHub của hệ (9 dòng) - chưa đọc chi tiết.
+- Chủ dự án 16/12: "Đôn đốc" phải hiện thông báo trên máy người được đôn đốc ⇒ cần tài khoản + máy chủ `ubnd` ⇒ đã ghi vào PLAN GV4/GV5.
 - [ ] **HD-0219** (ADR-0035 bộ quy ước, XD-0068 đóng): GV3-GV6 hết bị bộ quy ước chặn, còn chờ HD-0216 + HD-0218 ở `ubnd`. Trước GV3 (đã sync
   `v13.98.0`): sửa ADR-0015 và khai `org_identity` theo phiếu. `TMY_UBND` giữ TẮT.
 - [x] **GV1 - giao việc theo mẫu đơn vị** - XONG 15/12, PR #84 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa). Bước kế: GV2 (bảng đôn đốc + xuất đúng mẫu), nhánh `gv2/bang-don-doc`; gom thêm: chọn trang ở màn xem trước (trang Tổng hợp trùng tiêu đề), trần tổng dòng chỉ tính trang được lấy. (chủ dự án 15/12: rà `mau-theo-doi-don-doc-cong-viec.xlsx` + đăng nhập tài khoản

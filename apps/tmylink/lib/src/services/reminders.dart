@@ -283,6 +283,7 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
 
   DocumentQuery _query({String? overdueOn, String? from, String? to, int page = 1, int size = 10}) => DocumentQuery(
     statuses: _open,
+    noDue: false,
     overdueOn: overdueOn,
     dueFrom: from,
     dueTo: to,

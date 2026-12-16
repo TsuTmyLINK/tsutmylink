@@ -129,7 +129,7 @@ pub struct DocumentInput {
 
 /// Cột người/đơn vị cho ô lọc bảng đôn đốc.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DocColumn {
+pub enum DocValueColumn {
     /// Lãnh đạo chỉ đạo.
     Leader,
     /// Phòng chuyên môn chủ trì.
@@ -138,12 +138,12 @@ pub enum DocColumn {
     Assignee,
 }
 
-impl From<DocColumn> for tmylink_core::DocumentColumn {
-    fn from(c: DocColumn) -> Self {
+impl From<DocValueColumn> for tmylink_core::DocumentColumn {
+    fn from(c: DocValueColumn) -> Self {
         match c {
-            DocColumn::Leader => Self::Leader,
-            DocColumn::Department => Self::Department,
-            DocColumn::Assignee => Self::Assignee,
+            DocValueColumn::Leader => Self::Leader,
+            DocValueColumn::Department => Self::Department,
+            DocValueColumn::Assignee => Self::Assignee,
         }
     }
 }
@@ -391,7 +391,7 @@ impl DirectoryHandle {
     }
 
     /// Giá trị khác rỗng, không trùng của một cột (ô lọc bảng đôn đốc), sắp không dấu, tối đa 500.
-    pub fn document_values(&self, column: DocColumn) -> ApiResult<Vec<String>> {
+    pub fn document_values(&self, column: DocValueColumn) -> ApiResult<Vec<String>> {
         Ok(self.lock()?.document_values(column.into())?)
     }
 

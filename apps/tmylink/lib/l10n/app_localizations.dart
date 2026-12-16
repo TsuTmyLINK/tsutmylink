@@ -2976,6 +2976,114 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không tìm thấy tệp đính kèm.'**
   String get errorAttachmentNotFound;
+
+  /// No description provided for @docsTabFollowUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đôn đốc'**
+  String get docsTabFollowUp;
+
+  /// No description provided for @docsFilterNoDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có hạn'**
+  String get docsFilterNoDue;
+
+  /// No description provided for @docsFilterInProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xử lý'**
+  String get docsFilterInProgress;
+
+  /// No description provided for @docsFilterDueWithin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đến hạn ≤ {days} ngày'**
+  String docsFilterDueWithin(int days);
+
+  /// No description provided for @docsFilterOpenAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả việc còn mở'**
+  String get docsFilterOpenAll;
+
+  /// No description provided for @docsFilterAnyone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get docsFilterAnyone;
+
+  /// No description provided for @docsFilterDepartment.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phòng chủ trì'**
+  String get docsFilterDepartment;
+
+  /// No description provided for @docsFilterAssignee.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyên viên'**
+  String get docsFilterAssignee;
+
+  /// No description provided for @docsExportTracking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất bảng theo dõi (mẫu đơn vị)'**
+  String get docsExportTracking;
+
+  /// No description provided for @trackingTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất bảng theo dõi, đôn đốc'**
+  String get trackingTitle;
+
+  /// No description provided for @trackingPeriod.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỳ theo dõi'**
+  String get trackingPeriod;
+
+  /// No description provided for @trackingMonth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng'**
+  String get trackingMonth;
+
+  /// No description provided for @trackingQuarter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quý'**
+  String get trackingQuarter;
+
+  /// No description provided for @trackingYear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Năm'**
+  String get trackingYear;
+
+  /// No description provided for @trackingMonthValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng {month}'**
+  String trackingMonthValue(int month);
+
+  /// No description provided for @trackingQuarterValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quý {quarter}'**
+  String trackingQuarterValue(int quarter);
+
+  /// No description provided for @trackingHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.'**
+  String get trackingHint;
+
+  /// No description provided for @trackingExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất'**
+  String get trackingExport;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

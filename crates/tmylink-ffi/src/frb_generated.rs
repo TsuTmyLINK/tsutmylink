@@ -746,7 +746,7 @@ fn wire__crate__api__directory__DirectoryHandle_document_values_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>,
             >>::sse_decode(&mut deserializer);
-            let api_column = <crate::api::documents::DocColumn>::sse_decode(&mut deserializer);
+            let api_column = <crate::api::documents::DocValueColumn>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::error::ApiError>((move || {
@@ -4457,19 +4457,6 @@ impl SseDecode for crate::api::link::DiscoveredPeerDto {
     }
 }
 
-impl SseDecode for crate::api::documents::DocColumn {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::api::documents::DocColumn::Leader,
-            1 => crate::api::documents::DocColumn::Department,
-            2 => crate::api::documents::DocColumn::Assignee,
-            _ => unreachable!("Invalid variant for DocColumn: {}", inner),
-        };
-    }
-}
-
 impl SseDecode for crate::api::documents::DocDirection {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4533,6 +4520,19 @@ impl SseDecode for crate::api::documents::DocStatus {
             2 => crate::api::documents::DocStatus::Done,
             3 => crate::api::documents::DocStatus::Cancelled,
             _ => unreachable!("Invalid variant for DocStatus: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::documents::DocValueColumn {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::documents::DocValueColumn::Leader,
+            1 => crate::api::documents::DocValueColumn::Department,
+            2 => crate::api::documents::DocValueColumn::Assignee,
+            _ => unreachable!("Invalid variant for DocValueColumn: {}", inner),
         };
     }
 }
@@ -5520,20 +5520,12 @@ impl SseDecode for crate::api::table_io::TrackingExport {
         let mut var_period = <crate::api::table_io::TrackingPeriodKind>::sse_decode(deserializer);
         let mut var_year = <u16>::sse_decode(deserializer);
         let mut var_index = <u8>::sse_decode(deserializer);
-        let mut var_parentUnit = <String>::sse_decode(deserializer);
-        let mut var_unitName = <String>::sse_decode(deserializer);
-        let mut var_place = <String>::sse_decode(deserializer);
-        let mut var_approverTitle = <String>::sse_decode(deserializer);
         let mut var_today = <String>::sse_decode(deserializer);
         let mut var_dueSoonDays = <u16>::sse_decode(deserializer);
         return crate::api::table_io::TrackingExport {
             period: var_period,
             year: var_year,
             index: var_index,
-            parent_unit: var_parentUnit,
-            unit_name: var_unitName,
-            place: var_place,
-            approver_title: var_approverTitle,
             today: var_today,
             due_soon_days: var_dueSoonDays,
         };
@@ -6269,25 +6261,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::link::DiscoveredPeerDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::documents::DocColumn {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::Leader => 0.into_dart(),
-            Self::Department => 1.into_dart(),
-            Self::Assignee => 2.into_dart(),
-            _ => unreachable!(),
-        }
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::documents::DocColumn {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::documents::DocColumn>
-    for crate::api::documents::DocColumn
-{
-    fn into_into_dart(self) -> crate::api::documents::DocColumn {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::documents::DocDirection {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -6371,6 +6344,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::documents::DocStatus>
     for crate::api::documents::DocStatus
 {
     fn into_into_dart(self) -> crate::api::documents::DocStatus {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::documents::DocValueColumn {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Leader => 0.into_dart(),
+            Self::Department => 1.into_dart(),
+            Self::Assignee => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::documents::DocValueColumn {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::documents::DocValueColumn>
+    for crate::api::documents::DocValueColumn
+{
+    fn into_into_dart(self) -> crate::api::documents::DocValueColumn {
         self
     }
 }
@@ -7046,10 +7038,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::table_io::TrackingExport {
             self.period.into_into_dart().into_dart(),
             self.year.into_into_dart().into_dart(),
             self.index.into_into_dart().into_dart(),
-            self.parent_unit.into_into_dart().into_dart(),
-            self.unit_name.into_into_dart().into_dart(),
-            self.place.into_into_dart().into_dart(),
-            self.approver_title.into_into_dart().into_dart(),
             self.today.into_into_dart().into_dart(),
             self.due_soon_days.into_into_dart().into_dart(),
         ]
@@ -7516,23 +7504,6 @@ impl SseEncode for crate::api::link::DiscoveredPeerDto {
     }
 }
 
-impl SseEncode for crate::api::documents::DocColumn {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(
-            match self {
-                crate::api::documents::DocColumn::Leader => 0,
-                crate::api::documents::DocColumn::Department => 1,
-                crate::api::documents::DocColumn::Assignee => 2,
-                _ => {
-                    unimplemented!("");
-                }
-            },
-            serializer,
-        );
-    }
-}
-
 impl SseEncode for crate::api::documents::DocDirection {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7607,6 +7578,23 @@ impl SseEncode for crate::api::documents::DocStatus {
                 crate::api::documents::DocStatus::InProgress => 1,
                 crate::api::documents::DocStatus::Done => 2,
                 crate::api::documents::DocStatus::Cancelled => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::documents::DocValueColumn {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::documents::DocValueColumn::Leader => 0,
+                crate::api::documents::DocValueColumn::Department => 1,
+                crate::api::documents::DocValueColumn::Assignee => 2,
                 _ => {
                     unimplemented!("");
                 }
@@ -8348,10 +8336,6 @@ impl SseEncode for crate::api::table_io::TrackingExport {
         <crate::api::table_io::TrackingPeriodKind>::sse_encode(self.period, serializer);
         <u16>::sse_encode(self.year, serializer);
         <u8>::sse_encode(self.index, serializer);
-        <String>::sse_encode(self.parent_unit, serializer);
-        <String>::sse_encode(self.unit_name, serializer);
-        <String>::sse_encode(self.place, serializer);
-        <String>::sse_encode(self.approver_title, serializer);
         <String>::sse_encode(self.today, serializer);
         <u16>::sse_encode(self.due_soon_days, serializer);
     }

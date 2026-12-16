@@ -598,11 +598,22 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 ### Phase GV2 - Bảng đôn đốc + xuất đúng mẫu + mốc nhắc
 
-- [ ] Bảng đôn đốc: lọc theo lãnh đạo chỉ đạo / phòng chủ trì / chuyên viên; nhóm Quá hạn, Đến hạn <= 3 ngày, Chưa có hạn, Đang xử lý
-- [ ] Xuất XLSX đúng mẫu: quốc hiệu, tên đơn vị (từ gói cấu hình), kỳ theo dõi (tháng/quý/năm), dòng tiêu đề, mỗi cán bộ một trang tính,
+> Chủ dự án chốt 16/12/2026: bảng đôn đốc là lựa chọn thứ ba "Đôn đốc" cạnh "Đến | Đi" ở Sổ văn bản; đầu trang bảng theo dõi CHỈ lấy
+> từ gói cấu hình (tên đơn vị; phần gói chưa có - cơ quan cấp trên, địa danh - để trống, chức danh người duyệt theo mẫu).
+
+- [x] Lõi + FFI (16/12, commit `92af919`): `tabular::tracking` xuất XLSX đúng mẫu (11 cột A-K, mỗi cán bộ một trang tính, quốc hiệu, kỳ
+  tháng/quý/năm, khối chữ ký, tô quá hạn/sắp hạn, cố định tiêu đề, khổ A4 ngang), nhập lại được; lọc `leader`/`department`/`no_due`;
+  `document_values` cho ô lọc; test lõi + FFI xanh
+
+- [x] Bảng đôn đốc: lọc theo lãnh đạo chỉ đạo / phòng chủ trì / chuyên viên; nhóm Quá hạn, Đến hạn <= 3 ngày, Chưa có hạn, Đang xử lý
+  (16/12: lựa chọn "Đôn đốc" ở Sổ văn bản, mọi hướng, mặc định việc còn mở, cột lãnh đạo/phòng/chuyên viên luôn hiện; `follow_up_test.dart`)
+- [x] (giao diện) Mục "Xuất bảng theo dõi (mẫu đơn vị)" ở bảng đôn đốc: chọn kỳ tháng/quý/năm, đầu trang lấy tên đơn vị từ gói cài gần nhất
+- [x] Xuất XLSX đúng mẫu: quốc hiệu, tên đơn vị (từ gói cấu hình), kỳ theo dõi (tháng/quý/năm), dòng tiêu đề, mỗi cán bộ một trang tính,
   khối chữ ký; tô màu quá hạn/sắp hạn; cố định dòng tiêu đề; chống chèn công thức (T21)
 - [ ] Mốc nhắc chọn được (mặc định 3 ngày, 1 ngày, đúng hạn) + nhắc "chưa có hạn"; thông báo chỉ số đếm (T20)
 - [ ] Thao tác nhanh: đổi trạng thái/ghi sản phẩm/gia hạn từ bảng; chọn nhiều (gộp với VB1)
+- [ ] Gom từ GV1: chọn trang tính ở màn xem trước nhập (trang "Tổng hợp" trùng tiêu đề), trần tổng dòng chỉ tính trang được lấy
+- [ ] `xlsx` xuất mở bằng `openpyxl` trong CI (tiêu chí nghiệm thu) - hiện test lõi đọc lại bằng calamine + kiểm không có `<f>`
 
 **Nghiệm thu**: test golden bảng đôn đốc, test nội dung ô tệp xuất (mở bằng `openpyxl` trong CI), test lập lịch nhắc. **Mô hình**: Sonnet
 
@@ -619,6 +630,8 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 - [ ] Bộ đệm SQLCipher riêng (không TsuLink/`.tsubak`), kéo tăng dần `updated_since` + ETag, hàng đợi ngoại tuyến + `If-Match`
 - [ ] Giao diện theo vai trò (Lãnh đạo / Văn thư / Trưởng phòng / Chuyên viên - ADR-0015 mục 2.3), quyền do máy chủ quyết
 - [ ] "Đưa lên hệ thống UBND" từ sổ cá nhân (chọn dòng), nút "Đôn đốc" cho lãnh đạo
+- [ ] Chủ dự án 16/12/2026: bấm "Đôn đốc" ⇒ app trên thiết bị đăng nhập tài khoản của người được đôn đốc HIỆN THÔNG BÁO (việc cần gấp) -
+  qua máy chủ `ubnd` (lớp nhắc từ máy chủ GV5), không qua TsuLink; nội dung thông báo theo T20 (không lộ trích yếu trên màn khoá)
 
 **Nghiệm thu**: test hợp đồng API với máy chủ thử của `ubnd`; ca 403/412/mất mạng; xoá bộ đệm khi đăng xuất. **Mô hình**: Opus → Sonnet
 

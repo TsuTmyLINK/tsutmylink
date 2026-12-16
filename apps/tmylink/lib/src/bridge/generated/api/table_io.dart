@@ -8,7 +8,7 @@ import 'error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `all_matching`, `into_core`, `issue`, `plan`
+// These functions are ignored because they are not marked as `pub`: `all_matching`, `into_core`, `issue`, `pack_unit_name`, `plan`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ImportDraft>>
@@ -223,18 +223,6 @@ class TrackingExport {
   /// Tháng 1-12 hoặc quý 1-4.
   final int index;
 
-  /// Cơ quan cấp trên (dòng 1 bên trái); rỗng ⇒ bỏ.
-  final String parentUnit;
-
-  /// Tên đơn vị lập bảng (gói cấu hình).
-  final String unitName;
-
-  /// Địa danh ở dòng ngày ký.
-  final String place;
-
-  /// Chức danh người duyệt (rỗng ⇒ "LÃNH ĐẠO VĂN PHÒNG").
-  final String approverTitle;
-
   /// Hôm nay `YYYY-MM-DD` (giờ địa phương).
   final String today;
 
@@ -245,25 +233,12 @@ class TrackingExport {
     required this.period,
     required this.year,
     required this.index,
-    required this.parentUnit,
-    required this.unitName,
-    required this.place,
-    required this.approverTitle,
     required this.today,
     required this.dueSoonDays,
   });
 
   @override
-  int get hashCode =>
-      period.hashCode ^
-      year.hashCode ^
-      index.hashCode ^
-      parentUnit.hashCode ^
-      unitName.hashCode ^
-      place.hashCode ^
-      approverTitle.hashCode ^
-      today.hashCode ^
-      dueSoonDays.hashCode;
+  int get hashCode => period.hashCode ^ year.hashCode ^ index.hashCode ^ today.hashCode ^ dueSoonDays.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -273,10 +248,6 @@ class TrackingExport {
           period == other.period &&
           year == other.year &&
           index == other.index &&
-          parentUnit == other.parentUnit &&
-          unitName == other.unitName &&
-          place == other.place &&
-          approverTitle == other.approverTitle &&
           today == other.today &&
           dueSoonDays == other.dueSoonDays;
 }

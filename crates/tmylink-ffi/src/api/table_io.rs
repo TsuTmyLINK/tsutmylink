@@ -298,10 +298,31 @@ impl DirectoryHandle {
 
     /// Xuất "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" đúng mẫu (`.xlsx`, mỗi cán bộ một trang tính) từ các văn
     /// bản khớp bộ lọc của bảng đôn đốc, lọc tiếp theo kỳ theo dõi (ADR-0015 mục 2.1 điểm 4).
+    ///
+    /// Đầu trang CHỈ lấy từ gói cấu hình (chủ dự án chốt 16/12/2026): tên đơn vị của gói cài gần nhất; gói chưa có cơ quan cấp
+    /// trên/địa danh ⇒ để trống; chức danh người duyệt theo mẫu.
     pub fn export_tracking(&self, query: DocumentQuery, options: TrackingExport) -> ApiResult<Vec<u8>> {
-        let opts = options.into_core()?;
+        let unit_name = self.pack_unit_name()?;
+        let opts = options.into_core(unit_name)?;
         let docs = self.all_matching(&query)?;
         Ok(tracking::export_tracking_xlsx(&docs, &opts)?)
+    }
+
+    /// Tên đơn vị của gói cấu hình cài gần nhất (không có gói ⇒ rỗng).
+    fn pack_unit_name(&self) -> ApiResult<String> {
+        let store = self.lock()?;
+        let latest = store
+            .installed_packs()?
+            .into_iter()
+            .max_by_key(|p| p.installed_ms);
+        let Some(p) = latest else {
+            return Ok(String::new());
+        };
+        let id = tmylink_core::pack_store::record_id(&p.pack_id, "unit", "");
+        Ok(store
+            .get::<tmylink_core::Unit>(&id)?
+            .map(|u| u.data.name)
+            .unwrap_or_default())
     }
 
     /// Mọi văn bản khớp bộ lọc (bỏ phân trang, giữ thứ tự sắp).
@@ -345,14 +366,6 @@ pub struct TrackingExport {
     pub year: u16,
     /// Tháng 1-12 hoặc quý 1-4.
     pub index: u8,
-    /// Cơ quan cấp trên (dòng 1 bên trái); rỗng ⇒ bỏ.
-    pub parent_unit: String,
-    /// Tên đơn vị lập bảng (gói cấu hình).
-    pub unit_name: String,
-    /// Địa danh ở dòng ngày ký.
-    pub place: String,
-    /// Chức danh người duyệt (rỗng ⇒ "LÃNH ĐẠO VĂN PHÒNG").
-    pub approver_title: String,
     /// Hôm nay `YYYY-MM-DD` (giờ địa phương).
     pub today: String,
     /// Ngưỡng "sắp tới hạn" (ngày, 0-30).
@@ -360,7 +373,7 @@ pub struct TrackingExport {
 }
 
 impl TrackingExport {
-    fn into_core(self) -> ApiResult<tracking::TrackingOptions> {
+    fn into_core(self, unit_name: String) -> ApiResult<tracking::TrackingOptions> {
         let period = match self.period {
             TrackingPeriodKind::Month => tracking::Period::Month {
                 year: self.year,
@@ -381,10 +394,10 @@ impl TrackingExport {
                 reason: Invalid::Format,
             })?;
         Ok(tracking::TrackingOptions {
-            parent_unit: self.parent_unit,
-            unit_name: self.unit_name,
-            place: self.place,
-            approver_title: self.approver_title,
+            parent_unit: String::new(),
+            unit_name,
+            place: String::new(),
+            approver_title: String::new(),
             period,
             today,
             due_soon_days: self.due_soon_days,
@@ -513,10 +526,6 @@ mod tests {
             period,
             year: 2026,
             index,
-            parent_unit: "UBND xã Mẫu".into(),
-            unit_name: "Văn phòng".into(),
-            place: String::new(),
-            approver_title: String::new(),
             today: "2026-12-16".into(),
             due_soon_days: 3,
         };

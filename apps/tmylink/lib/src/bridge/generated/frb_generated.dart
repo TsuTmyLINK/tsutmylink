@@ -152,7 +152,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<String>> crateApiDirectoryDirectoryHandleDocumentValues({
     required DirectoryHandle that,
-    required DocColumn column,
+    required DocValueColumn column,
   });
 
   Future<Uint8List> crateApiDirectoryDirectoryHandleExportDocuments({
@@ -879,7 +879,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @override
   Future<List<String>> crateApiDirectoryDirectoryHandleDocumentValues({
     required DirectoryHandle that,
-    required DocColumn column,
+    required DocValueColumn column,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -889,7 +889,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          sse_encode_doc_column(column, serializer);
+          sse_encode_doc_value_column(column, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_list_String, decodeErrorData: sse_decode_api_error),
@@ -3449,12 +3449,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  DocColumn dco_decode_doc_column(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return DocColumn.values[raw as int];
-  }
-
-  @protected
   DocDirection dco_decode_doc_direction(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return DocDirection.values[raw as int];
@@ -3476,6 +3470,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DocStatus dco_decode_doc_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return DocStatus.values[raw as int];
+  }
+
+  @protected
+  DocValueColumn dco_decode_doc_value_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DocValueColumn.values[raw as int];
   }
 
   @protected
@@ -4096,17 +4096,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TrackingExport dco_decode_tracking_export(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return TrackingExport(
       period: dco_decode_tracking_period_kind(arr[0]),
       year: dco_decode_u_16(arr[1]),
       index: dco_decode_u_8(arr[2]),
-      parentUnit: dco_decode_String(arr[3]),
-      unitName: dco_decode_String(arr[4]),
-      place: dco_decode_String(arr[5]),
-      approverTitle: dco_decode_String(arr[6]),
-      today: dco_decode_String(arr[7]),
-      dueSoonDays: dco_decode_u_16(arr[8]),
+      today: dco_decode_String(arr[3]),
+      dueSoonDays: dco_decode_u_16(arr[4]),
     );
   }
 
@@ -4643,13 +4639,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  DocColumn sse_decode_doc_column(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return DocColumn.values[inner];
-  }
-
-  @protected
   DocDirection sse_decode_doc_direction(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -4675,6 +4664,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return DocStatus.values[inner];
+  }
+
+  @protected
+  DocValueColumn sse_decode_doc_value_column(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DocValueColumn.values[inner];
   }
 
   @protected
@@ -5526,20 +5522,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_period = sse_decode_tracking_period_kind(deserializer);
     var var_year = sse_decode_u_16(deserializer);
     var var_index = sse_decode_u_8(deserializer);
-    var var_parentUnit = sse_decode_String(deserializer);
-    var var_unitName = sse_decode_String(deserializer);
-    var var_place = sse_decode_String(deserializer);
-    var var_approverTitle = sse_decode_String(deserializer);
     var var_today = sse_decode_String(deserializer);
     var var_dueSoonDays = sse_decode_u_16(deserializer);
     return TrackingExport(
       period: var_period,
       year: var_year,
       index: var_index,
-      parentUnit: var_parentUnit,
-      unitName: var_unitName,
-      place: var_place,
-      approverTitle: var_approverTitle,
       today: var_today,
       dueSoonDays: var_dueSoonDays,
     );
@@ -6087,12 +6075,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_doc_column(DocColumn self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
   void sse_encode_doc_direction(DocDirection self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -6112,6 +6094,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_doc_status(DocStatus self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_doc_value_column(DocValueColumn self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
@@ -6741,10 +6729,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_tracking_period_kind(self.period, serializer);
     sse_encode_u_16(self.year, serializer);
     sse_encode_u_8(self.index, serializer);
-    sse_encode_String(self.parentUnit, serializer);
-    sse_encode_String(self.unitName, serializer);
-    sse_encode_String(self.place, serializer);
-    sse_encode_String(self.approverTitle, serializer);
     sse_encode_String(self.today, serializer);
     sse_encode_u_16(self.dueSoonDays, serializer);
   }
@@ -6930,7 +6914,7 @@ class DirectoryHandleImpl extends RustOpaque implements DirectoryHandle {
       RustLib.instance.api.crateApiDirectoryDirectoryHandleDocumentStats(that: this, today: today, days: days);
 
   /// Giá trị khác rỗng, không trùng của một cột (ô lọc bảng đôn đốc), sắp không dấu, tối đa 500.
-  Future<List<String>> documentValues({required DocColumn column}) =>
+  Future<List<String>> documentValues({required DocValueColumn column}) =>
       RustLib.instance.api.crateApiDirectoryDirectoryHandleDocumentValues(that: this, column: column);
 
   /// Xuất mọi văn bản khớp bộ lọc của bảng (bỏ phân trang, giữ thứ tự sắp) thành CSV/XLSX.
@@ -6939,6 +6923,9 @@ class DirectoryHandleImpl extends RustOpaque implements DirectoryHandle {
 
   /// Xuất "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" đúng mẫu (`.xlsx`, mỗi cán bộ một trang tính) từ các văn
   /// bản khớp bộ lọc của bảng đôn đốc, lọc tiếp theo kỳ theo dõi (ADR-0015 mục 2.1 điểm 4).
+  ///
+  /// Đầu trang CHỈ lấy từ gói cấu hình (chủ dự án chốt 16/12/2026): tên đơn vị của gói cài gần nhất; gói chưa có cơ quan cấp
+  /// trên/địa danh ⇒ để trống; chức danh người duyệt theo mẫu.
   Future<Uint8List> exportTracking({required DocumentQuery query, required TrackingExport options}) =>
       RustLib.instance.api.crateApiDirectoryDirectoryHandleExportTracking(that: this, query: query, options: options);
 

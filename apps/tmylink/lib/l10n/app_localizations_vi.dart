@@ -1713,4 +1713,64 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorAttachmentNotFound => 'Không tìm thấy tệp đính kèm.';
+
+  @override
+  String get docsTabFollowUp => 'Đôn đốc';
+
+  @override
+  String get docsFilterNoDue => 'Chưa có hạn';
+
+  @override
+  String get docsFilterInProgress => 'Đang xử lý';
+
+  @override
+  String docsFilterDueWithin(int days) {
+    return 'Đến hạn ≤ $days ngày';
+  }
+
+  @override
+  String get docsFilterOpenAll => 'Tất cả việc còn mở';
+
+  @override
+  String get docsFilterAnyone => 'Tất cả';
+
+  @override
+  String get docsFilterDepartment => 'Phòng chủ trì';
+
+  @override
+  String get docsFilterAssignee => 'Chuyên viên';
+
+  @override
+  String get docsExportTracking => 'Xuất bảng theo dõi (mẫu đơn vị)';
+
+  @override
+  String get trackingTitle => 'Xuất bảng theo dõi, đôn đốc';
+
+  @override
+  String get trackingPeriod => 'Kỳ theo dõi';
+
+  @override
+  String get trackingMonth => 'Tháng';
+
+  @override
+  String get trackingQuarter => 'Quý';
+
+  @override
+  String get trackingYear => 'Năm';
+
+  @override
+  String trackingMonthValue(int month) {
+    return 'Tháng $month';
+  }
+
+  @override
+  String trackingQuarterValue(int quarter) {
+    return 'Quý $quarter';
+  }
+
+  @override
+  String get trackingHint => 'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.';
+
+  @override
+  String get trackingExport => 'Xuất';
 }

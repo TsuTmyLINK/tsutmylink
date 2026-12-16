@@ -126,6 +126,9 @@ final class MemoryDocumentRepository implements DocumentRepository {
       }
       if (q.statuses.isNotEmpty && !q.statuses.contains(d.status)) return false;
       if (q.assignee case final a? when a.isNotEmpty && d.assignee != a) return false;
+      if (q.leader case final a? when a.isNotEmpty && d.leader != a) return false;
+      if (q.department case final a? when a.isNotEmpty && d.department != a) return false;
+      if (q.noDue && d.dueOn != null) return false;
       if (q.dueFrom case final f? when (d.dueOn == null || d.dueOn!.compareTo(f) < 0)) return false;
       if (q.dueTo case final t? when (d.dueOn == null || d.dueOn!.compareTo(t) > 0)) return false;
       if (q.overdueOn case final o?) {
@@ -210,6 +213,13 @@ final class MemoryDocumentRepository implements DocumentRepository {
       DocumentQuery(
         direction: query.direction,
         statuses: query.statuses,
+        noDue: query.noDue,
+        leader: query.leader,
+        department: query.department,
+        assignee: query.assignee,
+        overdueOn: query.overdueOn,
+        dueFrom: query.dueFrom,
+        dueTo: query.dueTo,
         text: query.text,
         sort: query.sort,
         descending: query.descending,
@@ -218,6 +228,28 @@ final class MemoryDocumentRepository implements DocumentRepository {
       ),
     );
     return utf8.encode(all.items.map((d) => d.summary).join('\n'));
+  }
+
+  /// Lần xuất bảng theo dõi gần nhất (test).
+  (DocumentQuery, TrackingExport)? lastTrackingExport;
+
+  @override
+  Future<Uint8List> exportTracking(DocumentQuery query, TrackingExport options) async {
+    lastTrackingExport = (query, options);
+    return Uint8List.fromList(utf8.encode('tracking'));
+  }
+
+  @override
+  Future<List<String>> values(DocValueColumn column) async {
+    final out = {
+      for (final d in _docs)
+        switch (column) {
+          DocValueColumn.leader => d.leader,
+          DocValueColumn.department => d.department,
+          DocValueColumn.assignee => d.assignee,
+        },
+    }..remove('');
+    return out.toList()..sort((a, b) => viNormalize(a).compareTo(viNormalize(b)));
   }
 
   DocumentDto _dto(String id, DocumentInput i) {

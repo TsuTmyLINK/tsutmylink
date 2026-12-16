@@ -10,18 +10,6 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `date`, `dto`, `normalize_page_size`, `query_filter`, `to_document`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
 
-/// Cột người/đơn vị cho ô lọc bảng đôn đốc.
-enum DocColumn {
-  /// Lãnh đạo chỉ đạo.
-  leader,
-
-  /// Phòng chuyên môn chủ trì.
-  department,
-
-  /// Chuyên viên trực tiếp xử lý.
-  assignee,
-}
-
 /// Hướng văn bản.
 enum DocDirection {
   /// Văn bản đến.
@@ -62,6 +50,18 @@ enum DocStatus {
 
   /// Huỷ / không xử lý.
   cancelled,
+}
+
+/// Cột người/đơn vị cho ô lọc bảng đôn đốc.
+enum DocValueColumn {
+  /// Lãnh đạo chỉ đạo.
+  leader,
+
+  /// Phòng chuyên môn chủ trì.
+  department,
+
+  /// Chuyên viên trực tiếp xử lý.
+  assignee,
 }
 
 /// Một văn bản (DTO). Ngày dạng `YYYY-MM-DD`.

@@ -9,9 +9,17 @@ import '../bridge/generated/api/table_io.dart';
 export '../bridge/generated/api/attachments.dart' show AttachmentContent, AttachmentDto;
 export '../bridge/generated/api/dashboard.dart' show DocumentStatsDto, StatusCountsDto;
 export '../bridge/generated/api/documents.dart'
-    show DocDirection, DocSort, DocStatus, DocumentDto, DocumentInput, DocumentPage, DocumentQuery;
+    show DocDirection, DocSort, DocStatus, DocValueColumn, DocumentDto, DocumentInput, DocumentPage, DocumentQuery;
 export '../bridge/generated/api/table_io.dart'
-    show DocField, ImportCheck, ImportIssue, ImportIssueKind, ImportPreview, TableKind;
+    show
+        DocField,
+        ImportCheck,
+        ImportIssue,
+        ImportIssueKind,
+        ImportPreview,
+        TableKind,
+        TrackingExport,
+        TrackingPeriodKind;
 export 'paging.dart';
 
 /// Tệp nhập đã đọc (bảng giữ ở lõi Rust giữa các bước xem trước → kiểm → ghi).
@@ -44,6 +52,12 @@ abstract interface class DocumentRepository {
 
   /// Mọi văn bản khớp bộ lọc của bảng (bỏ phân trang) thành CSV/XLSX.
   Future<Uint8List> export(DocumentQuery query, TableKind kind);
+
+  /// Bảng theo dõi, đôn đốc đúng mẫu đơn vị (`.xlsx`, mỗi cán bộ một trang tính) - ADR-0015 mục 2.1 điểm 4.
+  Future<Uint8List> exportTracking(DocumentQuery query, TrackingExport options);
+
+  /// Giá trị (không trùng, sắp không dấu) của một cột người/đơn vị cho ô lọc bảng đôn đốc.
+  Future<List<String>> values(DocValueColumn column);
 
   /// Đếm cho trang Tổng quan: [today] `YYYY-MM-DD` giờ địa phương, [days] số ngày tới (lõi kẹp 1..31).
   Future<DocumentStatsDto> stats(String today, {int days = 7});
@@ -87,6 +101,11 @@ final class RustDocumentRepository implements DocumentRepository {
   Future<DocumentImport> openImport(Uint8List bytes) async => _RustImport(_h, await ImportDraft.open(bytes: bytes));
   @override
   Future<Uint8List> export(DocumentQuery query, TableKind kind) => _h.exportDocuments(query: query, kind: kind);
+  @override
+  Future<Uint8List> exportTracking(DocumentQuery query, TrackingExport options) =>
+      _h.exportTracking(query: query, options: options);
+  @override
+  Future<List<String>> values(DocValueColumn column) => _h.documentValues(column: column);
   @override
   Future<DocumentStatsDto> stats(String today, {int days = 7}) => _h.documentStats(today: today, days: days);
   @override
