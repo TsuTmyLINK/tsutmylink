@@ -3,7 +3,7 @@
 - **Mã phiếu**: BG-0012
 - **Từ**: `agent-tsutmylink` - **Đến**: phiên sau của `agent-tsutmylink`
 - **Thời điểm**: 17/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: HOÀN THÀNH
 - **Nhánh git**: `qt2/tai-khoan-passkey` (đã đẩy; xem PR của nhánh)
 
 ## 1. Việc đã làm xong
@@ -50,3 +50,5 @@ Không.
 ## 7. Kết quả xử lý
 
 - 17/12: QT2 (#101) đã gộp. QT1 trên staging ĐẠT (PR #102, chờ 👤 gộp - LO-0047). Phần còn lại: xem `logs/STATE.md` mục "QT1 trên hạ tầng thật". Phiếu giữ MỞ.
+
+- 17/12: #102 đã gộp, QT1 nghiệm thu cả production. Việc kế QT3 ghi ở `logs/STATE.md`.

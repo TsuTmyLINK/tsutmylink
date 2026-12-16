@@ -39,15 +39,11 @@
   KHÔNG làm tài khoản người dùng app/QT6, KHÔNG kiểm link từ phía máy chủ. Bước kế: QT1 (nền máy chủ).
 - [x] **QT2 - tài khoản, passkey, phân quyền** (17/12, nhánh `qt2/tai-khoan-passkey`): API + giao diện + migration `0002` + lệnh một lần tạo chủ
   đầu tiên/cửa khẩn cấp; 70 test; rà độc lập opus 3 lượt, bài học chính: mọi lô ghi phải có rào chắn kiểm lại trạng thái trong giao dịch.
-- **QT1 trên hạ tầng thật** (17/12, PR #102 nhánh `qt1/dien-ha-tang`): staging đã migration + deploy, `/healthz` bằng Service Token 200, không JWT
-  302, `workers.dev` tắt; sửa lỗi mọi request 403 (`redirect: 'error'`, KN-0065). Rà opus ĐẠT, CI xanh. CÒN: 👤 gộp #102 (hook chặn nhầm, LO-0047) ⇒
-  đặt biến `ADMIN_DEPLOY_ENABLED=true`, chạy `admin.yml`, nghiệm thu production (token CI thiếu `DNS · Edit`: lỗi tên miền ⇒ báo phiên điều phối),
-  đóng XD-0076; 👤 tạo chủ đầu tiên trên staging (runbook mục 4) + 2 passkey; thử 409 `xung-dot`. Sau đó QT3.
-- [ ] **QT1 - nền máy chủ** (17/12, PR #99 đã gộp `e762373`, rà độc lập opus ĐẠT, 4 mục nên sửa đã sửa): PHẦN MÃ XONG - `admin/` (Worker kiểm JWT Access trước cả tệp tĩnh, `/healthz`, SPA rỗng,
-  D1 migration 0001, `openapi.yaml`, header an toàn, log danh sách trắng), 23 test, CI `admin.yml`, `signed_feed` + `admin_egress` ở `network-egress.json`.
-  CÒN 👤: dựng D1/tên miền/ứng dụng Access thật + token nhóm Workers/D1 (token tầng 0 hiện chỉ Pages) - `docs/runbooks/QUAN-TRI-HA-TANG.md`; điền
-  `database_id`/`ACCESS_AUD` rồi đặt biến repo `ADMIN_DEPLOY_ENABLED=true`. Nghiệm thu QT1 (healthz trên môi trường thử) chờ các việc này.
-  **XD-0076** đã dựng xong 17/12 (mục 4 phiếu `~/projects/tsudev/logs/handover/20261217_XD-0076_*`); phần còn lại thuộc repo này.
+- **Bước kế**: Phase QT3 (ngữ cảnh mới, Opus lập phương án trước; lưu ý ở BG-0012 mục 5).
+- 👤 còn: tạo chủ đầu tiên trên staging (`docs/runbooks/QUAN-TRI-HA-TANG.md` mục 4) + đăng ký 2 passkey; sau đó agent thử một lượt 409 `xung-dot`.
+- [x] **QT1 - nền máy chủ** (17/12, PR #99 + #102): `admin/` chạy thật hai môi trường sau Cloudflare Access; `/healthz` 200 bằng Service Token,
+  không JWT 302, `workers.dev` tắt; deploy production qua CI (`ADMIN_DEPLOY_ENABLED=true`). Lỗi 403 mọi request do `redirect: 'error'`: KN-0065.
+  Phiếu mở gửi bộ quy ước: LO-0047 (hook chặn nhầm), KN-0065.
 - [x] P0 - Khởi tạo dự án + kế hoạch
 - [x] P1 - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (PR #1-#5 đã gộp vào `main`) - phiếu `logs/handover/20261202-05_*`
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`
