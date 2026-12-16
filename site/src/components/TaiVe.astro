@@ -81,8 +81,8 @@ const moTa: Record<string, string> = {
       <tbody>{NEN_TANG.map((n) => <tr><th scope="row">{n.ten}</th><td>{NHAN_TRANG_THAI[n.trangThai]}</td><td>{moTa[n.ma]}</td></tr>)}</tbody>
     </table></div>
     <h2>Theo dõi bản phát hành</h2>
-    <p>App tự kiểm bản mới và báo ngay trong app; ghi chú từng bản ở trang <a href="/nhat-ky/">Nhật ký thay đổi</a>.
-      Chỉ tải từ trang này, winget hoặc Scoop.</p>
+    <p>App tự kiểm bản mới khi mở và định kỳ, rồi báo trong app; ghi chú từng bản ở trang <a href="/nhat-ky/">Nhật ký thay đổi</a>.
+      {`Chỉ tải từ ${['trang này', ...(winget ? ['winget'] : []), ...(scoop ? ['Scoop'] : [])].join(', ')}.`}</p>
     <p>Danh bạ để thử: tải <a href="/goi-cau-hinh/">gói cấu hình mẫu</a>.</p>
   </article>
 </div>
