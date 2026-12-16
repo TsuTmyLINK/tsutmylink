@@ -51,6 +51,8 @@ CREATE TABLE phien (
   bam TEXT PRIMARY KEY NOT NULL,
   id TEXT NOT NULL UNIQUE,
   tai_khoan_id TEXT NOT NULL REFERENCES tai_khoan (id),
+  -- Passkey đã mở phiên: thu hồi passkey thì thu hồi luôn các phiên này.
+  passkey_id TEXT NOT NULL,
   thiet_bi TEXT NOT NULL,
   tao_luc TEXT NOT NULL,
   hoat_dong_luc TEXT NOT NULL,
@@ -101,3 +103,7 @@ CREATE TABLE de_nghi (
   duyet_luc TEXT,
   trang_thai TEXT NOT NULL CHECK (trang_thai IN ('cho_duyet', 'da_duyet', 'da_lam', 'huy'))
 ) STRICT;
+
+-- Rào chắn trong lô D1: `INSERT INTO rao_chan SELECT CASE WHEN <điều kiện> THEN 1 END` vi phạm NOT NULL khi điều kiện sai ⇒ CẢ lô bị huỷ.
+-- Dùng để kiểm lại trạng thái đã đọc ngay trong giao dịch ghi (chống kiểm-rồi-dùng). Bảng luôn rỗng sau mỗi lô.
+CREATE TABLE rao_chan (ok INTEGER NOT NULL) STRICT;

@@ -55,6 +55,7 @@ export function cookieXoa(): string {
 export async function taoPhien(
   db: D1Database,
   taiKhoanId: string,
+  passkeyId: string,
   thietBi: string,
   bayMs: number,
 ): Promise<{ cauLenh: D1PreparedStatement; id: string; setCookie: string; csrf: string }> {
@@ -63,9 +64,9 @@ export async function taoPhien(
   const luc = isoLuc(bayMs);
   const cauLenh = db
     .prepare(
-      'INSERT INTO phien (bam, id, tai_khoan_id, thiet_bi, tao_luc, hoat_dong_luc, het_han_luc, xac_thuc_lai_luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO phien (bam, id, tai_khoan_id, passkey_id, thiet_bi, tao_luc, hoat_dong_luc, het_han_luc, xac_thuc_lai_luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
-    .bind(await sha256Hex(ma), id, taiKhoanId, thietBi.slice(0, 160), luc, luc, isoLuc(bayMs + TUYET_DOI_MS), luc);
+    .bind(await sha256Hex(ma), id, taiKhoanId, passkeyId, thietBi.slice(0, 160), luc, luc, isoLuc(bayMs + TUYET_DOI_MS), luc);
   return { cauLenh, id, setCookie: cookiePhien(ma), csrf: await maCsrf(ma) };
 }
 

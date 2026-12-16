@@ -17,6 +17,9 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'email-da-co': 'Email này đã có tài khoản.',
   'passkey-cuoi': 'Không thu hồi được passkey cuối cùng của bạn.',
   'chua-du-24-gio': 'Đề nghị chỉ thực hiện được sau 24 giờ kể từ lúc tạo.',
+  'de-nghi-het-han': 'Đề nghị đã quá 7 ngày, hãy tạo lại.',
+  'nguoi-duyet-het-hieu-luc': 'Người duyệt không còn quyền phát hành, hãy tạo lại đề nghị.',
+  'xung-dot': 'Dữ liệu vừa thay đổi, hãy tải lại rồi thử lại.',
   'can-xac-thuc-hanh-dong': 'Cần xác nhận lại bằng passkey cho đúng thao tác này.',
 };
 
@@ -227,6 +230,70 @@ function hienLienKet(lienKet: string): void {
   o.select();
 }
 
+// Chi tiết một tài khoản thấp hơn: đổi tên, đổi email, thu hồi từng passkey/phiên.
+async function moChiTiet(id: string): Promise<void> {
+  const r = await goi('GET', `/api/tai-khoan/${id}`);
+  const t = r.j['tai_khoan'] as O;
+  const ten = el('input', { value: chu(t['ten']), maxlength: '80' });
+  const email = el('input', { type: 'email', value: chu(t['email']), maxlength: '254' });
+  const hop = el('dialog', { 'aria-label': `Chi tiết ${chu(t['email'])}` });
+  // Đóng hộp trước khi làm: thông báo kết quả/lỗi nằm ở trang chính, phía sau hộp thoại.
+  const nutThuHoi = (loai: 'passkey' | 'phien', con: O) =>
+    nut(
+      'Thu hồi',
+      async () => {
+        hop.close();
+        const ly = await hoiLyDo(`Thu hồi ${loai === 'passkey' ? 'passkey' : 'phiên'} của ${chu(t['email'])}`);
+        if (!ly) return;
+        await ketQuaGiam(await goi('POST', `/api/tai-khoan/${id}/${loai}/${chu(con['id'])}/thu-hoi`, { ly_do: ly }), 'Đã thu hồi.');
+      },
+      true,
+    );
+  them(
+    hop,
+    el('h2', {}, `${chu(t['ten'])} · ${chu(t['email'])}`),
+    el(
+      'div',
+      { class: 'hang' },
+      el('label', {}, 'Tên ', ten),
+      nut('Lưu tên', async () => {
+        hop.close();
+        await ketQuaGiam(await goi('POST', `/api/tai-khoan/${id}`, { ten: ten.value }), 'Đã đổi tên.');
+      }),
+    ),
+    el(
+      'div',
+      { class: 'hang' },
+      el('label', {}, 'Email ', email),
+      nut('Đổi email', async () => {
+        hop.close();
+        const ly = await hoiLyDo(`Đổi email ${chu(t['email'])} thành ${email.value}`);
+        if (!ly) return;
+        await ketQuaGiam(await goi('POST', `/api/tai-khoan/${id}`, { email: email.value, ly_do: ly }), 'Đã đổi email.');
+      }),
+    ),
+    el('h3', {}, 'Passkey'),
+    bang(
+      ['Tên', 'Tạo lúc', ''],
+      (r.j['passkey'] as O[]).map((k) => [chu(k['ten']), ngay(k['tao_luc']), typeof k['thu_hoi_luc'] === 'string' ? 'Đã thu hồi' : nutThuHoi('passkey', k)]),
+    ),
+    el('h3', {}, 'Phiên đang mở'),
+    bang(
+      ['Thiết bị', 'Hoạt động gần nhất', ''],
+      (r.j['phien'] as O[]).map((k) => [chu(k['thiet_bi']).slice(0, 60), ngay(k['hoat_dong_luc']), nutThuHoi('phien', k)]),
+    ),
+    nut('Đóng', () => {
+      hop.close();
+      return Promise.resolve();
+    }),
+  );
+  hop.addEventListener('close', () => {
+    hop.remove();
+  });
+  them(document.body, hop);
+  hop.showModal();
+}
+
 async function phanTaiKhoan(toi: Toi): Promise<HTMLElement> {
   const r = await goi('GET', '/api/tai-khoan');
   const ds = r.j['tai_khoan'] as O[];
@@ -246,7 +313,7 @@ async function phanTaiKhoan(toi: Toi): Promise<HTMLElement> {
         },
         nguy,
       );
-    const o = el('span', {});
+    const o = el('span', {}, nut('Chi tiết', () => moChiTiet(id)));
     if (t['xoa_luc']) return el('span', {}, hanhDong('Khôi phục', 'khoi-phuc', 'Đã khôi phục.'));
     them(o, t['trang_thai'] === 'khoa' ? hanhDong('Mở khoá', 'mo-khoa', 'Đã mở khoá.') : hanhDong('Khoá', 'khoa', 'Đã khoá.', true));
     them(o, 
@@ -311,6 +378,16 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
     'section',
     {},
     el('h2', {}, 'Đề nghị chờ duyệt (luật hai người)'),
+    el(
+      'p',
+      {},
+      `Chế độ hai người: ${toi.che_do_hai_nguoi ? 'đang bật' : 'đang tắt'}. `,
+      nut(toi.che_do_hai_nguoi ? 'Đề nghị tắt' : 'Bật', async () => {
+        const ly = await hoiLyDo(toi.che_do_hai_nguoi ? 'Đề nghị tắt chế độ hai người' : 'Bật chế độ hai người');
+        if (!ly) return;
+        await ketQuaGiam(await goi('POST', `/api/he-thong/hai-nguoi/${toi.che_do_hai_nguoi ? 'tat' : 'bat'}`, { ly_do: ly }), 'Đã bật chế độ hai người.');
+      }),
+    ),
     ds.length === 0
       ? el('p', {}, 'Không có đề nghị nào.')
       : bang(
@@ -323,12 +400,16 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
                 nut('Duyệt', async () => {
                   const ly = await hoiLyDo('Duyệt đề nghị');
                   if (!ly) return;
-                  await goi('POST', `/api/de-nghi/${id}/duyet`, { ly_do: ly });
+                  const xac = await xacThucHanhDong('de_nghi.duyet', id, {});
+                  await goi('POST', `/api/de-nghi/${id}/duyet`, { ly_do: ly, xac_thuc: xac });
                   await moTrang();
                 }),
               );
             if (d['trang_thai'] === 'da_duyet' && d['boi'] === toi.tai_khoan.id)
-              them(nutDs, nut('Thực hiện', async () => ketQuaGiam(await goi('POST', `/api/de-nghi/${id}/thuc-hien`, {}), 'Đã thực hiện.')));
+              them(nutDs, nut('Thực hiện', async () => {
+                const xac = await xacThucHanhDong('de_nghi.thuc_hien', id, {});
+                await ketQuaGiam(await goi('POST', `/api/de-nghi/${id}/thuc-hien`, { xac_thuc: xac }), 'Đã thực hiện.');
+              }));
             them(nutDs, 
               nut('Huỷ', async () => {
                 await goi('POST', `/api/de-nghi/${id}/huy`, {});

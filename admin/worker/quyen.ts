@@ -19,7 +19,8 @@ export type HanhDong =
   | 'tai_khoan.thu_hoi_phien'
   | 'kiem_toan.xem'
   | 'de_nghi.xem'
-  | 'he_thong.tat_hai_nguoi';
+  | 'he_thong.tat_hai_nguoi'
+  | 'he_thong.bat_hai_nguoi';
 
 const QUAN_LY: readonly VaiTro[] = ['chu', 'quan_tri'];
 
@@ -39,6 +40,7 @@ export const MA_TRAN: Readonly<Record<HanhDong, readonly VaiTro[]>> = {
   'kiem_toan.xem': ['chu', 'quan_tri', 'giam_sat'],
   'de_nghi.xem': QUAN_LY,
   'he_thong.tat_hai_nguoi': QUAN_LY,
+  'he_thong.bat_hai_nguoi': QUAN_LY,
 };
 
 export function duoc(vai: string, hd: HanhDong): boolean {
@@ -67,4 +69,5 @@ export function vaiPhatHanh(vai: string): boolean {
 }
 
 // Trong số thao tác nhạy (L6), các thao tác này còn đòi thử thách WebAuthn GẮN băm của chính hành động, dùng một lần.
-export const GAN_HANH_DONG: ReadonlySet<string> = new Set(['tai_khoan.doi_vai_tro', 'tai_khoan.cap_lai']);
+// Duyệt / thực hiện đề nghị cũng gắn (đối tượng = id đề nghị): cookie bị trộm trong cửa sổ 5 phút không duyệt/thực hiện được.
+export const GAN_HANH_DONG: ReadonlySet<string> = new Set(['tai_khoan.doi_vai_tro', 'tai_khoan.cap_lai', 'de_nghi.duyet', 'de_nghi.thuc_hien']);

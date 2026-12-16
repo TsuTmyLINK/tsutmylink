@@ -21,7 +21,7 @@ const b64url = (b) => Buffer.from(b).toString('base64url');
 const sha256Hex = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 const q = (s) => (s === null ? 'NULL' : `'${String(s).replace(/'/g, "''")}'`);
 
-// PHẢI khớp worker/kiem-toan-bam.ts (test/lenh-mot-lan.test.ts kiểm chéo bằng kiemChuoi).
+// PHẢI khớp worker/kiem-toan-bam.ts (test/api.test.ts kiểm chéo bằng kiemChuoi).
 export function bamDong(bamTruoc, d) {
   return sha256Hex(JSON.stringify([bamTruoc, d.luc, d.ai, d.hanh_dong, d.doi_tuong, d.ly_do, d.truoc, d.sau]));
 }
@@ -63,10 +63,12 @@ export function taoSql({ email, ten, bay, bamTruoc, khanCap, hienCo, soChu, ma =
     dong = { luc, ai: 'cua-khan-cap', hanh_dong: 'cua_khan_cap.cap_lai', doi_tuong: `tk:${id}`, ly_do: 'runbook cua khan cap', truoc: null, sau: JSON.stringify({ passkey: 'thu-hoi-het' }) };
   }
   const bam = bamDong(bamTruoc, dong);
-  cau.push(
+  // Dòng kiểm toán đứng ĐẦU: nếu nó trượt (Worker vừa ghi xen ⇒ UNIQUE bam_truoc) thì lệnh dừng trước mọi thay đổi trạng thái,
+  // kể cả khi `wrangler d1 execute --file` không chạy như một giao dịch. Sau khi chạy, main() đọc lại đuôi chuỗi để kiểm.
+  cau.unshift(
     `INSERT INTO kiem_toan (luc, ai, hanh_dong, doi_tuong, ly_do, truoc, sau, bam_truoc, bam) VALUES (${[dong.luc, dong.ai, dong.hanh_dong, dong.doi_tuong, dong.ly_do, dong.truoc, dong.sau, bamTruoc, bam].map(q).join(', ')});`,
   );
-  return { sql: cau.join('\n'), ma };
+  return { sql: cau.join('\n'), ma, bam };
 }
 
 function thamSo(argv) {
@@ -94,7 +96,7 @@ function main() {
   const doc = (sql) => wrangler(o.env, ['--command', sql])[0]?.results ?? [];
   const chu = doc("SELECT id, email, vai_tro FROM tai_khoan WHERE vai_tro = 'chu'");
   const cuoi = doc('SELECT bam FROM kiem_toan ORDER BY id DESC LIMIT 1')[0];
-  const { sql, ma } = taoSql({
+  const { sql, ma, bam } = taoSql({
     email,
     ten,
     bay: Date.now(),
@@ -111,6 +113,9 @@ function main() {
   } finally {
     rmSync(tam, { recursive: true, force: true });
   }
+  const sau = doc('SELECT bam FROM kiem_toan ORDER BY id DESC LIMIT 1')[0];
+  const lm = doc(`SELECT COUNT(*) AS c FROM loi_moi WHERE bam = '${createHash('sha256').update(ma, 'utf8').digest('hex')}'`)[0];
+  if (sau?.bam !== bam || lm?.c !== 1) throw new Error('kiểm sau khi ghi KHÔNG khớp (đuôi chuỗi kiểm toán hoặc lời mời) - không dùng liên kết, rà nhật ký rồi chạy lại');
   const mien = o.env === 'staging' ? 'quantri-tmylink-thu.tsumind.com' : 'quantri-tmylink.tsumind.com';
   writeFileSync(o.ra, `https://${mien}/kich-hoat#${ma}\n`, { mode: 0o600 });
   chmodSync(o.ra, 0o600);

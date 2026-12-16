@@ -11,4 +11,4 @@ export declare function taoSql(p: {
   hienCo: { id: string; email: string; vai_tro: string } | null;
   soChu: number;
   ma?: string;
-}): { sql: string; ma: string };
+}): { sql: string; ma: string; bam: string };

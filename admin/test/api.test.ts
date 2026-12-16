@@ -363,6 +363,7 @@ describe('ma trận vai trò × hành động (L4 + phân cấp)', () => {
     { hd: 'kiem_toan.xem', m: 'GET', duong: () => '/api/kiem-toan', coDich: false },
     { hd: 'kiem_toan.xem', m: 'GET', duong: () => '/api/kiem-toan/kiem-chuoi', coDich: false },
     { hd: 'de_nghi.xem', m: 'GET', duong: () => '/api/de-nghi', coDich: false },
+    { hd: 'he_thong.bat_hai_nguoi', m: 'POST', duong: () => '/api/he-thong/hai-nguoi/bat', than: {}, coDich: false },
     { hd: 'he_thong.tat_hai_nguoi', m: 'POST', duong: () => '/api/he-thong/hai-nguoi/tat', than: {}, coDich: false },
   ];
 
@@ -463,14 +464,19 @@ describe('luật hai người', () => {
     expect((await goi(chu, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'tu duyet' })).status).toBe(403);
     expect((await goi(qt, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'tu duyet' })).status).toBe(403);
     if ((await goi(qt2, 'GET', '/api/toi')).j['xac_thuc_lai_con_han'] !== true) await xacThucLai(qt2);
-    expect((await goi(qt2, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'dong y' })).status).toBe(200);
+    // Duyệt đòi thử thách gắn đúng đề nghị này: cửa sổ 5 phút chung là không đủ (L6).
+    expect((await goi(qt2, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'dong y' })).j.loi).toBe('can-xac-thuc-hanh-dong');
+    const xd = await ganHanhDong(qt2, 'de_nghi.duyet', id, {});
+    expect((await goi(qt2, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'dong y', xac_thuc: xd })).status).toBe(200);
 
     expect((await goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, {})).j.loi).toBe('chua-du-24-gio');
     vi.setSystemTime(T0 + 24 * 3600_000 + 60_000);
     // Phiên đã hết hạn sau 24 giờ ⇒ đăng nhập lại.
     expect((await dangNhap(chu)).status).toBe(200);
     expect((await goi(qt2, 'POST', `/api/de-nghi/${id}/thuc-hien`, {})).status).toBe(401); // qt2 hết phiên
-    expect((await goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, {})).status).toBe(200);
+    expect((await goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, {})).j.loi).toBe('can-xac-thuc-hanh-dong');
+    const xt = await ganHanhDong(chu, 'de_nghi.thuc_hien', id, {});
+    expect((await goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, { xac_thuc: xt })).status).toBe(200);
     const tk = sqlite.prepare('SELECT trang_thai FROM tai_khoan WHERE id = ?').get(qt.id) as { trang_thai: string };
     expect(tk.trang_thai).toBe('khoa');
     // Cờ bền: vẫn bật dù số người phát hành giảm.
@@ -492,6 +498,96 @@ describe('luật hai người', () => {
     const ds = (await goi(chu, 'GET', '/api/toi')).j['passkey'] as { id: string }[];
     expect((await goi(chu, 'POST', `/api/passkey/${can(ds[1]).id}/thu-hoi`, { ly_do: 'mat may' })).status).toBe(200);
     expect((await goi(chu, 'POST', `/api/passkey/${can(ds[0]).id}/thu-hoi`, { ly_do: 'mat may' })).j.loi).toBe('passkey-cuoi');
+  });
+});
+
+describe('hồi quy theo rà độc lập QT2', () => {
+  // Dựng: chu + qt (đích) + qt2 (người duyệt), cờ hai người bật, một đề nghị khoá qt đã được qt2 duyệt, đã qua 24 giờ.
+  async function deNghiDaDuyet() {
+    const chu = await taoChu(2);
+    const qt = await taoNguoi(chu, 'qt@example.com', 'quan_tri', 2);
+    const qt2 = await taoNguoi(chu, 'qt2@example.com', 'quan_tri', 2);
+    const id = (await goi(chu, 'POST', `/api/tai-khoan/${qt.id}/khoa`, { ly_do: 'nghi bi chiem' })).j['de_nghi'] as string;
+    const xd = await ganHanhDong(qt2, 'de_nghi.duyet', id, {});
+    expect((await goi(qt2, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'dong y', xac_thuc: xd })).status).toBe(200);
+    vi.setSystemTime(T0 + 24 * 3600_000 + 60_000);
+    expect((await dangNhap(chu)).status).toBe(200);
+    expect((await dangNhap(qt2)).status).toBe(200);
+    return { chu, qt, qt2, id };
+  }
+  const dem = (hd: string) => dongKiemToan().filter((d) => d.hanh_dong === hd).length;
+  const trangThai = (id: string) => (sqlite.prepare('SELECT trang_thai FROM tai_khoan WHERE id = ?').get(id) as { trang_thai: string }).trang_thai;
+
+  it('thực hiện hai lần song song ⇒ chỉ một lần có hiệu lực, một dòng kiểm toán', async () => {
+    const { chu, id } = await deNghiDaDuyet();
+    const a = await ganHanhDong(chu, 'de_nghi.thuc_hien', id, {});
+    const b = await ganHanhDong(chu, 'de_nghi.thuc_hien', id, {});
+    const kq = await Promise.all([a, b].map((x) => goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, { xac_thuc: x })));
+    expect(kq.map((k) => k.status).sort()).toEqual([200, 409]);
+    expect(dem('tai_khoan.khoa')).toBe(1);
+  });
+
+  it('huỷ chạy song song với thực hiện ⇒ đúng một bên thắng, không bao giờ cả hai', async () => {
+    const { chu, qt, qt2, id } = await deNghiDaDuyet();
+    const a = await ganHanhDong(chu, 'de_nghi.thuc_hien', id, {});
+    const [th, h] = await Promise.all([goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, { xac_thuc: a }), goi(qt2, 'POST', `/api/de-nghi/${id}/huy`, {})]);
+    expect([th.status, h.status].sort()).toEqual([200, 409]);
+    expect(trangThai(qt.id)).toBe(th.status === 200 ? 'khoa' : 'hoat_dong');
+    expect(dem('tai_khoan.khoa') + dem('de_nghi.huy')).toBe(1);
+  });
+
+  it('người duyệt bị khoá trong lúc chờ, hoặc quá 7 ngày ⇒ không thực hiện được', async () => {
+    const { chu, qt2, id } = await deNghiDaDuyet();
+    sqlite.prepare("UPDATE tai_khoan SET trang_thai = 'khoa' WHERE id = ?").run(qt2.id);
+    expect((await goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, {})).j.loi).toBe('nguoi-duyet-het-hieu-luc');
+    sqlite.prepare("UPDATE tai_khoan SET trang_thai = 'hoat_dong' WHERE id = ?").run(qt2.id);
+    vi.setSystemTime(T0 + 7 * 24 * 3600_000 + 60_000);
+    expect((await dangNhap(chu)).status).toBe(200);
+    expect((await goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, {})).j.loi).toBe('de-nghi-het-han');
+  });
+
+  it('hai yêu cầu song song thu hồi hai passkey của người có 3 passkey ⇒ không tụt dưới 2 mà không qua đề nghị', async () => {
+    const chu = await taoChu(2);
+    const qt = await taoNguoi(chu, 'qt@example.com', 'quan_tri', 3);
+    const ds = (await goi(chu, 'GET', `/api/tai-khoan/${qt.id}`)).j['passkey'] as { id: string }[];
+    const kq = await Promise.all([ds[0], ds[1]].map((k) => goi(chu, 'POST', `/api/tai-khoan/${qt.id}/passkey/${can(k).id}/thu-hoi`, { ly_do: 'nghi lo khoa' })));
+    expect(kq.map((k) => k.status).sort()).toEqual([200, 409]);
+    const con = sqlite.prepare('SELECT COUNT(*) AS c FROM passkey WHERE tai_khoan_id = ? AND thu_hoi_luc IS NULL').get(qt.id) as { c: number };
+    expect(con.c).toBe(2);
+    expect(sqlite.prepare('SELECT COUNT(*) AS c FROM rao_chan').get()).toEqual({ c: 0 });
+  });
+
+  it('thu hồi passkey ⇒ phiên mở bằng passkey đó bị thu hồi, phiên khác còn', async () => {
+    const chu = await taoChu(2);
+    const khac = new Ban(chu.email);
+    khac.tb = [can(chu.tb[1])];
+    expect((await dangNhap(khac)).status).toBe(200);
+    expect((await goi(chu, 'POST', `/api/passkey/${can(khac.tb[0]).idCred}/thu-hoi`, { ly_do: 'mat may' })).status).toBe(200);
+    expect((await goi(khac, 'GET', '/api/toi')).status).toBe(401);
+    expect((await goi(chu, 'GET', '/api/toi')).status).toBe(200);
+  });
+
+  it('quản trị viên không thấy tài khoản ngang/cao hơn trong danh sách', async () => {
+    const chu = await taoChu();
+    const qt = await taoNguoi(chu, 'qt@example.com', 'quan_tri');
+    await taoNguoi(chu, 'qt2@example.com', 'quan_tri');
+    await taoNguoi(chu, 'bt@example.com', 'bien_tap');
+    const thay = ((await goi(qt, 'GET', '/api/tai-khoan')).j['tai_khoan'] as { email: string }[]).map((t) => t.email).sort();
+    expect(thay).toEqual(['bt@example.com', 'qt@example.com']);
+  });
+
+  it('vượt trần API theo phiên ⇒ ghi kiểm toán đúng một lần mỗi phút', async () => {
+    const chu = await taoChu();
+    rl.doc = false;
+    for (let i = 0; i < 5; i++) expect((await goi(chu, 'GET', '/api/toi')).status).toBe(429);
+    expect(dem('tan_suat.vuot')).toBe(1);
+  });
+
+  it('bật lại chế độ hai người làm ngay; đang bật ⇒ 409', async () => {
+    const chu = await taoChu(2);
+    expect((await goi(chu, 'POST', '/api/he-thong/hai-nguoi/bat', { ly_do: 'tang an toan' })).status).toBe(200);
+    expect((await goi(chu, 'GET', '/api/toi')).j['che_do_hai_nguoi']).toBe(true);
+    expect((await goi(chu, 'POST', '/api/he-thong/hai-nguoi/bat', { ly_do: 'tang an toan' })).j.loi).toBe('da-bat');
   });
 });
 
