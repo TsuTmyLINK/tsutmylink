@@ -639,10 +639,10 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 - [x] ADR-0019; phiếu `XD` gửi bộ quy ước (ngoại lệ ADR-0008); phiếu `HD` gửi `ubnd` (tách, rút `HD-0216` + `HD-0218`)
 - [x] Bộ quy ước ghi ngoại lệ cho máy chủ riêng + danh bạ tải qua mạng; xử lý dòng tsutmylink trong ADR-0035 - ADR-0037, `v13.101.0` (16/12, `XD-0075` ⇒ `HD-0226`; ADR-0019 đã sửa cho khớp)
-- [ ] THREAT_MODEL: chiếm tài khoản quản trị, lộ khoá ký danh bạ, bản phát giả/cũ, leo quyền, CSRF/XSS, dò mật khẩu, lộ CSDL; đóng T33-T36
-- [ ] Spike đo: Argon2id trên Workers gói miễn phí (không đạt ⇒ chỉ passkey, không hạ tham số băm); D1 cho phiên + kiểm toán có chuỗi băm; ghi số đo và chốt nền tảng vào ADR-0019
-- [ ] Chốt cách áp luật hai người khi phát hành, ngân sách giới hạn tần suất (hai tên miền đã chốt ở ADR-0037 mục 4)
-- [ ] Rà độc lập opus kiến trúc bảo mật
+- [x] THREAT_MODEL (bản 12, T38-T50): chiếm tài khoản quản trị, lộ khoá ký danh bạ, bản phát giả/cũ, leo quyền, CSRF/XSS, dò đường đăng nhập, lộ CSDL; đóng T33-T36
+- [x] Spike đo: Argon2id không đạt (≥ 82 ms / hạn 10 ms) ⇒ chỉ passkey; D1 cho phiên + kiểm toán có chuỗi băm đạt; số đo ở `docs/security/qt0-spike.md`, nền tảng chốt ở ADR-0019
+- [x] Chốt cách áp luật hai người khi phát hành, ngân sách giới hạn tần suất (ADR-0019 mục 2.3) (hai tên miền đã chốt ở ADR-0037 mục 4)
+- [x] Rà độc lập opus kiến trúc bảo mật (lượt 1 KHÔNG ĐẠT ⇒ sửa thiết kế; lượt 2 ĐẠT CÓ GÓP Ý ⇒ đã đưa vào ADR-0019)
 
 **Nghiệm thu**: bốn điều kiện ADR-0019 mục 2.7 đều đạt, có bằng chứng. **Mô hình**: Opus
 
@@ -656,13 +656,13 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 **Nghiệm thu**: trang quản trị rỗng + `/healthz` chạy trên môi trường thử, CI xanh. **Mô hình**: Sonnet
 
-### Phase QT2 - Tài khoản, mật khẩu, phân quyền
+### Phase QT2 - Tài khoản, passkey, phân quyền
 
 - [ ] Tạo tài khoản chủ đầu tiên bằng lệnh một lần; mời người dùng bằng liên kết một lần có hạn; không tự đăng ký
-- [ ] Đăng nhập + MFA bắt buộc (passkey, TOTP, mã dự phòng); phiên phía máy chủ, xem và thu hồi từng phiên; chống CSRF
-- [ ] Màn quản lý tài khoản: tạo, sửa, khoá, xoá mềm + khôi phục, đặt lại mật khẩu, buộc đổi mật khẩu, gán vai trò (KHÔNG làm loại "người dùng app" - chưa được duyệt, ADR-0019 mục 2.5)
-- [ ] Bốn vai trò theo ADR-0019 mục 2.3, mặc định từ chối; xác thực lại trong 5 phút cho thao tác nhạy; giới hạn tần suất + khoá tạm; email Access = tài khoản đăng nhập
-- [ ] Test: ma trận vai trò × hành động (cả ca 403), hết hạn phiên, dùng lại liên kết mời, dò mật khẩu
+- [ ] Đăng nhập chỉ bằng passkey (`userVerification: required`, ≥ 2 passkey trước khi được phát hành); phiên phía máy chủ, xem và thu hồi từng phiên; chống CSRF
+- [ ] Màn quản lý tài khoản: tạo, sửa, khoá, xoá mềm + khôi phục, cấp lại/thu hồi passkey, gán vai trò (KHÔNG làm loại "người dùng app", ADR-0019 mục 2.5)
+- [ ] Bốn vai trò theo ADR-0019 mục 2.3, mặc định từ chối; xác thực lại trong 5 phút cho thao tác nhạy; giới hạn tần suất theo bảng ADR-0019 mục 2.3; email Access = tài khoản đăng nhập
+- [ ] Test: ma trận vai trò × hành động (cả ca 403), hết hạn phiên, dùng lại liên kết mời, phát lại thử thách WebAuthn, sai `origin`/`rpId`, vượt trần tần suất
 
 **Nghiệm thu**: ma trận quyền đạt 100%, không API nào trả dữ liệu khi chưa đăng nhập; rà độc lập opus ĐẠT. **Mô hình**: Opus
 
@@ -671,7 +671,7 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 - [ ] Mô hình dữ liệu: nhóm (tên, biểu tượng, thứ tự) và mục (tên, mô tả, URL, từ khoá tìm, thứ tự, ẩn/hiện); nhập một lần từ `packs/*.json` hiện có
 - [ ] Giao diện thêm, sửa, xoá mềm, kéo sắp thứ tự, tìm kiếm; máy chủ từ chối phát hành mục app không mở được (bộ kiểm cú pháp của app: `http://`, `userinfo`, `xn--`...), IP riêng, miền nội bộ, token trong tham số
 - [ ] Luồng nháp → xem trước đúng như trong app → bảng khác biệt → phát hành → khôi phục phiên bản cũ (phát lại nội dung cũ với số MỚI)
-- [ ] Sinh bản phát có số phiên bản tăng dần + chữ ký Ed25519 bằng khoá riêng của danh bạ; phục vụ tĩnh có `ETag` tại `danhba-tmylink.tsumind.com` (không đường ghi)
+- [ ] Worker ký riêng (service binding, không route) sinh bản phát một tệp, tự cấp số phát hành + chữ ký Ed25519 bằng khoá riêng của danh bạ; luật hai người + đóng băng khẩn cấp có test ca hỏng; phục vụ tĩnh có `ETag` tại `danhba-tmylink.tsumind.com` (không đường ghi)
 - [ ] Test vector chữ ký dùng chung cho Worker và lõi Rust
 
 **Nghiệm thu**: sửa một link trên môi trường thử, phát hành, tải bản phát bằng `curl` và kiểm chữ ký đạt; khôi phục về bản trước đạt. **Mô hình**: Opus → Sonnet
@@ -689,22 +689,23 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 ### Phase QT5 - Giám sát và vận hành
 
-- [ ] Bảng tổng quan cho quản trị: phiên bản danh bạ đang phát, lần phát gần nhất, đăng nhập thất bại (kiểm link lỗi từ phía máy chủ ⏸ chờ sửa ADR-0037: `admin_egress` chỉ cho đích xác thực/bảo mật)
+- [ ] Bảng tổng quan cho quản trị: phiên bản danh bạ đang phát, lần phát gần nhất, đăng nhập thất bại (không kiểm link từ phía máy chủ, ADR-0019 mục 2.6)
 - [ ] Nhật ký kiểm toán: xem, lọc, xuất; chỉ-thêm
 - [ ] Sao lưu D1 mã hoá + diễn tập khôi phục; runbook xoay khoá ký danh bạ + diễn tập trước ra mắt; sổ tay sự cố (khoá tài khoản, thu hồi phiên, rút bản phát) + runbook cửa khẩn cấp (`CONTROL_PLANE.md` mục 3); thời hạn giữ và cách xoá tài khoản quản trị (`LEGAL_COMPLIANCE.md`)
 - [ ] Số liệu chỉ lấy phía máy chủ quản trị; app không gửi telemetry
 
 **Nghiệm thu**: diễn tập "tài khoản biên tập bị chiếm" từ phát hiện tới khôi phục danh bạ đúng, có biên bản. **Mô hình**: Opus → Sonnet
 
-### Phase QT6 - Đăng nhập trong app cho người dùng - ⏸ CHỜ chủ dự án chốt (ADR-0019 mục 2.5)
+### Phase QT6 - Đăng nhập trong app cho người dùng - ✖ KHÔNG LÀM (chốt 16/12/2026, ADR-0019 mục 2.5)
 
-Chỉ lập checklist chi tiết khi chủ dự án quyết app có màn đăng nhập. Xem danh bạ không phụ thuộc Phase này.
+Danh bạ là dữ liệu công khai, xem không cần đăng nhập. Muốn mở lại: chủ dự án yêu cầu và sửa ADR-0037 ở bộ quy ước trước.
 
 ### Phase QT7 - Gia cố, pháp lý, ra mắt
 
 - [ ] Rà độc lập opus toàn luồng (web quản trị → bản phát → app), sửa hết phát hiện mức cao
 - [ ] Cập nhật Quyền riêng tư, Điều khoản, trang Bảo mật, hướng dẫn sử dụng (kể cả hướng dẫn cho quản trị viên), An toàn dữ liệu kênh `play`
-- [ ] Production: tạo tài khoản chủ thật (👤 đặt mật khẩu + MFA), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
+- [ ] Nếu đã có người phát hành thứ hai: bật cờ hai người trước bản danh bạ production đầu tiên; chưa có thì ghi rủi ro một người (T38) vào biên bản ra mắt
+- [ ] Production: tạo tài khoản chủ thật (👤 đăng ký 2 passkey trên 2 thiết bị), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
 - [ ] Phiếu `WEB` cho website chính
 
 **Nghiệm thu**: quản trị viên thật sửa một link trên production và người dùng thật thấy thay đổi, không cần ai hỗ trợ kỹ thuật. **Mô hình**: Opus → Sonnet

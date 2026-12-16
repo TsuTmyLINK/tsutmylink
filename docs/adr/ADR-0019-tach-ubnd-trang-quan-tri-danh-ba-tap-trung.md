@@ -35,7 +35,7 @@
 | --- | --- | --- |
 | Trang quản trị - `quantri-tmylink.tsumind.com` (ADR-0037 mục 4) | TypeScript `strict`, SPA tĩnh, `noindex`, sau Cloudflare Access | Giao diện cho quản trị viên |
 | API quản trị - cùng tên miền trên, đường `/api` | Cloudflare Workers + D1, Worker chạy TRƯỚC tệp tĩnh | Tài khoản, phiên, quyền, danh bạ, kiểm toán, ký bản phát |
-| Bản phát danh bạ - `danhba-tmylink.tsumind.com` (ADR-0037 mục 4) | Tệp JSON bất biến theo phiên bản + chữ ký Ed25519, tệp tĩnh công khai | Thứ DUY NHẤT app tải về |
+| Bản phát danh bạ - `danhba-tmylink.tsumind.com` (ADR-0037 mục 4) | Tệp tĩnh công khai: 64 byte chữ ký Ed25519 + phần được ký (nội dung JSON) | Thứ DUY NHẤT app tải về |
 
 Tách "nơi sửa" khỏi "nơi đọc" **cả về tên miền**: app không bao giờ gọi, biết hay liên kết tới trang/API quản trị. API hỏng hay bị chặn thì bản
 phát vẫn tải được; máy chủ phát không có đường ghi nào, không bật phân tích lưu lượng, không lưu nhật ký gắn IP với lượt tải; app đông người không
@@ -46,7 +46,7 @@ TRƯỚC khi đổi trong repo. Lựa chọn nền tảng nhắm chi phí 0; QT0
 
 | Vai trò | Được làm |
 | --- | --- |
-| Chủ hệ thống | Mọi quyền; tạo/khoá/xoá tài khoản, đặt lại mật khẩu, gán vai trò; xoay khoá phát danh bạ |
+| Chủ hệ thống | Mọi quyền; tạo/khoá/xoá tài khoản, cấp lại passkey, gán vai trò; xoay khoá phát danh bạ |
 | Quản trị viên | Quản lý tài khoản cấp dưới; duyệt và phát hành danh bạ; khôi phục phiên bản cũ |
 | Biên tập viên | Soạn, sửa nháp danh bạ; không phát hành |
 | Giám sát | Chỉ đọc: trạng thái, nhật ký kiểm toán, lịch sử phát hành |
@@ -56,19 +56,51 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
 - **L1 - Cloudflare Access phủ CẢ tên miền quản trị, kể cả `/api`**: danh sách email cụ thể, phiên Access ≤ 24 giờ. Tắt hoặc chặn mọi đường
   vòng qua Access: `workers.dev`, `*.pages.dev`, URL xem trước (preview). Giám sát dùng Service Token riêng, chỉ được `GET /healthz`.
 - **L2 - Worker kiểm JWT của Access** (`aud`, `iss`, chữ ký, hạn) ở MỌI request, kể cả tệp tĩnh (Worker chạy trước tệp tĩnh). Thiếu JWT, JWT
-  sai, hoặc không tải được khoá của Access ⇒ từ chối (đóng khi lỗi, không mở).
-- **L3** - Email trên Access và tài khoản đăng nhập của sản phẩm `MUST` là cùng một người (Worker đối chiếu). Mật khẩu chỉ lưu dạng băm chậm
-  có muối theo `SECURITY_BASELINE.md` mục 6.1 (Argon2id; tham số chốt ở QT0 sau khi đo trên Workers). **Đo không đạt hạn CPU gói miễn phí ⇒
-  bỏ mật khẩu, chỉ dùng passkey; KHÔNG hạ tham số băm.** Không ai, kể cả chủ hệ thống, xem lại được mật khẩu; "quản lý mật khẩu" là tạo,
-  đặt lại, buộc đổi, thu hồi phiên.
-- MFA bắt buộc cho mọi tài khoản quản trị (passkey/WebAuthn ưu tiên, TOTP + mã dự phòng). Không tự đăng ký: tài khoản do cấp trên tạo, kích
-  hoạt bằng liên kết một lần có hạn. Tài khoản chủ đầu tiên tạo bằng lệnh một lần, không có mật khẩu mặc định.
+  sai, hoặc không tải được khoá của Access ⇒ từ chối (đóng khi lỗi, không mở). Đệm JWKS tối đa 1 giờ.
+- **L3** - Email trên Access và tài khoản đăng nhập của sản phẩm `MUST` là cùng một người (Worker đối chiếu). **Đăng nhập CHỈ bằng passkey
+  (WebAuthn, `userVerification: required`); hệ thống không có mật khẩu, không TOTP, không mã dự phòng dạng chữ** - chốt ở QT0 16/12/2026: Argon2id
+  cấu hình OWASP rẻ nhất cần ≥ 82 ms CPU, hạn gói miễn phí 10 ms (`docs/security/qt0-spike.md`); KHÔNG hạ tham số băm (ADR-0037 L3). Passkey có
+  xác minh người dùng là hai yếu tố và chống lừa đảo. "Quản lý thông tin đăng nhập" là: thêm, đặt tên, thu hồi passkey; cấp lại; thu hồi phiên.
+- Không tự đăng ký: tài khoản do cấp trên tạo, kích hoạt bằng liên kết một lần (dùng một lần, hạn 24 giờ, chỉ lưu băm SHA-256, chỉ dùng được
+  khi email Access trùng email được mời). Mỗi tài khoản đăng ký ≥ 2 passkey trên 2 thiết bị trước khi được quyền phát hành. Mất hết passkey ⇒
+  cấp trên cấp liên kết mới (thu hồi mọi passkey và phiên cũ); riêng chủ hệ thống ⇒ runbook cửa khẩn cấp. Tài khoản chủ đầu tiên tạo bằng lệnh
+  một lần.
 - Phiên phía máy chủ, cookie `__Host-` + `HttpOnly` + `Secure` + `SameSite=Strict`, chống CSRF, hết hạn khi nhàn rỗi, xem và thu hồi từng phiên.
 - **L4** - Quyền kiểm ở máy chủ cho từng API, đọc từ CSDL, mặc định từ chối; test `403` cho từng cặp vai trò × hành động.
 - **L5** - Không dùng chung CSDL, khoá, token, phiên với `console.`, `id.`, UBND hay sản phẩm khác.
-- **L6** - Thao tác nhạy (phát hành, đổi vai trò, xoá tài khoản, xoay khoá) đòi **xác thực lại trong vòng 5 phút** trước đó. Có từ hai quản trị
-  viên trở lên thì bắt người phát hành khác người soạn (luật hai người; chốt cách áp ở QT0).
-- Giới hạn tần suất + khoá tạm khi sai nhiều lần; thông báo lỗi không lộ tài khoản có tồn tại hay không; CSP chặt, HSTS.
+- **Phân cấp**: không ai cấp được vai trò ngang hoặc cao hơn vai trò của mình, không tự đổi vai trò của mình, không tác động lên tài khoản ngang
+  hoặc cao hơn. Vai trò Chủ hệ thống chỉ cấp bằng seed vào CSDL, không qua giao diện hay API. "Lệnh một lần" tạo chủ đầu tiên là lệnh
+  `wrangler d1` ghi băm của một lời mời, KHÔNG phải route HTTP; mỗi lần dùng cửa khẩn cấp ghi một dòng vào chuỗi kiểm toán.
+- **L6** - Thao tác nhạy (phát hành, khôi phục phiên bản, đổi vai trò, tạo/cấp lại/khoá/xoá tài khoản, đổi email, thêm/thu hồi passkey, xoay
+  khoá) đòi xác thực lại bằng passkey trong vòng 5 phút **và lý do bằng chữ** (ghi vào kiểm toán). Với phát hành, khôi phục, đổi vai trò, cấp
+  lại và xoay khoá, thử thách WebAuthn **gắn băm của chính hành động đó** (loại + đối tượng + nội dung), dùng một lần: cookie bị trộm trong
+  cửa sổ 5 phút không làm được hành động khác.
+- **Luật hai người** (chốt ở QT0):
+  - Chế độ hai người là **cờ bền trong CSDL**, tự bật khi lần đầu có hai tài khoản hoạt động mang quyền phát hành. KHÔNG suy ra từ số tài khoản
+    hiện tại. Tắt cờ, và mọi thao tác làm giảm số người phát hành (cấp lại passkey, thu hồi passkey làm còn dưới 2, khoá, hạ vai trò, xoá, đổi
+    email), đòi một người phát hành khác duyệt và chờ 24 giờ; không còn ai duyệt được ⇒ runbook cửa khẩn cấp. Riêng tự thu hồi phiên thì làm ngay.
+  - Khi cờ bật: máy chủ từ chối phát hành nếu người bấm đã sửa bất kỳ mục nào của nháp kể từ bản phát trước; lời duyệt gắn với băm nội dung
+    nháp (nháp đổi sau khi xem ⇒ từ chối). **Khôi phục phiên bản cũ cũng cần người thứ hai** và chạy lại bộ kiểm URL hiện hành (tên miền cũ có
+    thể đã đổi chủ).
+  - **Ứng phó khi một người phát hành bị chiếm**: bất kỳ người phát hành nào cũng bấm được **đóng băng khẩn cấp** ngay, không cần duyệt (vẫn
+    đòi passkey): thu hồi mọi phiên và chặn mọi lượt phát hành nội dung mới của tất cả; gỡ đóng băng cần người phát hành khác hoặc runbook cửa
+    khẩn cấp. Khôi phục **về đúng bản liền trước** được làm một mình, kể cả khi đang đóng băng, nếu bản đó do người khác duyệt và qua bộ kiểm
+    URL hiện hành; khôi phục về bản xa hơn vẫn cần hai người.
+  - Khi cờ chưa từng bật (chỉ một người): cho tự phát hành và tự khôi phục, dòng kiểm toán ghi `tu_duyet`.
+- **Ngân sách giới hạn tần suất** (chốt ở QT0; vượt ⇒ `429`, ghi kiểm toán):
+
+  | Đường | Theo | Trần |
+  | --- | --- | --- |
+  | Lấy thử thách + xác minh passkey (đăng nhập, xác thực lại) | email Access và IP | 10 lần / 5 phút |
+  | Dùng liên kết mời / cấp lại | email Access và IP | 5 lần / giờ |
+  | API ghi khác | phiên | 60 / phút |
+  | API đọc | phiên | 300 / phút |
+  | Phát hành nội dung mới | toàn hệ | 6 / giờ, 30 / ngày |
+  | Khôi phục phiên bản cũ | toàn hệ, bộ đếm RIÊNG (phát bản xấu liên tục không chặn được khôi phục) | 12 / giờ; runbook rút bản phát không qua trần |
+
+  Bộ đếm của ba dòng nhạy (passkey, liên kết, phát hành) nằm ở D1; hai dòng còn lại dùng binding Rate Limiting của Workers. Không khoá cứng tài
+  khoản theo số lần sai (passkey không dò được, khoá cứng chỉ tạo đường từ chối dịch vụ). Thông báo lỗi không lộ tài khoản có tồn tại hay không.
+- Phiên: nhàn rỗi 30 phút, tuyệt đối 8 giờ (`CONTROL_PLANE.md` mục 3), mã phiên 256 bit chỉ lưu băm SHA-256. CSP chặt, HSTS.
 - **L7** - Nhật ký kiểm toán chỉ-thêm **có chuỗi băm** (mỗi dòng mang băm của dòng trước; có lệnh kiểm chuỗi), ghi ai, làm gì, trước/sau, lúc
   nào; không chứa mật khẩu, mã MFA, token.
 - Xoá tài khoản và mục danh bạ là xoá mềm có khôi phục. CSDL có sao lưu mã hoá và đã diễn tập khôi phục trước khi ra mắt.
@@ -80,9 +112,19 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
 
 1. Luồng: biên tập viên soạn nháp ⇒ xem trước + bảng khác biệt ⇒ quản trị viên phát hành ⇒ máy chủ sinh bản phát có số phiên bản tăng dần,
    ký Ed25519 ⇒ app tải, kiểm chữ ký bằng khoá ghim, thay nguyên khối.
+   **Kiến trúc phát** (chốt ở QT0): khoá ký chỉ nằm ở một Worker ký riêng, không có route công khai, chỉ Worker quản trị gọi qua service binding;
+   Worker ký **không tin bên gọi về việc đã được duyệt**: tự đọc D1, đối chiếu bản ghi duyệt (băm nháp, hai người khác nhau khi cờ hai người
+   bật, dòng kiểm toán tương ứng), tự kiểm lược đồ, URL, trần 512 KiB. Phần được ký có thêm `phat_luc` (thời điểm phát) để app hiện tuổi của
+   danh bạ và cảnh báo khi quá cũ.
+   **Số phát hành**: Worker ký tự cấp = max(số lớn nhất ở D1, số của bản đang có trên R2) + 1, giữ chỗ bằng ràng buộc `UNIQUE` ở D1; ghi R2 có
+   điều kiện theo `ETag` đã đọc (`onlyIf`), trượt ⇒ huỷ lượt. Vì lấy cả số trên R2, khôi phục D1 về bản sao lưu cũ không làm số lùi.
+   **Tệp**: chữ ký và nội dung ở trong MỘT tệp nên không lệch cặp. Mỗi bản lưu `v1/lich-su/<số>.bin` (`immutable`); app chỉ tải
+   `v1/danhba.bin` (`Cache-Control: max-age=60, must-revalidate`; runbook khôi phục có bước xoá đệm CDN). Bucket R2 gắn tên miền
+   `danhba-tmylink.tsumind.com` (chỉ đọc từ ngoài), tắt `r2.dev`.
 2. Khoá ký danh bạ là khoá **riêng**, không dùng chung khoá updater, khoá bản kê hay khoá ký gói `.tmypack`. Vì nằm trên máy chủ nên coi là khoá
    trực tuyến: chỉ ký được danh bạ. **App ghim HAI khoá công khai** (đang dùng + dự phòng); khoá riêng dự phòng KHÔNG nằm trên máy chủ. Có runbook
-   xoay khoá và đã diễn tập trước khi ra mắt.
+   xoay khoá và đã diễn tập trước khi ra mắt. Sau mỗi lần phải dùng khoá dự phòng, runbook bắt buộc tạo cặp mới và phát hành bản app ghim cặp
+   mới trong 14 ngày (nếu không, lần lộ thứ hai không còn khoá ngoại tuyến để cứu).
 3. Kiểm bản phát ở app (ADR-0037 mục 2.1):
    - Kiểm chữ ký Ed25519 trên TOÀN BỘ byte nhận được TRƯỚC khi phân tích; giới hạn kích thước tải. Phần được ký có tên sản phẩm, loại dữ liệu,
      phiên bản định dạng, số phát hành. Sai bất kỳ điểm nào ⇒ bỏ, giữ bản tốt cuối.
@@ -99,7 +141,7 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
    mục đó trên máy; **URL của mục đổi ⇒ cờ giám sát của mục đó tắt lại**.
 6. Bản phát là **công khai** (ai có URL cũng đọc được), không dữ liệu cá nhân. **Máy chủ từ chối phát hành mục app không mở được**: không qua bộ
    kiểm cú pháp của app (`PRODUCT_POLICY.md` 3.9 điểm 5(b): chỉ `https` - không `http://`, không `userinfo`, `\`, `xn--`, dấu chấm cuối...), IP
-   riêng/loopback, tên miền nội bộ, token/mật khẩu trong tham số. Bộ kiểm phía máy chủ dùng chung test vector với lõi Rust. Liên kết nội bộ của cơ
+   riêng/loopback, tên miền nội bộ, token/mật khẩu trong tham số. Bộ kiểm phía máy chủ là chính bộ kiểm của lõi Rust biên dịch sang WASM (QT3; nếu không dựng được thì bản TypeScript + test vector chung). Liên kết nội bộ của cơ
    quan không đưa vào danh bạ chung, người dùng tự thêm trên máy. Liên kết chỉ mở khi người dùng tự bấm; app vẫn tự kiểm đủ cú pháp khi mở dù bản phát đã ký; thẻ hiện tên miền đích;
    liên kết đổi tên miền so với bản trước có dấu báo.
 7. Máy đã cài từ gói `.tmypack`: mục trùng với bản phát được ghép (giữ ghim, giữ cờ giám sát khi URL không đổi), mục không trùng chuyển thành
@@ -111,28 +153,31 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
 ### 2.5. Tài khoản của người dùng app
 
 Xem danh bạ **không cần đăng nhập**. ADR-0037 mục 2 điểm 2: người dùng app không có tài khoản, không đăng nhập, không gửi dữ liệu lên máy chủ.
-Loại tài khoản "người dùng app" trên trang quản trị và Phase QT6 **CHƯA được duyệt** (phiếu `HD-0226`): không làm ở QT2, chờ chủ dự án chốt
-rồi sửa ADR-0037 ở bộ quy ước trước, vì nó kéo theo: dữ liệu cá nhân của cán bộ nằm trên máy chủ,
-nghĩa vụ theo Luật Bảo vệ dữ liệu cá nhân, khai lại An toàn dữ liệu trên cửa hàng, và hành vi khi mất mạng. Mặc định đề xuất: chưa bắt đăng nhập.
+**Chốt 16/12/2026** (chủ dự án ủy quyền agent chọn): KHÔNG làm loại tài khoản "người dùng app", KHÔNG làm Phase QT6. Danh bạ là dữ liệu công khai
+nên đăng nhập không bảo vệ thêm gì, trong khi nó kéo theo: dữ liệu cá nhân của cán bộ nằm trên máy chủ,
+nghĩa vụ theo Luật Bảo vệ dữ liệu cá nhân, khai lại An toàn dữ liệu trên cửa hàng, và hành vi khi mất mạng. Muốn mở lại: chủ dự án yêu cầu và
+sửa ADR-0037 ở bộ quy ước trước.
 
 ### 2.6. Ngoài phạm vi
 
 - Không lưu, không quản lý mật khẩu của các hệ thống bên ngoài mà danh bạ trỏ tới (Một cửa, VNPT iOffice...). Quyết định Q3 giữ nguyên.
 - Không đưa sổ văn bản, nhắc việc, tệp đính kèm lên máy chủ. Các dữ liệu này vẫn chỉ ở thiết bị, đồng bộ TsuLink như cũ.
-- Đôn đốc qua thông báo sang máy người khác (ghi 16/12 ở GV4 cũ) cần tài khoản người dùng app + máy chủ giữ việc giao: chỉ xét lại sau QT6.
+- Đôn đốc qua thông báo sang máy người khác (ghi 16/12 ở GV4 cũ) cần tài khoản người dùng app + máy chủ giữ việc giao: không làm, theo mục 2.5.
+- Máy chủ quản trị không gọi ra các URL trong danh bạ để kiểm link hỏng (chốt 16/12/2026): đó là bề mặt SSRF và trái `admin_egress` của ADR-0037.
+  Quản trị viên mở link từ màn xem trước trong trình duyệt của mình; người dùng có giám sát E5 trên máy.
 
 ### 2.7. Cổng trước khi viết mã sản phẩm (Phase QT0)
 
 1. ~~Bộ quy ước ghi ngoại lệ ADR-0008 cho tsutmylink~~ - XONG 16/12/2026: ADR-0037, bộ quy ước `v13.101.0` (phiếu `XD-0075` ⇒ `HD-0226`).
 2. THREAT_MODEL cập nhật cho bề mặt mới (tối thiểu theo ADR-0037 mục 2.4: chiếm tài khoản quản trị, lộ khoá ký, bản phát giả/cũ).
 3. Spike đo được: Argon2id trong hạn CPU của gói Workers miễn phí; không đạt ⇒ chốt "chỉ passkey" (mục 2.3 L3), có số liệu.
-4. Rà độc lập (opus) kiến trúc bảo mật ĐẠT; test các điều kiện của mục 2.3-2.4 có ca hỏng.
+4. Rà độc lập (opus) kiến trúc bảo mật ĐẠT. Test các điều kiện của mục 2.3-2.4 (có ca hỏng) thuộc nghiệm thu QT2-QT4 và phải đủ trước khi
+   bật (ADR-0037 mục 2.4).
 
 ### 2.8. Thi hành trong repo (ADR-0037 mục 3)
 
 - `network-egress.json` giữ `"kind": "app"`, thêm khối `signed_feed` (`adr` trỏ ADR này, `hosts: ["danhba-tmylink.tsumind.com"]`, `purpose`) ngay
-  trong PR đầu tiên có mã nhắc máy chủ phát. Đích Worker quản trị gọi ra (khoá kiểm JWT của Access `<nhóm>.cloudflareaccess.com`, đối chiếu
-  mật khẩu lộ nếu dùng) khai ở `signed_feed.admin_egress`; đích khác cần sửa ADR-0037.
+  trong PR đầu tiên có mã nhắc máy chủ phát. Đích Worker quản trị gọi ra (khoá kiểm JWT của Access `<nhóm>.cloudflareaccess.com`) khai ở `signed_feed.admin_egress`; đích khác cần sửa ADR-0037.
 - Mã trang quản trị và API nằm trong `admin/` ở gốc repo, dựng và triển khai riêng, không vào bộ cài hay website. Mã ngoài `admin/` không nhắc
   `quantri-tmylink.tsumind.com`; không `http://`/`ws://` tới hai máy chủ. App không nhập hằng từ `admin/`.
 - Trang đăng nhập trong `admin/` khai ở `.central-login-allow` kèm lý do `ADR-0037`.
@@ -153,7 +198,7 @@ nghĩa vụ theo Luật Bảo vệ dữ liệu cá nhân, khai lại An toàn d�
 
 ## 4. Rủi ro còn mở
 
-- **Argon2id trên Workers miễn phí** có thể vượt hạn CPU. QT0 đo trước; không đạt ⇒ chỉ dùng passkey (ADR-0037 L3), không hạ tham số băm.
+- **Chỉ passkey** (đã chốt, mục 2.3 L3): mất mọi thiết bị của chủ hệ thống thì phải qua runbook cửa khẩn cấp. Giảm bằng bắt buộc ≥ 2 passkey.
 - **Chiếm tài khoản quản trị = đổi link trên mọi máy.** Giảm bằng Access + JWT, MFA, xác thực lại ≤ 5 phút khi phát hành, kiểm toán có chuỗi băm,
   khôi phục phiên bản bằng số mới, luật hai người khi có từ hai quản trị viên.
 - **Lộ khoá ký trực tuyến**: chuyển sang khoá dự phòng (không nằm trên máy chủ); app nhận bản ký bằng khoá dự phòng thì bỏ hẳn khoá cũ.
