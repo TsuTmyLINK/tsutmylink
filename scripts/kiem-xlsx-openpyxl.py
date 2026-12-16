@@ -31,7 +31,7 @@ HEADERS = [
     "Tình trạng tiến độ",
     "Ghi chú",
 ]
-FORMULA_LIKE = '=HYPERLINK("http://x")'
+FORMULA_LIKE = '=HYPERLINK("http://x.invalid")'
 FILL_OVERDUE = "F8D7DA"
 FILL_DUE_SOON = "FFF3CD"
 

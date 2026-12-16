@@ -245,7 +245,7 @@ fn sample() -> Vec<Document> {
             number: "88/UBND".into(),
             issued_on: Some(day(2026, 12, 1)),
             due_on: Some(day(2026, 12, 18)),
-            ..doc("=HYPERLINK(\"http://x\")", "Trần B")
+            ..doc("=HYPERLINK(\"http://x.invalid\")", "Trần B")
         },
         Document {
             due_on: None,
@@ -301,7 +301,7 @@ fn xuat_dung_mau_moi_can_bo_mot_trang_va_nhap_lai_duoc() {
     );
     assert_eq!(first.remark, "Gấp");
     assert!(
-        got.iter().any(|d| d.summary == "=HYPERLINK(\"http://x\")"),
+        got.iter().any(|d| d.summary == "=HYPERLINK(\"http://x.invalid\")"),
         "chuỗi giống công thức giữ nguyên là chuỗi"
     );
     let done = got.iter().find(|d| d.summary == "Đã xong trong kỳ").unwrap();
