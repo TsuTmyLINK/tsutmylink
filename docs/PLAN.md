@@ -596,7 +596,7 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 **Nghiệm thu**: khôi phục và đồng bộ hai máy giữ nguyên tệp. **Mô hình**: Opus
 
-### Phase GV2 - Bảng đôn đốc + xuất đúng mẫu + mốc nhắc
+### Phase GV2 - Bảng đôn đốc + xuất đúng mẫu + mốc nhắc - ✅ XONG 16/12/2026 (PR #90)
 
 > Chủ dự án chốt 16/12/2026: bảng đôn đốc là lựa chọn thứ ba "Đôn đốc" cạnh "Đến | Đi" ở Sổ văn bản; đầu trang bảng theo dõi CHỈ lấy
 > từ gói cấu hình (tên đơn vị; phần gói chưa có - cơ quan cấp trên, địa danh - để trống, chức danh người duyệt theo mẫu).
