@@ -605,6 +605,7 @@ MemoryImport sampleImport() => MemoryImport(
     sampleLines: Uint32List.fromList([2, 3, 4]),
     rowCount: 3,
     sheets: const ['Cán bộ Giả A'],
+    sheetRows: Uint32List.fromList([3]),
   ),
   result: const ImportCheck(
     valid: 2,

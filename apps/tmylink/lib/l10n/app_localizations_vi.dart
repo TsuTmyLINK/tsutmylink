@@ -760,6 +760,18 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get importSheets => 'Trang tính nhập';
+
+  @override
+  String get importSheetsHint =>
+      'Bỏ chọn trang chép lại dữ liệu của trang khác (vd. \"Tổng hợp\") để không nhập trùng. Phải giữ ít nhất một trang.';
+
+  @override
+  String importSheetChip(String name, int rows) {
+    return '$name · $rows dòng';
+  }
+
+  @override
   String get importMapping => 'Ghép cột';
 
   @override

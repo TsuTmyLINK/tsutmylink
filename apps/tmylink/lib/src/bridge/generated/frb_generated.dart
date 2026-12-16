@@ -113,6 +113,7 @@ abstract class RustLibApi extends BaseApi {
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   });
 
   Future<MonitorRunDto> crateApiDirectoryDirectoryHandleCheckNow({
@@ -133,6 +134,7 @@ abstract class RustLibApi extends BaseApi {
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   });
 
   Future<DocumentDto> crateApiDirectoryDirectoryHandleCreateDocument({
@@ -626,6 +628,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -641,11 +644,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_list_opt_box_autoadd_doc_field(mapping, serializer);
           sse_encode_doc_direction(defaultDirection, serializer);
+          sse_encode_list_prim_u_32_loose(sheets, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_import_check, decodeErrorData: sse_decode_api_error),
         constMeta: kCrateApiDirectoryDirectoryHandleCheckImportConstMeta,
-        argValues: [that, draft, mapping, defaultDirection],
+        argValues: [that, draft, mapping, defaultDirection, sheets],
         apiImpl: this,
       ),
     );
@@ -653,7 +657,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiDirectoryDirectoryHandleCheckImportConstMeta => const TaskConstMeta(
     debugName: "DirectoryHandle_check_import",
-    argNames: ["that", "draft", "mapping", "defaultDirection"],
+    argNames: ["that", "draft", "mapping", "defaultDirection", "sheets"],
   );
 
   @override
@@ -742,6 +746,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -757,11 +762,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_list_opt_box_autoadd_doc_field(mapping, serializer);
           sse_encode_doc_direction(defaultDirection, serializer);
+          sse_encode_list_prim_u_32_loose(sheets, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_u_32, decodeErrorData: sse_decode_api_error),
         constMeta: kCrateApiDirectoryDirectoryHandleCommitImportConstMeta,
-        argValues: [that, draft, mapping, defaultDirection],
+        argValues: [that, draft, mapping, defaultDirection, sheets],
         apiImpl: this,
       ),
     );
@@ -769,7 +775,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiDirectoryDirectoryHandleCommitImportConstMeta => const TaskConstMeta(
     debugName: "DirectoryHandle_commit_import",
-    argNames: ["that", "draft", "mapping", "defaultDirection"],
+    argNames: ["that", "draft", "mapping", "defaultDirection", "sheets"],
   );
 
   @override
@@ -3666,7 +3672,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ImportPreview dco_decode_import_preview(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return ImportPreview(
       kind: dco_decode_table_kind(arr[0]),
       headers: dco_decode_list_String(arr[1]),
@@ -3675,6 +3681,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sampleLines: dco_decode_list_prim_u_32_strict(arr[4]),
       rowCount: dco_decode_u_32(arr[5]),
       sheets: dco_decode_list_String(arr[6]),
+      sheetRows: dco_decode_list_prim_u_32_strict(arr[7]),
     );
   }
 
@@ -3795,6 +3802,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Int64List dco_decode_list_prim_i_64_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeInt64List(raw);
+  }
+
+  @protected
+  List<int> dco_decode_list_prim_u_32_loose(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as List<int>;
   }
 
   @protected
@@ -4908,6 +4921,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_sampleLines = sse_decode_list_prim_u_32_strict(deserializer);
     var var_rowCount = sse_decode_u_32(deserializer);
     var var_sheets = sse_decode_list_String(deserializer);
+    var var_sheetRows = sse_decode_list_prim_u_32_strict(deserializer);
     return ImportPreview(
       kind: var_kind,
       headers: var_headers,
@@ -4916,6 +4930,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sampleLines: var_sampleLines,
       rowCount: var_rowCount,
       sheets: var_sheets,
+      sheetRows: var_sheetRows,
     );
   }
 
@@ -5139,6 +5154,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getInt64List(len_);
+  }
+
+  @protected
+  List<int> sse_decode_list_prim_u_32_loose(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint32List(len_);
   }
 
   @protected
@@ -6264,6 +6286,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_prim_u_32_strict(self.sampleLines, serializer);
     sse_encode_u_32(self.rowCount, serializer);
     sse_encode_list_String(self.sheets, serializer);
+    sse_encode_list_prim_u_32_strict(self.sheetRows, serializer);
   }
 
   @protected
@@ -6428,6 +6451,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putInt64List(self);
+  }
+
+  @protected
+  void sse_encode_list_prim_u_32_loose(List<int> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint32List(self is Uint32List ? self : Uint32List.fromList(self));
   }
 
   @protected
@@ -6860,16 +6890,20 @@ class DirectoryHandleImpl extends RustOpaque implements DirectoryHandle {
   Future<RestoreResult> backupRestore({required List<int> bytes, String? password}) =>
       RustLib.instance.api.crateApiDirectoryDirectoryHandleBackupRestore(that: this, bytes: bytes, password: password);
 
-  /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. Lỗi ánh xạ: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch`.
+  /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. `sheets`: chỉ số trang tính được nhập (rỗng ⇒ mọi trang); trần
+  /// [`tabular::MAX_ROWS`] tính trên trang được chọn. Lỗi: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch|
+  /// too_many_rows|empty`.
   Future<ImportCheck> checkImport({
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   }) => RustLib.instance.api.crateApiDirectoryDirectoryHandleCheckImport(
     that: this,
     draft: draft,
     mapping: mapping,
     defaultDirection: defaultDirection,
+    sheets: sheets,
   );
 
   /// "Kiểm ngay" một hệ thống: đồng ý rõ cho đúng một lượt, không cần công tắc tổng; vẫn giữ tối thiểu 5 phút
@@ -6890,11 +6924,13 @@ class DirectoryHandleImpl extends RustOpaque implements DirectoryHandle {
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   }) => RustLib.instance.api.crateApiDirectoryDirectoryHandleCommitImport(
     that: this,
     draft: draft,
     mapping: mapping,
     defaultDirection: defaultDirection,
+    sheets: sheets,
   );
 
   /// Thêm văn bản. Sai ⇒ `record.invalid` kèm `field`.

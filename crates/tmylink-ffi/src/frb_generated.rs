@@ -287,6 +287,7 @@ fn wire__crate__api__directory__DirectoryHandle_check_import_impl(
             >>::sse_decode(&mut deserializer);
             let api_mapping = <Vec<Option<crate::api::table_io::DocField>>>::sse_decode(&mut deserializer);
             let api_default_direction = <crate::api::documents::DocDirection>::sse_decode(&mut deserializer);
+            let api_sheets = <Vec<u32>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::error::ApiError>((move || {
@@ -311,6 +312,7 @@ fn wire__crate__api__directory__DirectoryHandle_check_import_impl(
                         &*api_draft_guard,
                         api_mapping,
                         api_default_direction,
+                        api_sheets,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -495,6 +497,7 @@ fn wire__crate__api__directory__DirectoryHandle_commit_import_impl(
             >>::sse_decode(&mut deserializer);
             let api_mapping = <Vec<Option<crate::api::table_io::DocField>>>::sse_decode(&mut deserializer);
             let api_default_direction = <crate::api::documents::DocDirection>::sse_decode(&mut deserializer);
+            let api_sheets = <Vec<u32>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::error::ApiError>((move || {
@@ -519,6 +522,7 @@ fn wire__crate__api__directory__DirectoryHandle_commit_import_impl(
                         &*api_draft_guard,
                         api_mapping,
                         api_default_direction,
+                        api_sheets,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -4822,6 +4826,7 @@ impl SseDecode for crate::api::table_io::ImportPreview {
         let mut var_sampleLines = <Vec<u32>>::sse_decode(deserializer);
         let mut var_rowCount = <u32>::sse_decode(deserializer);
         let mut var_sheets = <Vec<String>>::sse_decode(deserializer);
+        let mut var_sheetRows = <Vec<u32>>::sse_decode(deserializer);
         return crate::api::table_io::ImportPreview {
             kind: var_kind,
             headers: var_headers,
@@ -4830,6 +4835,7 @@ impl SseDecode for crate::api::table_io::ImportPreview {
             sample_lines: var_sampleLines,
             row_count: var_rowCount,
             sheets: var_sheets,
+            sheet_rows: var_sheetRows,
         };
     }
 }
@@ -6652,6 +6658,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::table_io::ImportPreview {
             self.sample_lines.into_into_dart().into_dart(),
             self.row_count.into_into_dart().into_dart(),
             self.sheets.into_into_dart().into_dart(),
+            self.sheet_rows.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7801,6 +7808,7 @@ impl SseEncode for crate::api::table_io::ImportPreview {
         <Vec<u32>>::sse_encode(self.sample_lines, serializer);
         <u32>::sse_encode(self.row_count, serializer);
         <Vec<String>>::sse_encode(self.sheets, serializer);
+        <Vec<u32>>::sse_encode(self.sheet_rows, serializer);
     }
 }
 

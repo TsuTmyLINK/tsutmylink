@@ -647,3 +647,52 @@ fn truong_giao_viec_qua_tran_va_chong_cong_thuc() -> Result<()> {
     }
     Ok(())
 }
+
+/// GV2 (gom từ GV1): trang "Tổng hợp" chép lại mọi dòng của trang cán bộ ⇒ mở được dù tổng vượt [`MAX_ROWS`], bỏ trang đó thì
+/// nhập được; trần nhập chỉ tính trang được chọn.
+#[test]
+fn chon_trang_tinh_tran_dong_chi_tinh_trang_duoc_lay() -> Result<()> {
+    use rust_xlsxwriter::Workbook;
+    let x = |_| TableError::Export;
+    // 4 x per <= MAX_RAW_ROWS (đọc được), 2 x per <= MAX_ROWS (bỏ Tổng hợp thì nhập được), 4 x per > MAX_ROWS.
+    let per = MAX_ROWS / 2 - 10;
+    let mut wb = Workbook::new();
+    for name in ["Tổng hợp", "Cán bộ A", "Cán bộ B"] {
+        let ws = wb.add_worksheet();
+        ws.set_name(name).map_err(x)?;
+        for (c, h) in ["Số ký hiệu", "Trích yếu", "Lãnh đạo chỉ đạo"].iter().enumerate() {
+            ws.write_string(0, u16::try_from(c).unwrap_or(0), *h).map_err(x)?;
+        }
+        let rows = if name == "Tổng hợp" { 2 * per } else { per };
+        for r in 0..rows {
+            let line = u32::try_from(r + 1).unwrap_or(u32::MAX);
+            ws.write_string(line, 0, format!("{r}/{name}")).map_err(x)?;
+            ws.write_string(line, 1, "Việc giả").map_err(x)?;
+        }
+    }
+    let t = read_table(&wb.save_to_buffer().map_err(x)?)?;
+    assert_eq!(t.sheets, ["Tổng hợp", "Cán bộ A", "Cán bộ B"]);
+    let per32 = u32::try_from(per).unwrap_or(u32::MAX);
+    assert_eq!(t.sheet_rows(), [2 * per32, per32, per32]);
+    let m = guess_mapping(&t.headers);
+    let keys = HashSet::new();
+    assert_eq!(
+        plan_import(&t, &m, Direction::Incoming, &keys)
+            .err()
+            .map(|e| e.code()),
+        Some("import.too_many_rows"),
+        "mọi trang: vượt trần nhập"
+    );
+    let p = plan_import_sheets(&t, &m, Direction::Incoming, &keys, Some(&[1, 2]))?;
+    assert_eq!(p.documents.len(), 2 * per, "bỏ trang Tổng hợp");
+    assert!(p.documents.iter().all(|(_, d)| !d.number.contains("Tổng hợp")));
+    let a = plan_import_sheets(&t, &m, Direction::Incoming, &keys, Some(&[1, 9]))?;
+    assert_eq!(a.documents.len(), per, "chỉ số ngoài khoảng bị bỏ qua");
+    assert_eq!(
+        plan_import_sheets(&t, &m, Direction::Incoming, &keys, Some(&[]))
+            .err()
+            .map(|e| e.code()),
+        Some("import.empty")
+    );
+    Ok(())
+}

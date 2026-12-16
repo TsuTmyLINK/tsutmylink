@@ -1399,6 +1399,24 @@ abstract class AppLocalizations {
   /// **'{kind} · {rows} dòng dữ liệu'**
   String importFileInfo(String kind, int rows);
 
+  /// No description provided for @importSheets.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang tính nhập'**
+  String get importSheets;
+
+  /// No description provided for @importSheetsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chọn trang chép lại dữ liệu của trang khác (vd. \"Tổng hợp\") để không nhập trùng. Phải giữ ít nhất một trang.'**
+  String get importSheetsHint;
+
+  /// No description provided for @importSheetChip.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} · {rows} dòng'**
+  String importSheetChip(String name, int rows);
+
   /// No description provided for @importMapping.
   ///
   /// In vi, this message translates to:

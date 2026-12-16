@@ -47,11 +47,14 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// các thiết bị đã ghép đôi ở lần đồng bộ kế.
   Future<RestoreResult> backupRestore({required List<int> bytes, String? password});
 
-  /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. Lỗi ánh xạ: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch`.
+  /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. `sheets`: chỉ số trang tính được nhập (rỗng ⇒ mọi trang); trần
+  /// [`tabular::MAX_ROWS`] tính trên trang được chọn. Lỗi: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch|
+  /// too_many_rows|empty`.
   Future<ImportCheck> checkImport({
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   });
 
   /// "Kiểm ngay" một hệ thống: đồng ý rõ cho đúng một lượt, không cần công tắc tổng; vẫn giữ tối thiểu 5 phút
@@ -69,6 +72,7 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   });
 
   /// Thêm văn bản. Sai ⇒ `record.invalid` kèm `field`.

@@ -169,6 +169,9 @@ class ImportPreview {
   /// Các trang tính đã gộp (mẫu bảng theo dõi: mỗi cán bộ một trang cùng tiêu đề; CSV rỗng).
   final List<String> sheets;
 
+  /// Số dòng dữ liệu của từng trang (cùng độ dài `sheets`) - giao diện cho chọn trang nhập.
+  final Uint32List sheetRows;
+
   const ImportPreview({
     required this.kind,
     required this.headers,
@@ -177,6 +180,7 @@ class ImportPreview {
     required this.sampleLines,
     required this.rowCount,
     required this.sheets,
+    required this.sheetRows,
   });
 
   @override
@@ -187,7 +191,8 @@ class ImportPreview {
       sample.hashCode ^
       sampleLines.hashCode ^
       rowCount.hashCode ^
-      sheets.hashCode;
+      sheets.hashCode ^
+      sheetRows.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -200,7 +205,8 @@ class ImportPreview {
           sample == other.sample &&
           sampleLines == other.sampleLines &&
           rowCount == other.rowCount &&
-          sheets == other.sheets;
+          sheets == other.sheets &&
+          sheetRows == other.sheetRows;
 }
 
 /// Định dạng tệp.

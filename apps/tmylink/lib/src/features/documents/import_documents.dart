@@ -146,6 +146,35 @@ class _ImportDocumentsPageState extends State<ImportDocumentsPage> {
 
   ImportPreview get _p => widget.draft.preview;
 
+  /// Trang tính được nhập (chỉ số trong `_p.sheets`). Mặc định mọi trang, trừ trang "Tổng hợp" khi còn trang khác - mẫu
+  /// đơn vị có trang tổng hợp chép lại dòng của các trang cán bộ (gom từ GV1).
+  late final Set<int> _sheets = _defaultSheets(_p.sheets);
+
+  static Set<int> _defaultSheets(List<String> names) {
+    final all = {for (var i = 0; i < names.length; i++) i};
+    bool summary(String n) {
+      final k = n.toLowerCase();
+      return k.contains('tổng hợp') || k.contains('tong hop');
+    }
+
+    final kept = all.where((i) => !summary(names[i])).toSet();
+    return kept.isEmpty ? all : kept;
+  }
+
+  List<int> get _picked => _p.sheets.length > 1 ? (_sheets.toList()..sort()) : const [];
+
+  /// Số dòng dữ liệu của các trang được chọn (CSV/một trang: tổng của tệp).
+  int get _pickedRows {
+    if (_p.sheets.length <= 1 || _p.sheetRows.length != _p.sheets.length) return _p.rowCount;
+    return _sheets.fold(0, (n, i) => n + _p.sheetRows[i]);
+  }
+
+  void _toggleSheet(int i, bool on) {
+    if (!on && _sheets.length == 1) return;
+    setState(() => on ? _sheets.add(i) : _sheets.remove(i));
+    _recheck();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -159,7 +188,7 @@ class _ImportDocumentsPageState extends State<ImportDocumentsPage> {
       _error = null;
     });
     try {
-      final c = await widget.draft.check([..._mapping], _direction);
+      final c = await widget.draft.check([..._mapping], _direction, sheets: _picked);
       if (!mounted || id != _request) return;
       setState(() {
         _check = c;
@@ -191,7 +220,7 @@ class _ImportDocumentsPageState extends State<ImportDocumentsPage> {
   Future<void> _commit() async {
     setState(() => _saving = true);
     try {
-      final n = await widget.draft.commit([..._mapping], _direction);
+      final n = await widget.draft.commit([..._mapping], _direction, sheets: _picked);
       if (mounted) Navigator.of(context).pop(n);
     } on Object catch (e) {
       if (!mounted) return;
@@ -233,7 +262,27 @@ class _ImportDocumentsPageState extends State<ImportDocumentsPage> {
               children: [
                 _Banner(icon: Icons.warning_amber_outlined, color: p.warning, text: l.importSecretBody),
                 const SizedBox(height: TsSpace.s3),
-                Text(l.importFileInfo(kind, _p.rowCount), key: const ValueKey('import-info'), style: t.bodyMedium),
+                Text(l.importFileInfo(kind, _pickedRows), key: const ValueKey('import-info'), style: t.bodyMedium),
+                if (_p.sheets.length > 1) ...[
+                  const SizedBox(height: TsSpace.s4),
+                  Semantics(header: true, child: Text(l.importSheets, style: t.titleMedium)),
+                  const SizedBox(height: TsSpace.s1),
+                  Text(l.importSheetsHint, style: t.bodySmall?.copyWith(color: p.textSecondary)),
+                  const SizedBox(height: TsSpace.s2),
+                  Wrap(
+                    spacing: TsSpace.s2,
+                    runSpacing: TsSpace.s2,
+                    children: [
+                      for (var i = 0; i < _p.sheets.length; i++)
+                        FilterChip(
+                          key: ValueKey('import-sheet-$i'),
+                          label: Text(l.importSheetChip(_p.sheets[i], i < _p.sheetRows.length ? _p.sheetRows[i] : 0)),
+                          selected: _sheets.contains(i),
+                          onSelected: _saving ? null : (on) => _toggleSheet(i, on),
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: TsSpace.s4),
                 Text(l.importDefaultDirection, style: t.labelLarge),
                 const SizedBox(height: TsSpace.s2),

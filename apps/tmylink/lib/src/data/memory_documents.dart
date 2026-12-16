@@ -343,8 +343,8 @@ final class MemoryImport implements DocumentImport {
   final List<DocumentInput> toInsert;
   MemoryDocumentRepository? _repo;
 
-  /// Ánh xạ + hướng mặc định của lần kiểm/ghi cuối.
-  (List<DocField?>, DocDirection)? last;
+  /// Ánh xạ + hướng mặc định + trang được chọn của lần kiểm/ghi cuối.
+  (List<DocField?>, DocDirection, List<int>)? last;
   bool disposed = false;
 
   void _guard(List<DocField?> m) {
@@ -352,15 +352,19 @@ final class MemoryImport implements DocumentImport {
   }
 
   @override
-  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection) async {
-    last = (mapping, defaultDirection);
+  Future<ImportCheck> check(
+    List<DocField?> mapping,
+    DocDirection defaultDirection, {
+    List<int> sheets = const [],
+  }) async {
+    last = (mapping, defaultDirection, sheets);
     _guard(mapping);
     return result;
   }
 
   @override
-  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection) async {
-    last = (mapping, defaultDirection);
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection, {List<int> sheets = const []}) async {
+    last = (mapping, defaultDirection, sheets);
     _guard(mapping);
     for (final i in toInsert) {
       await _repo!.create(i);

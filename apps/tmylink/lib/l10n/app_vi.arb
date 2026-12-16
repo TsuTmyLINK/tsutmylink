@@ -511,6 +511,19 @@
       }
     }
   },
+  "importSheets": "Trang tính nhập",
+  "importSheetsHint": "Bỏ chọn trang chép lại dữ liệu của trang khác (vd. \"Tổng hợp\") để không nhập trùng. Phải giữ ít nhất một trang.",
+  "importSheetChip": "{name} · {rows} dòng",
+  "@importSheetChip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "rows": {
+        "type": "int"
+      }
+    }
+  },
   "importMapping": "Ghép cột",
   "importMappingHint": "Chọn trường cho từng cột của tệp. Cột \"Trích yếu\" là bắt buộc.",
   "importSkipColumn": "Bỏ qua cột này",

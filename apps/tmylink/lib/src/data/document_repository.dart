@@ -26,11 +26,11 @@ export 'paging.dart';
 abstract interface class DocumentImport {
   ImportPreview get preview;
 
-  /// Lỗi theo dòng với ánh xạ cột đang chọn.
-  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection);
+  /// Lỗi theo dòng với ánh xạ cột đang chọn. [sheets]: chỉ số trang tính được nhập (`preview.sheets`); rỗng ⇒ mọi trang.
+  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection, {List<int> sheets = const []});
 
-  /// Ghi mọi dòng hợp lệ trong MỘT giao dịch; trả số đã ghi.
-  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection);
+  /// Ghi mọi dòng hợp lệ (của [sheets]) trong MỘT giao dịch; trả số đã ghi.
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection, {List<int> sheets = const []});
 
   /// Giải phóng bảng ở lõi.
   void dispose();
@@ -132,11 +132,11 @@ final class _RustImport implements DocumentImport {
   @override
   final ImportPreview preview;
   @override
-  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection) =>
-      _h.checkImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection);
+  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection, {List<int> sheets = const []}) =>
+      _h.checkImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection, sheets: sheets);
   @override
-  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection) =>
-      _h.commitImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection);
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection, {List<int> sheets = const []}) =>
+      _h.commitImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection, sheets: sheets);
   @override
   void dispose() => _draft.dispose();
 }

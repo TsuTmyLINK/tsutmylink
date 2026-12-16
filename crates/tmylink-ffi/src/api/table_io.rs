@@ -125,6 +125,8 @@ pub struct ImportPreview {
     pub row_count: u32,
     /// Các trang tính đã gộp (mẫu bảng theo dõi: mỗi cán bộ một trang cùng tiêu đề; CSV rỗng).
     pub sheets: Vec<String>,
+    /// Số dòng dữ liệu của từng trang (cùng độ dài `sheets`) - giao diện cho chọn trang nhập.
+    pub sheet_rows: Vec<u32>,
 }
 
 /// Lý do một dòng bị bỏ.
@@ -202,6 +204,7 @@ impl ImportDraft {
             sample_lines: head.map(|r| r.line).collect(),
             row_count: u32::try_from(t.rows.len()).unwrap_or(u32::MAX),
             sheets: t.sheets.clone(),
+            sheet_rows: t.sheet_rows(),
         }
     }
 }
@@ -244,25 +247,30 @@ fn plan(
     draft: &ImportDraft,
     mapping: Vec<Option<DocField>>,
     default_direction: DocDirection,
+    sheets: &[u32],
 ) -> ApiResult<tabular::ImportPlan> {
     let mapping: Vec<Option<Field>> = mapping.into_iter().map(|f| f.map(Into::into)).collect();
-    Ok(tabular::plan_import(
+    Ok(tabular::plan_import_sheets(
         &draft.table,
         &mapping,
         default_direction.into(),
         &store.document_keys()?,
+        (!sheets.is_empty()).then_some(sheets),
     )?)
 }
 
 impl DirectoryHandle {
-    /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. Lỗi ánh xạ: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch`.
+    /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. `sheets`: chỉ số trang tính được nhập (rỗng ⇒ mọi trang); trần
+    /// [`tabular::MAX_ROWS`] tính trên trang được chọn. Lỗi: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch|
+    /// too_many_rows|empty`.
     pub fn check_import(
         &self,
         draft: &ImportDraft,
         mapping: Vec<Option<DocField>>,
         default_direction: DocDirection,
+        sheets: Vec<u32>,
     ) -> ApiResult<ImportCheck> {
-        let p = plan(&*self.lock()?, draft, mapping, default_direction)?;
+        let p = plan(&*self.lock()?, draft, mapping, default_direction, &sheets)?;
         Ok(ImportCheck {
             valid: u32::try_from(p.documents.len()).unwrap_or(u32::MAX),
             issues: p
@@ -279,9 +287,10 @@ impl DirectoryHandle {
         draft: &ImportDraft,
         mapping: Vec<Option<DocField>>,
         default_direction: DocDirection,
+        sheets: Vec<u32>,
     ) -> ApiResult<u32> {
         let mut store = self.lock()?;
-        let p = plan(&store, draft, mapping, default_direction)?;
+        let p = plan(&store, draft, mapping, default_direction, &sheets)?;
         let docs: Vec<Document> = p.documents.into_iter().map(|(_, d)| d).collect();
         store.insert_many(&docs)?;
         Ok(u32::try_from(docs.len()).unwrap_or(u32::MAX))
@@ -457,7 +466,7 @@ mod tests {
                 None
             ]
         );
-        let c = h.check_import(&draft, p.mapping.clone(), DocDirection::Incoming)?;
+        let c = h.check_import(&draft, p.mapping.clone(), DocDirection::Incoming, vec![])?;
         assert_eq!(c.valid, 2);
         let kinds: Vec<_> = c
             .issues
@@ -473,16 +482,16 @@ mod tests {
             ]
         );
         assert_eq!(
-            h.commit_import(&draft, p.mapping.clone(), DocDirection::Incoming)?,
+            h.commit_import(&draft, p.mapping.clone(), DocDirection::Incoming, vec![])?,
             2
         );
         // Lần hai: hai dòng đã có ⇒ trùng, không ghi gì.
         assert_eq!(
-            h.commit_import(&draft, p.mapping.clone(), DocDirection::Incoming)?,
+            h.commit_import(&draft, p.mapping.clone(), DocDirection::Incoming, vec![])?,
             0
         );
 
-        let bad = h.check_import(&draft, vec![None; 4], DocDirection::Incoming);
+        let bad = h.check_import(&draft, vec![None; 4], DocDirection::Incoming, vec![]);
         assert_eq!(
             bad.err().map(|e| e.code).as_deref(),
             Some("import.summary_not_mapped")
@@ -521,7 +530,7 @@ mod tests {
         let (_dir, h) = open()?;
         let draft = ImportDraft::open(CSV.as_bytes().to_vec())?;
         let mapping = draft.preview().mapping;
-        h.commit_import(&draft, mapping, DocDirection::Incoming)?;
+        h.commit_import(&draft, mapping, DocDirection::Incoming, vec![])?;
         let opts = |period, index| TrackingExport {
             period,
             year: 2026,
@@ -533,6 +542,18 @@ mod tests {
         let back = ImportDraft::open(x)?.preview();
         assert_eq!(back.kind, TableKind::Xlsx);
         assert_eq!(back.headers[1], "Số, ký hiệu & Ngày tháng văn bản");
+        assert_eq!(back.sheet_rows.len(), back.sheets.len());
+        assert_eq!(back.sheet_rows.iter().sum::<u32>(), back.row_count);
+        let again = ImportDraft::open(h.export_tracking(query(), opts(TrackingPeriodKind::Quarter, 4))?)?;
+        let m = again.preview().mapping;
+        let picked = h.check_import(&again, m.clone(), DocDirection::Incoming, vec![0])?;
+        assert_eq!(picked.issues.len(), 2, "văn bản đã có trong kho ⇒ trùng");
+        let none = h.check_import(&again, m, DocDirection::Incoming, vec![7]);
+        assert_eq!(
+            none.err().map(|e| e.code),
+            Some("import.empty".to_owned()),
+            "chỉ số trang ngoài khoảng"
+        );
         let bad = h.export_tracking(query(), opts(TrackingPeriodKind::Month, 13));
         assert_eq!(bad.err().map(|e| e.code), Some("record.invalid".to_owned()));
         let mut o = opts(TrackingPeriodKind::Year, 0);

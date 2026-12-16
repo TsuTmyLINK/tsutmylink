@@ -26,8 +26,12 @@ use crate::text::{fold, lower};
 pub const MAX_INPUT_BYTES: usize = 16 * 1024 * 1024;
 /// Tổng cỡ giải nén khai trong XLSX tối đa (chặn bom zip).
 pub const MAX_XLSX_UNPACKED: u128 = 128 * 1024 * 1024;
-/// Số dòng dữ liệu tối đa một lần nhập (không kể dòng tiêu đề).
+/// Số dòng dữ liệu tối đa một lần nhập (không kể dòng tiêu đề) - tính trên các trang tính ĐƯỢC CHỌN nhập
+/// ([`plan_import_sheets`]).
 pub const MAX_ROWS: usize = 20_000;
+/// Trần bộ nhớ khi ĐỌC XLSX nhiều trang: tổng dòng mọi trang (T32). Gấp đôi [`MAX_ROWS`] để tệp có trang "Tổng hợp" chép lại
+/// mọi trang cán bộ vẫn mở được rồi bỏ trang đó ở màn xem trước.
+pub const MAX_RAW_ROWS: usize = 2 * MAX_ROWS;
 /// Số cột tối đa.
 pub const MAX_COLS: usize = 64;
 
@@ -138,6 +142,20 @@ pub struct Table {
     pub rows: Vec<Row>,
 }
 
+impl Table {
+    /// Số dòng dữ liệu của từng trang trong [`Table::sheets`] (CSV: rỗng).
+    #[must_use]
+    pub fn sheet_rows(&self) -> Vec<u32> {
+        let mut n = vec![0_u32; self.sheets.len()];
+        for r in &self.rows {
+            if let Some(x) = usize::try_from(r.sheet).ok().and_then(|i| n.get_mut(i)) {
+                *x = x.saturating_add(1);
+            }
+        }
+        n
+    }
+}
+
 /// Đọc tệp CSV/XLSX (nhận định dạng theo nội dung).
 pub fn read_table(bytes: &[u8]) -> Result<Table> {
     if bytes.len() > MAX_INPUT_BYTES {
@@ -229,7 +247,7 @@ fn shape(format: TableFormat, sheets: Vec<(String, RawRows)>) -> Result<Table> {
         let sheet = u32::try_from(names.len()).unwrap_or(u32::MAX);
         names.push(clean_sheet_name(&name));
         for (line, cells) in it {
-            if rows.len() == MAX_ROWS {
+            if rows.len() == MAX_RAW_ROWS {
                 return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
             }
             rows.push(Row { sheet, line, cells });
@@ -341,13 +359,13 @@ fn read_xlsx(bytes: &[u8]) -> Result<Vec<(String, RawRows)>> {
     if names.is_empty() {
         return Err(TableError::Empty.into());
     }
-    // Trần số dòng áp cho TỔNG mọi trang (T32): một tệp nhiều trang không vượt được giới hạn của một trang.
+    // Trần bộ nhớ áp cho TỔNG mọi trang (T32); trần nhập [`MAX_ROWS`] tính sau, trên trang được chọn.
     let mut total = 0_usize;
     let mut out = Vec::with_capacity(names.len());
     for name in names {
         let cells = xlsx_cells(&mut wb, &name)?;
         total = total.saturating_add(cells.len());
-        if total > MAX_ROWS.saturating_add(HEADER_SCAN_ROWS) {
+        if total > MAX_RAW_ROWS.saturating_add(HEADER_SCAN_ROWS) {
             return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
         }
         out.push((name, cells));
@@ -782,6 +800,27 @@ pub fn plan_import<S: BuildHasher>(
     default_direction: Direction,
     existing: &HashSet<(Direction, String, Option<CivilDate>), S>,
 ) -> Result<ImportPlan> {
+    plan_import_sheets(table, mapping, default_direction, existing, None)
+}
+
+/// Như [`plan_import`] nhưng chỉ lấy dòng của các trang tính `sheets` (chỉ số trong [`Table::sheets`]); `None` ⇒ mọi trang.
+/// Trần [`MAX_ROWS`] tính trên dòng của trang được chọn. Chỉ số ngoài khoảng bị bỏ qua; không còn dòng nào ⇒
+/// `import.empty`.
+pub fn plan_import_sheets<S: BuildHasher>(
+    table: &Table,
+    mapping: &[Option<Field>],
+    default_direction: Direction,
+    existing: &HashSet<(Direction, String, Option<CivilDate>), S>,
+    sheets: Option<&[u32]>,
+) -> Result<ImportPlan> {
+    let picked = |r: &&Row| sheets.is_none_or(|k| k.contains(&r.sheet));
+    let count = table.rows.iter().filter(picked).count();
+    if count == 0 {
+        return Err(TableError::Empty.into());
+    }
+    if count > MAX_ROWS {
+        return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
+    }
     if mapping.len() != table.headers.len() {
         return Err(TableError::MappingMismatch.into());
     }
@@ -803,7 +842,7 @@ pub fn plan_import<S: BuildHasher>(
         .collect();
     let mut plan = ImportPlan::default();
     let mut in_file = HashSet::new();
-    for row in &table.rows {
+    for row in table.rows.iter().filter(picked) {
         if is_filler_row(row, mapping) {
             plan.skipped = plan.skipped.saturating_add(1);
             continue;
