@@ -43,6 +43,9 @@ if (cfg.vars?.MOI_TRUONG !== 'production') loi.push('production: MOI_TRUONG ph�
 const dbP = cfg.d1_databases?.[0]?.database_name;
 const dbS = cfg.env?.staging?.d1_databases?.[0]?.database_name;
 if (!dbP || !dbS || dbP === dbS) loi.push('production và staging phải dùng CSDL D1 RIÊNG');
+const idP = cfg.d1_databases?.[0]?.database_id;
+const idS = cfg.env?.staging?.d1_databases?.[0]?.database_id;
+if (idP && idS && idP === idS) loi.push('production và staging phải dùng CSDL D1 RIÊNG (database_id khác nhau)');
 
 if (moiTruong) {
   const c = moiTruong === 'staging' ? cfg.env?.staging : cfg;

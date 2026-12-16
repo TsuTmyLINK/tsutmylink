@@ -39,8 +39,10 @@
   KHÔNG làm tài khoản người dùng app/QT6, KHÔNG kiểm link từ phía máy chủ. Bước kế: QT1 (nền máy chủ).
 - [x] **QT2 - tài khoản, passkey, phân quyền** (17/12, nhánh `qt2/tai-khoan-passkey`): API + giao diện + migration `0002` + lệnh một lần tạo chủ
   đầu tiên/cửa khẩn cấp; 70 test; rà độc lập opus 3 lượt, bài học chính: mọi lô ghi phải có rào chắn kiểm lại trạng thái trong giao dịch.
-- **Bước kế** (phiếu BG ngày 17/12): XD-0076 ĐÃ DỰNG hạ tầng ⇒ làm nốt QT1 (điền cấu hình, đổi secret `admin.yml`, migration, deploy thử,
-  nghiệm thu), rồi QT3.
+- **QT1 trên hạ tầng thật** (17/12, PR #102 nhánh `qt1/dien-ha-tang`): staging đã migration + deploy, `/healthz` bằng Service Token 200, không JWT
+  302, `workers.dev` tắt; sửa lỗi mọi request 403 (`redirect: 'error'`, KN-0065). Rà opus ĐẠT, CI xanh. CÒN: 👤 gộp #102 (hook chặn nhầm, LO-0047) ⇒
+  đặt biến `ADMIN_DEPLOY_ENABLED=true`, chạy `admin.yml`, nghiệm thu production (token CI thiếu `DNS · Edit`: lỗi tên miền ⇒ báo phiên điều phối),
+  đóng XD-0076; 👤 tạo chủ đầu tiên trên staging (runbook mục 4) + 2 passkey; thử 409 `xung-dot`. Sau đó QT3.
 - [ ] **QT1 - nền máy chủ** (17/12, PR #99 đã gộp `e762373`, rà độc lập opus ĐẠT, 4 mục nên sửa đã sửa): PHẦN MÃ XONG - `admin/` (Worker kiểm JWT Access trước cả tệp tĩnh, `/healthz`, SPA rỗng,
   D1 migration 0001, `openapi.yaml`, header an toàn, log danh sách trắng), 23 test, CI `admin.yml`, `signed_feed` + `admin_egress` ở `network-egress.json`.
   CÒN 👤: dựng D1/tên miền/ứng dụng Access thật + token nhóm Workers/D1 (token tầng 0 hiện chỉ Pages) - `docs/runbooks/QUAN-TRI-HA-TANG.md`; điền
