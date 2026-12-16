@@ -93,8 +93,8 @@
   20261216-1218) + `cargo fmt`. Chọn nhiều = VB1. 👤 Thử thật bảng theo dõi xuất ra với mẫu đơn vị ở bản phát hành kế. Bước kế: UH1.
 - [ ] **UH1 - gỡ nút "Ủng hộ"** (chủ dự án 16/12/2026, ADR-0018, nhánh `uh1/go-nut-ung-ho`): mã XONG 16/12 - gỡ nút, modal, URL, chuỗi ở mọi
   kênh + bước CI kênh `play`; test hồi quy "Giới thiệu không có chữ ủng hộ"; giữ modal xác nhận + danh sách trắng cho lối ra còn lại.
-  `flutter analyze` sạch, `flutter test` 285 đạt. Phiếu `XD-0072` gửi bộ quy ước (xin ghi nhận ngoại lệ bảng `PRODUCT_POLICY.md` mục 3).
-  Còn: CI + rà độc lập + gộp PR. Phát hành cùng bản kế. Bước kế: HD-0220, nhánh mới từ `main`.
+  `flutter analyze` sạch, `flutter test` 285 đạt. Phiếu `XD-0072` ĐÓNG ở bộ quy ước v13.99.3 (đã ghi ngoại lệ; sync >= 13.99.3 làm cùng HD-0220).
+  PR #92: rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa cả 7 (giữ bước CI kiểm `TMY_CHANNEL=play` ở `app_channel_test.dart`). Còn: CI lượt sửa + gộp. Phát hành cùng bản kế. Bước kế: HD-0220, nhánh mới từ `main`.
 - [ ] **HD-0220** (phiếu 16/12 `logs/handover/20261216_HD-0220.tsutmylink_go-lien-ket-github.md`, KN-0063 đóng ở bộ quy ước v13.99.0): gỡ
   liên kết GitHub của hệ (9 dòng) - chưa đọc chi tiết.
 - Chủ dự án 16/12: "Đôn đốc" phải hiện thông báo trên máy người được đôn đốc ⇒ cần tài khoản + máy chủ `ubnd` ⇒ đã ghi vào PLAN GV4/GV5.

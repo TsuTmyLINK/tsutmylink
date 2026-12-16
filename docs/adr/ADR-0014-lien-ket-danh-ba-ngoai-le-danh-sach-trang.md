@@ -16,7 +16,7 @@ miền trong mã là không thể - áp nguyên văn điểm 7 sẽ xoá chức 
 
 ## 2. Quyết định
 
-1. **Lối ra của chính app** (Cập nhật ngay/Tải thủ công, Tải bản chính thức, Ủng hộ): áp đúng mục 3.9 - `allowedAppLink`
+1. **Lối ra của chính app** (Cập nhật ngay/Tải thủ công, Tải bản chính thức; "Ủng hộ" đã gỡ theo ADR-0018): áp đúng mục 3.9 - `allowedAppLink`
    (`apps/tmylink/lib/src/services/link_policy.dart`) ghim danh sách trắng + modal `ExternalLinkDialog` (`features/external/open_external.dart`).
 2. **Liên kết danh bạ**: KHÔNG qua danh sách trắng tên miền và KHÔNG có modal - bấm "Mở" trên thẻ hệ thống đã là ý định rõ, thẻ hiện tên
    hệ thống. Nhưng vẫn qua đúng bộ kiểm cú pháp của mẫu mục 3 điểm 5 (`allowedDirectoryLink`):

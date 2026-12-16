@@ -13,15 +13,16 @@
   xác nhận ⇒ `https://tsumind.com/ung-ho?app=<slug>`. Bảng nơi phân phối của `PRODUCT_POLICY.md` mục 3 ghi bản tải trực tiếp, winget/Scoop,
   APK ngoài Play "Có" nút; Google Play/App Store "Không".
 - Chủ dự án 16/12/2026 chốt app không có nút ủng hộ (lý do không được ghi lại trong yêu cầu; agent không suy đoán thay).
-- ADR-0030 quy định CHỖ ĐẶT và CÁCH HIỆN nút (chỉ ở Giới thiệu, qua modal, không thanh toán trong app); không có câu `MUST` buộc mọi app
-  phải có nút. Bỏ nút không làm yếu bảo mật: bớt một lối ra ngoài app.
+- ADR-0030 mục 3 điểm 3 ghi website, `.exe`/winget/Scoop, APK ngoài Play và Microsoft Store "hiện nút". Không có chữ `MUST`, nhưng bỏ nút ở
+  các kênh đó vẫn là LỆCH chuẩn chung ⇒ đây là ngoại lệ do chủ dự án quyết. Bỏ nút không làm yếu bảo mật: bớt một lối ra ngoài app.
 
 ## 2. Quyết định
 
 1. Gỡ ở mọi kênh dựng (github, msstore, play, appstore): nút `support-button`, hàm `showSupportDialog`, hằng `supportEnabled` /
    `supportEnabledFor`, hằng `supportUrl`, giá trị `ExternalTarget.support`, các chuỗi `support*` và `externalTargetSupport` trong `app_vi.arb`.
-2. Gỡ `test/support_button_channel_test.dart` và bước CI "Kênh Play - không có nút Ủng hộ" (`flutter.yml`) - không còn gì để phân biệt
-   theo kênh. Thay bằng test hồi quy trong `test/external_link_test.dart`: Cài đặt > Giới thiệu không có nút, không có chữ "ủng hộ".
+2. Gỡ `test/support_button_channel_test.dart` và bước CI kiểm nút ở kênh Play. Phần còn giá trị của bước đó (chứng minh `TMY_CHANNEL=play`
+   thật sự vào `appChannel`, giá trị chọn luồng cập nhật) giữ lại ở `test/app_channel_test.dart` + bước CI riêng. Thêm test hồi quy trong
+   `test/external_link_test.dart`: Cài đặt > Giới thiệu không có nút, không có chữ "ủng hộ".
 3. Giữ modal xác nhận + danh sách trắng cho các lối ra còn lại (Cập nhật ngay / Tải thủ công, Tải bản chính thức); test modal dùng URL
    trang tải về `https://tmylink.tsumind.com/tai-ve` thay URL ủng hộ.
 4. Website `tmylink.tsumind.com` không có khối ủng hộ (kiểm 16/12) ⇒ không phiếu `WEB`.
@@ -38,5 +39,5 @@
 ## 4. Hệ quả
 
 - Bản phát hành kế không còn nút "Ủng hộ"; ghi chú phát hành nêu "gỡ nút Ủng hộ".
-- `PRODUCT_POLICY.md` của bộ quy ước chưa có cột "ngoại lệ theo repo" ⇒ phiếu `XD-0072` đề nghị ghi nhận ngoại lệ hoặc nới bảng thành
-  "MAY có nút".
+- Phiếu `XD-0072` ĐÓNG 16/12/2026 ở bộ quy ước `v13.99.3`: `PRODUCT_POLICY.md` v7.4.2 mục 3 ghi ngoại lệ `tsutmylink`. Bản chép `.standards`
+  của repo nhận nội dung này khi đồng bộ >= 13.99.3 (làm cùng HD-0220).

@@ -17,7 +17,12 @@ Finder _key(String k) => find.byKey(ValueKey(k));
 const _sample = 'https://tmylink.tsumind.com/tai-ve';
 
 /// Một nút gọi [openExternal] với [url].
-Future<FakeUrlOpener> _pumpHost(WidgetTester tester, String url, {List<bool>? rejected}) async {
+Future<FakeUrlOpener> _pumpHost(
+  WidgetTester tester,
+  String url, {
+  List<bool>? rejected,
+  ExternalTarget target = ExternalTarget.download,
+}) async {
   final o = FakeUrlOpener();
   await tester.pumpWidget(
     MaterialApp(
@@ -28,8 +33,7 @@ Future<FakeUrlOpener> _pumpHost(WidgetTester tester, String url, {List<bool>? re
           builder: (context) => Center(
             child: ElevatedButton(
               key: const ValueKey('origin'),
-              onPressed: () =>
-                  openExternal(context, o, url, target: ExternalTarget.download, onRejected: () => rejected?.add(true)),
+              onPressed: () => openExternal(context, o, url, target: target, onRejected: () => rejected?.add(true)),
               child: const Text('đi'),
             ),
           ),
@@ -43,7 +47,7 @@ Future<FakeUrlOpener> _pumpHost(WidgetTester tester, String url, {List<bool>? re
 void main() {
   group('(d) danh sách trắng lối ra của app', () {
     const pass = [
-      'https://tsumind.com/apps?a=x',
+      'https://tsumind.com/ung-ho?app=x', // ca của mẫu mục 3 điểm 9; app không dùng URL này (ADR-0018)
       'HTTPS://TSUMIND.COM/',
       'https://files.tsumind.com/',
       'https://tsumind.com:443/',
@@ -243,16 +247,16 @@ void main() {
     });
 
     testWidgets('scheme cửa hàng ⇒ mô tả nêu tên cửa hàng', (tester) async {
-      await _pumpHost(tester, 'market://details?id=$appPackageId');
+      await _pumpHost(tester, 'market://details?id=$appPackageId', target: ExternalTarget.store);
       await tester.tap(_key('origin'));
       await tester.pumpAndSettle();
-      expect(find.text('Mở trang tải về trên Google Play?'), findsOneWidget);
+      expect(find.text('Mở trang cửa hàng trên Google Play?'), findsOneWidget);
       expect(find.textContaining('sẽ mở Google Play tới địa chỉ'), findsOneWidget);
     });
   });
 
   group('không có nút Ủng hộ (ADR-0018)', () {
-    testWidgets('Cài đặt > Giới thiệu không có nút, chữ hay liên kết ủng hộ', (tester) async {
+    testWidgets('Cài đặt > Giới thiệu không có nút hay chữ ủng hộ', (tester) async {
       await pumpApp(tester, size: const Size(1366, 6000));
       await tester.tap(find.text('Cài đặt').first);
       await tester.pumpAndSettle();
