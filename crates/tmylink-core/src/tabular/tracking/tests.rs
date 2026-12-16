@@ -363,3 +363,25 @@ fn dau_trang_lam_sach() {
     assert_eq!(clean_heading(" UBND\n xã\tA "), "UBND xã A");
     assert_eq!(clean_heading(&"x".repeat(500)).len(), MAX_HEADING_CHARS);
 }
+
+/// Ghi tệp mẫu cho bước CI mở bằng `openpyxl` (`scripts/kiem-xlsx-openpyxl.py`, PLAN GV2). Không đặt
+/// `TMY_XLSX_MAU_DIR` ⇒ bỏ qua (chạy cục bộ không ghi tệp).
+#[test]
+fn ghi_tep_mau_cho_openpyxl() {
+    let Some(dir) = std::env::var_os("TMY_XLSX_MAU_DIR") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let docs = sample();
+    std::fs::write(
+        dir.join("bang-theo-doi.xlsx"),
+        export_tracking_xlsx(&docs, &opts()).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("so-van-ban.xlsx"),
+        crate::tabular::export_xlsx(&docs).unwrap(),
+    )
+    .unwrap();
+}

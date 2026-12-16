@@ -417,15 +417,19 @@
   "settingsReminders": "Nhắc việc",
   "reminderSetting": "Nhắc hạn xử lý văn bản",
   "reminderSettingHelp": "Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.",
-  "reminderLeadDays": "Nhắc trước hạn",
-  "reminderLeadValue": "{days} ngày",
-  "@reminderLeadValue": {
+  "reminderMilestones": "Mốc nhắc trước hạn",
+  "reminderMilestonesHelp": "Văn bản quá hạn luôn được nhắc mỗi ngày.",
+  "reminderMilestoneDays": "{days} ngày",
+  "@reminderMilestoneDays": {
     "placeholders": {
       "days": {
         "type": "int"
       }
     }
   },
+  "reminderMilestoneOnDue": "Đúng hạn",
+  "reminderNoDueSetting": "Nhắc văn bản chưa có hạn",
+  "reminderNoDueSettingHelp": "Thứ Hai hằng tuần vào giờ nhắc, chỉ ghi số lượng.",
   "reminderHourLabel": "Giờ nhắc",
   "reminderHourValue": "{hour} giờ",
   "@reminderHourValue": {
@@ -467,13 +471,21 @@
       }
     }
   },
-  "reminderDueSoon": "{count} sắp tới hạn trong {days} ngày",
-  "@reminderDueSoon": {
+  "reminderDueIn": "{count} tới hạn sau {days} ngày",
+  "@reminderDueIn": {
     "placeholders": {
       "count": {
         "type": "int"
       },
       "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderNoDue": "{count} chưa có hạn xử lý",
+  "@reminderNoDue": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }

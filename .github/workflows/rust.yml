@@ -4,9 +4,9 @@ name: Rust
 on:
   push:
     branches: [main]
-    paths: ['crates/**', 'third_party/**', 'fuzz/**', 'packs/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', 'supply-chain/**', 'clippy.toml', 'rustfmt.toml', '.github/workflows/rust.yml']
+    paths: ['crates/**', 'third_party/**', 'fuzz/**', 'packs/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', 'supply-chain/**', 'clippy.toml', 'rustfmt.toml', 'scripts/kiem-xlsx-openpyxl.py', '.github/workflows/rust.yml']
   pull_request:
-    paths: ['crates/**', 'third_party/**', 'fuzz/**', 'packs/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', 'supply-chain/**', 'clippy.toml', 'rustfmt.toml', '.github/workflows/rust.yml']
+    paths: ['crates/**', 'third_party/**', 'fuzz/**', 'packs/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', 'supply-chain/**', 'clippy.toml', 'rustfmt.toml', 'scripts/kiem-xlsx-openpyxl.py', '.github/workflows/rust.yml']
   # Fuzz dài theo lịch (PLAN mục 4: >= 10 phút/đích): thứ Hai 02:17 UTC.
   schedule:
     - cron: '17 2 * * 1'
@@ -72,6 +72,14 @@ jobs:
         run: |
           cargo llvm-cov --workspace --locked --no-report
           cargo llvm-cov report --package tmylink-core --fail-under-lines 85
+      - name: XLSX xuất mở bằng openpyxl (bảng theo dõi + sổ văn bản, PLAN GV2)
+        # openpyxl từ kho Ubuntu (apt ký) - không tải pip không ghim; gọi /usr/bin/python3 để chắc dùng đúng bản hệ thống.
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-openpyxl >/dev/null
+          TMY_XLSX_MAU_DIR="$RUNNER_TEMP/xlsx-mau" cargo test -p tmylink-core --lib --locked ghi_tep_mau_cho_openpyxl
+          /usr/bin/python3 -I scripts/kiem-xlsx-openpyxl.py "$RUNNER_TEMP/xlsx-mau"
       - name: Ngân sách hiệu năng 10.000 văn bản (release)
         run: cargo test -p tmylink-core --release --locked --test budget -- --ignored --nocapture
       - name: Giấy phép, lỗ hổng RustSec, nguồn phụ thuộc

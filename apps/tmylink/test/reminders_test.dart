@@ -13,10 +13,23 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('planReminders', () {
+    // Thứ Tư 02/12/2026, 9 giờ.
     final now = DateTime(2026, 12, 2, 9);
 
-    List<PlannedReminder> plan({int overdue = 0, List<String> due = const [], int lead = 3, int hour = 8}) =>
-        planReminders(now: now, overdueBeforeToday: overdue, openDueDates: due, leadDays: lead, hour: hour);
+    List<PlannedReminder> plan({
+      int overdue = 0,
+      List<String> due = const [],
+      Set<int> milestones = const {3, 1, 0},
+      int hour = 8,
+      int noDue = 0,
+    }) => planReminders(
+      now: now,
+      overdueBeforeToday: overdue,
+      openDueDates: due,
+      milestones: milestones,
+      hour: hour,
+      noDueCount: noDue,
+    );
 
     test('không có gì ⇒ không thông báo', () {
       expect(plan(), isEmpty);
@@ -30,51 +43,108 @@ void main() {
       expect(later, hasLength(reminderHorizonDays));
     });
 
-    test('quá hạn cộng dồn, tới hạn đúng ngày, sắp tới hạn trong lead ngày', () {
-      final r = plan(overdue: 1, due: ['2026-12-02', '2026-12-04', '2026-12-05']);
+    test('mặc định 3/1/0: nhắc đúng mốc, không dồn mỗi ngày; quá hạn cộng dồn hằng ngày', () {
+      final r = plan(due: ['2026-12-10']);
       final byDay = {for (final x in r) x.at.day: x};
-      // 03/12: quá hạn = 1 + văn bản hạn 02/12; sắp tới hạn (04-06/12) = 2.
+      // 07/12 (trước 3 ngày), 09/12 (trước 1 ngày), 10/12 (đúng hạn), 11-15/12 quá hạn; 08/12 không nhắc.
+      expect(byDay.keys, [7, 9, 10, 11, 12, 13, 14, 15]);
+      expect(byDay[7]!.ahead, [(3, 1)]);
+      expect(byDay[9]!.ahead, [(1, 1)]);
+      expect((byDay[10]!.dueToday, byDay[10]!.overdue), (1, 0));
+      expect(byDay[10]!.ahead, isEmpty);
+      expect(byDay[11]!.overdue, 1);
+    });
+
+    test('mốc tuỳ chọn: bỏ "đúng hạn" ⇒ ngày hạn không nhắc; mốc 7 + 2', () {
+      final r = plan(due: ['2026-12-10'], milestones: {7, 2});
+      expect(r.map((x) => x.at.day).take(3), [3, 8, 11]);
+      expect(r[0].ahead, [(7, 1)]);
+      expect(r[1].ahead, [(2, 1)]);
+      expect(r[2].overdue, 1);
+    });
+
+    test('nhiều văn bản trong một ngày: gộp theo mốc, mốc gần trước', () {
+      final r = plan(overdue: 1, due: ['2026-12-03', '2026-12-04', '2026-12-06', '2026-12-06']);
+      final d3 = r.firstWhere((x) => x.at.day == 3);
+      // 03/12: quá hạn 1, tới hạn hôm nay 1 (03/12), sau 1 ngày 1 (04/12), sau 3 ngày 2 (06/12).
       expect(
-        byDay[3],
-        PlannedReminder(id: reminderIdBase + 1, at: DateTime(2026, 12, 3, 8), overdue: 2, dueToday: 0, dueSoon: 2),
+        d3,
+        PlannedReminder(
+          id: reminderIdBase + 1,
+          at: DateTime(2026, 12, 3, 8),
+          overdue: 1,
+          dueToday: 1,
+          ahead: const [(1, 1), (3, 2)],
+        ),
       );
-      expect((byDay[4]!.overdue, byDay[4]!.dueToday, byDay[4]!.dueSoon), (2, 1, 1));
-      expect((byDay[5]!.overdue, byDay[5]!.dueToday, byDay[5]!.dueSoon), (3, 1, 0));
-      expect((byDay[15]!.overdue, byDay[15]!.dueToday, byDay[15]!.dueSoon), (4, 0, 0));
     });
 
-    test('chỉ nhắc từ khi vào khoảng lead; hạn sai định dạng bị bỏ', () {
-      final r = plan(due: ['2026-12-10', 'không phải ngày', '2026-02-30'], lead: 2);
-      // 08-09/12 sắp tới hạn, 10/12 tới hạn, 11-15/12 quá hạn (hết cửa sổ 14 ngày).
-      expect(r.map((x) => x.at.day), [8, 9, 10, 11, 12, 13, 14, 15]);
-      expect(r.take(2).every((x) => x.dueSoon == 1 && x.overdue == 0), isTrue);
-      expect((r[2].dueToday, r[3].overdue), (1, 1));
+    test('không chọn mốc nào ⇒ chỉ nhắc quá hạn', () {
+      final r = plan(due: ['2026-12-05'], milestones: {});
+      expect(r.map((x) => x.at.day).first, 6);
+      expect(r.every((x) => x.ahead.isEmpty && x.dueToday == 0), isTrue);
     });
 
-    test('qua tháng/năm theo lịch', () {
+    test('chưa có hạn: chỉ thứ Hai, kể cả khi không có gì khác', () {
+      final r = plan(noDue: 4);
+      expect(r.map((x) => x.at), [DateTime(2026, 12, 7, 8), DateTime(2026, 12, 14, 8)]);
+      expect(r.every((x) => x.noDue == 4 && x.overdue == 0), isTrue);
+      expect(plan(overdue: 1, noDue: 4).where((x) => x.noDue > 0).map((x) => x.at.weekday).toSet(), {DateTime.monday});
+    });
+
+    test('hạn sai định dạng bị bỏ; qua tháng/năm theo lịch', () {
+      expect(plan(due: ['không phải ngày', '2026-02-30']), isEmpty);
       final r = planReminders(
         now: DateTime(2026, 12, 30, 9),
         overdueBeforeToday: 0,
         openDueDates: ['2027-01-02'],
-        leadDays: 3,
+        milestones: {3, 1, 0},
         hour: 8,
       );
-      expect(r.take(4).map((x) => x.at), [
-        DateTime(2026, 12, 31, 8),
-        DateTime(2027, 1, 1, 8),
-        DateTime(2027, 1, 2, 8),
-        DateTime(2027, 1, 3, 8),
-      ]);
-      expect((r[2].dueToday, r[3].overdue), (1, 1));
+      expect(r.take(3).map((x) => x.at), [DateTime(2027, 1, 1, 8), DateTime(2027, 1, 2, 8), DateTime(2027, 1, 3, 8)]);
+      expect(r[0].ahead, [(1, 1)]);
+      expect((r[1].dueToday, r[2].overdue), (1, 1));
     });
 
     test('nội dung chỉ có số đếm', () {
       final l = lookupAppLocalizations(const Locale('vi'));
-      final n = describeReminder(l, PlannedReminder(id: 1, at: now, overdue: 2, dueToday: 1, dueSoon: 3), 3);
+      final n = describeReminder(
+        l,
+        PlannedReminder(id: 1, at: now, overdue: 2, dueToday: 1, ahead: const [(1, 4), (3, 3)], noDue: 5),
+      );
       expect(n.title, 'Nhắc việc văn bản');
-      expect(n.body, '2 văn bản quá hạn · 1 tới hạn hôm nay · 3 sắp tới hạn trong 3 ngày');
-      final one = describeReminder(l, PlannedReminder(id: 1, at: now, overdue: 1, dueToday: 0, dueSoon: 1), 1);
-      expect(one.body, '1 văn bản quá hạn · 1 sắp tới hạn trong 1 ngày');
+      expect(
+        n.body,
+        '2 văn bản quá hạn · 1 tới hạn hôm nay · 4 tới hạn sau 1 ngày · 3 tới hạn sau 3 ngày · 5 chưa có hạn xử lý',
+      );
+      final one = describeReminder(l, PlannedReminder(id: 1, at: now, overdue: 1, dueToday: 0, ahead: const [(1, 1)]));
+      expect(one.body, '1 văn bản quá hạn · 1 tới hạn sau 1 ngày');
+    });
+  });
+
+  group('cài đặt mốc nhắc', () {
+    test('mặc định 3/1/0 + nhắc chưa có hạn; khoá cũ lead_days chuyển sang mốc', () async {
+      final s = await freshSettings({});
+      expect(s.reminderMilestones, {3, 1, 0});
+      expect(s.reminderNoDue, isTrue);
+      final old = await freshSettings({'reminders.lead_days': 7});
+      expect(old.reminderMilestones, {7, 1, 0});
+      final bad = await freshSettings({
+        'reminders.milestones': <String>['3', 'x', '99', '0'],
+      });
+      expect(bad.reminderMilestones, {3, 0});
+    });
+
+    test('bật/tắt mốc lưu lại; mốc lạ bị bỏ; rỗng hợp lệ', () async {
+      final s = await freshSettings({});
+      await s.setReminderMilestone(7, on: true);
+      await s.setReminderMilestone(99, on: true);
+      await s.setReminderMilestone(3, on: false);
+      expect(s.reminderMilestones, {7, 1, 0});
+      for (final d in [7, 1, 0]) {
+        await s.setReminderMilestone(d, on: false);
+      }
+      expect(s.reminderMilestones, isEmpty);
     });
   });
 
@@ -101,7 +171,11 @@ void main() {
       expect(r.scheduledCount, 13);
       final first = n.scheduled[reminderIdBase + 1]!;
       expect(first.at, DateTime(2026, 12, 3, 8));
-      expect(first.body, '2 văn bản quá hạn · 2 sắp tới hạn trong 3 ngày');
+      // Mốc mặc định 3/1/0: 03/12 nhắc văn bản hạn 04/12 (trước 1 ngày); thứ Hai 07/12 thêm văn bản chưa có hạn.
+      expect(first.body, '2 văn bản quá hạn · 1 tới hạn sau 1 ngày');
+      expect(n.scheduled[reminderIdBase + 2]!.body, '2 văn bản quá hạn · 1 tới hạn hôm nay · 1 tới hạn sau 1 ngày');
+      expect(n.scheduled[reminderIdBase + 5]!.body, '4 văn bản quá hạn · 1 chưa có hạn xử lý');
+      expect(n.scheduled[reminderIdBase + 6]!.body, '4 văn bản quá hạn');
       for (final x in n.scheduled.values) {
         expect(x.body, isNot(contains('giả')));
         expect(x.body, isNot(contains('UBND')));
@@ -170,7 +244,12 @@ void main() {
       changes.bump();
       await pumpEventQueue();
       expect(n.replaces, greaterThan(before));
-      expect(n.scheduled[reminderIdBase + 1]!.body, '2 văn bản quá hạn · 1 sắp tới hạn trong 3 ngày');
+      expect(n.scheduled[reminderIdBase + 1]!.body, '2 văn bản quá hạn');
+      expect(n.scheduled[reminderIdBase + 2]!.body, '2 văn bản quá hạn · 1 tới hạn sau 1 ngày');
+
+      await r.settings.setReminderNoDue(false);
+      await pumpEventQueue();
+      expect(n.scheduled[reminderIdBase + 5]!.body, '3 văn bản quá hạn');
 
       await r.settings.setReminderHour(14);
       await pumpEventQueue();
@@ -187,8 +266,8 @@ void main() {
       ]);
       final (r, n, _, _) = await make(docs: many);
       await r.reschedule();
-      // 03/12: 150 tới hạn hôm nay, 300 sắp tới hạn (04-05/12).
-      expect(n.scheduled[reminderIdBase + 1]!.body, '150 tới hạn hôm nay · 300 sắp tới hạn trong 3 ngày');
+      // 03/12: 150 tới hạn hôm nay, 150 tới hạn 04/12 (mốc 1 ngày); 05/12 không trúng mốc 3 ngày.
+      expect(n.scheduled[reminderIdBase + 1]!.body, '150 tới hạn hôm nay · 150 tới hạn sau 1 ngày');
     });
   });
 
@@ -258,6 +337,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.reminderHour, 13);
       expect(p.notifier.scheduled[reminderIdBase]!.at, DateTime(2026, 12, 2, 13));
+
+      // Mốc nhắc: bỏ "Đúng hạn", thêm 7 ngày; tắt nhắc chưa có hạn.
+      final onDue = find.byKey(const ValueKey('reminder-milestone-0'));
+      await tester.ensureVisible(onDue);
+      await tester.pumpAndSettle();
+      expect(find.text('Đúng hạn'), findsOneWidget);
+      await tester.tap(onDue);
+      await tester.tap(find.byKey(const ValueKey('reminder-milestone-7')));
+      await tester.pumpAndSettle();
+      expect(s.reminderMilestones, {7, 3, 1});
+      // 02/12 13 giờ: văn bản hạn 02/12 không còn nhắc "tới hạn hôm nay".
+      expect(p.notifier.scheduled[reminderIdBase]!.body, '1 văn bản quá hạn · 1 tới hạn sau 3 ngày');
+      final noDue = find.byKey(const ValueKey('reminder-no-due'));
+      await tester.ensureVisible(noDue);
+      await tester.pumpAndSettle();
+      await tester.tap(noDue);
+      await tester.pumpAndSettle();
+      expect(s.reminderNoDue, isFalse);
     });
 
     testWidgets('bấm thông báo ⇒ mở Sổ văn bản', (tester) async {

@@ -610,10 +610,14 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 - [x] (giao diện) Mục "Xuất bảng theo dõi (mẫu đơn vị)" ở bảng đôn đốc: chọn kỳ tháng/quý/năm, đầu trang lấy tên đơn vị từ gói cài gần nhất
 - [x] Xuất XLSX đúng mẫu: quốc hiệu, tên đơn vị (từ gói cấu hình), kỳ theo dõi (tháng/quý/năm), dòng tiêu đề, mỗi cán bộ một trang tính,
   khối chữ ký; tô màu quá hạn/sắp hạn; cố định dòng tiêu đề; chống chèn công thức (T21)
-- [ ] Mốc nhắc chọn được (mặc định 3 ngày, 1 ngày, đúng hạn) + nhắc "chưa có hạn"; thông báo chỉ số đếm (T20)
+- [x] Mốc nhắc chọn được (mặc định 3 ngày, 1 ngày, đúng hạn) + nhắc "chưa có hạn"; thông báo chỉ số đếm (T20)
+  (16/12: nhắc đúng mốc thay vì dồn mỗi ngày trong khoảng "trước N ngày"; khoá cũ `lead_days` chuyển thành {N, 1, 0}; quá hạn vẫn
+  nhắc hằng ngày; chưa có hạn: thứ Hai hằng tuần, có công tắc; `reminders_test.dart`)
 - [ ] Thao tác nhanh: đổi trạng thái/ghi sản phẩm/gia hạn từ bảng; chọn nhiều (gộp với VB1)
 - [ ] Gom từ GV1: chọn trang tính ở màn xem trước nhập (trang "Tổng hợp" trùng tiêu đề), trần tổng dòng chỉ tính trang được lấy
-- [ ] `xlsx` xuất mở bằng `openpyxl` trong CI (tiêu chí nghiệm thu) - hiện test lõi đọc lại bằng calamine + kiểm không có `<f>`
+- [x] `xlsx` xuất mở bằng `openpyxl` trong CI (tiêu chí nghiệm thu) - 16/12: test lõi `ghi_tep_mau_cho_openpyxl` ghi tệp khi có
+  `TMY_XLSX_MAU_DIR`, `scripts/kiem-xlsx-openpyxl.py` kiểm đầu trang, tiêu đề, cố định dòng, A4 ngang, màu quá hạn/sắp hạn, không công
+  thức (cả sổ văn bản); bước CI ở `rust.yml` (openpyxl từ apt Ubuntu)
 
 **Nghiệm thu**: test golden bảng đôn đốc, test nội dung ô tệp xuất (mở bằng `openpyxl` trong CI), test lập lịch nhắc. **Mô hình**: Sonnet
 

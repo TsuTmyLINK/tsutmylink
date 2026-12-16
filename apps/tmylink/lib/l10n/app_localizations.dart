@@ -1207,17 +1207,41 @@ abstract class AppLocalizations {
   /// **'Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.'**
   String get reminderSettingHelp;
 
-  /// No description provided for @reminderLeadDays.
+  /// No description provided for @reminderMilestones.
   ///
   /// In vi, this message translates to:
-  /// **'Nhắc trước hạn'**
-  String get reminderLeadDays;
+  /// **'Mốc nhắc trước hạn'**
+  String get reminderMilestones;
 
-  /// No description provided for @reminderLeadValue.
+  /// No description provided for @reminderMilestonesHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản quá hạn luôn được nhắc mỗi ngày.'**
+  String get reminderMilestonesHelp;
+
+  /// No description provided for @reminderMilestoneDays.
   ///
   /// In vi, this message translates to:
   /// **'{days} ngày'**
-  String reminderLeadValue(int days);
+  String reminderMilestoneDays(int days);
+
+  /// No description provided for @reminderMilestoneOnDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đúng hạn'**
+  String get reminderMilestoneOnDue;
+
+  /// No description provided for @reminderNoDueSetting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc văn bản chưa có hạn'**
+  String get reminderNoDueSetting;
+
+  /// No description provided for @reminderNoDueSettingHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thứ Hai hằng tuần vào giờ nhắc, chỉ ghi số lượng.'**
+  String get reminderNoDueSettingHelp;
 
   /// No description provided for @reminderHourLabel.
   ///
@@ -1297,11 +1321,17 @@ abstract class AppLocalizations {
   /// **'{count} tới hạn hôm nay'**
   String reminderDueToday(int count);
 
-  /// No description provided for @reminderDueSoon.
+  /// No description provided for @reminderDueIn.
   ///
   /// In vi, this message translates to:
-  /// **'{count} sắp tới hạn trong {days} ngày'**
-  String reminderDueSoon(int count, int days);
+  /// **'{count} tới hạn sau {days} ngày'**
+  String reminderDueIn(int count, int days);
+
+  /// No description provided for @reminderNoDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} chưa có hạn xử lý'**
+  String reminderNoDue(int count);
 
   /// No description provided for @docsImport.
   ///

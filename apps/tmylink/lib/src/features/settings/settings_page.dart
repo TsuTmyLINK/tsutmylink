@@ -204,17 +204,37 @@ class _ReminderSettings extends StatelessWidget {
             onChanged: r.state == ReminderState.unsupported ? null : (v) => unawaited(_toggle(context, v)),
           ),
           if (s.remindersEnabled && r.state != ReminderState.unsupported) ...[
-            _Row(
-              label: l.reminderLeadDays,
-              control: DropdownButton<int>(
-                key: const ValueKey('reminder-lead'),
-                value: s.reminderLeadDays,
-                items: [
-                  for (final d in SettingsStore.reminderLeadChoices)
-                    DropdownMenuItem(value: d, child: Text(l.reminderLeadValue(d))),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4, vertical: TsSpace.s2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.reminderMilestones),
+                  const SizedBox(height: TsSpace.s2),
+                  Wrap(
+                    spacing: TsSpace.s2,
+                    runSpacing: TsSpace.s2,
+                    children: [
+                      for (final d in SettingsStore.reminderMilestoneChoices)
+                        FilterChip(
+                          key: ValueKey('reminder-milestone-$d'),
+                          label: Text(d == 0 ? l.reminderMilestoneOnDue : l.reminderMilestoneDays(d)),
+                          selected: s.reminderMilestones.contains(d),
+                          onSelected: (on) => unawaited(s.setReminderMilestone(d, on: on)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: TsSpace.s1),
+                  Text(l.reminderMilestonesHelp, style: Theme.of(context).textTheme.bodySmall),
                 ],
-                onChanged: (v) => v == null ? null : unawaited(s.setReminderLeadDays(v)),
               ),
+            ),
+            SwitchListTile(
+              key: const ValueKey('reminder-no-due'),
+              title: Text(l.reminderNoDueSetting),
+              subtitle: Text(l.reminderNoDueSettingHelp),
+              value: s.reminderNoDue,
+              onChanged: (v) => unawaited(s.setReminderNoDue(v)),
             ),
             _Row(
               label: l.reminderHourLabel,

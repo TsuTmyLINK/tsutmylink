@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -29,7 +30,8 @@ final class PlannedReminder {
     required this.at,
     required this.overdue,
     required this.dueToday,
-    required this.dueSoon,
+    this.ahead = const [],
+    this.noDue = 0,
   });
 
   final int id;
@@ -37,8 +39,15 @@ final class PlannedReminder {
   /// Giờ địa phương sẽ hiện.
   final DateTime at;
   final int overdue;
+
+  /// Tới hạn đúng ngày này (chỉ đếm khi mốc `0` - đúng hạn - được chọn).
   final int dueToday;
-  final int dueSoon;
+
+  /// `(số ngày tới hạn, số văn bản)` theo từng mốc > 0, mốc gần trước; chỉ mốc có văn bản.
+  final List<(int, int)> ahead;
+
+  /// Văn bản còn mở chưa có hạn (chỉ ngày nhắc hằng tuần).
+  final int noDue;
 
   @override
   bool operator ==(Object other) =>
@@ -47,28 +56,37 @@ final class PlannedReminder {
       other.at == at &&
       other.overdue == overdue &&
       other.dueToday == dueToday &&
-      other.dueSoon == dueSoon;
+      listEquals(other.ahead, ahead) &&
+      other.noDue == noDue;
 
   @override
-  int get hashCode => Object.hash(id, at, overdue, dueToday, dueSoon);
+  int get hashCode => Object.hash(id, at, overdue, dueToday, Object.hashAll(ahead), noDue);
 
   @override
-  String toString() => 'PlannedReminder($id, $at, quá hạn $overdue, hôm nay $dueToday, sắp $dueSoon)';
+  String toString() =>
+      'PlannedReminder($id, $at, quá hạn $overdue, hôm nay $dueToday, trước hạn $ahead, chưa có hạn $noDue)';
 }
+
+/// Ngày trong tuần nhắc văn bản chưa có hạn - đầu tuần làm việc.
+const reminderNoDueWeekday = DateTime.monday;
 
 /// Lập lịch thuần (không I/O) cho [reminderHorizonDays] ngày tới.
 ///
 /// - [overdueBeforeToday]: số văn bản còn mở đã quá hạn tính tới hôm nay.
-/// - [openDueDates]: hạn (`YYYY-MM-DD`) của các văn bản còn mở có hạn từ hôm nay trở đi (ít nhất tới hết cửa sổ +
-///   [leadDays]).
-/// - Ngày `D` có thông báo lúc [hour] giờ nếu còn văn bản quá hạn / tới hạn đúng `D` / tới hạn trong [leadDays] ngày
-///   sau `D`. Giờ nhắc hôm nay đã qua ⇒ bỏ ô hôm nay (người dùng đang ở trong app, thấy ngay trên bảng).
+/// - [openDueDates]: hạn (`YYYY-MM-DD`) của các văn bản còn mở có hạn từ hôm nay trở đi (ít nhất tới hết cửa sổ + mốc
+///   xa nhất).
+/// - [milestones]: mốc nhắc (ngày trước hạn; `0` = đúng hạn). Ngày `D` nhắc văn bản hạn đúng `D + m` với mỗi mốc `m`
+///   - nhắc đúng các mốc, không nhắc dồn mỗi ngày.
+/// - Văn bản quá hạn: nhắc mỗi ngày (không phụ thuộc mốc).
+/// - [noDueCount]: văn bản còn mở chưa có hạn - nhắc vào [reminderNoDueWeekday]; `0` ⇒ không nhắc.
+/// - Giờ nhắc hôm nay đã qua ⇒ bỏ ô hôm nay (người dùng đang ở trong app, thấy ngay trên bảng).
 List<PlannedReminder> planReminders({
   required DateTime now,
   required int overdueBeforeToday,
   required Iterable<String> openDueDates,
-  required int leadDays,
+  required Set<int> milestones,
   required int hour,
+  int noDueCount = 0,
 }) {
   final today = DateTime(now.year, now.month, now.day);
   // Đếm theo độ lệch ngày so với hôm nay; hạn sai định dạng hoặc trước hôm nay bị bỏ (đã tính trong quá hạn).
@@ -88,16 +106,26 @@ List<PlannedReminder> planReminders({
     return n;
   }
 
+  final ahead = [
+    for (final m in milestones)
+      if (m > 0) m,
+  ]..sort();
   final out = <PlannedReminder>[];
   for (var k = 0; k < reminderHorizonDays; k++) {
     // Dựng theo lịch (không cộng Duration) để không lệch giờ khi có giờ mùa hè.
     final at = DateTime(today.year, today.month, today.day + k, hour);
     if (!at.isAfter(now)) continue;
     final overdue = overdueBeforeToday + countIn(0, k - 1);
-    final dueToday = byOffset[k] ?? 0;
-    final dueSoon = countIn(k + 1, k + leadDays);
-    if (overdue == 0 && dueToday == 0 && dueSoon == 0) continue;
-    out.add(PlannedReminder(id: reminderIdBase + k, at: at, overdue: overdue, dueToday: dueToday, dueSoon: dueSoon));
+    final dueToday = milestones.contains(0) ? byOffset[k] ?? 0 : 0;
+    final soon = [
+      for (final m in ahead)
+        if ((byOffset[k + m] ?? 0) > 0) (m, byOffset[k + m]!),
+    ];
+    final noDue = at.weekday == reminderNoDueWeekday ? noDueCount : 0;
+    if (overdue == 0 && dueToday == 0 && soon.isEmpty && noDue == 0) continue;
+    out.add(
+      PlannedReminder(id: reminderIdBase + k, at: at, overdue: overdue, dueToday: dueToday, ahead: soon, noDue: noDue),
+    );
   }
   return out;
 }
@@ -115,11 +143,12 @@ final class ReminderNotice {
   final String body;
 }
 
-ReminderNotice describeReminder(AppLocalizations l, PlannedReminder r, int leadDays) {
+ReminderNotice describeReminder(AppLocalizations l, PlannedReminder r) {
   final parts = [
     if (r.overdue > 0) l.reminderOverdue(r.overdue),
     if (r.dueToday > 0) l.reminderDueToday(r.dueToday),
-    if (r.dueSoon > 0) l.reminderDueSoon(r.dueSoon, leadDays),
+    for (final (days, n) in r.ahead) l.reminderDueIn(n, days),
+    if (r.noDue > 0) l.reminderNoDue(r.noDue),
   ];
   return ReminderNotice(id: r.id, at: r.at, title: l.reminderTitle, body: parts.join(' · '));
 }
@@ -254,16 +283,18 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
         return _set(ReminderState.blocked, 0);
       }
       final now = this.now();
-      final lead = settings.reminderLeadDays;
+      final milestones = settings.reminderMilestones;
+      final lead = milestones.fold(0, (a, b) => a > b ? a : b);
       final plan = planReminders(
         now: now,
         overdueBeforeToday: await _overdueCount(now),
         openDueDates: await _openDueDates(now, lead),
-        leadDays: lead,
+        milestones: milestones,
         hour: settings.reminderHour,
+        noDueCount: settings.reminderNoDue ? await _noDueCount() : 0,
       );
       final l = lookupAppLocalizations(SettingsStore.appLocale);
-      await notifier.replace(reminderSlotIds, [for (final r in plan) describeReminder(l, r, lead)]);
+      await notifier.replace(reminderSlotIds, [for (final r in plan) describeReminder(l, r)]);
       _lastError = null;
       _set(ReminderState.active, plan.length);
     } on Object catch (e) {
@@ -281,9 +312,16 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
 
   static const _open = [DocStatus.new_, DocStatus.inProgress];
 
-  DocumentQuery _query({String? overdueOn, String? from, String? to, int page = 1, int size = 10}) => DocumentQuery(
+  DocumentQuery _query({
+    String? overdueOn,
+    String? from,
+    String? to,
+    bool noDue = false,
+    int page = 1,
+    int size = 10,
+  }) => DocumentQuery(
     statuses: _open,
-    noDue: false,
+    noDue: noDue,
     overdueOn: overdueOn,
     dueFrom: from,
     dueTo: to,
@@ -294,6 +332,8 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
   );
 
   Future<int> _overdueCount(DateTime now) async => (await documents.query(_query(overdueOn: civilDate(now)))).total;
+
+  Future<int> _noDueCount() async => (await documents.query(_query(noDue: true))).total;
 
   /// Hạn của văn bản còn mở trong [hôm nay, hết cửa sổ + lead]. Phân trang theo trần 200 của lõi.
   Future<List<String>> _openDueDates(DateTime now, int lead) async {
