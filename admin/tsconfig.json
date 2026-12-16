@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["worker", "web", "test", "vite.config.ts", "vitest.config.ts"]
+  "include": ["worker", "web", "test", "scripts/*.d.mts", "vite.config.ts", "vitest.config.ts"]
 }

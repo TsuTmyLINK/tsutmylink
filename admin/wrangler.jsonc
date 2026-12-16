@@ -14,7 +14,12 @@
   "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
   "routes": [{ "pattern": "quantri-tmylink.tsumind.com", "custom_domain": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri", "database_id": "", "migrations_dir": "migrations" }],
-  "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "", "MOI_TRUONG": "production" },
+  "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "", "MOI_TRUONG": "production", "TEN_MIEN": "quantri-tmylink.tsumind.com" },
+  // Giới hạn tần suất API đọc/ghi theo phiên (ADR-0019 mục 2.3). Đường nhạy (passkey, liên kết) đếm ở D1.
+  "ratelimits": [
+    { "name": "RL_DOC", "namespace_id": "4101", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RL_GHI", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
+  ],
   "env": {
     // Môi trường thử: Worker + D1 RIÊNG, tên miền riêng, cũng sau Access (ứng dụng Access riêng, AUD riêng).
     "staging": {
@@ -25,7 +30,11 @@
       "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
       "routes": [{ "pattern": "quantri-tmylink-thu.tsumind.com", "custom_domain": true }],
       "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri-thu", "database_id": "", "migrations_dir": "migrations" }],
-      "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "", "MOI_TRUONG": "staging" }
+      "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "", "MOI_TRUONG": "staging", "TEN_MIEN": "quantri-tmylink-thu.tsumind.com" },
+      "ratelimits": [
+        { "name": "RL_DOC", "namespace_id": "4111", "simple": { "limit": 300, "period": 60 } },
+        { "name": "RL_GHI", "namespace_id": "4112", "simple": { "limit": 60, "period": 60 } }
+      ]
     }
   }
 }

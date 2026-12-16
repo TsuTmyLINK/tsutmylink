@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Quản trị Tsu Tmy LINK
-  version: 0.1.0
+  version: 0.2.0
 servers:
   - url: https://quantri-tmylink.tsumind.com
 security:
@@ -14,12 +14,43 @@ components:
       type: apiKey
       in: header
       name: Cf-Access-Jwt-Assertion
+    phien:
+      # Cookie phiên phía máy chủ `__Host-tmy_phien` (HttpOnly, Secure, SameSite=Strict; nhàn rỗi 30 phút, tuyệt đối 8 giờ).
+      # Mọi POST có phiên còn phải gửi `Origin` đúng tên miền + header `x-tmy-csrf` (lấy từ `csrf` của /api/toi hoặc đăng nhập).
+      type: apiKey
+      in: cookie
+      name: __Host-tmy_phien
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{16}$' } }
+    pk: { name: pk, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{16,1366}$' } }
+  responses:
+    Ok: { description: Đã làm, content: { application/json: { schema: { type: object, properties: { ok: { const: true } } } } } }
+    Loi: { description: "Lỗi (400 đầu vào, 401 chưa đăng nhập / cần xác thực lại, 403 không đủ quyền / CSRF, 404, 409 xung đột trạng thái, 429 vượt trần)", content: { application/json: { schema: { $ref: '#/components/schemas/Loi' } } } }
+    DeNghi: { description: "Chế độ hai người đang bật và thao tác làm giảm số người phát hành ⇒ tạo đề nghị chờ người phát hành khác duyệt + 24 giờ", content: { application/json: { schema: { type: object, required: [de_nghi, cho_den], properties: { de_nghi: { type: string }, cho_den: { type: string, format: date-time } } } } } }
   schemas:
     Loi:
       type: object
       required: [loi]
       properties:
-        loi: { type: string, enum: [khong-co, phuong-thuc, noi-bo] }
+        loi:
+          type: string
+          enum: [khong-co, phuong-thuc, noi-bo, chua-dang-nhap, khong-du-quyen, csrf, qua-nhieu-lan, can-xac-thuc-lai, can-xac-thuc-hanh-dong,
+            xac-thuc-that-bai, lien-ket-khong-hop-le, ly-do, ten, email, ten-passkey, noi-dung, hanh-dong, kieu-noi-dung, qua-lon,
+            than-khong-hop-le, email-da-co, passkey-da-co, passkey-cuoi, da-khoa, chua-khoa, da-xoa, chua-xoa, khong-doi, chua-bat,
+            trang-thai, chua-du-24-gio]
+    LyDo: { type: string, minLength: 3, maxLength: 500, description: Lý do bằng chữ, ghi vào kiểm toán (L6) }
+    PhanHoiWebAuthn: { type: object, description: PublicKeyCredential dạng JSON (toJSON) của trình duyệt }
+    TuyChonWebAuthn:
+      type: object
+      required: [thu_thach_id, tuy_chon]
+      properties:
+        thu_thach_id: { type: string, description: Thử thách dùng một lần, hạn 5 phút }
+        tuy_chon: { type: object, description: PublicKeyCredentialCreation/RequestOptions dạng JSON; userVerification luôn required }
+    XacThucHanhDong:
+      type: object
+      description: Assertion WebAuthn cho thử thách lấy bằng /api/xac-thuc-lai/bat-dau kèm `hanh_dong` trùng đúng loại + đối tượng + nội dung
+      required: [thu_thach_id, phan_hoi]
+      properties: { thu_thach_id: { type: string }, phan_hoi: { $ref: '#/components/schemas/PhanHoiWebAuthn' } }
 paths:
   /healthz:
     get:
@@ -45,3 +76,101 @@ paths:
                 required: [ok]
                 properties:
                   ok: { type: boolean, const: false }
+
+  # ----- QT2: chưa có phiên (vẫn sau Access; kiểm Origin; trần passkey 10/5 phút, liên kết 5/giờ theo email Access và IP) -----
+  /api/loi-moi/bat-dau:
+    post:
+      summary: Mở liên kết kích hoạt/cấp lại (một lần, 24 giờ, chỉ khi email Access trùng email được mời) ⇒ tuỳ chọn đăng ký passkey
+      requestBody: { content: { application/json: { schema: { type: object, required: [ma], properties: { ma: { type: string } } } } } }
+      responses: { "200": { description: Tuỳ chọn, content: { application/json: { schema: { $ref: '#/components/schemas/TuyChonWebAuthn' } } } }, "400": { $ref: '#/components/responses/Loi' }, "429": { $ref: '#/components/responses/Loi' } }
+  /api/loi-moi/hoan-tat:
+    post:
+      summary: Đăng ký passkey đầu tiên, dùng hết liên kết, mở phiên (Set-Cookie)
+      requestBody: { content: { application/json: { schema: { type: object, required: [ma, thu_thach_id, phan_hoi], properties: { ma: { type: string }, thu_thach_id: { type: string }, phan_hoi: { $ref: '#/components/schemas/PhanHoiWebAuthn' }, ten_passkey: { type: string } } } } } }
+      responses: { "200": { description: Có phiên, content: { application/json: { schema: { type: object, properties: { ok: { const: true }, csrf: { type: string } } } } } }, "400": { $ref: '#/components/responses/Loi' } }
+  /api/dang-nhap/bat-dau:
+    post:
+      summary: Tuỳ chọn đăng nhập passkey (cùng khuôn dù tài khoản có hay không)
+      responses: { "200": { description: Tuỳ chọn, content: { application/json: { schema: { $ref: '#/components/schemas/TuyChonWebAuthn' } } } }, "429": { $ref: '#/components/responses/Loi' } }
+  /api/dang-nhap/hoan-tat:
+    post:
+      summary: Xác minh passkey (UV bắt buộc, đúng origin/rpId, thử thách một lần) ⇒ phiên
+      responses: { "200": { description: Có phiên (Set-Cookie) + csrf }, "401": { $ref: '#/components/responses/Loi' } }
+  # ----- QT2: cần phiên -----
+  /api/toi:
+    get: { summary: "Tài khoản của tôi, csrf, passkey, phiên đang mở, chế độ hai người", security: [{ phien: [] }], responses: { "200": { description: OK }, "401": { $ref: '#/components/responses/Loi' } } }
+  /api/dang-xuat:
+    post: { summary: "Thu hồi phiên hiện tại", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' } } }
+  /api/xac-thuc-lai/bat-dau:
+    post:
+      summary: Thử thách xác thực lại; có `hanh_dong` ⇒ thử thách GẮN băm hành động (đổi vai trò, cấp lại), dùng một lần
+      security: [{ phien: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { hanh_dong: { type: object, required: [loai, doi_tuong], properties: { loai: { enum: [tai_khoan.doi_vai_tro, tai_khoan.cap_lai] }, doi_tuong: { type: string }, noi_dung: { type: object, additionalProperties: { type: string } } } } } } } } }
+      responses: { "200": { description: Tuỳ chọn, content: { application/json: { schema: { $ref: '#/components/schemas/TuyChonWebAuthn' } } } } }
+  /api/xac-thuc-lai/hoan-tat:
+    post: { summary: "Mở cửa sổ 5 phút cho thao tác nhạy (không nhận thử thách gắn hành động)", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "401": { $ref: '#/components/responses/Loi' } } }
+  /api/passkey/bat-dau:
+    post: { summary: "Thêm passkey cho chính mình (cần xác thực lại 5 phút)", security: [{ phien: [] }], responses: { "200": { description: Tuỳ chọn đăng ký } } }
+  /api/passkey/hoan-tat:
+    post: { summary: "Lưu passkey mới (ten, ly_do)", security: [{ phien: [] }], responses: { "200": { description: OK }, "400": { $ref: '#/components/responses/Loi' } } }
+  /api/passkey/{pk}/doi-ten:
+    parameters: [{ $ref: '#/components/parameters/pk' }]
+    post: { summary: "Đặt tên passkey của mình", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' } } }
+  /api/passkey/{pk}/thu-hoi:
+    parameters: [{ $ref: '#/components/parameters/pk' }]
+    post: { summary: "Thu hồi passkey của mình (xác thực lại + ly_do; không thu hồi passkey cuối)", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "202": { $ref: '#/components/responses/DeNghi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/phien/{id}/thu-hoi:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Tự thu hồi một phiên của mình (làm ngay)", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' } } }
+  /api/tai-khoan:
+    get: { summary: "Danh sách tài khoản (chu, quan_tri)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
+    post:
+      summary: Mời tài khoản (vai trò THẤP hơn mình, không bao giờ `chu`; xác thực lại + ly_do) ⇒ liên kết một lần 24 giờ
+      security: [{ phien: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [email, ten, vai_tro, ly_do], properties: { email: { type: string }, ten: { type: string }, vai_tro: { enum: [quan_tri, bien_tap, giam_sat] }, ly_do: { $ref: '#/components/schemas/LyDo' } } } } } }
+      responses: { "201": { description: Đã tạo, content: { application/json: { schema: { type: object, properties: { id: { type: string }, lien_ket: { type: string }, het_han: { type: string } } } } } }, "403": { $ref: '#/components/responses/Loi' } }
+  /api/tai-khoan/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { summary: "Chi tiết (passkey, phiên) - chỉ tài khoản thấp hơn mình", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
+    post: { summary: "Sửa tên ({ten}) hoặc đổi email ({email, ly_do}; nhạy, có thể thành đề nghị)", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "202": { $ref: '#/components/responses/DeNghi' }, "403": { $ref: '#/components/responses/Loi' } } }
+  /api/tai-khoan/{id}/vai-tro:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Đổi vai trò {vai_tro, ly_do, xac_thuc: XacThucHanhDong}", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "202": { $ref: '#/components/responses/DeNghi' }, "401": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' } } }
+  /api/tai-khoan/{id}/cap-lai:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Cấp lại {ly_do, xac_thuc}: thu hồi mọi passkey + phiên, trả liên kết một lần mới", security: [{ phien: [] }], responses: { "200": { description: lien_ket + het_han }, "202": { $ref: '#/components/responses/DeNghi' } } }
+  /api/tai-khoan/{id}/khoa:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Khoá (xác thực lại + ly_do; thu hồi phiên, huỷ lời mời)", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "202": { $ref: '#/components/responses/DeNghi' } } }
+  /api/tai-khoan/{id}/mo-khoa:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Mở khoá", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' } } }
+  /api/tai-khoan/{id}/xoa:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Xoá mềm", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "202": { $ref: '#/components/responses/DeNghi' } } }
+  /api/tai-khoan/{id}/khoi-phuc:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Khôi phục tài khoản đã xoá mềm", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' } } }
+  /api/tai-khoan/{id}/passkey/{pk}/thu-hoi:
+    parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/pk' }]
+    post: { summary: "Thu hồi passkey của tài khoản thấp hơn", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "202": { $ref: '#/components/responses/DeNghi' } } }
+  /api/tai-khoan/{id}/phien/{pid}/thu-hoi:
+    parameters: [{ $ref: '#/components/parameters/id' }, { name: pid, in: path, required: true, schema: { type: string } }]
+    post: { summary: "Thu hồi phiên của tài khoản thấp hơn", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' } } }
+  /api/de-nghi:
+    get: { summary: "Đề nghị đang chờ (chu, quan_tri)", security: [{ phien: [] }], responses: { "200": { description: OK } } }
+  /api/de-nghi/{id}/duyet:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Duyệt - chỉ người phát hành KHÁC người đề nghị và KHÁC người bị tác động", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "403": { $ref: '#/components/responses/Loi' } } }
+  /api/de-nghi/{id}/thuc-hien:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Người đề nghị thực hiện sau khi đã duyệt VÀ đủ 24 giờ (kiểm lại quyền)", security: [{ phien: [] }], responses: { "200": { description: OK }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/de-nghi/{id}/huy:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Huỷ đề nghị (người đề nghị hoặc người phát hành)", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' } } }
+  /api/he-thong/hai-nguoi/tat:
+    post: { summary: "Tắt chế độ hai người - luôn qua đề nghị", security: [{ phien: [] }], responses: { "202": { $ref: '#/components/responses/DeNghi' } } }
+  /api/kiem-toan:
+    get: { summary: "100 dòng kiểm toán mới nhất (`?truoc=<id>` để lùi trang) - chu, quan_tri, giam_sat", security: [{ phien: [] }], responses: { "200": { description: OK } } }
+  /api/kiem-toan/kiem-chuoi:
+    get: { summary: "Kiểm chuỗi băm toàn nhật ký", security: [{ phien: [] }], responses: { "200": { description: "{ok, hong_tai, so_dong}" } } }

@@ -1,0 +1,533 @@
+// Test API tài khoản/passkey/phân quyền (QT2) trên SQLite thật + bộ xác thực WebAuthn giả. Nghiệm thu QT2: ma trận quyền 100%,
+// không API nào trả dữ liệu khi chưa đăng nhập, phát lại thử thách, sai origin/rpId, hết hạn phiên, dùng lại liên kết mời, vượt trần.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DatabaseSync } from 'node:sqlite';
+import { xuLyApi } from '../worker/api';
+import type { Env } from '../worker/env';
+import { kiemChuoi, type DongDaGhi } from '../worker/kiem-toan-bam';
+import { MA_TRAN, type HanhDong } from '../worker/quyen';
+import { BAM_GOC, taoSql } from '../scripts/tao-chu-dau-tien.mjs';
+import { taoD1 } from './d1-gia';
+import { ThietBiGia } from './thiet-bi-gia';
+
+const MIEN = 'quantri.thu.example';
+const ORIGIN = `https://${MIEN}`;
+const T0 = Date.parse('2026-12-17T08:00:00Z');
+
+let env: Env;
+let sqlite: DatabaseSync;
+let rl: { doc: boolean; ghi: boolean };
+
+type J = Record<string, unknown> & { loi?: string };
+
+class Ban {
+  cookie: string | null = null;
+  csrf: string | null = null;
+  tb: ThietBiGia[] = [];
+  id = '';
+  constructor(readonly email: string) {}
+}
+
+interface Tuy {
+  origin?: string;
+  csrf?: string;
+  ip?: string;
+  email?: string;
+  khongCsrf?: boolean;
+}
+
+async function goi(b: Ban | null, method: 'GET' | 'POST', duong: string, than?: unknown, o: Tuy = {}): Promise<{ status: number; j: J }> {
+  // Mỗi người dùng giả một IP riêng (trần passkey đếm cả theo IP).
+  let tong = 0;
+  for (const c of o.email ?? b?.email ?? '') tong = (tong + c.charCodeAt(0)) % 250;
+  const h = new Headers({ origin: o.origin ?? ORIGIN, 'cf-connecting-ip': o.ip ?? `203.0.113.${String(tong)}`, 'user-agent': 'thu/1.0' });
+  if (method === 'POST') h.set('content-type', 'application/json');
+  if (b?.cookie) h.set('cookie', `__Host-tmy_phien=${b.cookie}`);
+  if (method === 'POST' && !o.khongCsrf && (o.csrf ?? b?.csrf)) h.set('x-tmy-csrf', o.csrf ?? b?.csrf ?? '');
+  const req = new Request(`${ORIGIN}${duong}`, { method, headers: h, ...(method === 'POST' ? { body: JSON.stringify(than ?? {}) } : {}) });
+  const email = o.email ?? b?.email ?? 'khach@example.com';
+  const { res } = await xuLyApi(req, env, { email, dichVu: null, sub: 's', exp: 0 });
+  const sc = res.headers.get('set-cookie');
+  if (b && sc) b.cookie = /__Host-tmy_phien=([^;]*)/.exec(sc)?.[1] || null;
+  const j = await res.json<J>();
+  if (b && typeof j['csrf'] === 'string') b.csrf = j['csrf'];
+  return { status: res.status, j };
+}
+
+function can<T>(v: T | null | undefined): T {
+  if (v === null || v === undefined) throw new Error('thieu gia tri');
+  return v;
+}
+
+const tc = (j: J) => j['tuy_chon'] as { challenge: string; rp?: { id?: string }; rpId?: string };
+
+async function kichHoat(b: Ban, ma: string): Promise<number> {
+  const bd = await goi(b, 'POST', '/api/loi-moi/bat-dau', { ma });
+  if (bd.status !== 200) return bd.status;
+  const tb = await ThietBiGia.tao();
+  const phanHoi = await tb.dangKy(tc(bd.j), { origin: ORIGIN });
+  const ht = await goi(b, 'POST', '/api/loi-moi/hoan-tat', { ma, thu_thach_id: bd.j['thu_thach_id'], phan_hoi: phanHoi, ten_passkey: 'May 1' });
+  if (ht.status === 200) b.tb = [tb];
+  return ht.status;
+}
+
+async function dangNhap(b: Ban, o: { origin?: string; rpId?: string; uv?: boolean } = {}): Promise<{ status: number; phanHoi: unknown; id: unknown }> {
+  const bd = await goi(b, 'POST', '/api/dang-nhap/bat-dau', {});
+  const tb = b.tb[0];
+  if (!tb) throw new Error('chua co thiet bi');
+  const phanHoi = await tb.xacThuc(tc(bd.j), { origin: o.origin ?? ORIGIN, rpId: o.rpId ?? MIEN, ...(o.uv === undefined ? {} : { uv: o.uv }) });
+  const ht = await goi(b, 'POST', '/api/dang-nhap/hoan-tat', { thu_thach_id: bd.j['thu_thach_id'], phan_hoi: phanHoi });
+  return { status: ht.status, phanHoi, id: bd.j['thu_thach_id'] };
+}
+
+async function xacThucLai(b: Ban): Promise<number> {
+  const bd = await goi(b, 'POST', '/api/xac-thuc-lai/bat-dau', {});
+  const phanHoi = await can(b.tb[0]).xacThuc(tc(bd.j), { origin: ORIGIN, rpId: MIEN });
+  return (await goi(b, 'POST', '/api/xac-thuc-lai/hoan-tat', { thu_thach_id: bd.j['thu_thach_id'], phan_hoi: phanHoi })).status;
+}
+
+async function ganHanhDong(b: Ban, loai: string, doiTuong: string, noiDung: Record<string, string>) {
+  const bd = await goi(b, 'POST', '/api/xac-thuc-lai/bat-dau', { hanh_dong: { loai, doi_tuong: doiTuong, noi_dung: noiDung } });
+  expect(bd.status).toBe(200);
+  const phanHoi = await can(b.tb[0]).xacThuc(tc(bd.j), { origin: ORIGIN, rpId: MIEN });
+  return { thu_thach_id: bd.j['thu_thach_id'], phan_hoi: phanHoi };
+}
+
+async function themPasskey(b: Ban): Promise<number> {
+  const bd = await goi(b, 'POST', '/api/passkey/bat-dau', {});
+  if (bd.status !== 200) return bd.status;
+  const tb = await ThietBiGia.tao();
+  const phanHoi = await tb.dangKy(tc(bd.j), { origin: ORIGIN });
+  const ht = await goi(b, 'POST', '/api/passkey/hoan-tat', { thu_thach_id: bd.j['thu_thach_id'], phan_hoi: phanHoi, ten: 'May 2', ly_do: 'may du phong' });
+  if (ht.status === 200) b.tb.push(tb);
+  return ht.status;
+}
+
+function seedChu(email: string): string {
+  const cuoi = sqlite.prepare('SELECT bam FROM kiem_toan ORDER BY id DESC LIMIT 1').get() as { bam: string } | undefined;
+  const soChu = (sqlite.prepare("SELECT COUNT(*) AS c FROM tai_khoan WHERE vai_tro = 'chu'").get() as { c: number }).c;
+  const { sql, ma } = taoSql({ email, ten: 'Chu He Thong', bay: Date.now(), bamTruoc: cuoi?.bam ?? BAM_GOC, khanCap: false, hienCo: null, soChu });
+  sqlite.exec(`BEGIN; ${sql} COMMIT;`);
+  return ma;
+}
+
+async function taoChu(soKhoa = 1): Promise<Ban> {
+  const b = new Ban('chu@example.com');
+  expect(await kichHoat(b, seedChu(b.email))).toBe(200);
+  b.id = ((await goi(b, 'GET', '/api/toi')).j['tai_khoan'] as { id: string }).id;
+  for (let i = 1; i < soKhoa; i++) expect(await themPasskey(b)).toBe(200);
+  return b;
+}
+
+async function taoNguoi(boi: Ban, email: string, vai: string, soKhoa = 1): Promise<Ban> {
+  if ((await goi(boi, 'GET', '/api/toi')).j['xac_thuc_lai_con_han'] !== true) expect(await xacThucLai(boi)).toBe(200);
+  const r = await goi(boi, 'POST', '/api/tai-khoan', { email, ten: email.split('@')[0], vai_tro: vai, ly_do: 'tao tai khoan thu' });
+  expect(r.status).toBe(201);
+  const b = new Ban(email);
+  b.id = r.j['id'] as string;
+  expect(await kichHoat(b, (r.j['lien_ket'] as string).split('#')[1] ?? '')).toBe(200);
+  for (let i = 1; i < soKhoa; i++) expect(await themPasskey(b)).toBe(200);
+  return b;
+}
+
+function dongKiemToan(): DongDaGhi[] {
+  return sqlite.prepare('SELECT * FROM kiem_toan ORDER BY id').all() as unknown as DongDaGhi[];
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(T0);
+  const d = taoD1();
+  sqlite = d.sqlite;
+  rl = { doc: true, ghi: true };
+  env = {
+    ASSETS: {} as Fetcher,
+    DB: d.d1,
+    ACCESS_TEAM: 'thu.cloudflareaccess.com',
+    ACCESS_AUD: 'aud',
+    MOI_TRUONG: 'staging',
+    TEN_MIEN: MIEN,
+    RL_DOC: { limit: () => Promise.resolve({ success: rl.doc }) },
+    RL_GHI: { limit: () => Promise.resolve({ success: rl.ghi }) },
+  };
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('kích hoạt bằng liên kết một lần', () => {
+  it('chủ đầu tiên: email Access khác ⇒ từ chối; đúng ⇒ có phiên; dùng lại liên kết ⇒ từ chối', async () => {
+    const ma = seedChu('chu@example.com');
+    expect(await kichHoat(new Ban('khac@example.com'), ma)).toBe(400);
+    const b = new Ban('chu@example.com');
+    expect(await kichHoat(b, ma)).toBe(200);
+    expect(b.cookie).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect((await goi(b, 'GET', '/api/toi')).j['tai_khoan']).toMatchObject({ email: 'chu@example.com', vai_tro: 'chu' });
+    expect(await kichHoat(new Ban('chu@example.com'), ma)).toBe(400);
+    // Lệnh một lần không chạy lần hai.
+    expect(() => seedChu('chu2@example.com')).toThrow(/đã có Chủ hệ thống/);
+  });
+
+  it('liên kết hết hạn sau 24 giờ', async () => {
+    const ma = seedChu('chu@example.com');
+    vi.setSystemTime(T0 + 24 * 3600_000 + 1);
+    expect(await kichHoat(new Ban('chu@example.com'), ma)).toBe(400);
+  });
+
+  it('đăng ký passkey thiếu xác minh người dùng (UV) ⇒ từ chối', async () => {
+    const ma = seedChu('chu@example.com');
+    const b = new Ban('chu@example.com');
+    const bd = await goi(b, 'POST', '/api/loi-moi/bat-dau', { ma });
+    const tb = await ThietBiGia.tao();
+    const ph = await tb.dangKy(tc(bd.j), { origin: ORIGIN, uv: false });
+    expect((await goi(b, 'POST', '/api/loi-moi/hoan-tat', { ma, thu_thach_id: bd.j['thu_thach_id'], phan_hoi: ph })).status).toBe(400);
+  });
+
+  it('đăng ký với origin sai ⇒ từ chối', async () => {
+    const ma = seedChu('chu@example.com');
+    const b = new Ban('chu@example.com');
+    const bd = await goi(b, 'POST', '/api/loi-moi/bat-dau', { ma });
+    const ph = await (await ThietBiGia.tao()).dangKy(tc(bd.j), { origin: 'https://gia-mao.example' });
+    expect((await goi(b, 'POST', '/api/loi-moi/hoan-tat', { ma, thu_thach_id: bd.j['thu_thach_id'], phan_hoi: ph })).status).toBe(400);
+  });
+});
+
+describe('đăng nhập bằng passkey', () => {
+  it('đăng nhập đạt; phát lại đúng phản hồi cũ ⇒ 401', async () => {
+    const b = await taoChu();
+    b.cookie = null;
+    const dn = await dangNhap(b);
+    expect(dn.status).toBe(200);
+    const lai = await goi(b, 'POST', '/api/dang-nhap/hoan-tat', { thu_thach_id: dn.id, phan_hoi: dn.phanHoi });
+    expect(lai.status).toBe(401);
+  });
+
+  it('sai origin, sai rpId, thiếu UV ⇒ 401', async () => {
+    const b = await taoChu();
+    expect((await dangNhap(b, { origin: 'https://gia-mao.example' })).status).toBe(401);
+    expect((await dangNhap(b, { rpId: 'gia-mao.example' })).status).toBe(401);
+    expect((await dangNhap(b, { uv: false })).status).toBe(401);
+    expect(dongKiemToan().filter((d) => d.hanh_dong === 'dang_nhap.that_bai')).toHaveLength(3);
+  });
+
+  it('email Access khác email tài khoản ⇒ không dùng được phiên (L3)', async () => {
+    const b = await taoChu();
+    expect((await goi(b, 'GET', '/api/toi', undefined, { email: 'nguoi-khac@example.com' })).status).toBe(401);
+  });
+
+  it('bắt đầu đăng nhập không lộ tài khoản có tồn tại hay không', async () => {
+    await taoChu();
+    const la = await goi(new Ban('khong-co@example.com'), 'POST', '/api/dang-nhap/bat-dau', {});
+    expect(la.status).toBe(200);
+    expect(Object.keys(la.j).sort()).toEqual(['thu_thach_id', 'tuy_chon']);
+  });
+
+  it('yêu cầu không có Origin đúng ⇒ 403 (chống CSRF trước khi có phiên)', async () => {
+    expect((await goi(new Ban('a@example.com'), 'POST', '/api/dang-nhap/bat-dau', {}, { origin: 'https://ac.example' })).status).toBe(403);
+  });
+});
+
+describe('phiên', () => {
+  it('không API nào trả dữ liệu khi chưa đăng nhập', async () => {
+    await taoChu();
+    const duong: [('GET' | 'POST'), string][] = [
+      ['GET', '/api/toi'],
+      ['POST', '/api/dang-xuat'],
+      ['POST', '/api/xac-thuc-lai/bat-dau'],
+      ['POST', '/api/xac-thuc-lai/hoan-tat'],
+      ['POST', '/api/passkey/bat-dau'],
+      ['POST', '/api/passkey/hoan-tat'],
+      ['POST', '/api/passkey/AAAAAAAAAAAAAAAAAAAAAA/doi-ten'],
+      ['POST', '/api/passkey/AAAAAAAAAAAAAAAAAAAAAA/thu-hoi'],
+      ['POST', '/api/phien/AAAAAAAAAAAAAAAA/thu-hoi'],
+      ['GET', '/api/tai-khoan'],
+      ['POST', '/api/tai-khoan'],
+      ['GET', '/api/tai-khoan/AAAAAAAAAAAAAAAA'],
+      ['POST', '/api/tai-khoan/AAAAAAAAAAAAAAAA/khoa'],
+      ['GET', '/api/de-nghi'],
+      ['GET', '/api/kiem-toan'],
+      ['GET', '/api/kiem-toan/kiem-chuoi'],
+      ['POST', '/api/he-thong/hai-nguoi/tat'],
+      ['GET', '/api/khong-ton-tai'],
+    ];
+    for (const [m, d] of duong) {
+      const r = await goi(null, m, d, m === 'POST' ? {} : undefined, { email: 'chu@example.com' });
+      expect(r.status, `${m} ${d}`).toBe(401);
+      expect(Object.keys(r.j), `${m} ${d}`).toEqual(['loi']);
+    }
+  });
+
+  it('nhàn rỗi quá 30 phút ⇒ hết phiên', async () => {
+    const b = await taoChu();
+    vi.setSystemTime(T0 + 29 * 60_000);
+    expect((await goi(b, 'GET', '/api/toi')).status).toBe(200);
+    vi.setSystemTime(T0 + 29 * 60_000 + 30 * 60_000 + 1);
+    expect((await goi(b, 'GET', '/api/toi')).status).toBe(401);
+  });
+
+  it('tuyệt đối 8 giờ kể cả khi hoạt động liên tục', async () => {
+    const b = await taoChu();
+    for (let p = 20; p < 8 * 60; p += 20) {
+      vi.setSystemTime(T0 + p * 60_000);
+      expect((await goi(b, 'GET', '/api/toi')).status).toBe(200);
+    }
+    vi.setSystemTime(T0 + 8 * 3600_000 + 1);
+    expect((await goi(b, 'GET', '/api/toi')).status).toBe(401);
+  });
+
+  it('xem và thu hồi từng phiên; đăng xuất', async () => {
+    const b = await taoChu();
+    const may2 = new Ban(b.email);
+    may2.tb = b.tb;
+    expect((await dangNhap(may2)).status).toBe(200);
+    const ds = (await goi(b, 'GET', '/api/toi')).j['phien'] as { id: string; hien_tai: boolean }[];
+    expect(ds).toHaveLength(2);
+    const khac = can(ds.find((p) => !p.hien_tai));
+    expect((await goi(b, 'POST', `/api/phien/${khac.id}/thu-hoi`, {})).status).toBe(200);
+    expect((await goi(may2, 'GET', '/api/toi')).status).toBe(401);
+    expect((await goi(b, 'POST', '/api/dang-xuat', {})).status).toBe(200);
+    expect(b.cookie).toBeNull();
+  });
+
+  it('CSRF: thiếu/sai mã hoặc sai Origin ⇒ 403', async () => {
+    const b = await taoChu();
+    expect((await goi(b, 'POST', '/api/dang-xuat', {}, { khongCsrf: true })).status).toBe(403);
+    expect((await goi(b, 'POST', '/api/dang-xuat', {}, { csrf: 'a'.repeat(64) })).status).toBe(403);
+    expect((await goi(b, 'POST', '/api/dang-xuat', {}, { origin: 'https://ac.example' })).status).toBe(403);
+    expect((await goi(b, 'GET', '/api/toi')).status).toBe(200);
+  });
+});
+
+describe('xác thực lại (L6)', () => {
+  it('thao tác nhạy quá 5 phút sau lần xác thực cuối ⇒ 401; xác thực lại ⇒ làm được', async () => {
+    const chu = await taoChu();
+    vi.setSystemTime(T0 + 6 * 60_000);
+    const moi = { email: 'qt@example.com', ten: 'QT', vai_tro: 'quan_tri', ly_do: 'can quan tri' };
+    expect((await goi(chu, 'POST', '/api/tai-khoan', moi)).j.loi).toBe('can-xac-thuc-lai');
+    expect(await xacThucLai(chu)).toBe(200);
+    expect((await goi(chu, 'POST', '/api/tai-khoan', moi)).status).toBe(201);
+  });
+
+  it('thiếu lý do bằng chữ ⇒ 400', async () => {
+    const chu = await taoChu();
+    expect((await goi(chu, 'POST', '/api/tai-khoan', { email: 'x@example.com', ten: 'X', vai_tro: 'giam_sat' })).j.loi).toBe('ly-do');
+  });
+
+  it('thử thách gắn hành động: sai nội dung ⇒ 401, đúng ⇒ làm, dùng lại ⇒ 401', async () => {
+    const chu = await taoChu();
+    const bt = await taoNguoi(chu, 'bt@example.com', 'bien_tap');
+    const sai = await ganHanhDong(chu, 'tai_khoan.doi_vai_tro', bt.id, { vai_tro: 'quan_tri' });
+    expect((await goi(chu, 'POST', `/api/tai-khoan/${bt.id}/vai-tro`, { vai_tro: 'giam_sat', ly_do: 'ha quyen', xac_thuc: sai })).status).toBe(401);
+    const dung = await ganHanhDong(chu, 'tai_khoan.doi_vai_tro', bt.id, { vai_tro: 'giam_sat' });
+    expect((await goi(chu, 'POST', `/api/tai-khoan/${bt.id}/vai-tro`, { vai_tro: 'giam_sat', ly_do: 'ha quyen', xac_thuc: dung })).status).toBe(200);
+    expect((await goi(chu, 'POST', `/api/tai-khoan/${bt.id}/vai-tro`, { vai_tro: 'bien_tap', ly_do: 'nang lai', xac_thuc: dung })).status).toBe(401);
+    // Thử thách gắn hành động không mở được cửa sổ 5 phút chung.
+    vi.setSystemTime(T0 + 10 * 60_000);
+    const g = await ganHanhDong(chu, 'tai_khoan.cap_lai', bt.id, {});
+    expect((await goi(chu, 'POST', '/api/xac-thuc-lai/hoan-tat', g)).status).toBe(401);
+  });
+
+  it('cấp lại: thu hồi mọi passkey + phiên cũ, liên kết mới kích hoạt lại được', async () => {
+    const chu = await taoChu();
+    const bt = await taoNguoi(chu, 'bt@example.com', 'bien_tap');
+    const g = await ganHanhDong(chu, 'tai_khoan.cap_lai', bt.id, {});
+    const r = await goi(chu, 'POST', `/api/tai-khoan/${bt.id}/cap-lai`, { ly_do: 'mat dien thoai', xac_thuc: g });
+    expect(r.status).toBe(200);
+    expect((await goi(bt, 'GET', '/api/toi')).status).toBe(401);
+    expect((await dangNhap(bt)).status).toBe(401);
+    const moi = new Ban(bt.email);
+    expect(await kichHoat(moi, (r.j['lien_ket'] as string).split('#')[1] ?? '')).toBe(200);
+  });
+});
+
+describe('ma trận vai trò × hành động (L4 + phân cấp)', () => {
+  const CAP: Record<string, number> = { chu: 4, quan_tri: 3, bien_tap: 2, giam_sat: 1 };
+  // Mỗi hành động: đường + thân KHÔNG làm đổi dữ liệu khi được phép (thiếu trường ⇒ 400 sau bước kiểm quyền).
+  const CA: { hd: HanhDong; m: 'GET' | 'POST'; duong: (id: string) => string; than?: Record<string, unknown>; coDich: boolean }[] = [
+    { hd: 'tai_khoan.xem', m: 'GET', duong: () => '/api/tai-khoan', coDich: false },
+    { hd: 'tai_khoan.xem', m: 'GET', duong: (id) => `/api/tai-khoan/${id}`, coDich: true },
+    { hd: 'tai_khoan.moi', m: 'POST', duong: () => '/api/tai-khoan', than: { vai_tro: 'giam_sat' }, coDich: false },
+    { hd: 'tai_khoan.sua', m: 'POST', duong: (id) => `/api/tai-khoan/${id}`, than: {}, coDich: true },
+    { hd: 'tai_khoan.doi_email', m: 'POST', duong: (id) => `/api/tai-khoan/${id}`, than: { email: 'x' }, coDich: true },
+    { hd: 'tai_khoan.doi_vai_tro', m: 'POST', duong: (id) => `/api/tai-khoan/${id}/vai-tro`, than: { vai_tro: 'giam_sat' }, coDich: true },
+    { hd: 'tai_khoan.cap_lai', m: 'POST', duong: (id) => `/api/tai-khoan/${id}/cap-lai`, than: {}, coDich: true },
+    { hd: 'tai_khoan.khoa', m: 'POST', duong: (id) => `/api/tai-khoan/${id}/khoa`, than: {}, coDich: true },
+    { hd: 'tai_khoan.mo_khoa', m: 'POST', duong: (id) => `/api/tai-khoan/${id}/mo-khoa`, than: {}, coDich: true },
+    { hd: 'tai_khoan.xoa', m: 'POST', duong: (id) => `/api/tai-khoan/${id}/xoa`, than: {}, coDich: true },
+    { hd: 'tai_khoan.khoi_phuc', m: 'POST', duong: (id) => `/api/tai-khoan/${id}/khoi-phuc`, than: {}, coDich: true },
+    { hd: 'tai_khoan.thu_hoi_passkey', m: 'POST', duong: (id) => `/api/tai-khoan/${id}/passkey/AAAAAAAAAAAAAAAAAAAAAA/thu-hoi`, than: {}, coDich: true },
+    { hd: 'tai_khoan.thu_hoi_phien', m: 'POST', duong: (id) => `/api/tai-khoan/${id}/phien/AAAAAAAAAAAAAAAA/thu-hoi`, than: {}, coDich: true },
+    { hd: 'kiem_toan.xem', m: 'GET', duong: () => '/api/kiem-toan', coDich: false },
+    { hd: 'kiem_toan.xem', m: 'GET', duong: () => '/api/kiem-toan/kiem-chuoi', coDich: false },
+    { hd: 'de_nghi.xem', m: 'GET', duong: () => '/api/de-nghi', coDich: false },
+    { hd: 'he_thong.tat_hai_nguoi', m: 'POST', duong: () => '/api/he-thong/hai-nguoi/tat', than: {}, coDich: false },
+  ];
+
+  it('mọi cặp (vai trò người làm × vai trò đích × hành động): 403 đúng khi và chỉ khi không được phép', async () => {
+    const chu = await taoChu();
+    const ban: Record<string, Ban> = { chu };
+    ban['quan_tri'] = await taoNguoi(chu, 'qt@example.com', 'quan_tri');
+    ban['quan_tri_2'] = await taoNguoi(chu, 'qt2@example.com', 'quan_tri');
+    ban['bien_tap'] = await taoNguoi(chu, 'bt@example.com', 'bien_tap');
+    ban['bien_tap_2'] = await taoNguoi(chu, 'bt2@example.com', 'bien_tap');
+    ban['giam_sat'] = await taoNguoi(chu, 'gs@example.com', 'giam_sat');
+    ban['giam_sat_2'] = await taoNguoi(chu, 'gs2@example.com', 'giam_sat');
+    const vaiCua = (k: string) => k.replace(/_2$/, '');
+    let soCap = 0;
+    for (const nguoi of ['chu', 'quan_tri', 'bien_tap', 'giam_sat']) {
+      const b = can(ban[nguoi]);
+      for (const ca of CA) {
+        const dichs = ca.coDich ? ['chu', 'quan_tri', 'quan_tri_2', 'bien_tap', 'bien_tap_2', 'giam_sat', 'giam_sat_2'] : [''];
+        for (const dich of dichs) {
+          vi.setSystemTime(Date.now() + 1000);
+          const coVai = (MA_TRAN[ca.hd] as readonly string[]).includes(nguoi);
+          const duocDich = !ca.coDich || (can(ban[dich]).id !== b.id && can(CAP[vaiCua(dich)]) < can(CAP[nguoi]));
+          const r = await goi(b, ca.m, ca.duong(ca.coDich ? can(ban[dich]).id : ''), ca.than);
+          const nhan = `${nguoi} → ${ca.hd} ${ca.duong('<dich>')} → ${dich || '-'}: ${String(r.status)} ${r.j.loi ?? ''}`;
+          if (coVai && duocDich) expect(r.status, nhan).not.toBe(403);
+          else expect(r.status, nhan).toBe(403);
+          soCap++;
+        }
+      }
+    }
+    expect(soCap).toBeGreaterThan(200);
+  }, 60_000);
+
+  it('không ai cấp được vai trò Chủ hệ thống, vai trò ngang mình, hay tự đổi vai trò', async () => {
+    const chu = await taoChu();
+    const qt = await taoNguoi(chu, 'qt@example.com', 'quan_tri');
+    const bt = await taoNguoi(chu, 'bt@example.com', 'bien_tap');
+    for (const [b, dich, vai] of [
+      [chu, qt, 'chu'],
+      [chu, chu, 'quan_tri'],
+      [qt, bt, 'quan_tri'],
+      [qt, qt, 'giam_sat'],
+    ] as const) {
+      expect((await goi(b, 'POST', `/api/tai-khoan/${dich.id}/vai-tro`, { vai_tro: vai, ly_do: 'thu' })).status).toBe(403);
+    }
+    expect((await goi(qt, 'POST', '/api/tai-khoan', { email: 'z@example.com', ten: 'Z', vai_tro: 'quan_tri', ly_do: 'thu' })).status).toBe(403);
+    expect((await goi(chu, 'POST', '/api/tai-khoan', { email: 'z@example.com', ten: 'Z', vai_tro: 'chu', ly_do: 'thu' })).status).toBe(403);
+  });
+});
+
+describe('giới hạn tần suất', () => {
+  it('passkey: quá 10 lần / 5 phút theo email ⇒ 429, ghi kiểm toán đúng một lần', async () => {
+    const kq: number[] = [];
+    for (let i = 0; i < 13; i++) kq.push((await goi(new Ban('a@example.com'), 'POST', '/api/dang-nhap/bat-dau', {}, { ip: `198.51.100.${String(i)}` })).status);
+    expect(kq.slice(0, 10).every((s) => s === 200)).toBe(true);
+    expect(kq.slice(10).every((s) => s === 429)).toBe(true);
+    expect(dongKiemToan().filter((d) => d.hanh_dong === 'tan_suat.vuot')).toHaveLength(1);
+    vi.setSystemTime(T0 + 5 * 60_000);
+    expect((await goi(new Ban('a@example.com'), 'POST', '/api/dang-nhap/bat-dau', {})).status).toBe(200);
+  });
+
+  it('passkey: theo IP (email khác nhau, cùng IP) ⇒ 429', async () => {
+    let cuoi = 0;
+    for (let i = 0; i < 11; i++) cuoi = (await goi(new Ban(`u${String(i)}@example.com`), 'POST', '/api/dang-nhap/bat-dau', {}, { ip: '192.0.2.7' })).status;
+    expect(cuoi).toBe(429);
+  });
+
+  it('liên kết mời: quá 5 lần / giờ ⇒ 429', async () => {
+    const kq: number[] = [];
+    for (let i = 0; i < 6; i++) kq.push((await goi(new Ban('a@example.com'), 'POST', '/api/loi-moi/bat-dau', { ma: 'x' })).status);
+    expect(kq).toEqual([400, 400, 400, 400, 400, 429]);
+  });
+
+  it('API đọc/ghi theo phiên dùng binding Rate Limiting ⇒ 429', async () => {
+    const b = await taoChu();
+    rl.doc = false;
+    expect((await goi(b, 'GET', '/api/toi')).status).toBe(429);
+    rl.doc = true;
+    rl.ghi = false;
+    expect((await goi(b, 'POST', '/api/dang-xuat', {})).status).toBe(429);
+  });
+});
+
+describe('luật hai người', () => {
+  it('cờ tự bật khi có hai người phát hành; thao tác làm giảm ⇒ đề nghị, người thứ ba duyệt, chờ 24 giờ', async () => {
+    const chu = await taoChu(2);
+    const qt = await taoNguoi(chu, 'qt@example.com', 'quan_tri', 2);
+    expect((await goi(chu, 'GET', '/api/toi')).j['che_do_hai_nguoi']).toBe(true);
+    const qt2 = await taoNguoi(chu, 'qt2@example.com', 'quan_tri', 2);
+
+    if ((await goi(chu, 'GET', '/api/toi')).j['xac_thuc_lai_con_han'] !== true) await xacThucLai(chu);
+    const dn = await goi(chu, 'POST', `/api/tai-khoan/${qt.id}/khoa`, { ly_do: 'nghi bi chiem' });
+    expect(dn.status).toBe(202);
+    const id = dn.j['de_nghi'] as string;
+    expect((await goi(qt, 'GET', '/api/toi')).status).toBe(200); // chưa làm
+
+    // Người đề nghị và người bị tác động không duyệt được.
+    expect((await goi(chu, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'tu duyet' })).status).toBe(403);
+    expect((await goi(qt, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'tu duyet' })).status).toBe(403);
+    if ((await goi(qt2, 'GET', '/api/toi')).j['xac_thuc_lai_con_han'] !== true) await xacThucLai(qt2);
+    expect((await goi(qt2, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'dong y' })).status).toBe(200);
+
+    expect((await goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, {})).j.loi).toBe('chua-du-24-gio');
+    vi.setSystemTime(T0 + 24 * 3600_000 + 60_000);
+    // Phiên đã hết hạn sau 24 giờ ⇒ đăng nhập lại.
+    expect((await dangNhap(chu)).status).toBe(200);
+    expect((await goi(qt2, 'POST', `/api/de-nghi/${id}/thuc-hien`, {})).status).toBe(401); // qt2 hết phiên
+    expect((await goi(chu, 'POST', `/api/de-nghi/${id}/thuc-hien`, {})).status).toBe(200);
+    const tk = sqlite.prepare('SELECT trang_thai FROM tai_khoan WHERE id = ?').get(qt.id) as { trang_thai: string };
+    expect(tk.trang_thai).toBe('khoa');
+    // Cờ bền: vẫn bật dù số người phát hành giảm.
+    expect((await goi(chu, 'GET', '/api/toi')).j['che_do_hai_nguoi']).toBe(true);
+  }, 30_000);
+
+  it('khi cờ bật: tự thu hồi passkey làm còn dưới 2 ⇒ đề nghị; tự thu hồi phiên ⇒ làm ngay', async () => {
+    const chu = await taoChu(2);
+    await taoNguoi(chu, 'qt@example.com', 'quan_tri', 2);
+    if ((await goi(chu, 'GET', '/api/toi')).j['xac_thuc_lai_con_han'] !== true) await xacThucLai(chu);
+    const pk = can(((await goi(chu, 'GET', '/api/toi')).j['passkey'] as { id: string }[])[1]).id;
+    expect((await goi(chu, 'POST', `/api/passkey/${pk}/thu-hoi`, { ly_do: 'mat may' })).status).toBe(202);
+    const ph = can(((await goi(chu, 'GET', '/api/toi')).j['phien'] as { id: string }[])[0]).id;
+    expect((await goi(chu, 'POST', `/api/phien/${ph}/thu-hoi`, {})).status).toBe(200);
+  });
+
+  it('khi cờ chưa bật: thu hồi passkey làm ngay; không thu hồi được passkey cuối', async () => {
+    const chu = await taoChu(2);
+    const ds = (await goi(chu, 'GET', '/api/toi')).j['passkey'] as { id: string }[];
+    expect((await goi(chu, 'POST', `/api/passkey/${can(ds[1]).id}/thu-hoi`, { ly_do: 'mat may' })).status).toBe(200);
+    expect((await goi(chu, 'POST', `/api/passkey/${can(ds[0]).id}/thu-hoi`, { ly_do: 'mat may' })).j.loi).toBe('passkey-cuoi');
+  });
+});
+
+describe('nhật ký kiểm toán chuỗi băm (L7)', () => {
+  it('mọi thao tác ghi dòng kiểm toán, chuỗi đúng; sửa/xoá bị chặn; giả mạo ⇒ phát hiện', async () => {
+    const chu = await taoChu(2);
+    await taoNguoi(chu, 'qt@example.com', 'quan_tri', 2);
+    const r = await goi(chu, 'GET', '/api/kiem-toan/kiem-chuoi');
+    expect(r.j).toMatchObject({ ok: true, hong_tai: null });
+    const ds = dongKiemToan().map((d) => d.hanh_dong);
+    expect(ds).toEqual(
+      expect.arrayContaining(['tai_khoan.tao_chu_dau_tien', 'tai_khoan.kich_hoat', 'passkey.them', 'tai_khoan.moi', 'he_thong.bat_hai_nguoi']),
+    );
+    // Không có mã bí mật nào trong nhật ký.
+    const tho = JSON.stringify(dongKiemToan());
+    expect(tho).not.toMatch(new RegExp(chu.cookie ?? 'x'));
+    expect(() => { sqlite.exec("UPDATE kiem_toan SET ly_do = 'sua' WHERE id = 1"); }).toThrow(/chi-them/);
+    expect(() => { sqlite.exec('DELETE FROM kiem_toan WHERE id = 1'); }).toThrow(/chi-them/);
+    sqlite.exec("DROP TRIGGER kiem_toan_khong_sua; UPDATE kiem_toan SET ly_do = 'gia' WHERE id = 2");
+    expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: false, hong_tai: 2 });
+  });
+
+  it('cửa khẩn cấp (lệnh một lần --khan-cap): thu hồi passkey của chủ, nối chuỗi đúng', async () => {
+    const chu = await taoChu(2);
+    const cuoi = can(dongKiemToan().at(-1));
+    const { sql, ma } = taoSql({
+      email: chu.email,
+      ten: 'Chu',
+      bay: Date.now(),
+      bamTruoc: cuoi.bam,
+      khanCap: true,
+      hienCo: { id: chu.id, email: chu.email, vai_tro: 'chu' },
+      soChu: 1,
+    });
+    sqlite.exec(`BEGIN; ${sql} COMMIT;`);
+    expect((await goi(chu, 'GET', '/api/toi')).status).toBe(401);
+    expect(await kichHoat(new Ban(chu.email), ma)).toBe(200);
+    expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: true });
+    expect(dongKiemToan().some((d) => d.hanh_dong === 'cua_khan_cap.cap_lai')).toBe(true);
+  });
+});
