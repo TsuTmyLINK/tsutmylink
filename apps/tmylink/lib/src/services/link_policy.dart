@@ -2,16 +2,13 @@
 /// `.standards/docs/templates/UNG_HO_VA_MO_NGOAI_APP.md` mục 3; ADR-0014 của repo).
 ///
 /// Hai lớp:
-/// - [allowedAppLink]: lối ra của CHÍNH app (cập nhật, tải bản chính thức, Ủng hộ) - danh sách trắng GHIM trong mã,
+/// - [allowedAppLink]: lối ra của CHÍNH app (cập nhật, tải bản chính thức) - danh sách trắng GHIM trong mã,
 ///   luôn qua modal xác nhận (`open_external.dart`).
 /// - [allowedDirectoryLink]: liên kết hệ thống trong danh bạ - dữ liệu của đơn vị/người dùng nên KHÔNG ghim tên miền
 ///   được (ADR-0014, chủ dự án chốt 10/12/2026), nhưng vẫn qua đúng bộ kiểm cú pháp của mẫu mục 3 điểm 5.
 ///
 /// Cả hai trả về [Uri] đã phân tích: nơi gọi MUST mở `uri.toString()` (chuỗi tuần tự hoá lại), không mở chuỗi gốc.
 library;
-
-/// Mã sản phẩm trong `tokens/products/tmylink.json`.
-const productSlug = 'tmylink';
 
 /// `applicationId` Android (`docs/store/IDENTITY.md`).
 const appPackageId = 'com.tsumind.tmylink';
@@ -22,9 +19,6 @@ const msStoreProductId = '';
 
 /// Repo của chính app (ngoài org `tsumind-org`, ghim đúng repo - mẫu mục 3 điểm 4).
 const appGithubRepo = '/TsuTmyLINK/tsutmylink';
-
-/// Đích nút "Mở trang ủng hộ" - không kèm tham số nào khác (mẫu mục 2).
-const supportUrl = 'https://tsumind.com/ung-ho?app=$productSlug';
 
 /// URL Release mặc định - khớp `DEFAULT_UPDATE_URL` của lõi (`crates/tmylink-core/src/integrity.rs`). Dùng khi `updateUrl`
 /// của bản kê trượt danh sách trắng, để người dùng ở modal khoá vẫn có lối tải thủ công.

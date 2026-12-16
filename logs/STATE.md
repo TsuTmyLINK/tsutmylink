@@ -91,10 +91,10 @@
   nhắc 3/1/đúng hạn + nhắc chưa có hạn (thứ Hai), thao tác nhanh từ menu dòng, chọn trang tính khi nhập + trần dòng hai tầng (T32),
   kiểm XLSX bằng `openpyxl` trong CI. CI lượt đầu đỏ cổng egress (URL giả `http://x` trong script ⇒ đổi `x.invalid`, AKB LES
   20261216-1218) + `cargo fmt`. Chọn nhiều = VB1. 👤 Thử thật bảng theo dõi xuất ra với mẫu đơn vị ở bản phát hành kế. Bước kế: UH1.
-- [ ] **UH1 - gỡ nút "Ủng hộ"** (chủ dự án 16/12/2026; nhánh riêng từ `main`, SAU GV2): gỡ nút ở Cài đặt > Giới thiệu, `showSupportDialog`,
-  `supportEnabled`, chuỗi `supportButton`, mục URL ủng hộ ở `link_policy.dart`, `support_button_channel_test.dart` + bước CI kênh `play`
-  kiểm `support-button`; ADR repo (ngoại lệ ADR-0030 bộ quy ước - ADR-0030 chỉ quy định chỗ đặt, không bắt buộc có nút) + phiếu `XD` gửi
-  bộ quy ước; giữ modal liên kết ngoài cho các lối ra còn lại.
+- [ ] **UH1 - gỡ nút "Ủng hộ"** (chủ dự án 16/12/2026, ADR-0018, nhánh `uh1/go-nut-ung-ho`): mã XONG 16/12 - gỡ nút, modal, URL, chuỗi ở mọi
+  kênh + bước CI kênh `play`; test hồi quy "Giới thiệu không có chữ ủng hộ"; giữ modal xác nhận + danh sách trắng cho lối ra còn lại.
+  `flutter analyze` sạch, `flutter test` 285 đạt. Phiếu `XD-0072` ĐÓNG ở bộ quy ước v13.99.3 (đã ghi ngoại lệ; sync >= 13.99.3 làm cùng HD-0220).
+  PR #92: rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa cả 7 (giữ bước CI kiểm `TMY_CHANNEL=play` ở `app_channel_test.dart`). Còn: CI lượt sửa + gộp. Phát hành cùng bản kế. Bước kế: HD-0220, nhánh mới từ `main`.
 - [ ] **HD-0220** (phiếu 16/12 `logs/handover/20261216_HD-0220.tsutmylink_go-lien-ket-github.md`, KN-0063 đóng ở bộ quy ước v13.99.0): gỡ
   liên kết GitHub của hệ (9 dòng) - chưa đọc chi tiết.
 - Chủ dự án 16/12: "Đôn đốc" phải hiện thông báo trên máy người được đôn đốc ⇒ cần tài khoản + máy chủ `ubnd` ⇒ đã ghi vào PLAN GV4/GV5.

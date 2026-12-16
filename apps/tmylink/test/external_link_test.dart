@@ -13,8 +13,16 @@ import 'support.dart';
 
 Finder _key(String k) => find.byKey(ValueKey(k));
 
+/// Lối ra mẫu cho test modal: trang tải về của website sản phẩm.
+const _sample = 'https://tmylink.tsumind.com/tai-ve';
+
 /// Một nút gọi [openExternal] với [url].
-Future<FakeUrlOpener> _pumpHost(WidgetTester tester, String url, {List<bool>? rejected}) async {
+Future<FakeUrlOpener> _pumpHost(
+  WidgetTester tester,
+  String url, {
+  List<bool>? rejected,
+  ExternalTarget target = ExternalTarget.download,
+}) async {
   final o = FakeUrlOpener();
   await tester.pumpWidget(
     MaterialApp(
@@ -25,8 +33,7 @@ Future<FakeUrlOpener> _pumpHost(WidgetTester tester, String url, {List<bool>? re
           builder: (context) => Center(
             child: ElevatedButton(
               key: const ValueKey('origin'),
-              onPressed: () =>
-                  openExternal(context, o, url, target: ExternalTarget.support, onRejected: () => rejected?.add(true)),
+              onPressed: () => openExternal(context, o, url, target: target, onRejected: () => rejected?.add(true)),
               child: const Text('đi'),
             ),
           ),
@@ -40,7 +47,7 @@ Future<FakeUrlOpener> _pumpHost(WidgetTester tester, String url, {List<bool>? re
 void main() {
   group('(d) danh sách trắng lối ra của app', () {
     const pass = [
-      'https://tsumind.com/ung-ho?app=x',
+      'https://tsumind.com/ung-ho?app=x', // ca của mẫu mục 3 điểm 9; app không dùng URL này (ADR-0018)
       'HTTPS://TSUMIND.COM/',
       'https://files.tsumind.com/',
       'https://tsumind.com:443/',
@@ -50,7 +57,7 @@ void main() {
       'https://github.com/TsuTmyLINK/tsutmylink/releases/latest',
       'market://details?id=$appPackageId',
       'https://play.google.com/store/apps/details?id=$appPackageId',
-      supportUrl,
+      _sample,
     ];
     const fail = [
       'http://tsumind.com/',
@@ -108,10 +115,6 @@ void main() {
       expect(targetForDownloadUrl('market://details?id=$appPackageId'), ExternalTarget.store);
     });
 
-    test('URL ủng hộ không kèm tham số nào khác', () {
-      expect(supportUrl, 'https://tsumind.com/ung-ho?app=tmylink');
-    });
-
     test('log trượt chỉ có scheme + host, ≤ 100 ký tự', () {
       final line = rejectedLinkLog('https://user:matkhau@evil.vn/duong/dan?so=0912345678');
       expect(line, 'link.rejected scheme=https host=evil.vn');
@@ -154,18 +157,18 @@ void main() {
 
   group('modal xác nhận', () {
     testWidgets('(a) bấm lối ra ⇒ modal hiện, chưa mở; focus ở Huỷ', (tester) async {
-      final o = await _pumpHost(tester, supportUrl);
+      final o = await _pumpHost(tester, _sample);
       await tester.tap(_key('origin'));
       await tester.pumpAndSettle();
       expect(_key('external-dialog'), findsOneWidget);
-      expect(find.text('Mở trang ủng hộ trên tsumind.com?'), findsOneWidget);
+      expect(find.text('Mở trang tải về trên tmylink.tsumind.com?'), findsOneWidget);
       expect(
         find.text(
           'Tsu Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.',
         ),
         findsOneWidget,
       );
-      expect(find.text('Mở trang ủng hộ'), findsOneWidget);
+      expect(find.text('Mở trang tải về'), findsOneWidget);
       expect(find.text('Huỷ'), findsOneWidget);
       expect(o.opened, isEmpty);
       final cancel = tester.widget<TextButton>(_key('external-cancel'));
@@ -174,7 +177,7 @@ void main() {
     });
 
     testWidgets('(b) Huỷ ⇒ không mở', (tester) async {
-      final o = await _pumpHost(tester, supportUrl);
+      final o = await _pumpHost(tester, _sample);
       await tester.tap(_key('origin'));
       await tester.pumpAndSettle();
       await tester.tap(_key('external-cancel'));
@@ -184,7 +187,7 @@ void main() {
     });
 
     testWidgets('(b) Esc ⇒ không mở', (tester) async {
-      final o = await _pumpHost(tester, supportUrl);
+      final o = await _pumpHost(tester, _sample);
       await tester.tap(_key('origin'));
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -194,7 +197,7 @@ void main() {
     });
 
     testWidgets('(b) nút quay lại của hệ điều hành ⇒ không mở', (tester) async {
-      final o = await _pumpHost(tester, supportUrl);
+      final o = await _pumpHost(tester, _sample);
       await tester.tap(_key('origin'));
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
@@ -204,7 +207,7 @@ void main() {
     });
 
     testWidgets('(b) chạm ra ngoài modal ⇒ không mở', (tester) async {
-      final o = await _pumpHost(tester, supportUrl);
+      final o = await _pumpHost(tester, _sample);
       await tester.tap(_key('origin'));
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(5, 5));
@@ -214,7 +217,7 @@ void main() {
     });
 
     testWidgets('(b) Enter khi focus ở Huỷ ⇒ không mở', (tester) async {
-      final o = await _pumpHost(tester, supportUrl);
+      final o = await _pumpHost(tester, _sample);
       await tester.tap(_key('origin'));
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -224,12 +227,12 @@ void main() {
     });
 
     testWidgets('(c) Mở ⇒ gọi mở đúng một lần với URL đã tuần tự hoá lại', (tester) async {
-      final o = await _pumpHost(tester, 'HTTPS://TSUMIND.COM/ung-ho?app=tmylink');
+      final o = await _pumpHost(tester, 'HTTPS://TMYLINK.TSUMIND.COM/tai-ve');
       await tester.tap(_key('origin'));
       await tester.pumpAndSettle();
       await tester.tap(_key('external-open'));
       await tester.pumpAndSettle();
-      expect(o.opened, ['https://tsumind.com/ung-ho?app=tmylink']);
+      expect(o.opened, [_sample]);
       expect(o.kinds, [LaunchKind.external]);
     });
 
@@ -244,73 +247,24 @@ void main() {
     });
 
     testWidgets('scheme cửa hàng ⇒ mô tả nêu tên cửa hàng', (tester) async {
-      await _pumpHost(tester, 'market://details?id=$appPackageId');
+      await _pumpHost(tester, 'market://details?id=$appPackageId', target: ExternalTarget.store);
       await tester.tap(_key('origin'));
       await tester.pumpAndSettle();
-      expect(find.text('Mở trang ủng hộ trên Google Play?'), findsOneWidget);
+      expect(find.text('Mở trang cửa hàng trên Google Play?'), findsOneWidget);
       expect(find.textContaining('sẽ mở Google Play tới địa chỉ'), findsOneWidget);
     });
   });
 
-  group('nút Ủng hộ', () {
-    test('hằng dựng supportEnabled cùng điều kiện với supportEnabledFor', () {
-      expect(supportEnabled, supportEnabledFor(appChannel));
-    });
-
-    test('(e) bản dựng play/appstore không có nút', () {
-      expect(supportEnabledFor('play'), isFalse);
-      expect(supportEnabledFor('appstore'), isFalse);
-      expect(supportEnabledFor('github'), isTrue);
-      expect(supportEnabledFor('msstore'), isTrue);
-    });
-
-    testWidgets('Cài đặt > Giới thiệu: modal nguyên văn ⇒ Mở trang ủng hộ ⇒ modal xác nhận ⇒ mở', (tester) async {
-      final (p, _) = await pumpApp(tester, size: const Size(1366, 900));
+  group('không có nút Ủng hộ (ADR-0018)', () {
+    testWidgets('Cài đặt > Giới thiệu không có nút hay chữ ủng hộ', (tester) async {
+      await pumpApp(tester, size: const Size(1366, 6000));
       await tester.tap(find.text('Cài đặt').first);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(_key('support-button'));
-      await tester.pumpAndSettle();
-      expect(find.text('Ủng hộ'), findsOneWidget);
-      await tester.tap(_key('support-button'));
-      await tester.pumpAndSettle();
-      expect(find.text('Ủng hộ tính năng mới'), findsOneWidget);
-      expect(
-        find.text(
-          'Tsu Tmy LINK được tác giả xây dựng từ nhu cầu thực tế hằng ngày và phát hành miễn phí, không quảng cáo, '
-          'không thu thập dữ liệu.',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.text(
-          'Nếu Tsu Tmy LINK có ích với bạn, khoản ủng hộ giúp tác giả có thêm thời gian phát triển tính năng mới cho '
-          'Tsu Tmy LINK. Ủng hộ là tự nguyện và không mở khoá gì thêm: mọi tính năng vẫn miễn phí cho tất cả mọi người.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Kênh ủng hộ được công bố duy nhất tại tsumind.com.'), findsOneWidget);
-      expect(find.text('Đóng'), findsOneWidget);
-      await tester.tap(_key('support-open'));
-      await tester.pumpAndSettle();
-      expect(p.urls.opened, isEmpty);
-      expect(find.text('Mở trang ủng hộ trên tsumind.com?'), findsOneWidget);
-      await tester.tap(_key('external-open'));
-      await tester.pumpAndSettle();
-      expect(p.urls.opened, [supportUrl]);
-    });
-
-    testWidgets('Đóng modal ủng hộ ⇒ không mở gì', (tester) async {
-      final (p, _) = await pumpApp(tester, size: const Size(1366, 900));
-      await tester.tap(find.text('Cài đặt').first);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(_key('support-button'));
-      await tester.pumpAndSettle();
-      await tester.tap(_key('support-button'));
-      await tester.pumpAndSettle();
-      await tester.tap(_key('support-close'));
-      await tester.pumpAndSettle();
-      expect(_key('external-dialog'), findsNothing);
-      expect(p.urls.opened, isEmpty);
+      // Mốc chứng minh mục Giới thiệu đã được dựng (trang cuộn lười), tránh test xanh giả.
+      expect(find.textContaining(appVersion), findsWidgets);
+      expect(_key('support-button'), findsNothing);
+      expect(find.textContaining('Ủng hộ', skipOffstage: false), findsNothing);
+      expect(find.textContaining('ủng hộ', skipOffstage: false), findsNothing);
     });
   });
 }

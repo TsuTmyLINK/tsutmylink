@@ -5,20 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 
 import '../../../l10n/app_localizations.dart';
-import '../../app_version.dart';
 import '../../services/link_policy.dart';
 import '../../services/url_opener.dart';
 import '../../ui/theme/app_theme.dart';
 
-/// Lối ra của chính app (mẫu `UNG_HO_VA_MO_NGOAI_APP.md` mục 3).
-enum ExternalTarget { support, download, store }
-
-/// Bản dựng có nút "Ủng hộ" không: bản phân phối qua Google Play / App Store KHÔNG có (ADR-0030 mục 3.3). Hằng lúc dựng
-/// ⇒ trình biên dịch bỏ hẳn nhánh nút khi `TMY_CHANNEL=play|appstore`.
-bool supportEnabledFor(String channel) => channel != 'play' && channel != 'appstore';
-
-/// Theo kênh của bản đang chạy (hằng lúc dựng - cùng điều kiện với [supportEnabledFor]).
-const bool supportEnabled = appChannel != 'play' && appChannel != 'appstore';
+/// Lối ra của chính app (mẫu `UNG_HO_VA_MO_NGOAI_APP.md` mục 3). App không có nút "Ủng hộ" (ADR-0018 của repo).
+enum ExternalTarget { download, store }
 
 /// Kiểm danh sách trắng ghim, hiện modal xác nhận, chỉ mở khi người dùng bấm "Mở". Trượt danh sách trắng ⇒ không hiện
 /// modal, không mở, ghi một dòng log cục bộ (mẫu mục 3 điểm 6). Trả `true` khi đã mở được.
@@ -74,7 +66,6 @@ class ExternalLinkDialog extends StatelessWidget {
     final store = _storeName(uri);
     final domain = store ?? uri.host;
     final dich = switch (target) {
-      ExternalTarget.support => l.externalTargetSupport,
       ExternalTarget.download => l.externalTargetDownload,
       ExternalTarget.store => l.externalTargetStore,
     };
@@ -136,49 +127,6 @@ class ExternalLinkDialog extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Modal "Ủng hộ tính năng mới" (nguyên văn mẫu mục 2). "Mở trang ủng hộ" mở tiếp modal xác nhận mục 3.
-Future<void> showSupportDialog(BuildContext context, UrlOpener opener) async {
-  final open = await showDialog<bool>(
-    context: context,
-    builder: (context) {
-      final l = AppLocalizations.of(context);
-      return AlertDialog(
-        key: const ValueKey('support-dialog'),
-        title: Text(l.supportTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l.supportBody1),
-              const SizedBox(height: TsSpace.s3),
-              Text(l.supportBody2),
-              const SizedBox(height: TsSpace.s3),
-              Text(l.supportBody3),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('support-close'),
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l.supportClose),
-          ),
-          FilledButton(
-            key: const ValueKey('support-open'),
-            style: FilledButton.styleFrom(minimumSize: const Size(44, 44)),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l.supportOpen),
-          ),
-        ],
-      );
-    },
-  );
-  if (open != true || !context.mounted) return;
-  await openExternal(context, opener, supportUrl, target: ExternalTarget.support);
 }
 
 /// Nút quay lại của hệ điều hành cho một Navigator riêng nằm NGOÀI Navigator gốc (lớp modal khoá trong `Stack`): đóng hộp
