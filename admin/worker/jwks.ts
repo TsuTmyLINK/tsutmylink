@@ -23,7 +23,8 @@ export async function khoaAccess(team: string, kid: string | null, nowMs: number
   if (dem && conHan && coKid) return dem.khoa;
   // kid lạ trong lúc đệm còn hạn: chỉ tải lại khi đã quá giãn cách.
   if (dem && conHan && !coKid && nowMs - dem.taiLuc < GIAN_CACH_TAI_MS) return dem.khoa;
-  const res = await tai(`https://${team}/cdn-cgi/access/certs`, { redirect: 'error', signal: AbortSignal.timeout(3000) });
+  // Runtime Workers KHÔNG nhận `redirect: 'error'` (ném TypeError ⇒ mọi request bị 403). `manual`: 3xx có `ok=false` nên vẫn đóng.
+  const res = await tai(`https://${team}/cdn-cgi/access/certs`, { redirect: 'manual', signal: AbortSignal.timeout(3000) });
   if (!res.ok) throw new Error('jwks-http');
   const j = await res.json<{ keys?: unknown }>();
   const keys = Array.isArray(j.keys) ? (j.keys as JsonWebKey[]) : [];

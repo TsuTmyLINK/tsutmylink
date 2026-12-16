@@ -201,6 +201,12 @@ describe('Định tuyến và header', () => {
 });
 
 describe('JWKS: đệm ≤ 1 giờ, tải lại kid lạ có giãn cách', () => {
+  it('gọi fetch chỉ với giá trị redirect mà runtime Workers nhận; chuyển hướng ⇒ đóng', async () => {
+    const tai = vi.fn<typeof fetch>(() => Promise.resolve(new Response(null, { status: 302, headers: { location: 'https://khac.example/' } })));
+    await expect(khoaAccess(TEAM, 'k1', 1_000, tai)).rejects.toThrow('jwks-http');
+    expect(tai.mock.calls[0]?.[1]?.redirect).toBe('manual');
+  });
+
   it('dùng đệm trong hạn; hết hạn thì tải lại', async () => {
     const tai = vi.fn<typeof fetch>(() => Promise.resolve(new Response(JSON.stringify({ keys: [khoaTot.pub] }))));
     await khoaAccess(TEAM, 'k1', 1_000, tai);
