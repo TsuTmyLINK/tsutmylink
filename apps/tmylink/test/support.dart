@@ -263,7 +263,7 @@ final class FakeUpdateChecker implements UpdateChecker {
 UpdateGateDto fakeGate({
   required int behind,
   String latest = '26.12.1501',
-  String updateUrl = 'https://github.com/TsuTmyLINK/tsutmylink/releases/latest',
+  String updateUrl = 'https://tmylink.tsumind.com/tai-ve/',
 }) => UpdateGateDto(
   locked: behind > 0,
   latest: behind > 0 ? latest : null,

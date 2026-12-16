@@ -260,8 +260,8 @@ fn co_ban_moi_thi_khoa_cung_ban_thi_mo() {
     assert!(g.locked);
     assert_eq!(g.latest.as_deref(), Some("26.12.1501"));
     assert_eq!(
-        g.update_url,
-        "https://github.com/TsuTmyLINK/tsutmylink/releases/tag/v26.12.1501"
+        g.update_url, DEFAULT_UPDATE_URL,
+        "trang Release GitHub là lớp máy ⇒ người dùng tới trang Tải về (HD-0220)"
     );
     assert!(!gate(ch.clone(), Channel::Github, Platform::Windows, "26.12.1501").locked);
     assert!(
@@ -304,14 +304,20 @@ fn bucket_scoop_cham_khong_khoa() {
     let url = "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.0803/tsutmylink_26.12.0803_windows-x64-portable.zip";
     let up = g(serde_json::json!({ "github": github, "scoop": { "latest": "26.12.0803", "url": url } }));
     assert!(up.locked);
-    assert_eq!(up.update_url, url);
+    assert_eq!(
+        up.update_url, DEFAULT_UPDATE_URL,
+        "URL tệp Release không mở cho người dùng"
+    );
+    let trang = "https://tmylink.tsumind.com/tai-ve/#scoop";
+    let up = g(serde_json::json!({ "github": github, "scoop": { "latest": "26.12.0803", "url": trang } }));
+    assert_eq!(up.update_url, trang, "url trên website dùng nguyên");
 }
 
 #[test]
 fn chot_chan_theo_nen_tang() {
     let ch = gh(serde_json::json!({
         "latest": "26.12.0201",
-        "url": "https://github.com/TsuTmyLINK/tsutmylink/releases/latest",
+        "url": "https://tmylink.tsumind.com/tai-ve/#windows",
         "platforms": {
             "windows": { "latest": "26.12.1501" },
             "android": { "latest": "26.12.0201", "paused": true,
@@ -321,7 +327,7 @@ fn chot_chan_theo_nen_tang() {
     let w = gate(ch.clone(), Channel::Github, Platform::Windows, "26.12.0201");
     assert!(w.locked, "nâng platforms.windows khoá bản Windows");
     assert_eq!(
-        w.update_url, "https://github.com/TsuTmyLINK/tsutmylink/releases/latest",
+        w.update_url, "https://tmylink.tsumind.com/tai-ve/#windows",
         "thiếu url nền tảng ⇒ url kênh"
     );
     assert!(
@@ -373,13 +379,16 @@ fn url_cap_nhat_la_thi_dung_mac_dinh() {
         DEFAULT_UPDATE_URL
     );
     for ok in [
-        "https://github.com/TsuTmyLINK/tsutmylink/releases/tag/v26.12.1501",
+        "https://tmylink.tsumind.com/tai-ve/",
         "https://tmylink.tsumind.com/download/",
         "https://play.google.com/store/apps/details?id=com.tsumind.tmylink",
     ] {
         assert_eq!(allowed_update_url(ok).as_deref(), Some(ok));
     }
     for bad in [
+        // Trang/tệp Release GitHub: lớp máy, không mở cho người dùng (HD-0220, ADR-0036 bộ quy ước).
+        "https://github.com/TsuTmyLINK/tsutmylink/releases/tag/v26.12.1501",
+        "https://github.com/TsuTmyLINK/tsutmylink/releases/latest",
         "http://github.com/TsuTmyLINK/tsutmylink/releases/latest",
         "https://github.com/TsuTmyLINK/tsutmylink/releases/../../evil/releases",
         "https://github.com/TsuTmyLINK/tsutmylinkx/releases/",

@@ -3,8 +3,6 @@
 // (scripts/chep-goi.mjs), vân tay tính lại và đối chiếu packs/README.md.
 import Trang from '../layouts/Trang.astro';
 import goi from '../data/goi.generated.json';
-import { REPO_URL } from '../lib/noi-dung';
-const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 <Trang tieuDe="Gói cấu hình" moTa="Gói cấu hình đơn vị .tmypack: văn thư phát hành danh bạ hệ thống có chữ ký số, mọi máy cập nhật đồng loạt. Tải gói mẫu đã ký để thử Tsu Tmy LINK." duongDan="/goi-cau-hinh/">
   <div class="khung tai-lieu">
@@ -40,7 +38,7 @@ const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
       <h2>Đơn vị tự phát hành gói</h2>
       <ol class="buoc">
         <li>Tạo khoá ký một lần, cất ở nơi an toàn: <code>tmylink-cli pack keygen --out khoa-don-vi.pem</code></li>
-        <li>Soạn tệp nguồn JSON theo <a href={`${REPO_URL}/blob/main/docs/GOI_CAU_HINH.md`} {...ngoai}>đặc tả gói cấu hình ↗</a>.</li>
+        <li>Soạn tệp nguồn JSON theo đặc tả gói cấu hình (tệp <code>docs/GOI_CAU_HINH.md</code> của mã nguồn).</li>
         <li>Ký: <code>tmylink-cli pack sign --key khoa-don-vi.pem --in goi.json --out goi.tmypack --valid-days 365</code></li>
         <li>Gửi tệp <code>.tmypack</code> cho cán bộ (thư công vụ, USB, mạng nội bộ) và báo vân tay qua kênh khác (giấy, cuộc họp, điện thoại).</li>
       </ol>

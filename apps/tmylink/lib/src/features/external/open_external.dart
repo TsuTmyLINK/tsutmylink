@@ -43,7 +43,7 @@ Future<bool> openExternal(
 ExternalTarget targetForDownloadUrl(String raw) {
   final u = allowedAppLink(raw);
   if (u == null) return ExternalTarget.download;
-  final ownSite = u.host == 'tsumind.com' || u.host.endsWith('.tsumind.com') || u.host == 'github.com';
+  final ownSite = u.host == 'tsumind.com' || u.host.endsWith('.tsumind.com');
   return u.scheme == 'https' && ownSite ? ExternalTarget.download : ExternalTarget.store;
 }
 

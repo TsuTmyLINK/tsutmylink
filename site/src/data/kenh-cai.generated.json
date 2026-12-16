@@ -5,15 +5,14 @@
     "phienBan": "26.12.1201",
     "the": "v26.12.1201",
     "ngay": "2026-12-12",
-    "url": "https://github.com/TsuTmyLINK/tsutmylink/releases/tag/v26.12.1201",
-    "sums": "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.1201/SHA256SUMS.txt",
+    "sums": "/tai/v26.12.1201/SHA256SUMS.txt",
     "tep": [
       {
         "ten": "tsutmylink_26.12.1201_android-arm64.apk",
         "ma": "android-arm64",
         "loai": "apk",
         "co": 36013168,
-        "url": "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.1201/tsutmylink_26.12.1201_android-arm64.apk",
+        "url": "/tai/v26.12.1201/tsutmylink_26.12.1201_android-arm64.apk",
         "sha256": "04c4bb96ad64e2e5e01642383e5657688ff5d3f67db7cb322cb156e457118e57"
       },
       {
@@ -21,7 +20,7 @@
         "ma": "android-universal",
         "loai": "apk",
         "co": 98235939,
-        "url": "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.1201/tsutmylink_26.12.1201_android-universal.apk",
+        "url": "/tai/v26.12.1201/tsutmylink_26.12.1201_android-universal.apk",
         "sha256": "87ffecebe45dcf0d0e57ce862dc1b7bc03576a79c3059193f3836b861a887109"
       },
       {
@@ -29,7 +28,7 @@
         "ma": "windows-x64",
         "loai": "portable",
         "co": 21641782,
-        "url": "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.1201/tsutmylink_26.12.1201_windows-x64-portable.zip",
+        "url": "/tai/v26.12.1201/tsutmylink_26.12.1201_windows-x64-portable.zip",
         "sha256": "029940bd978ea9d1277626fd181709da060c44640e4d0efd2dba76bd7382f9ea"
       },
       {
@@ -37,7 +36,7 @@
         "ma": "windows-x64-installer",
         "loai": "installer",
         "co": 15803111,
-        "url": "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.1201/tsutmylink_26.12.1201_windows-x64-setup.exe",
+        "url": "/tai/v26.12.1201/tsutmylink_26.12.1201_windows-x64-setup.exe",
         "sha256": "dde4480cc83c9175aad52af91d8fef08ea0d26cd86ac4eca08edc0f506343fea"
       }
     ],

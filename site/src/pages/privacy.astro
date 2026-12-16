@@ -4,7 +4,7 @@
 // đó). Chỉ ghi điều app làm THẬT - đối chiếu khi sửa: network-egress.json, ADR-0002 (mở bằng trình duyệt), ADR-0007
 // (giám sát HEAD), ADR-0008/0009 (đồng bộ TsuLink), ADR-0011/0012 (cập nhật), docs/THREAT_MODEL.md, docs/security/phap-ly.md.
 import Trang from '../layouts/Trang.astro';
-import { REPO_URL, TRANG_CHU } from '../lib/noi-dung';
+import { TRANG_CHU } from '../lib/noi-dung';
 const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
 const ketNoi = [
   ['Mở một hệ thống (khi bạn bấm)', 'Trình duyệt của máy mở địa chỉ của hệ thống đó', 'App chỉ chuyển địa chỉ https cho trình duyệt. Việc đăng nhập, cookie, mật khẩu do trình duyệt và hệ thống đó xử lý; app không đọc, không lưu.'],
@@ -31,7 +31,7 @@ const ketNoi = [
       </ul>
 
       <h2>Các kết nối mạng của app</h2>
-      <p>Đây là toàn bộ. Danh sách máy khai trong tệp <a href={`${REPO_URL}/blob/main/network-egress.json`} {...ngoai}>network-egress.json ↗</a>
+      <p>Đây là toàn bộ. Danh sách máy khai trong tệp <code>network-egress.json</code> của mã nguồn
         và được cổng kiểm tự động đối chiếu với mã nguồn ở mỗi thay đổi.</p>
       <div class="bang"><table>
         <thead><tr><th scope="col">Khi nào</th><th scope="col">Tới đâu</th><th scope="col">Gửi gì</th></tr></thead>

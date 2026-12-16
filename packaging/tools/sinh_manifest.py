@@ -81,8 +81,6 @@ def download_url(pkg: dict, version: str, file: str) -> str:
 def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str, str]:
     ident = pkg["winget"]
     inst = pkg["assets"]["windows-x64-installer"]
-    repo = pkg["release"]["repo"]
-    gh = f"https://github.com/{repo}"
     head = f"PackageIdentifier: {ident}\nPackageVersion: {version}\n"
     tail = lambda kind: f"ManifestType: {kind}\nManifestVersion: {WINGET_SCHEMA}\n"  # noqa: E731
     # Dòng khai schema đứng ĐẦU tệp - thiếu thì `winget validate` cảnh báo "Schema header not found" (kiểm 04/12/2026, winget 1.30).
@@ -115,7 +113,8 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
             + f"PackageLocale: {tag}\n"
             + f"Publisher: {yq(pkg['publisher'])}\n"
             + "PublisherUrl: https://tsumind.com\n"
-            + f"PublisherSupportUrl: {gh}/issues\n"
+            # Trường hiển thị (`winget show`) trỏ website, không trỏ GitHub (PRODUCT_POLICY 3.10 điểm 2, HD-0220); URL tệp cài giữ.
+            + f"PublisherSupportUrl: {pkg['homepage']}/huong-dan/\n"
             + f"PrivacyUrl: {pkg['homepage']}/privacy/\n"
             + f"PackageName: {yq(pkg['msix']['displayName'])}\n"
             + f"PackageUrl: {pkg['homepage']}/\n"
@@ -125,7 +124,7 @@ def winget_files(pkg: dict, version: str, setup_sha: str, date: str) -> dict[str
             # Moniker chỉ có trong lược đồ defaultLocale (locale khác ⇒ winget validate "Unknown field").
             + ("Moniker: tmylink\n" if kind == "defaultLocale" else "")
             + "Tags:\n  - contacts\n  - directory\n  - documents\n  - offline\n  - reminders\n"
-            + f"ReleaseNotesUrl: {gh}/releases/tag/v{version}\n"
+            + f"ReleaseNotesUrl: {pkg['homepage']}/nhat-ky/\n"
             + tail(kind)
         )
 

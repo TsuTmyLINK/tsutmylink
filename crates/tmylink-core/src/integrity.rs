@@ -29,8 +29,9 @@ pub const MANIFEST_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.
 /// URL chữ ký tách của bản kê.
 pub const SIGNATURE_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.json.sig"; // TMNC-EXCEPTION: đường bản kê đang phục vụ; /.well-known/tsumind/ còn 404 (PLAN HD-0007)
 
-/// Trang tải mặc định khi bản kê không có `url` hợp lệ.
-pub const DEFAULT_UPDATE_URL: &str = "https://github.com/TsuTmyLINK/tsutmylink/releases/latest";
+/// Trang tải mặc định khi bản kê không có `url` hợp lệ - trang Tải về trên website sản phẩm, KHÔNG phải trang Release
+/// GitHub (bộ quy ước `PRODUCT_POLICY.md` mục 3.10 điểm 2, ADR-0036): "Tải thủ công" chỉ mở trang trên miền TsuMIND.
+pub const DEFAULT_UPDATE_URL: &str = "https://tmylink.tsumind.com/tai-ve/";
 
 /// Kênh phân phối của bản dựng (biết lúc dựng). Tên trùng khoá `channels` của bản kê.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -320,14 +321,14 @@ const MS_STORE_PRODUCT_ID: &str = "";
 
 /// Chỉ nhận URL cập nhật trỏ tới nơi phát hành chính thức của sản phẩm này - bản kê đã ký, nhưng hạn chế thêm một lớp
 /// để một mục sai không đưa người dùng tới trang lạ. Không khớp ⇒ `None` (lớp gọi dùng [`DEFAULT_UPDATE_URL`]).
+///
+/// URL Release GitHub trong trường `url` của bản kê là lớp máy (HD-0220, ADR-0036 bộ quy ước): app không hiện/mở nó cho
+/// người dùng, nên nó cũng trượt ở đây và người dùng được đưa về trang Tải về trên website.
 #[must_use]
 pub fn allowed_update_url(url: &str) -> Option<String> {
     // Cùng luật với `allowedAppLink` của app: Play đúng MỘT tham số `id`; Microsoft Store ghim mã sản phẩm.
     const PLAY: &str = "https://play.google.com/store/apps/details?id=com.tsumind.tmylink";
-    const PREFIXES: &[&str] = &[
-        "https://github.com/TsuTmyLINK/tsutmylink/releases/",
-        "https://tmylink.tsumind.com/",
-    ];
+    const PREFIXES: &[&str] = &["https://tmylink.tsumind.com/"];
     let lower = url.to_ascii_lowercase();
     let clean = url.len() <= 512
         && url.bytes().all(|b| b.is_ascii_graphic() && b != b'\\')

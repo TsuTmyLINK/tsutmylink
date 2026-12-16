@@ -24,6 +24,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 /// Thư mục tải của mọi bản phát hành (`/v<V>/<tệp>` nối sau).
+// GHLINK-MAY: thư mục tệp đính kèm Release để updater tải gói cập nhật đã ký, không hiện cho người dùng
 pub const RELEASE_BASE: &str = "https://github.com/TsuTmyLINK/tsutmylink/releases/download";
 /// Host được phép trên đường tải (GitHub chuyển hướng tệp Release sang hai host lưu trữ của mình).
 pub const ALLOWED_HOSTS: &[&str] = &[
@@ -801,6 +802,7 @@ mod tests {
         let (d, g, a) = urls(RELEASE_BASE, T, NEW);
         assert_eq!(
             d,
+            // GHLINK-MAY: kiểm URL tải gói cập nhật dựng đúng từ hằng thư mục Release
             "https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.1001/tsutmylink_26.12.1001_update-windows-x64.json"
         );
         assert_eq!(g, format!("{d}.sig"));

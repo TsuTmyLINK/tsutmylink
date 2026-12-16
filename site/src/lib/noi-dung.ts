@@ -5,7 +5,8 @@ import kenhCai from '../data/kenh-cai.generated.json';
 /** Bản chụp kênh cài (scripts/kenh-cai.mjs) - chỉ kênh có thật mới có lệnh. */
 export interface KenhCai {
   schema: 1;
-  release: null | { phienBan: string; the: string; ngay: string; url: string; sums: string | null;
+  // `sums`, `tep[].url`: đường `/tai/<thẻ>/<tệp>` trên chính website; _redirects chuyển tiếp tới tệp Release (lớp máy, HD-0220).
+  release: null | { phienBan: string; the: string; ngay: string; sums: string | null;
     tep: { ten: string; ma: string; loai: string; co: number; url: string; sha256: string | null }[];
     /** SHA-256 chứng thư ký APK đã ghim (`data/android/apk-signing-cert.sha256`) - chỉ có khi Release có APK. */
     vanTayApk?: string | null };
@@ -15,9 +16,6 @@ export interface KenhCai {
 
 export { SITE, TRANG_CHU };
 export const SAN_PHAM = 'Tsu Tmy LINK';
-export const REPO = 'TsuTmyLINK/tsutmylink';
-export const REPO_URL = `https://github.com/${REPO}`;
-export const RELEASES_URL = `${REPO_URL}/releases`;
 export const EMAIL_BAO_MAT = 'security@tsumind.com';
 
 /**

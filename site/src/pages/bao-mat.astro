@@ -2,8 +2,7 @@
 // Bảo mật và tin cậy: tóm tắt kiến trúc bảo mật thật (docs/THREAT_MODEL.md, ADR-0004..0010) + cách báo lỗ hổng
 // (SECURITY.md, .well-known/security.txt trỏ về trang này).
 import Trang from '../layouts/Trang.astro';
-import { EMAIL_BAO_MAT, REPO_URL } from '../lib/noi-dung';
-const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
+import { EMAIL_BAO_MAT } from '../lib/noi-dung';
 const lop = [
   ['Lưu trữ', 'Cơ sở dữ liệu SQLCipher v4 (AES-256), khoá ngẫu nhiên 256 bit cất trong Windows DPAPI / Android Keystore, không bao giờ ghi ra tệp thường.'],
   ['Khoá app', 'PIN băm Argon2id, khoá tạm sau nhiều lần sai; sinh trắc học / Windows Hello tuỳ chọn.'],
@@ -20,18 +19,14 @@ const lop = [
     <article class="van-ban">
       <h1>Bảo mật</h1>
       <p>Nguyên tắc: dữ liệu ở trên thiết bị của bạn, mã hoá khi lưu, chỉ rời máy khi bạn đồng bộ với máy của chính mình.
-        Mô hình mối đe doạ đầy đủ: <a href={`${REPO_URL}/blob/main/docs/THREAT_MODEL.md`} {...ngoai}>docs/THREAT_MODEL.md ↗</a>.</p>
+        Mô hình mối đe doạ đầy đủ nằm trong tệp <code>docs/THREAT_MODEL.md</code> của mã nguồn.</p>
       <div class="bang"><table>
         <thead><tr><th scope="col">Lớp</th><th scope="col">Cách làm</th></tr></thead>
         <tbody>{lop.map(([a, b]) => <tr><th scope="row">{a}</th><td>{b}</td></tr>)}</tbody>
       </table></div>
 
       <h2 id="bao-lo-hong">Báo lỗ hổng</h2>
-      <p>Vui lòng báo <b>riêng tư</b>, không mở issue công khai:</p>
-      <ul>
-        <li>GitHub: <a href={`${REPO_URL}/security/advisories/new`} {...ngoai}>Report a vulnerability ↗</a></li>
-        <li>Thư điện tử: <a href={`mailto:${EMAIL_BAO_MAT}`}>{EMAIL_BAO_MAT}</a></li>
-      </ul>
+      <p>Vui lòng báo <b>riêng tư</b> qua thư điện tử <a href={`mailto:${EMAIL_BAO_MAT}`}>{EMAIL_BAO_MAT}</a>, không đăng công khai.</p>
       <p>Phản hồi trong 72 giờ; lỗi nghiêm trọng có bản vá trong 7 ngày. Phạm vi: app, gói <code>.tmypack</code>, website này,
         mã nguồn. Ngoài phạm vi: các hệ thống của Bộ, ngành, tỉnh mà app chỉ mở liên kết tới; lỗ hổng của chúng xin báo cơ quan vận hành.</p>
       <p>Tệp <a href="/.well-known/security.txt">security.txt</a> theo RFC 9116.</p>

@@ -25,6 +25,14 @@ async function lay(ten, url) {
   return r.json();
 }
 
+// Nút tải trên website dẫn `/tai/<thẻ>/<tệp>` (cùng miền); public/_redirects chuyển tiếp 302 tới tệp Release (lớp máy). Trang
+// người dùng thấy không chứa địa chỉ GitHub của hệ (PRODUCT_POLICY 3.10, ADR-0036, phiếu HD-0220). Thẻ đã kiểm khuôn vYY.M.DDNN,
+// tên tệp đã khớp khuôn `assets` ⇒ chỉ còn ký tự an toàn cho đường dẫn; kiểm lại để không lọt ký tự lạ.
+function tai(the, ten) {
+  if (!/^v\d{2}\.\d{1,2}\.\d{4}$/.test(the) || !/^[A-Za-z0-9._-]+$/.test(ten)) throw new Error(`Đường tải lạ: ${the}/${ten}`);
+  return `/tai/${the}/${ten}`;
+}
+
 // Khớp tên tệp với khuôn `assets` của packaging/package.json - tệp lạ không lên trang.
 function phanLoai(ten, v) {
   for (const [ma, a] of Object.entries(pkg.assets)) if (a.file.replace('{version}', v) === ten) return { ma, loai: a.kind };
@@ -39,7 +47,7 @@ if (rel && !rel.draft && !rel.prerelease) {
   const tep = [];
   for (const a of rel.assets ?? []) {
     const k = phanLoai(a.name, v);
-    if (k) tep.push({ ten: a.name, ...k, co: a.size, url: a.browser_download_url, sha256: (a.digest ?? '').replace(/^sha256:/, '') || null });
+    if (k) tep.push({ ten: a.name, ...k, co: a.size, url: tai(rel.tag_name, a.name), sha256: (a.digest ?? '').replace(/^sha256:/, '') || null });
   }
   if (!tep.some((t) => t.loai === 'installer')) throw new Error(`Release ${rel.tag_name} thiếu bộ cài theo packaging/package.json`);
   const sums = (rel.assets ?? []).find((a) => a.name === pkg.release.sums);
@@ -49,7 +57,7 @@ if (rel && !rel.draft && !rel.prerelease) {
     vanTayApk = readFileSync(join(goc, '../data/android/apk-signing-cert.sha256'), 'utf8').trim();
     if (!/^[0-9a-f]{64}$/.test(vanTayApk)) throw new Error('data/android/apk-signing-cert.sha256 sai khuôn (64 hex thường)');
   }
-  release = { phienBan: v, the: rel.tag_name, ngay: String(rel.published_at).slice(0, 10), url: rel.html_url, sums: sums?.browser_download_url ?? null, tep, vanTayApk };
+  release = { phienBan: v, the: rel.tag_name, ngay: String(rel.published_at).slice(0, 10), sums: sums ? tai(rel.tag_name, sums.name) : null, tep, vanTayApk };
 }
 
 const cat = await lay('catalog', SCOOP_CATALOG);

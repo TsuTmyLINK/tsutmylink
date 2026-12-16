@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { SITE } from '../src/lib/ten-mien.mjs';
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '../dist');
+// Org/tài khoản GitHub của hệ (PRODUCT_POLICY 3.10 điểm 1).
+const HE = '(?:tsumind-org|tsudev-org|tsudev-tsudev|tsumind-tsudev|nguyentrangtinhsu|TsuGameLabs|TsuTmyLINK)'; // TMNC-EXCEPTION: danh sách org cũ để cổng bắt liên kết GitHub tới các tên đó
+const GITHUB_HE = new RegExp(`(?:github\\.com|githubusercontent\\.com)(?:\\/|%2f)+(?:(?:repos|orgs|users|sponsors)(?:\\/|%2f)+)?${HE}(?![a-z0-9-])|${HE}\\.github\\.io|['"\\s>(]${HE}\\/[a-z0-9._-]+`, 'i');
 const loi = [];
 const lienKet = [];
 function duyet(thuMuc) {
@@ -66,7 +69,15 @@ function kiemTra(tep, html) {
       if (ld[0].includes('<')) loi.push(`${ten}: JSON-LD có ký tự < chưa thoát`);
     }
   } else if (ld.length) loi.push(`${ten}: JSON-LD chỉ đặt ở trang chủ`);
-  for (const m of html.matchAll(/(?:href|src|poster)="(\/[^"#?]*)/g)) lienKet.push([ten, m[1]]);
+  // Địa chỉ GitHub của hệ trong HTML đã dựng (PRODUCT_POLICY 3.10 điểm 7a, HD-0220): cổng `check-lien-ket-github.py` quét mã nguồn,
+  // bước này bắt cả nội dung động (bản chụp kênh cài, dữ liệu lúc build). Lệnh cài sao chép được trong <pre> (điểm 3) được giữ.
+  {
+    const ngoaiPre = html.replace(/<pre[\s\S]*?<\/pre>/g, '');
+    const gh = ngoaiPre.match(GITHUB_HE);
+    if (gh) loi.push(`${ten}: còn địa chỉ GitHub của hệ trên trang (${gh[0].trim()})`);
+    for (const a of html.matchAll(/<a [^>]*href="([^"]*)"/g)) if (GITHUB_HE.test(a[1])) loi.push(`${ten}: liên kết bấm được tới GitHub của hệ: ${a[1]}`);
+  }
+  for (const m of html.matchAll(/(?:href|src|poster)="(\/[^"#?]*)/g)) if (!m[1].startsWith('/tai/')) lienKet.push([ten, m[1]]);
   for (const m of html.matchAll(/srcset="([^"]+)"/g)) for (const p of m[1].split(',')) lienKet.push([ten, p.trim().split(/\s+/)[0]]);
   // og:image phải có thật (PRODUCT_POLICY 5.1: /og-image.png 1200x630)
   if (!html.includes(`<meta property="og:image" content="${SITE}/og-image.png">`)) loi.push(`${ten}: og:image phải là /og-image.png`);
@@ -111,6 +122,9 @@ for (const [ten, duong] of lienKet) {
 {
   const rd = existsSync(join(dist, '_redirects')) ? readFileSync(join(dist, '_redirects'), 'utf8') : '';
   if (!/^\/en\/\* \/ 301$/m.test(rd)) loi.push('_redirects: thiếu dòng "/en/* / 301"');
+  // Nút tải /tai/<thẻ>/<tệp> không có tệp trong dist: phải có đúng dòng chuyển tiếp tới tệp Release (HD-0220).
+  // GHLINK-MAY: kiểm dòng _redirects chuyển tiếp nút tải tới tệp Release lúc build, không hiển thị
+  if (!rd.split('\n').includes('/tai/:the/:tep https://github.com/TsuTmyLINK/tsutmylink/releases/download/:the/:tep 302')) loi.push('_redirects: thiếu dòng chuyển tiếp /tai/:the/:tep');
   if (existsSync(join(dist, 'en'))) loi.push('dist/en/ còn tồn tại (sản phẩm chỉ tiếng Việt)');
 }
 for (const l of loi) console.error('[check-dist] LỖI', l);

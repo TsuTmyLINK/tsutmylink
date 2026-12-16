@@ -234,11 +234,11 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
     }
   }
 
-  /// **Tải thủ công** (và kênh không cài tại chỗ được): trang Release/cửa hàng trên trình duyệt.
+  /// **Tải thủ công** (và kênh không cài tại chỗ được): trang Tải về trên website/cửa hàng trên trình duyệt.
   Future<void> _manual() async {
     final l = AppLocalizations.of(context);
     final raw = widget.controller.status.updateUrl;
-    // Lõi lọc lỏng hơn danh sách trắng của app ⇒ URL trượt thì lùi về trang Release, không để người dùng kẹt ở modal khoá.
+    // Lõi lọc lỏng hơn danh sách trắng của app ⇒ URL trượt thì lùi về trang Tải về, không để người dùng kẹt ở modal khoá.
     final url = allowedAppLink(raw) != null ? raw : defaultUpdateUrl;
     await openExternal(
       context,

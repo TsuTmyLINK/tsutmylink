@@ -3,7 +3,7 @@
 // tính năng"). Ảnh là màn hình thật của app với dữ liệu giả (apps/tmylink/test/website_shots_test.dart).
 import Anh from './Anh.astro';
 import Video from './Video.astro';
-import { NEN_TANG, NHAN_TRANG_THAI, REPO_URL, SAN_PHAM, SITE, TRANG_CHU } from '../lib/noi-dung';
+import { NEN_TANG, NHAN_TRANG_THAI, SAN_PHAM, SITE, TRANG_CHU } from '../lib/noi-dung';
 
 /** Thư mục ảnh/video theo ngôn ngữ (chỉ tiếng Việt - ADR-0021 bộ quy ước). */
 const L = 'vi';
@@ -21,14 +21,14 @@ const T = {
   camKetH2: 'Dữ liệu của bạn ở lại trên máy của bạn',
   taiH2: 'Nền tảng',
   // Theo bản chụp kênh cài (NEN_TANG) - không chép tay trạng thái.
-  taiP: ((co, sap) => (co.length ? `${co.join(', ')}: có bản tải trên GitHub và trang Tải về.` : 'Chưa có bản phát hành công khai.')
+  taiP: ((co, sap) => (co.length ? `${co.join(', ')}: có bản tải trên trang Tải về.` : 'Chưa có bản phát hành công khai.')
     + (sap.length ? ` ${sap.join(', ')}: sắp có.` : ''))(
     NEN_TANG.filter((n) => n.trangThai === 'co').map((n) => n.ten), NEN_TANG.filter((n) => n.trangThai === 'sap-co').map((n) => n.ten)),
   mayNay: 'Máy bạn đang dùng',
   hoiDapH2: 'Câu hỏi thường gặp',
   heSinhThai: 'thuộc hệ sinh thái TsuMIND: các công cụ miễn phí, dữ liệu ở trên thiết bị của bạn.',
   heSinhThaiNut: 'Xem sản phẩm khác',
-  ma: 'Mã nguồn trên GitHub',
+  huongDan: 'Xem hướng dẫn',
 };
 
 const gio = [
@@ -83,7 +83,6 @@ const ld = JSON.stringify({
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'VND' },
   author: { '@type': 'Organization', name: 'TsuMIND', url: TRANG_CHU },
   publisher: { '@type': 'Organization', name: 'TsuMIND', url: TRANG_CHU },
-  codeRepository: REPO_URL,
 }).replace(/</g, '\\u003c');
 const taiVe = '/tai-ve/';
 ---
@@ -173,7 +172,7 @@ const taiVe = '/tai-ve/';
     </ul>
     <div class="mo-dau__nut">
       <a class="nut nut--chinh" href={taiVe}>{T.tai}</a>
-      <a class="nut nut--phu" href={REPO_URL} target="_blank" rel="noopener noreferrer">{T.ma}</a>
+      <a class="nut nut--phu" href="/huong-dan/">{T.huongDan}</a>
     </div>
   </div>
 </section>
