@@ -652,9 +652,9 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 - [ ] Môi trường thử tách production; CI: typecheck, test, lint, quét phụ thuộc; deploy qua GitHub Actions `environment: production`
 - [ ] Header an toàn (CSP chặt, HSTS), `noindex`, log có cấu trúc không chứa bí mật hay dữ liệu cá nhân
 - [ ] Cloudflare Access phủ cả tên miền kể cả `/api`; Worker kiểm JWT của Access trước cả tệp tĩnh (test ca thiếu/sai/hết hạn/không tải được khoá); tắt `workers.dev`, `*.pages.dev`, URL xem trước
-- [ ] Khai `signed_feed.admin_egress` trong `network-egress.json`; trang đăng nhập khai ở `.central-login-allow` kèm lý do `ADR-0037`
+- [ ] Khai trọn khối `signed_feed` (kể cả `hosts` và `admin_egress`) trong `network-egress.json` ở PR đầu tiên có mã nhắc hai máy chủ; trang đăng nhập khai ở `.central-login-allow` kèm lý do `ADR-0037`
 
-**Nghiệm thu**: trang quản trị rỗng + `/api/health` chạy trên môi trường thử, CI xanh. **Mô hình**: Sonnet
+**Nghiệm thu**: trang quản trị rỗng + `/healthz` chạy trên môi trường thử, CI xanh. **Mô hình**: Sonnet
 
 ### Phase QT2 - Tài khoản, mật khẩu, phân quyền
 
@@ -679,7 +679,7 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 ### Phase QT4 - App dùng danh bạ tập trung, bỏ bước nhập gói cấu hình
 
 - [ ] Lõi Rust: tải, kiểm chữ ký bằng hai khoá ghim (số phát hành so theo từng khoá; nhận bản ký khoá dự phòng ⇒ bỏ hẳn khoá cũ), chống hạ phiên bản, giới hạn kích thước, giữ bản tốt cuối; fuzz bộ đọc bản phát
-- [ ] Bộ cài mang sẵn một bản danh bạ; kiểm bản mới khi mở app và định kỳ; khai khối `signed_feed` trong `network-egress.json`
+- [ ] Bộ cài mang sẵn một bản danh bạ; kiểm bản mới khi mở app và định kỳ (khối `signed_feed` đã khai từ QT1)
 - [ ] Nâng cấp từ máy đang dùng gói: ghép mục trùng (giữ ghim, giữ cờ giám sát khi URL không đổi), mục lạ thành mục riêng trên máy
 - [ ] Giao diện: gỡ nút "Nhập gói cấu hình" khỏi màn Danh bạ, sửa trạng thái trống; nhập tệp chuyển vào Cài đặt > Nâng cao
 - [ ] Trường "Tên đơn vị" trong Cài đặt cho bảng theo dõi xuất Excel (thay nguồn từ gói cấu hình), điền sẵn từ gói đã cài
@@ -689,9 +689,9 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 ### Phase QT5 - Giám sát và vận hành
 
-- [ ] Bảng tổng quan cho quản trị: phiên bản danh bạ đang phát, lần phát gần nhất, link lỗi (kiểm định kỳ phía máy chủ, chống SSRF), đăng nhập thất bại
+- [ ] Bảng tổng quan cho quản trị: phiên bản danh bạ đang phát, lần phát gần nhất, đăng nhập thất bại (kiểm link lỗi từ phía máy chủ ⏸ chờ sửa ADR-0037: `admin_egress` chỉ cho đích xác thực/bảo mật)
 - [ ] Nhật ký kiểm toán: xem, lọc, xuất; chỉ-thêm
-- [ ] Sao lưu D1 mã hoá + diễn tập khôi phục; quy trình xoay khoá ký danh bạ; sổ tay sự cố (khoá tài khoản, thu hồi phiên, rút bản phát)
+- [ ] Sao lưu D1 mã hoá + diễn tập khôi phục; runbook xoay khoá ký danh bạ + diễn tập trước ra mắt; sổ tay sự cố (khoá tài khoản, thu hồi phiên, rút bản phát) + runbook cửa khẩn cấp (`CONTROL_PLANE.md` mục 3); thời hạn giữ và cách xoá tài khoản quản trị (`LEGAL_COMPLIANCE.md`)
 - [ ] Số liệu chỉ lấy phía máy chủ quản trị; app không gửi telemetry
 
 **Nghiệm thu**: diễn tập "tài khoản biên tập bị chiếm" từ phát hiện tới khôi phục danh bạ đúng, có biên bản. **Mô hình**: Opus → Sonnet

@@ -100,7 +100,7 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
 6. Bản phát là **công khai** (ai có URL cũng đọc được), không dữ liệu cá nhân. **Máy chủ từ chối phát hành mục app không mở được**: không qua bộ
    kiểm cú pháp của app (`PRODUCT_POLICY.md` 3.9 điểm 5(b): chỉ `https` - không `http://`, không `userinfo`, `\`, `xn--`, dấu chấm cuối...), IP
    riêng/loopback, tên miền nội bộ, token/mật khẩu trong tham số. Bộ kiểm phía máy chủ dùng chung test vector với lõi Rust. Liên kết nội bộ của cơ
-   quan không đưa vào danh bạ chung, người dùng tự thêm trên máy. App vẫn tự kiểm đủ cú pháp khi mở dù bản phát đã ký; thẻ hiện tên miền đích;
+   quan không đưa vào danh bạ chung, người dùng tự thêm trên máy. Liên kết chỉ mở khi người dùng tự bấm; app vẫn tự kiểm đủ cú pháp khi mở dù bản phát đã ký; thẻ hiện tên miền đích;
    liên kết đổi tên miền so với bản trước có dấu báo.
 7. Máy đã cài từ gói `.tmypack`: mục trùng với bản phát được ghép (giữ ghim, giữ cờ giám sát khi URL không đổi), mục không trùng chuyển thành
    mục riêng trên máy. Không mục nào biến mất khi nâng cấp.
@@ -149,7 +149,7 @@ nghĩa vụ theo Luật Bảo vệ dữ liệu cá nhân, khai lại An toàn d�
 | Sửa một tệp JSON trong repo rồi deploy | Không có trang quản trị, tài khoản, phân quyền, kiểm toán như yêu cầu |
 | App gọi thẳng API quản trị để lấy danh bạ | Mở API có ghi cho mọi máy; API hỏng thì danh bạ hỏng; app phải mang thông tin xác thực |
 | Bản phát không ký, chỉ dựa vào HTTPS | Ai chiếm được hosting/CDN đổi được link "Một cửa" thành trang lừa đảo trên mọi máy |
-| Máy chủ tự vận hành (VPS + Postgres như `ubnd`) | Có chi phí và việc vận hành thường xuyên; xét lại nếu spike Workers không đạt |
+| Máy chủ tự vận hành (VPS + Postgres như `ubnd`) | Có chi phí và việc vận hành thường xuyên; spike Argon2id không đạt thì chốt passkey, không phải lý do chuyển VPS; đổi nền tảng vì lý do khác vẫn phải sau Cloudflare Access và đủ L1-L7 |
 
 ## 4. Rủi ro còn mở
 
