@@ -27,6 +27,10 @@
 > `GH_TOKEN=$(gh auth token --user tsumind-tsudev) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`
 > (Từ 03/12: `b4djl1h`/`tsudev-tsudev` vai trò `cam` - KHÔNG dùng để ghi; chạy `.standards/scripts/kiem-tai-khoan-may.sh` trước lệnh ghi.)
 
+> **Đổi hướng 16/12/2026 (chủ dự án)**: tách hoàn toàn khỏi dự án UBND; làm trang quản trị riêng + Danh bạ hệ thống quản lý tập trung. Quyết định:
+> `docs/adr/ADR-0019-*`, Phase QT0-QT7 trong PLAN. Bước kế: QT0 (chờ ngoại lệ ở bộ quy ước cho phần máy chủ; THREAT_MODEL + spike làm trước được).
+> GV3-GV5 cũ, `HD-0216`, `HD-0218`, `HD-0219` HUỶ. Chờ chủ dự án: app có bắt người dùng đăng nhập không (QT6; mặc định chưa).
+
 - [x] P0 - Khởi tạo dự án + kế hoạch
 - [x] P1 - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (PR #1-#5 đã gộp vào `main`) - phiếu `logs/handover/20261202-05_*`
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`
@@ -98,9 +102,8 @@
   Phát hành cùng bản kế. Bước kế: HD-0220, nhánh mới từ `main`.
 - [ ] **HD-0220** (phiếu 16/12 `logs/handover/20261216_HD-0220.tsutmylink_go-lien-ket-github.md`, KN-0063 đóng ở bộ quy ước v13.99.0): gỡ
   liên kết GitHub của hệ (9 dòng) - chưa đọc chi tiết.
-- Chủ dự án 16/12: "Đôn đốc" phải hiện thông báo trên máy người được đôn đốc ⇒ cần tài khoản + máy chủ `ubnd` ⇒ đã ghi vào PLAN GV4/GV5.
-- [ ] **HD-0219** (ADR-0035 bộ quy ước, XD-0068 đóng): GV3-GV6 hết bị bộ quy ước chặn, còn chờ HD-0216 + HD-0218 ở `ubnd`. Trước GV3 (đã sync
-  `v13.98.0`): sửa ADR-0015 và khai `org_identity` theo phiếu. `TMY_UBND` giữ TẮT.
+- Chủ dự án 16/12: "Đôn đốc" phải hiện thông báo trên máy người được đôn đốc ⇒ cần tài khoản người dùng app + máy chủ; chỉ xét lại sau QT6 (ADR-0019 mục 2.6).
+- [x] **HD-0219** - HUỶ 16/12: tách khỏi UBND (ADR-0019), không khai `org_identity`, không làm GV3-GV6.
 - [x] **GV1 - giao việc theo mẫu đơn vị** - XONG 15/12, PR #84 ĐÃ GỘP (làn C, rà độc lập opus ĐẠT CÓ GÓP Ý ⇒ đã sửa). Bước kế: GV2 (bảng đôn đốc + xuất đúng mẫu), nhánh `gv2/bang-don-doc`; gom thêm: chọn trang ở màn xem trước (trang Tổng hợp trùng tiêu đề), trần tổng dòng chỉ tính trang được lấy. (chủ dự án 15/12: rà `mau-theo-doi-don-doc-cong-viec.xlsx` + đăng nhập tài khoản
   `quantri.xanuicam.vn` + RBAC; nhánh `gv/giao-viec-theo-mau-va-ubnd`): ADR-0015 + THREAT_MODEL T32-T36 + Phase GV1-GV5 trong PLAN.
   Lõi lược đồ v5 (4 trường: lãnh đạo chỉ đạo, đơn vị phối hợp, sản phẩm, ghi chú), `.tsubak` v4 ⇒ v5, nhập đúng mẫu nhiều trang tính,

@@ -30,7 +30,7 @@ thiết bị, chi phí 0 đồng.
 | Q1 | **Sản phẩm TsuMIND**: miễn phí, mã nguồn mở, xã/phường nào cũng dùng được. Bộ link xã Núi Cấm / tỉnh An Giang trong repo gốc là **gói cấu hình mẫu**. Website `tmylink.tsumind.com`, slug `tsutmylink`, định danh app `com.tsumind.tmylink`. |
 | Q2 | **Repo**: phát triển ngay trong `Tmy156/LINK` (giữ lịch sử 67 commit). Chủ `Tmy156` sẽ mời `tsudev-tsudev` làm collaborator **Admin** (sau 15 giờ 02/12/2026). Chưa có quyền ghi thì làm việc trên nhánh ở máy, chưa push. ADR-0003. | <!-- TMNC-EXCEPTION: tên tài khoản GitHub thật (lịch sử) -->
 | Q3 | **Không lưu mật khẩu** của các hệ thống bên ngoài. Mở hệ thống bằng trình duyệt của hệ điều hành (Windows: trình duyệt mặc định, tuỳ chọn hồ sơ riêng; Android: Custom Tabs). Cán bộ đăng nhập trực tiếp qua SSO tỉnh / VNeID / passkey như bình thường. Không tự động điền, không cào dữ liệu, không gọi API trái phép. ADR-0002. Agent được chủ dự án uỷ quyền chọn phương án này. |
-| Q4 | **Độc lập với `xanuicam/ubnd-app`**: Hệ thống điều hành xã chỉ là một mục trong danh bạ, không sửa repo đó. |
+| Q4 | **Độc lập hoàn toàn với dự án UBND** (chủ dự án chốt lại 16/12/2026, ADR-0019): không dùng tài khoản, đăng nhập, API hay hạ tầng của `ubnd`; hệ thống điều hành xã chỉ là một mục trong danh bạ, không sửa repo đó. |
 | Q5 | Chi phí 0 đồng (`FREE_TIER_STACK.md`). Chủ dự án cấp token qua `~/.config/tsumind/*.env` theo ADR-0003 bộ quy ước, thu hồi sau. |
 | Q6 | Ngôn ngữ trao đổi và tài liệu: tiếng Việt. Giao diện i18n từ đầu: `vi` (mặc định), `en`. |
 
@@ -625,31 +625,87 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 **Nghiệm thu**: test golden bảng đôn đốc, test nội dung ô tệp xuất (mở bằng `openpyxl` trong CI), test lập lịch nhắc. **Mô hình**: Sonnet
 
-### Phase GV3 - Đăng nhập tài khoản UBND (OIDC + PKCE) - ⏳ chờ `XD-0068` (bộ quy ước) + `HD-0216` (`ubnd`)
+### Phase GV3-GV5 (cũ: đăng nhập và đồng bộ với hệ thống UBND) - ❌ HUỶ 16/12/2026
 
-- [ ] Lõi Rust: PKCE, `state`, `nonce`, kiểm `id_token` qua JWKS; loopback Windows một lần; App Link Android
-- [ ] Refresh token trong kho bí mật HĐH, mở sau khoá app; đăng xuất thu hồi + xoá bộ đệm; hằng dựng `TMY_UBND` mặc định tắt
-- [ ] `network-egress.json` khai miền đơn vị theo loại mới của bộ quy ước; test ca chặn mã/`state` sai/`nonce` sai/token hết hạn
+Chủ dự án 16/12/2026: tsutmylink tách biệt hoàn toàn khỏi dự án UBND. Chưa có dòng mã nào của ba Phase này được viết. Thay bằng nhóm Phase QT
+bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị) không bị ảnh hưởng. Nội dung cũ xem lịch sử git và ADR-0015.
 
-**Nghiệm thu**: đăng nhập thật bằng tài khoản thử của `quantri.xanuicam.vn` trên Windows + Android; rà độc lập opus ĐẠT. **Mô hình**: Opus
+## Trang quản trị + Danh bạ tập trung (chủ dự án 16/12/2026, ADR-0019) - làm theo thứ tự QT0 → QT5, rồi QT7
 
-### Phase GV4 - Đồng bộ việc giao với hệ thống UBND
+> Mục tiêu: quản trị viên quản lý tài khoản và sửa "Danh bạ hệ thống" trên website quản trị; mọi máy chạy app thấy cùng một danh bạ, không ai phải
+> nhập gói cấu hình. Sổ văn bản, nhắc việc, tệp đính kèm vẫn chỉ ở thiết bị. Không liên quan hệ thống UBND.
 
-- [ ] Bộ đệm SQLCipher riêng (không TsuLink/`.tsubak`), kéo tăng dần `updated_since` + ETag, hàng đợi ngoại tuyến + `If-Match`
-- [ ] Giao diện theo vai trò (Lãnh đạo / Văn thư / Trưởng phòng / Chuyên viên - ADR-0015 mục 2.3), quyền do máy chủ quyết
-- [ ] "Đưa lên hệ thống UBND" từ sổ cá nhân (chọn dòng), nút "Đôn đốc" cho lãnh đạo
-- [ ] Chủ dự án 16/12/2026: bấm "Đôn đốc" ⇒ app trên thiết bị đăng nhập tài khoản của người được đôn đốc HIỆN THÔNG BÁO (việc cần gấp) -
-  qua máy chủ `ubnd` (lớp nhắc từ máy chủ GV5), không qua TsuLink; nội dung thông báo theo T20 (không lộ trích yếu trên màn khoá)
+### Phase QT0 - Cổng kiến trúc và bảo mật (trước mọi mã sản phẩm)
 
-**Nghiệm thu**: test hợp đồng API với máy chủ thử của `ubnd`; ca 403/412/mất mạng; xoá bộ đệm khi đăng xuất. **Mô hình**: Opus → Sonnet
+- [x] ADR-0019; phiếu `XD` gửi bộ quy ước (ngoại lệ ADR-0008); phiếu `HD` gửi `ubnd` (tách, rút `HD-0216` + `HD-0218`)
+- [ ] Bộ quy ước ghi ngoại lệ cho máy chủ riêng + danh bạ tải qua mạng; xử lý dòng tsutmylink trong ADR-0035
+- [ ] THREAT_MODEL: chiếm tài khoản quản trị, lộ khoá ký danh bạ, bản phát giả/cũ, leo quyền, CSRF/XSS, dò mật khẩu, lộ CSDL; đóng T33-T36
+- [ ] Spike đo: Argon2id trên Workers gói miễn phí; D1 cho phiên + kiểm toán; ghi số đo và chốt nền tảng vào ADR-0019
+- [ ] Chốt miền trang quản trị, luật hai người khi phát hành, ngân sách giới hạn tần suất
+- [ ] Rà độc lập opus kiến trúc bảo mật
 
-### Phase GV5 - Nhắc hạn hai lớp + rà soát bảo mật + nghiệm thu
+**Nghiệm thu**: bốn điều kiện ADR-0019 mục 2.7 đều đạt, có bằng chứng. **Mô hình**: Opus
 
-- [ ] Nhắc từ máy chủ (`task_reminders`) + thông báo cục bộ từ bộ đệm; không trùng lặp
-- [ ] Rà độc lập opus toàn luồng (T33-T36), cập nhật An toàn dữ liệu kênh `play`, ghi chú phát hành "lược đồ v5: cập nhật mọi máy"
-- [ ] 👤 Lãnh đạo + chuyên viên thử thật một kỳ theo dõi
+### Phase QT1 - Nền máy chủ
 
-**Nghiệm thu**: kịch bản giao việc → nhắc → cập nhật → đôn đốc → đóng chạy thật trên Windows + Android. **Mô hình**: Opus → Sonnet
+- [ ] `admin/` (SPA) + `admin/worker/` (API), TypeScript `strict`, D1 có migration đánh số, hợp đồng API viết trước
+- [ ] Môi trường thử tách production; CI: typecheck, test, lint, quét phụ thuộc; deploy qua GitHub Actions `environment: production`
+- [ ] Header an toàn (CSP chặt, HSTS), `noindex`, log có cấu trúc không chứa bí mật hay dữ liệu cá nhân
+
+**Nghiệm thu**: trang quản trị rỗng + `/api/health` chạy trên môi trường thử, CI xanh. **Mô hình**: Sonnet
+
+### Phase QT2 - Tài khoản, mật khẩu, phân quyền
+
+- [ ] Tạo tài khoản chủ đầu tiên bằng lệnh một lần; mời người dùng bằng liên kết một lần có hạn; không tự đăng ký
+- [ ] Đăng nhập + MFA bắt buộc (passkey, TOTP, mã dự phòng); phiên phía máy chủ, xem và thu hồi từng phiên; chống CSRF
+- [ ] Màn quản lý tài khoản: tạo, sửa, khoá, xoá mềm + khôi phục, đặt lại mật khẩu, buộc đổi mật khẩu, gán vai trò (cả loại "người dùng app")
+- [ ] Bốn vai trò theo ADR-0019 mục 2.3, mặc định từ chối; xác thực lại cho thao tác nhạy; giới hạn tần suất + khoá tạm
+- [ ] Test: ma trận vai trò × hành động (cả ca 403), hết hạn phiên, dùng lại liên kết mời, dò mật khẩu
+
+**Nghiệm thu**: ma trận quyền đạt 100%, không API nào trả dữ liệu khi chưa đăng nhập; rà độc lập opus ĐẠT. **Mô hình**: Opus
+
+### Phase QT3 - Quản lý Danh bạ hệ thống trên web
+
+- [ ] Mô hình dữ liệu: nhóm (tên, biểu tượng, thứ tự) và mục (tên, mô tả, URL, từ khoá tìm, thứ tự, ẩn/hiện); nhập một lần từ `packs/*.json` hiện có
+- [ ] Giao diện thêm, sửa, xoá mềm, kéo sắp thứ tự, tìm kiếm; kiểm URL (https, chặn IP riêng, miền nội bộ, token trong tham số)
+- [ ] Luồng nháp → xem trước đúng như trong app → bảng khác biệt → phát hành → khôi phục phiên bản cũ
+- [ ] Sinh bản phát có số phiên bản tăng dần + chữ ký Ed25519 bằng khoá riêng của danh bạ; phục vụ tĩnh có `ETag`
+- [ ] Test vector chữ ký dùng chung cho Worker và lõi Rust
+
+**Nghiệm thu**: sửa một link trên môi trường thử, phát hành, tải bản phát bằng `curl` và kiểm chữ ký đạt; khôi phục về bản trước đạt. **Mô hình**: Opus → Sonnet
+
+### Phase QT4 - App dùng danh bạ tập trung, bỏ bước nhập gói cấu hình
+
+- [ ] Lõi Rust: tải, kiểm chữ ký bằng khoá ghim, chống hạ phiên bản, giới hạn kích thước, giữ bản tốt cuối; fuzz bộ đọc bản phát
+- [ ] Bộ cài mang sẵn một bản danh bạ; kiểm bản mới khi mở app và định kỳ; khai `network-egress.json`
+- [ ] Nâng cấp từ máy đang dùng gói: ghép mục trùng (giữ ghim, giữ cờ giám sát khi URL không đổi), mục lạ thành mục riêng trên máy
+- [ ] Giao diện: gỡ nút "Nhập gói cấu hình" khỏi màn Danh bạ, sửa trạng thái trống; nhập tệp chuyển vào Cài đặt > Nâng cao
+- [ ] Trường "Tên đơn vị" trong Cài đặt cho bảng theo dõi xuất Excel (thay nguồn từ gói cấu hình), điền sẵn từ gói đã cài
+- [ ] Bản phát không bật được giám sát, không khai được dải IP riêng (test)
+
+**Nghiệm thu**: máy mới cài thấy danh bạ ngay không thao tác gì; sửa trên web thì máy Windows + Android thật thấy ở lần kiểm kế; chế độ máy bay vẫn mở được danh bạ; nâng từ bản đang phát hành không mất mục nào. **Mô hình**: Opus → Sonnet
+
+### Phase QT5 - Giám sát và vận hành
+
+- [ ] Bảng tổng quan cho quản trị: phiên bản danh bạ đang phát, lần phát gần nhất, link lỗi (kiểm định kỳ phía máy chủ, chống SSRF), đăng nhập thất bại
+- [ ] Nhật ký kiểm toán: xem, lọc, xuất; chỉ-thêm
+- [ ] Sao lưu D1 mã hoá + diễn tập khôi phục; quy trình xoay khoá ký danh bạ; sổ tay sự cố (khoá tài khoản, thu hồi phiên, rút bản phát)
+- [ ] Số liệu chỉ lấy phía máy chủ quản trị; app không gửi telemetry
+
+**Nghiệm thu**: diễn tập "tài khoản biên tập bị chiếm" từ phát hiện tới khôi phục danh bạ đúng, có biên bản. **Mô hình**: Opus → Sonnet
+
+### Phase QT6 - Đăng nhập trong app cho người dùng - ⏸ CHỜ chủ dự án chốt (ADR-0019 mục 2.5)
+
+Chỉ lập checklist chi tiết khi chủ dự án quyết app có màn đăng nhập. Xem danh bạ không phụ thuộc Phase này.
+
+### Phase QT7 - Gia cố, pháp lý, ra mắt
+
+- [ ] Rà độc lập opus toàn luồng (web quản trị → bản phát → app), sửa hết phát hiện mức cao
+- [ ] Cập nhật Quyền riêng tư, Điều khoản, trang Bảo mật, hướng dẫn sử dụng (kể cả hướng dẫn cho quản trị viên), An toàn dữ liệu kênh `play`
+- [ ] Production: tạo tài khoản chủ thật (👤 đặt mật khẩu + MFA), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
+- [ ] Phiếu `WEB` cho website chính
+
+**Nghiệm thu**: quản trị viên thật sửa một link trên production và người dùng thật thấy thay đổi, không cần ai hỗ trợ kỹ thuật. **Mô hình**: Opus → Sonnet
 
 ### Phase VB1 - Sổ văn bản: thùng rác + chọn nhiều (chủ dự án ủy quyền 10/12/2026) - sau bản phát hành có MAU-0002
 
