@@ -49,4 +49,4 @@ Không.
 
 ## 7. Kết quả xử lý
 
--
+- 17/12: QT2 (#101) đã gộp. QT1 trên staging ĐẠT (PR #102, chờ 👤 gộp - LO-0047). Phần còn lại: xem `logs/STATE.md` mục "QT1 trên hạ tầng thật". Phiếu giữ MỞ.
