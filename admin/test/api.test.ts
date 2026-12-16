@@ -583,11 +583,107 @@ describe('hồi quy theo rà độc lập QT2', () => {
     expect(dem('tan_suat.vuot')).toBe(1);
   });
 
-  it('bật lại chế độ hai người làm ngay; đang bật ⇒ 409', async () => {
+  it('bật lại chế độ hai người: chưa đủ hai người ⇒ 409; đủ ⇒ làm ngay; đang bật ⇒ 409', async () => {
     const chu = await taoChu(2);
+    expect((await goi(chu, 'POST', '/api/he-thong/hai-nguoi/bat', { ly_do: 'tang an toan' })).j.loi).toBe('chua-du-hai-nguoi');
+    await taoNguoi(chu, 'qt@example.com', 'quan_tri', 2);
+    sqlite.exec("UPDATE co_he_thong SET gia_tri = '0' WHERE khoa = 'hai_nguoi'"); // giả lập đã tắt qua đề nghị
     expect((await goi(chu, 'POST', '/api/he-thong/hai-nguoi/bat', { ly_do: 'tang an toan' })).status).toBe(200);
     expect((await goi(chu, 'GET', '/api/toi')).j['che_do_hai_nguoi']).toBe(true);
     expect((await goi(chu, 'POST', '/api/he-thong/hai-nguoi/bat', { ly_do: 'tang an toan' })).j.loi).toBe('da-bat');
+  });
+});
+
+describe('trạng thái đổi giữa lúc xét quyền và lúc ghi (rà lượt 2)', () => {
+  // Chen một thay đổi NGAY TRƯỚC lô ghi kế tiếp - thời điểm xấu nhất có thể xảy ra.
+  function chenTruocLo(viec: () => void): void {
+    const that = env.DB.batch.bind(env.DB);
+    vi.spyOn(env.DB, 'batch').mockImplementationOnce((ds) => {
+      viec();
+      return that(ds);
+    });
+  }
+  const chay = (sql: string, ...ts: string[]) => () => void sqlite.prepare(sql).run(...ts);
+  const soDong = () => dongKiemToan().length;
+
+  it('giữ thân yêu cầu rồi cấp lại ⇒ thân tới sau bị từ chối, passkey kẻ chiếm không được thêm', async () => {
+    const chu = await taoChu();
+    const bt = await taoNguoi(chu, 'bt@example.com', 'bien_tap');
+    const bd = await goi(bt, 'POST', '/api/passkey/bat-dau', {});
+    const la = await ThietBiGia.tao();
+    const than = JSON.stringify({ thu_thach_id: bd.j['thu_thach_id'], phan_hoi: await la.dangKy(tc(bd.j), { origin: ORIGIN }), ten: 'Ke chiem', ly_do: 'giu than' });
+    const { promise: cho, resolve: tha } = Promise.withResolvers<string>();
+    const req = new Request(`${ORIGIN}/api/passkey/hoan-tat`, {
+      method: 'POST',
+      headers: { origin: ORIGIN, 'content-type': 'application/json', cookie: `__Host-tmy_phien=${bt.cookie ?? ''}`, 'x-tmy-csrf': bt.csrf ?? '' },
+      body: '{}',
+    });
+    vi.spyOn(req, 'text').mockReturnValue(cho);
+    const treo = xuLyApi(req, env, { email: bt.email, dichVu: null, sub: 's', exp: 0 });
+    const g = await ganHanhDong(chu, 'tai_khoan.cap_lai', bt.id, {});
+    expect((await goi(chu, 'POST', `/api/tai-khoan/${bt.id}/cap-lai`, { ly_do: 'bi chiem', xac_thuc: g })).status).toBe(200);
+    tha(than);
+    expect((await treo).res.status).toBe(401);
+    expect(sqlite.prepare('SELECT COUNT(*) AS c FROM passkey WHERE id = ?').get(la.idCred)).toEqual({ c: 0 });
+  });
+
+  it('phiên bị thu hồi, người làm bị khoá/hạ vai trò, đích được nâng vai trò ngay trước lô ghi ⇒ 409, không ghi gì', async () => {
+    const chu = await taoChu();
+    const qt = await taoNguoi(chu, 'qt@example.com', 'quan_tri');
+    const bt = await taoNguoi(chu, 'bt@example.com', 'bien_tap');
+    const ca: [string, string, string][] = [
+      ['UPDATE phien SET thu_hoi_luc = ? WHERE tai_khoan_id = ?', '2026-12-17T08:00:00Z', qt.id],
+      ['UPDATE tai_khoan SET trang_thai = ? WHERE id = ?', 'khoa', qt.id],
+      ['UPDATE tai_khoan SET vai_tro = ? WHERE id = ?', 'giam_sat', qt.id],
+      ['UPDATE tai_khoan SET vai_tro = ? WHERE id = ?', 'quan_tri', bt.id],
+    ];
+    for (const [sql, gt, id] of ca) {
+      for (const [duong, than] of [
+        [`/api/tai-khoan/${bt.id}/khoa`, { ly_do: 'dua nhau' }],
+        [`/api/tai-khoan/${bt.id}`, { ten: 'Ten moi' }],
+      ] as const) {
+        const truoc = soDong();
+        chenTruocLo(chay(sql, gt, id));
+        expect((await goi(qt, 'POST', duong, than)).j.loi, `${sql} ${duong}`).toBe('xung-dot');
+        expect(soDong()).toBe(truoc);
+        sqlite.exec(`UPDATE phien SET thu_hoi_luc = NULL; UPDATE tai_khoan SET trang_thai = 'hoat_dong';
+          UPDATE tai_khoan SET vai_tro = 'quan_tri' WHERE id = '${qt.id}'; UPDATE tai_khoan SET vai_tro = 'bien_tap' WHERE id = '${bt.id}'`);
+      }
+    }
+    expect((await goi(qt, 'POST', `/api/tai-khoan/${bt.id}/khoa`, { ly_do: 'binh thuong' })).status).toBe(200);
+  });
+
+  it('passkey bị thu hồi trong lúc đăng nhập ⇒ không có phiên; lời mời bị huỷ trong lúc kích hoạt ⇒ không kích hoạt', async () => {
+    const chu = await taoChu();
+    chu.cookie = null;
+    chenTruocLo(chay('UPDATE passkey SET thu_hoi_luc = ? WHERE tai_khoan_id = ?', '2026-12-17T08:00:00Z', chu.id));
+    expect((await dangNhap(chu)).status).toBe(409);
+    expect(chu.cookie).toBeNull();
+    sqlite.exec('UPDATE passkey SET thu_hoi_luc = NULL');
+    expect((await dangNhap(chu)).status).toBe(200);
+    const r = await goi(chu, 'POST', '/api/tai-khoan', { email: 'bt@example.com', ten: 'BT', vai_tro: 'bien_tap', ly_do: 'tao moi' });
+    const ma = (r.j['lien_ket'] as string).split('#')[1] ?? '';
+    chenTruocLo(chay('UPDATE loi_moi SET huy_luc = ? WHERE email = ?', '2026-12-17T08:00:00Z', 'bt@example.com'));
+    expect(await kichHoat(new Ban('bt@example.com'), ma)).toBe(409);
+    expect(sqlite.prepare("SELECT trang_thai FROM tai_khoan WHERE email = 'bt@example.com'").get()).toEqual({ trang_thai: 'cho_kich_hoat' });
+  });
+
+  it('passkey cuối: khoá kia vừa bị thu hồi ngay trước lô ghi ⇒ 409', async () => {
+    const chu = await taoChu(2);
+    const [a, b] = chu.tb.map((t) => t.idCred);
+    chenTruocLo(chay('UPDATE passkey SET thu_hoi_luc = ? WHERE id = ?', '2026-12-17T08:00:00Z', can(b)));
+    expect((await goi(chu, 'POST', `/api/passkey/${can(a)}/thu-hoi`, { ly_do: 'mat may' })).j.loi).toBe('xung-dot');
+  });
+
+  it('người bị đề nghị không tự huỷ được; người duyệt thấy đủ nội dung đề nghị', async () => {
+    const chu = await taoChu(2);
+    const qt = await taoNguoi(chu, 'qt@example.com', 'quan_tri', 2);
+    const qt2 = await taoNguoi(chu, 'qt2@example.com', 'quan_tri', 2);
+    const id = (await goi(chu, 'POST', `/api/tai-khoan/${qt.id}`, { email: 'qt-moi@example.com', ly_do: 'doi hop thu' })).j['de_nghi'] as string;
+    expect((await goi(qt, 'POST', `/api/de-nghi/${id}/huy`, {})).status).toBe(403);
+    const ds = (await goi(qt2, 'GET', '/api/de-nghi')).j['de_nghi'] as Record<string, unknown>[];
+    expect(ds[0]).toMatchObject({ doi_tuong_ten: 'qt <qt@example.com>', boi_ten: 'Chu He Thong <chu@example.com>', noi_dung: { email: 'qt-moi@example.com' } });
+    expect((await goi(qt2, 'POST', `/api/de-nghi/${id}/huy`, {})).status).toBe(200);
   });
 });
 
@@ -612,6 +708,7 @@ describe('nhật ký kiểm toán chuỗi băm (L7)', () => {
 
   it('cửa khẩn cấp (lệnh một lần --khan-cap): thu hồi passkey của chủ, nối chuỗi đúng', async () => {
     const chu = await taoChu(2);
+    await taoNguoi(chu, 'qt@example.com', 'quan_tri', 2);
     const cuoi = can(dongKiemToan().at(-1));
     const { sql, ma } = taoSql({
       email: chu.email,
@@ -619,11 +716,13 @@ describe('nhật ký kiểm toán chuỗi băm (L7)', () => {
       bay: Date.now(),
       bamTruoc: cuoi.bam,
       khanCap: true,
+      tatHaiNguoi: true,
       hienCo: { id: chu.id, email: chu.email, vai_tro: 'chu' },
       soChu: 1,
     });
     sqlite.exec(`BEGIN; ${sql} COMMIT;`);
     expect((await goi(chu, 'GET', '/api/toi')).status).toBe(401);
+    expect(sqlite.prepare("SELECT gia_tri FROM co_he_thong WHERE khoa = 'hai_nguoi'").get()).toEqual({ gia_tri: '0' });
     expect(await kichHoat(new Ban(chu.email), ma)).toBe(200);
     expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: true });
     expect(dongKiemToan().some((d) => d.hanh_dong === 'cua_khan_cap.cap_lai')).toBe(true);

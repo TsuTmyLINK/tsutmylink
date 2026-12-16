@@ -8,6 +8,7 @@ export declare function taoSql(p: {
   bay: number;
   bamTruoc: string;
   khanCap: boolean;
+  tatHaiNguoi?: boolean;
   hienCo: { id: string; email: string; vai_tro: string } | null;
   soChu: number;
   ma?: string;

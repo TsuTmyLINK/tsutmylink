@@ -38,6 +38,10 @@ interface Ngu {
   bay: number;
   email: string;
   ip: string;
+  // Thân yêu cầu đã đọc XONG trước khi lấy `bay` và đọc phiên (giữ thân lại không kéo dài được phiên hay cửa sổ 5 phút).
+  than: string;
+  // Rào chắn đặt đầu MỌI lô ghi của yêu cầu này (xem `ghi`): trạng thái đã dùng để xét quyền phải còn nguyên lúc ghi.
+  rao: D1PreparedStatement[];
 }
 
 interface NguPhien extends Ngu {
@@ -63,19 +67,30 @@ function raoChan(db: D1Database, dieuKien: string, ...thamSo: unknown[]): D1Prep
   return [db.prepare(`INSERT INTO rao_chan (ok) SELECT CASE WHEN (${dieuKien}) THEN 1 END`).bind(...thamSo), db.prepare('DELETE FROM rao_chan')];
 }
 
-// "Vân tay" trạng thái quyết định tài khoản có là người phát hành + cờ hai người (tham số ?1 = id tài khoản).
-const VAN_TAY = `IFNULL((SELECT vai_tro || '|' || trang_thai || '|' || IFNULL(xoa_luc, '') || '|' || email FROM tai_khoan WHERE id = ?1), '')
-  || '|' || (SELECT COUNT(*) FROM passkey WHERE tai_khoan_id = ?1 AND thu_hoi_luc IS NULL)
-  || '|' || IFNULL((SELECT gia_tri FROM co_he_thong WHERE khoa = 'hai_nguoi'), '')`;
+// "Vân tay" một tài khoản (?1 = id): mọi thứ dùng để xét phân cấp và tư cách người phát hành.
+const VAN_TAY_TK = `IFNULL((SELECT vai_tro || '|' || trang_thai || '|' || IFNULL(xoa_luc, '') || '|' || email FROM tai_khoan WHERE id = ?1), '')
+  || '|' || (SELECT COUNT(*) FROM passkey WHERE tai_khoan_id = ?1 AND thu_hoi_luc IS NULL)`;
+
+const SQL_NGUOI_PHAT_HANH = `SELECT t.id FROM tai_khoan t WHERE t.vai_tro IN ('chu', 'quan_tri') AND t.trang_thai = 'hoat_dong'
+  AND t.xoa_luc IS NULL AND (SELECT COUNT(*) FROM passkey p WHERE p.tai_khoan_id = t.id AND p.thu_hoi_luc IS NULL) >= 2`;
+
+// Thêm cờ hai người + việc hệ đã có hai người phát hành hay chưa (cờ tự bật ở lô riêng sau khi thêm khoá).
+const VAN_TAY = `${VAN_TAY_TK} || '|' || IFNULL((SELECT gia_tri FROM co_he_thong WHERE khoa = 'hai_nguoi'), '')
+  || '|' || (SELECT COUNT(*) >= 2 FROM (${SQL_NGUOI_PHAT_HANH}))`;
+
+// Phiên còn hiệu lực với ĐÚNG vai trò + email đã đọc, passkey mở phiên chưa bị thu hồi.
+const PHIEN_CON = `EXISTS (SELECT 1 FROM phien p JOIN tai_khoan t ON t.id = p.tai_khoan_id JOIN passkey k ON k.id = p.passkey_id
+  WHERE p.id = ? AND p.thu_hoi_luc IS NULL AND k.thu_hoi_luc IS NULL AND t.trang_thai = 'hoat_dong' AND t.xoa_luc IS NULL
+  AND t.vai_tro = ? AND t.email = ?)`;
+const LA_NGUOI_PHAT_HANH = `? IN (${SQL_NGUOI_PHAT_HANH})`;
 
 // ---------- Đọc đầu vào ----------
 
-async function docThan(req: Request): Promise<Record<string, unknown>> {
-  if (!(req.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) loi(415, 'kieu-noi-dung');
-  const s = await req.text();
-  if (s.length > THAN_TOI_DA) loi(413, 'qua-lon');
+function docThan(n: Ngu): Record<string, unknown> {
+  if (!(n.req.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) loi(415, 'kieu-noi-dung');
+  if (n.than.length > THAN_TOI_DA) loi(413, 'qua-lon');
   try {
-    const v: unknown = JSON.parse(s);
+    const v: unknown = JSON.parse(n.than);
     if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v as Record<string, unknown>;
   } catch {
     /* rơi xuống lỗi chung */
@@ -126,9 +141,6 @@ async function khoaCua(db: D1Database, taiKhoanId: string): Promise<KhoaDaLuu[]>
   return r.results;
 }
 
-const SQL_NGUOI_PHAT_HANH = `SELECT t.id FROM tai_khoan t WHERE t.vai_tro IN ('chu', 'quan_tri') AND t.trang_thai = 'hoat_dong'
-  AND t.xoa_luc IS NULL AND (SELECT COUNT(*) FROM passkey p WHERE p.tai_khoan_id = t.id AND p.thu_hoi_luc IS NULL) >= 2`;
-
 // Người phát hành = vai trò phát hành + đang hoạt động + ≥ 2 passkey còn hiệu lực (ADR-0019 mục 2.3).
 async function nguoiPhatHanh(db: D1Database): Promise<Set<string>> {
   const r = await db.prepare(SQL_NGUOI_PHAT_HANH).all<{ id: string }>();
@@ -159,8 +171,9 @@ async function capNhatCoHaiNguoi(db: D1Database, bay: number): Promise<void> {
 
 // ---------- Kiểm toán + tần suất ----------
 
+// Điểm ghi DUY NHẤT của các đường API: tự gắn rào chắn của yêu cầu vào đầu lô.
 async function ghi(n: Ngu, ai: string, hanhDong: string, doiTuong: string, cau: D1PreparedStatement[], p: { lyDo?: string | null; truoc?: Record<string, unknown> | null; sau?: Record<string, unknown> | null } = {}) {
-  await ghiLo(n.db, cau, {
+  await ghiLo(n.db, n.rao.concat(cau), {
     luc: isoLuc(n.bay),
     ai,
     hanh_dong: hanhDong,
@@ -373,6 +386,8 @@ async function apDung(n: NguPhien, hd: HanhDongGiam | 'tai_khoan.mo_khoa' | 'tai
       const pk = nd['passkey'] ?? '';
       const r = await db.prepare('SELECT id FROM passkey WHERE id = ? AND tai_khoan_id = ? AND thu_hoi_luc IS NULL').bind(pk, tk.id).first();
       if (!r) return loi(404, 'khong-co');
+      // Không tự thu hồi passkey cuối, kể cả khi hai yêu cầu chạy sát nhau.
+      if (hd === 'passkey.thu_hoi') n.rao.push(...raoChan(db, '(SELECT COUNT(*) FROM passkey WHERE tai_khoan_id = ? AND thu_hoi_luc IS NULL) > 1', tk.id));
       await ghi(
         n,
         n.ai,
@@ -397,6 +412,8 @@ async function apDung(n: NguPhien, hd: HanhDongGiam | 'tai_khoan.mo_khoa' | 'tai
 // Quyết định "làm ngay hay đề nghị" dựa trên trạng thái đọc trước; rào chắn vân tay buộc trạng thái đó còn nguyên LÚC GHI (hai yêu cầu
 // song song cùng thu hồi passkey, hoặc đích vừa đổi trạng thái ⇒ một lô bị huỷ, trả 409, không lọt qua luật hai người).
 async function lamHoacDeNghi(n: NguPhien, hd: HanhDongGiam, doiTuong: string, nd: Record<string, string>, ly: string, themVao: D1PreparedStatement[]): Promise<KetQua> {
+  // Đóng khe giữa lô thêm khoá và lô bật cờ của một yêu cầu khác.
+  await capNhatCoHaiNguoi(n.db, n.bay);
   const vt = await n.db.prepare(`SELECT (${VAN_TAY}) AS v`).bind(doiTuong).first<{ v: string }>();
   const them = raoChan(n.db, `(${VAN_TAY}) = ?2`, doiTuong, vt?.v ?? '').concat(themVao);
   if ((await coHaiNguoi(n.db)) && (await lamGiam(n.db, hd, doiTuong, nd))) {
@@ -423,9 +440,12 @@ async function lamHoacDeNghi(n: NguPhien, hd: HanhDongGiam, doiTuong: string, nd
 
 async function dichTacDong(n: NguPhien, hd: HanhDong, id: string): Promise<TaiKhoan> {
   if (!duoc(n.phien.vai_tro, hd)) return loi(403, 'khong-du-quyen');
+  const vt = await n.db.prepare(`SELECT (${VAN_TAY_TK}) AS v`).bind(id).first<{ v: string }>();
   const tk = await taiKhoan(n.db, id);
   // Không lộ tài khoản cao hơn có tồn tại hay không: cùng mã 403.
   if (!tk || !tacDongDuoc({ id: n.phien.tai_khoan_id, vai_tro: n.phien.vai_tro }, tk)) return loi(403, 'khong-du-quyen');
+  // Đích phải còn nguyên (vai trò, trạng thái, số passkey) lúc ghi.
+  n.rao.push(...raoChan(n.db, `(${VAN_TAY_TK}) = ?2`, id, vt?.v ?? ''));
   return tk;
 }
 
@@ -433,7 +453,7 @@ async function dichTacDong(n: NguPhien, hd: HanhDong, id: string): Promise<TaiKh
 
 async function loiMoiBatDau(n: Ngu): Promise<KetQua> {
   await chanTanSuat(n, TRAN_LIEN_KET);
-  const than = await docThan(n.req);
+  const than = docThan(n);
   const ma = typeof than['ma'] === 'string' && /^[A-Za-z0-9_-]{43}$/.test(than['ma']) ? than['ma'] : null;
   const bam = ma ? await sha256Hex(ma) : '';
   const lm = await n.db
@@ -455,7 +475,7 @@ async function loiMoiBatDau(n: Ngu): Promise<KetQua> {
 
 async function loiMoiHoanTat(n: Ngu): Promise<KetQua> {
   await chanTanSuat(n, TRAN_PASSKEY);
-  const than = await docThan(n.req);
+  const than = docThan(n);
   const tenKhoa = chu(than['ten_passkey'] ?? 'Passkey 1', 1, 60, 'ten-passkey');
   const ma = typeof than['ma'] === 'string' && /^[A-Za-z0-9_-]{43}$/.test(than['ma']) ? than['ma'] : '';
   const t = await layThuThach(n.db, than['thu_thach_id'], 'dang_ky', n.email, n.bay);
@@ -463,13 +483,20 @@ async function loiMoiHoanTat(n: Ngu): Promise<KetQua> {
   const cred = await kiemDangKy(n.env, than['phan_hoi'], t.thu_thach);
   if (!cred) return loi(400, 'xac-thuc-that-bai');
   if (await n.db.prepare('SELECT 1 AS c FROM passkey WHERE id = ?').bind(cred.id).first()) return loi(409, 'passkey-da-co');
-  // Chiếm lời mời bằng một câu lệnh có điều kiện (dùng một lần kể cả khi hai yêu cầu chạy song song).
   const luc = isoLuc(n.bay);
-  const lm = await n.db
-    .prepare('UPDATE loi_moi SET dung_luc = ? WHERE bam = ? AND email = ? AND dung_luc IS NULL AND huy_luc IS NULL AND het_han > ? RETURNING tai_khoan_id, loai')
-    .bind(luc, t.loi_moi_bam, n.email, luc)
-    .first<{ tai_khoan_id: string; loai: string }>();
+  const lm = await n.db.prepare('SELECT tai_khoan_id, loai FROM loi_moi WHERE bam = ?').bind(t.loi_moi_bam).first<{ tai_khoan_id: string; loai: string }>();
   if (!lm || lm.tai_khoan_id !== t.tai_khoan_id) return loi(400, 'lien-ket-khong-hop-le');
+  // Lời mời được dùng TRONG lô kích hoạt, sau rào chắn: hai yêu cầu song song hoặc `cap_lai` chen giữa ⇒ lô sau bị huỷ trọn.
+  n.rao.push(
+    ...raoChan(
+      n.db,
+      `EXISTS (SELECT 1 FROM loi_moi l JOIN tai_khoan t ON t.id = l.tai_khoan_id WHERE l.bam = ? AND l.email = ? AND l.dung_luc IS NULL
+       AND l.huy_luc IS NULL AND l.het_han > ? AND t.email = l.email AND t.xoa_luc IS NULL AND t.trang_thai = 'cho_kich_hoat')`,
+      t.loi_moi_bam,
+      n.email,
+      luc,
+    ),
+  );
   const ph = await taoPhien(n.db, lm.tai_khoan_id, cred.id, n.req.headers.get('user-agent') ?? '', n.bay);
   await ghi(
     n,
@@ -477,6 +504,7 @@ async function loiMoiHoanTat(n: Ngu): Promise<KetQua> {
     lm.loai === 'cap_lai' ? 'tai_khoan.kich_hoat_lai' : 'tai_khoan.kich_hoat',
     `tk:${lm.tai_khoan_id}`,
     [
+      n.db.prepare('UPDATE loi_moi SET dung_luc = ? WHERE bam = ?').bind(luc, t.loi_moi_bam),
       n.db
         .prepare('INSERT INTO passkey (id, tai_khoan_id, khoa_cong, dem, ten, transports, tao_luc) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .bind(cred.id, lm.tai_khoan_id, new Uint8Array(cred.publicKey).buffer, cred.counter, tenKhoa, JSON.stringify(cred.transports ?? []), luc),
@@ -510,7 +538,7 @@ async function dangNhapBatDau(n: Ngu): Promise<KetQua> {
 
 async function dangNhapHoanTat(n: Ngu): Promise<KetQua> {
   await chanTanSuat(n, TRAN_PASSKEY);
-  const than = await docThan(n.req);
+  const than = docThan(n);
   const t = await layThuThach(n.db, than['thu_thach_id'], 'dang_nhap', n.email, n.bay);
   const id = idPhanHoi(than['phan_hoi']);
   const khoa =
@@ -529,6 +557,15 @@ async function dangNhapHoanTat(n: Ngu): Promise<KetQua> {
     return loi(401, 'xac-thuc-that-bai');
   }
   const luc = isoLuc(n.bay);
+  n.rao.push(
+    ...raoChan(
+      n.db,
+      `EXISTS (SELECT 1 FROM passkey p JOIN tai_khoan t ON t.id = p.tai_khoan_id WHERE p.id = ? AND p.thu_hoi_luc IS NULL
+       AND t.email = ? AND t.trang_thai = 'hoat_dong' AND t.xoa_luc IS NULL)`,
+      khoa.id,
+      n.email,
+    ),
+  );
   const ph = await taoPhien(n.db, khoa.tai_khoan_id, khoa.id, n.req.headers.get('user-agent') ?? '', n.bay);
   await ghi(n, `tk:${khoa.tai_khoan_id}`, 'dang_nhap', `phien:${ph.id}`, [
     n.db.prepare('UPDATE passkey SET dem = ?, dung_luc = ? WHERE id = ?').bind(dem, luc, khoa.id),
@@ -571,7 +608,7 @@ async function dangXuat(n: NguPhien): Promise<KetQua> {
 
 async function xacThucLaiBatDau(n: NguPhien): Promise<KetQua> {
   await chanTanSuat(n, TRAN_PASSKEY);
-  const than = await docThan(n.req);
+  const than = docThan(n);
   let bam: string | null = null;
   const h: unknown = than['hanh_dong'];
   if (h !== undefined) {
@@ -592,7 +629,7 @@ async function xacThucLaiBatDau(n: NguPhien): Promise<KetQua> {
 
 async function xacThucLaiHoanTat(n: NguPhien): Promise<KetQua> {
   await chanTanSuat(n, TRAN_PASSKEY);
-  const than = await docThan(n.req);
+  const than = docThan(n);
   const t = await layThuThach(n.db, than['thu_thach_id'], 'xac_thuc_lai', n.email, n.bay);
   // Thử thách gắn hành động KHÔNG dùng để mở cửa sổ 5 phút chung.
   if (!t || t.phien_id !== n.phien.id || t.bam_hanh_dong !== null) return loi(401, 'xac-thuc-that-bai');
@@ -622,7 +659,7 @@ async function passkeyBatDau(n: NguPhien): Promise<KetQua> {
 async function passkeyHoanTat(n: NguPhien): Promise<KetQua> {
   canXacThucLai(n);
   await chanTanSuat(n, TRAN_PASSKEY);
-  const than = await docThan(n.req);
+  const than = docThan(n);
   const ten = chu(than['ten'], 1, 60, 'ten-passkey');
   const ly = lyDo(than['ly_do']);
   const t = await layThuThach(n.db, than['thu_thach_id'], 'dang_ky', n.email, n.bay);
@@ -647,7 +684,7 @@ async function passkeyHoanTat(n: NguPhien): Promise<KetQua> {
 }
 
 async function passkeyDoiTen(n: NguPhien, pk: string): Promise<KetQua> {
-  const ten = chu((await docThan(n.req))['ten'], 1, 60, 'ten-passkey');
+  const ten = chu(docThan(n)['ten'], 1, 60, 'ten-passkey');
   const r = await n.db.prepare('SELECT ten FROM passkey WHERE id = ? AND tai_khoan_id = ? AND thu_hoi_luc IS NULL').bind(pk, n.phien.tai_khoan_id).first<{ ten: string }>();
   if (!r) return loi(404, 'khong-co');
   await ghi(n, n.ai, 'passkey.doi_ten', `tk:${n.phien.tai_khoan_id}`, [n.db.prepare('UPDATE passkey SET ten = ? WHERE id = ?').bind(ten, pk)], {
@@ -659,7 +696,7 @@ async function passkeyDoiTen(n: NguPhien, pk: string): Promise<KetQua> {
 
 async function passkeyThuHoi(n: NguPhien, pk: string): Promise<KetQua> {
   canXacThucLai(n);
-  const ly = lyDo((await docThan(n.req))['ly_do']);
+  const ly = lyDo(docThan(n)['ly_do']);
   const ds = await khoaCua(n.db, n.phien.tai_khoan_id);
   if (!ds.some((k) => k.id === pk)) return loi(404, 'khong-co');
   if (ds.length <= 1) return loi(409, 'passkey-cuoi');
@@ -708,7 +745,7 @@ async function chiTietTaiKhoan(n: NguPhien, id: string): Promise<KetQua> {
 
 async function moiTaiKhoan(n: NguPhien): Promise<KetQua> {
   if (!duoc(n.phien.vai_tro, 'tai_khoan.moi')) return loi(403, 'khong-du-quyen');
-  const than = await docThan(n.req);
+  const than = docThan(n);
   if (!capDuoc(n.phien.vai_tro, than['vai_tro'])) return loi(403, 'khong-du-quyen');
   const vai = than['vai_tro'];
   const email = emailMoi(than['email']);
@@ -736,7 +773,7 @@ async function moiTaiKhoan(n: NguPhien): Promise<KetQua> {
 }
 
 async function suaTaiKhoan(n: NguPhien, id: string): Promise<KetQua> {
-  const than = await docThan(n.req);
+  const than = docThan(n);
   if (than['email'] !== undefined) {
     const tk = await dichTacDong(n, 'tai_khoan.doi_email', id);
     const email = emailMoi(than['email']);
@@ -755,7 +792,7 @@ async function suaTaiKhoan(n: NguPhien, id: string): Promise<KetQua> {
 
 async function doiVaiTro(n: NguPhien, id: string): Promise<KetQua> {
   const tk = await dichTacDong(n, 'tai_khoan.doi_vai_tro', id);
-  const than = await docThan(n.req);
+  const than = docThan(n);
   if (!capDuoc(n.phien.vai_tro, than['vai_tro'])) return loi(403, 'khong-du-quyen');
   const vai: string = than['vai_tro'];
   const ly = lyDo(than['ly_do']);
@@ -768,7 +805,7 @@ async function doiVaiTro(n: NguPhien, id: string): Promise<KetQua> {
 
 async function capLai(n: NguPhien, id: string): Promise<KetQua> {
   const tk = await dichTacDong(n, 'tai_khoan.cap_lai', id);
-  const than = await docThan(n.req);
+  const than = docThan(n);
   const ly = lyDo(than['ly_do']);
   const capNhatDem = await kiemGanHanhDong(n, than['xac_thuc'], 'tai_khoan.cap_lai', tk.id, {});
   return lamHoacDeNghi(n, 'tai_khoan.cap_lai', tk.id, {}, ly, [capNhatDem]);
@@ -776,7 +813,7 @@ async function capLai(n: NguPhien, id: string): Promise<KetQua> {
 
 async function hanhDongDon(n: NguPhien, id: string, hd: 'tai_khoan.khoa' | 'tai_khoan.mo_khoa' | 'tai_khoan.xoa' | 'tai_khoan.khoi_phuc'): Promise<KetQua> {
   const tk = await dichTacDong(n, hd, id);
-  const ly = lyDo((await docThan(n.req))['ly_do']);
+  const ly = lyDo(docThan(n)['ly_do']);
   canXacThucLai(n);
   if (hd === 'tai_khoan.mo_khoa' || hd === 'tai_khoan.khoi_phuc') {
     const kq = await apDung(n, hd, tk.id, {}, ly, []);
@@ -788,14 +825,14 @@ async function hanhDongDon(n: NguPhien, id: string, hd: 'tai_khoan.khoa' | 'tai_
 
 async function thuHoiPasskeyCuaNguoiKhac(n: NguPhien, id: string, pk: string): Promise<KetQua> {
   const tk = await dichTacDong(n, 'tai_khoan.thu_hoi_passkey', id);
-  const ly = lyDo((await docThan(n.req))['ly_do']);
+  const ly = lyDo(docThan(n)['ly_do']);
   canXacThucLai(n);
   return lamHoacDeNghi(n, 'tai_khoan.thu_hoi_passkey', tk.id, { passkey: pk }, ly, []);
 }
 
 async function thuHoiPhienCuaNguoiKhac(n: NguPhien, id: string, pid: string): Promise<KetQua> {
   const tk = await dichTacDong(n, 'tai_khoan.thu_hoi_phien', id);
-  const ly = lyDo((await docThan(n.req))['ly_do']);
+  const ly = lyDo(docThan(n)['ly_do']);
   canXacThucLai(n);
   const r = await n.db.prepare('SELECT id FROM phien WHERE id = ? AND tai_khoan_id = ? AND thu_hoi_luc IS NULL').bind(pid, tk.id).first();
   if (!r) return loi(404, 'khong-co');
@@ -827,7 +864,7 @@ async function deNghi(db: D1Database, id: string): Promise<DeNghi> {
 
 async function tatHaiNguoi(n: NguPhien): Promise<KetQua> {
   if (!duoc(n.phien.vai_tro, 'he_thong.tat_hai_nguoi')) return loi(403, 'khong-du-quyen');
-  const ly = lyDo((await docThan(n.req))['ly_do']);
+  const ly = lyDo(docThan(n)['ly_do']);
   canXacThucLai(n);
   if (!(await coHaiNguoi(n.db))) return loi(409, 'chua-bat');
   return lamHoacDeNghi(n, 'he_thong.tat_hai_nguoi', 'co:hai_nguoi', {}, ly, []);
@@ -836,9 +873,12 @@ async function tatHaiNguoi(n: NguPhien): Promise<KetQua> {
 // Bật lại chế độ hai người: làm tăng an toàn nên không cần duyệt (vẫn xác thực lại + lý do).
 async function batHaiNguoi(n: NguPhien): Promise<KetQua> {
   if (!duoc(n.phien.vai_tro, 'he_thong.bat_hai_nguoi')) return loi(403, 'khong-du-quyen');
-  const ly = lyDo((await docThan(n.req))['ly_do']);
+  const ly = lyDo(docThan(n)['ly_do']);
   canXacThucLai(n);
   if (await coHaiNguoi(n.db)) return loi(409, 'da-bat');
+  // Bật khi chưa đủ hai người phát hành thì không ai duyệt được đề nghị tắt.
+  const ph = await nguoiPhatHanh(n.db);
+  if (ph.size < 2 || !ph.has(n.phien.tai_khoan_id)) return loi(409, 'chua-du-hai-nguoi');
   const luc = isoLuc(n.bay);
   await ghi(
     n,
@@ -854,17 +894,41 @@ async function batHaiNguoi(n: NguPhien): Promise<KetQua> {
 async function dsDeNghi(n: NguPhien): Promise<KetQua> {
   if (!duoc(n.phien.vai_tro, 'de_nghi.xem')) return loi(403, 'khong-du-quyen');
   const r = await n.db.prepare("SELECT * FROM de_nghi WHERE trang_thai IN ('cho_duyet', 'da_duyet') ORDER BY tao_luc DESC LIMIT 100").all<DeNghi>();
-  return { res: json({ de_nghi: r.results.map((d) => ({ ...d, noi_dung: JSON.parse(d.noi_dung) as unknown, thuc_hien_tu: isoLuc(msTuIso(d.tao_luc) + CHO_DE_NGHI_MS) })) }), ma: 'ok' };
+  // Người duyệt phải thấy rõ mình duyệt gì: kèm tên + email người đề nghị và đích, tên passkey (danh sách tài khoản đã lọc không tra được).
+  const tk = await n.db.prepare('SELECT id, ten, email FROM tai_khoan').all<{ id: string; ten: string; email: string }>();
+  const nguoi = new Map(tk.results.map((t) => [t.id, `${t.ten} <${t.email}>`]));
+  const ds = [];
+  for (const d of r.results) {
+    const nd = JSON.parse(d.noi_dung) as Record<string, string>;
+    const pk = nd['passkey'] ? await n.db.prepare('SELECT ten FROM passkey WHERE id = ?').bind(nd['passkey']).first<{ ten: string }>() : null;
+    ds.push({
+      id: d.id,
+      hanh_dong: d.hanh_dong,
+      doi_tuong: d.doi_tuong,
+      ly_do: d.ly_do,
+      boi: d.boi,
+      tao_luc: d.tao_luc,
+      trang_thai: d.trang_thai,
+      noi_dung: nd,
+      doi_tuong_ten: nguoi.get(d.doi_tuong) ?? null,
+      boi_ten: nguoi.get(d.boi) ?? null,
+      passkey_ten: pk?.ten ?? null,
+      thuc_hien_tu: isoLuc(msTuIso(d.tao_luc) + CHO_DE_NGHI_MS),
+      het_han: isoLuc(msTuIso(d.tao_luc) + HAN_DE_NGHI_MS),
+    });
+  }
+  return { res: json({ de_nghi: ds }), ma: 'ok' };
 }
 
 async function duyetDeNghi(n: NguPhien, id: string): Promise<KetQua> {
-  const than = await docThan(n.req);
+  const than = docThan(n);
   const ly = lyDo(than['ly_do']);
   const d = await deNghi(n.db, id);
   // Người duyệt: người phát hành KHÁC người đề nghị và KHÁC tài khoản bị tác động.
   const ph = await nguoiPhatHanh(n.db);
   if (!ph.has(n.phien.tai_khoan_id) || n.phien.tai_khoan_id === d.boi || n.phien.tai_khoan_id === d.doi_tuong) return loi(403, 'khong-du-quyen');
   if (d.trang_thai !== 'cho_duyet') return loi(409, 'trang-thai');
+  n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, n.phien.tai_khoan_id));
   const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'de_nghi.duyet', id, {});
   await ghi(
     n,
@@ -881,7 +945,7 @@ async function duyetDeNghi(n: NguPhien, id: string): Promise<KetQua> {
 }
 
 async function thucHienDeNghi(n: NguPhien, id: string): Promise<KetQua> {
-  const than = await docThan(n.req);
+  const than = docThan(n);
   const d = await deNghi(n.db, id);
   if (d.boi !== n.phien.tai_khoan_id) return loi(403, 'khong-du-quyen');
   if (d.trang_thai !== 'da_duyet') return loi(409, 'trang-thai');
@@ -902,6 +966,7 @@ async function thucHienDeNghi(n: NguPhien, id: string): Promise<KetQua> {
   }
   const nd = JSON.parse(d.noi_dung) as Record<string, string>;
   if (hd === 'tai_khoan.doi_vai_tro' && !capDuoc(n.phien.vai_tro, nd['vai_tro'])) return loi(403, 'khong-du-quyen');
+  n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, d.duyet_boi));
   const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'de_nghi.thuc_hien', id, {});
   // Rào chắn: đề nghị còn `da_duyet` lúc ghi (huỷ song song hoặc thực hiện hai lần ⇒ lô sau bị huỷ).
   const cau = raoChan(n.db, "(SELECT trang_thai FROM de_nghi WHERE id = ?) = 'da_duyet'", id).concat([
@@ -913,10 +978,12 @@ async function thucHienDeNghi(n: NguPhien, id: string): Promise<KetQua> {
 }
 
 async function huyDeNghi(n: NguPhien, id: string): Promise<KetQua> {
-  await docThan(n.req);
+  docThan(n);
   const d = await deNghi(n.db, id);
   const ph = await nguoiPhatHanh(n.db);
-  if (d.boi !== n.phien.tai_khoan_id && !ph.has(n.phien.tai_khoan_id)) return loi(403, 'khong-du-quyen');
+  // Người bị tác động không được huỷ đề nghị nhắm vào mình (nếu không, kẻ chiếm tài khoản có quyền phủ quyết).
+  if (d.boi !== n.phien.tai_khoan_id && (!ph.has(n.phien.tai_khoan_id) || d.doi_tuong === n.phien.tai_khoan_id)) return loi(403, 'khong-du-quyen');
+  canXacThucLai(n);
   if (d.trang_thai !== 'cho_duyet' && d.trang_thai !== 'da_duyet') return loi(409, 'trang-thai');
   await ghi(
     n,
@@ -1000,9 +1067,12 @@ export const SO_DUONG_API = DUONG_PHIEN.length + Object.keys(DUONG_MO).length;
 async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<KetQua> {
   if (!dt.email || !env.TEN_MIEN) return { res: json({ loi: 'khong-du-quyen' }, 403), ma: 'api-403' };
   const url = new URL(req.url);
-  const n: Ngu = { req, env, db: env.DB, bay: Date.now(), email: dt.email, ip: req.headers.get('cf-connecting-ip') ?? '' };
   const ghiYeuCau = req.method === 'POST';
   if (!ghiYeuCau && req.method !== 'GET') return { res: json({ loi: 'phuong-thuc' }, 405), ma: 'phuong-thuc' };
+  if (Number(req.headers.get('content-length') ?? '0') > THAN_TOI_DA * 4) return { res: json({ loi: 'qua-lon' }, 413), ma: 'qua-lon' };
+  // Đọc xong thân TRƯỚC, rồi mới lấy giờ và đọc phiên.
+  const than = ghiYeuCau ? await req.text() : '';
+  const n: Ngu = { req, env, db: env.DB, bay: Date.now(), email: dt.email, ip: req.headers.get('cf-connecting-ip') ?? '', than, rao: [] };
 
   const mo = DUONG_MO[url.pathname];
   if (mo) {
@@ -1027,7 +1097,7 @@ async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<Ke
     return { res: json({ loi: 'qua-nhieu-lan' }, 429), ma: 'tan-suat' };
   }
 
-  const np: NguPhien = { ...n, phien, ai: `tk:${phien.tai_khoan_id}` };
+  const np: NguPhien = { ...n, phien, ai: `tk:${phien.tai_khoan_id}`, rao: raoChan(n.db, PHIEN_CON, phien.id, phien.vai_tro, phien.email) };
   for (const [pt, re, xl] of DUONG_PHIEN) {
     if (pt !== req.method) continue;
     const m = url.pathname.match(re);

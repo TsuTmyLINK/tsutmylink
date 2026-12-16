@@ -58,4 +58,7 @@ node scripts/tao-chu-dau-tien.mjs --env production --email <email chủ> --ten "
 ```
 
 Lệnh thu hồi mọi passkey + phiên + lời mời cũ của tài khoản đó, cấp liên kết `cap_lai` mới và ghi dòng `cua_khan_cap.cap_lai` vào chuỗi kiểm toán.
+Không còn ai duyệt được đề nghị (chỉ còn một người phát hành) mà chế độ hai người đang bật ⇒ thêm `--tat-hai-nguoi`: tắt cờ, ghi trong cùng dòng
+kiểm toán. Bật lại ở màn Đề nghị khi đã đủ hai người phát hành.
+
 Sau khi vào lại: xem nhật ký kiểm toán (chuỗi phải "toàn vẹn"), thu hồi phiên lạ, rà các thao tác gần nhất.

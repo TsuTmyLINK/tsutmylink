@@ -3,7 +3,7 @@
 // một Chủ hệ thống đã mất hết passkey (runbook cửa khẩn cấp, CONTROL_PLANE.md mục 3). KHÔNG phải route HTTP: ghi thẳng D1 bằng
 // `wrangler d1 execute`, cùng MỘT lô với dòng kiểm toán nối vào chuỗi băm. Chỉ chủ dự án chạy.
 //
-//   node scripts/tao-chu-dau-tien.mjs --env staging --email <email Access> --ten "<tên>" --ra ~/.config/tsumind/quantri-moi.txt [--khan-cap]
+//   node scripts/tao-chu-dau-tien.mjs --env staging --email <email Access> --ten "<tên>" --ra ~/.config/tsumind/quantri-moi.txt [--khan-cap [--tat-hai-nguoi]]
 //
 // Liên kết kích hoạt (một lần, hạn 24 giờ) KHÔNG in ra màn hình: ghi vào tệp `--ra` quyền 600. Mở liên kết bằng đúng email Access đã khai.
 import { Buffer } from 'node:buffer';
@@ -36,7 +36,7 @@ export function kiemDauVao({ email, ten }) {
 }
 
 // Sinh SQL (một lô) + mã liên kết. `hienCo` = tài khoản chủ trùng email (chỉ khi khẩn cấp); `soChu` = số tài khoản chủ hiện có.
-export function taoSql({ email, ten, bay, bamTruoc, khanCap, hienCo, soChu, ma = b64url(randomBytes(32)) }) {
+export function taoSql({ email, ten, bay, bamTruoc, khanCap, tatHaiNguoi = false, hienCo, soChu, ma = b64url(randomBytes(32)) }) {
   const luc = new Date(bay).toISOString();
   const het = new Date(bay + HAN_MS).toISOString();
   const bamMa = sha256Hex(ma);
@@ -60,11 +60,13 @@ export function taoSql({ email, ten, bay, bamTruoc, khanCap, hienCo, soChu, ma =
       `UPDATE tai_khoan SET trang_thai = 'cho_kich_hoat', xoa_luc = NULL, sua_luc = ${q(luc)} WHERE id = ${q(id)};`,
       `INSERT INTO loi_moi (bam, tai_khoan_id, email, loai, het_han, tao_luc, tao_boi) VALUES (${q(bamMa)}, ${q(id)}, ${q(email)}, 'cap_lai', ${q(het)}, ${q(luc)}, 'cua-khan-cap');`,
     );
-    dong = { luc, ai: 'cua-khan-cap', hanh_dong: 'cua_khan_cap.cap_lai', doi_tuong: `tk:${id}`, ly_do: 'runbook cua khan cap', truoc: null, sau: JSON.stringify({ passkey: 'thu-hoi-het' }) };
+    // Không còn ai duyệt được đề nghị tắt ⇒ chỉ cửa khẩn cấp tắt được chế độ hai người.
+    if (tatHaiNguoi) cau.push(`UPDATE co_he_thong SET gia_tri = '0', sua_luc = ${q(luc)} WHERE khoa = 'hai_nguoi';`);
+    dong = { luc, ai: 'cua-khan-cap', hanh_dong: 'cua_khan_cap.cap_lai', doi_tuong: `tk:${id}`, ly_do: 'runbook cua khan cap', truoc: null, sau: JSON.stringify({ passkey: 'thu-hoi-het', ...(tatHaiNguoi ? { hai_nguoi: '0' } : {}) }) };
   }
   const bam = bamDong(bamTruoc, dong);
   // Dòng kiểm toán đứng ĐẦU: nếu nó trượt (Worker vừa ghi xen ⇒ UNIQUE bam_truoc) thì lệnh dừng trước mọi thay đổi trạng thái,
-  // kể cả khi `wrangler d1 execute --file` không chạy như một giao dịch. Sau khi chạy, main() đọc lại đuôi chuỗi để kiểm.
+  // kể cả khi `wrangler d1 execute --file` không chạy như một giao dịch. Sau khi chạy, main() đọc lại dòng đó để kiểm.
   cau.unshift(
     `INSERT INTO kiem_toan (luc, ai, hanh_dong, doi_tuong, ly_do, truoc, sau, bam_truoc, bam) VALUES (${[dong.luc, dong.ai, dong.hanh_dong, dong.doi_tuong, dong.ly_do, dong.truoc, dong.sau, bamTruoc, bam].map(q).join(', ')});`,
   );
@@ -72,14 +74,16 @@ export function taoSql({ email, ten, bay, bamTruoc, khanCap, hienCo, soChu, ma =
 }
 
 function thamSo(argv) {
-  const o = { env: null, email: null, ten: null, ra: null, khanCap: false };
+  const o = { env: null, email: null, ten: null, ra: null, khanCap: false, tatHaiNguoi: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--khan-cap') o.khanCap = true;
+    else if (a === '--tat-hai-nguoi') o.tatHaiNguoi = true;
     else if (['--env', '--email', '--ten', '--ra'].includes(a)) o[a.slice(2)] = argv[++i] ?? null;
     else throw new Error(`tham số lạ: ${a}`);
   }
   if (o.env !== 'staging' && o.env !== 'production') throw new Error('--env staging|production (bắt buộc, không mặc định)');
+  if (o.tatHaiNguoi && !o.khanCap) throw new Error('--tat-hai-nguoi chỉ đi kèm --khan-cap');
   if (!o.ra) throw new Error('--ra <tệp> bắt buộc: liên kết ghi vào tệp quyền 600, không in ra màn hình');
   return o;
 }
@@ -102,6 +106,7 @@ function main() {
     bay: Date.now(),
     bamTruoc: cuoi?.bam ?? BAM_GOC,
     khanCap: o.khanCap,
+    tatHaiNguoi: o.tatHaiNguoi,
     hienCo: chu.find((c) => c.email === email) ?? null,
     soChu: chu.length,
   });
@@ -113,9 +118,10 @@ function main() {
   } finally {
     rmSync(tam, { recursive: true, force: true });
   }
-  const sau = doc('SELECT bam FROM kiem_toan ORDER BY id DESC LIMIT 1')[0];
+  // Tìm đúng dòng của mình, không so đuôi chuỗi (Worker có thể vừa ghi thêm dòng khác).
+  const sau = doc(`SELECT COUNT(*) AS c FROM kiem_toan WHERE bam = '${bam}'`)[0];
   const lm = doc(`SELECT COUNT(*) AS c FROM loi_moi WHERE bam = '${createHash('sha256').update(ma, 'utf8').digest('hex')}'`)[0];
-  if (sau?.bam !== bam || lm?.c !== 1) throw new Error('kiểm sau khi ghi KHÔNG khớp (đuôi chuỗi kiểm toán hoặc lời mời) - không dùng liên kết, rà nhật ký rồi chạy lại');
+  if (sau?.c !== 1 || lm?.c !== 1) throw new Error('kiểm sau khi ghi KHÔNG khớp (dòng kiểm toán hoặc lời mời) - không dùng liên kết, rà nhật ký rồi chạy lại');
   const mien = o.env === 'staging' ? 'quantri-tmylink-thu.tsumind.com' : 'quantri-tmylink.tsumind.com';
   writeFileSync(o.ra, `https://${mien}/kich-hoat#${ma}\n`, { mode: 0o600 });
   chmodSync(o.ra, 0o600);

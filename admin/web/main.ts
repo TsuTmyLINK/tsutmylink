@@ -19,6 +19,7 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'chua-du-24-gio': 'Đề nghị chỉ thực hiện được sau 24 giờ kể từ lúc tạo.',
   'de-nghi-het-han': 'Đề nghị đã quá 7 ngày, hãy tạo lại.',
   'nguoi-duyet-het-hieu-luc': 'Người duyệt không còn quyền phát hành, hãy tạo lại đề nghị.',
+  'chua-du-hai-nguoi': 'Cần ít nhất hai người phát hành (mỗi người ≥ 2 passkey) mới bật được, và bạn phải là một trong số đó.',
   'xung-dot': 'Dữ liệu vừa thay đổi, hãy tải lại rồi thử lại.',
   'can-xac-thuc-hanh-dong': 'Cần xác nhận lại bằng passkey cho đúng thao tác này.',
 };
@@ -371,6 +372,28 @@ async function phanTaiKhoan(toi: Toi): Promise<HTMLElement> {
   );
 }
 
+const HANH_DONG: Readonly<Record<string, string>> = {
+  'tai_khoan.khoa': 'Khoá tài khoản',
+  'tai_khoan.xoa': 'Xoá tài khoản',
+  'tai_khoan.doi_vai_tro': 'Đổi vai trò',
+  'tai_khoan.cap_lai': 'Cấp lại (thu hồi mọi passkey và phiên)',
+  'tai_khoan.doi_email': 'Đổi email',
+  'tai_khoan.thu_hoi_passkey': 'Thu hồi passkey',
+  'passkey.thu_hoi': 'Tự thu hồi passkey',
+  'he_thong.tat_hai_nguoi': 'Tắt chế độ hai người',
+};
+
+// Nói đủ mình đang duyệt gì: thao tác, đích, nội dung mới.
+function moTaDeNghi(d: O): string {
+  const nd = d['noi_dung'] as Record<string, string>;
+  const phan = [HANH_DONG[chu(d['hanh_dong'])] ?? chu(d['hanh_dong'])];
+  if (d['doi_tuong_ten']) phan.push(chu(d['doi_tuong_ten']));
+  if (nd['vai_tro']) phan.push(`thành ${VAI_TRO[nd['vai_tro']] ?? nd['vai_tro']}`);
+  if (nd['email']) phan.push(`thành ${nd['email']}`);
+  if (nd['passkey']) phan.push(`passkey "${chu(d['passkey_ten'])}"`);
+  return phan.join(' · ');
+}
+
 async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
   const r = await goi('GET', '/api/de-nghi');
   const ds = r.j['de_nghi'] as O[];
@@ -391,14 +414,14 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
     ds.length === 0
       ? el('p', {}, 'Không có đề nghị nào.')
       : bang(
-          ['Thao tác', 'Đối tượng', 'Lý do', 'Trạng thái', 'Làm được từ', ''],
+          ['Thao tác', 'Người đề nghị', 'Lý do', 'Trạng thái', 'Làm được từ', 'Hết hạn', ''],
           ds.map((d) => {
             const id = chu(d['id']);
             const nutDs = el('span', {});
-            if (d['trang_thai'] === 'cho_duyet' && d['boi'] !== toi.tai_khoan.id)
+            if (d['trang_thai'] === 'cho_duyet' && d['boi'] !== toi.tai_khoan.id && d['doi_tuong'] !== toi.tai_khoan.id)
               them(nutDs, 
                 nut('Duyệt', async () => {
-                  const ly = await hoiLyDo('Duyệt đề nghị');
+                  const ly = await hoiLyDo(`Duyệt: ${moTaDeNghi(d)}`);
                   if (!ly) return;
                   const xac = await xacThucHanhDong('de_nghi.duyet', id, {});
                   await goi('POST', `/api/de-nghi/${id}/duyet`, { ly_do: ly, xac_thuc: xac });
@@ -410,13 +433,13 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
                 const xac = await xacThucHanhDong('de_nghi.thuc_hien', id, {});
                 await ketQuaGiam(await goi('POST', `/api/de-nghi/${id}/thuc-hien`, { xac_thuc: xac }), 'Đã thực hiện.');
               }));
-            them(nutDs, 
+            if (d['boi'] === toi.tai_khoan.id || d['doi_tuong'] !== toi.tai_khoan.id) them(nutDs,
               nut('Huỷ', async () => {
                 await goi('POST', `/api/de-nghi/${id}/huy`, {});
                 await moTrang();
               }),
             );
-            return [chu(d['hanh_dong']), chu(d['doi_tuong']), chu(d['ly_do']), d['trang_thai'] === 'da_duyet' ? 'Đã duyệt' : 'Chờ duyệt', ngay(d['thuc_hien_tu']), nutDs];
+            return [moTaDeNghi(d), chu(d['boi_ten']), chu(d['ly_do']), d['trang_thai'] === 'da_duyet' ? 'Đã duyệt' : 'Chờ duyệt', ngay(d['thuc_hien_tu']), ngay(d['het_han']), nutDs];
           }),
         ),
   );

@@ -78,8 +78,8 @@ export async function docPhien(req: Request, db: D1Database, emailAccess: string
   const r = await db
     .prepare(
       `SELECT p.id, p.bam, p.tai_khoan_id, p.tao_luc, p.hoat_dong_luc, p.het_han_luc, p.xac_thuc_lai_luc, t.email, t.ten, t.vai_tro
-       FROM phien p JOIN tai_khoan t ON t.id = p.tai_khoan_id
-       WHERE p.bam = ? AND p.thu_hoi_luc IS NULL AND t.trang_thai = 'hoat_dong' AND t.xoa_luc IS NULL`,
+       FROM phien p JOIN tai_khoan t ON t.id = p.tai_khoan_id JOIN passkey k ON k.id = p.passkey_id
+       WHERE p.bam = ? AND p.thu_hoi_luc IS NULL AND k.thu_hoi_luc IS NULL AND t.trang_thai = 'hoat_dong' AND t.xoa_luc IS NULL`,
     )
     .bind(bam)
     .first<Omit<PhienDoc, 'csrf'>>();

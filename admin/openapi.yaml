@@ -37,7 +37,7 @@ components:
           enum: [khong-co, phuong-thuc, noi-bo, chua-dang-nhap, khong-du-quyen, csrf, qua-nhieu-lan, can-xac-thuc-lai, can-xac-thuc-hanh-dong,
             xac-thuc-that-bai, lien-ket-khong-hop-le, ly-do, ten, email, ten-passkey, noi-dung, hanh-dong, kieu-noi-dung, qua-lon,
             than-khong-hop-le, email-da-co, passkey-da-co, passkey-cuoi, da-khoa, chua-khoa, da-xoa, chua-xoa, khong-doi, chua-bat,
-            trang-thai, chua-du-24-gio, de-nghi-het-han, nguoi-duyet-het-hieu-luc, da-bat, xung-dot]
+            trang-thai, chua-du-24-gio, de-nghi-het-han, nguoi-duyet-het-hieu-luc, da-bat, chua-du-hai-nguoi, xung-dot]
     LyDo: { type: string, minLength: 3, maxLength: 500, description: Lý do bằng chữ, ghi vào kiểm toán (L6) }
     PhanHoiWebAuthn: { type: object, description: PublicKeyCredential dạng JSON (toJSON) của trình duyệt }
     TuyChonWebAuthn:
@@ -167,11 +167,11 @@ paths:
     post: { summary: "Người đề nghị thực hiện {xac_thuc} sau khi đã duyệt, từ 24 giờ đến 7 ngày sau lúc tạo (kiểm lại quyền + người duyệt)", security: [{ phien: [] }], responses: { "200": { description: OK }, "409": { $ref: '#/components/responses/Loi' } } }
   /api/de-nghi/{id}/huy:
     parameters: [{ $ref: '#/components/parameters/id' }]
-    post: { summary: "Huỷ đề nghị (người đề nghị hoặc người phát hành)", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' } } }
+    post: { summary: "Huỷ đề nghị (người đề nghị, hoặc người phát hành không phải đích; cần xác thực lại)", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' } } }
   /api/he-thong/hai-nguoi/tat:
     post: { summary: "Tắt chế độ hai người - luôn qua đề nghị", security: [{ phien: [] }], responses: { "202": { $ref: '#/components/responses/DeNghi' } } }
   /api/he-thong/hai-nguoi/bat:
-    post: { summary: "Bật lại chế độ hai người {ly_do} - làm ngay, cần xác thực lại", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "409": { $ref: '#/components/responses/Loi' } } }
+    post: { summary: "Bật lại chế độ hai người {ly_do} - làm ngay, cần xác thực lại; phải đủ hai người phát hành", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "409": { $ref: '#/components/responses/Loi' } } }
   /api/kiem-toan:
     get: { summary: "100 dòng kiểm toán mới nhất (`?truoc=<id>` để lùi trang) - chu, quan_tri, giam_sat", security: [{ phien: [] }], responses: { "200": { description: OK } } }
   /api/kiem-toan/kiem-chuoi:
