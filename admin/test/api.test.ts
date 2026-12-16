@@ -612,13 +612,20 @@ describe('trạng thái đổi giữa lúc xét quyền và lúc ghi (rà lượ
     const bd = await goi(bt, 'POST', '/api/passkey/bat-dau', {});
     const la = await ThietBiGia.tao();
     const than = JSON.stringify({ thu_thach_id: bd.j['thu_thach_id'], phan_hoi: await la.dangKy(tc(bd.j), { origin: ORIGIN }), ten: 'Ke chiem', ly_do: 'giu than' });
+    // Thân gửi theo luồng, chỉ thả sau khi tài khoản đã bị cấp lại.
     const { promise: cho, resolve: tha } = Promise.withResolvers<string>();
+    const luong = new ReadableStream<Uint8Array>({
+      async pull(c) {
+        c.enqueue(new TextEncoder().encode(await cho));
+        c.close();
+      },
+    });
     const req = new Request(`${ORIGIN}/api/passkey/hoan-tat`, {
       method: 'POST',
       headers: { origin: ORIGIN, 'content-type': 'application/json', cookie: `__Host-tmy_phien=${bt.cookie ?? ''}`, 'x-tmy-csrf': bt.csrf ?? '' },
-      body: '{}',
-    });
-    vi.spyOn(req, 'text').mockReturnValue(cho);
+      body: luong,
+      duplex: 'half',
+    } as RequestInit);
     const treo = xuLyApi(req, env, { email: bt.email, dichVu: null, sub: 's', exp: 0 });
     const g = await ganHanhDong(chu, 'tai_khoan.cap_lai', bt.id, {});
     expect((await goi(chu, 'POST', `/api/tai-khoan/${bt.id}/cap-lai`, { ly_do: 'bi chiem', xac_thuc: g })).status).toBe(200);
@@ -673,6 +680,32 @@ describe('trạng thái đổi giữa lúc xét quyền và lúc ghi (rà lượ
     const [a, b] = chu.tb.map((t) => t.idCred);
     chenTruocLo(chay('UPDATE passkey SET thu_hoi_luc = ? WHERE id = ?', '2026-12-17T08:00:00Z', can(b)));
     expect((await goi(chu, 'POST', `/api/passkey/${can(a)}/thu-hoi`, { ly_do: 'mat may' })).j.loi).toBe('xung-dot');
+  });
+
+  it('thân quá 16 KiB gửi theo luồng (không content-length) ⇒ 413', async () => {
+    const khoi = new TextEncoder().encode('a'.repeat(4096));
+    let daGui = 0;
+    const luong = new ReadableStream<Uint8Array>({
+      pull(c) {
+        daGui++;
+        c.enqueue(khoi);
+      },
+    });
+    const req = new Request(`${ORIGIN}/api/dang-nhap/bat-dau`, { method: 'POST', headers: { origin: ORIGIN }, body: luong, duplex: 'half' } as RequestInit);
+    expect((await xuLyApi(req, env, { email: 'a@example.com', dichVu: null, sub: 's', exp: 0 })).res.status).toBe(413);
+    expect(daGui).toBeLessThan(10);
+  });
+
+  it('đủ hai người mà dòng cờ chưa kịp ghi ⇒ vẫn áp luật hai người; tạo trùng ⇒ 409; quá 7 ngày ⇒ không hiện', async () => {
+    const chu = await taoChu(2);
+    const qt = await taoNguoi(chu, 'qt@example.com', 'quan_tri', 2);
+    sqlite.exec('DELETE FROM co_he_thong');
+    expect((await goi(chu, 'POST', `/api/tai-khoan/${qt.id}/khoa`, { ly_do: 'nghi bi chiem' })).status).toBe(202);
+    expect((await goi(chu, 'POST', `/api/tai-khoan/${qt.id}/khoa`, { ly_do: 'nghi bi chiem' })).j.loi).toBe('de-nghi-da-co');
+    expect((await goi(chu, 'GET', '/api/de-nghi')).j['de_nghi']).toHaveLength(1);
+    vi.setSystemTime(T0 + 7 * 24 * 3600_000 + 60_000);
+    await dangNhap(chu);
+    expect((await goi(chu, 'GET', '/api/de-nghi')).j['de_nghi']).toHaveLength(0);
   });
 
   it('người bị đề nghị không tự huỷ được; người duyệt thấy đủ nội dung đề nghị', async () => {

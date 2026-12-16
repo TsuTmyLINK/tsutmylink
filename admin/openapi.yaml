@@ -37,7 +37,7 @@ components:
           enum: [khong-co, phuong-thuc, noi-bo, chua-dang-nhap, khong-du-quyen, csrf, qua-nhieu-lan, can-xac-thuc-lai, can-xac-thuc-hanh-dong,
             xac-thuc-that-bai, lien-ket-khong-hop-le, ly-do, ten, email, ten-passkey, noi-dung, hanh-dong, kieu-noi-dung, qua-lon,
             than-khong-hop-le, email-da-co, passkey-da-co, passkey-cuoi, da-khoa, chua-khoa, da-xoa, chua-xoa, khong-doi, chua-bat,
-            trang-thai, chua-du-24-gio, de-nghi-het-han, nguoi-duyet-het-hieu-luc, da-bat, chua-du-hai-nguoi, xung-dot]
+            trang-thai, chua-du-24-gio, de-nghi-het-han, nguoi-duyet-het-hieu-luc, da-bat, chua-du-hai-nguoi, de-nghi-da-co, xung-dot]
     LyDo: { type: string, minLength: 3, maxLength: 500, description: Lý do bằng chữ, ghi vào kiểm toán (L6) }
     PhanHoiWebAuthn: { type: object, description: PublicKeyCredential dạng JSON (toJSON) của trình duyệt }
     TuyChonWebAuthn:

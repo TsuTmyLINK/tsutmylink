@@ -20,6 +20,7 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'de-nghi-het-han': 'Đề nghị đã quá 7 ngày, hãy tạo lại.',
   'nguoi-duyet-het-hieu-luc': 'Người duyệt không còn quyền phát hành, hãy tạo lại đề nghị.',
   'chua-du-hai-nguoi': 'Cần ít nhất hai người phát hành (mỗi người ≥ 2 passkey) mới bật được, và bạn phải là một trong số đó.',
+  'de-nghi-da-co': 'Bạn đã có một đề nghị giống hệt đang chờ.',
   'xung-dot': 'Dữ liệu vừa thay đổi, hãy tải lại rồi thử lại.',
   'can-xac-thuc-hanh-dong': 'Cần xác nhận lại bằng passkey cho đúng thao tác này.',
 };

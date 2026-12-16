@@ -86,9 +86,27 @@ const LA_NGUOI_PHAT_HANH = `? IN (${SQL_NGUOI_PHAT_HANH})`;
 
 // ---------- Đọc đầu vào ----------
 
+// Đọc thân theo luồng, dừng ngay khi vượt trần (thân kiểu chunked không có content-length).
+async function docChuThan(req: Request): Promise<string> {
+  if (!req.body) return '';
+  const doc = (req.body as ReadableStream<Uint8Array>).getReader();
+  const giaiMa = new TextDecoder();
+  let s = '';
+  let tong = 0;
+  for (;;) {
+    const { done, value } = await doc.read();
+    if (done) return s + giaiMa.decode();
+    tong += value.byteLength;
+    if (tong > THAN_TOI_DA) {
+      await doc.cancel();
+      return loi(413, 'qua-lon');
+    }
+    s += giaiMa.decode(value, { stream: true });
+  }
+}
+
 function docThan(n: Ngu): Record<string, unknown> {
   if (!(n.req.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) loi(415, 'kieu-noi-dung');
-  if (n.than.length > THAN_TOI_DA) loi(413, 'qua-lon');
   try {
     const v: unknown = JSON.parse(n.than);
     if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v as Record<string, unknown>;
@@ -150,6 +168,12 @@ async function nguoiPhatHanh(db: D1Database): Promise<Set<string>> {
 async function coHaiNguoi(db: D1Database): Promise<boolean> {
   const r = await db.prepare("SELECT gia_tri FROM co_he_thong WHERE khoa = 'hai_nguoi'").first<{ gia_tri: string }>();
   return r?.gia_tri === '1';
+}
+
+// Luật hai người có hiệu lực: cờ đang bật, HOẶC chưa từng có dòng cờ mà đã đủ hai người (lô tự bật cờ của yêu cầu khác chưa kịp ghi).
+async function canHaiNguoi(db: D1Database): Promise<boolean> {
+  const r = await db.prepare("SELECT gia_tri FROM co_he_thong WHERE khoa = 'hai_nguoi'").first<{ gia_tri: string }>();
+  return r ? r.gia_tri === '1' : (await nguoiPhatHanh(db)).size >= 2;
 }
 
 // Cờ bền: tự bật LẦN ĐẦU có hai người phát hành; đã tắt (qua đề nghị đã duyệt) thì không tự bật lại.
@@ -416,7 +440,13 @@ async function lamHoacDeNghi(n: NguPhien, hd: HanhDongGiam, doiTuong: string, nd
   await capNhatCoHaiNguoi(n.db, n.bay);
   const vt = await n.db.prepare(`SELECT (${VAN_TAY}) AS v`).bind(doiTuong).first<{ v: string }>();
   const them = raoChan(n.db, `(${VAN_TAY}) = ?2`, doiTuong, vt?.v ?? '').concat(themVao);
-  if ((await coHaiNguoi(n.db)) && (await lamGiam(n.db, hd, doiTuong, nd))) {
+  if ((await canHaiNguoi(n.db)) && (await lamGiam(n.db, hd, doiTuong, nd))) {
+    // Một người không tạo trùng đề nghị đang chờ (chống dồn đề nghị che mất đề nghị thật).
+    const trung = await n.db
+      .prepare("SELECT id FROM de_nghi WHERE boi = ? AND hanh_dong = ? AND doi_tuong = ? AND noi_dung = ? AND trang_thai IN ('cho_duyet', 'da_duyet') AND tao_luc > ?")
+      .bind(n.phien.tai_khoan_id, hd, doiTuong, JSON.stringify(nd), isoLuc(n.bay - HAN_DE_NGHI_MS))
+      .first();
+    if (trung) return loi(409, 'de-nghi-da-co');
     const id = maNgauNhien(12);
     await ghi(
       n,
@@ -879,6 +909,7 @@ async function batHaiNguoi(n: NguPhien): Promise<KetQua> {
   // Bật khi chưa đủ hai người phát hành thì không ai duyệt được đề nghị tắt.
   const ph = await nguoiPhatHanh(n.db);
   if (ph.size < 2 || !ph.has(n.phien.tai_khoan_id)) return loi(409, 'chua-du-hai-nguoi');
+  n.rao.push(...raoChan(n.db, `(SELECT COUNT(*) FROM (${SQL_NGUOI_PHAT_HANH})) >= 2`));
   const luc = isoLuc(n.bay);
   await ghi(
     n,
@@ -893,30 +924,24 @@ async function batHaiNguoi(n: NguPhien): Promise<KetQua> {
 
 async function dsDeNghi(n: NguPhien): Promise<KetQua> {
   if (!duoc(n.phien.vai_tro, 'de_nghi.xem')) return loi(403, 'khong-du-quyen');
-  const r = await n.db.prepare("SELECT * FROM de_nghi WHERE trang_thai IN ('cho_duyet', 'da_duyet') ORDER BY tao_luc DESC LIMIT 100").all<DeNghi>();
   // Người duyệt phải thấy rõ mình duyệt gì: kèm tên + email người đề nghị và đích, tên passkey (danh sách tài khoản đã lọc không tra được).
-  const tk = await n.db.prepare('SELECT id, ten, email FROM tai_khoan').all<{ id: string; ten: string; email: string }>();
-  const nguoi = new Map(tk.results.map((t) => [t.id, `${t.ten} <${t.email}>`]));
-  const ds = [];
-  for (const d of r.results) {
-    const nd = JSON.parse(d.noi_dung) as Record<string, string>;
-    const pk = nd['passkey'] ? await n.db.prepare('SELECT ten FROM passkey WHERE id = ?').bind(nd['passkey']).first<{ ten: string }>() : null;
-    ds.push({
-      id: d.id,
-      hanh_dong: d.hanh_dong,
-      doi_tuong: d.doi_tuong,
-      ly_do: d.ly_do,
-      boi: d.boi,
-      tao_luc: d.tao_luc,
-      trang_thai: d.trang_thai,
-      noi_dung: nd,
-      doi_tuong_ten: nguoi.get(d.doi_tuong) ?? null,
-      boi_ten: nguoi.get(d.boi) ?? null,
-      passkey_ten: pk?.ten ?? null,
-      thuc_hien_tu: isoLuc(msTuIso(d.tao_luc) + CHO_DE_NGHI_MS),
-      het_han: isoLuc(msTuIso(d.tao_luc) + HAN_DE_NGHI_MS),
-    });
-  }
+  // Một truy vấn duy nhất (Workers giới hạn số truy vấn D1 mỗi lượt gọi); đề nghị quá hạn không hiện nữa.
+  const r = await n.db
+    .prepare(
+      `SELECT d.id, d.hanh_dong, d.doi_tuong, d.noi_dung, d.ly_do, d.boi, d.tao_luc, d.trang_thai,
+       b.ten || ' <' || b.email || '>' AS boi_ten, t.ten || ' <' || t.email || '>' AS doi_tuong_ten, k.ten AS passkey_ten
+       FROM de_nghi d LEFT JOIN tai_khoan b ON b.id = d.boi LEFT JOIN tai_khoan t ON t.id = d.doi_tuong
+       LEFT JOIN passkey k ON k.id = json_extract(d.noi_dung, '$.passkey')
+       WHERE d.trang_thai IN ('cho_duyet', 'da_duyet') AND d.tao_luc > ? ORDER BY d.tao_luc DESC LIMIT 100`,
+    )
+    .bind(isoLuc(n.bay - HAN_DE_NGHI_MS))
+    .all<{ noi_dung: string; tao_luc: string }>();
+  const ds = r.results.map((d) => ({
+    ...d,
+    noi_dung: JSON.parse(d.noi_dung) as unknown,
+    thuc_hien_tu: isoLuc(msTuIso(d.tao_luc) + CHO_DE_NGHI_MS),
+    het_han: isoLuc(msTuIso(d.tao_luc) + HAN_DE_NGHI_MS),
+  }));
   return { res: json({ de_nghi: ds }), ma: 'ok' };
 }
 
@@ -1069,9 +1094,8 @@ async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<Ke
   const url = new URL(req.url);
   const ghiYeuCau = req.method === 'POST';
   if (!ghiYeuCau && req.method !== 'GET') return { res: json({ loi: 'phuong-thuc' }, 405), ma: 'phuong-thuc' };
-  if (Number(req.headers.get('content-length') ?? '0') > THAN_TOI_DA * 4) return { res: json({ loi: 'qua-lon' }, 413), ma: 'qua-lon' };
   // Đọc xong thân TRƯỚC, rồi mới lấy giờ và đọc phiên.
-  const than = ghiYeuCau ? await req.text() : '';
+  const than = ghiYeuCau ? await docChuThan(req) : '';
   const n: Ngu = { req, env, db: env.DB, bay: Date.now(), email: dt.email, ip: req.headers.get('cf-connecting-ip') ?? '', than, rao: [] };
 
   const mo = DUONG_MO[url.pathname];
