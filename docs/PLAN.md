@@ -659,13 +659,15 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 ### Phase QT2 - Tài khoản, passkey, phân quyền
 
-- [ ] Tạo tài khoản chủ đầu tiên bằng lệnh một lần; mời người dùng bằng liên kết một lần có hạn; không tự đăng ký
-- [ ] Đăng nhập chỉ bằng passkey (`userVerification: required`, ≥ 2 passkey trước khi được phát hành); phiên phía máy chủ, xem và thu hồi từng phiên; chống CSRF
-- [ ] Màn quản lý tài khoản: tạo, sửa, khoá, xoá mềm + khôi phục, cấp lại/thu hồi passkey, gán vai trò (KHÔNG làm loại "người dùng app", ADR-0019 mục 2.5)
-- [ ] Bốn vai trò theo ADR-0019 mục 2.3, mặc định từ chối; xác thực lại trong 5 phút cho thao tác nhạy; giới hạn tần suất theo bảng ADR-0019 mục 2.3; email Access = tài khoản đăng nhập
-- [ ] Test: ma trận vai trò × hành động (cả ca 403), hết hạn phiên, dùng lại liên kết mời, phát lại thử thách WebAuthn, sai `origin`/`rpId`, vượt trần tần suất
+- [x] Tạo tài khoản chủ đầu tiên bằng lệnh một lần; mời người dùng bằng liên kết một lần có hạn; không tự đăng ký
+- [x] Đăng nhập chỉ bằng passkey (`userVerification: required`, ≥ 2 passkey trước khi được phát hành); phiên phía máy chủ, xem và thu hồi từng phiên; chống CSRF
+- [x] Màn quản lý tài khoản: tạo, sửa, khoá, xoá mềm + khôi phục, cấp lại/thu hồi passkey, gán vai trò (KHÔNG làm loại "người dùng app", ADR-0019 mục 2.5)
+- [x] Bốn vai trò theo ADR-0019 mục 2.3, mặc định từ chối; xác thực lại trong 5 phút cho thao tác nhạy; giới hạn tần suất theo bảng ADR-0019 mục 2.3; email Access = tài khoản đăng nhập
+- [x] Test: ma trận vai trò × hành động (cả ca 403), hết hạn phiên, dùng lại liên kết mời, phát lại thử thách WebAuthn, sai `origin`/`rpId`, vượt trần tần suất
 
 **Nghiệm thu**: ma trận quyền đạt 100%, không API nào trả dữ liệu khi chưa đăng nhập; rà độc lập opus ĐẠT. **Mô hình**: Opus
+
+> XONG 17/12/2026 (nhánh `qt2/tai-khoan-passkey`): 70 test; rà độc lập opus 3 lượt (KHÔNG ĐẠT, KHÔNG ĐẠT, ĐẠT CÓ GÓP Ý, góp ý đã sửa). Chưa thử trên staging và thiết bị thật (làm cùng nghiệm thu QT1).
 
 ### Phase QT3 - Quản lý Danh bạ hệ thống trên web
 

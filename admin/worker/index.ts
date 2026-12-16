@@ -1,29 +1,16 @@
 // Worker quản trị Tsu Tmy LINK (ADR-0019, ADR-0037). Chạy TRƯỚC tệp tĩnh (`run_worker_first`): mọi request, kể cả tệp tĩnh và `/api`,
 // phải mang JWT Cloudflare Access hợp lệ (L2). Lỗi bất kỳ ⇒ từ chối (đóng khi lỗi).
 import { kidCua, kiemJwtAccess, tachDs, type DanhTinhAccess } from './access-jwt';
+import { xuLyApi } from './api';
 import type { Env } from './env';
 import { khoaAccess } from './jwks';
 import { ghiLog } from './log';
-import { CSP_KHONG_TRANG, CSP_TRANG, TIEU_DE_AN_TOAN } from './tieu-de';
+import { json, voiTieuDe } from './phan-hoi';
+import { CSP_KHONG_TRANG, CSP_TRANG } from './tieu-de';
 
 const TRANG_403 =
   '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
   '<meta name="robots" content="noindex, nofollow"><title>403</title></head><body><main><h1>403</h1><p>Truy cập bị từ chối.</p></main></body></html>';
-
-function voiTieuDe(res: Response, them: Record<string, string> = {}): Response {
-  const h = new Headers(res.headers);
-  for (const [k, v] of Object.entries({ ...TIEU_DE_AN_TOAN, ...them })) h.set(k, v);
-  // Tài sản tĩnh có thể mang CORS mở; trang quản trị không phục vụ origin khác.
-  h.delete('access-control-allow-origin');
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
-}
-
-function json(thanKiemTra: unknown, status = 200): Response {
-  return voiTieuDe(
-    new Response(JSON.stringify(thanKiemTra), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } }),
-    { 'content-security-policy': CSP_KHONG_TRANG },
-  );
-}
 
 function tuChoi(): Response {
   return voiTieuDe(new Response(TRANG_403, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }), {
@@ -68,8 +55,8 @@ async function xuLy(req: Request, env: Env): Promise<{ res: Response; ma: string
   }
 
   if (duong === '/api' || duong.startsWith('/api/')) {
-    // QT2 thêm các đường tài khoản/quyền; mặc định từ chối (L4).
-    return { res: json({ loi: 'khong-co' }, 404), ma: 'api-404' };
+    // Tài khoản/passkey/phân quyền (QT2): phiên + quyền kiểm ở api.ts, mặc định từ chối (L4).
+    return xuLyApi(req, env, dinhDanh);
   }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') return { res: json({ loi: 'phuong-thuc' }, 405), ma: 'phuong-thuc' };

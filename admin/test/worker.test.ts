@@ -49,6 +49,9 @@ function moiTruong(duLieuD1: 'ok' | 'loi' = 'ok'): Env {
     ACCESS_TEAM: TEAM,
     ACCESS_AUD: AUD,
     MOI_TRUONG: 'staging',
+    TEN_MIEN: 'quantri.thu.example',
+    RL_DOC: { limit: () => Promise.resolve({ success: true }) },
+    RL_GHI: { limit: () => Promise.resolve({ success: true }) },
   };
 }
 
@@ -151,10 +154,10 @@ describe('Định tuyến và header', () => {
     const jwt = await ky(khoaTot.rieng, 'k1', hopLe());
     expect(await (await goi('/healthz', jwt)).json()).toEqual({ ok: true, moi_truong: 'staging' });
   });
-  it('/api chưa có đường nào ⇒ 404 JSON; POST /healthz ⇒ 405', async () => {
+  it('/api không có phiên ⇒ 401 JSON (mặc định từ chối); POST /healthz ⇒ 405', async () => {
     const jwt = await ky(khoaTot.rieng, 'k1', hopLe());
-    expect((await goi('/api/bat-ky', jwt)).status).toBe(404);
-    expect((await goi('/api', jwt)).status).toBe(404);
+    expect((await goi('/api/bat-ky', jwt)).status).toBe(401);
+    expect((await goi('/api', jwt)).status).toBe(401);
     expect((await goi('/healthz', jwt, { method: 'POST' })).status).toBe(405);
   });
   it('phương thức ghi vào tệp tĩnh ⇒ 405', async () => {
