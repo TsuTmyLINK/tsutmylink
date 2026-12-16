@@ -83,8 +83,15 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Đếm văn bản: `today` dạng `YYYY-MM-DD` (giờ địa phương), `days` số ngày tới (kẹp 1..=31).
   Future<DocumentStatsDto> documentStats({required String today, required int days});
 
+  /// Giá trị khác rỗng, không trùng của một cột (ô lọc bảng đôn đốc), sắp không dấu, tối đa 500.
+  Future<List<String>> documentValues({required DocColumn column});
+
   /// Xuất mọi văn bản khớp bộ lọc của bảng (bỏ phân trang, giữ thứ tự sắp) thành CSV/XLSX.
   Future<Uint8List> exportDocuments({required DocumentQuery query, required TableKind kind});
+
+  /// Xuất "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" đúng mẫu (`.xlsx`, mỗi cán bộ một trang tính) từ các văn
+  /// bản khớp bộ lọc của bảng đôn đốc, lọc tiếp theo kỳ theo dõi (ADR-0015 mục 2.1 điểm 4).
+  Future<Uint8List> exportTracking({required DocumentQuery query, required TrackingExport options});
 
   /// Một văn bản; không có ⇒ `record.not_found`.
   Future<DocumentDto> getDocument({required String id});

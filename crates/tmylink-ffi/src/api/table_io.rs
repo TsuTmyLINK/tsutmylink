@@ -6,7 +6,7 @@
 //! ghi một giao dịch - hoặc tất cả dòng hợp lệ, hoặc không dòng nào).
 
 use flutter_rust_bridge::frb;
-use tmylink_core::tabular::{self, Field, IssueKind, Table, TableFormat};
+use tmylink_core::tabular::{self, Field, IssueKind, Table, TableFormat, tracking};
 use tmylink_core::{Document, Invalid, Page};
 
 use super::directory::DirectoryHandle;
@@ -289,7 +289,24 @@ impl DirectoryHandle {
 
     /// Xuất mọi văn bản khớp bộ lọc của bảng (bỏ phân trang, giữ thứ tự sắp) thành CSV/XLSX.
     pub fn export_documents(&self, query: DocumentQuery, kind: TableKind) -> ApiResult<Vec<u8>> {
-        let (filter, sort, descending) = query_filter(&query)?;
+        let docs = self.all_matching(&query)?;
+        Ok(match kind {
+            TableKind::Csv => tabular::export_csv(&docs)?,
+            TableKind::Xlsx => tabular::export_xlsx(&docs)?,
+        })
+    }
+
+    /// Xuất "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" đúng mẫu (`.xlsx`, mỗi cán bộ một trang tính) từ các văn
+    /// bản khớp bộ lọc của bảng đôn đốc, lọc tiếp theo kỳ theo dõi (ADR-0015 mục 2.1 điểm 4).
+    pub fn export_tracking(&self, query: DocumentQuery, options: TrackingExport) -> ApiResult<Vec<u8>> {
+        let opts = options.into_core()?;
+        let docs = self.all_matching(&query)?;
+        Ok(tracking::export_tracking_xlsx(&docs, &opts)?)
+    }
+
+    /// Mọi văn bản khớp bộ lọc (bỏ phân trang, giữ thứ tự sắp).
+    fn all_matching(&self, query: &DocumentQuery) -> ApiResult<Vec<Document>> {
+        let (filter, sort, descending) = query_filter(query)?;
         let store = self.lock()?;
         let mut docs = Vec::new();
         let mut number = 1;
@@ -304,9 +321,73 @@ impl DirectoryHandle {
             number += 1;
         }
         drop(store);
-        Ok(match kind {
-            TableKind::Csv => tabular::export_csv(&docs)?,
-            TableKind::Xlsx => tabular::export_xlsx(&docs)?,
+        Ok(docs)
+    }
+}
+
+/// Loại kỳ theo dõi.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrackingPeriodKind {
+    /// Tháng (`index` 1-12).
+    Month,
+    /// Quý (`index` 1-4).
+    Quarter,
+    /// Năm (`index` bỏ qua).
+    Year,
+}
+
+/// Tuỳ chọn xuất bảng theo dõi.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrackingExport {
+    /// Loại kỳ.
+    pub period: TrackingPeriodKind,
+    /// Năm của kỳ.
+    pub year: u16,
+    /// Tháng 1-12 hoặc quý 1-4.
+    pub index: u8,
+    /// Cơ quan cấp trên (dòng 1 bên trái); rỗng ⇒ bỏ.
+    pub parent_unit: String,
+    /// Tên đơn vị lập bảng (gói cấu hình).
+    pub unit_name: String,
+    /// Địa danh ở dòng ngày ký.
+    pub place: String,
+    /// Chức danh người duyệt (rỗng ⇒ "LÃNH ĐẠO VĂN PHÒNG").
+    pub approver_title: String,
+    /// Hôm nay `YYYY-MM-DD` (giờ địa phương).
+    pub today: String,
+    /// Ngưỡng "sắp tới hạn" (ngày, 0-30).
+    pub due_soon_days: u16,
+}
+
+impl TrackingExport {
+    fn into_core(self) -> ApiResult<tracking::TrackingOptions> {
+        let period = match self.period {
+            TrackingPeriodKind::Month => tracking::Period::Month {
+                year: self.year,
+                month: self.index,
+            },
+            TrackingPeriodKind::Quarter => tracking::Period::Quarter {
+                year: self.year,
+                quarter: self.index,
+            },
+            TrackingPeriodKind::Year => tracking::Period::Year { year: self.year },
+        };
+        let today = self
+            .today
+            .trim()
+            .parse::<tmylink_core::CivilDate>()
+            .map_err(|_| tmylink_core::Error::Invalid {
+                field: "today",
+                reason: Invalid::Format,
+            })?;
+        Ok(tracking::TrackingOptions {
+            parent_unit: self.parent_unit,
+            unit_name: self.unit_name,
+            place: self.place,
+            approver_title: self.approver_title,
+            period,
+            today,
+            due_soon_days: self.due_soon_days,
         })
     }
 }
@@ -331,6 +412,9 @@ mod tests {
             direction: None,
             statuses: vec![],
             assignee: None,
+            leader: None,
+            department: None,
+            no_due: false,
             due_from: None,
             due_to: None,
             overdue_on: None,
@@ -417,5 +501,34 @@ mod tests {
         assert_eq!(code(b"\xff\xfe").as_deref(), Some("import.encoding"));
         assert_eq!(code(b"PK\x03\x04").as_deref(), Some("import.malformed"));
         assert_eq!(code(b"").as_deref(), Some("import.empty"));
+    }
+
+    #[test]
+    fn xuat_bang_theo_doi_theo_bo_loc_va_ky() -> ApiResult<()> {
+        let (_dir, h) = open()?;
+        let draft = ImportDraft::open(CSV.as_bytes().to_vec())?;
+        let mapping = draft.preview().mapping;
+        h.commit_import(&draft, mapping, DocDirection::Incoming)?;
+        let opts = |period, index| TrackingExport {
+            period,
+            year: 2026,
+            index,
+            parent_unit: "UBND xã Mẫu".into(),
+            unit_name: "Văn phòng".into(),
+            place: String::new(),
+            approver_title: String::new(),
+            today: "2026-12-16".into(),
+            due_soon_days: 3,
+        };
+        let x = h.export_tracking(query(), opts(TrackingPeriodKind::Quarter, 4))?;
+        let back = ImportDraft::open(x)?.preview();
+        assert_eq!(back.kind, TableKind::Xlsx);
+        assert_eq!(back.headers[1], "Số, ký hiệu & Ngày tháng văn bản");
+        let bad = h.export_tracking(query(), opts(TrackingPeriodKind::Month, 13));
+        assert_eq!(bad.err().map(|e| e.code), Some("record.invalid".to_owned()));
+        let mut o = opts(TrackingPeriodKind::Year, 0);
+        o.today = "16/12/2026".into();
+        assert!(h.export_tracking(query(), o).is_err());
+        Ok(())
     }
 }

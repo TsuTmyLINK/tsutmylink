@@ -731,12 +731,21 @@ pub fn duplicate_key(d: &Document) -> Option<(Direction, String, Option<CivilDat
 }
 
 /// Ô của khối chữ ký cuối mẫu bảng theo dõi.
-const SIGNATURE_CELLS: [&str; 4] = [
+const SIGNATURE_CELLS: [&str; 6] = [
     "nguoi lap bieu",
     "ky ghi ro ho ten",
     "ky va ghi ro ho ten",
     "lanh dao van phong phong tong hop",
+    "lanh dao van phong",
+    "thu truong don vi",
 ];
+
+/// Dòng ngày ký của khối chữ ký ("Xã A, ngày 16 tháng 12 năm 2026"; dạng khoá): kết thúc bằng `ngay N thang N nam NNNN`.
+fn is_signing_date(key: &str) -> bool {
+    let w: Vec<&str> = key.split(' ').collect();
+    let num = |s: &str, max: usize| !s.is_empty() && s.len() <= max && s.bytes().all(|b| b.is_ascii_digit());
+    matches!(w.as_slice(), [.., "ngay", d, "thang", m, "nam", y] if num(d, 2) && num(m, 2) && y.len() == 4 && num(y, 4))
+}
 
 /// Dòng không phải văn bản: mọi ô đã ghép cột đều trống và ô còn lại chỉ là STT (số) hoặc chữ ký (dòng in sẵn của mẫu),
 /// hoặc trống trích yếu mà có ô chữ ký. Dòng có dữ liệu ở cột chưa ghép KHÔNG bị bỏ im lặng - đi kiểm như dòng thường.
@@ -747,7 +756,10 @@ fn is_filler_row(row: &Row, mapping: &[Option<Field>]) -> bool {
             .zip(mapping)
             .filter_map(|(c, f)| f.map(|f| (c, f)))
     };
-    let signature = |c: &String| SIGNATURE_CELLS.contains(&header_key(c).as_str());
+    let signature = |c: &String| {
+        let k = header_key(c);
+        SIGNATURE_CELLS.contains(&k.as_str()) || is_signing_date(&k)
+    };
     if mapped().all(|(c, _)| c.is_empty()) {
         let serial = |c: &String| {
             let t = c.trim();
@@ -957,7 +969,10 @@ fn parse_direction(s: &str) -> std::result::Result<Option<Direction>, ()> {
 fn parse_status(s: &str) -> std::result::Result<Status, ()> {
     match header_key(s).as_str() {
         "" | "moi" | "chua xu ly" | "new" => Ok(Status::New),
-        "dang xu ly" | "dang giai quyet" | "in progress" | "in_progress" => Ok(Status::InProgress),
+        // "Quá hạn" là tình trạng TÍNH từ hạn ở bảng theo dõi xuất ra (ADR-0015 mục 1.1 cột J) ⇒ còn mở, đang xử lý.
+        "dang xu ly" | "dang giai quyet" | "in progress" | "in_progress" | "qua han" => {
+            Ok(Status::InProgress)
+        }
         "da xong" | "xong" | "hoan thanh" | "da hoan thanh" | "da xu ly" | "done" => Ok(Status::Done),
         "huy" | "da huy" | "khong xu ly" | "cancelled" | "canceled" => Ok(Status::Cancelled),
         _ => Err(()),
@@ -1177,6 +1192,8 @@ impl crate::Store {
         Ok(keys)
     }
 }
+
+pub mod tracking;
 
 #[cfg(test)]
 mod tests;

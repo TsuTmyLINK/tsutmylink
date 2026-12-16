@@ -8,7 +8,19 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `date`, `dto`, `normalize_page_size`, `query_filter`, `to_document`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
+
+/// Cột người/đơn vị cho ô lọc bảng đôn đốc.
+enum DocColumn {
+  /// Lãnh đạo chỉ đạo.
+  leader,
+
+  /// Phòng chuyên môn chủ trì.
+  department,
+
+  /// Chuyên viên trực tiếp xử lý.
+  assignee,
+}
 
 /// Hướng văn bản.
 enum DocDirection {
@@ -351,6 +363,15 @@ class DocumentQuery {
   /// Người xử lý (khớp đúng).
   final String? assignee;
 
+  /// Lãnh đạo chỉ đạo (khớp đúng; bảng đôn đốc).
+  final String? leader;
+
+  /// Phòng chuyên môn chủ trì (khớp đúng; bảng đôn đốc).
+  final String? department;
+
+  /// Chỉ văn bản chưa có hạn.
+  final bool noDue;
+
   /// Hạn từ ngày (gồm).
   final String? dueFrom;
 
@@ -377,6 +398,9 @@ class DocumentQuery {
     this.direction,
     required this.statuses,
     this.assignee,
+    this.leader,
+    this.department,
+    required this.noDue,
     this.dueFrom,
     this.dueTo,
     this.overdueOn,
@@ -392,6 +416,9 @@ class DocumentQuery {
       direction.hashCode ^
       statuses.hashCode ^
       assignee.hashCode ^
+      leader.hashCode ^
+      department.hashCode ^
+      noDue.hashCode ^
       dueFrom.hashCode ^
       dueTo.hashCode ^
       overdueOn.hashCode ^
@@ -409,6 +436,9 @@ class DocumentQuery {
           direction == other.direction &&
           statuses == other.statuses &&
           assignee == other.assignee &&
+          leader == other.leader &&
+          department == other.department &&
+          noDue == other.noDue &&
           dueFrom == other.dueFrom &&
           dueTo == other.dueTo &&
           overdueOn == other.overdueOn &&

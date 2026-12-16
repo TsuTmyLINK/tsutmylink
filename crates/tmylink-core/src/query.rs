@@ -92,12 +92,43 @@ pub struct DocumentFilter {
     pub statuses: Vec<Status>,
     /// Người xử lý (khớp đúng).
     pub assignee: Option<String>,
+    /// Lãnh đạo chỉ đạo (khớp đúng; bảng đôn đốc - ADR-0015 mục 2.1 điểm 4).
+    pub leader: Option<String>,
+    /// Phòng chuyên môn chủ trì (khớp đúng).
+    pub department: Option<String>,
+    /// Chỉ văn bản chưa có hạn xử lý.
+    pub no_due: bool,
     /// Hạn từ ngày (gồm).
     pub due_from: Option<CivilDate>,
     /// Hạn đến ngày (gồm).
     pub due_to: Option<CivilDate>,
     /// Chỉ văn bản quá hạn tính tới ngày này (hạn < ngày này và chưa xong/huỷ).
     pub overdue_on: Option<CivilDate>,
+}
+
+/// Số giá trị tối đa [`crate::Store::document_values`] trả về (ô lọc; người dùng gõ tìm nếu nhiều hơn).
+pub const MAX_DISTINCT_VALUES: usize = 500;
+
+/// Cột người/đơn vị lấy giá trị cho ô lọc của bảng đôn đốc.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DocumentColumn {
+    /// Lãnh đạo chỉ đạo.
+    Leader,
+    /// Phòng chuyên môn chủ trì.
+    Department,
+    /// Chuyên viên trực tiếp xử lý.
+    Assignee,
+}
+
+impl DocumentColumn {
+    /// Tên cột SQL (hằng - không bao giờ ghép chuỗi người dùng).
+    const fn as_sql(self) -> &'static str {
+        match self {
+            Self::Leader => "leader",
+            Self::Department => "department",
+            Self::Assignee => "assignee",
+        }
+    }
 }
 
 /// Cột sắp xếp sổ văn bản.
@@ -150,6 +181,17 @@ impl Store {
             p.push(SqlValue::Text(text_nfc(a)));
             cond.push(format!("d.assignee = ?{}", p.len()));
         }
+        if let Some(a) = filter.leader.as_deref() {
+            p.push(SqlValue::Text(text_nfc(a)));
+            cond.push(format!("d.leader = ?{}", p.len()));
+        }
+        if let Some(a) = filter.department.as_deref() {
+            p.push(SqlValue::Text(text_nfc(a)));
+            cond.push(format!("d.department = ?{}", p.len()));
+        }
+        if filter.no_due {
+            cond.push("d.due_on IS NULL".to_owned());
+        }
         if let Some(d) = filter.due_from {
             p.push(SqlValue::Text(d.to_string()));
             cond.push(format!("d.due_on >= ?{}", p.len()));
@@ -200,6 +242,23 @@ impl Store {
             .map(|x| x?)
             .collect::<Result<Vec<_>>>()?;
         Ok(PageResult::new(items, total, page))
+    }
+
+    /// Các giá trị khác rỗng, không trùng của một cột người/đơn vị (ô lọc của bảng đôn đốc), sắp theo chữ thường không
+    /// dấu, tối đa [`MAX_DISTINCT_VALUES`] giá trị.
+    pub fn document_values(&self, column: DocumentColumn) -> Result<Vec<String>> {
+        let col = column.as_sql();
+        let sql = format!(
+            "SELECT DISTINCT {col} FROM documents WHERE deleted = 0 AND {col} <> '' LIMIT {}",
+            MAX_DISTINCT_VALUES + 1
+        );
+        let mut stmt = self.conn.prepare_cached(&sql)?;
+        let mut out = stmt
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        out.truncate(MAX_DISTINCT_VALUES);
+        out.sort_by_cached_key(|v| (text::fold(v), v.clone()));
+        Ok(out)
     }
 
     /// Tìm hệ thống cho bảng lệnh `Ctrl+K`: mục ghim trước, rồi theo độ liên quan. Ô trống ⇒ mục ghim + thứ tự.

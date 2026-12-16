@@ -240,6 +240,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProbeDto dco_decode_box_autoadd_probe_dto(dynamic raw);
 
   @protected
+  TrackingExport dco_decode_box_autoadd_tracking_export(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_16(dynamic raw);
 
   @protected
@@ -253,6 +256,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DiscoveredPeerDto dco_decode_discovered_peer_dto(dynamic raw);
+
+  @protected
+  DocColumn dco_decode_doc_column(dynamic raw);
 
   @protected
   DocDirection dco_decode_doc_direction(dynamic raw);
@@ -460,6 +466,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TableKind dco_decode_table_kind(dynamic raw);
+
+  @protected
+  TrackingExport dco_decode_tracking_export(dynamic raw);
+
+  @protected
+  TrackingPeriodKind dco_decode_tracking_period_kind(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -700,6 +712,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProbeDto sse_decode_box_autoadd_probe_dto(SseDeserializer deserializer);
 
   @protected
+  TrackingExport sse_decode_box_autoadd_tracking_export(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
 
   @protected
@@ -713,6 +728,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DiscoveredPeerDto sse_decode_discovered_peer_dto(SseDeserializer deserializer);
+
+  @protected
+  DocColumn sse_decode_doc_column(SseDeserializer deserializer);
 
   @protected
   DocDirection sse_decode_doc_direction(SseDeserializer deserializer);
@@ -920,6 +938,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TableKind sse_decode_table_kind(SseDeserializer deserializer);
+
+  @protected
+  TrackingExport sse_decode_tracking_export(SseDeserializer deserializer);
+
+  @protected
+  TrackingPeriodKind sse_decode_tracking_period_kind(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -1189,6 +1213,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_probe_dto(ProbeDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_tracking_export(TrackingExport self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);
 
   @protected
@@ -1202,6 +1229,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_discovered_peer_dto(DiscoveredPeerDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_doc_column(DocColumn self, SseSerializer serializer);
 
   @protected
   void sse_encode_doc_direction(DocDirection self, SseSerializer serializer);
@@ -1409,6 +1439,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_table_kind(TableKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tracking_export(TrackingExport self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tracking_period_kind(TrackingPeriodKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);
