@@ -1057,6 +1057,42 @@ abstract class AppLocalizations {
   /// **'Đã lưu văn bản.'**
   String get docsSaved;
 
+  /// No description provided for @quickStatus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tình trạng'**
+  String get quickStatus;
+
+  /// No description provided for @quickStatusTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tình trạng xử lý'**
+  String get quickStatusTitle;
+
+  /// No description provided for @quickOutput.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi sản phẩm / văn bản kết quả'**
+  String get quickOutput;
+
+  /// No description provided for @quickOutputTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sản phẩm / văn bản kết quả'**
+  String get quickOutputTitle;
+
+  /// No description provided for @quickExtend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gia hạn'**
+  String get quickExtend;
+
+  /// No description provided for @quickExtendTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn hạn xử lý mới'**
+  String get quickExtendTitle;
+
   /// No description provided for @docsDeleted.
   ///
   /// In vi, this message translates to:
@@ -1207,17 +1243,41 @@ abstract class AppLocalizations {
   /// **'Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.'**
   String get reminderSettingHelp;
 
-  /// No description provided for @reminderLeadDays.
+  /// No description provided for @reminderMilestones.
   ///
   /// In vi, this message translates to:
-  /// **'Nhắc trước hạn'**
-  String get reminderLeadDays;
+  /// **'Mốc nhắc trước hạn'**
+  String get reminderMilestones;
 
-  /// No description provided for @reminderLeadValue.
+  /// No description provided for @reminderMilestonesHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản quá hạn luôn được nhắc mỗi ngày.'**
+  String get reminderMilestonesHelp;
+
+  /// No description provided for @reminderMilestoneDays.
   ///
   /// In vi, this message translates to:
   /// **'{days} ngày'**
-  String reminderLeadValue(int days);
+  String reminderMilestoneDays(int days);
+
+  /// No description provided for @reminderMilestoneOnDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đúng hạn'**
+  String get reminderMilestoneOnDue;
+
+  /// No description provided for @reminderNoDueSetting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc văn bản chưa có hạn'**
+  String get reminderNoDueSetting;
+
+  /// No description provided for @reminderNoDueSettingHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thứ Hai hằng tuần vào giờ nhắc, chỉ ghi số lượng.'**
+  String get reminderNoDueSettingHelp;
 
   /// No description provided for @reminderHourLabel.
   ///
@@ -1297,11 +1357,17 @@ abstract class AppLocalizations {
   /// **'{count} tới hạn hôm nay'**
   String reminderDueToday(int count);
 
-  /// No description provided for @reminderDueSoon.
+  /// No description provided for @reminderDueIn.
   ///
   /// In vi, this message translates to:
-  /// **'{count} sắp tới hạn trong {days} ngày'**
-  String reminderDueSoon(int count, int days);
+  /// **'{count} tới hạn sau {days} ngày'**
+  String reminderDueIn(int count, int days);
+
+  /// No description provided for @reminderNoDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} chưa có hạn xử lý'**
+  String reminderNoDue(int count);
 
   /// No description provided for @docsImport.
   ///
@@ -1368,6 +1434,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{kind} · {rows} dòng dữ liệu'**
   String importFileInfo(String kind, int rows);
+
+  /// No description provided for @importSheets.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang tính nhập'**
+  String get importSheets;
+
+  /// No description provided for @importSheetsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chọn trang chép lại dữ liệu của trang khác (vd. \"Tổng hợp\") để không nhập trùng. Phải giữ ít nhất một trang.'**
+  String get importSheetsHint;
+
+  /// No description provided for @importSheetChip.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} · {rows} dòng'**
+  String importSheetChip(String name, int rows);
 
   /// No description provided for @importMapping.
   ///
@@ -2976,6 +3060,114 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không tìm thấy tệp đính kèm.'**
   String get errorAttachmentNotFound;
+
+  /// No description provided for @docsTabFollowUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đôn đốc'**
+  String get docsTabFollowUp;
+
+  /// No description provided for @docsFilterNoDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có hạn'**
+  String get docsFilterNoDue;
+
+  /// No description provided for @docsFilterInProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xử lý'**
+  String get docsFilterInProgress;
+
+  /// No description provided for @docsFilterDueWithin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đến hạn ≤ {days} ngày'**
+  String docsFilterDueWithin(int days);
+
+  /// No description provided for @docsFilterOpenAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả việc còn mở'**
+  String get docsFilterOpenAll;
+
+  /// No description provided for @docsFilterAnyone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get docsFilterAnyone;
+
+  /// No description provided for @docsFilterDepartment.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phòng chủ trì'**
+  String get docsFilterDepartment;
+
+  /// No description provided for @docsFilterAssignee.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyên viên'**
+  String get docsFilterAssignee;
+
+  /// No description provided for @docsExportTracking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất bảng theo dõi (mẫu đơn vị)'**
+  String get docsExportTracking;
+
+  /// No description provided for @trackingTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất bảng theo dõi, đôn đốc'**
+  String get trackingTitle;
+
+  /// No description provided for @trackingPeriod.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỳ theo dõi'**
+  String get trackingPeriod;
+
+  /// No description provided for @trackingMonth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng'**
+  String get trackingMonth;
+
+  /// No description provided for @trackingQuarter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quý'**
+  String get trackingQuarter;
+
+  /// No description provided for @trackingYear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Năm'**
+  String get trackingYear;
+
+  /// No description provided for @trackingMonthValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng {month}'**
+  String trackingMonthValue(int month);
+
+  /// No description provided for @trackingQuarterValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quý {quarter}'**
+  String trackingQuarterValue(int quarter);
+
+  /// No description provided for @trackingHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.'**
+  String get trackingHint;
+
+  /// No description provided for @trackingExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất'**
+  String get trackingExport;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

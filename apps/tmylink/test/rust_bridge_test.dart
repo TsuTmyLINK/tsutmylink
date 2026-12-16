@@ -151,6 +151,7 @@ void main() {
     DocumentQuery q({String? overdue, int size = 10}) => DocumentQuery(
       direction: DocDirection.incoming,
       statuses: const [],
+      noDue: false,
       overdueOn: overdue,
       sort: DocSort.dueOn,
       descending: false,

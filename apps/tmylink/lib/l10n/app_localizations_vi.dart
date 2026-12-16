@@ -544,6 +544,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get docsSaved => 'Đã lưu văn bản.';
 
   @override
+  String get quickStatus => 'Đổi tình trạng';
+
+  @override
+  String get quickStatusTitle => 'Tình trạng xử lý';
+
+  @override
+  String get quickOutput => 'Ghi sản phẩm / văn bản kết quả';
+
+  @override
+  String get quickOutputTitle => 'Sản phẩm / văn bản kết quả';
+
+  @override
+  String get quickExtend => 'Gia hạn';
+
+  @override
+  String get quickExtendTitle => 'Chọn hạn xử lý mới';
+
+  @override
   String get docsDeleted => 'Đã xoá văn bản.';
 
   @override
@@ -639,12 +657,24 @@ class AppLocalizationsVi extends AppLocalizations {
       'Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.';
 
   @override
-  String get reminderLeadDays => 'Nhắc trước hạn';
+  String get reminderMilestones => 'Mốc nhắc trước hạn';
 
   @override
-  String reminderLeadValue(int days) {
+  String get reminderMilestonesHelp => 'Văn bản quá hạn luôn được nhắc mỗi ngày.';
+
+  @override
+  String reminderMilestoneDays(int days) {
     return '$days ngày';
   }
+
+  @override
+  String get reminderMilestoneOnDue => 'Đúng hạn';
+
+  @override
+  String get reminderNoDueSetting => 'Nhắc văn bản chưa có hạn';
+
+  @override
+  String get reminderNoDueSettingHelp => 'Thứ Hai hằng tuần vào giờ nhắc, chỉ ghi số lượng.';
 
   @override
   String get reminderHourLabel => 'Giờ nhắc';
@@ -702,8 +732,13 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String reminderDueSoon(int count, int days) {
-    return '$count sắp tới hạn trong $days ngày';
+  String reminderDueIn(int count, int days) {
+    return '$count tới hạn sau $days ngày';
+  }
+
+  @override
+  String reminderNoDue(int count) {
+    return '$count chưa có hạn xử lý';
   }
 
   @override
@@ -740,6 +775,18 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String importFileInfo(String kind, int rows) {
     return '$kind · $rows dòng dữ liệu';
+  }
+
+  @override
+  String get importSheets => 'Trang tính nhập';
+
+  @override
+  String get importSheetsHint =>
+      'Bỏ chọn trang chép lại dữ liệu của trang khác (vd. \"Tổng hợp\") để không nhập trùng. Phải giữ ít nhất một trang.';
+
+  @override
+  String importSheetChip(String name, int rows) {
+    return '$name · $rows dòng';
   }
 
   @override
@@ -1713,4 +1760,64 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorAttachmentNotFound => 'Không tìm thấy tệp đính kèm.';
+
+  @override
+  String get docsTabFollowUp => 'Đôn đốc';
+
+  @override
+  String get docsFilterNoDue => 'Chưa có hạn';
+
+  @override
+  String get docsFilterInProgress => 'Đang xử lý';
+
+  @override
+  String docsFilterDueWithin(int days) {
+    return 'Đến hạn ≤ $days ngày';
+  }
+
+  @override
+  String get docsFilterOpenAll => 'Tất cả việc còn mở';
+
+  @override
+  String get docsFilterAnyone => 'Tất cả';
+
+  @override
+  String get docsFilterDepartment => 'Phòng chủ trì';
+
+  @override
+  String get docsFilterAssignee => 'Chuyên viên';
+
+  @override
+  String get docsExportTracking => 'Xuất bảng theo dõi (mẫu đơn vị)';
+
+  @override
+  String get trackingTitle => 'Xuất bảng theo dõi, đôn đốc';
+
+  @override
+  String get trackingPeriod => 'Kỳ theo dõi';
+
+  @override
+  String get trackingMonth => 'Tháng';
+
+  @override
+  String get trackingQuarter => 'Quý';
+
+  @override
+  String get trackingYear => 'Năm';
+
+  @override
+  String trackingMonthValue(int month) {
+    return 'Tháng $month';
+  }
+
+  @override
+  String trackingQuarterValue(int quarter) {
+    return 'Quý $quarter';
+  }
+
+  @override
+  String get trackingHint => 'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.';
+
+  @override
+  String get trackingExport => 'Xuất';
 }

@@ -212,3 +212,61 @@ fn command_palette_systems() {
     );
     assert_eq!(f.store.search_systems("", 1).unwrap().len(), 1);
 }
+
+/// Bảng đôn đốc (GV2): lọc theo lãnh đạo chỉ đạo / phòng chủ trì / chưa có hạn + giá trị cho ô lọc.
+#[test]
+fn loc_bang_don_doc_va_gia_tri_o_loc() {
+    use tmylink_core::DocumentColumn;
+    let mut f = common::open();
+    fake::fill(&mut f.store, 30);
+    let mut mk = |summary: &str, leader: &str, dept: &str, due: Option<CivilDate>| {
+        let mut d = fake::document(0);
+        d.summary = summary.into();
+        d.leader = leader.into();
+        d.department = dept.into();
+        d.due_on = due;
+        f.store.insert(&d).unwrap();
+    };
+    mk("Việc Ạ", "Phó Chủ tịch Ạ", "Phòng Kinh tế", None);
+    mk(
+        "Việc B",
+        "Chủ tịch B",
+        "Phòng Kinh tế",
+        CivilDate::new(2027, 1, 5).ok(),
+    );
+    mk(
+        "Việc C",
+        "Phó Chủ tịch Ạ",
+        "Văn phòng",
+        CivilDate::new(2027, 1, 6).ok(),
+    );
+    let s = &f.store;
+    let by = |f: DocumentFilter| find(s, &f, DocumentSort::DueOn, false);
+    let r = by(DocumentFilter {
+        leader: Some("Phó Chủ tịch Ạ".into()),
+        ..Default::default()
+    });
+    assert_eq!(r.len(), 2);
+    let r = by(DocumentFilter {
+        department: Some("Phòng Kinh tế".into()),
+        no_due: true,
+        ..Default::default()
+    });
+    assert_eq!(
+        r.iter().map(|d| d.summary.as_str()).collect::<Vec<_>>(),
+        ["Việc Ạ"]
+    );
+    let none = by(DocumentFilter {
+        no_due: true,
+        ..Default::default()
+    });
+    assert!(!none.is_empty() && none.iter().all(|d| d.due_on.is_none()));
+    assert_eq!(
+        s.document_values(DocumentColumn::Leader).unwrap(),
+        ["Chủ tịch B", "Phó Chủ tịch Ạ"],
+        "không trùng, bỏ rỗng, sắp không dấu"
+    );
+    let depts = s.document_values(DocumentColumn::Department).unwrap();
+    assert_eq!(depts, ["Phòng Kinh tế", "Văn phòng", "Văn phòng (giả)"]);
+    assert_ne!(s.document_values(DocumentColumn::Assignee).unwrap().len(), 0);
+}

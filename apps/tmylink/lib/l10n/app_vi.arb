@@ -305,6 +305,12 @@
     }
   },
   "docsSaved": "Đã lưu văn bản.",
+  "quickStatus": "Đổi tình trạng",
+  "quickStatusTitle": "Tình trạng xử lý",
+  "quickOutput": "Ghi sản phẩm / văn bản kết quả",
+  "quickOutputTitle": "Sản phẩm / văn bản kết quả",
+  "quickExtend": "Gia hạn",
+  "quickExtendTitle": "Chọn hạn xử lý mới",
   "docsDeleted": "Đã xoá văn bản.",
   "docsSecretWarning": "Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá và chỉ lưu trên máy này.",
   "docsNoNumber": "(chưa có số)",
@@ -417,15 +423,19 @@
   "settingsReminders": "Nhắc việc",
   "reminderSetting": "Nhắc hạn xử lý văn bản",
   "reminderSettingHelp": "Thông báo của hệ điều hành vào ngày có văn bản quá hạn hoặc sắp tới hạn, cả khi app đã đóng. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.",
-  "reminderLeadDays": "Nhắc trước hạn",
-  "reminderLeadValue": "{days} ngày",
-  "@reminderLeadValue": {
+  "reminderMilestones": "Mốc nhắc trước hạn",
+  "reminderMilestonesHelp": "Văn bản quá hạn luôn được nhắc mỗi ngày.",
+  "reminderMilestoneDays": "{days} ngày",
+  "@reminderMilestoneDays": {
     "placeholders": {
       "days": {
         "type": "int"
       }
     }
   },
+  "reminderMilestoneOnDue": "Đúng hạn",
+  "reminderNoDueSetting": "Nhắc văn bản chưa có hạn",
+  "reminderNoDueSettingHelp": "Thứ Hai hằng tuần vào giờ nhắc, chỉ ghi số lượng.",
   "reminderHourLabel": "Giờ nhắc",
   "reminderHourValue": "{hour} giờ",
   "@reminderHourValue": {
@@ -467,13 +477,21 @@
       }
     }
   },
-  "reminderDueSoon": "{count} sắp tới hạn trong {days} ngày",
-  "@reminderDueSoon": {
+  "reminderDueIn": "{count} tới hạn sau {days} ngày",
+  "@reminderDueIn": {
     "placeholders": {
       "count": {
         "type": "int"
       },
       "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderNoDue": "{count} chưa có hạn xử lý",
+  "@reminderNoDue": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
@@ -492,6 +510,19 @@
   "@importFileInfo": {
     "placeholders": {
       "kind": {
+        "type": "String"
+      },
+      "rows": {
+        "type": "int"
+      }
+    }
+  },
+  "importSheets": "Trang tính nhập",
+  "importSheetsHint": "Bỏ chọn trang chép lại dữ liệu của trang khác (vd. \"Tổng hợp\") để không nhập trùng. Phải giữ ít nhất một trang.",
+  "importSheetChip": "{name} · {rows} dòng",
+  "@importSheetChip": {
+    "placeholders": {
+      "name": {
         "type": "String"
       },
       "rows": {
@@ -1241,5 +1272,26 @@
   "errorAttachmentConfidential": "Tên tệp có dấu hiệu văn bản mật - không đính kèm.",
   "errorAttachmentEmpty": "Tệp rỗng.",
   "errorAttachmentCorrupt": "Tệp đính kèm bị hỏng, không mở được.",
-  "errorAttachmentNotFound": "Không tìm thấy tệp đính kèm."
+  "errorAttachmentNotFound": "Không tìm thấy tệp đính kèm.",
+  "docsTabFollowUp": "Đôn đốc",
+  "docsFilterNoDue": "Chưa có hạn",
+  "docsFilterInProgress": "Đang xử lý",
+  "docsFilterDueWithin": "Đến hạn ≤ {days} ngày",
+  "@docsFilterDueWithin": {"placeholders": {"days": {"type": "int"}}},
+  "docsFilterOpenAll": "Tất cả việc còn mở",
+  "docsFilterAnyone": "Tất cả",
+  "docsFilterDepartment": "Phòng chủ trì",
+  "docsFilterAssignee": "Chuyên viên",
+  "docsExportTracking": "Xuất bảng theo dõi (mẫu đơn vị)",
+  "trackingTitle": "Xuất bảng theo dõi, đôn đốc",
+  "trackingPeriod": "Kỳ theo dõi",
+  "trackingMonth": "Tháng",
+  "trackingQuarter": "Quý",
+  "trackingYear": "Năm",
+  "trackingMonthValue": "Tháng {month}",
+  "@trackingMonthValue": {"placeholders": {"month": {"type": "int"}}},
+  "trackingQuarterValue": "Quý {quarter}",
+  "@trackingQuarterValue": {"placeholders": {"quarter": {"type": "int"}}},
+  "trackingHint": "Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.",
+  "trackingExport": "Xuất"
 }

@@ -32,6 +32,9 @@ pub use key::{DbKey, KeyProvider, MemoryKeyProvider};
 pub use model::{
     CivilDate, Content, Direction, Document, Entity, Group, Note, Reminder, Status, Stored, System, Unit,
 };
-pub use query::{DocumentFilter, DocumentSort, DocumentStats, Page, PageResult, StatusCounts};
+pub use query::{
+    DocumentColumn, DocumentFilter, DocumentSort, DocumentStats, MAX_DISTINCT_VALUES, Page, PageResult,
+    StatusCounts,
+};
 pub use store::Store;
 pub use sync::{AUDIT_TABLE, ApplyReport, AuditEntry, Change, LogRow, SyncCursor};

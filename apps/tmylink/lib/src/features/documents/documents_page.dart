@@ -13,15 +13,19 @@ import '../../ui/widgets/record_footer.dart';
 import 'document_form.dart';
 import 'document_labels.dart';
 import 'import_documents.dart';
+import 'quick_actions.dart';
 
 /// Mã bảng cho ghi nhớ cỡ trang + cột (`DATA_TABLE.md` mục 5).
 const documentsTableId = 'documents';
 
 /// Thao tác nhập/xuất tệp.
-enum _Transfer { import, xlsx, csv }
+enum _Transfer { import, xlsx, csv, tracking }
 
 /// Lọc nhanh theo hạn.
-enum DueFilter { none, overdue, soon }
+enum DueFilter { none, overdue, soon, noDue }
+
+/// Lựa chọn đầu trang Sổ văn bản: văn bản đến, đi, hoặc bảng đôn đốc (mọi hướng, việc còn mở - ADR-0015, Phase GV2).
+enum DocMode { incoming, outgoing, followUp }
 
 /// Cột của bảng văn bản.
 enum DocColumn {
@@ -32,6 +36,7 @@ enum DocColumn {
   summary(null, 0),
   assignee(null, 140),
   department(null, 140),
+  leader(null, 150),
   dueOn(DocSort.dueOn, 140),
   status(null, 120),
   priority(null, 100);
@@ -47,7 +52,13 @@ enum DocColumn {
   /// Không ẩn được (bảng không còn ý nghĩa nếu thiếu).
   bool get required => this == summary;
 
-  static const defaultHidden = {receivedOn, department, priority};
+  static const defaultHidden = {receivedOn, department, leader, priority};
+
+  /// Cột luôn hiện ở bảng đôn đốc (lọc theo chúng).
+  static const followUpShown = {leader, department, assignee};
+
+  /// Cột ẩn ở bảng đôn đốc: mẫu bảng theo dõi không có, và bảng không đủ chỗ ngang khi thêm 3 cột người/đơn vị.
+  static const followUpHidden = {issuedOn, receivedOn, issuer, priority};
 }
 
 String columnLabel(AppLocalizations l, DocColumn c, DocDirection d) => switch (c) {
@@ -58,6 +69,7 @@ String columnLabel(AppLocalizations l, DocColumn c, DocDirection d) => switch (c
   DocColumn.summary => l.docsColSummary,
   DocColumn.assignee => l.docsColAssignee,
   DocColumn.department => l.docsColDepartment,
+  DocColumn.leader => l.docsColLeader,
   DocColumn.dueOn => l.docsColDueOn,
   DocColumn.status => l.docsColStatus,
   DocColumn.priority => l.docsColUrgency,
@@ -73,6 +85,11 @@ class DocumentsPage extends StatefulWidget {
 
 class _DocumentsPageState extends State<DocumentsPage> {
   DocDirection _direction = DocDirection.incoming;
+  bool _followUp = false;
+  String? _leader;
+  String? _department;
+  String? _assignee;
+  Map<DocValueColumn, List<String>> _choices = const {};
   final _search = TextEditingController();
   Timer? _debounce;
   final Set<DocStatus> _statuses = {};
@@ -91,7 +108,38 @@ class _DocumentsPageState extends State<DocumentsPage> {
 
   SettingsStore get _settings => AppScope.of(context).settings;
 
-  bool get _filtered => _search.text.trim().isNotEmpty || _statuses.isNotEmpty || _due != DueFilter.none;
+  bool get _filtered =>
+      _search.text.trim().isNotEmpty ||
+      _statuses.isNotEmpty ||
+      _due != DueFilter.none ||
+      (_followUp && (_leader != null || _department != null || _assignee != null));
+
+  DocMode get _mode => _followUp
+      ? DocMode.followUp
+      : _direction == DocDirection.incoming
+      ? DocMode.incoming
+      : DocMode.outgoing;
+
+  void _setMode(DocMode m) => _refilter(() {
+    _followUp = m == DocMode.followUp;
+    if (m == DocMode.incoming) _direction = DocDirection.incoming;
+    if (m == DocMode.outgoing) _direction = DocDirection.outgoing;
+    if (_followUp) unawaited(_loadChoices());
+  });
+
+  /// Giá trị cho ô lọc lãnh đạo / phòng / chuyên viên (lỗi ⇒ ô lọc rỗng, bảng vẫn dùng được).
+  Future<void> _loadChoices() async {
+    final docs = AppScope.of(context).documents;
+    final out = <DocValueColumn, List<String>>{};
+    for (final c in DocValueColumn.values) {
+      try {
+        out[c] = await docs.values(c);
+      } on Object {
+        out[c] = const [];
+      }
+    }
+    if (mounted) setState(() => _choices = out);
+  }
 
   @override
   void didChangeDependencies() {
@@ -120,14 +168,23 @@ class _DocumentsPageState extends State<DocumentsPage> {
     super.dispose();
   }
 
-  /// Truy vấn đúng bộ lọc đang hiện (dùng cho bảng và xuất tệp).
-  DocumentQuery _currentQuery() {
+  /// Truy vấn đúng bộ lọc đang hiện (dùng cho bảng và xuất tệp). [tracking]: xuất bảng theo dõi - KHÔNG áp mặc định "chỉ việc
+  /// còn mở" của bảng đôn đốc (bảng theo dõi phải có cả việc đã xong trong kỳ; lõi lọc theo kỳ), chỉ giữ tình trạng người
+  /// dùng tự chọn.
+  DocumentQuery _currentQuery({bool tracking = false}) {
     final today = AppScope.of(context).platform.now();
     final todayCivil = civilDate(today);
     return DocumentQuery(
       text: _search.text.trim().isEmpty ? null : _search.text.trim(),
-      direction: _direction,
-      statuses: _statuses.toList()..sort((a, b) => a.index.compareTo(b.index)),
+      direction: _followUp ? null : _direction,
+      // Bảng đôn đốc: mặc định chỉ việc còn mở.
+      statuses: _statuses.isEmpty && _followUp && !tracking
+          ? const [DocStatus.new_, DocStatus.inProgress]
+          : (_statuses.toList()..sort((a, b) => a.index.compareTo(b.index))),
+      leader: _followUp ? _leader : null,
+      department: _followUp ? _department : null,
+      assignee: _followUp ? _assignee : null,
+      noDue: _due == DueFilter.noDue,
       overdueOn: _due == DueFilter.overdue ? todayCivil : null,
       dueFrom: _due == DueFilter.soon ? todayCivil : null,
       dueTo: _due == DueFilter.soon ? civilDate(DateTime(today.year, today.month, today.day + dueSoonDays - 1)) : null,
@@ -179,6 +236,9 @@ class _DocumentsPageState extends State<DocumentsPage> {
     _search.clear();
     _statuses.clear();
     _due = DueFilter.none;
+    _leader = null;
+    _department = null;
+    _assignee = null;
   });
 
   void _setPageSize(int size) {
@@ -235,6 +295,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
     _Transfer.import => _import(),
     _Transfer.csv => exportDocuments(context, query: _currentQuery(), kind: TableKind.csv),
     _Transfer.xlsx => exportDocuments(context, query: _currentQuery(), kind: TableKind.xlsx),
+    _Transfer.tracking => exportTracking(context, query: _currentQuery(tracking: true)),
   };
 
   Future<void> _delete(DocumentDto d) async {
@@ -302,6 +363,15 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     value: _Transfer.csv,
                     child: ListTile(leading: const Icon(Icons.text_snippet_outlined), title: Text(l.docsExportCsv)),
                   ),
+                  if (_followUp)
+                    PopupMenuItem(
+                      key: const ValueKey('doc-export-tracking'),
+                      value: _Transfer.tracking,
+                      child: ListTile(
+                        leading: const Icon(Icons.assignment_outlined),
+                        title: Text(l.docsExportTracking),
+                      ),
+                    ),
                 ],
                 child: narrow ? null : _TransferLabel(l.docsMoreActions),
               ),
@@ -322,23 +392,29 @@ class _DocumentsPageState extends State<DocumentsPage> {
             ],
           ),
           const SizedBox(height: TsSpace.s3),
-          SegmentedButton<DocDirection>(
+          SegmentedButton<DocMode>(
             key: const ValueKey('doc-tabs'),
             showSelectedIcon: false,
             segments: [
               ButtonSegment(
-                value: DocDirection.incoming,
-                icon: const Icon(Icons.move_to_inbox_outlined),
+                value: DocMode.incoming,
+                icon: narrow ? null : const Icon(Icons.move_to_inbox_outlined),
                 label: Text(l.docsTabIncoming),
               ),
               ButtonSegment(
-                value: DocDirection.outgoing,
-                icon: const Icon(Icons.outbox_outlined),
+                value: DocMode.outgoing,
+                icon: narrow ? null : const Icon(Icons.outbox_outlined),
                 label: Text(l.docsTabOutgoing),
               ),
+              ButtonSegment(
+                value: DocMode.followUp,
+                // Màn hẹp: bỏ biểu tượng để ba nhãn không xuống dòng.
+                icon: narrow ? null : const Icon(Icons.notification_important_outlined),
+                label: Text(l.docsTabFollowUp, key: const ValueKey('doc-tab-follow-up')),
+              ),
             ],
-            selected: {_direction},
-            onSelectionChanged: (v) => _refilter(() => _direction = v.first),
+            selected: {_mode},
+            onSelectionChanged: (v) => _setMode(v.first),
           ),
           const SizedBox(height: TsSpace.s3),
           _toolbar(context, l),
@@ -367,36 +443,38 @@ class _DocumentsPageState extends State<DocumentsPage> {
               ),
       ),
     );
-    final chips = <Widget>[
-      for (final s in DocStatus.values)
-        FilterChip(
-          key: ValueKey('filter-${s.name}'),
-          label: Text(statusLabel(l, s)),
-          selected: _statuses.contains(s),
-          onSelected: (on) => _refilter(() => on ? _statuses.add(s) : _statuses.remove(s)),
-        ),
-      FilterChip(
-        key: const ValueKey('filter-overdue'),
-        avatar: const Icon(Icons.error_outline, size: 18),
-        label: Text(l.docsFilterOverdue),
-        selected: _due == DueFilter.overdue,
-        onSelected: (on) => _refilter(() => _due = on ? DueFilter.overdue : DueFilter.none),
-      ),
-      FilterChip(
-        key: const ValueKey('filter-soon'),
-        avatar: const Icon(Icons.schedule, size: 18),
-        label: Text(l.docsFilterDueSoon),
-        selected: _due == DueFilter.soon,
-        onSelected: (on) => _refilter(() => _due = on ? DueFilter.soon : DueFilter.none),
-      ),
-      if (_filtered)
-        TextButton.icon(
-          key: const ValueKey('filter-clear'),
-          onPressed: _clearFilters,
-          icon: const Icon(Icons.filter_alt_off_outlined),
-          label: Text(l.docsClearFilters),
-        ),
-    ];
+    final chips = _followUp
+        ? _followUpChips(l)
+        : <Widget>[
+            for (final s in DocStatus.values)
+              FilterChip(
+                key: ValueKey('filter-${s.name}'),
+                label: Text(statusLabel(l, s)),
+                selected: _statuses.contains(s),
+                onSelected: (on) => _refilter(() => on ? _statuses.add(s) : _statuses.remove(s)),
+              ),
+            FilterChip(
+              key: const ValueKey('filter-overdue'),
+              avatar: const Icon(Icons.error_outline, size: 18),
+              label: Text(l.docsFilterOverdue),
+              selected: _due == DueFilter.overdue,
+              onSelected: (on) => _refilter(() => _due = on ? DueFilter.overdue : DueFilter.none),
+            ),
+            FilterChip(
+              key: const ValueKey('filter-soon'),
+              avatar: const Icon(Icons.schedule, size: 18),
+              label: Text(l.docsFilterDueSoon),
+              selected: _due == DueFilter.soon,
+              onSelected: (on) => _refilter(() => _due = on ? DueFilter.soon : DueFilter.none),
+            ),
+            if (_filtered)
+              TextButton.icon(
+                key: const ValueKey('filter-clear'),
+                onPressed: _clearFilters,
+                icon: const Icon(Icons.filter_alt_off_outlined),
+                label: Text(l.docsClearFilters),
+              ),
+          ];
     final columns = PopupMenuButton<DocColumn>(
       key: const ValueKey('doc-columns'),
       tooltip: l.docsColumns,
@@ -412,6 +490,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
           ),
       ],
     );
+    final people = _followUp ? _peopleFilters(l) : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -422,6 +501,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
             columns,
           ],
         ),
+        if (people != null) ...[const SizedBox(height: TsSpace.s2), people],
         const SizedBox(height: TsSpace.s2),
         // Điện thoại: một hàng cuộn ngang - nhường chỗ cho vùng bản ghi.
         if (MediaQuery.sizeOf(context).width < 600)
@@ -444,6 +524,92 @@ class _DocumentsPageState extends State<DocumentsPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: chips,
           ),
+      ],
+    );
+  }
+
+  /// Nhóm của bảng đôn đốc (chọn một): còn mở / quá hạn / đến hạn ≤ N ngày / chưa có hạn / đang xử lý.
+  List<Widget> _followUpChips(AppLocalizations l) {
+    final inProgress = _statuses.length == 1 && _statuses.contains(DocStatus.inProgress);
+    final all = _due == DueFilter.none && _statuses.isEmpty;
+    Widget chip(String key, IconData? icon, String label, bool selected, VoidCallback pick) => ChoiceChip(
+      key: ValueKey('group-$key'),
+      avatar: icon == null ? null : Icon(icon, size: 18),
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => _refilter(pick),
+    );
+    void only(DueFilter due, {DocStatus? status}) {
+      _due = due;
+      _statuses
+        ..clear()
+        ..addAll([?status]);
+    }
+
+    return [
+      chip('open', null, l.docsFilterOpenAll, all, () => only(DueFilter.none)),
+      chip(
+        'overdue',
+        Icons.error_outline,
+        l.docsFilterOverdue,
+        _due == DueFilter.overdue,
+        () => only(DueFilter.overdue),
+      ),
+      chip(
+        'soon',
+        Icons.schedule,
+        l.docsFilterDueWithin(dueSoonDays),
+        _due == DueFilter.soon,
+        () => only(DueFilter.soon),
+      ),
+      chip(
+        'no-due',
+        Icons.event_busy_outlined,
+        l.docsFilterNoDue,
+        _due == DueFilter.noDue,
+        () => only(DueFilter.noDue),
+      ),
+      chip(
+        'in-progress',
+        Icons.autorenew,
+        l.docsFilterInProgress,
+        inProgress && _due == DueFilter.none,
+        () => only(DueFilter.none, status: DocStatus.inProgress),
+      ),
+    ];
+  }
+
+  /// Ô lọc lãnh đạo chỉ đạo / phòng chủ trì / chuyên viên (khớp đúng giá trị đã nhập).
+  Widget _peopleFilters(AppLocalizations l) {
+    Widget pick(DocValueColumn c, String label, String? value, void Function(String?) set) {
+      final items = _choices[c] ?? const <String>[];
+      return SizedBox(
+        width: 220,
+        child: DropdownButtonFormField<String?>(
+          key: ValueKey('filter-${c.name}'),
+          initialValue: items.contains(value) ? value : null,
+          isExpanded: true,
+          decoration: InputDecoration(isDense: true, labelText: label),
+          items: [
+            DropdownMenuItem<String?>(child: Text(l.docsFilterAnyone)),
+            for (final v in items)
+              DropdownMenuItem<String?>(
+                value: v,
+                child: Text(v, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (v) => _refilter(() => set(v)),
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: TsSpace.s2,
+      runSpacing: TsSpace.s2,
+      children: [
+        pick(DocValueColumn.leader, l.docsColLeader, _leader, (v) => _leader = v),
+        pick(DocValueColumn.department, l.docsFilterDepartment, _department, (v) => _department = v),
+        pick(DocValueColumn.assignee, l.docsFilterAssignee, _assignee, (v) => _assignee = v),
       ],
     );
   }
@@ -480,7 +646,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
     } else {
       final visible = [
         for (final c in DocColumn.values)
-          if (!_hidden!.contains(c)) c,
+          if (_followUp
+              ? DocColumn.followUpShown.contains(c) || (!_hidden!.contains(c) && !DocColumn.followUpHidden.contains(c))
+              : !_hidden!.contains(c))
+            c,
       ];
       final list = LayoutBuilder(
         builder: (context, c) => c.maxWidth >= 900
@@ -542,13 +711,17 @@ class _DocumentsPageState extends State<DocumentsPage> {
 
 extension on DocumentQuery {
   /// "Sắp tới hạn" chỉ tính văn bản còn mở (mới/đang xử lý) - trừ khi người dùng đã chọn trạng thái.
-  DocumentQuery withOpenStatusesFor(DueFilter due) => due != DueFilter.soon || statuses.isNotEmpty
+  DocumentQuery withOpenStatusesFor(DueFilter due) =>
+      (due != DueFilter.soon && due != DueFilter.noDue) || statuses.isNotEmpty
       ? this
       : DocumentQuery(
           text: text,
           direction: direction,
           statuses: const [DocStatus.new_, DocStatus.inProgress],
           assignee: assignee,
+          leader: leader,
+          department: department,
+          noDue: noDue,
           dueFrom: dueFrom,
           dueTo: dueTo,
           overdueOn: overdueOn,
@@ -590,21 +763,39 @@ class _RowMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return PopupMenuButton<bool>(
+    Widget item(IconData icon, String text) =>
+        ListTile(leading: Icon(icon), title: Text(text), contentPadding: EdgeInsets.zero);
+    // `null` = sửa, `QuickAction` = thao tác nhanh (PLAN GV2), `false` = xoá.
+    return PopupMenuButton<Object>(
+      key: ValueKey('doc-menu-${doc.id}'),
       tooltip: l.docsRowActions(doc.number.isEmpty ? l.docsNoNumber : doc.number),
       icon: const Icon(Icons.more_vert),
-      onSelected: (delete) => delete ? onDelete(doc) : onEdit(doc),
+      onSelected: (v) => switch (v) {
+        final QuickAction a => unawaited(runQuickAction(context, doc, a)),
+        false => onDelete(doc),
+        _ => onEdit(doc),
+      },
       itemBuilder: (_) => [
+        PopupMenuItem(value: true, child: item(Icons.edit_outlined, l.docsEdit)),
+        const PopupMenuDivider(),
         PopupMenuItem(
-          value: false,
-          child: ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: Text(l.docsEdit),
-            contentPadding: EdgeInsets.zero,
-          ),
+          key: const ValueKey('quick-menu-status'),
+          value: QuickAction.status,
+          child: item(Icons.flag_outlined, l.quickStatus),
         ),
         PopupMenuItem(
-          value: true,
+          key: const ValueKey('quick-menu-output'),
+          value: QuickAction.output,
+          child: item(Icons.task_outlined, l.quickOutput),
+        ),
+        PopupMenuItem(
+          key: const ValueKey('quick-menu-extend'),
+          value: QuickAction.extend,
+          child: item(Icons.event_repeat_outlined, l.quickExtend),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: false,
           child: ListTile(
             leading: Icon(Icons.delete_outline, color: context.palette.danger),
             title: Text(l.actionDelete),
@@ -658,6 +849,7 @@ class _Table extends StatelessWidget {
       DocColumn.summary => text(d.summary, lines: 2),
       DocColumn.assignee => text(d.assignee),
       DocColumn.department => text(d.department),
+      DocColumn.leader => text(d.leader),
       DocColumn.dueOn => DueCell(doc: d, today: today),
       DocColumn.status => Align(alignment: Alignment.centerLeft, child: DocStatusChip(d.status)),
       DocColumn.priority => text(

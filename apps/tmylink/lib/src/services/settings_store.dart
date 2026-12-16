@@ -15,7 +15,8 @@ class SettingsStore extends ChangeNotifier {
     : _theme = ThemeChoice.parse(_prefs.getString(_kTheme)),
       _biometricEnabled = _prefs.getBool(_kBiometric) ?? false,
       _remindersEnabled = _prefs.getBool(_kReminders) ?? false,
-      _reminderLeadDays = _pick(_prefs.getInt(_kReminderLead), reminderLeadChoices, 3),
+      _reminderMilestones = _readMilestones(_prefs),
+      _reminderNoDue = _prefs.getBool(_kReminderNoDue) ?? true,
       _reminderHour = _pick(_prefs.getInt(_kReminderHour), reminderHourChoices, 8),
       _monitorIntervalMin = _pick(_prefs.getInt(_kMonitorInterval), monitorIntervalChoices, 30),
       _monitorSlowMs = _pick(_prefs.getInt(_kMonitorSlow), monitorSlowChoices, 3000),
@@ -24,7 +25,10 @@ class SettingsStore extends ChangeNotifier {
   static const _kTheme = 'theme';
   static const _kBiometric = 'app_lock_biometric';
   static const _kReminders = 'reminders.enabled';
+  // Khoá cũ (trước GV2): một số "nhắc trước N ngày" - chỉ đọc để chuyển sang mốc nhắc, không ghi nữa.
   static const _kReminderLead = 'reminders.lead_days';
+  static const _kReminderMilestones = 'reminders.milestones';
+  static const _kReminderNoDue = 'reminders.no_due';
   static const _kReminderHour = 'reminders.hour';
   // Khoá đọc cả từ tác vụ nền Android (isolate riêng) - đổi tên phải đổi cả `monitor_background.dart`.
   static const _kMonitorInterval = 'monitor.interval_min';
@@ -43,8 +47,23 @@ class SettingsStore extends ChangeNotifier {
   static int readMonitorInterval(SharedPreferences p) => _pick(p.getInt(_kMonitorInterval), monitorIntervalChoices, 30);
   static int readMonitorSlow(SharedPreferences p) => _pick(p.getInt(_kMonitorSlow), monitorSlowChoices, 3000);
 
-  /// Nhắc trước hạn bao nhiêu ngày.
-  static const reminderLeadChoices = [1, 2, 3, 5, 7];
+  /// Mốc nhắc chọn được: số ngày trước hạn (`0` = đúng ngày hạn). Thứ tự hiển thị: xa ⇒ gần.
+  static const reminderMilestoneChoices = [7, 5, 3, 2, 1, 0];
+
+  /// Mốc mặc định (PLAN GV2): 3 ngày, 1 ngày, đúng hạn.
+  static const reminderMilestoneDefault = {3, 1, 0};
+
+  /// Mốc đã lưu; chưa lưu mà còn khoá cũ `lead_days` (1/2/3/5/7) ⇒ giữ mốc xa nhất người dùng đã chọn + 1 ngày + đúng
+  /// hạn. Giá trị lạ bị bỏ; danh sách rỗng hợp lệ (chỉ nhắc quá hạn).
+  static Set<int> _readMilestones(SharedPreferences p) {
+    final saved = p.getStringList(_kReminderMilestones);
+    if (saved != null) {
+      return {for (final x in saved) ?int.tryParse(x)}.where(reminderMilestoneChoices.contains).toSet();
+    }
+    final lead = p.getInt(_kReminderLead);
+    if (lead != null && const [1, 2, 3, 5, 7].contains(lead)) return {lead, 1, 0};
+    return {...reminderMilestoneDefault};
+  }
 
   /// Giờ nhắc trong ngày (giờ địa phương).
   static const reminderHourChoices = [7, 8, 9, 13, 14, 16];
@@ -63,7 +82,8 @@ class SettingsStore extends ChangeNotifier {
   ThemeChoice _theme;
   bool _biometricEnabled;
   bool _remindersEnabled;
-  int _reminderLeadDays;
+  Set<int> _reminderMilestones;
+  bool _reminderNoDue;
   int _reminderHour;
   int _monitorIntervalMin;
   int _monitorSlowMs;
@@ -122,7 +142,12 @@ class SettingsStore extends ChangeNotifier {
 
   /// Nhắc việc bằng thông báo hệ điều hành. Mặc định TẮT: bật ⇒ giải thích rồi mới xin quyền thông báo.
   bool get remindersEnabled => _remindersEnabled;
-  int get reminderLeadDays => _reminderLeadDays;
+
+  /// Mốc nhắc trước hạn (ngày; `0` = đúng hạn). Văn bản quá hạn luôn được nhắc hằng ngày.
+  Set<int> get reminderMilestones => Set.unmodifiable(_reminderMilestones);
+
+  /// Nhắc số văn bản còn mở chưa có hạn (thứ Hai hằng tuần).
+  bool get reminderNoDue => _reminderNoDue;
   int get reminderHour => _reminderHour;
 
   Future<void> setRemindersEnabled(bool v) async {
@@ -131,11 +156,20 @@ class SettingsStore extends ChangeNotifier {
     await _prefs.setBool(_kReminders, v);
   }
 
-  Future<void> setReminderLeadDays(int v) async {
-    if (!reminderLeadChoices.contains(v)) return;
-    _reminderLeadDays = v;
+  Future<void> setReminderMilestone(int days, {required bool on}) async {
+    if (!reminderMilestoneChoices.contains(days)) return;
+    final next = {..._reminderMilestones};
+    on ? next.add(days) : next.remove(days);
+    if (next.length == _reminderMilestones.length) return;
+    _reminderMilestones = next;
     notifyListeners();
-    await _prefs.setInt(_kReminderLead, v);
+    await _prefs.setStringList(_kReminderMilestones, [for (final d in next.toList()..sort()) '$d']);
+  }
+
+  Future<void> setReminderNoDue(bool v) async {
+    _reminderNoDue = v;
+    notifyListeners();
+    await _prefs.setBool(_kReminderNoDue, v);
   }
 
   Future<void> setReminderHour(int v) async {

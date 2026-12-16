@@ -47,11 +47,14 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// các thiết bị đã ghép đôi ở lần đồng bộ kế.
   Future<RestoreResult> backupRestore({required List<int> bytes, String? password});
 
-  /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. Lỗi ánh xạ: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch`.
+  /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. `sheets`: chỉ số trang tính được nhập (rỗng ⇒ mọi trang); trần
+  /// [`tabular::MAX_ROWS`] tính trên trang được chọn. Lỗi: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch|
+  /// too_many_rows|empty`.
   Future<ImportCheck> checkImport({
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   });
 
   /// "Kiểm ngay" một hệ thống: đồng ý rõ cho đúng một lượt, không cần công tắc tổng; vẫn giữ tối thiểu 5 phút
@@ -69,6 +72,7 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
     required ImportDraft draft,
     required List<DocField?> mapping,
     required DocDirection defaultDirection,
+    required List<int> sheets,
   });
 
   /// Thêm văn bản. Sai ⇒ `record.invalid` kèm `field`.
@@ -83,8 +87,18 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Đếm văn bản: `today` dạng `YYYY-MM-DD` (giờ địa phương), `days` số ngày tới (kẹp 1..=31).
   Future<DocumentStatsDto> documentStats({required String today, required int days});
 
+  /// Giá trị khác rỗng, không trùng của một cột (ô lọc bảng đôn đốc), sắp không dấu, tối đa 500.
+  Future<List<String>> documentValues({required DocValueColumn column});
+
   /// Xuất mọi văn bản khớp bộ lọc của bảng (bỏ phân trang, giữ thứ tự sắp) thành CSV/XLSX.
   Future<Uint8List> exportDocuments({required DocumentQuery query, required TableKind kind});
+
+  /// Xuất "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" đúng mẫu (`.xlsx`, mỗi cán bộ một trang tính) từ các văn
+  /// bản khớp bộ lọc của bảng đôn đốc, lọc tiếp theo kỳ theo dõi (ADR-0015 mục 2.1 điểm 4).
+  ///
+  /// Đầu trang CHỈ lấy từ gói cấu hình (chủ dự án chốt 16/12/2026): tên đơn vị của gói cài gần nhất; gói chưa có cơ quan cấp
+  /// trên/địa danh ⇒ để trống; chức danh người duyệt theo mẫu.
+  Future<Uint8List> exportTracking({required DocumentQuery query, required TrackingExport options});
 
   /// Một văn bản; không có ⇒ `record.not_found`.
   Future<DocumentDto> getDocument({required String id});

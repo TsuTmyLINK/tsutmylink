@@ -9,20 +9,28 @@ import '../bridge/generated/api/table_io.dart';
 export '../bridge/generated/api/attachments.dart' show AttachmentContent, AttachmentDto;
 export '../bridge/generated/api/dashboard.dart' show DocumentStatsDto, StatusCountsDto;
 export '../bridge/generated/api/documents.dart'
-    show DocDirection, DocSort, DocStatus, DocumentDto, DocumentInput, DocumentPage, DocumentQuery;
+    show DocDirection, DocSort, DocStatus, DocValueColumn, DocumentDto, DocumentInput, DocumentPage, DocumentQuery;
 export '../bridge/generated/api/table_io.dart'
-    show DocField, ImportCheck, ImportIssue, ImportIssueKind, ImportPreview, TableKind;
+    show
+        DocField,
+        ImportCheck,
+        ImportIssue,
+        ImportIssueKind,
+        ImportPreview,
+        TableKind,
+        TrackingExport,
+        TrackingPeriodKind;
 export 'paging.dart';
 
 /// Tệp nhập đã đọc (bảng giữ ở lõi Rust giữa các bước xem trước → kiểm → ghi).
 abstract interface class DocumentImport {
   ImportPreview get preview;
 
-  /// Lỗi theo dòng với ánh xạ cột đang chọn.
-  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection);
+  /// Lỗi theo dòng với ánh xạ cột đang chọn. [sheets]: chỉ số trang tính được nhập (`preview.sheets`); rỗng ⇒ mọi trang.
+  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection, {List<int> sheets = const []});
 
-  /// Ghi mọi dòng hợp lệ trong MỘT giao dịch; trả số đã ghi.
-  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection);
+  /// Ghi mọi dòng hợp lệ (của [sheets]) trong MỘT giao dịch; trả số đã ghi.
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection, {List<int> sheets = const []});
 
   /// Giải phóng bảng ở lõi.
   void dispose();
@@ -44,6 +52,12 @@ abstract interface class DocumentRepository {
 
   /// Mọi văn bản khớp bộ lọc của bảng (bỏ phân trang) thành CSV/XLSX.
   Future<Uint8List> export(DocumentQuery query, TableKind kind);
+
+  /// Bảng theo dõi, đôn đốc đúng mẫu đơn vị (`.xlsx`, mỗi cán bộ một trang tính) - ADR-0015 mục 2.1 điểm 4.
+  Future<Uint8List> exportTracking(DocumentQuery query, TrackingExport options);
+
+  /// Giá trị (không trùng, sắp không dấu) của một cột người/đơn vị cho ô lọc bảng đôn đốc.
+  Future<List<String>> values(DocValueColumn column);
 
   /// Đếm cho trang Tổng quan: [today] `YYYY-MM-DD` giờ địa phương, [days] số ngày tới (lõi kẹp 1..31).
   Future<DocumentStatsDto> stats(String today, {int days = 7});
@@ -88,6 +102,11 @@ final class RustDocumentRepository implements DocumentRepository {
   @override
   Future<Uint8List> export(DocumentQuery query, TableKind kind) => _h.exportDocuments(query: query, kind: kind);
   @override
+  Future<Uint8List> exportTracking(DocumentQuery query, TrackingExport options) =>
+      _h.exportTracking(query: query, options: options);
+  @override
+  Future<List<String>> values(DocValueColumn column) => _h.documentValues(column: column);
+  @override
   Future<DocumentStatsDto> stats(String today, {int days = 7}) => _h.documentStats(today: today, days: days);
   @override
   Future<void> putDraft(String slot, String content) => _h.putDraft(slot: slot, content: content);
@@ -113,11 +132,11 @@ final class _RustImport implements DocumentImport {
   @override
   final ImportPreview preview;
   @override
-  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection) =>
-      _h.checkImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection);
+  Future<ImportCheck> check(List<DocField?> mapping, DocDirection defaultDirection, {List<int> sheets = const []}) =>
+      _h.checkImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection, sheets: sheets);
   @override
-  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection) =>
-      _h.commitImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection);
+  Future<int> commit(List<DocField?> mapping, DocDirection defaultDirection, {List<int> sheets = const []}) =>
+      _h.commitImport(draft: _draft, mapping: mapping, defaultDirection: defaultDirection, sheets: sheets);
   @override
   void dispose() => _draft.dispose();
 }

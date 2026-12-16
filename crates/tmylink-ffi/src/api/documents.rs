@@ -127,6 +127,27 @@ pub struct DocumentInput {
     pub remark: String,
 }
 
+/// Cột người/đơn vị cho ô lọc bảng đôn đốc.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DocValueColumn {
+    /// Lãnh đạo chỉ đạo.
+    Leader,
+    /// Phòng chuyên môn chủ trì.
+    Department,
+    /// Chuyên viên trực tiếp xử lý.
+    Assignee,
+}
+
+impl From<DocValueColumn> for tmylink_core::DocumentColumn {
+    fn from(c: DocValueColumn) -> Self {
+        match c {
+            DocValueColumn::Leader => Self::Leader,
+            DocValueColumn::Department => Self::Department,
+            DocValueColumn::Assignee => Self::Assignee,
+        }
+    }
+}
+
 /// Truy vấn bảng văn bản.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DocumentQuery {
@@ -138,6 +159,12 @@ pub struct DocumentQuery {
     pub statuses: Vec<DocStatus>,
     /// Người xử lý (khớp đúng).
     pub assignee: Option<String>,
+    /// Lãnh đạo chỉ đạo (khớp đúng; bảng đôn đốc).
+    pub leader: Option<String>,
+    /// Phòng chuyên môn chủ trì (khớp đúng; bảng đôn đốc).
+    pub department: Option<String>,
+    /// Chỉ văn bản chưa có hạn.
+    pub no_due: bool,
     /// Hạn từ ngày (gồm).
     pub due_from: Option<String>,
     /// Hạn đến ngày (gồm).
@@ -307,6 +334,9 @@ pub(crate) fn query_filter(q: &DocumentQuery) -> ApiResult<(DocumentFilter, Docu
         direction: q.direction.map(Into::into),
         statuses: q.statuses.iter().copied().map(Into::into).collect(),
         assignee: q.assignee.clone().filter(|a| !a.trim().is_empty()),
+        leader: q.leader.clone().filter(|a| !a.trim().is_empty()),
+        department: q.department.clone().filter(|a| !a.trim().is_empty()),
+        no_due: q.no_due,
         due_from: date("due_from", q.due_from.as_deref())?,
         due_to: date("due_to", q.due_to.as_deref())?,
         overdue_on: date("overdue_on", q.overdue_on.as_deref())?,
@@ -358,6 +388,11 @@ impl DirectoryHandle {
             total_pages: n32(r.pages()),
             items: r.items.into_iter().map(dto).collect(),
         })
+    }
+
+    /// Giá trị khác rỗng, không trùng của một cột (ô lọc bảng đôn đốc), sắp không dấu, tối đa 500.
+    pub fn document_values(&self, column: DocValueColumn) -> ApiResult<Vec<String>> {
+        Ok(self.lock()?.document_values(column.into())?)
     }
 
     /// Một văn bản; không có ⇒ `record.not_found`.
@@ -425,6 +460,9 @@ mod tests {
             direction: Some(DocDirection::Incoming),
             statuses: vec![],
             assignee: None,
+            leader: None,
+            department: None,
+            no_due: false,
             due_from: None,
             due_to: None,
             overdue_on: None,

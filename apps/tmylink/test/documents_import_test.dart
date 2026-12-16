@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/data/directory_repository.dart' show ApiError;
 import 'package:tmylink/src/data/document_repository.dart';
+import 'package:tmylink/src/data/memory_documents.dart' show MemoryImport;
 
 import 'support.dart';
 
@@ -118,5 +119,49 @@ void main() {
     p.tableFiles.cancelSave = true;
     await openMenu(tester, 'doc-export-csv');
     expect(p.tableFiles.saved, hasLength(1), reason: 'huỷ hộp lưu ⇒ không báo đã lưu');
+  });
+
+  testWidgets('nhiều trang tính: trang "Tổng hợp" mặc định bỏ, chọn trang được gửi xuống lõi, giữ ít nhất một trang', (
+    tester,
+  ) async {
+    final p = FakePlatform();
+    await pumpApp(tester, platform: p);
+    await openDocuments(tester);
+    final base = sampleImport();
+    final draft = MemoryImport(
+      preview: ImportPreview(
+        kind: TableKind.xlsx,
+        headers: base.preview.headers,
+        mapping: base.preview.mapping,
+        sample: base.preview.sample,
+        sampleLines: base.preview.sampleLines,
+        rowCount: 9,
+        sheets: const ['Tổng hợp', 'Cán bộ Giả A', 'Cán bộ Giả B'],
+        sheetRows: Uint32List.fromList([5, 3, 1]),
+      ),
+      result: base.result,
+    );
+    p.docs.nextImport = draft;
+    p.tableFiles.next = Uint8List.fromList([1, 2, 3]);
+    await openMenu(tester, 'doc-import');
+    await tester.tap(find.byKey(const ValueKey('import-pick')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Trang tính nhập'), findsOneWidget);
+    expect(find.text('Tổng hợp · 5 dòng'), findsOneWidget);
+    expect(find.text('XLSX · 4 dòng dữ liệu'), findsOneWidget, reason: 'chỉ đếm trang được chọn');
+    expect(draft.last?.$3, [1, 2]);
+
+    await tester.tap(find.byKey(const ValueKey('import-sheet-2')));
+    await tester.pumpAndSettle();
+    expect(draft.last?.$3, [1]);
+    // Trang cuối cùng không bỏ được.
+    await tester.tap(find.byKey(const ValueKey('import-sheet-1')));
+    await tester.pumpAndSettle();
+    expect(draft.last?.$3, [1]);
+    await tester.tap(find.byKey(const ValueKey('import-sheet-0')));
+    await tester.pumpAndSettle();
+    expect(draft.last?.$3, [0, 1]);
+    expect(find.text('XLSX · 8 dòng dữ liệu'), findsOneWidget);
   });
 }

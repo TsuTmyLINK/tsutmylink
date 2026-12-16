@@ -8,8 +8,8 @@ import 'error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `issue`, `plan`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `all_matching`, `into_core`, `issue`, `pack_unit_name`, `plan`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ImportDraft>>
 abstract class ImportDraft implements RustOpaqueInterface {
@@ -169,6 +169,9 @@ class ImportPreview {
   /// Các trang tính đã gộp (mẫu bảng theo dõi: mỗi cán bộ một trang cùng tiêu đề; CSV rỗng).
   final List<String> sheets;
 
+  /// Số dòng dữ liệu của từng trang (cùng độ dài `sheets`) - giao diện cho chọn trang nhập.
+  final Uint32List sheetRows;
+
   const ImportPreview({
     required this.kind,
     required this.headers,
@@ -177,6 +180,7 @@ class ImportPreview {
     required this.sampleLines,
     required this.rowCount,
     required this.sheets,
+    required this.sheetRows,
   });
 
   @override
@@ -187,7 +191,8 @@ class ImportPreview {
       sample.hashCode ^
       sampleLines.hashCode ^
       rowCount.hashCode ^
-      sheets.hashCode;
+      sheets.hashCode ^
+      sheetRows.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -200,7 +205,8 @@ class ImportPreview {
           sample == other.sample &&
           sampleLines == other.sampleLines &&
           rowCount == other.rowCount &&
-          sheets == other.sheets;
+          sheets == other.sheets &&
+          sheetRows == other.sheetRows;
 }
 
 /// Định dạng tệp.
@@ -210,4 +216,56 @@ enum TableKind {
 
   /// Excel `.xlsx`.
   xlsx,
+}
+
+/// Tuỳ chọn xuất bảng theo dõi.
+class TrackingExport {
+  /// Loại kỳ.
+  final TrackingPeriodKind period;
+
+  /// Năm của kỳ.
+  final int year;
+
+  /// Tháng 1-12 hoặc quý 1-4.
+  final int index;
+
+  /// Hôm nay `YYYY-MM-DD` (giờ địa phương).
+  final String today;
+
+  /// Ngưỡng "sắp tới hạn" (ngày, 0-30).
+  final int dueSoonDays;
+
+  const TrackingExport({
+    required this.period,
+    required this.year,
+    required this.index,
+    required this.today,
+    required this.dueSoonDays,
+  });
+
+  @override
+  int get hashCode => period.hashCode ^ year.hashCode ^ index.hashCode ^ today.hashCode ^ dueSoonDays.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrackingExport &&
+          runtimeType == other.runtimeType &&
+          period == other.period &&
+          year == other.year &&
+          index == other.index &&
+          today == other.today &&
+          dueSoonDays == other.dueSoonDays;
+}
+
+/// Loại kỳ theo dõi.
+enum TrackingPeriodKind {
+  /// Tháng (`index` 1-12).
+  month,
+
+  /// Quý (`index` 1-4).
+  quarter,
+
+  /// Năm (`index` bỏ qua).
+  year,
 }

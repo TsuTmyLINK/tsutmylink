@@ -26,8 +26,12 @@ use crate::text::{fold, lower};
 pub const MAX_INPUT_BYTES: usize = 16 * 1024 * 1024;
 /// Tổng cỡ giải nén khai trong XLSX tối đa (chặn bom zip).
 pub const MAX_XLSX_UNPACKED: u128 = 128 * 1024 * 1024;
-/// Số dòng dữ liệu tối đa một lần nhập (không kể dòng tiêu đề).
+/// Số dòng dữ liệu tối đa một lần nhập (không kể dòng tiêu đề) - tính trên các trang tính ĐƯỢC CHỌN nhập
+/// ([`plan_import_sheets`]).
 pub const MAX_ROWS: usize = 20_000;
+/// Trần bộ nhớ khi ĐỌC XLSX nhiều trang: tổng dòng mọi trang (T32). Gấp đôi [`MAX_ROWS`] để tệp có trang "Tổng hợp" chép lại
+/// mọi trang cán bộ vẫn mở được rồi bỏ trang đó ở màn xem trước.
+pub const MAX_RAW_ROWS: usize = 2 * MAX_ROWS;
 /// Số cột tối đa.
 pub const MAX_COLS: usize = 64;
 
@@ -138,6 +142,20 @@ pub struct Table {
     pub rows: Vec<Row>,
 }
 
+impl Table {
+    /// Số dòng dữ liệu của từng trang trong [`Table::sheets`] (CSV: rỗng).
+    #[must_use]
+    pub fn sheet_rows(&self) -> Vec<u32> {
+        let mut n = vec![0_u32; self.sheets.len()];
+        for r in &self.rows {
+            if let Some(x) = usize::try_from(r.sheet).ok().and_then(|i| n.get_mut(i)) {
+                *x = x.saturating_add(1);
+            }
+        }
+        n
+    }
+}
+
 /// Đọc tệp CSV/XLSX (nhận định dạng theo nội dung).
 pub fn read_table(bytes: &[u8]) -> Result<Table> {
     if bytes.len() > MAX_INPUT_BYTES {
@@ -156,6 +174,8 @@ type RawRows = Vec<(u32, Vec<String>)>;
 
 /// Số dòng không rỗng đầu trang được dò tìm dòng tiêu đề (mẫu đơn vị: quốc hiệu, tên đơn vị, tên bảng, kỳ theo dõi ở trên).
 pub const HEADER_SCAN_ROWS: usize = 20;
+/// Dòng dư cho khối chữ ký cuối trang (mẫu bảng theo dõi: 3 dòng; để dư) khi chặn cỡ một trang lúc đọc.
+const SIGNATURE_ROWS: usize = 10;
 
 /// Vị trí dòng tiêu đề trong các dòng không rỗng: dòng đầu tiên nhận diện được cột trích yếu và ít nhất 3 trường.
 fn find_header(rows: &[(u32, Vec<String>)]) -> Option<usize> {
@@ -229,7 +249,7 @@ fn shape(format: TableFormat, sheets: Vec<(String, RawRows)>) -> Result<Table> {
         let sheet = u32::try_from(names.len()).unwrap_or(u32::MAX);
         names.push(clean_sheet_name(&name));
         for (line, cells) in it {
-            if rows.len() == MAX_ROWS {
+            if rows.len() == MAX_RAW_ROWS {
                 return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
             }
             rows.push(Row { sheet, line, cells });
@@ -341,13 +361,13 @@ fn read_xlsx(bytes: &[u8]) -> Result<Vec<(String, RawRows)>> {
     if names.is_empty() {
         return Err(TableError::Empty.into());
     }
-    // Trần số dòng áp cho TỔNG mọi trang (T32): một tệp nhiều trang không vượt được giới hạn của một trang.
+    // Trần bộ nhớ áp cho TỔNG mọi trang (T32); trần nhập [`MAX_ROWS`] tính sau, trên trang được chọn.
     let mut total = 0_usize;
     let mut out = Vec::with_capacity(names.len());
     for name in names {
         let cells = xlsx_cells(&mut wb, &name)?;
         total = total.saturating_add(cells.len());
-        if total > MAX_ROWS.saturating_add(HEADER_SCAN_ROWS) {
+        if total > MAX_RAW_ROWS.saturating_add(HEADER_SCAN_ROWS) {
             return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
         }
         out.push((name, cells));
@@ -381,7 +401,8 @@ fn xlsx_cells<RS: Read + Seek>(wb: &mut Xlsx<RS>, sheet: &str) -> Result<Vec<(u3
             }
             Some((l, _)) if *l > line => return Err(TableError::Malformed.into()),
             _ => {
-                if out.len() > MAX_ROWS {
+                // Trần mỗi trang tính cả dòng đầu trang/chữ ký của mẫu đơn vị: trang đủ MAX_ROWS dòng dữ liệu vẫn mở được.
+                if out.len() > MAX_ROWS + HEADER_SCAN_ROWS + SIGNATURE_ROWS {
                     return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
                 }
                 let mut row = vec![String::new(); col + 1];
@@ -731,12 +752,21 @@ pub fn duplicate_key(d: &Document) -> Option<(Direction, String, Option<CivilDat
 }
 
 /// Ô của khối chữ ký cuối mẫu bảng theo dõi.
-const SIGNATURE_CELLS: [&str; 4] = [
+const SIGNATURE_CELLS: [&str; 6] = [
     "nguoi lap bieu",
     "ky ghi ro ho ten",
     "ky va ghi ro ho ten",
     "lanh dao van phong phong tong hop",
+    "lanh dao van phong",
+    "thu truong don vi",
 ];
+
+/// Dòng ngày ký của khối chữ ký ("Xã A, ngày 16 tháng 12 năm 2026"; dạng khoá): kết thúc bằng `ngay N thang N nam NNNN`.
+fn is_signing_date(key: &str) -> bool {
+    let w: Vec<&str> = key.split(' ').collect();
+    let num = |s: &str, max: usize| !s.is_empty() && s.len() <= max && s.bytes().all(|b| b.is_ascii_digit());
+    matches!(w.as_slice(), [.., "ngay", d, "thang", m, "nam", y] if num(d, 2) && num(m, 2) && y.len() == 4 && num(y, 4))
+}
 
 /// Dòng không phải văn bản: mọi ô đã ghép cột đều trống và ô còn lại chỉ là STT (số) hoặc chữ ký (dòng in sẵn của mẫu),
 /// hoặc trống trích yếu mà có ô chữ ký. Dòng có dữ liệu ở cột chưa ghép KHÔNG bị bỏ im lặng - đi kiểm như dòng thường.
@@ -747,7 +777,10 @@ fn is_filler_row(row: &Row, mapping: &[Option<Field>]) -> bool {
             .zip(mapping)
             .filter_map(|(c, f)| f.map(|f| (c, f)))
     };
-    let signature = |c: &String| SIGNATURE_CELLS.contains(&header_key(c).as_str());
+    let signature = |c: &String| {
+        let k = header_key(c);
+        SIGNATURE_CELLS.contains(&k.as_str()) || is_signing_date(&k)
+    };
     if mapped().all(|(c, _)| c.is_empty()) {
         let serial = |c: &String| {
             let t = c.trim();
@@ -770,6 +803,27 @@ pub fn plan_import<S: BuildHasher>(
     default_direction: Direction,
     existing: &HashSet<(Direction, String, Option<CivilDate>), S>,
 ) -> Result<ImportPlan> {
+    plan_import_sheets(table, mapping, default_direction, existing, None)
+}
+
+/// Như [`plan_import`] nhưng chỉ lấy dòng của các trang tính `sheets` (chỉ số trong [`Table::sheets`]); `None` ⇒ mọi trang.
+/// Trần [`MAX_ROWS`] tính trên dòng của trang được chọn. Chỉ số ngoài khoảng bị bỏ qua; không còn dòng nào ⇒
+/// `import.empty`.
+pub fn plan_import_sheets<S: BuildHasher>(
+    table: &Table,
+    mapping: &[Option<Field>],
+    default_direction: Direction,
+    existing: &HashSet<(Direction, String, Option<CivilDate>), S>,
+    sheets: Option<&[u32]>,
+) -> Result<ImportPlan> {
+    let picked = |r: &&Row| sheets.is_none_or(|k| k.contains(&r.sheet));
+    let count = table.rows.iter().filter(picked).count();
+    if count == 0 {
+        return Err(TableError::Empty.into());
+    }
+    if count > MAX_ROWS {
+        return Err(TableError::TooManyRows { max: MAX_ROWS }.into());
+    }
     if mapping.len() != table.headers.len() {
         return Err(TableError::MappingMismatch.into());
     }
@@ -791,7 +845,7 @@ pub fn plan_import<S: BuildHasher>(
         .collect();
     let mut plan = ImportPlan::default();
     let mut in_file = HashSet::new();
-    for row in &table.rows {
+    for row in table.rows.iter().filter(picked) {
         if is_filler_row(row, mapping) {
             plan.skipped = plan.skipped.saturating_add(1);
             continue;
@@ -957,7 +1011,10 @@ fn parse_direction(s: &str) -> std::result::Result<Option<Direction>, ()> {
 fn parse_status(s: &str) -> std::result::Result<Status, ()> {
     match header_key(s).as_str() {
         "" | "moi" | "chua xu ly" | "new" => Ok(Status::New),
-        "dang xu ly" | "dang giai quyet" | "in progress" | "in_progress" => Ok(Status::InProgress),
+        // "Quá hạn" là tình trạng TÍNH từ hạn ở bảng theo dõi xuất ra (ADR-0015 mục 1.1 cột J) ⇒ còn mở, đang xử lý.
+        "dang xu ly" | "dang giai quyet" | "in progress" | "in_progress" | "qua han" => {
+            Ok(Status::InProgress)
+        }
         "da xong" | "xong" | "hoan thanh" | "da hoan thanh" | "da xu ly" | "done" => Ok(Status::Done),
         "huy" | "da huy" | "khong xu ly" | "cancelled" | "canceled" => Ok(Status::Cancelled),
         _ => Err(()),
@@ -1177,6 +1234,8 @@ impl crate::Store {
         Ok(keys)
     }
 }
+
+pub mod tracking;
 
 #[cfg(test)]
 mod tests;
