@@ -116,8 +116,11 @@ Mỗi repo sản phẩm có `network-egress.json` ở gốc (mẫu `templates/ne
    `allow_open_in_browser`, `neutral_hosts`, `exceptions`, `server_egress`) chỉ nhận tên miền đủ điều kiện (>= 2 nhãn): khai `com` sẽ mở cả vùng. Kiểm 1-4 (kể cả cấm SDK telemetry) vẫn áp nguyên. Mẫu
    `templates/network-egress.event-web.json`.
    `org_identity` (bổ sung `v13.96.0`, phiếu XD-0068): app công vụ đăng nhập bằng định danh của đơn vị chủ quản và đồng bộ với máy chủ của
-   đơn vị đó, theo ADR-0035. Giữ `kind` `app`; `product` và miền đơn vị phải có trong bảng mục 4 ADR-0035 (hiện chỉ `tsutmylink`). Đây là ngoại
-   lệ duy nhất cho phép đăng nhập trong sản phẩm (mục 2.2).
+   đơn vị đó, theo ADR-0035. Giữ `kind` `app`; `product` và miền đơn vị phải có trong bảng mục 4 ADR-0035 (từ `v13.101.0` không còn sản phẩm nào). Đây là
+   ngoại lệ duy nhất cho phép đăng nhập trong sản phẩm (mục 2.2).
+   `signed_feed` (bổ sung `v13.101.0`, phiếu XD-0075): app `GET` bộ dữ liệu dùng chung, công khai, có chữ ký Ed25519, do quản trị viên sửa ở
+   trang quản trị riêng, theo [ADR-0037](0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md). Giữ `kind` `app`; `product` và máy chủ phát phải có
+   trong bảng mục 4 ADR-0037 (hiện chỉ `tsutmylink`). Không cho đăng nhập trong app, không gửi dữ liệu người dùng, không cấu hình từ xa.
 6. Cổng có test bằng dữ liệu giả trong bộ quy ước (`scripts/test-check-network-egress.sh`), fail-closed (tệp khai sai JSON ⇒ thoát 2).
 
 Cổng tĩnh không bắt được mọi đường (URL ghép chuỗi, mã nhị phân). Bổ sung bằng **test chế độ máy bay** (`TESTING_QUALITY.md`): app chạy đủ

@@ -1,7 +1,8 @@
 # Mẫu: modal "Ủng hộ tính năng mới" + modal xác nhận mở ra ngoài app
 
 > Áp cho MỌI app TsuMIND (điện thoại, máy tính, web dạng app). Căn cứ: `PRODUCT_POLICY.md` v7.2.0 mục 3, 3.7, 3.9;
-> [ADR-0030](../adr/0030-go-pro-chi-ung-ho-mo-ngoai-app-qua-modal.md). Chuỗi chỉ tiếng Việt (ADR-0021), đặt trong tệp chuỗi `vi` của app.
+> [ADR-0030](../adr/0030-go-pro-chi-ung-ho-mo-ngoai-app-qua-modal.md); từ v7.4.0 mục 3.10 + [ADR-0036](../adr/0036-khong-dan-lien-ket-github-tren-be-mat-nguoi-dung.md)
+> (không lối ra nào tới GitHub của hệ). Chuỗi chỉ tiếng Việt (ADR-0021), đặt trong tệp chuỗi `vi` của app.
 > `{ten}` = tên sản phẩm hiển thị (vd. `TsuFiles`), `{slug}` = mã sản phẩm trong `tokens/products/<id>.json`.
 
 ## 1. Lối vào
@@ -10,6 +11,7 @@
   ở màn khởi động, luồng làm việc chính, thông báo (`PRODUCT_POLICY.md` 3.8).
 - Bản phân phối qua **Google Play / App Store**: KHÔNG có nút này (ADR-0030 mục 3.3). Dựng theo kênh: cờ dựng `TSU_KENH=play|appstore`
   ⇒ bỏ hẳn nút và chuỗi, không chỉ ẩn bằng giao diện.
+- App trong danh sách ngoại lệ ở `PRODUCT_POLICY.md` mục 3: KHÔNG có nút ở mọi kênh, bỏ qua mục 2; modal mở ra ngoài app vẫn bắt buộc.
 
 ## 2. Modal "Ủng hộ tính năng mới" (nguyên văn)
 
@@ -38,7 +40,7 @@
 | Nút chính | Mở {dich} | Mở trang ủng hộ |
 | Nút phụ | Huỷ | |
 
-`{dich}` theo từng lối ra: "trang chủ" (`tsumind.com`), "trang sản phẩm" (`<ten>.tsumind.com`), "ghi chú phát hành", "mã nguồn trên GitHub",
+`{dich}` theo từng lối ra: "trang chủ" (`tsumind.com`), "trang sản phẩm" (`<ten>.tsumind.com`), "ghi chú phát hành" (trang trên miền TsuMIND), "mã nguồn tương ứng" (trang trên miền TsuMIND, chỉ khi giấy phép buộc),
 "trang ủng hộ", "trang cửa hàng". Đích là cửa hàng (scheme cửa hàng ở điểm 4) ⇒ mô tả đổi "trình duyệt" thành tên cửa hàng.
 
 Hành vi (`MUST`):
@@ -50,9 +52,9 @@ Hành vi (`MUST`):
 4. **Danh sách trắng ghim trong mã** (không đọc từ tệp/cấu hình/bản kê). Chỉ hai dạng URL được mở:
    - **`https`**: không thông tin đăng nhập (kể cả `@` rỗng, `:@`), cổng 443 (bỏ trống hoặc ghi `:443`; cổng khác trượt), máy chủ khớp
      đúng một trong: `tsumind.com`; `*.tsumind.com` (so theo nhãn, KHÔNG so chuỗi con - `tsumind.com.evil.vn`, `eviltsumind.com` trượt);
-     `github.com` với đường dẫn bắt đầu `/tsumind-org/`; app ở org khác ghim thêm đúng repo của chính nó - đường dẫn bằng đúng
-     `/<org>/<repo>` hoặc bắt đầu `/<org>/<repo>/` (vd. `/TsuGameLabs/tsumind-<x>`); trang cửa hàng của chính app (`play.google.com/store/apps/details?id=<applicationId của app>`,
-     `apps.microsoft.com/detail/<mã Store của app>`).
+     trang cửa hàng của chính app (`play.google.com/store/apps/details?id=<applicationId của app>`,
+     `apps.microsoft.com/detail/<mã Store của app>`). **Từ ADR-0036 (16/12/2026) bỏ `github.com`** (trước đó: đường dẫn `/tsumind-org/` hoặc
+     đúng repo của app); app gỡ ở bản phát hành kế, kèm ca test chuyển sang cột "Trượt".
    - **Scheme cửa hàng, danh sách đóng**: `market://details?id=<applicationId của app>`, `ms-windows-store://pdp/?productid=<mã Store của
      app>`. So khớp đủ scheme, host, đường dẫn và tham số. Mọi scheme khác (`intent:`, `javascript:`, `file:`, `data:`, `http:`...) trượt.
 5. **Phân tích rồi mở đúng thứ đã kiểm**:
@@ -61,7 +63,7 @@ Hành vi (`MUST`):
    - Phân tích bằng thư viện chuẩn (Dart `Uri.parse`, Rust `url::Url`, C# `Uri.TryCreate(..., UriKind.Absolute)`); host so chữ thường. Host
      kết thúc bằng dấu chấm, hoặc có nhãn bắt đầu `xn--` ⇒ trượt (hệ không dùng tên miền IDN; chặn tên miền đồng hình mà không phải đổi
      IDN - Dart không đổi sang `xn--`).
-   - Đường dẫn GitHub so trên đường dẫn đã chuẩn hoá; có `..`, `%2e`, `%2f`, `%5c` ⇒ trượt. Tham số `id`/`productid` xuất hiện đúng một lần
+   - Đường dẫn (trang cửa hàng) so trên đường dẫn đã chuẩn hoá; có `..`, `%2e`, `%2f`, `%5c` ⇒ trượt. Tham số `id`/`productid` xuất hiện đúng một lần
      và khớp tuyệt đối.
    - Qua hết thì `MUST` mở **chuỗi tuần tự hoá lại từ đối tượng đã phân tích** (Dart `uri.toString()`, Rust `url.as_str()`, C#
      `uri.AbsoluteUri`), không mở chuỗi gốc.
@@ -81,7 +83,7 @@ Hành vi (`MUST`):
    | `https://files.tsumind.com/` | `https://user@tsumind.com/`, `https://@tsumind.com/`, `https://:@tsumind.com/` |
    | `https://tsumind.com:443/` | `https://tsumind.com:8443/` |
    | `https://tsumind.com/a%20b` (`%` ngoài authority) | `https://tsumind.com./`, `https://tsumind.com\@evil.vn/`, `https://%74sumind.com/` |
-   | `https://github.com/tsumind-org/tsufiles` | `https://github.com/khac/tsufiles`, `https://github.com/tsumind-orgx/a`, `https://github.com/TsuGameLabs/tsumind-xkhac` (app ghim `/TsuGameLabs/tsumind-x`) |
+   | | `https://github.com/tsumind-org/tsufiles` (ADR-0036), `https://github.com/khac/tsufiles`, `https://github.com/tsumind-orgx/a` |
    | `market://details?id=<applicationId của app>` | `https://github.com/tsumind-org/../khac/x`, `https://github.com.evil.vn/tsumind-org/` |
    | `https://play.google.com/store/apps/details?id=<applicationId của app>` | cùng trang với `id` của app khác, hoặc `id` lặp hai lần |
    | | `https://xn--tsumnd-x.com/`, `https://tsumínd.com/`, `javascript:alert(1)`, `intent://...`, `file:///`, `data:text/html,x` |

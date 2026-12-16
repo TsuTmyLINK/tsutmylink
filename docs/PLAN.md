@@ -638,10 +638,10 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 ### Phase QT0 - Cổng kiến trúc và bảo mật (trước mọi mã sản phẩm)
 
 - [x] ADR-0019; phiếu `XD` gửi bộ quy ước (ngoại lệ ADR-0008); phiếu `HD` gửi `ubnd` (tách, rút `HD-0216` + `HD-0218`)
-- [ ] Bộ quy ước ghi ngoại lệ cho máy chủ riêng + danh bạ tải qua mạng; xử lý dòng tsutmylink trong ADR-0035
+- [x] Bộ quy ước ghi ngoại lệ cho máy chủ riêng + danh bạ tải qua mạng; xử lý dòng tsutmylink trong ADR-0035 - ADR-0037, `v13.101.0` (16/12, `XD-0075` ⇒ `HD-0226`; ADR-0019 đã sửa cho khớp)
 - [ ] THREAT_MODEL: chiếm tài khoản quản trị, lộ khoá ký danh bạ, bản phát giả/cũ, leo quyền, CSRF/XSS, dò mật khẩu, lộ CSDL; đóng T33-T36
-- [ ] Spike đo: Argon2id trên Workers gói miễn phí; D1 cho phiên + kiểm toán; ghi số đo và chốt nền tảng vào ADR-0019
-- [ ] Chốt miền trang quản trị, luật hai người khi phát hành, ngân sách giới hạn tần suất
+- [ ] Spike đo: Argon2id trên Workers gói miễn phí (không đạt ⇒ chỉ passkey, không hạ tham số băm); D1 cho phiên + kiểm toán có chuỗi băm; ghi số đo và chốt nền tảng vào ADR-0019
+- [ ] Chốt cách áp luật hai người khi phát hành, ngân sách giới hạn tần suất (hai tên miền đã chốt ở ADR-0037 mục 4)
 - [ ] Rà độc lập opus kiến trúc bảo mật
 
 **Nghiệm thu**: bốn điều kiện ADR-0019 mục 2.7 đều đạt, có bằng chứng. **Mô hình**: Opus
@@ -651,6 +651,8 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 - [ ] `admin/` (SPA) + `admin/worker/` (API), TypeScript `strict`, D1 có migration đánh số, hợp đồng API viết trước
 - [ ] Môi trường thử tách production; CI: typecheck, test, lint, quét phụ thuộc; deploy qua GitHub Actions `environment: production`
 - [ ] Header an toàn (CSP chặt, HSTS), `noindex`, log có cấu trúc không chứa bí mật hay dữ liệu cá nhân
+- [ ] Cloudflare Access phủ cả tên miền kể cả `/api`; Worker kiểm JWT của Access trước cả tệp tĩnh (test ca thiếu/sai/hết hạn/không tải được khoá); tắt `workers.dev`, `*.pages.dev`, URL xem trước
+- [ ] Khai `signed_feed.admin_egress` trong `network-egress.json`; trang đăng nhập khai ở `.central-login-allow` kèm lý do `ADR-0037`
 
 **Nghiệm thu**: trang quản trị rỗng + `/api/health` chạy trên môi trường thử, CI xanh. **Mô hình**: Sonnet
 
@@ -658,8 +660,8 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 - [ ] Tạo tài khoản chủ đầu tiên bằng lệnh một lần; mời người dùng bằng liên kết một lần có hạn; không tự đăng ký
 - [ ] Đăng nhập + MFA bắt buộc (passkey, TOTP, mã dự phòng); phiên phía máy chủ, xem và thu hồi từng phiên; chống CSRF
-- [ ] Màn quản lý tài khoản: tạo, sửa, khoá, xoá mềm + khôi phục, đặt lại mật khẩu, buộc đổi mật khẩu, gán vai trò (cả loại "người dùng app")
-- [ ] Bốn vai trò theo ADR-0019 mục 2.3, mặc định từ chối; xác thực lại cho thao tác nhạy; giới hạn tần suất + khoá tạm
+- [ ] Màn quản lý tài khoản: tạo, sửa, khoá, xoá mềm + khôi phục, đặt lại mật khẩu, buộc đổi mật khẩu, gán vai trò (KHÔNG làm loại "người dùng app" - chưa được duyệt, ADR-0019 mục 2.5)
+- [ ] Bốn vai trò theo ADR-0019 mục 2.3, mặc định từ chối; xác thực lại trong 5 phút cho thao tác nhạy; giới hạn tần suất + khoá tạm; email Access = tài khoản đăng nhập
 - [ ] Test: ma trận vai trò × hành động (cả ca 403), hết hạn phiên, dùng lại liên kết mời, dò mật khẩu
 
 **Nghiệm thu**: ma trận quyền đạt 100%, không API nào trả dữ liệu khi chưa đăng nhập; rà độc lập opus ĐẠT. **Mô hình**: Opus
@@ -667,21 +669,21 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 ### Phase QT3 - Quản lý Danh bạ hệ thống trên web
 
 - [ ] Mô hình dữ liệu: nhóm (tên, biểu tượng, thứ tự) và mục (tên, mô tả, URL, từ khoá tìm, thứ tự, ẩn/hiện); nhập một lần từ `packs/*.json` hiện có
-- [ ] Giao diện thêm, sửa, xoá mềm, kéo sắp thứ tự, tìm kiếm; kiểm URL (https, chặn IP riêng, miền nội bộ, token trong tham số)
-- [ ] Luồng nháp → xem trước đúng như trong app → bảng khác biệt → phát hành → khôi phục phiên bản cũ
-- [ ] Sinh bản phát có số phiên bản tăng dần + chữ ký Ed25519 bằng khoá riêng của danh bạ; phục vụ tĩnh có `ETag`
+- [ ] Giao diện thêm, sửa, xoá mềm, kéo sắp thứ tự, tìm kiếm; máy chủ từ chối phát hành mục app không mở được (bộ kiểm cú pháp của app: `http://`, `userinfo`, `xn--`...), IP riêng, miền nội bộ, token trong tham số
+- [ ] Luồng nháp → xem trước đúng như trong app → bảng khác biệt → phát hành → khôi phục phiên bản cũ (phát lại nội dung cũ với số MỚI)
+- [ ] Sinh bản phát có số phiên bản tăng dần + chữ ký Ed25519 bằng khoá riêng của danh bạ; phục vụ tĩnh có `ETag` tại `danhba-tmylink.tsumind.com` (không đường ghi)
 - [ ] Test vector chữ ký dùng chung cho Worker và lõi Rust
 
 **Nghiệm thu**: sửa một link trên môi trường thử, phát hành, tải bản phát bằng `curl` và kiểm chữ ký đạt; khôi phục về bản trước đạt. **Mô hình**: Opus → Sonnet
 
 ### Phase QT4 - App dùng danh bạ tập trung, bỏ bước nhập gói cấu hình
 
-- [ ] Lõi Rust: tải, kiểm chữ ký bằng khoá ghim, chống hạ phiên bản, giới hạn kích thước, giữ bản tốt cuối; fuzz bộ đọc bản phát
-- [ ] Bộ cài mang sẵn một bản danh bạ; kiểm bản mới khi mở app và định kỳ; khai `network-egress.json`
+- [ ] Lõi Rust: tải, kiểm chữ ký bằng hai khoá ghim (số phát hành so theo từng khoá; nhận bản ký khoá dự phòng ⇒ bỏ hẳn khoá cũ), chống hạ phiên bản, giới hạn kích thước, giữ bản tốt cuối; fuzz bộ đọc bản phát
+- [ ] Bộ cài mang sẵn một bản danh bạ; kiểm bản mới khi mở app và định kỳ; khai khối `signed_feed` trong `network-egress.json`
 - [ ] Nâng cấp từ máy đang dùng gói: ghép mục trùng (giữ ghim, giữ cờ giám sát khi URL không đổi), mục lạ thành mục riêng trên máy
 - [ ] Giao diện: gỡ nút "Nhập gói cấu hình" khỏi màn Danh bạ, sửa trạng thái trống; nhập tệp chuyển vào Cài đặt > Nâng cao
 - [ ] Trường "Tên đơn vị" trong Cài đặt cho bảng theo dõi xuất Excel (thay nguồn từ gói cấu hình), điền sẵn từ gói đã cài
-- [ ] Bản phát không bật được giám sát, không khai được dải IP riêng (test)
+- [ ] Bản phát không bật được giám sát, không khai được dải IP riêng; URL của mục đổi ⇒ cờ giám sát tắt lại (test)
 
 **Nghiệm thu**: máy mới cài thấy danh bạ ngay không thao tác gì; sửa trên web thì máy Windows + Android thật thấy ở lần kiểm kế; chế độ máy bay vẫn mở được danh bạ; nâng từ bản đang phát hành không mất mục nào. **Mô hình**: Opus → Sonnet
 

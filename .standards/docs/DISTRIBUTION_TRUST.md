@@ -1,4 +1,4 @@
-# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.8.1)
+# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.9.0)
 
 > Mọi sản phẩm TsuMIND phát hành thành tệp cài `MUST` đến tay người dùng qua kênh mà hệ điều hành, trình duyệt và
 > phần mềm diệt virus đã tin, với chữ ký và nguồn gốc kiểm chứng được. Tài liệu này quy định kênh theo từng nền tảng
@@ -130,8 +130,9 @@ theo [`PRODUCT_POLICY.md`](PRODUCT_POLICY.md) mục 2.1, để đầu 2027 chỉ
 ## 2. Chuỗi cung ứng - chứng minh tệp là của TsuMIND (MUST)
 
 1. `SHA256SUMS.txt` + `SHA256SUMS.txt.sigstore.json` (ký keyless Sigstore) trên mọi Release.
-2. **Chứng thực nguồn gốc dựng** (GitHub artifact attestations / SLSA provenance) cho mọi tệp: người dùng kiểm bằng
-   `gh attestation verify <tệp> --repo tsumind-org/<repo>`.
+2. **Chứng thực nguồn gốc dựng** (GitHub artifact attestations / SLSA provenance) cho mọi tệp, kiểm bằng
+   `gh attestation verify <tệp> --repo tsumind-org/<repo>` - lệnh này chỉ ghi trong README repo và hồ sơ nộp duyệt; trang Tải về hướng dẫn
+   người dùng bằng SHA-256 + chữ ký công bố trên website (v1.9.0, ADR-0036, `PRODUCT_POLICY.md` 3.10).
 3. **SBOM** (CycloneDX hoặc SPDX) đính kèm Release.
 4. Dựng trên runner GitHub sạch từ thẻ bất biến; action ghim SHA; khoá ký nằm ở dịch vụ ký/HSM hoặc bí mật môi trường có
    người duyệt - KHÔNG trong repo, KHÔNG trên máy dev.
