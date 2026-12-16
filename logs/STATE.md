@@ -86,11 +86,12 @@
   60 giây / 3 phút); phiếu `KN-0063` gửi bộ quy ước (đề nghị báo lotus-share, tsuscan). Tồn đọng thấp: bỏ dở màn xác nhận phải chờ 3 phút (cân
   nhắc nút Huỷ sau 30 giây); nếu thêm quyền `UPDATE_PACKAGES_WITHOUT_USER_ACTION` thì phải nâng mốc 60 giây ở `UpdateRules.stuckTimeoutMs`.
   Bước kế: GV2, nhánh mới từ `main`.
-- [ ] **GV2 - bảng đôn đốc** (ĐANG LÀM, nhánh `gv2/bang-don-doc`, chưa mở PR): XONG 16/12 lõi + FFI (`tabular::tracking`, lọc
-  leader/department/no_due, `document_values`), giao diện "Đôn đốc" ở Sổ văn bản + xuất bảng theo dõi theo kỳ (chủ dự án chốt 16/12: vị trí
-  cạnh Đến|Đi; đầu trang CHỈ từ gói cấu hình); golden cập nhật (màn 360 bỏ biểu tượng trên 3 lựa chọn). CÒN: mốc nhắc chọn được (3/1/0 ngày)
-  + nhắc "chưa có hạn"; thao tác nhanh từ bảng; gom GV1 (chọn trang tính khi nhập); kiểm tệp xuất bằng `openpyxl` trong CI; rà độc lập
-  opus (làn C - đụng xuất tệp) ⇒ PR ⇒ gộp.
+- [ ] **GV2 - bảng đôn đốc** (ĐANG LÀM, nhánh `gv2/bang-don-doc`, chưa mở PR): XONG 16/12 mọi mục mã: lõi + FFI (`tabular::tracking`,
+  lọc leader/department/no_due, `document_values`), giao diện "Đôn đốc" ở Sổ văn bản + xuất bảng theo dõi theo kỳ (chủ dự án chốt 16/12:
+  vị trí cạnh Đến|Đi; đầu trang CHỈ từ gói cấu hình); mốc nhắc chọn được 3/1/đúng hạn + nhắc chưa có hạn (thứ Hai); thao tác nhanh từ
+  menu dòng (tình trạng / sản phẩm / gia hạn); chọn trang tính khi nhập + trần dòng hai tầng (T32); kiểm XLSX bằng `openpyxl` trong CI
+  (`rust.yml`). CÒN: `flutter test` toàn bộ xanh ⇒ rà độc lập opus (làn C - đụng workflow + xuất/nhập tệp) ⇒ PR ⇒ CI ⇒ gộp qua
+  `duyet-pr.py`. Chọn nhiều = VB1.
 - [ ] **UH1 - gỡ nút "Ủng hộ"** (chủ dự án 16/12/2026; nhánh riêng từ `main`, SAU GV2): gỡ nút ở Cài đặt > Giới thiệu, `showSupportDialog`,
   `supportEnabled`, chuỗi `supportButton`, mục URL ủng hộ ở `link_policy.dart`, `support_button_channel_test.dart` + bước CI kênh `play`
   kiểm `support-button`; ADR repo (ngoại lệ ADR-0030 bộ quy ước - ADR-0030 chỉ quy định chỗ đặt, không bắt buộc có nút) + phiếu `XD` gửi

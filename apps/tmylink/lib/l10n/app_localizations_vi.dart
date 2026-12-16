@@ -544,6 +544,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get docsSaved => 'Đã lưu văn bản.';
 
   @override
+  String get quickStatus => 'Đổi tình trạng';
+
+  @override
+  String get quickStatusTitle => 'Tình trạng xử lý';
+
+  @override
+  String get quickOutput => 'Ghi sản phẩm / văn bản kết quả';
+
+  @override
+  String get quickOutputTitle => 'Sản phẩm / văn bản kết quả';
+
+  @override
+  String get quickExtend => 'Gia hạn';
+
+  @override
+  String get quickExtendTitle => 'Chọn hạn xử lý mới';
+
+  @override
   String get docsDeleted => 'Đã xoá văn bản.';
 
   @override

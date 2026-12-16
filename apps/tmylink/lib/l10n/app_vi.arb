@@ -305,6 +305,12 @@
     }
   },
   "docsSaved": "Đã lưu văn bản.",
+  "quickStatus": "Đổi tình trạng",
+  "quickStatusTitle": "Tình trạng xử lý",
+  "quickOutput": "Ghi sản phẩm / văn bản kết quả",
+  "quickOutputTitle": "Sản phẩm / văn bản kết quả",
+  "quickExtend": "Gia hạn",
+  "quickExtendTitle": "Chọn hạn xử lý mới",
   "docsDeleted": "Đã xoá văn bản.",
   "docsSecretWarning": "Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá và chỉ lưu trên máy này.",
   "docsNoNumber": "(chưa có số)",

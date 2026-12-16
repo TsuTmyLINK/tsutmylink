@@ -1057,6 +1057,42 @@ abstract class AppLocalizations {
   /// **'Đã lưu văn bản.'**
   String get docsSaved;
 
+  /// No description provided for @quickStatus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tình trạng'**
+  String get quickStatus;
+
+  /// No description provided for @quickStatusTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tình trạng xử lý'**
+  String get quickStatusTitle;
+
+  /// No description provided for @quickOutput.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi sản phẩm / văn bản kết quả'**
+  String get quickOutput;
+
+  /// No description provided for @quickOutputTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sản phẩm / văn bản kết quả'**
+  String get quickOutputTitle;
+
+  /// No description provided for @quickExtend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gia hạn'**
+  String get quickExtend;
+
+  /// No description provided for @quickExtendTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn hạn xử lý mới'**
+  String get quickExtendTitle;
+
   /// No description provided for @docsDeleted.
   ///
   /// In vi, this message translates to:

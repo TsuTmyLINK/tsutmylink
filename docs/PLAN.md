@@ -613,7 +613,9 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 - [x] Mốc nhắc chọn được (mặc định 3 ngày, 1 ngày, đúng hạn) + nhắc "chưa có hạn"; thông báo chỉ số đếm (T20)
   (16/12: nhắc đúng mốc thay vì dồn mỗi ngày trong khoảng "trước N ngày"; khoá cũ `lead_days` chuyển thành {N, 1, 0}; quá hạn vẫn
   nhắc hằng ngày; chưa có hạn: thứ Hai hằng tuần, có công tắc; `reminders_test.dart`)
-- [ ] Thao tác nhanh: đổi trạng thái/ghi sản phẩm/gia hạn từ bảng; chọn nhiều (gộp với VB1)
+- [x] Thao tác nhanh: đổi trạng thái/ghi sản phẩm/gia hạn từ bảng; chọn nhiều (gộp với VB1)
+  (16/12: menu dòng ở mọi chế độ của Sổ văn bản - `quick_actions.dart`, ghi qua `update` như biểu mẫu, "Đã xong" ghi ngày xong;
+  chọn nhiều + ghi cả lô một giao dịch thuộc VB1 như PLAN đã gộp - không làm ở GV2; `follow_up_test.dart`)
 - [x] Gom từ GV1: chọn trang tính ở màn xem trước nhập (trang "Tổng hợp" trùng tiêu đề), trần tổng dòng chỉ tính trang được lấy
   (16/12: lõi `plan_import_sheets` + `Table::sheet_rows`, trần nhập `MAX_ROWS` trên trang được chọn, trần đọc thô `MAX_RAW_ROWS` =
   2 x `MAX_ROWS` (T32); FFI `check_import`/`commit_import` nhận `sheets`; màn xem trước có ô chọn trang, "Tổng hợp" mặc định bỏ)

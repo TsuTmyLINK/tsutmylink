@@ -78,4 +78,46 @@ void main() {
     expect(name, 'bang-theo-doi-don-doc-2026-12-02.xlsx');
     expect(mime, contains('spreadsheetml'));
   });
+
+  testWidgets('thao tác nhanh từ menu dòng: đổi tình trạng, ghi sản phẩm, gia hạn', (tester) async {
+    final (p, _) = await pumpApp(tester);
+    await openFollowUp(tester);
+    Future<void> menu(String id, String action) async {
+      await tester.tap(find.byKey(ValueKey('doc-menu-$id')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('quick-menu-$action')));
+      await tester.pumpAndSettle();
+    }
+
+    // Ghi sản phẩm.
+    await menu('d3', 'output');
+    await tester.enterText(find.byKey(const ValueKey('quick-output')), '  Báo cáo giả số 5  ');
+    await tester.tap(find.byKey(const ValueKey('quick-output-save')));
+    await tester.pumpAndSettle();
+    expect((await p.docs.get('d3')).expectedOutput, 'Báo cáo giả số 5');
+    expect(find.text('Đã lưu văn bản.'), findsOneWidget);
+
+    // Gia hạn: chọn ngày 20 của tháng đang hiện (hạn cũ 04/12/2026).
+    await menu('d3', 'extend');
+    expect(find.text('Chọn hạn xử lý mới'), findsOneWidget);
+    await tester.tap(find.text('20'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect((await p.docs.get('d3')).dueOn, '2026-12-20');
+
+    // Đổi tình trạng sang Đã xong ⇒ ghi ngày xong = hôm nay, văn bản rời bảng đôn đốc (chỉ việc còn mở).
+    await menu('d3', 'status');
+    await tester.tap(find.byKey(const ValueKey('quick-status-done')));
+    await tester.pumpAndSettle();
+    final d3 = await p.docs.get('d3');
+    expect((d3.status, d3.doneOn, d3.expectedOutput), (DocStatus.done, '2026-12-02', 'Báo cáo giả số 5'));
+    expect(find.text('12/TB-UBND'), findsNothing);
+
+    // Huỷ hộp thoại ⇒ không ghi.
+    final before = await p.docs.get('d2');
+    await menu('d2', 'status');
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect((await p.docs.get('d2')).status, before.status);
+  });
 }

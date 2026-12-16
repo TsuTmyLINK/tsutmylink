@@ -13,6 +13,7 @@ import '../../ui/widgets/record_footer.dart';
 import 'document_form.dart';
 import 'document_labels.dart';
 import 'import_documents.dart';
+import 'quick_actions.dart';
 
 /// Mã bảng cho ghi nhớ cỡ trang + cột (`DATA_TABLE.md` mục 5).
 const documentsTableId = 'documents';
@@ -760,21 +761,39 @@ class _RowMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return PopupMenuButton<bool>(
+    Widget item(IconData icon, String text) =>
+        ListTile(leading: Icon(icon), title: Text(text), contentPadding: EdgeInsets.zero);
+    // `null` = sửa, `QuickAction` = thao tác nhanh (PLAN GV2), `false` = xoá.
+    return PopupMenuButton<Object>(
+      key: ValueKey('doc-menu-${doc.id}'),
       tooltip: l.docsRowActions(doc.number.isEmpty ? l.docsNoNumber : doc.number),
       icon: const Icon(Icons.more_vert),
-      onSelected: (delete) => delete ? onDelete(doc) : onEdit(doc),
+      onSelected: (v) => switch (v) {
+        final QuickAction a => unawaited(runQuickAction(context, doc, a)),
+        false => onDelete(doc),
+        _ => onEdit(doc),
+      },
       itemBuilder: (_) => [
+        PopupMenuItem(value: true, child: item(Icons.edit_outlined, l.docsEdit)),
+        const PopupMenuDivider(),
         PopupMenuItem(
-          value: false,
-          child: ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: Text(l.docsEdit),
-            contentPadding: EdgeInsets.zero,
-          ),
+          key: const ValueKey('quick-menu-status'),
+          value: QuickAction.status,
+          child: item(Icons.flag_outlined, l.quickStatus),
         ),
         PopupMenuItem(
-          value: true,
+          key: const ValueKey('quick-menu-output'),
+          value: QuickAction.output,
+          child: item(Icons.task_outlined, l.quickOutput),
+        ),
+        PopupMenuItem(
+          key: const ValueKey('quick-menu-extend'),
+          value: QuickAction.extend,
+          child: item(Icons.event_repeat_outlined, l.quickExtend),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: false,
           child: ListTile(
             leading: Icon(Icons.delete_outline, color: context.palette.danger),
             title: Text(l.actionDelete),
