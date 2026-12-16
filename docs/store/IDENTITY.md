@@ -26,4 +26,4 @@
 | Xếp hạng nội dung (IARC) | Không bạo lực, không nội dung người lớn, không mua trong app, không chia sẻ vị trí; người dùng KHÔNG tương tác với nhau qua app ⇒ dự kiến 3+/Mọi lứa tuổi | hành vi app | đề xuất - 👤 trả lời bảng IARC |
 | Tờ khai dữ liệu | Không thu thập, không chia sẻ dữ liệu; không tài khoản; mạng chỉ theo `network-egress.json` (bản kê phiên bản E1, đồng bộ LAN E4, giám sát HEAD do người dùng bật - ADR-0007) | `network-egress.json`, `docs/THREAT_MODEL.md` | chốt theo mã P8 |
 | Tính năng AI tạo sinh | Không có | mã app | chốt |
-| Thanh toán | Miễn phí, không mua trong app; chỉ nút "Ủng hộ" dẫn tới `tsumind.com/ung-ho?app=tmylink` (không có ở bản `play`/`appstore`, ADR-0030 bộ quy ước) | - | chốt |
+| Thanh toán | Miễn phí, không mua trong app; không có nút "Ủng hộ" ở mọi kênh (ADR-0018) | - | chốt |

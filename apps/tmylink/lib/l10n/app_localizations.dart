@@ -2809,48 +2809,6 @@ abstract class AppLocalizations {
   /// **'Cho phép'**
   String get captureEnable;
 
-  /// No description provided for @supportButton.
-  ///
-  /// In vi, this message translates to:
-  /// **'Ủng hộ'**
-  String get supportButton;
-
-  /// No description provided for @supportTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Ủng hộ tính năng mới'**
-  String get supportTitle;
-
-  /// No description provided for @supportBody1.
-  ///
-  /// In vi, this message translates to:
-  /// **'Tsu Tmy LINK được tác giả xây dựng từ nhu cầu thực tế hằng ngày và phát hành miễn phí, không quảng cáo, không thu thập dữ liệu.'**
-  String get supportBody1;
-
-  /// No description provided for @supportBody2.
-  ///
-  /// In vi, this message translates to:
-  /// **'Nếu Tsu Tmy LINK có ích với bạn, khoản ủng hộ giúp tác giả có thêm thời gian phát triển tính năng mới cho Tsu Tmy LINK. Ủng hộ là tự nguyện và không mở khoá gì thêm: mọi tính năng vẫn miễn phí cho tất cả mọi người.'**
-  String get supportBody2;
-
-  /// No description provided for @supportBody3.
-  ///
-  /// In vi, this message translates to:
-  /// **'Kênh ủng hộ được công bố duy nhất tại tsumind.com.'**
-  String get supportBody3;
-
-  /// No description provided for @supportOpen.
-  ///
-  /// In vi, this message translates to:
-  /// **'Mở trang ủng hộ'**
-  String get supportOpen;
-
-  /// No description provided for @supportClose.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đóng'**
-  String get supportClose;
-
   /// No description provided for @externalTitle.
   ///
   /// In vi, this message translates to:
@@ -2880,12 +2838,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Huỷ'**
   String get externalCancel;
-
-  /// No description provided for @externalTargetSupport.
-  ///
-  /// In vi, this message translates to:
-  /// **'trang ủng hộ'**
-  String get externalTargetSupport;
 
   /// No description provided for @externalTargetDownload.
   ///

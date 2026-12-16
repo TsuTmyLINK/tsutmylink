@@ -1179,13 +1179,6 @@
   "captureEnableTitle": "Cho phép chụp màn hình?",
   "captureEnableBody": "Ảnh chụp màn hình có thể chứa trích yếu văn bản, tên người và danh bạ hệ thống. Ảnh nằm ngoài vùng mã hoá của app và có thể được điện thoại tự sao lưu lên đám mây. Chỉ bật khi thật cần, tắt lại sau khi chụp xong.",
   "captureEnable": "Cho phép",
-  "supportButton": "Ủng hộ",
-  "supportTitle": "Ủng hộ tính năng mới",
-  "supportBody1": "Tsu Tmy LINK được tác giả xây dựng từ nhu cầu thực tế hằng ngày và phát hành miễn phí, không quảng cáo, không thu thập dữ liệu.",
-  "supportBody2": "Nếu Tsu Tmy LINK có ích với bạn, khoản ủng hộ giúp tác giả có thêm thời gian phát triển tính năng mới cho Tsu Tmy LINK. Ủng hộ là tự nguyện và không mở khoá gì thêm: mọi tính năng vẫn miễn phí cho tất cả mọi người.",
-  "supportBody3": "Kênh ủng hộ được công bố duy nhất tại tsumind.com.",
-  "supportOpen": "Mở trang ủng hộ",
-  "supportClose": "Đóng",
   "externalTitle": "Mở {target} trên {domain}?",
   "@externalTitle": {
     "placeholders": {
@@ -1215,7 +1208,6 @@
     }
   },
   "externalCancel": "Huỷ",
-  "externalTargetSupport": "trang ủng hộ",
   "externalTargetDownload": "trang tải về",
   "externalTargetStore": "trang cửa hàng",
   "attachmentsTitle": "Tệp đính kèm",
