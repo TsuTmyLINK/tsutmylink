@@ -17,6 +17,7 @@ nang-ban-ke.py
 check-logo-nen.py
 check-nen-tang-dung.py
 check-ma-goi.py
+check-lien-ket-github.py
 check-giao-dien-app.py
 check-install-update.sh
 kiem-lan-a.py

@@ -311,14 +311,14 @@ mod tests {
         );
         assert!(cache.load(now, keys::PRODUCTION).is_some());
         // VK-0001 (09/12/2026): bản kê đã có `tsutmylink` kênh `github` (>= 26.12.0803) ⇒ bản cũ bị khoá + có huy hiệu trên CẢ
-        // Windows lẫn Android (`latest` cấp kênh), URL cập nhật là trang Release của repo; bản mới nhất thì mở.
+        // Windows lẫn Android (`latest` cấp kênh); `url` của bản kê là trang Release GitHub (lớp máy) nên người dùng được đưa về
+        // trang Tải về trên website (HD-0220); bản mới nhất thì mở.
         for platform in [Platform::Windows, Platform::Android] {
             let g = cached(&cache, now, "26.12.0201", Channel::Github, platform);
             assert!(g.locked, "{platform:?}: 26.12.0201 phải bị khoá");
             assert!(g.behind >= 1);
             assert!(
-                g.update_url
-                    .starts_with("https://github.com/TsuTmyLINK/tsutmylink/releases/"),
+                g.update_url.starts_with("https://tmylink.tsumind.com/"),
                 "{platform:?}: {}",
                 g.update_url
             );

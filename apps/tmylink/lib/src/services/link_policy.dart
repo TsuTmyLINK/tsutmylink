@@ -17,12 +17,10 @@ const appPackageId = 'com.tsumind.tmylink';
 /// `ms-windows-store://` và `apps.microsoft.com` đều trượt. Có mã thì ghim tại đây (không đọc từ cấu hình).
 const msStoreProductId = '';
 
-/// Repo của chính app (ngoài org `tsumind-org`, ghim đúng repo - mẫu mục 3 điểm 4).
-const appGithubRepo = '/TsuTmyLINK/tsutmylink';
-
-/// URL Release mặc định - khớp `DEFAULT_UPDATE_URL` của lõi (`crates/tmylink-core/src/integrity.rs`). Dùng khi `updateUrl`
-/// của bản kê trượt danh sách trắng, để người dùng ở modal khoá vẫn có lối tải thủ công.
-const defaultUpdateUrl = 'https://github.com/TsuTmyLINK/tsutmylink/releases/latest';
+/// Trang Tải về mặc định - khớp `DEFAULT_UPDATE_URL` của lõi (`crates/tmylink-core/src/integrity.rs`). Dùng khi `updateUrl`
+/// của bản kê trượt danh sách trắng, để người dùng ở modal khoá vẫn có lối tải thủ công. Là trang trên website sản phẩm,
+/// KHÔNG phải trang Release GitHub (bộ quy ước `PRODUCT_POLICY.md` mục 3.10, ADR-0036, phiếu HD-0220).
+const defaultUpdateUrl = 'https://tmylink.tsumind.com/tai-ve/';
 
 /// Phần authority (giữa `//` và `/`, `?`, `#` đầu tiên) của chuỗi gốc; rỗng khi không có `//`.
 String _authority(String raw) {
@@ -79,14 +77,6 @@ Uri? _parseHttps(String raw, {bool asciiOnlyInAuthority = false}) {
   return u;
 }
 
-/// Đường dẫn GitHub đã chuẩn hoá, không có đoạn `..` hay mã hoá `.`/`/`/`\`.
-bool _pathClean(Uri u, String raw) {
-  final lower = raw.toLowerCase();
-  if (lower.contains('%2e') || lower.contains('%2f') || lower.contains('%5c')) return false;
-  if (raw.contains('/../') || raw.endsWith('/..') || raw.contains('/./')) return false;
-  return !u.pathSegments.contains('..') && !u.pathSegments.contains('.');
-}
-
 /// Tham số `key` xuất hiện đúng một lần và bằng tuyệt đối `want` (không tham số nào khác).
 bool _onlyParam(Uri u, String key, String want) {
   if (want.isEmpty) return false;
@@ -120,13 +110,9 @@ Uri? allowedAppLink(String raw) {
   if (u == null) return null;
   if (u.hasPort && u.port != 443) return null;
   final host = u.host; // `Uri` đã hạ chữ thường.
+  // `github.com` KHÔNG còn trong danh sách trắng (PRODUCT_POLICY 3.10, mẫu `UNG_HO_VA_MO_NGOAI_APP.md`): app không mở
+  // trang repo/Release của hệ cho người dùng; URL Release chỉ dùng ở lớp máy (tải gói cập nhật trong lõi).
   if (host == 'tsumind.com' || host.endsWith('.tsumind.com')) return u;
-  if (host == 'github.com') {
-    if (!_pathClean(u, raw)) return null;
-    final p = u.path;
-    if (p.startsWith('/tsumind-org/') || p == appGithubRepo || p.startsWith('$appGithubRepo/')) return u;
-    return null;
-  }
   if (host == 'play.google.com' && u.path == '/store/apps/details') {
     return _onlyParam(u, 'id', appPackageId) ? u : null;
   }

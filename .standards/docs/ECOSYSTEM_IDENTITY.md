@@ -1,4 +1,4 @@
-# NHẬN DIỆN HỆ SINH THÁI TSUMIND (v4.4.0)
+# NHẬN DIỆN HỆ SINH THÁI TSUMIND (v4.5.0)
 
 > `https://tsumind.com` là nhà chung của mọi dịch vụ, sản phẩm và công cụ trong hệ
 > sinh thái. Tài liệu này quy định mọi project **tự khai mình thuộc về đâu** như
@@ -148,8 +148,9 @@ Hộp thoại **Giới thiệu** `MUST` có dấu hiệu, tên sản phẩm, chu
 - Hero trang chủ: dòng trên **Phần mềm TsuMIND**, dòng dưới **Làm được, dùng được, chơi được**.
 - Thẻ sản phẩm ở trang chủ KHÔNG hiện lệnh cài (chỉ ở `/apps`); thẻ không có dòng "Dựa trên…" (ghi công dự án gốc ở
   `NOTICE` và website sản phẩm theo giấy phép).
-- Nút dẫn tới website sản phẩm: **Website dự án** (biểu tượng quả địa cầu). Nút dẫn ra `github.com` (tải bản phát
-  hành, mã nguồn) `MUST` dùng **biểu tượng GitHub** để người dùng biết trước sẽ sang trang khác.
+- Nút dẫn tới website sản phẩm: **Website dự án** (biểu tượng quả địa cầu). Website và app **không có nút dẫn ra GitHub của hệ**
+  (v4.5.0, 16/12/2026, `PRODUCT_POLICY.md` 3.10, ADR-0036 - thay quy định cũ "nút dẫn ra `github.com` dùng biểu tượng GitHub"): nút Tải
+  về dẫn trang trên miền TsuMIND; lệnh cài có URL GitHub chỉ hiện dạng chữ trong khối mã sao chép được.
 
 ---
 

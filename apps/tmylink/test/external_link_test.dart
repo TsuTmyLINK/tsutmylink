@@ -52,9 +52,7 @@ void main() {
       'https://files.tsumind.com/',
       'https://tsumind.com:443/',
       'https://tsumind.com/a%20b',
-      'https://github.com/tsumind-org/tsufiles',
-      'https://github.com/TsuTmyLINK/tsutmylink',
-      'https://github.com/TsuTmyLINK/tsutmylink/releases/latest',
+      'https://tmylink.tsumind.com/tai-ve/',
       'market://details?id=$appPackageId',
       'https://play.google.com/store/apps/details?id=$appPackageId',
       _sample,
@@ -70,9 +68,13 @@ void main() {
       'https://tsumind.com./',
       r'https://tsumind.com\@evil.vn/',
       'https://%74sumind.com/',
+      // `github.com` không còn trong danh sách trắng (PRODUCT_POLICY 3.10, HD-0220): repo/Release của hệ cũng trượt.
+      'https://github.com/tsumind-org/tsufiles',
+      'https://github.com/TsuTmyLINK/tsutmylink',
+      'https://github.com/TsuTmyLINK/tsutmylink/releases/latest',
+      'https://github.com/TsuTmyLINK/tsutmylink/releases/download/v26.12.1201/SHA256SUMS.txt',
       'https://github.com/khac/tsufiles',
       'https://github.com/tsumind-orgx/a',
-      // App ở org khác ghim ĐÚNG repo của nó: tiền tố chuỗi con không qua.
       'https://github.com/TsuTmyLINK/tsutmylinkkhac',
       'https://github.com/TsuTmyLINK/khac',
       'https://github.com/tsumind-org/../khac/x',
@@ -108,8 +110,8 @@ void main() {
       expect(allowedAppLink('HTTPS://TSUMIND.COM/')!.toString(), 'https://tsumind.com/');
     });
 
-    test('đích tải: cửa hàng ⇒ "trang cửa hàng", Release/website ⇒ "trang tải về"', () {
-      expect(targetForDownloadUrl('https://github.com/TsuTmyLINK/tsutmylink/releases/latest'), ExternalTarget.download);
+    test('đích tải: cửa hàng ⇒ "trang cửa hàng", website ⇒ "trang tải về"', () {
+      expect(targetForDownloadUrl(defaultUpdateUrl), ExternalTarget.download);
       expect(targetForDownloadUrl('https://tmylink.tsumind.com/tai-ve'), ExternalTarget.download);
       expect(targetForDownloadUrl('https://play.google.com/store/apps/details?id=$appPackageId'), ExternalTarget.store);
       expect(targetForDownloadUrl('market://details?id=$appPackageId'), ExternalTarget.store);

@@ -12,6 +12,7 @@ import 'package:tmylink/src/features/update/update_lock.dart';
 import 'package:tmylink/src/services/app_updater.dart';
 import 'package:tmylink/src/services/app_window.dart';
 import 'package:tmylink/src/services/key_storage.dart';
+import 'package:tmylink/src/services/link_policy.dart' show defaultUpdateUrl;
 import 'package:tmylink/src/services/system_badge.dart';
 import 'package:tmylink/src/services/update_gate.dart';
 
@@ -208,14 +209,14 @@ void main() {
     await tester.tap(find.text(_viNow));
     await tester.pumpAndSettle();
     expect(p.urls.opened, isEmpty, reason: 'modal xác nhận hiện trước, chưa mở');
-    expect(find.text('Mở trang tải về trên github.com?'), findsOneWidget);
+    expect(find.text('Mở trang tải về trên tmylink.tsumind.com?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('external-open')));
     await tester.pumpAndSettle();
-    expect(p.urls.opened, ['https://github.com/TsuTmyLINK/tsutmylink/releases/latest']);
+    expect(p.urls.opened, [defaultUpdateUrl]);
     expect(_modal, findsOneWidget, reason: 'mở trang tải không gỡ khoá');
   });
 
-  testWidgets('URL cập nhật lõi cho qua nhưng trượt danh sách trắng ⇒ lùi về trang Release', (tester) async {
+  testWidgets('URL cập nhật lõi cho qua nhưng trượt danh sách trắng ⇒ lùi về trang Tải về', (tester) async {
     final p = FakePlatform()..backup = FakeDataBackup();
     p.updates.cachedResult = fakeGate(
       behind: 1,
@@ -227,7 +228,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('external-open')));
     await tester.pumpAndSettle();
-    expect(p.urls.opened, ['https://github.com/TsuTmyLINK/tsutmylink/releases/latest']);
+    expect(p.urls.opened, [defaultUpdateUrl]);
   });
 
   testWidgets('modal xác nhận trên modal khoá: nút quay lại = Huỷ, modal khoá giữ nguyên', (tester) async {

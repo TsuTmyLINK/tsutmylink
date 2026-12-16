@@ -96,8 +96,11 @@
   (`test/app_channel_test.dart`); test hồi quy "Giới thiệu không có nút/chữ ủng hộ"; giữ modal xác nhận + danh sách trắng cho lối ra còn
   lại. `flutter test` 286 đạt, CI xanh. `XD-0072` ĐÓNG ở bộ quy ước v13.99.3 (ngoại lệ đích danh) - sync >= 13.99.3 làm cùng HD-0220.
   Phát hành cùng bản kế. Bước kế: HD-0220, nhánh mới từ `main`.
-- [ ] **HD-0220** (phiếu 16/12 `logs/handover/20261216_HD-0220.tsutmylink_go-lien-ket-github.md`, KN-0063 đóng ở bộ quy ước v13.99.0): gỡ
-  liên kết GitHub của hệ (9 dòng) - chưa đọc chi tiết.
+- [x] **HD-0220** (phiếu 16/12 `logs/handover/20261216_HD-0220.tsutmylink_go-lien-ket-github.md`): phần mã XONG 16/12, nhánh
+  `hd-0220/go-lien-ket-github` (sync 13.99.3, cổng 15 ⇒ 0 dòng; lõi/app "Tải thủ công" ⇒ `tmylink.tsumind.com/tai-ve/`, app bỏ `github.com`
+  khỏi danh sách trắng; website nút tải qua `/tai/` + `_redirects`, `check-dist` quét HTML; manifest winget trỏ website). Cổng cục bộ xanh:
+  cargo test/clippy/fmt, flutter analyze + test liên quan, `npm run build` + a11y + bố cục, `check-standards.sh`. Còn: PR + CI + rà độc lập
+  (làn C) + gộp; sau gộp deploy website và đo `/tai/...` trả 302 trên production; phát hành cùng bản kế (app/manifest).
 - Chủ dự án 16/12: "Đôn đốc" phải hiện thông báo trên máy người được đôn đốc ⇒ cần tài khoản + máy chủ `ubnd` ⇒ đã ghi vào PLAN GV4/GV5.
 - [ ] **HD-0219** (ADR-0035 bộ quy ước, XD-0068 đóng): GV3-GV6 hết bị bộ quy ước chặn, còn chờ HD-0216 + HD-0218 ở `ubnd`. Trước GV3 (đã sync
   `v13.98.0`): sửa ADR-0015 và khai `org_identity` theo phiếu. `TMY_UBND` giữ TẮT.

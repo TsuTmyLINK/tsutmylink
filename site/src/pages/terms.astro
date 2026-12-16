@@ -3,7 +3,7 @@
 // cho Điều khoản sử dụng chung của TsuMIND (chủ sở hữu, luật áp dụng, khiếu nại).
 // Giấy phép: LICENSE ở gốc repo (độc quyền, mã công khai để kiểm chứng) - mục 1 phải khớp. Căn cứ: docs/security/phap-ly.md.
 import Trang from '../layouts/Trang.astro';
-import { REPO_URL, TRANG_CHU } from '../lib/noi-dung';
+import { TRANG_CHU } from '../lib/noi-dung';
 const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 <Trang tieuDe="Điều khoản sử dụng" moTa="Điều khoản sử dụng Tsu Tmy LINK: phần mềm miễn phí, dữ liệu ở trên thiết bị, không dùng cho văn bản mật, hệ thống bên ngoài và giới hạn trách nhiệm." duongDan="/terms/">
@@ -17,8 +17,7 @@ const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
 
       <h2>1. Miễn phí</h2>
       <p>Tsu Tmy LINK miễn phí cho mọi cá nhân, xã, phường và cơ quan. Không quảng cáo, không thu phí để mở tính năng.
-        Mã nguồn công khai tại <a href={REPO_URL} {...ngoai}>{REPO_URL.replace('https://', '')} ↗</a> để mọi người kiểm chứng;
-        việc công khai không cấp quyền sao chép, sửa đổi hay phân phối lại (xem tệp LICENSE). Hãy chỉ cài bản chính thức từ
+        Mã nguồn công khai để mọi người kiểm chứng; việc công khai không cấp quyền sao chép, sửa đổi hay phân phối lại (xem tệp LICENSE). Hãy chỉ cài bản chính thức từ
         trang <a href="/tai-ve/">Tải về</a> hoặc các kênh được liệt kê ở đó. Bản Android bị ký lại sẽ hiện thông báo "Phiên bản
         không chính thức" và không dùng tiếp được.</p>
 

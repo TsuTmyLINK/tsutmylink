@@ -8,7 +8,7 @@ import '../styles/fonts-mono.css';
 import '../../../.standards/tokens/tokens.css';
 import '../../../.standards/tokens/products.css';
 import '../styles/site.css';
-import { REPO_URL, SAN_PHAM, SITE, TRANG_CHU } from '../lib/noi-dung';
+import { SAN_PHAM, SITE, TRANG_CHU } from '../lib/noi-dung';
 
 interface Props {
   tieuDe?: string;     // Tên trang; bỏ trống ở trang chủ
@@ -26,10 +26,10 @@ const menu = [
       { href: '/goi-cau-hinh/', ten: 'Gói cấu hình' },
       { href: '/bao-mat/', ten: 'Bảo mật' },
     ];
-const t = { boQua: 'Bỏ qua tới nội dung', chinh: 'Chính', ma: 'Mã nguồn', tai: 'Tải về', trangChu: 'Trang chủ', giaoDien: 'Giao diện',
+const t = { boQua: 'Bỏ qua tới nội dung', chinh: 'Chính', tai: 'Tải về', trangChu: 'Trang chủ', giaoDien: 'Giao diện',
       sang: 'Sáng', toi: 'Tối', heThong: 'Hệ thống', moTaChan: 'là bàn làm việc số miễn phí cho cán bộ xã, phường, thuộc hệ sinh thái TsuMIND. Dữ liệu chỉ nằm trên thiết bị của bạn.',
       dieuKhoan: 'Điều khoản sử dụng', riengTu: 'Quyền riêng tư', spKhac: 'Sản phẩm khác', heSinhThai: 'Hệ sinh thái TsuMIND', duAn: 'Dự án',
-      baoLoi: 'Báo lỗi, góp ý', nhatKy: 'Nhật ký thay đổi', baoMat: 'Bảo mật' };
+      huongDan: 'Hướng dẫn', nhatKy: 'Nhật ký thay đổi', baoMat: 'Bảo mật' };
 // Ba lựa chọn như trang chủ TsuMIND (phiếu 20261110-05 mục 3); public/theme.js đọc data-chon-giao-dien.
 const cheDo = [
   { ma: 'light', ten: t.sang, icon: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>' },
@@ -121,8 +121,7 @@ const taiVe = '/tai-ve/';
             <ul class="chan-trang__lien-ket">
               <li><a href="/nhat-ky/">{t.nhatKy}</a></li>
               <li><a href="/bao-mat/">{t.baoMat}</a></li>
-              <li><a href={REPO_URL} target="_blank" rel="noopener noreferrer">{t.ma}</a></li>
-              <li><a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer">{t.baoLoi}</a></li>
+              <li><a href="/huong-dan/">{t.huongDan}</a></li>
             </ul>
           </nav>
         </div>

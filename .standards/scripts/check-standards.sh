@@ -861,6 +861,33 @@ else
   fi
 fi
 
+# 5n. Không dẫn tới repo/Org GitHub của hệ trên bề mặt người dùng thấy (PRODUCT_POLICY.md mục 3.10, ADR-0036, HD-0220, chủ dự án
+#     16/12/2026). Giữ URL lớp máy (updater, winget, Scoop) và lệnh cài sao chép được. LƯU Ý tới hết 28/02/2027, TRƯỢT từ 01/03/2027.
+#     Logic + test: scripts/check-lien-ket-github.py, test-check-lien-ket-github.py. Bộ quy ước cũ chưa có cổng ⇒ LƯU Ý.
+echo
+echo "5n. Liên kết GitHub của hệ trên bề mặt người dùng thấy (PRODUCT_POLICY.md mục 3.10)"
+LK_GATE="$STD_DIR/scripts/check-lien-ket-github.py"
+[[ $IS_CENTRAL == 1 ]] && LK_GATE="scripts/check-lien-ket-github.py"
+if [[ ! -f "$LK_GATE" ]]; then
+  warn "thiếu $LK_GATE - nâng bộ quy ước lên >= 13.99.0 (./scripts/sync-standards.sh)"
+else
+  lk_out="$(python3 -I "$LK_GATE" --root "$ROOT" --han 20270301 2>&1)"; lk_rc=$?
+  lk_mien="$(printf '%s\n' "$lk_out" | sed -n 's/^LƯU Ý //p' | paste -sd ';' - | cut -c1-300)"
+  [[ -n "$lk_mien" ]] && warn "liên kết GitHub: $lk_mien"
+  if [[ $lk_rc == 0 ]]; then
+    pass "không còn liên kết GitHub của hệ trên bề mặt người dùng thấy (check-lien-ket-github.py)"
+  else
+    lk_n="$(printf '%s\n' "$lk_out" | grep -c '^VI PHẠM' || true)"
+    lk_tom="$(printf '%s\n' "$lk_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-140 | paste -sd ';' -)"
+    [[ -n "$lk_tom" ]] || lk_tom="cổng lỗi: $(printf '%s\n' "$lk_out" | tail -2 | paste -sd ' ' -)"
+    if [[ $lk_rc == 3 ]]; then
+      warn "$lk_n dòng còn dẫn tới GitHub của hệ (hạn 01/03/2027, sau đó chặn merge; chạy python3 -I $LK_GATE --root . xem đủ): $lk_tom"
+    else
+      fail "$lk_n dòng còn dẫn tới GitHub của hệ (mục 3.10, đánh dấu GHLINK-MAY nếu là lớp máy): $lk_tom"
+    fi
+  fi
+fi
+
 # 5c. CODEOWNERS chỉ team org, không tên người (GIT_WORKFLOW.md mục 7, D-19). Mức LƯU Ý.
 #     Kiểm tĩnh luôn chạy; kiểm GitHub (`codeowners/errors`) chạy khi có `gh` + token (CI: GH_TOKEN=github.token),
 #     không có mạng/token thì bỏ qua - không đổi kết quả cổng.

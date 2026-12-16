@@ -7,3 +7,7 @@
 /en/terms /terms/ 301
 /en / 301
 /en/* / 301
+# Nút tải ở /tai-ve/ dẫn /tai/<thẻ>/<tệp> trên chính trang này, không phải địa chỉ GitHub (PRODUCT_POLICY 3.10, ADR-0036, phiếu
+# HD-0220). Lớp máy: chuyển tiếp 302 tới tệp đính kèm Release, nơi duy nhất giữ tệp cài (website không lưu bản sao).
+# GHLINK-MAY: chuyển tiếp nút tải /tai/<thẻ>/<tệp> tới tệp đính kèm Release, người dùng không thấy địa chỉ này
+/tai/:the/:tep https://github.com/TsuTmyLINK/tsutmylink/releases/download/:the/:tep 302

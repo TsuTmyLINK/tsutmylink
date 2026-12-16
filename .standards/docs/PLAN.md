@@ -521,18 +521,40 @@ Chủ dự án 15/12/2026 ("càng sớm càng tốt"): bản cài từ tên `tsu
 Chuẩn: `NAMING_CONVENTION.md` mục 21.4; cổng `check-ma-goi.py` (5m) LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027.
 
 - [x] Bộ quy ước: mục 21.4 (bảng theo kênh + cách đổi an toàn + rào giữ), `TSUMIND_MIGRATION.md` 0.5, `PACKAGING.md` khuôn `tsumind-<ten>`
-- [x] Cổng `check-ma-goi.py` + 13 ca test (miễn trừ theo tệp `.standards-ma-goi-bo-qua` có lý do, `--han`) + mục 5m `check-standards.sh`; chạy thử 15/12 trên ~/projects: lotus-share 3, scoop-bucket 6,
+- [x] Cổng `check-ma-goi.py` + 23 ca test (miễn trừ theo tệp `.standards-ma-goi-bo-qua` có lý do, `--han`) + mục 5m `check-standards.sh`; chạy thử 15/12 trên ~/projects: lotus-share 3, scoop-bucket 6,
       sound-db 1, tsucontact 36, tsucwico 40, tsumind (website) 6-9 tuỳ bản checkout (phần trong test cổng bỏ), tsuswico 12, wedding-sumy 2
 - [x] Phiếu con `HD-0217.<repo>`: tsucwico, tsuswico, tsutramon, lotus-share, tsucontact, tsufiles, sound-db, linux-packages, scoop-bucket,
       homebrew-tap, app-la-ban, qulythuchi, tsudisk, tsuguard, tsuscan, tsumind (website chính), wedding-sumy
 - [ ] Theo dõi phiếu con tới khi `check-ma-goi.py` đạt ở mọi repo (trước 01/02/2027); `tsumind.com/apps` không còn mã gói `tsudev`
-- [x] luyen-go-phim (`tsugamelabs/tsudev-luyen-go-phim`): chạy cổng 15/12/2026 ĐẠT (rc 0) - không cần phiếu con
+- [x] `v13.98.1`: cổng `v13.98.0` bỏ sót `packaging/package.json` + `tauri*.conf.json` (luyen-go-phim ĐẠT nhầm, thật ra 19 chỗ) - đã quét thêm; đo
+      lại: sound-db 5, tsucontact 38, tsucwico 45, tsuswico 13, tsufiles 1, tsutramon 1, qulythuchi 1, lotus-share 3
+- [x] Phiếu con luyen-go-phim (`tsugamelabs/tsudev-luyen-go-phim`): đã đặt 15/12/2026
 
 Không thuộc Phase này (giữ, `NAMING_CONVENTION.md` 21.2/21.4 điểm 3): `/.well-known/tsudev/` (XD-0062), khoá ký/updater, định danh mật mã
 có dữ liệu, khoá localStorage `tsudev-theme`/`tsudev.pagesize.*` (hợp đồng `ECOSYSTEM_IDENTITY.md`/`DATA_TABLE.md` - đổi bằng phiếu riêng
 kèm đọc khoá cũ, `TSUMIND_MIGRATION.md` 0.5 dòng Web).
 
 Nghiệm thu: mọi repo trong danh sách `check-ma-goi.py` ĐẠT; phiếu HD-0217 mục 6 đạt.
+
+## Phase TM14 - Không dẫn tới GitHub của hệ trên bề mặt người dùng thấy (HD-0220, ADR-0036, `v13.99.0`)
+
+Chủ dự án 16/12/2026: gỡ liên kết/nút tới repo/Org GitHub khỏi sản phẩm, giữ repo Public; giữ URL lớp máy (updater, winget, Scoop) và khối lệnh
+cài sao chép được. Chuẩn: `PRODUCT_POLICY.md` 3.10; cổng `check-lien-ket-github.py` (5n) LƯU Ý tới hết 28/02/2027, TRƯỢT từ 01/03/2027.
+
+- [x] ADR-0036; `PRODUCT_POLICY.md` 3.7.7/3.9/3.10; `PACKAGING.md` 4/5.1/8; `APP_INTEGRITY.md` 0/2.1; `DISTRIBUTION_TRUST.md` 2; mẫu mở ngoài app
+- [x] Cổng + 17 ca test + mục 5n; đo 16/12: tsutramon 42, tsumind (website chính) 44, tsufiles 31, lotus-share 26, tsuguard 26, tsucwico 25, tsutmylink 15, tsucontact 9, tsudisk 8, tsuscan 7, sound-db 6, tsuswico 5, qulythuchi 4, linux-packages 3 (đo lại sau rà độc lập); 0: app-la-ban, wedding-sumy, scoop-bucket, homebrew-tap, tsulink, tsusync, tsugamelabs/*
+- [x] Phiếu con `HD-0220.<repo>` cho 14 repo có vi phạm (website chính làm trước: nút Tải về, security.txt, `sameAs`, người đóng góp)
+- [x] KN-0063: `APP_INTEGRITY.md` 2.7 + 2.7.2; phiếu con lotus-share, tsuscan
+- [ ] Theo dõi phiếu con tới khi `check-lien-ket-github.py` ĐẠT ở mọi repo (trước 01/03/2027); repo copyleft (qulythuchi, tsuscan, tsusync AGPL;
+      tsutramon giấy phép riêng) có trang "Mã nguồn tương ứng" trên miền TsuMIND
+- [x] Website chính ĐẠT cổng (44 ⇒ 0, tsumind PR #688); bài học nội dung động ⇒ `PRODUCT_POLICY.md` 3.10 điểm 7a (`v13.99.1`)
+- [x] Đo lệnh `scoop bucket add` qua địa chỉ `tsumind.com` (16/12/2026, máy chủ chuyển hướng cục bộ, git 2.56.1): 301/302 kèm giữ hậu tố
+      đường dẫn + query (`/info/refs?service=git-upload-pack`) ⇒ `ls-remote` + `clone` ĐẠT; `http.followRedirects=false` ⇒ hỏng. `origin` GIỮ
+      địa chỉ `tsumind.com` ⇒ mọi `scoop update` về sau đi qua chuyển hướng (thêm một gốc tin cậy lâu dài cho chuỗi cập nhật: chiếm
+      `tsumind.com` = chiếm bucket). Hiện `tsumind.com` CHƯA có chuyển hướng (404). Chưa đổi lệnh hiển thị - 👤 [OWNER] chọn: giữ URL GitHub
+      (đang đúng ADR-0036) hay thêm chuyển hướng ở website chính rồi đo lại trên production
+
+Nghiệm thu: mọi repo ĐẠT `check-lien-ket-github.py`; `tsumind.com` không còn liên kết GitHub của hệ ngoài khối lệnh cài.
 
 ## Phase CT1 - Chuẩn bố cục `~/projects/<org>/<kind>-<slug>` + tầng điều hướng agent (ADR-0010, `v12.2.0`) - Opus
 
