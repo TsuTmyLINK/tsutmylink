@@ -1,0 +1,103 @@
+# Trang quản trị + API quản trị (QT1, ADR-0019/0037): typecheck, lint, test, dựng, quét phụ thuộc, bất biến cấu hình mỗi PR chạm admin/.
+# Deploy production tầng 0 (ADR-0003 bộ quy ước): chỉ khi gộp main, Environment `production`, VÀ biến repo ADMIN_DEPLOY_ENABLED=true
+# (chủ dự án/phiên điều phối bật sau khi dựng hạ tầng - docs/runbooks/QUAN-TRI-HA-TANG.md). Chưa bật ⇒ job deploy bị bỏ qua, không đỏ.
+name: Admin
+
+on:
+  push:
+    branches: [main]
+    paths: ["admin/**", "network-egress.json", ".github/workflows/admin.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["admin/**", "network-egress.json", ".github/workflows/admin.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  GHIM_ACCOUNT_ID: 9541f44e84433a32b013ec31bae14848
+
+jobs:
+  kiem:
+    name: Kiểm admin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Bất biến cấu hình (workers_dev/preview_urls tắt, run_worker_first, D1 riêng, khớp network-egress.json)
+        run: node scripts/kiem-cau-hinh.mjs
+      - name: Typecheck (strict)
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Test (JWT Access thiếu/sai/hết hạn/không tải được khoá, service token, header, log)
+        run: npm test
+      - name: Dựng SPA
+        run: npm run build
+      - name: wrangler deploy --dry-run (gói dựng được, binding đúng)
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wr"
+      - name: Soát lỗ hổng phụ thuộc (npm audit)
+        run: npm audit --audit-level=high
+
+  deploy:
+    name: Deploy production
+    needs: kiem
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ADMIN_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://quantri-tmylink.tsumind.com/
+    concurrency:
+      group: admin-deploy-production
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - name: Kiểm secret thuộc đúng tài khoản ghim
+        working-directory: .
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Chưa có CLOUDFLARE_API_TOKEN ở Environment production"; exit 1; }
+          [ "$CLOUDFLARE_ACCOUNT_ID" = "$GHIM_ACCOUNT_ID" ] || { echo "::error::Secret thuộc tài khoản khác tài khoản ghim."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Cấu hình đủ để deploy (database_id, ACCESS_AUD không trống)
+        run: node scripts/kiem-cau-hinh.mjs --deploy production
+      - run: npm run build
+      - name: Áp migration D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations apply DB --remote
+      - name: wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy

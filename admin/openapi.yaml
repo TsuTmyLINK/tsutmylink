@@ -1,0 +1,47 @@
+# Hợp đồng API quản trị (viết TRƯỚC mã, ADR-0019 QT1). Mọi đường đi sau Cloudflare Access; Worker kiểm JWT trước mọi xử lý.
+# Phần tài khoản/quyền (QT2) và danh bạ (QT3) thêm vào đây TRƯỚC khi viết mã tương ứng. Mặc định từ chối: đường không khai ở đây trả 404.
+openapi: 3.1.0
+info:
+  title: Quản trị Tsu Tmy LINK
+  version: 0.1.0
+servers:
+  - url: https://quantri-tmylink.tsumind.com
+security:
+  - cloudflareAccess: []
+components:
+  securitySchemes:
+    cloudflareAccess:
+      type: apiKey
+      in: header
+      name: Cf-Access-Jwt-Assertion
+  schemas:
+    Loi:
+      type: object
+      required: [loi]
+      properties:
+        loi: { type: string, enum: [khong-co, phuong-thuc, noi-bo] }
+paths:
+  /healthz:
+    get:
+      summary: Kiểm sống + kết nối CSDL. Service Token giám sát CHỈ được gọi đường này.
+      responses:
+        "200":
+          description: Hoạt động
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, moi_truong]
+                properties:
+                  ok: { type: boolean, const: true }
+                  moi_truong: { type: string, enum: [production, staging] }
+        "403": { description: Thiếu/sai/hết hạn JWT Access, hoặc Service Token gọi đường khác }
+        "503":
+          description: CSDL không phản hồi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean, const: false }
