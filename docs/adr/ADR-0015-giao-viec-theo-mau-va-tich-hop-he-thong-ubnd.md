@@ -1,5 +1,8 @@
 # ADR-0015 - Theo dõi, đôn đốc văn bản giao việc theo mẫu đơn vị + đăng nhập/đồng bộ với hệ thống UBND
 
+> **16/12/2026: mục 2.2-2.6 (đăng nhập, phân quyền, đồng bộ với UBND) ĐÃ BỊ THAY THẾ bởi ADR-0019** - chủ dự án tách tsutmylink hoàn toàn khỏi
+> dự án UBND. Mục 2.1 (sổ văn bản theo mẫu, trên thiết bị) vẫn hiệu lực.
+
 - **Trạng thái**: Chủ dự án chốt hướng 15/12/2026 (phiên `agent-tsutmylink`). Phần **trên thiết bị** (mục 2.1, Phase GV1-GV2) thi hành
   ngay. Phần **kết nối hệ thống UBND** (mục 2.2-2.6, Phase GV3-GV6) chỉ viết mã sau khi (a) bộ quy ước ghi ngoại lệ cho TsuTmyLINK
   (phiếu `XD-0060` gửi `tsumind-standards`) và (b) phiên `ubnd` đăng ký client OIDC + mở API theo phiếu `HD-0001` gửi `ubnd`.
