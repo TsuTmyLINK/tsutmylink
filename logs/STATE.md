@@ -34,6 +34,9 @@
 - [x] **HD-0226** (16/12, nhánh `hd-0226/ap-adr-0037`): sync `v13.101.0`, ADR-0019 khớp ADR-0037 (bộ quy ước duyệt máy chủ riêng + danh bạ ký số),
   PLAN QT0-QT4 cập nhật. Bước kế: phần còn lại của QT0 (THREAT_MODEL, spike Argon2id/D1, chốt luật hai người + giới hạn tần suất, rà opus), Opus.
   Loại tài khoản "người dùng app" + QT6 chờ chủ dự án.
+- [x] **QT0 - cổng kiến trúc và bảo mật** (16-17/12, nhánh `qt0/cong-kien-truc-bao-mat`): chỉ passkey (Argon2id ≥ 82 ms / hạn 10 ms, `docs/security/qt0-spike.md`),
+  luật hai người + trần tần suất + Worker ký riêng chốt ở ADR-0019, THREAT_MODEL bản 12 (T38-T50), rà opus 2 lượt. Theo ủy quyền chủ dự án 16/12:
+  KHÔNG làm tài khoản người dùng app/QT6, KHÔNG kiểm link từ phía máy chủ. Bước kế: QT1 (nền máy chủ).
 - [x] P0 - Khởi tạo dự án + kế hoạch
 - [x] P1 - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (PR #1-#5 đã gộp vào `main`) - phiếu `logs/handover/20261202-05_*`
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`
