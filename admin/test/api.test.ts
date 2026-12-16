@@ -2,7 +2,9 @@
 // không API nào trả dữ liệu khi chưa đăng nhập, phát lại thử thách, sai origin/rpId, hết hạn phiên, dùng lại liên kết mời, vượt trần.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
-import { xuLyApi } from '../worker/api';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { SO_DUONG_API, xuLyApi } from '../worker/api';
 import type { Env } from '../worker/env';
 import { kiemChuoi, type DongDaGhi } from '../worker/kiem-toan-bam';
 import { MA_TRAN, type HanhDong } from '../worker/quyen';
@@ -529,5 +531,30 @@ describe('nhật ký kiểm toán chuỗi băm (L7)', () => {
     expect(await kichHoat(new Ban(chu.email), ma)).toBe(200);
     expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: true });
     expect(dongKiemToan().some((d) => d.hanh_dong === 'cua_khan_cap.cap_lai')).toBe(true);
+  });
+});
+
+describe('hợp đồng openapi.yaml ⇄ bộ định tuyến', () => {
+  it('mọi đường /api khai trong hợp đồng đều tới được bộ định tuyến, số đường khớp hai phía', async () => {
+    const chu = await taoChu();
+    const dong = readFileSync(join(import.meta.dirname, '..', 'openapi.yaml'), 'utf8').split('\n');
+    const cap: ['GET' | 'POST', string][] = [];
+    let duong = '';
+    for (const l of dong) {
+      const d = /^ {2}(\/\S+):$/.exec(l);
+      if (d) duong = d[1] ?? '';
+      const m = /^ {4}(get|post):/.exec(l);
+      if (m && duong.startsWith('/api/')) cap.push([m[1] === 'get' ? 'GET' : 'POST', duong]);
+    }
+    expect(cap).toHaveLength(SO_DUONG_API);
+    // Đăng xuất chạy cuối (nếu không, mọi đường sau đó chỉ trả 401 và test qua dễ dãi).
+    cap.sort((a, b) => Number(a[1] === '/api/dang-xuat') - Number(b[1] === '/api/dang-xuat'));
+    for (const [pt, d] of cap) {
+      const that = d.replace('{id}', 'AAAAAAAAAAAAAAAA').replace('{pid}', 'AAAAAAAAAAAAAAAA').replace('{pk}', 'AAAAAAAAAAAAAAAAAAAAAA');
+      const h = new Headers({ origin: ORIGIN, cookie: `__Host-tmy_phien=${chu.cookie ?? ''}`, 'x-tmy-csrf': chu.csrf ?? '', 'content-type': 'application/json' });
+      const req = new Request(`${ORIGIN}${that}`, { method: pt, headers: h, ...(pt === 'POST' ? { body: '{}' } : {}) });
+      const { ma } = await xuLyApi(req, env, { email: chu.email, dichVu: null, sub: 's', exp: 0 });
+      expect(['api-404', 'chua-dang-nhap', 'csrf'], `${pt} ${d}: ${ma}`).not.toContain(ma);
+    }
   });
 });

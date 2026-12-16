@@ -33,3 +33,29 @@ dùng token rộng hơn cần.
 ## 3. Việc chủ dự án (👤) còn lại khi chưa có token đủ quyền
 
 Cấp token nhóm Workers/D1 (hạn ≤ 30 ngày cho ghi production) hoặc chạy các bước 1-3 trên, rồi báo để điền `database_id`/`ACCESS_AUD`.
+
+## 4. Tài khoản Chủ hệ thống đầu tiên (QT2, chỉ chủ dự án, chạy MỘT lần mỗi môi trường)
+
+Không có route HTTP tạo chủ (ADR-0019 mục 2.3 "Phân cấp"). Sau khi migration `0002` đã áp:
+
+```sh
+cd admin
+node scripts/tao-chu-dau-tien.mjs --env staging --email <email trong danh sách Access> --ten "<tên hiển thị>" --ra ~/.config/tsumind/quantri-kich-hoat.txt
+```
+
+- Lệnh đọc đuôi chuỗi kiểm toán, ghi tài khoản `chu` + lời mời một lần (chỉ băm) + dòng kiểm toán trong MỘT lô `wrangler d1 execute`.
+  Có `chu` rồi ⇒ lệnh từ chối.
+- Liên kết KHÔNG in ra màn hình: nằm trong tệp `--ra` (quyền 600). Mở liên kết trong trình duyệt đã đăng nhập Access bằng ĐÚNG email trên,
+  tạo passkey, rồi vào "Tài khoản của tôi" thêm passkey thứ hai trên thiết bị khác (cần ≥ 2 passkey để được phát hành). Xoá tệp `--ra`.
+- Lặp lại với `--env production` khi ra mắt (QT7).
+
+## 5. Cửa khẩn cấp: Chủ hệ thống mất hết passkey (CONTROL_PLANE.md mục 3)
+
+Chỉ chủ dự án; không có tài khoản cửa sau nào trong mã. Cùng lệnh, thêm `--khan-cap` và email của tài khoản `chu` đang có:
+
+```sh
+node scripts/tao-chu-dau-tien.mjs --env production --email <email chủ> --ten "<tên>" --ra ~/.config/tsumind/quantri-kich-hoat.txt --khan-cap
+```
+
+Lệnh thu hồi mọi passkey + phiên + lời mời cũ của tài khoản đó, cấp liên kết `cap_lai` mới và ghi dòng `cua_khan_cap.cap_lai` vào chuỗi kiểm toán.
+Sau khi vào lại: xem nhật ký kiểm toán (chuỗi phải "toàn vẹn"), thu hồi phiên lạ, rà các thao tác gần nhất.

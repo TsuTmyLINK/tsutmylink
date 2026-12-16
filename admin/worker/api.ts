@@ -926,6 +926,9 @@ const DUONG_MO: Readonly<Record<string, (n: Ngu) => Promise<KetQua>>> = {
   '/api/dang-nhap/hoan-tat': dangNhapHoanTat,
 };
 
+// Số cặp (phương thức, đường) bộ định tuyến phục vụ - test đối chiếu với openapi.yaml.
+export const SO_DUONG_API = DUONG_PHIEN.length + Object.keys(DUONG_MO).length;
+
 async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<KetQua> {
   if (!dt.email || !env.TEN_MIEN) return { res: json({ loi: 'khong-du-quyen' }, 403), ma: 'api-403' };
   const url = new URL(req.url);
