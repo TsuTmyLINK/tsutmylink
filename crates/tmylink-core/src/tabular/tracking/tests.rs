@@ -301,7 +301,8 @@ fn xuat_dung_mau_moi_can_bo_mot_trang_va_nhap_lai_duoc() {
     );
     assert_eq!(first.remark, "Gấp");
     assert!(
-        got.iter().any(|d| d.summary == "=HYPERLINK(\"http://x.invalid\")"),
+        got.iter()
+            .any(|d| d.summary == "=HYPERLINK(\"http://x.invalid\")"),
         "chuỗi giống công thức giữ nguyên là chuỗi"
     );
     let done = got.iter().find(|d| d.summary == "Đã xong trong kỳ").unwrap();
