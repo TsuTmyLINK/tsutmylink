@@ -29,5 +29,20 @@
     "legacy/*",
     "apps/tmylink/rust_builder/cargokit/build_tool/*",
     "site/scripts/kenh-cai.mjs"
-  ]
+  ],
+  "signed_feed": {
+    "adr": "docs/adr/ADR-0019-tach-ubnd-trang-quan-tri-danh-ba-tap-trung.md",
+    "hosts": [
+      "danhba-tmylink.tsumind.com"
+    ],
+    "purpose": "Tải Danh bạ hệ thống ký Ed25519 (GET, không định danh người dùng/máy) - ADR-0037",
+    "admin_egress": [
+      {
+        "hosts": [
+          "purple-cake-8f2a.cloudflareaccess.com"
+        ],
+        "purpose": "Worker quản trị tải khoá công khai (JWKS) của Cloudflare Access để kiểm JWT, đệm tối đa 1 giờ - ADR-0019 L2"
+      }
+    ]
+  }
 }

@@ -1,3 +1,4 @@
 # Ngoại lệ cổng "một cổng đăng nhập" (AUTH_AND_ACCOUNT.md mục 2.1). Mỗi dòng: <LUẬT> <glob>  # lý do
 L1-o-mat-khau apps/tmylink/lib/src/features/settings/backup_section.dart  # mật khẩu mã hoá tệp sao lưu .tsubak (ADR-0010), không phải đăng nhập - app không có tài khoản (ADR-0008)
 L1-o-mat-khau apps/tmylink/lib/src/features/lock/*  # PIN khoá app cục bộ Argon2id (ADR-0006), không phải đăng nhập - app không có tài khoản (ADR-0008)
+L1-o-mat-khau admin/*  # trang quản trị riêng, đăng nhập CHỈ bằng passkey sau Cloudflare Access, không mật khẩu (ADR-0019 L3, ADR-0037)

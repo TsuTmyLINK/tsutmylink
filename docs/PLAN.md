@@ -648,11 +648,12 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 ### Phase QT1 - Nền máy chủ
 
-- [ ] `admin/` (SPA) + `admin/worker/` (API), TypeScript `strict`, D1 có migration đánh số, hợp đồng API viết trước
+- [x] `admin/` (SPA) + `admin/worker/` (API), TypeScript `strict`, D1 có migration đánh số, hợp đồng API viết trước - 17/12: `admin/{web,worker,migrations,openapi.yaml}`, migration `0001` (kiểm toán chỉ-thêm có chuỗi băm), `/healthz`
 - [ ] Môi trường thử tách production; CI: typecheck, test, lint, quét phụ thuộc; deploy qua GitHub Actions `environment: production`
-- [ ] Header an toàn (CSP chặt, HSTS), `noindex`, log có cấu trúc không chứa bí mật hay dữ liệu cá nhân
-- [ ] Cloudflare Access phủ cả tên miền kể cả `/api`; Worker kiểm JWT của Access trước cả tệp tĩnh (test ca thiếu/sai/hết hạn/không tải được khoá); tắt `workers.dev`, `*.pages.dev`, URL xem trước
-- [ ] Khai trọn khối `signed_feed` (kể cả `hosts` và `admin_egress`) trong `network-egress.json` ở PR đầu tiên có mã nhắc hai máy chủ; trang đăng nhập khai ở `.central-login-allow` kèm lý do `ADR-0037`
+      - 17/12 xong phần mã: `wrangler.jsonc` có `env.staging` (Worker + D1 + tên miền riêng), `.github/workflows/admin.yml` (kiểm + deploy chờ biến `ADMIN_DEPLOY_ENABLED`), cổng `kiem-cau-hinh.mjs`. CÒN: dựng D1/tên miền thật + token nhóm Workers/D1 (👤, `docs/runbooks/QUAN-TRI-HA-TANG.md`)
+- [x] Header an toàn (CSP chặt, HSTS), `noindex`, log có cấu trúc không chứa bí mật hay dữ liệu cá nhân - 17/12: `worker/tieu-de.ts`, `worker/log.ts` (danh sách trắng trường), test
+- [ ] (mã xong 17/12: `worker/access-jwt.ts` + `jwks.ts`, 23 test gồm thiếu/sai/hết hạn/không tải được khoá/service token; CÒN dựng ứng dụng Access thật + tắt `workers.dev` trên tài khoản - runbook mục 1) Cloudflare Access phủ cả tên miền kể cả `/api`; Worker kiểm JWT của Access trước cả tệp tĩnh (test ca thiếu/sai/hết hạn/không tải được khoá); tắt `workers.dev`, `*.pages.dev`, URL xem trước
+- [x] Khai trọn khối `signed_feed` (kể cả `hosts` và `admin_egress`) trong `network-egress.json` ở PR đầu tiên có mã nhắc hai máy chủ; trang đăng nhập khai ở `.central-login-allow` kèm lý do `ADR-0037` - 17/12: `check-network-egress.sh` ĐẠT
 
 **Nghiệm thu**: trang quản trị rỗng + `/healthz` chạy trên môi trường thử, CI xanh. **Mô hình**: Sonnet
 

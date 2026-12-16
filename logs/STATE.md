@@ -37,6 +37,10 @@
 - [x] **QT0 - cổng kiến trúc và bảo mật** (16-17/12, nhánh `qt0/cong-kien-truc-bao-mat`): chỉ passkey (Argon2id ≥ 82 ms / hạn 10 ms, `docs/security/qt0-spike.md`),
   luật hai người + trần tần suất + Worker ký riêng chốt ở ADR-0019, THREAT_MODEL bản 12 (T38-T50), rà opus 2 lượt. Theo ủy quyền chủ dự án 16/12:
   KHÔNG làm tài khoản người dùng app/QT6, KHÔNG kiểm link từ phía máy chủ. Bước kế: QT1 (nền máy chủ).
+- [ ] **QT1 - nền máy chủ** (17/12, nhánh `qt1/nen-may-chu`): PHẦN MÃ XONG - `admin/` (Worker kiểm JWT Access trước cả tệp tĩnh, `/healthz`, SPA rỗng,
+  D1 migration 0001, `openapi.yaml`, header an toàn, log danh sách trắng), 23 test, CI `admin.yml`, `signed_feed` + `admin_egress` ở `network-egress.json`.
+  CÒN 👤: dựng D1/tên miền/ứng dụng Access thật + token nhóm Workers/D1 (token tầng 0 hiện chỉ Pages) - `docs/runbooks/QUAN-TRI-HA-TANG.md`; điền
+  `database_id`/`ACCESS_AUD` rồi đặt biến repo `ADMIN_DEPLOY_ENABLED=true`. Nghiệm thu QT1 (healthz trên môi trường thử) chờ các việc này.
 - [x] P0 - Khởi tạo dự án + kế hoạch
 - [x] P1 - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (PR #1-#5 đã gộp vào `main`) - phiếu `logs/handover/20261202-05_*`
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`

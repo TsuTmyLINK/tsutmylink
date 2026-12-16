@@ -1,0 +1,31 @@
+// Worker quản trị `tsutmylink-quantri` (ADR-0019, ADR-0037). Tài khoản ghim: tài khoản TsuMIND chứa zone tsumind.com.
+// Điều KHÔNG được đổi: workers_dev/preview_urls = false (đường vòng qua Access - L1), run_worker_first = true (JWT kiểm trước cả tệp tĩnh - L2).
+// `database_id` và `ACCESS_AUD` là giá trị do chủ dự án/phiên điều phối cấp khi dựng hạ tầng (xem docs/runbooks/QUAN-TRI-HA-TANG.md);
+// chỗ trống ở đây khiến deploy từ chối (kiem-cau-hinh.mjs) chứ không deploy bản hở.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tsutmylink-quantri",
+  "account_id": "9541f44e84433a32b013ec31bae14848",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "none" },
+  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
+  "routes": [{ "pattern": "quantri-tmylink.tsumind.com", "custom_domain": true }],
+  "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri", "database_id": "", "migrations_dir": "migrations" }],
+  "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "", "MOI_TRUONG": "production" },
+  "env": {
+    // Môi trường thử: Worker + D1 RIÊNG, tên miền riêng, cũng sau Access (ứng dụng Access riêng, AUD riêng).
+    "staging": {
+      "name": "tsutmylink-quantri-thu",
+      "workers_dev": false,
+      "preview_urls": false,
+      "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "none" },
+      "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
+      "routes": [{ "pattern": "quantri-tmylink-thu.tsumind.com", "custom_domain": true }],
+      "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri-thu", "database_id": "", "migrations_dir": "migrations" }],
+      "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "", "MOI_TRUONG": "staging" }
+    }
+  }
+}
