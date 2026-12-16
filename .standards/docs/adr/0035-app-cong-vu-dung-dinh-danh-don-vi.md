@@ -2,6 +2,8 @@
 
 - **Trạng thái**: ĐÃ CHẤP NHẬN - chủ dự án xác nhận trực tiếp 15/12/2026 ở phiên điều phối (trước đó chốt ở phiên tsutmylink), phiếu
   `XD-0068`, bộ quy ước `v13.96.0`
+- **Cập nhật 16/12/2026** (phiếu `XD-0075`): khuôn ngoại lệ còn giữ, nhưng KHÔNG còn sản phẩm nào dùng - `tsutmylink` tách khỏi UBND, theo
+  [ADR-0037](0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md). Các câu về TsuTmyLINK bên dưới là lịch sử
 - **Ngày**: 15/12/2026
 - **Liên quan**: ADR-0008 (dữ liệu ở thiết bị), ADR-0028 (tiền lệ ngoại lệ có bảng duyệt), `SECURITY_BASELINE.md`, `LEGAL_COMPLIANCE.md`;
   repo `tsutmylink` ADR-0015 của repo đó; repo `ubnd` ADR 009 (OIDC + PKCE cho app native), phiếu `HD-0216`
@@ -73,7 +75,10 @@ Cổng là kiểm tĩnh: không chứng minh được PKCE, nơi cất token hay
 
 | Repo | `product` trong `network-egress.json` | Miền đơn vị | Chủ dự án duyệt | Xét lại |
 | --- | --- | --- | --- | --- |
-| `TsuTmyLINK/tsutmylink` | `tsutmylink` | `xanuicam.vn` | 15/12/2026 | khi đổi đơn vị dùng hoặc thêm miền |
+
+Hiện không có sản phẩm nào. Dòng của `tsutmylink` (duyệt 15/12/2026) đã gỡ ngày 16/12/2026 theo
+[ADR-0037](0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md): chủ dự án tách app khỏi UBND trước khi có dòng mã nào nối với đơn vị.
+Miền đã gỡ (`xanuicam.vn`) nằm trong hằng `MIEN_DV_DA_GO` của cổng: vẫn cấm khai ở mọi danh sách, mọi sản phẩm.
 
 Mục này chỉ có đúng một bảng. Cổng không biết repo đang chạy là repo nào, nên người rà PR thêm `org_identity` `MUST` đối chiếu cột 1.
 

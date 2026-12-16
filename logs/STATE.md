@@ -31,6 +31,9 @@
 > `docs/adr/ADR-0019-*`, Phase QT0-QT7 trong PLAN. Bước kế: QT0 (chờ ngoại lệ ở bộ quy ước cho phần máy chủ; THREAT_MODEL + spike làm trước được).
 > GV3-GV5 cũ, `HD-0216`, `HD-0218`, `HD-0219` HUỶ. Chờ chủ dự án: app có bắt người dùng đăng nhập không (QT6; mặc định chưa).
 
+- [x] **HD-0226** (16/12, nhánh `hd-0226/ap-adr-0037`): sync `v13.101.0`, ADR-0019 khớp ADR-0037 (bộ quy ước duyệt máy chủ riêng + danh bạ ký số),
+  PLAN QT0-QT4 cập nhật. Bước kế: phần còn lại của QT0 (THREAT_MODEL, spike Argon2id/D1, chốt luật hai người + giới hạn tần suất, rà opus), Opus.
+  Loại tài khoản "người dùng app" + QT6 chờ chủ dự án.
 - [x] P0 - Khởi tạo dự án + kế hoạch
 - [x] P1 - Đưa repo lên nền chuẩn + gỡ link nhạy cảm (PR #1-#5 đã gộp vào `main`) - phiếu `logs/handover/20261202-05_*`
 - [x] P2 - Lõi Rust: dữ liệu, mã hoá, tìm kiếm (PR #2) - phiếu `logs/handover/20261202-02_*`
