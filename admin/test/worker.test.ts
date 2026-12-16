@@ -97,6 +97,17 @@ describe('L2 - JWT Access ở mọi request (đóng khi lỗi)', () => {
     const jwt = await ky(khoaTot.rieng, 'k1', hopLe(), { alg: 'none' });
     expect((await goi('/healthz', jwt)).status).toBe(403);
   });
+  it('OPTIONS/HEAD không JWT ⇒ 403; có JWT ⇒ 405 ở /healthz và /', async () => {
+    for (const m of ['OPTIONS', 'HEAD']) expect((await goi('/healthz', null, { method: m })).status).toBe(403);
+    const jwt = await ky(khoaTot.rieng, 'k1', hopLe());
+    expect((await goi('/healthz', jwt, { method: 'OPTIONS' })).status).toBe(405);
+    expect((await goi('/healthz', jwt, { method: 'HEAD' })).status).toBe(405);
+    expect((await goi('/', jwt, { method: 'OPTIONS' })).status).toBe(405);
+  });
+  it('JWT thiếu exp hoặc thiếu kid ⇒ 403', async () => {
+    expect((await goi('/healthz', await ky(khoaTot.rieng, 'k1', hopLe({ exp: undefined })))).status).toBe(403);
+    expect((await goi('/healthz', await ky(khoaTot.rieng, 'k1', hopLe(), { kid: undefined }))).status).toBe(403);
+  });
   it('JWT rác / sai khuôn ⇒ 403', async () => {
     for (const j of ['abc', 'a.b.c', '....', 'x'.repeat(9000)]) expect((await goi('/healthz', j)).status).toBe(403);
   });
@@ -123,7 +134,7 @@ describe('Service Token giám sát', () => {
   it('chỉ GET /healthz', async () => {
     const jwt = await ky(khoaTot.rieng, 'k1', hopLe({ email: undefined, common_name: 'giam-sat.access' }));
     expect((await goi('/healthz', jwt)).status).toBe(200);
-    for (const [d, m] of [['/', 'GET'], ['/api/x', 'GET'], ['/assets/a.js', 'GET'], ['/healthz', 'POST']] as const) {
+    for (const [d, m] of [['/', 'GET'], ['/api/x', 'GET'], ['/assets/a.js', 'GET'], ['/healthz', 'POST'], ['/healthz', 'HEAD']] as const) {
       expect((await goi(d, jwt, { method: m })).status).toBe(403);
     }
   });
@@ -162,7 +173,8 @@ describe('Định tuyến và header', () => {
     expect(trang.headers.get('cache-control')).toBe('no-store');
     const js = await goi('/assets/a.js', jwt);
     expect(js.headers.get('access-control-allow-origin')).toBeNull();
-    expect(js.headers.get('cache-control')).toContain('immutable');
+    expect(js.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
+    expect((await goi('/assets/khong-co.js', jwt)).headers.get('cache-control')).toBe('no-store');
   });
   it('lỗi 403 cũng có header an toàn và không lộ lý do', async () => {
     const res = await goi('/', 'rac');

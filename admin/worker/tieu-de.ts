@@ -1,6 +1,6 @@
 // Header an toàn cho mọi phản hồi (ADR-0019 mục 2.8: CSP không tài nguyên bên thứ ba, HSTS, noindex).
 export const TIEU_DE_AN_TOAN: Readonly<Record<string, string>> = {
-  'strict-transport-security': 'max-age=63072000; includeSubDomains; preload',
+  'strict-transport-security': 'max-age=63072000; includeSubDomains',
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',

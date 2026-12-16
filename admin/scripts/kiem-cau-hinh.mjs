@@ -20,6 +20,7 @@ function kiemMot(ten, c, banDau) {
   if (c.workers_dev !== false) loi.push(`${ten}: workers_dev phải là false (đường vòng qua Access)`);
   if (c.preview_urls !== false) loi.push(`${ten}: preview_urls phải là false (URL xem trước vòng qua Access)`);
   if (c.assets?.run_worker_first !== true) loi.push(`${ten}: assets.run_worker_first phải là true (JWT kiểm trước tệp tĩnh)`);
+  if ('route' in c) loi.push(`${ten}: không dùng khoá route (số ít) - chỉ routes custom_domain`);
   const mien = (c.routes ?? []).map((r) => r.pattern);
   if (mien.length !== 1 || !/^[a-z0-9-]+\.tsumind\.com$/.test(mien[0] ?? '')) loi.push(`${ten}: đúng MỘT route tên miền dưới tsumind.com`);
   if (!c.routes?.every((r) => r.custom_domain === true)) loi.push(`${ten}: route phải là custom_domain`);
@@ -34,7 +35,9 @@ if (!team) loi.push('network-egress.json: thiếu signed_feed.admin_egress cho *
 const ban = { team };
 
 kiemMot('production', cfg, ban);
-kiemMot('staging', cfg.env?.staging ?? {}, ban);
+const dsEnv = Object.keys(cfg.env ?? {});
+if (dsEnv.length !== 1 || dsEnv[0] !== 'staging') loi.push(`chỉ được một môi trường phụ là staging (đang có: ${dsEnv.join(', ') || 'không'})`);
+for (const ten of dsEnv) kiemMot(ten, cfg.env[ten] ?? {}, ban);
 if (cfg.env?.staging?.vars?.MOI_TRUONG !== 'staging') loi.push('staging: MOI_TRUONG phải là staging');
 if (cfg.vars?.MOI_TRUONG !== 'production') loi.push('production: MOI_TRUONG phải là production');
 const dbP = cfg.d1_databases?.[0]?.database_name;
@@ -46,6 +49,10 @@ if (moiTruong) {
   if (!c?.d1_databases?.[0]?.database_id) loi.push(`${moiTruong}: database_id trống - dựng hạ tầng trước (docs/runbooks/QUAN-TRI-HA-TANG.md)`);
   if (!c?.vars?.ACCESS_AUD) loi.push(`${moiTruong}: ACCESS_AUD trống - tạo ứng dụng Access trước (docs/runbooks/QUAN-TRI-HA-TANG.md)`);
 }
+
+const audP = cfg.vars?.ACCESS_AUD;
+const audS = cfg.env?.staging?.vars?.ACCESS_AUD;
+if (audP && audS && audP === audS) loi.push('production và staging phải là hai ứng dụng Access riêng (ACCESS_AUD khác nhau)');
 
 if (loi.length > 0) {
   for (const l of loi) console.error(`LỖI: ${l}`);

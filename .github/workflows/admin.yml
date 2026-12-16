@@ -17,7 +17,8 @@ permissions:
 
 concurrency:
   group: admin-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Không huỷ lần chạy trên main (có thể đang áp migration/deploy).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GHIM_ACCOUNT_ID: 9541f44e84433a32b013ec31bae14848

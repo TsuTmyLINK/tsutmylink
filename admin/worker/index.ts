@@ -78,7 +78,8 @@ async function xuLy(req: Request, env: Env): Promise<{ res: Response; ma: string
   // SPA: đường dẫn không phải tệp ⇒ index.html (router phía client).
   if (res.status === 404 && !/\.[a-z0-9]{1,8}$/i.test(duong)) res = await env.ASSETS.fetch(new Request(new URL('/', url), req));
   const html = (res.headers.get('content-type') ?? '').includes('text/html');
-  const dem = /^\/assets\//.test(duong) ? 'public, max-age=31536000, immutable' : 'no-store';
+  // Nội dung sau Access ⇒ `private`; chỉ đệm lâu khi tệp có thật (404 không đệm).
+  const dem = res.ok && /^\/assets\//.test(duong) ? 'private, max-age=31536000, immutable' : 'no-store';
   return { res: voiTieuDe(res, html ? { 'cache-control': dem, 'content-security-policy': CSP_TRANG } : { 'cache-control': dem }), ma: 'ok' };
 }
 

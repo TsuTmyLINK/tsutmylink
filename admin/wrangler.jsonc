@@ -11,7 +11,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "none" },
-  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
   "routes": [{ "pattern": "quantri-tmylink.tsumind.com", "custom_domain": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri", "database_id": "", "migrations_dir": "migrations" }],
   "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "", "MOI_TRUONG": "production" },
@@ -22,7 +22,7 @@
       "workers_dev": false,
       "preview_urls": false,
       "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "none" },
-      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
       "routes": [{ "pattern": "quantri-tmylink-thu.tsumind.com", "custom_domain": true }],
       "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri-thu", "database_id": "", "migrations_dir": "migrations" }],
       "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "", "MOI_TRUONG": "staging" }

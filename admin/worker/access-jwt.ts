@@ -60,6 +60,7 @@ export async function kiemJwtAccess(
   const [dau, than, ky] = phan as [string, string, string];
   const h = json(dau);
   if (h['alg'] !== 'RS256') throw new LoiJwtAccess('dinh-dang');
+  if (typeof h['kid'] !== 'string') throw new LoiJwtAccess('kid');
   const khoa = dsKhoa.find((k) => (k as { kid?: string }).kid === h['kid'] && k.kty === 'RSA');
   if (!khoa?.n || !khoa.e) throw new LoiJwtAccess('kid');
   const chuKy = byteTuB64url(ky);
