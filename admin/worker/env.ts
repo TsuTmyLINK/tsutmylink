@@ -11,6 +11,8 @@ export interface Env {
   // Binding Rate Limiting của Workers: API đọc 300/phút, API ghi 60/phút theo phiên (ADR-0019 mục 2.3).
   RL_DOC: RateLimit;
   RL_GHI: RateLimit;
+  // Service binding tới Worker ký Danh bạ (ky/index.ts, không route). Chưa khai ⇒ mọi lượt phát hành/khôi phục bị từ chối (503).
+  KY?: Fetcher;
   // Môi trường: `production` hoặc `staging`.
   MOI_TRUONG: string;
 }

@@ -671,7 +671,7 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 ### Phase QT3 - Quản lý Danh bạ hệ thống trên web
 
-> Phương án duyệt 17/12, chia 3 PR (chi tiết: phiếu BG-0013). PR1 bộ kiểm liên kết Rust → WASM: XONG (#104). PR2 dữ liệu + API + giao diện soạn nháp: XONG (nhánh `qt3/danh-ba-soan-nhap`, rà opus ĐẠT CÓ GÓP Ý, đã sửa B/C/E). PR3a định dạng tệp + vector chữ ký + khung Worker ký: XONG (nhánh `qt3/worker-ky`). Kế: PR3b API phát hành + luật hai người, PR3c hạ tầng R2 + khoá + runbook.
+> Phương án duyệt 17/12, chia 3 PR (chi tiết: phiếu BG-0013). PR1 bộ kiểm liên kết Rust → WASM: XONG (#104). PR2 dữ liệu + API + giao diện soạn nháp: XONG (nhánh `qt3/danh-ba-soan-nhap`, rà opus ĐẠT CÓ GÓP Ý, đã sửa B/C/E). PR3a định dạng tệp + vector chữ ký + khung Worker ký: XONG (nhánh `qt3/worker-ky`). PR3b phần máy chủ: XONG (nhánh `qt3/phat-hanh-api`: migration 0004, API phát hành/khôi phục/duyệt/đóng băng, Worker ký đọc D1 + ghi R2, 126 test). Kế: PR3b-ui (giao diện xem trước, khác biệt, phát hành, khôi phục, đóng băng), PR3c hạ tầng R2 + khoá + binding + runbook.
 
 - [x] Mô hình dữ liệu: nhóm (tên, biểu tượng, thứ tự) và mục (tên, mô tả, URL, từ khoá tìm, thứ tự, ẩn/hiện); nhập một lần từ `packs/*.json` hiện có
 - [x] Giao diện thêm, sửa, xoá mềm, kéo sắp thứ tự, tìm kiếm; máy chủ từ chối phát hành mục app không mở được (bộ kiểm cú pháp của app: `http://`, `userinfo`, `xn--`...), IP riêng, miền nội bộ, token trong tham số

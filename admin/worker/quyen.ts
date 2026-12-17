@@ -22,7 +22,9 @@ export type HanhDong =
   | 'he_thong.tat_hai_nguoi'
   | 'he_thong.bat_hai_nguoi'
   | 'danh_ba.xem'
-  | 'danh_ba.sua';
+  | 'danh_ba.sua'
+  | 'danh_ba.phat_hanh'
+  | 'danh_ba.dong_bang';
 
 const QUAN_LY: readonly VaiTro[] = ['chu', 'quan_tri'];
 
@@ -46,6 +48,9 @@ export const MA_TRAN: Readonly<Record<HanhDong, readonly VaiTro[]>> = {
   // Soạn nháp Danh bạ hệ thống (QT3). Phát hành là quyền riêng, không suy từ `danh_ba.sua`.
   'danh_ba.xem': VAI_TRO,
   'danh_ba.sua': ['chu', 'quan_tri', 'bien_tap'],
+  // Phát hành, khôi phục, duyệt khôi phục, đóng băng/gỡ đóng băng (QT3 PR3b): vai trò phát hành; máy chủ còn đòi ≥ 2 passkey (người phát hành).
+  'danh_ba.phat_hanh': QUAN_LY,
+  'danh_ba.dong_bang': QUAN_LY,
 };
 
 export function duoc(vai: string, hd: HanhDong): boolean {
@@ -75,4 +80,13 @@ export function vaiPhatHanh(vai: string): boolean {
 
 // Trong số thao tác nhạy (L6), các thao tác này còn đòi thử thách WebAuthn GẮN băm của chính hành động, dùng một lần.
 // Duyệt / thực hiện đề nghị cũng gắn (đối tượng = id đề nghị): cookie bị trộm trong cửa sổ 5 phút không duyệt/thực hiện được.
-export const GAN_HANH_DONG: ReadonlySet<string> = new Set(['tai_khoan.doi_vai_tro', 'tai_khoan.cap_lai', 'de_nghi.duyet', 'de_nghi.thuc_hien']);
+export const GAN_HANH_DONG: ReadonlySet<string> = new Set([
+  'tai_khoan.doi_vai_tro',
+  'tai_khoan.cap_lai',
+  'de_nghi.duyet',
+  'de_nghi.thuc_hien',
+  'danh_ba.phat_hanh',
+  'danh_ba.khoi_phuc',
+  'danh_ba.duyet',
+  'danh_ba.dong_bang',
+]);

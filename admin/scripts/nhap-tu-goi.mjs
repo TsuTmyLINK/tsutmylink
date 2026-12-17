@@ -71,6 +71,8 @@ export function taoSqlNhap(goi, { bay, bamTruoc }) {
   const dong = { luc, ai: 'lenh-mot-lan', hanh_dong: 'danh_ba.nhap_tu_goi', doi_tuong: 'danh-ba', ly_do: 'lenh-mot-lan', truoc: null, sau: JSON.stringify({ nhom: goi.groups.length, muc: goi.systems.length }) };
   const bam = bamDong(bamTruoc, dong);
   // Hai câu đầu chặn cả lệnh: rào chắn bảng trống, rồi dòng kiểm toán (Worker vừa ghi xen ⇒ UNIQUE bam_truoc).
+  // Đánh dấu nháp từ lệnh (migration 0004): khi luật hai người có hiệu lực, tài khoản `chu` không tự phát hành bản này.
+  cau.push(`INSERT INTO co_he_thong (khoa, gia_tri, sua_luc) VALUES ('nhap_chua_duyet', '1', ${q(luc)}) ON CONFLICT (khoa) DO UPDATE SET gia_tri = '1', sua_luc = excluded.sua_luc;`);
   cau.unshift(
     'INSERT INTO rao_chan (ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM dm_nhom) AND NOT EXISTS (SELECT 1 FROM dm_muc) THEN 1 END;',
     'DELETE FROM rao_chan;',

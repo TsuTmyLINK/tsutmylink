@@ -1,0 +1,39 @@
+# PHIẾU BÀN GIAO - QT3: PR3b phần máy chủ xong, việc kế PR3b-ui rồi PR3c
+
+- **Mã phiếu**: BG-0015
+- **Từ**: `agent-tsutmylink` - **Đến**: phiên sau của `agent-tsutmylink`
+- **Thời điểm**: 17/12/2026
+- **Trạng thái**: MỞ
+
+## 1. Đã xong (nhánh `qt3/phat-hanh-api`)
+
+- `admin/migrations/0004_phat_hanh.sql`: bảng `yeu_cau_phat` (bản ghi duyệt Worker ký đối chiếu, trạng thái `cho_duyet → san_sang → dang_ky → da_dung|huy`),
+  cột mới của `ban_phat` (`so_goc`, `tu_duyet`, `yeu_cau_id`), cờ `dong_bang`, `nhap_chua_duyet` trong `co_he_thong`.
+- `admin/ky/luat.ts` (dùng chung hai Worker): người phát hành, luật hai người, đóng băng, trần toàn hệ (6/giờ, 30/ngày; khôi phục 12/giờ riêng),
+  `kiemNoiDung` (hình dạng chặt, chữ NFC không ký tự định hướng/độ rộng 0, URL qua WASM), `docNhap` (mục ẩn không vào bản phát) + vân tay nháp, `bamNoiDung`.
+- `admin/ky/index.ts`: `POST /phat {yeu_cau_id}` (nhận một lần, tự kiểm lại mọi điều kiện, số = max(D1, R2) + 1, giữ chỗ UNIQUE, ký, tự kiểm khoá khớp
+  khoá công khai, R2 `onlyIf`, lỗi ⇒ `huy`); `GET /hien-hanh` cho bảng khác biệt. Thiếu `DB`/`KHO`/`KHOA_KY`/`KHOA_CONG_KHAI` ⇒ 503.
+- `admin/worker/danh-ba/phat-hanh.ts`: `xem-truoc`, `ban-phat`, `phat-hanh`, `khoi-phuc`, `yeu-cau/{id}/duyet|huy`, `dong-bang`; `api.ts`: gỡ đóng băng
+  `/api/he-thong/dong-bang/go` qua đề nghị (luôn cần người phát hành khác, không chờ 24 giờ). `openapi.yaml` 0.4.0.
+- Quyết định thiết kế: khi luật hai người có hiệu lực, người bấm phát hành KHÔNG được nằm trong `dm_nguoi_sua` (người bấm chính là người duyệt thứ hai,
+  `ban_phat.duyet_boi` = người bấm). Nháp nhập bằng lệnh `nhap-tu-goi.mjs` đặt cờ `nhap_chua_duyet` ⇒ tài khoản `chu` không tự phát bản đầu.
+- Test: 126 (thêm 18: một người, hai người, nhập bằng lệnh, đóng băng + gỡ, khôi phục cần người thứ hai, trần, ký tự định hướng, Worker ký từ chối yêu cầu
+  giả/đã dùng/quá hạn/băm lệch/R2 hỏng/onlyIf trượt/khoá lệch/bản gốc bị thay/URL cũ nay trượt, sửa chen giữa lúc ký).
+
+## 2. Việc kế
+
+- **PR3b-ui**: `admin/web/` màn Phát hành (xem trước đúng như app, bảng khác biệt + dấu đổi tên miền, nút phát hành/khôi phục/duyệt/huỷ/đóng băng, báo
+  trước `toi_da_sua`, thử thách gắn hành động qua `/api/xac-thuc-lai/bat-dau` với `hanh_dong`).
+- **PR3c**: bucket R2 thử + `danhba-tmylink-thu.tsumind.com`, binding `DB`/`KHO` + `vars.KHOA_CONG_KHAI` ở `ky/wrangler.jsonc`, service binding `KY` ở
+  `wrangler.jsonc` (deploy Worker ký TRƯỚC Worker quản trị), khoá thử qua stdin, runbook khoá; job deploy Worker ký + `d1 migrations apply` 0004.
+- Rà độc lập opus của PR3b: xem mục 4.
+
+## 3. Lưu ý
+
+- Công cụ ghi tệp của agent đổi chuỗi `\u` + 4 chữ số hex thành ký tự thật (gây lỗi `no-irregular-whitespace`): trong mã dùng `String.fromCharCode`
+  hoặc ghi bằng python với `chr(92)`.
+- Nếu R2 đã ghi xong mà lô D1 cuối lỗi: Worker ký trả `{so, canh_bao}` và cố ghi `da_phat` (bản đó ĐANG phục vụ).
+
+## 4. Kết quả xử lý
+
+(điền khi xong)

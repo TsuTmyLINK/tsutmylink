@@ -1,5 +1,6 @@
 // API soạn nháp Danh bạ hệ thống (QT3, ADR-0019 mục 2.4). Phiên, CSRF, tần suất đã kiểm ở api.ts; ở đây: quyền (L4), kiểm dữ liệu,
 // kiểm liên kết bằng chính mã của app, và ghi (dòng dữ liệu + `dm_nguoi_sua` + dòng kiểm toán trong MỘT lô có rào chắn).
+import { chuHienThiHopLe, MUC_TOI_DA, NHOM_TOI_DA } from '../../ky/luat';
 import { docThan, ghi, loi, raoChan, type DuongPhien, type KetQua, type NguPhien } from '../chung';
 import wasm from '../gen/kiem-url.wasm';
 import { taoBoKiemUrl } from '../kiem-url';
@@ -9,20 +10,17 @@ import { isoLuc, maNgauNhien } from '../tien-ich';
 
 const kiemUrl = taoBoKiemUrl(wasm);
 
-// Khớp trần của lõi (crates/tmylink-core/src/pack.rs).
-const NHOM_TOI_DA = 200;
-const MUC_TOI_DA = 2000;
 
 function quyenSua(n: NguPhien): void {
   if (!duoc(n.phien.vai_tro, 'danh_ba.sua')) loi(403, 'khong-du-quyen');
 }
 
-// Chuỗi hiển thị: NFC (app chỉ nhận NFC), một dòng, không ký tự điều khiển, không nửa cặp thay thế; độ dài tính theo ký tự.
+// Chuỗi hiển thị: NFC (app chỉ nhận NFC), một dòng, không ký tự điều khiển/định hướng/độ rộng 0, không nửa cặp thay thế; độ dài theo ký tự.
 function hienThi(v: unknown, toiThieu: number, toiDa: number, ma: string): string {
   if (typeof v !== 'string') return loi(400, ma);
   const s = v.normalize('NFC').trim();
-  const dai = Array.from(s).length;
-  if (dai < toiThieu || dai > toiDa || /[\p{Cc}\p{Cs}]/u.test(s)) return loi(400, ma);
+  // Cùng luật Worker ký kiểm lúc phát (thêm ký tự định hướng/độ rộng 0): nháp lưu được thì phát được.
+  if (!chuHienThiHopLe(s, toiThieu, toiDa)) return loi(400, ma);
   return s;
 }
 
