@@ -3,7 +3,7 @@
 - **Mã phiếu**: BG-0018
 - **Từ**: `agent-tsutmylink` - **Đến**: phiên sau của `agent-tsutmylink`
 - **Thời điểm**: 17/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: ĐÓNG 17/12/2026 (việc còn lại chuyển sang BG-0019)
 - **Đọc trước**: `BG-0017` (mục 5), `LO-0049` (mục 7), `docs/runbooks/QUAN-TRI-HA-TANG.md` mục 3a/4/4b/6, `docs/PLAN.md` Phase QT2b + QT3c
 
 ## 1. Quyết định của chủ dự án (17/12/2026)
