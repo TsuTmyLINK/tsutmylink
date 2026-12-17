@@ -30,7 +30,49 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'nhom-con-muc': 'Nhóm còn mục. Chuyển hoặc xoá các mục trong nhóm trước.',
   'nhom-da-xoa': 'Nhóm của mục này đã bị xoá, hãy khôi phục nhóm trước.',
   'qua-nhieu-muc': 'Đã tới giới hạn số nhóm hoặc số mục.',
+  'ky-chua-bat': 'Máy chủ ký chưa được bật ở môi trường này nên chưa phát hành hay khôi phục được.',
+  'chua-bat': 'Chức năng này chưa được bật ở môi trường này.',
+  'ky-that-bai': 'Máy chủ ký không trả lời được. Thử lại sau; xem lịch sử bản phát trước khi bấm lại.',
+  'ky-tra-loi-hong': 'Máy chủ ký trả lời không đọc được. Xem lịch sử bản phát trước khi bấm lại.',
+  'r2-khong-ro': 'Không rõ bản mới đã lên hay chưa. Xem lịch sử bản phát và nhật ký trước khi bấm lại.',
+  'dong-bang': 'Danh bạ đang đóng băng, không phát được nội dung mới.',
+  'da-dong-bang': 'Danh bạ đã đóng băng rồi.',
+  'chua-dong-bang': 'Danh bạ không còn đóng băng.',
+  'nhap-da-doi': 'Nháp vừa thay đổi sau khi bạn xem. Xem lại thay đổi rồi bấm phát hành.',
+  'ban-hien-hanh-da-doi': 'Bản đang phục vụ vừa thay đổi sau khi bạn xem. Xem lại rồi trả lời lại câu hỏi bản hỏng.',
+  'tu-sua-tu-phat': 'Bạn đã sửa nháp kể từ bản phát trước, nên cần một người phát hành khác bấm phát hành.',
+  'nhap-can-nguoi-khac': 'Nháp được nhập bằng lệnh, cần một quản trị viên phát hành khác bấm phát hành bản này.',
+  'noi-dung': 'Nội dung chưa đạt bộ kiểm, xem danh sách lỗi.',
+  'qua-tran': 'Đã tới giới hạn số lượt phát trong giờ hoặc trong ngày. Thử lại sau.',
+  'can-hai-passkey': 'Cần là người phát hành đang hoạt động, có ít nhất 2 passkey.',
+  'tu-duyet': 'Người tạo yêu cầu không tự duyệt được, cần người phát hành khác.',
+  'yeu-cau-het-han': 'Yêu cầu khôi phục đã quá 24 giờ, hãy tạo lại.',
+  'qua-nhieu-yeu-cau-cho': 'Bạn đang có 3 yêu cầu khôi phục chờ duyệt. Huỷ bớt rồi thử lại.',
+  'dang-phuc-vu': 'Bản này đang phục vụ rồi.',
+  'da-danh-dau': 'Bản này đã được đánh dấu hỏng.',
+  'trang-thai': 'Yêu cầu này đã được xử lý hoặc đã huỷ. Tải lại để xem.',
+  'can-nguoi-thu-hai': 'Việc này cần một người phát hành thứ hai.',
+  'dieu-kien-da-doi': 'Điều kiện phát hành vừa thay đổi giữa chừng. Tải lại rồi thử lại.',
+  'r2-doi': 'Có bản khác vừa lên trong lúc ký. Xem lịch sử rồi thử lại.',
 };
+
+// Hộp thoại nhập lý do (thao tác nhạy luôn kèm lý do bằng chữ - L6).
+export function hoiLyDo(tieuDe: string): Promise<string | null> {
+  return new Promise((xong) => {
+    const o = el('textarea', { rows: '3', maxlength: '500', required: true, 'aria-label': 'Lý do' });
+    const hop = el('dialog', { 'aria-labelledby': 'tieu-de-hop' }, el('h2', { id: 'tieu-de-hop' }, tieuDe), el('label', {}, 'Lý do (ghi vào nhật ký kiểm toán)', o));
+    const huy = el('button', { type: 'button', onclick: () => { hop.close(''); } }, 'Huỷ');
+    const dongY = el('button', { type: 'button', onclick: () => { hop.close(o.value.trim().length >= 3 ? 'ok' : ''); } }, 'Xác nhận');
+    them(hop, el('div', { class: 'hang' }, huy, dongY));
+    hop.addEventListener('close', () => {
+      hop.remove();
+      xong(hop.returnValue === 'ok' ? o.value.trim() : null);
+    });
+    them(document.body, hop);
+    hop.showModal();
+    o.focus();
+  });
+}
 
 let khiHetPhien: () => void = () => undefined;
 export function datKhiHetPhien(viec: () => void): void {
