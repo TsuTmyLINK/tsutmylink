@@ -33,6 +33,16 @@ fn selected_for(nguon: Option<&str>) -> Option<Feed> {
     }
 }
 
+/// Kho của nguồn `f`, đã nhận bản mang theo bộ cài nếu nó mới hơn bản đang giữ (máy mới cài, hoặc bộ cài mới hơn bản đã nhận):
+/// mức chống hạ phiên bản có từ trước lượt tải đầu tiên và không có mạng vẫn thấy bản kèm theo.
+fn store_of(dir: String, f: &Feed) -> Store {
+    let store = Store::new(dir, f.ring);
+    if let Some(b) = f.bundled {
+        store.adopt_bundled(b);
+    }
+    store
+}
+
 /// Một nhóm.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SystemGroupDto {
@@ -171,7 +181,7 @@ fn source_name(nguon: Option<&str>, has_feed: bool) -> &'static str {
 #[must_use]
 pub fn system_directory_current(dir: String) -> Option<SystemDirectoryDto> {
     let f = selected()?;
-    Store::new(dir, f.ring).current(f.bundled).map(dto)
+    store_of(dir, &f).current(None).map(dto)
 }
 
 /// Một lượt kiểm (E1 `signed_feed`: một GET tới máy chủ phát, thời hạn 15 giây). Không có nguồn ⇒ không gọi mạng.
@@ -187,11 +197,7 @@ pub fn system_directory_check(dir: String) -> SystemDirectoryCheckDto {
     let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else {
         return outcome(Checked::Unreachable);
     };
-    let store = Store::new(dir, f.ring);
-    // Lần đầu trên máy mới: giữ bản kèm theo trước, để mức chống hạ phiên bản có từ trước lượt tải đầu tiên.
-    if f.bundled.is_some() {
-        let _ = store.current(f.bundled);
-    }
+    let store = store_of(dir, &f);
     outcome(rt.block_on(feed::check(&store, &f)))
 }
 

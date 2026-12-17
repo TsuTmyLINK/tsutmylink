@@ -71,9 +71,10 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
     } on Object {
       // Đọc hỏng không chặn app: lượt kiểm dưới đây vẫn có thể nhận bản mới.
     }
-    await _run();
-    if (_disposed || _stopped) return;
+    if (_disposed) return;
+    // Đặt lịch trước lượt đầu: lỗi ở lượt đầu (kể cả từ người nghe) không làm mất lịch định kỳ.
     _timer = Timer.periodic(period, (_) => unawaited(check()));
+    await _run();
   }
 
   /// Một lượt kiểm; lượt đang chạy thì dùng chung.
@@ -83,6 +84,14 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
   }
 
   Future<void> _run() async {
+    try {
+      await _runOnce();
+    } on Object {
+      // Người nghe ném lỗi không được thành lỗi không bắt của vùng chạy; bản đã nạp vẫn dùng được.
+    }
+  }
+
+  Future<void> _runOnce() async {
     SystemDirectoryCheckDto r;
     try {
       r = await _source.check();

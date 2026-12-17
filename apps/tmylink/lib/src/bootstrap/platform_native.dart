@@ -53,10 +53,19 @@ Future<PlatformBindings> loadPlatform() async {
           tempDir: AndroidAppUpdater.tempDirFor((await getApplicationCacheDirectory()).path),
         )
       : RustAppUpdater(current: appVersion, tempDir: RustAppUpdater.defaultTempDir());
-  // Bản tốt cuối của Danh bạ hệ thống cạnh kho (thư mục hỗ trợ của app, không phải bộ đệm hệ điều hành có thể dọn): mất nó thì
-  // mất cả mức chống hạ phiên bản (`store.rs`).
-  final systemDirectory = RustSystemDirectorySource(dir: '${File(db).parent.path}${Platform.pathSeparator}danhba');
+  // Bản tốt cuối của Danh bạ hệ thống: dữ liệu bền (mất thì mất cả mức chống hạ phiên bản, `store.rs`) nhưng của TỪNG máy, không
+  // theo hồ sơ roaming ⇒ Windows ở %LOCALAPPDATA% ngoài `Cache`; nền tảng khác cạnh kho trong hộp cát của app.
+  final systemDirectory = RustSystemDirectorySource(dir: systemDirectoryDir(File(db).parent.path));
   return _NativeBindings(SecureKeyStorage(), db, updates, updater, systemDirectory);
+}
+
+/// Thư mục bản tốt cuối Danh bạ hệ thống: Windows `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\danhba`; nơi khác `<thư mục kho>/danhba`.
+String systemDirectoryDir(String storeDir) {
+  final local = Platform.isWindows ? Platform.environment['LOCALAPPDATA'] : null;
+  if (local != null && local.isNotEmpty) {
+    return [local, 'TsuMIND', 'Tsu Tmy LINK', 'danhba'].join(Platform.pathSeparator);
+  }
+  return '$storeDir${Platform.pathSeparator}danhba';
 }
 
 final class _NativeBindings implements PlatformBindings {
