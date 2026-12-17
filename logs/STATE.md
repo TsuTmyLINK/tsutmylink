@@ -39,7 +39,7 @@
   KHÔNG làm tài khoản người dùng app/QT6, KHÔNG kiểm link từ phía máy chủ. Bước kế: QT1 (nền máy chủ).
 - [x] **QT2 - tài khoản, passkey, phân quyền** (17/12, nhánh `qt2/tai-khoan-passkey`): API + giao diện + migration `0002` + lệnh một lần tạo chủ
   đầu tiên/cửa khẩn cấp; 70 test; rà độc lập opus 3 lượt, bài học chính: mọi lô ghi phải có rào chắn kiểm lại trạng thái trong giao dịch.
-- **Bước kế**: Phase QT3 (ngữ cảnh mới, Opus lập phương án trước; lưu ý ở BG-0012 mục 5).
+- **QT3 đang làm** (17/12): PR1 bộ kiểm liên kết dùng chung đã gộp (#104). **Bước kế**: PR2 theo phiếu `BG-0013` (phương án đã duyệt), rồi PR3.
 - 👤 còn: tạo chủ đầu tiên trên staging (`docs/runbooks/QUAN-TRI-HA-TANG.md` mục 4) + đăng ký 2 passkey; sau đó agent thử một lượt 409 `xung-dot`.
 - [x] **QT1 - nền máy chủ** (17/12, PR #99 + #102): `admin/` chạy thật hai môi trường sau Cloudflare Access; `/healthz` 200 bằng Service Token,
   không JWT 302, `workers.dev` tắt; deploy production qua CI (`ADMIN_DEPLOY_ENABLED=true`). Lỗi 403 mọi request do `redirect: 'error'`: KN-0065.
