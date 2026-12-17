@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 
 pub mod attachment;
+pub mod directory;
 pub mod draft;
 pub mod error;
 pub mod hlc;

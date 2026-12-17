@@ -1,0 +1,16 @@
+// Worker ký Danh bạ `tsutmylink-danhba-ky` (ADR-0019 mục 2.4). KHÔNG route, KHÔNG workers.dev, KHÔNG preview: chỉ đạt được qua
+// service binding `KY` của Worker quản trị. Khoá ký là secret `KHOA_KY` (wrangler secret put, qua stdin), không nằm trong tệp này.
+// Binding D1/R2 thêm ở PR3b/PR3c khi có logic và hạ tầng.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "tsutmylink-danhba-ky",
+  "account_id": "9541f44e84433a32b013ec31bae14848",
+  "main": "index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
+  "env": {
+    "staging": { "name": "tsutmylink-danhba-ky-thu", "workers_dev": false, "preview_urls": false, "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } } }
+  }
+}

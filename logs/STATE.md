@@ -39,7 +39,7 @@
   KHÔNG làm tài khoản người dùng app/QT6, KHÔNG kiểm link từ phía máy chủ. Bước kế: QT1 (nền máy chủ).
 - [x] **QT2 - tài khoản, passkey, phân quyền** (17/12, nhánh `qt2/tai-khoan-passkey`): API + giao diện + migration `0002` + lệnh một lần tạo chủ
   đầu tiên/cửa khẩn cấp; 70 test; rà độc lập opus 3 lượt, bài học chính: mọi lô ghi phải có rào chắn kiểm lại trạng thái trong giao dịch.
-- **QT3 đang làm** (17/12): PR1 bộ kiểm liên kết dùng chung đã gộp (#104). PR2 (soạn nháp: migration 0003, API, giao diện, lệnh nhập) XONG ở nhánh `qt3/danh-ba-soan-nhap`. **Bước kế**: PR3 (phát hành + ký) theo phiếu `BG-0013`.
+- **QT3 đang làm** (17/12): PR1 (#104) và PR2 (#106) đã gộp. PR3a XONG ở nhánh `qt3/worker-ky`: định dạng tệp 64 byte chữ ký + JSON chuẩn hoá (`admin/ky/dinh-dang.ts`), khung Worker ký đóng-khi-lỗi, bộ kiểm Rust `tmylink-core::directory`, vector chung 14 ca. **Bước kế**: PR3b (API phát hành, luật hai người, đóng băng, migration 0004, `ky/index.ts` đọc D1 + ghi R2) rồi PR3c (R2, khoá thử, runbook); chi tiết `BG-0013` + kế hoạch mục "Thiết kế chính".
 - 👤 còn: tạo chủ đầu tiên trên staging (`docs/runbooks/QUAN-TRI-HA-TANG.md` mục 4) + đăng ký 2 passkey; sau đó agent thử một lượt 409 `xung-dot`.
 - [x] **QT1 - nền máy chủ** (17/12, PR #99 + #102): `admin/` chạy thật hai môi trường sau Cloudflare Access; `/healthz` 200 bằng Service Token,
   không JWT 302, `workers.dev` tắt; deploy production qua CI (`ADMIN_DEPLOY_ENABLED=true`). Lỗi 403 mọi request do `redirect: 'error'`: KN-0065.

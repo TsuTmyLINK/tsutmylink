@@ -55,6 +55,8 @@ jobs:
         run: npm run build
       - name: wrangler deploy --dry-run (gói dựng được, binding đúng)
         run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wr"
+      - name: wrangler deploy --dry-run Worker ký danh bạ (không route, không workers.dev)
+        run: npx wrangler deploy --dry-run --config ky/wrangler.jsonc --outdir "$RUNNER_TEMP/wr-ky"
       - name: Soát lỗ hổng phụ thuộc (npm audit)
         run: npm audit --audit-level=high
 

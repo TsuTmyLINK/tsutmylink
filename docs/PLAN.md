@@ -671,13 +671,13 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 ### Phase QT3 - Quản lý Danh bạ hệ thống trên web
 
-> Phương án duyệt 17/12, chia 3 PR (chi tiết: phiếu BG-0013). PR1 bộ kiểm liên kết Rust → WASM: XONG (#104). PR2 dữ liệu + API + giao diện soạn nháp: XONG (nhánh `qt3/danh-ba-soan-nhap`, rà opus ĐẠT CÓ GÓP Ý, đã sửa B/C/E). Kế: PR3 phát hành + ký.
+> Phương án duyệt 17/12, chia 3 PR (chi tiết: phiếu BG-0013). PR1 bộ kiểm liên kết Rust → WASM: XONG (#104). PR2 dữ liệu + API + giao diện soạn nháp: XONG (nhánh `qt3/danh-ba-soan-nhap`, rà opus ĐẠT CÓ GÓP Ý, đã sửa B/C/E). PR3a định dạng tệp + vector chữ ký + khung Worker ký: XONG (nhánh `qt3/worker-ky`). Kế: PR3b API phát hành + luật hai người, PR3c hạ tầng R2 + khoá + runbook.
 
 - [x] Mô hình dữ liệu: nhóm (tên, biểu tượng, thứ tự) và mục (tên, mô tả, URL, từ khoá tìm, thứ tự, ẩn/hiện); nhập một lần từ `packs/*.json` hiện có
 - [x] Giao diện thêm, sửa, xoá mềm, kéo sắp thứ tự, tìm kiếm; máy chủ từ chối phát hành mục app không mở được (bộ kiểm cú pháp của app: `http://`, `userinfo`, `xn--`...), IP riêng, miền nội bộ, token trong tham số
 - [ ] Luồng nháp → xem trước đúng như trong app → bảng khác biệt → phát hành → khôi phục phiên bản cũ (phát lại nội dung cũ với số MỚI)
 - [ ] Worker ký riêng (service binding, không route) sinh bản phát một tệp, tự cấp số phát hành + chữ ký Ed25519 bằng khoá riêng của danh bạ; luật hai người + đóng băng khẩn cấp có test ca hỏng; phục vụ tĩnh có `ETag` tại `danhba-tmylink.tsumind.com` (không đường ghi)
-- [ ] Test vector chữ ký dùng chung cho Worker và lõi Rust
+- [x] Test vector chữ ký dùng chung cho Worker và lõi Rust (PR3a: `admin/ky/dinh-dang.ts`, `crates/tmylink-core/src/directory.rs`, `crates/tmylink-core/tests/danh-ba-ky-vectors.json`)
 
 **Nghiệm thu**: sửa một link trên môi trường thử, phát hành, tải bản phát bằng `curl` và kiểm chữ ký đạt; khôi phục về bản trước đạt. **Mô hình**: Opus → Sonnet
 
