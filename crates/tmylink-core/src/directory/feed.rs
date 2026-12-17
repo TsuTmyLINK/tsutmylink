@@ -266,6 +266,28 @@ mod tests {
         assert_eq!(store.current(None), None);
     }
 
+    /// Bản phát THẬT trên môi trường thử: lượt đầu nhận, lượt hai hỏi có điều kiện thì không đổi. Cần mạng, chạy tay:
+    /// `cargo test -p tmylink-core --lib directory::feed -- --ignored --nocapture`.
+    #[tokio::test]
+    #[ignore = "gọi mạng thật (staging)"]
+    async fn staging_that() {
+        let d = tempfile::tempdir().unwrap();
+        let store = Store::new(d.path(), STAGING.ring);
+        let Checked::Updated(b) = check(&store, &STAGING).await else {
+            panic!("không nhận được bản phát staging");
+        };
+        println!(
+            "bản số {}, {} nhóm, {} mục",
+            b.number,
+            b.groups.len(),
+            b.entries.len()
+        );
+        let got = download(STAGING.url, store.etag().as_deref(), true).await;
+        println!("máy chủ trả 304: {}", matches!(got, Some(Got::NotModified)));
+        assert_eq!(check(&store, &STAGING).await, Checked::Unchanged);
+        assert_eq!(store.current(None), Some(b));
+    }
+
     #[tokio::test]
     async fn chi_https() {
         let d = tempfile::tempdir().unwrap();

@@ -30,7 +30,8 @@
   👤 trước đó chủ dự án quyết khoá DỰ PHÒNG (runbook mục 3-4, ghi ADR).
 - **17/12 - QT4 mục 1 (lõi Rust) XONG**, PR #120 đã gộp (`9273b65`), CI xanh, rà opus 4 lượt (lượt cuối ĐẠT CÓ GÓP Ý, đã xử lý hết): `directory::{content,
   store,feed}`, fuzz `directory_read`. Chưa nối vào app. **Bước kế: QT4 mục 2** (FFI + bản mang theo bộ cài + lịch kiểm + cổng chặn bản phát hành dùng
-  `feed::STAGING`), đọc phiếu `BG-0021`. PR3c vẫn chờ 👤 nghiệm thu (đầu phiên tối 17/12 staging còn 404).
+  `feed::STAGING`), đọc phiếu `BG-0021`. PR3c: bản số 1 trên staging ĐẠT cả script lẫn lõi Rust (17/12 22:33);
+  còn 👤 phát bản 2 + khôi phục bản 1 (BG-0020 mục 3).
 - **Phiếu tới `HD-0017.tsutmylink` MỞ** (đồng bộ bộ quy ước >= 13.107.0, `fetch-depth: 0` + `GH_TOKEN` cho `check-standards.sh`, quét dấu vết AI):
   hạn 16/01/2027, làm ở PR riêng; tệp phiếu chưa commit ở `logs/handover/`.
 
