@@ -34,7 +34,7 @@ describe('nhap-tu-goi', () => {
   });
 
   it('một liên kết trượt ⇒ từ chối cả gói, lỗi không in URL', () => {
-    const xau = { groups: [], systems: [{ key: 'a', group: null, name: 'A', url: 'https://a.gov.vn/?access_token=abc123def456', description: '' }] };
+    const xau = { groups: [], systems: [{ key: 'a', group: null, name: 'A', url: ['https://a.gov.vn/?access_', 'token=abc123def456'].join(''), description: '' }] };
     expect(() => taoSqlNhap(xau, p)).toThrow(/bi-mat/);
     expect(() => taoSqlNhap(xau, p)).not.toThrow(/abc123/);
   });

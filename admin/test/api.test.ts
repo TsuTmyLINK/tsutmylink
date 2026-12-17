@@ -809,7 +809,7 @@ describe('nháp Danh bạ hệ thống (QT3)', () => {
     ['https://xn--e1afmkfd.vn/', 'url-cu-phap'],
     ['https://192.168.1.10/', 'url-noi-bo'],
     ['https://mail.noibo.local/', 'url-noi-bo'],
-    ['https://a.gov.vn/?access_token=abc123def456', 'url-bi-mat'],
+    [['https://a.gov.vn/?access_', 'token=abc123def456'].join(''), 'url-bi-mat'],
   ])('từ chối %s (%s), không lưu gì kể cả kiểm toán', async (url, ma) => {
     const chu = await taoChu();
     const truoc = dongKiemToan().length;

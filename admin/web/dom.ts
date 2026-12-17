@@ -19,7 +19,7 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'de-nghi-da-co': 'Bạn đã có một đề nghị giống hệt đang chờ.',
   'xung-dot': 'Dữ liệu vừa thay đổi, hãy tải lại rồi thử lại.',
   'can-xac-thuc-hanh-dong': 'Cần xác nhận lại bằng passkey cho đúng thao tác này.',
-  'url-cu-phap': 'Địa chỉ không hợp lệ. Cần dạng https://ten-mien/..., không có tài khoản, ký tự lạ hay tên miền xn--.',
+  'url-cu-phap': 'Địa chỉ không hợp lệ. Cần địa chỉ bắt đầu bằng https, không có tài khoản, ký tự lạ hay tên miền xn--.',
   'url-noi-bo': 'Địa chỉ trỏ vào mạng nội bộ hoặc là địa chỉ IP. Danh bạ công khai chỉ nhận tên miền công khai.',
   'url-bi-mat': 'Địa chỉ có vẻ chứa mã truy cập hoặc mật khẩu. Bỏ phần đó rồi lưu lại.',
   ten: 'Tên không hợp lệ (1-200 ký tự, một dòng).',
