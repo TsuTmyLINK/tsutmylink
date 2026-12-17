@@ -1,0 +1,34 @@
+# PHIẾU BÀN GIAO - QT2b: xác thực quản trị chỉ bằng Cloudflare Access (mã xong, chờ 👤 Access + spike)
+
+- **Mã phiếu**: BG-0017
+- **Từ**: `agent-tsutmylink` - **Đến**: phiên sau của `agent-tsutmylink`
+- **Thời điểm**: 17/12/2026
+- **Trạng thái**: MỞ
+
+## 1. Đã xong (nhánh `qt2b/access-only`)
+
+- Bộ quy ước sync `v13.105.0` (ADR-0037 mục 2.3.1 L3-A/L6-A, phiếu `XD-0077` HOÀN THÀNH). ADR-0020 ĐÃ CHẤP NHẬN; THREAT_MODEL bản 13; ADR-0019 L3/L6 trỏ ADR-0020.
+- Worker: `worker/danh-tinh.ts` (email JWT ⇒ tài khoản mỗi request, `thay_luc`), `access-jwt.ts` (`nhayConHan`: aud nhạy riêng + iat ≤ 900 s, cấu hình
+  lẫn ⇒ đóng), `api.ts` viết lại (bảng định tuyến có cờ `'nhay'`, `kiemHanhDong`, `canDuyet` tăng/giảm người phát hành, chống trùng email Gmail),
+  `index.ts` (`/nhay/api/`, `/nhay/xac-nhan` + `veAnToan`). Gỡ `passkey.ts`, `phien.ts`, `web/webauthn.ts`, phụ thuộc WebAuthn.
+- Giao diện: thêm người = email + vai trò; `goiNhay` + `hoiLyDoNhay` (kiểm `/nhay/api/con-han` trước khi hỏi lý do, hết hạn ⇒ chuyển `/nhay/xac-nhan`).
+- Migration `0005` chỉ thêm cột (CI áp migration TRƯỚC deploy); `0006` gỡ bảng để PR sau (runbook mục 6). `tao-chu-dau-tien.mjs` không còn liên kết.
+- `kiem-cau-hinh.mjs --deploy` chặn khi `ACCESS_AUD_NHAY` trống/giao/trùng. Runbook `QUAN-TRI-HA-TANG.md` mục 3a (danh sách Access), 4, 5, 6.
+- Test: 213 đạt (`npm run check`). Rà opus tài liệu: ĐẠT CÓ GÓP Ý, đã sửa. Rà opus diff mã: xem mục 4.
+
+## 2. Việc kế
+
+1. 👤 runbook mục 3a cho staging rồi production; nhận hai `aud` nhạy ⇒ điền `ACCESS_AUD_NHAY` (PR, làn C).
+2. Spike ADR-0020 mục 2.6 trên staging (iat thật sự là lúc đăng nhập lại? amr/auth_time? cookie hai ứng dụng). Không đạt tiêu chí ⇒ ghi rủi ro chấp nhận 2.4.
+3. Gộp PR QT2b (chỉ sau bước 1; CI deploy sẽ đỏ nếu `ACCESS_AUD_NHAY` trống). Nghiệm thu Phase QT2b (PLAN). Sau ≥ 7 ngày: sao lưu D1 + migration 0006.
+
+## 3. Bài học rút ra
+
+- Bỏ một yếu tố xác thực làm thay đổi ngữ nghĩa của các luật khác: "người phát hành" trước cần ≥ 2 passkey (tự có độ trễ), nay tính ngay ⇒ thao tác
+  TĂNG tập người phát hành cũng phải qua luật hai người. Khi gỡ một cổng, rà lại mọi bất biến đang dựa vào nó.
+- CI áp migration trước khi deploy mã: migration phá huỷ phải tách sang bản phát sau, khi mã mới đã chạy ổn.
+- Gom đường nhạy dưới một tiền tố giúp cấu hình Access (theo đường dẫn) và bảng định tuyến không lệch nhau; test duyệt cả bảng định tuyến để bắt đặt nhầm.
+
+## 4. Kết quả xử lý
+
+(rà opus diff mã + PR: điền khi xong)
