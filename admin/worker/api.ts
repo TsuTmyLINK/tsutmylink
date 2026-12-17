@@ -464,8 +464,11 @@ interface DeNghi {
 }
 
 // Đích của đề nghị phải còn đúng như lúc đề nghị (`van_tay_dich`); đề nghị tạo trước QT2b (chưa có vân tay) không dùng được - tạo lại.
-function raoDich(n: NguPhien, d: DeNghi): void {
-  if (d.van_tay_dich === null) loi(409, 'de-nghi-cu');
+// Đích đã đổi từ trước ⇒ mã riêng `dich-da-doi` (thử lại vô ích: phải huỷ rồi tạo lại); đổi đúng lúc ghi ⇒ rào chắn ⇒ 409 `xung-dot`.
+async function raoDich(n: NguPhien, d: DeNghi): Promise<void> {
+  if (d.van_tay_dich === null) return loi(409, 'de-nghi-cu');
+  const vt = await n.db.prepare(`SELECT (${VAN_TAY_TK}) AS v`).bind(d.doi_tuong).first<{ v: string }>();
+  if ((vt?.v ?? '') !== d.van_tay_dich) return loi(409, 'dich-da-doi');
   n.rao.push(...raoChan(n.db, `(${VAN_TAY_TK}) = ?2`, d.doi_tuong, d.van_tay_dich));
 }
 
@@ -553,7 +556,7 @@ async function duyetDeNghi(n: NguPhien, id: string): Promise<KetQua> {
   if (!ph.has(n.tk.tai_khoan_id) || n.tk.tai_khoan_id === d.boi || n.tk.tai_khoan_id === d.doi_tuong) return loi(403, 'khong-du-quyen');
   if (d.trang_thai !== 'cho_duyet') return loi(409, 'trang-thai');
   n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, n.tk.tai_khoan_id));
-  raoDich(n, d);
+  await raoDich(n, d);
   await kiemHanhDong(n, than['bam_hanh_dong'], 'de_nghi.duyet', id, ndDeNghi(d));
   await ghi(
     n,
@@ -591,7 +594,7 @@ async function thucHienDeNghi(n: NguPhien, id: string): Promise<KetQua> {
   const nd = JSON.parse(d.noi_dung) as Record<string, string>;
   if (hd === 'tai_khoan.doi_vai_tro' && !capDuoc(n.tk.vai_tro, nd['vai_tro'])) return loi(403, 'khong-du-quyen');
   n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, d.duyet_boi));
-  raoDich(n, d);
+  await raoDich(n, d);
   await kiemHanhDong(n, than['bam_hanh_dong'], 'de_nghi.thuc_hien', id, ndDeNghi(d));
   // Rào chắn: đề nghị còn `da_duyet` lúc ghi (huỷ song song hoặc thực hiện hai lần ⇒ lô sau bị huỷ).
   const cau = raoChan(n.db, "(SELECT trang_thai FROM de_nghi WHERE id = ?) = 'da_duyet'", id).concat([

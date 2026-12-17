@@ -683,7 +683,7 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 - [x] Migration `0005` chỉ thêm cột `thay_luc` (không phá huỷ - CI áp migration trước deploy); `tao-chu-dau-tien.mjs` ghi thẳng chủ hoạt động, khẩn cấp có `--email-cu`
 - [ ] Migration `0006` gỡ bảng passkey/lời mời/phiên/thử thách - PR sau, khi production chạy ổn ≥ 7 ngày + sao lưu D1 (runbook mục 6)
 - [x] `kiem-cau-hinh.mjs` (ACCESS_AUD_NHAY bắt buộc khi deploy, không giao/trùng AUD) + runbook mục 3a, 4, 5, 6
-- [ ] Test: ma trận vai trò × hành động, CSRF, đường nhạy sai `aud`/`iat`, open redirect, email lạ, khoá, luật hai người tăng/giảm (subagent đang viết lại `admin/test/`); rà opus độc lập trên diff
+- [x] Test (215): ma trận vai trò × hành động, CSRF, đường nhạy sai `aud`/`iat`, open redirect, email lạ, khoá, luật hai người tăng/giảm, đề nghị gắn vân tay đích; rà opus độc lập trên diff 2 lượt (CHƯA ĐẠT ⇒ sửa C1 ⇒ ĐẠT CÓ GÓP Ý, góp ý đã làm)
 - [x] ADR-0019 L3/L6 trỏ ADR-0020, THREAT_MODEL bản 13, bỏ "2 passkey" ở QT7; `huong-dan.astro` không nói về trang quản trị (không cần sửa)
 
 **Nghiệm thu**: email quản trị phụ (vd. `dev...@gmail.com`) được thêm bằng một thao tác ở Access + một thao tác ở màn Tài khoản, vào trang, soạn nháp, phát hành

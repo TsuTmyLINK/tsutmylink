@@ -45,7 +45,7 @@ components:
             bam-hanh-dong, hanh-dong-da-doi, ly-do, ten, email, noi-dung, kieu-noi-dung, qua-lon, than-khong-hop-le, email-da-co, da-khoa,
             chua-khoa, da-xoa, chua-xoa, khong-doi, chua-bat, trang-thai, chua-du-24-gio, de-nghi-het-han, nguoi-duyet-het-hieu-luc, da-bat,
             chua-du-hai-nguoi, de-nghi-da-co, xung-dot, url-cu-phap, url-noi-bo, url-bi-mat, mo-ta, tu-khoa, bieu-tuong, du-lieu, vi-tri,
-            nhom-khong-co, nhom-con-muc, nhom-da-xoa, qua-nhieu-muc, khong-phai-nguoi-phat-hanh]
+            nhom-khong-co, nhom-con-muc, nhom-da-xoa, qua-nhieu-muc, khong-phai-nguoi-phat-hanh, dich-da-doi, de-nghi-cu]
     BamHanhDong: { type: string, pattern: '^[0-9a-f]{64}$', description: "Băm hành động (xem securitySchemes.nhay)" }
     LyDo: { type: string, minLength: 3, maxLength: 500, description: Lý do bằng chữ, ghi vào kiểm toán (L6) }
     PhienBan: { type: integer, minimum: 1, description: "Phiên bản dòng đã đọc; khác phiên bản đang lưu ⇒ 409 xung-dot (không ghi đè sửa của người khác)" }

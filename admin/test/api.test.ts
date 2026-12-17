@@ -653,13 +653,13 @@ describe('thêm tài khoản bằng email + vai trò (không liên kết mời)'
     expect((await duyet(qt, id)).status).toBe(200);
     expect((await doiEmail(bt, 'ke-tan-cong@example.com')).status).toBe(200);
     vi.setSystemTime(T0 + GIO24 + 60_000);
-    expect((await thucHien(chu, id)).j.loi).toBe('xung-dot');
+    expect((await thucHien(chu, id)).j.loi).toBe('dich-da-doi');
     expect(vaiTro(bt.id)).toBe('bien_tap');
     // Trước khi duyệt: người duyệt ký lên vân tay cũ (email P) cũng không được.
     const id2 = (await nang(bt2)).j['de_nghi'] as string;
     const bamCu = await bamDeNghi(qt, id2, 'de_nghi.duyet');
     expect((await doiEmail(bt2, 'ke-tan-cong-2@example.com')).status).toBe(200);
-    expect((await nhayPost(qt, `/api/de-nghi/${id2}/duyet`, { ly_do: 'dong y' }, bamCu)).j.loi).toBe('xung-dot');
+    expect((await nhayPost(qt, `/api/de-nghi/${id2}/duyet`, { ly_do: 'dong y' }, bamCu)).j.loi).toBe('dich-da-doi');
     expect(sqlite.prepare('SELECT trang_thai FROM de_nghi WHERE id = ?').get(id2)).toEqual({ trang_thai: 'cho_duyet' });
   });
 

@@ -24,6 +24,8 @@
 
 ## 3. Bài học rút ra
 
+- Khi email trở thành danh tính, mọi thứ "đã duyệt" phải gắn với email (vân tay đích), không chỉ id - id ổn định nhưng người đứng sau id đổi được.
+
 - Bỏ một yếu tố xác thực làm thay đổi ngữ nghĩa của các luật khác: "người phát hành" trước cần ≥ 2 passkey (tự có độ trễ), nay tính ngay ⇒ thao tác
   TĂNG tập người phát hành cũng phải qua luật hai người. Khi gỡ một cổng, rà lại mọi bất biến đang dựa vào nó.
 - CI áp migration trước khi deploy mã: migration phá huỷ phải tách sang bản phát sau, khi mã mới đã chạy ổn.
@@ -31,4 +33,7 @@
 
 ## 4. Kết quả xử lý
 
-(rà opus diff mã + PR: điền khi xong)
+- Rà opus diff mã lượt 1: CHƯA ĐẠT - C1 (CHẶN): đề nghị chỉ gắn `id` đích, đổi email đích sau khi duyệt chuyển được suất phát hành. Sửa: cột
+  `de_nghi.van_tay_dich` (migration 0005), người duyệt ký lên nó, rào chắn lúc duyệt/thực hiện, mã `dich-da-doi`/`de-nghi-cu`; test hồi quy (gỡ bản
+  sửa ⇒ 2 test đỏ). N1/N2 vào runbook mục 6; G1/G2 đã sửa. Lượt 2: ĐẠT CÓ GÓP Ý, góp ý (mã riêng `dich-da-doi`) đã làm. 215 test.
+- PR: xem STATE. KHÔNG gộp trước khi có `ACCESS_AUD_NHAY` (👤 runbook 3a) - CI deploy sẽ dừng ở cổng cấu hình.
