@@ -63,10 +63,16 @@ khác). Bù bằng:
    chiếu lại ở bước thi hành (hộp thoại xác nhận hiện đúng nội dung, nháp đổi sau khi xem ⇒ từ chối - đã có cho luật hai người).
 4. **Giữ luật hai người, đóng băng khẩn cấp, trần tần suất, kiểm toán chuỗi băm, Worker ký riêng** (L4/L7 và mục luật hai người ADR-0019): đây là
    lớp chống chiếm MỘT tài khoản và không phụ thuộc cách đăng nhập. Khi chỉ có một người phát hành vẫn tự phát hành (`tu_duyet`), như cũ.
-5. **Bỏ yêu cầu "≥ 2 passkey trước khi phát hành"** (không còn passkey). Thay: chủ dự án giữ ≥ 2 email quản trị độc lập (hai hộp thư, hai thiết
-   bị) để mất một bên vẫn vào được; mất hết ⇒ runbook cửa khẩn cấp (đổi policy Access bằng token gốc).
+5. **Bỏ yêu cầu "≥ 2 passkey trước khi phát hành"** (không còn passkey). Thay: ban đầu đề xuất ≥ 2 email độc lập; **chủ dự án chốt 17/12/2026 chỉ MỘT
+   email** (xem 2.4). Mất hộp thư ⇒ runbook cửa khẩn cấp (đổi policy Access bằng token gốc).
 
 ### 2.4. Rủi ro chấp nhận (đánh dấu rõ - đây là hạ cấp có chủ đích)
+
+- **Một tài khoản quản trị duy nhất (chủ dự án chốt 17/12/2026)**: policy Access của cả 5 ứng dụng chỉ có `dev.nguyentrangtinhsu@gmail.com`. Hệ quả:
+  luật hai người KHÔNG thể thoả (`che_do_hai_nguoi` = `false`, người phát hành vẫn tự duyệt `tu_duyet`, KHÔNG tự bật); mất hộp thư thì chỉ còn cửa
+  khẩn cấp bằng token Cloudflare (runbook mục 5). Chỉ chủ dự án đổi được điều kiện này. Rút danh sách gọn cũng đóng lỗ hổng "email chưa có MFA".
+- **MFA độc lập Access**: đã bật 17/12/2026 cho cả bốn ứng dụng (thường 8 h, nhạy 15 phút) ở hai môi trường, chủ dự án đã thử đăng nhập staging (LO-0049);
+  còn nghiệm thu production + spike mục 2.6 (xem `amr`).
 
 - **T38 mạnh hơn**: ai có phiên Access đang mở trên máy (trộm máy/cookie trong ≤ 15 phút cho đường nhạy, ≤ 24 giờ cho đường thường) làm được mọi
   thao tác đúng vai trò; trước đây cần thêm chạm passkey (UV) cho từng hành động nhạy. Giảm bằng phiên ngắn đường nhạy, luật hai người khi có từ hai

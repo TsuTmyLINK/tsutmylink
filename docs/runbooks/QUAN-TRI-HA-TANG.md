@@ -36,8 +36,9 @@ dùng token rộng hơn cần.
       MFA của ứng dụng nhạy ≤ 15 phút. Không có ⇒ ghi rõ trong phiếu (rủi ro chấp nhận ADR-0020 mục 2.4).
 - [ ] Cookie hai ứng dụng: SameSite Lax hoặc Strict, HttpOnly; bật "binding cookie" nếu có.
 - [ ] Phiên chung của team (global session): ngắn nhất có thể; xem kết quả spike ADR-0020 mục 2.6 về `iat`.
-- [ ] Mỗi email trong danh sách: chủ hộp thư đã bật xác minh 2 bước (hỏi và ghi ngày kiểm). Giữ ≥ 2 email quản trị độc lập (hai người hoặc hai
-      hộp thư + hai thiết bị); luật hai người chỉ có nghĩa khi hai email thuộc hai người khác nhau.
+- [ ] Mỗi email trong danh sách: chủ hộp thư đã bật xác minh 2 bước (hỏi và ghi ngày kiểm). **Chủ dự án chốt 17/12/2026: chỉ MỘT email quản trị**
+      (`dev.nguyentrangtinhsu@gmail.com`; rủi ro chấp nhận ADR-0020 mục 2.4). Luật hai người không thể thoả với một tài khoản (cờ `che_do_hai_nguoi`
+      giữ `false`, KHÔNG tự bật); mất hộp thư ⇒ cửa khẩn cấp mục 5 bằng token Cloudflare. Thêm người thứ hai là quyết định riêng của chủ dự án.
 
 Thêm người: (1) thêm email vào policy CẢ HAI ứng dụng; (2) Quản trị viên/Chủ thêm email + vai trò ở màn Tài khoản (hiệu lực ngay; khi luật hai
 người bật mà vai trò là phát hành ⇒ cần người phát hành khác duyệt mở khoá). Bớt người: khoá tài khoản ở màn Tài khoản (hiệu lực request kế) VÀ
