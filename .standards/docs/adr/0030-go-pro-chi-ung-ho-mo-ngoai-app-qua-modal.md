@@ -1,7 +1,7 @@
 # ADR-0030: Gỡ hẳn TsuMIND Pro, chỉ còn Ủng hộ tự nguyện; mọi lối ra ngoài app qua modal xác nhận
 
 - **Trạng thái**: ĐÃ CHẤP NHẬN - **sửa một phần bởi ADR-0036** (16/12/2026): bỏ `github.com/tsumind-org/...` khỏi danh sách trắng mở ngoài
-  app ở mục 4
+  app ở mục 4; **sửa một phần bởi ADR-0038** (16/12/2026): nút "Ủng hộ" đổi thành "Đồng hành", modal "Mời tác giả ly cà phê"
 - **Ngày**: 10/12/2026
 - **Người quyết định**: chủ dự án ("Hiện tại tất cả dự án không có người dùng thực tế nên gỡ hẳn Pro", 10/12/2026; yêu cầu modal trước khi
   mở trình duyệt 25/11/2026, nhắc lại 10/12/2026). Phiên điều phối nhận qua phiếu `HD-0090`, `HD-0091` từ repo website chính; chủ dự án
