@@ -14,9 +14,6 @@ export type HanhDong =
   | 'tai_khoan.mo_khoa'
   | 'tai_khoan.xoa'
   | 'tai_khoan.khoi_phuc'
-  | 'tai_khoan.cap_lai'
-  | 'tai_khoan.thu_hoi_passkey'
-  | 'tai_khoan.thu_hoi_phien'
   | 'kiem_toan.xem'
   | 'de_nghi.xem'
   | 'he_thong.tat_hai_nguoi'
@@ -38,9 +35,6 @@ export const MA_TRAN: Readonly<Record<HanhDong, readonly VaiTro[]>> = {
   'tai_khoan.mo_khoa': QUAN_LY,
   'tai_khoan.xoa': QUAN_LY,
   'tai_khoan.khoi_phuc': QUAN_LY,
-  'tai_khoan.cap_lai': QUAN_LY,
-  'tai_khoan.thu_hoi_passkey': QUAN_LY,
-  'tai_khoan.thu_hoi_phien': QUAN_LY,
   'kiem_toan.xem': ['chu', 'quan_tri', 'giam_sat'],
   'de_nghi.xem': QUAN_LY,
   'he_thong.tat_hai_nguoi': QUAN_LY,
@@ -48,7 +42,7 @@ export const MA_TRAN: Readonly<Record<HanhDong, readonly VaiTro[]>> = {
   // Soạn nháp Danh bạ hệ thống (QT3). Phát hành là quyền riêng, không suy từ `danh_ba.sua`.
   'danh_ba.xem': VAI_TRO,
   'danh_ba.sua': ['chu', 'quan_tri', 'bien_tap'],
-  // Phát hành, khôi phục, duyệt khôi phục, đóng băng/gỡ đóng băng (QT3 PR3b): vai trò phát hành; máy chủ còn đòi ≥ 2 passkey (người phát hành).
+  // Phát hành, khôi phục, duyệt khôi phục, đóng băng/gỡ đóng băng (QT3 PR3b): vai trò phát hành, tài khoản đang hoạt động (người phát hành).
   'danh_ba.phat_hanh': QUAN_LY,
   'danh_ba.dong_bang': QUAN_LY,
 };
@@ -77,17 +71,3 @@ export function capDuoc(nguoi: string, vaiMoi: unknown): vaiMoi is VaiTro {
 export function vaiPhatHanh(vai: string): boolean {
   return vai === 'chu' || vai === 'quan_tri';
 }
-
-// Trong số thao tác nhạy (L6), các thao tác này còn đòi thử thách WebAuthn GẮN băm của chính hành động, dùng một lần.
-// Duyệt / thực hiện đề nghị cũng gắn (đối tượng = id đề nghị): cookie bị trộm trong cửa sổ 5 phút không duyệt/thực hiện được.
-export const GAN_HANH_DONG: ReadonlySet<string> = new Set([
-  'tai_khoan.doi_vai_tro',
-  'tai_khoan.cap_lai',
-  'de_nghi.duyet',
-  'de_nghi.thuc_hien',
-  'danh_ba.phat_hanh',
-  'danh_ba.khoi_phuc',
-  'danh_ba.duyet',
-  'danh_ba.ban_hong',
-  'danh_ba.dong_bang',
-]);

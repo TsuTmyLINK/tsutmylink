@@ -669,21 +669,22 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 > XONG 17/12/2026 (nhánh `qt2/tai-khoan-passkey`): 70 test; rà độc lập opus 3 lượt (KHÔNG ĐẠT, KHÔNG ĐẠT, ĐẠT CÓ GÓP Ý, góp ý đã sửa). Chưa thử trên staging và thiết bị thật (làm cùng nghiệm thu QT1).
 
-### Phase QT2b - Xác thực quản trị chỉ bằng Cloudflare Access (chủ dự án 17/12/2026, ADR-0020) - chủ dự án đã duyệt 17/12, chờ XD-0077 + spike
+### Phase QT2b - Xác thực quản trị chỉ bằng Cloudflare Access (chủ dự án 17/12/2026, ADR-0020) - mã + test xong ở nhánh `qt2b/access-only`, chờ 👤 Access + spike
 
 > Lý do (chủ dự án duyệt và ủy quyền chọn phương án 17/12): đăng nhập passkey riêng sau Access làm quản trị chậm; mục tiêu "chỉ cần cấu hình Access hoàn chỉnh, một tài khoản như email quản trị phụ vào
-> là làm được mọi cấu hình". Chỉ bắt đầu viết mã khi phiếu `XD-0077` (bộ quy ước) HOÀN THÀNH.
+> là làm được mọi cấu hình". `XD-0077` HOÀN THÀNH 17/12 (bộ quy ước `v13.105.0`, ADR-0037 mục 2.3.1 L3-A/L6-A).
 
-- [x] Duyệt ADR-0020 (chủ dự án 17/12)
-- [ ] 👤 Bật xác minh 2 bước cho mọi email quản trị; tạo ứng dụng Access thứ hai + tắt One-time PIN (agent làm nếu có token Access, nếu không ghi 👤 kèm đúng quyền cần)
-- [ ] Rà opus ADR-0020 + THREAT_MODEL bản 13 (sửa T38-T41) trước khi sửa mã
-- [ ] Spike (nhỏ, trên staging): JWT Access có `iat`/`aud` đủ để ép "phiên ngắn đường nhạy"? IdP đã chọn có trả `amr`? Ghi kết quả vào ADR-0020 (không đạt ⇒ quay lại chọn phương án)
-- [ ] Mã: Worker lấy danh tính từ JWT, tra `tai_khoan` (email, vai trò, `khoa`); gỡ passkey/mời/phiên/thử thách; CSRF bằng header tuỳ chỉnh + kiểm Origin; đường nhạy đòi `aud` ứng dụng thứ hai + `iat` ≤ 15 phút; email chưa có vai trò ⇒ 403
-- [ ] Màn Tài khoản: thêm người = email + vai trò, hiệu lực ngay (không liên kết mời); bỏ màn đăng nhập/kích hoạt/passkey; màn Phiên Access
-- [ ] Migration 0005 gỡ bảng passkey/lời mời/phiên/thử thách (sau sao lưu D1); `tao-chu-dau-tien.mjs` ghi thẳng email chủ
-- [ ] `kiem-cau-hinh.mjs` + runbook `QUAN-TRI-HA-TANG.md`: danh sách việc Access (hai ứng dụng, tắt PIN, `aud`, email, phiên) và nghiệm thu `curl`
-- [ ] Test: ma trận vai trò × hành động (giữ 100%), CSRF chéo origin/thiếu header, đường nhạy sai `aud`/`iat` cũ, tài khoản khoá, email lạ; rà opus độc lập
-- [ ] Cập nhật `huong-dan.astro`, ADR-0019 trỏ sang ADR-0020 ở mục 2.3 L3/L6, THREAT_MODEL, bỏ yêu cầu "2 passkey" ở QT7
+- [x] Duyệt ADR-0020 (chủ dự án 17/12); đồng bộ bộ quy ước `v13.105.0`
+- [ ] 👤 Làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a cho staging + production: ứng dụng Access thứ hai `/nhay/*` phiên 15 phút, tắt One-time PIN cả hai ứng dụng, MFA độc lập của Access nếu có, bật 2 bước mọi email; gửi hai `aud` nhạy (không phải bí mật) để điền `ACCESS_AUD_NHAY`
+- [x] Rà opus ADR-0020 + THREAT_MODEL bản 13 trước khi sửa mã (ĐẠT CÓ GÓP Ý; góp ý đã đưa vào ADR-0020 mục 2.3-2.5 và mã)
+- [ ] Spike (staging, cần 👤 ở bước trên): `iat` là lúc đăng nhập IdP hay lúc Access cấp lại từ phiên chung; `amr`/`auth_time`; cookie hai ứng dụng cùng host. Ghi vào ADR-0020 mục 2.6 (không đạt tiêu chí ⇒ ghi rủi ro chấp nhận ở 2.4). CHẶN deploy production
+- [x] Mã: danh tính từ JWT (`worker/danh-tinh.ts`), CSRF header `x-tmy-yeu-cau` + Origin + `Sec-Fetch-Site`, đường nhạy `/nhay/api/` (`aud` riêng + `iat` ≤ 15 phút, 403), băm hành động mọi thao tác nhạy, gỡ passkey/mời/phiên/thử thách, người phát hành không còn đòi passkey, tăng tập người phát hành cũng cần duyệt khi hai người bật, chống trùng email Gmail
+- [x] Giao diện: thêm người = email + vai trò; bỏ màn đăng nhập/kích hoạt/passkey; cột "Vào gần nhất (phiên Access)"; chuyển trang `/nhay/xac-nhan` khi phiên nhạy hết hạn
+- [x] Migration `0005` chỉ thêm cột `thay_luc` (không phá huỷ - CI áp migration trước deploy); `tao-chu-dau-tien.mjs` ghi thẳng chủ hoạt động, khẩn cấp có `--email-cu`
+- [ ] Migration `0006` gỡ bảng passkey/lời mời/phiên/thử thách - PR sau, khi production chạy ổn ≥ 7 ngày + sao lưu D1 (runbook mục 6)
+- [x] `kiem-cau-hinh.mjs` (ACCESS_AUD_NHAY bắt buộc khi deploy, không giao/trùng AUD) + runbook mục 3a, 4, 5, 6
+- [x] Test (215): ma trận vai trò × hành động, CSRF, đường nhạy sai `aud`/`iat`, open redirect, email lạ, khoá, luật hai người tăng/giảm, đề nghị gắn vân tay đích; rà opus độc lập trên diff 2 lượt (CHƯA ĐẠT ⇒ sửa C1 ⇒ ĐẠT CÓ GÓP Ý, góp ý đã làm)
+- [x] ADR-0019 L3/L6 trỏ ADR-0020, THREAT_MODEL bản 13, bỏ "2 passkey" ở QT7; `huong-dan.astro` không nói về trang quản trị (không cần sửa)
 
 **Nghiệm thu**: email quản trị phụ (vd. `dev...@gmail.com`) được thêm bằng một thao tác ở Access + một thao tác ở màn Tài khoản, vào trang, soạn nháp, phát hành
 và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302; đường nhạy với phiên Access cũ > 15 phút ⇒ đòi đăng nhập lại; rà opus ĐẠT. **Mô hình**: Opus → Sonnet
@@ -699,6 +700,24 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 - [x] Test vector chữ ký dùng chung cho Worker và lõi Rust (PR3a: `admin/ky/dinh-dang.ts`, `crates/tmylink-core/src/directory.rs`, `crates/tmylink-core/tests/danh-ba-ky-vectors.json`)
 
 **Nghiệm thu**: sửa một link trên môi trường thử, phát hành, tải bản phát bằng `curl` và kiểm chữ ký đạt; khôi phục về bản trước đạt. **Mô hình**: Opus → Sonnet
+
+### Phase QT3c - Giao diện trang quản trị hoàn chỉnh (chủ dự án chốt hướng 17/12/2026, sau PR QT2b)
+
+> Yêu cầu chủ dự án: giao diện chuyên nghiệp, đủ cấu trúc của một hệ thống web có liên kết chặt chẽ, an toàn, bảo mật; màu chủ đạo theo website
+> `tmylink.tsumind.com` (token `data-product="tmylink"`: xanh `#0148CB` sáng / `#4785FF` tối, nhấn vàng `#F2B000`, bo góc 4-8 px, font Inter + Chivo Mono).
+> Làm SAU khi PR #114 (QT2b) gộp, trên nhánh riêng. Giao diện/bố cục: chủ dự án duyệt mẫu trên staging trước khi gộp.
+
+- [ ] Dùng chung token của website (`.standards/tokens/tokens.css` + `products.css`, `data-product="tmylink"`), chế độ sáng/tối theo hệ thống, tương phản AA
+- [ ] Khung ứng dụng: thanh bên (Danh bạ, Phát hành, Tài khoản, Nhật ký) + thanh trên (tên môi trường, người đang đăng nhập, vai trò, đăng xuất), phù hợp điện thoại
+- [ ] Danh bạ: nhóm theo bộ, thẻ mục có biểu tượng/mô tả/miền như trong app Flutter, tìm kiếm, trạng thái nháp/đã phát hành, bảng khác biệt trước khi phát hành
+- [ ] Tổng quan: bản đang phát hành (số, hạn, người ký), nháp chờ duyệt, đề nghị đang chờ, tình trạng chuỗi kiểm toán
+- [ ] Nhật ký kiểm toán đọc được: BẢNG NHÃN tiếng Việt cho mã hành động (`tai_khoan.tao_chu_dau_tien` -> "Tạo tài khoản Chủ hệ thống", `danh_ba.nhap_tu_goi` -> "Nhập danh bạ từ gói"...),
+      người thực hiện (`lenh-mot-lan` -> "Lệnh quản trị một lần"), đối tượng hiện TÊN/EMAIL thay cho `tk:<id>`; GIÁ TRỊ LƯU không đổi (nằm trong chuỗi băm), chỉ đổi phần hiển thị; mã lạ -> hiện nguyên mã + chú thích
+- [ ] Biểu ngữ môi trường: staging có dải màu "MÔI TRƯỜNG THỬ - không phải dữ liệu thật", production không có; tiêu đề tab khác nhau
+- [ ] An toàn giao diện giữ nguyên: CSP không `unsafe-inline`, không thư viện ngoài có mạng, font/ảnh tự phục vụ (ADR-0008), favicon, không lỗi console
+- [ ] Trợ năng: nhãn, focus, điều hướng bàn phím, đọc màn hình; test giao diện + chụp ảnh đối chiếu hai chế độ màu
+
+**Nghiệm thu**: chủ dự án duyệt ảnh chụp staging (sáng/tối, máy tính/điện thoại); không còn mã máy trên màn hình; `npm run check` xanh; không lỗi console. **Mô hình**: Sonnet (Opus rà bảo mật CSP)
 
 ### Phase QT4 - App dùng danh bạ tập trung, bỏ bước nhập gói cấu hình
 
@@ -729,7 +748,7 @@ Danh bạ là dữ liệu công khai, xem không cần đăng nhập. Muốn m�
 - [ ] Rà độc lập opus toàn luồng (web quản trị → bản phát → app), sửa hết phát hiện mức cao
 - [ ] Cập nhật Quyền riêng tư, Điều khoản, trang Bảo mật, hướng dẫn sử dụng (kể cả hướng dẫn cho quản trị viên), An toàn dữ liệu kênh `play`
 - [ ] Nếu đã có người phát hành thứ hai: bật cờ hai người trước bản danh bạ production đầu tiên; chưa có thì ghi rủi ro một người (T38) vào biên bản ra mắt
-- [ ] Production: tạo tài khoản chủ thật (👤 theo ADR-0020: tối thiểu 2 email quản trị độc lập, bật 2 bước; trước QT2b thì đăng ký 2 passkey trên 2 thiết bị), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
+- [ ] Production: tạo tài khoản chủ thật (👤 theo ADR-0020: tối thiểu 2 email quản trị độc lập, bật 2 bước, làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
 - [ ] Phiếu `WEB` cho website chính
 
 **Nghiệm thu**: quản trị viên thật sửa một link trên production và người dùng thật thấy thay đổi, không cần ai hỗ trợ kỹ thuật. **Mô hình**: Opus → Sonnet

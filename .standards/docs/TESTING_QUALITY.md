@@ -1,5 +1,8 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.7.0)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.8.0)
 
+> **v2.8.0** (17/12/2026, bộ quy ước v13.103.0, phiếu KN-0065 từ tsutmylink): mục 5 mã chạy trên Cloudflare Workers phải có lượt kiểm trên
+> workerd hoặc staging; điều kiện dùng `redirect: 'error'`.
+>
 > **v2.7.0** (15/12/2026, bộ quy ước v13.95.0, phiếu KN-0058, KN-0059 từ tsuguard, KN-0060 từ tsuscan): mục 5 đo màu ở trạng thái tĩnh,
 > axe `setLegacyMode(true)` chống treo, test e2e chập chờn đo bằng `--repeat-each` trước khi sửa, Flutter 3.47 `SnackBar.persist`,
 > `BlendMode` nâng cao trên Impeller/Mali.
@@ -101,6 +104,12 @@ Không phụ thuộc tỉ lệ bao phủ, những chỗ sau `MUST` có test:
   alpha thường; dùng BlendMode nâng cao thì `MUST` thử máy thật GPU Mali và Adreno trước phát hành.
 - **Thử trên máy thật của chủ dự án** (KN-0060): dùng tài liệu/ảnh THỬ riêng, kiểm lại từng lựa chọn trong bộ chọn tệp hệ thống (thứ tự có
   thể đổi khi có ảnh mới) - không nhập nhầm dữ liệu cá nhân vào app thử; xong thì gỡ app thử.
+- **Mã chạy trên Cloudflare Workers** (`MUST`, KN-0065, tsutmylink): test chạy `environment: 'node'` không chứng minh mã chạy được trên workerd.
+  Trước khi lên production phải có một lượt kiểm trên workerd (`@cloudflare/vitest-pool-workers`) hoặc gọi THẬT trên staging qua đường xác
+  thực. Ca đã gặp: `fetch` với `redirect: 'error'` khi Worker có `compatibility_date` trước 2026-12-22 và không bật cờ `fetch_redirect_error`
+  ⇒ workerd ném `TypeError` trước khi gửi; Worker kiểm JWT Access đóng khi lỗi nên trả 403 cho mọi request dù test Node đạt. Worker như vậy
+  `MUST` bật cờ, hoặc dùng `redirect: 'manual'` và coi 3xx là lỗi. Có cờ hoặc từ ngày đó trở đi thì dùng được `'error'`
+  ([cờ tương thích](https://developers.cloudflare.com/workers/configuration/compatibility-flags/)). Rà repo: `grep -rnE "redirect: *['\"]error"`.
 - Dữ liệu test `MUST` là dữ liệu giả. Không bao giờ dùng dữ liệu người dùng thật.
 
 ## 6. Cổng kiểm tự động

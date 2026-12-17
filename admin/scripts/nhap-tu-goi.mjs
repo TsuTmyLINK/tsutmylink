@@ -96,7 +96,10 @@ function thamSo(argv) {
 function wrangler(env, them) {
   const db = env === 'staging' ? 'tsutmylink-quantri-thu' : 'tsutmylink-quantri';
   const args = ['wrangler', 'd1', 'execute', db, '--remote', '--json', ...(env === 'staging' ? ['--env', 'staging'] : []), ...them];
-  return JSON.parse(execFileSync('npx', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }));
+  const ra = execFileSync('npx', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  // wrangler >= 4.1xx in dòng tiến trình ra stdout khi chạy `--file`, dù có `--json`: chỉ lấy phần JSON (từ dòng bắt đầu bằng `[`/`{`).
+  const dau = ra.search(/^[[{]/m);
+  return JSON.parse(dau < 0 ? ra : ra.slice(dau));
 }
 
 function main() {

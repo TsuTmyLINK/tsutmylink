@@ -15,7 +15,6 @@
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261214.1",
     "@eslint/js": "10.0.1",
-    "@levischuck/tiny-cbor": "0.2.13",
     "eslint": "10.17.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
@@ -25,8 +24,5 @@
   },
   "overrides": {
     "ws": "8.23.1"
-  },
-  "dependencies": {
-    "@simplewebauthn/server": "14.1.0"
   }
 }

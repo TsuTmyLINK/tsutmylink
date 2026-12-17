@@ -1,7 +1,7 @@
 // Phần dùng chung của các đường API quản trị: ngữ cảnh yêu cầu, lỗi, rào chắn, đọc đầu vào và điểm ghi duy nhất.
 import type { Env } from './env';
 import { ghiLo, tomTat } from './kiem-toan';
-import type { PhienDoc } from './phien';
+import type { NguoiDung } from './danh-tinh';
 import { isoLuc } from './tien-ich';
 
 export type KetQua = { res: Response; ma: string };
@@ -13,15 +13,18 @@ export interface Ngu {
   bay: number;
   email: string;
   ip: string;
-  // Thân yêu cầu đã đọc XONG trước khi lấy `bay` và đọc phiên (giữ thân lại không kéo dài được phiên hay cửa sổ 5 phút).
+  // Thân yêu cầu đã đọc XONG trước khi lấy `bay` (giữ thân lại không kéo dài được cửa sổ 15 phút của đường nhạy).
   than: string;
   // Rào chắn đặt đầu MỌI lô ghi của yêu cầu này (xem `ghi`): trạng thái đã dùng để xét quyền phải còn nguyên lúc ghi.
   rao: D1PreparedStatement[];
 }
 
 export interface NguPhien extends Ngu {
-  phien: PhienDoc;
+  // Tài khoản đọc từ CSDL theo email JWT Access của CHÍNH request này (danh-tinh.ts).
+  tk: NguoiDung;
   ai: string;
+  // Request đi qua `/nhay/` với JWT ứng dụng Access thứ hai còn ≤ 15 phút (ADR-0020 mục 2.3 điểm 2). Hàm nhạy tự kiểm lại (`canXacThucLai`).
+  nhay: boolean;
 }
 
 export class LoiApi extends Error {
@@ -76,4 +79,5 @@ export async function ghi(n: Ngu, ai: string, hanhDong: string, doiTuong: string
 }
 
 
-export type DuongPhien = [string, RegExp, (n: NguPhien, m: RegExpMatchArray, url: URL) => Promise<KetQua>];
+// Đường API: phương thức, mẫu đường (dạng `/api/...`), hàm xử lý, và cờ `nhay` = chỉ phục vụ dưới `/nhay/api/...` (ứng dụng Access thứ hai).
+export type DuongPhien = [string, RegExp, (n: NguPhien, m: RegExpMatchArray, url: URL) => Promise<KetQua>, ('nhay' | undefined)?];

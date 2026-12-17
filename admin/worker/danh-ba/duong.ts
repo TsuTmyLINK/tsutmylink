@@ -12,7 +12,7 @@ const kiemUrl = taoBoKiemUrl(wasm);
 
 
 function quyenSua(n: NguPhien): void {
-  if (!duoc(n.phien.vai_tro, 'danh_ba.sua')) loi(403, 'khong-du-quyen');
+  if (!duoc(n.tk.vai_tro, 'danh_ba.sua')) loi(403, 'khong-du-quyen');
 }
 
 // Chuỗi hiển thị: NFC (app chỉ nhận NFC), một dòng, không ký tự điều khiển/định hướng/độ rộng 0, không nửa cặp thay thế; độ dài theo ký tự.
@@ -120,7 +120,7 @@ const noiDungMuc = (m: DongMuc): DuLieuMuc => {
 function danhDau(n: NguPhien): D1PreparedStatement {
   return n.db
     .prepare('INSERT INTO dm_nguoi_sua (tai_khoan_id, sua_luc) VALUES (?, ?) ON CONFLICT (tai_khoan_id) DO UPDATE SET sua_luc = excluded.sua_luc')
-    .bind(n.phien.tai_khoan_id, isoLuc(n.bay));
+    .bind(n.tk.tai_khoan_id, isoLuc(n.bay));
 }
 
 type Bang = 'dm_nhom' | 'dm_muc';
@@ -156,7 +156,7 @@ const CUOI_MUC = '(SELECT IFNULL(MAX(thu_tu), -1) + 1 FROM dm_muc WHERE xoa_luc 
 const xong = (): KetQua => ({ res: json({ ok: true }), ma: 'ok' });
 
 async function xem(n: NguPhien): Promise<KetQua> {
-  if (!duoc(n.phien.vai_tro, 'danh_ba.xem')) return loi(403, 'khong-du-quyen');
+  if (!duoc(n.tk.vai_tro, 'danh_ba.xem')) return loi(403, 'khong-du-quyen');
   const [nhom, muc, ai] = await Promise.all([
     n.db.prepare(`SELECT ${COT_NHOM} FROM dm_nhom ORDER BY thu_tu, id`).all<DongNhom>(),
     n.db.prepare(`SELECT ${COT_MUC} FROM dm_muc ORDER BY thu_tu, id`).all<DongMuc>(),

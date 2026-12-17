@@ -9,6 +9,9 @@ export interface DanhTinhAccess {
   dichVu: string | null;
   sub: string;
   exp: number;
+  // `aud` của JWT (đã lọc chỉ chuỗi) và `iat` (giây; null nếu thiếu): dùng cho đường nhạy `/nhay/` (ADR-0020 mục 2.3, L6-A).
+  aud: string[];
+  iat: number | null;
 }
 
 export type LoiAccess = 'thieu' | 'dinh-dang' | 'kid' | 'chu-ky' | 'iss' | 'aud' | 'het-han' | 'danh-tinh';
@@ -81,13 +84,25 @@ export async function kiemJwtAccess(
   const email = typeof c['email'] === 'string' && /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(c['email']) ? chuanHoaEmail(c['email']) : null;
   const dichVu = !email && typeof c['common_name'] === 'string' && c['common_name'].length <= 128 ? c['common_name'] : null;
   if (!email && !dichVu) throw new LoiJwtAccess('danh-tinh');
-  return { email, dichVu, sub: typeof c['sub'] === 'string' ? c['sub'] : '', exp };
+  const iat = typeof c['iat'] === 'number' && Number.isFinite(c['iat']) ? c['iat'] : null;
+  return { email, dichVu, sub: typeof c['sub'] === 'string' ? c['sub'] : '', exp, aud: aud.filter((a): a is string => typeof a === 'string'), iat };
 }
 
 // Email chuẩn để đối chiếu tài khoản (ADR-0019 L3): chữ thường, bỏ khoảng trắng hai đầu. Không gộp biến thể Gmail:
 // tài khoản khớp NGUYÊN VĂN email Access.
 export function chuanHoaEmail(email: string): string {
   return email.trim().toLowerCase();
+}
+
+// Đường nhạy (ADR-0020 mục 2.3 điểm 2, ADR-0037 L6-A): JWT của ứng dụng Access THỨ HAI (`aud` ∈ `audNhay`) và `iat` trong 15 phút.
+// Đóng khi lỗi: danh sách nhạy rỗng hoặc giao với danh sách thường (cấu hình lẫn) ⇒ không bao giờ đạt.
+export const HAN_NHAY_GIAY = 15 * 60;
+
+export function nhayConHan(dt: Pick<DanhTinhAccess, 'aud' | 'iat'>, audNhay: readonly string[], audThuong: readonly string[], bayGioGiay: number): boolean {
+  if (audNhay.length === 0 || audNhay.some((a) => audThuong.includes(a))) return false;
+  if (!dt.aud.some((a) => audNhay.includes(a))) return false;
+  if (dt.iat === null) return false;
+  return bayGioGiay - dt.iat <= HAN_NHAY_GIAY && dt.iat - LECH_GIAY <= bayGioGiay;
 }
 
 // Danh sách cấu hình phân tách dấu phẩy -> mảng đã cắt khoảng trắng, bỏ rỗng.

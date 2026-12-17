@@ -2,9 +2,10 @@
 // từ D1 thay vì tin kết luận của Worker quản trị. Không binding, chỉ nhận D1Database + bộ kiểm URL.
 import { dungJson, LoiDinhDang } from './dinh-dang';
 
-// Người phát hành = vai trò phát hành + đang hoạt động + ≥ 2 passkey còn hiệu lực (ADR-0019 mục 2.3).
+// Người phát hành = vai trò phát hành + đang hoạt động + chưa xoá (ADR-0020 mục 2.5; trước QT2b còn đòi ≥ 2 passkey). Tăng tập này khi
+// luật hai người có hiệu lực cần người phát hành khác duyệt (worker/api.ts `canDuyet`). Không tham chiếu bảng passkey (migration 0005 gỡ).
 export const SQL_NGUOI_PHAT_HANH = `SELECT t.id FROM tai_khoan t WHERE t.vai_tro IN ('chu', 'quan_tri') AND t.trang_thai = 'hoat_dong'
-  AND t.xoa_luc IS NULL AND (SELECT COUNT(*) FROM passkey p WHERE p.tai_khoan_id = t.id AND p.thu_hoi_luc IS NULL) >= 2`;
+  AND t.xoa_luc IS NULL`;
 
 // Luật hai người có hiệu lực: cờ đang bật, HOẶC chưa từng có dòng cờ mà đã đủ hai người (lô tự bật cờ chưa kịp ghi).
 export const SQL_HAI_NGUOI = `IFNULL((SELECT gia_tri = '1' FROM co_he_thong WHERE khoa = 'hai_nguoi'), (SELECT COUNT(*) >= 2 FROM (${SQL_NGUOI_PHAT_HANH})))`;

@@ -38,11 +38,12 @@ targetRules = ["generic-api-key"]
 paths = ['''^\.tsuguard\.toml$''']
 
 # QT1 (17/12/2026): `ACCESS_AUD` là định danh ứng dụng Cloudflare Access (nằm trong mọi JWT phát cho ứng dụng), không phải
-# bí mật. Chỉ miễn đúng luật + đúng tệp + đúng hai giá trị (AND); giá trị khác trong tệp này vẫn bị chặn.
+# bí mật. Chỉ miễn đúng luật + đúng tệp + đúng bốn giá trị (AND; QT2b thêm hai AUD ứng dụng nhạy /nhay); giá trị khác trong tệp này vẫn bị chặn.
 [[allowlists]]
 description = "ACCESS_AUD công khai của trang quản trị"
 condition = "AND"
 targetRules = ["generic-api-key"]
 paths = ['''^admin/wrangler\.jsonc$''']
 regexTarget = "secret"
-regexes = ['''^ae879e82654c23ec140f805963aeaa8e420dccf221cd4a6f6190bba42771cdc1$''', '''^61aed818571bd238648b6e23573a594cbe3106520a87f3030feb95b62b017275$''']
+regexes = ['''^ae879e82654c23ec140f805963aeaa8e420dccf221cd4a6f6190bba42771cdc1$''', '''^61aed818571bd238648b6e23573a594cbe3106520a87f3030feb95b62b017275$''',
+           '''^1aa1ff8699c709b7a186c2ed02901c94206274161cc8a33dc181e678a8c90458$''', '''^30449c8b4d5a3bc6beb093f625de4126885a6a72c89fd0de8823e536cbf6f8a5$''']

@@ -1,11 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import worker from '../worker/index';
+import worker, { veAnToan } from '../worker/index';
 import { khoaAccess, xoaDemJwks, GIAN_CACH_TAI_MS, HAN_DEM_MS } from '../worker/jwks';
 import { ghiLog } from '../worker/log';
 import type { Env } from '../worker/env';
+import { taoD1 } from './d1-gia';
 
 const TEAM = 'thu.cloudflareaccess.com';
 const AUD = 'aud-thu-1';
+const AUD_NHAY = 'aud-thu-nhay';
 
 function b64url(b: ArrayBuffer | Uint8Array | string): string {
   const u = typeof b === 'string' ? new TextEncoder().encode(b) : new Uint8Array(b);
@@ -43,11 +45,13 @@ function moiTruong(duLieuD1: 'ok' | 'loi' = 'ok'): Env {
   });
   return {
     ASSETS: { fetch: taiSan } as unknown as Fetcher,
-    DB: {
-      prepare: () => ({ first: () => (duLieuD1 === 'ok' ? Promise.resolve({ '1': 1 }) : Promise.reject(new Error('d1'))) }),
-    } as unknown as D1Database,
+    DB:
+      duLieuD1 === 'ok'
+        ? taoD1().d1
+        : ({ prepare: () => ({ first: () => Promise.reject(new Error('d1')) }) } as unknown as D1Database),
     ACCESS_TEAM: TEAM,
     ACCESS_AUD: AUD,
+    ACCESS_AUD_NHAY: AUD_NHAY,
     MOI_TRUONG: 'staging',
     TEN_MIEN: 'quantri.thu.example',
     RL_DOC: { limit: () => Promise.resolve({ success: true }) },
@@ -137,7 +141,7 @@ describe('Service Token giám sát', () => {
   it('chỉ GET /healthz', async () => {
     const jwt = await ky(khoaTot.rieng, 'k1', hopLe({ email: undefined, common_name: 'giam-sat.access' }));
     expect((await goi('/healthz', jwt)).status).toBe(200);
-    for (const [d, m] of [['/', 'GET'], ['/api/x', 'GET'], ['/assets/a.js', 'GET'], ['/healthz', 'POST'], ['/healthz', 'HEAD']] as const) {
+    for (const [d, m] of [['/', 'GET'], ['/api/x', 'GET'], ['/nhay/api/con-han', 'GET'], ['/nhay/xac-nhan', 'GET'], ['/assets/a.js', 'GET'], ['/healthz', 'POST'], ['/healthz', 'HEAD']] as const) {
       expect((await goi(d, jwt, { method: m })).status).toBe(403);
     }
   });
@@ -154,10 +158,13 @@ describe('Định tuyến và header', () => {
     const jwt = await ky(khoaTot.rieng, 'k1', hopLe());
     expect(await (await goi('/healthz', jwt)).json()).toEqual({ ok: true, moi_truong: 'staging' });
   });
-  it('/api không có phiên ⇒ 401 JSON (mặc định từ chối); POST /healthz ⇒ 405', async () => {
+  it('/api: email trong JWT chưa có tài khoản ⇒ 403 JSON chua-duoc-cap-vai-tro (mặc định từ chối); POST /healthz ⇒ 405', async () => {
     const jwt = await ky(khoaTot.rieng, 'k1', hopLe());
-    expect((await goi('/api/bat-ky', jwt)).status).toBe(401);
-    expect((await goi('/api', jwt)).status).toBe(401);
+    for (const d of ['/api/bat-ky', '/api', '/api/toi']) {
+      const res = await goi(d, jwt);
+      expect(res.status, d).toBe(403);
+      expect(await res.json()).toEqual({ loi: 'chua-duoc-cap-vai-tro' });
+    }
     expect((await goi('/healthz', jwt, { method: 'POST' })).status).toBe(405);
   });
   it('phương thức ghi vào tệp tĩnh ⇒ 405', async () => {
@@ -222,5 +229,132 @@ describe('JWKS: đệm ≤ 1 giờ, tải lại kid lạ có giãn cách', () =>
     expect(tai).toHaveBeenCalledTimes(1);
     await khoaAccess(TEAM, 'la', 1_000 + GIAN_CACH_TAI_MS, tai);
     expect(tai).toHaveBeenCalledTimes(2);
+  });
+});
+
+// ---------- QT2b: danh tính theo email JWT, đường nhạy, /nhay/xac-nhan (ADR-0020) ----------
+
+function moiTruongCoChu(): Env {
+  const d = taoD1();
+  d.sqlite.exec(
+    "INSERT INTO tai_khoan (id, email, ten, vai_tro, trang_thai, webauthn_id, tao_luc, tao_boi, sua_luc) VALUES ('AAAAAAAAAAAAAAAA', 'chu@example.com', 'Chu', 'chu', 'hoat_dong', 'w', '2026-01-01T00:00:00Z', 't', '2026-01-01T00:00:00Z')",
+  );
+  return { ...moiTruong(), DB: d.d1 };
+}
+
+const jwtNhay = (them: Record<string, unknown> = {}) => ky(khoaTot.rieng, 'k1', hopLe({ aud: [AUD_NHAY], ...them }));
+
+describe('danh tính theo email JWT (L3-A) qua Worker', () => {
+  it('email JWT (chữ hoa) khớp tài khoản sau chuẩn hoá chữ thường ⇒ /api/toi 200; không có header cookie/phiên nào', async () => {
+    const env = moiTruongCoChu();
+    const res = await goi('/api/toi', await ky(khoaTot.rieng, 'k1', hopLe()), {}, env);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('set-cookie')).toBeNull();
+    expect(await res.json()).toMatchObject({ tai_khoan: { id: 'AAAAAAAAAAAAAAAA', email: 'chu@example.com', vai_tro: 'chu' }, la_nguoi_phat_hanh: true });
+    expect((await goi('/api/khong-co-duong-nay', await ky(khoaTot.rieng, 'k1', hopLe()), {}, env)).status).toBe(404);
+  });
+
+  it('CSRF qua Worker: POST thiếu x-tmy-yeu-cau hoặc Origin lạ ⇒ 403 csrf; đủ ⇒ qua', async () => {
+    const env = moiTruongCoChu();
+    const jwt = await ky(khoaTot.rieng, 'k1', hopLe());
+    const goiPost = (h: Record<string, string>) => goi('/api/danh-ba/nhom', jwt, { method: 'POST', body: JSON.stringify({ ten: 'N', bieu_tuong: '' }), headers: { 'content-type': 'application/json', ...h } }, env);
+    const dung = { origin: 'https://quantri.thu.example', 'x-tmy-yeu-cau': '1' };
+    expect(await (await goiPost({ origin: dung.origin })).json()).toEqual({ loi: 'csrf' });
+    expect(await (await goiPost({ ...dung, origin: 'https://ac.example' })).json()).toEqual({ loi: 'csrf' });
+    expect((await goiPost(dung)).status).toBe(201);
+  });
+
+  it('JWT aud của ứng dụng nhạy được chấp nhận ở tầng JWT (cả /healthz); aud lạ ⇒ 403; ACCESS_AUD_NHAY rỗng ⇒ aud nhạy không còn được chấp nhận', async () => {
+    const nhay = await jwtNhay();
+    expect((await goi('/healthz', nhay)).status).toBe(200);
+    expect((await goi('/healthz', await ky(khoaTot.rieng, 'k1', hopLe({ aud: ['aud-la'] })))).status).toBe(403);
+    expect((await goi('/healthz', nhay, {}, { ...moiTruong(), ACCESS_AUD_NHAY: '' })).status).toBe(403);
+  });
+});
+
+describe('đường nhạy /nhay/api/ qua Worker', () => {
+  it('JWT aud nhạy + iat mới ⇒ /nhay/api/con-han 200; aud thường ⇒ 403 can-xac-thuc-lai; iat cũ 901 giây ⇒ 403', async () => {
+    const env = moiTruongCoChu();
+    expect(await (await goi('/nhay/api/con-han', await jwtNhay(), {}, env)).json()).toEqual({ ok: true });
+    const thuong = await goi('/nhay/api/con-han', await ky(khoaTot.rieng, 'k1', hopLe()), {}, env);
+    expect(thuong.status).toBe(403);
+    expect(await thuong.json()).toEqual({ loi: 'can-xac-thuc-lai' });
+    expect((await goi('/nhay/api/con-han', await jwtNhay({ iat: bay() - 901 }), {}, env)).status).toBe(403);
+    expect((await goi('/nhay/api/con-han', await jwtNhay({ iat: bay() - 900 }), {}, env)).status).toBe(200);
+    expect((await goi('/nhay/api/con-han', await jwtNhay({ iat: undefined }), {}, env)).status).toBe(403);
+    expect((await goi('/nhay/api/con-han', await jwtNhay({ iat: bay() + 61 }), {}, env)).status).toBe(403);
+  });
+
+  it('đường nhạy qua /api ⇒ 404; /nhay/ ngoài /nhay/api và /nhay/xac-nhan ⇒ 404 (không rơi xuống tệp tĩnh)', async () => {
+    const env = moiTruongCoChu();
+    const nhay = await jwtNhay();
+    expect((await goi('/api/con-han', nhay, {}, env)).status).toBe(404);
+    for (const d of ['/nhay/khac', '/nhay/', '/nhay/index.html']) {
+      const res = await goi(d, nhay, {}, env);
+      expect(res.status, d).toBe(404);
+      expect(await res.json()).toEqual({ loi: 'khong-co' });
+    }
+    expect((await goi('/nhay/api/toi', nhay, {}, env)).status).toBe(404);
+  });
+});
+
+describe('veAnToan: chỉ chuyển về trang nội bộ theo mẫu chặt', () => {
+  it.each(['/tai-khoan', '/danh-ba', '/a/b', '/a/b/c/d', '/apix', '/'])('%s ⇒ giữ nguyên', (ve) => {
+    expect(veAnToan(ve)).toBe(ve);
+  });
+  it.each([
+    '//evil.com',
+    '/\\evil',
+    '\\evil',
+    'https://x',
+    'http://x/',
+    'javascript:alert(1)',
+    '/api/toi',
+    '/api',
+    '/nhay/xac-nhan',
+    '/nhay',
+    '/nhay/api/con-han',
+    '/a%0ab',
+    '/a\nb',
+    '/Tai-Khoan',
+    '/a/',
+    '/a/b/c/d/e',
+    '/a b',
+    '/a?x=1',
+    '/a#x',
+    '',
+    ' /a',
+  ])('%j ⇒ /', (ve) => {
+    expect(veAnToan(ve)).toBe('/');
+  });
+  it('null ⇒ /', () => {
+    expect(veAnToan(null)).toBe('/');
+  });
+});
+
+describe('GET /nhay/xac-nhan', () => {
+  it('JWT aud nhạy, iat mới ⇒ 303 về trang an toàn; không có ve ⇒ /; ve độc hại ⇒ /', async () => {
+    const jwt = await jwtNhay();
+    const dich = async (q: string) => {
+      const res = await goi(`/nhay/xac-nhan${q}`, jwt);
+      expect(res.status, q).toBe(303);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      return res.headers.get('location');
+    };
+    expect(await dich('')).toBe('/');
+    expect(await dich('?ve=/tai-khoan')).toBe('/tai-khoan');
+    expect(await dich('?ve=/danh-ba/phat-hanh')).toBe('/danh-ba/phat-hanh');
+    for (const q of ['?ve=//evil.com', '?ve=https://evil.com', '?ve=/%5Cevil', '?ve=/api/toi', '?ve=/nhay/xac-nhan', '?ve=/a%0ab', '?ve=']) expect(await dich(q), q).toBe('/');
+  });
+
+  it('JWT aud thường ⇒ 403 (không chuyển hướng); iat quá 15 phút ⇒ 403; cấu hình nhạy lẫn/rỗng ⇒ 403; POST ⇒ 405', async () => {
+    const thuong = await goi('/nhay/xac-nhan?ve=/tai-khoan', await ky(khoaTot.rieng, 'k1', hopLe()));
+    expect(thuong.status).toBe(403);
+    expect(thuong.headers.get('location')).toBeNull();
+    expect((await goi('/nhay/xac-nhan', await jwtNhay({ iat: bay() - 901 }))).status).toBe(403);
+    expect((await goi('/nhay/xac-nhan', await jwtNhay({ iat: bay() - 900 }))).status).toBe(303);
+    expect((await goi('/nhay/xac-nhan', await jwtNhay(), {}, { ...moiTruong(), ACCESS_AUD: `${AUD},${AUD_NHAY}` })).status).toBe(403);
+    expect((await goi('/nhay/xac-nhan', await jwtNhay(), { method: 'POST' })).status).toBe(405);
+    expect((await goi('/nhay/xac-nhan', null)).status).toBe(403);
   });
 });

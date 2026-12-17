@@ -1,10 +1,11 @@
-// Trang quản trị (QT2): kích hoạt bằng liên kết một lần, đăng nhập passkey, tài khoản của tôi, quản lý tài khoản, đề nghị, nhật ký.
+// Trang quản trị (QT2 + QT2b, ADR-0020): đăng nhập do Cloudflare Access đảm nhiệm (không passkey/liên kết mời); tài khoản của tôi, quản lý
+// tài khoản (email + vai trò), phiên Access, đề nghị, nhật ký.
 // Chỉ dựng DOM bằng API an toàn (textContent, không innerHTML); không tài nguyên ngoài (CSP script-src 'self').
 // Máy chủ là nơi quyết quyền (L4): ẩn nút ở đây chỉ để gọn giao diện, không phải lớp bảo vệ.
 import { phanDanhBa } from './danh-ba';
 import { phanPhatHanh } from './phat-hanh';
-import { baoLoi, baoXong, datKhiHetPhien, el, hoiLyDo, nut, them, type O } from './dom';
-import { dangNhap, datCsrf, goi, kichHoat, LoiGoi, themPasskey, xacThucHanhDong } from './goi-api';
+import { baoLoi, baoXong, datKhiHetPhien, el, nut, them, type O } from './dom';
+import { goi, goiNhay, hoiLyDoNhay, LoiGoi } from './goi-api';
 
 const goc = document.getElementById('goc') as HTMLElement;
 
@@ -18,41 +19,21 @@ function khung(...noiDung: Node[]): void {
   goc.replaceChildren(el('h1', {}, 'Quản trị Tsu Tmy LINK'), el('p', { id: 'thong-bao', role: 'status', 'aria-live': 'polite' }), ...noiDung);
 }
 
-// ---------- Kích hoạt + đăng nhập ----------
+// ---------- Bị từ chối (đã qua Access nhưng chưa có vai trò / bị khoá) ----------
 
-function trangKichHoat(ma: string): void {
-  // Bỏ mã khỏi thanh địa chỉ ngay (không để lại trong lịch sử).
-  history.replaceState(null, '', '/kich-hoat');
-  const ten = el('input', { value: 'Passkey 1', maxlength: '60', 'aria-label': 'Tên passkey' });
-  khung(
-    el('h2', {}, 'Kích hoạt tài khoản'),
-    el('p', {}, 'Tạo passkey trên thiết bị này. Sau khi vào được, hãy thêm passkey thứ hai trên một thiết bị khác.'),
-    el('label', {}, 'Tên passkey ', ten),
-    nut('Tạo passkey', async () => {
-      await kichHoat(ma, ten.value.trim() || 'Passkey 1');
-      history.replaceState(null, '', '/');
-      await moTrang();
-    }),
-  );
-}
+const LY_DO_TU_CHOI: Readonly<Record<string, string>> = {
+  'chua-duoc-cap-vai-tro': 'Email Cloudflare Access của bạn chưa được cấp vai trò trên trang này. Nhờ quản trị viên thêm email ở mục Tài khoản.',
+  'tai-khoan-khoa': 'Tài khoản của bạn đang bị khoá hoặc chưa được mở. Liên hệ quản trị viên.',
+};
 
-function trangDangNhap(): void {
-  khung(
-    el('h2', {}, 'Đăng nhập'),
-    el('p', {}, 'Đăng nhập bằng passkey của tài khoản trùng email Cloudflare Access.'),
-    nut('Đăng nhập bằng passkey', async () => {
-      await dangNhap();
-      await moTrang();
-    }),
-  );
+function trangTuChoi(ma: string): void {
+  khung(el('h2', {}, 'Chưa vào được'), el('p', {}, LY_DO_TU_CHOI[ma] ?? 'Truy cập bị từ chối.'), el('p', {}, el('a', { href: '/cdn-cgi/access/logout' }, 'Đăng xuất khỏi Cloudflare Access')));
 }
 
 // ---------- Sau đăng nhập ----------
 
 interface Toi {
   tai_khoan: { id: string; email: string; ten: string; vai_tro: string };
-  passkey: O[];
-  phien: O[];
   la_nguoi_phat_hanh: boolean;
   che_do_hai_nguoi: boolean;
 }
@@ -68,94 +49,27 @@ function bang(dau: string[], dong: (Node | string)[][]): HTMLTableElement {
 
 function phanCuaToi(toi: Toi): HTMLElement {
   const tk = toi.tai_khoan;
-  const ds = toi.passkey;
   return el(
     'section',
     {},
     el('h2', {}, 'Tài khoản của tôi'),
     el('p', {}, `${tk.ten} · ${tk.email} · ${VAI_TRO[tk.vai_tro] ?? tk.vai_tro}`),
+    el('p', {}, toi.la_nguoi_phat_hanh ? 'Bạn là người phát hành danh bạ.' : '', toi.che_do_hai_nguoi ? ' Chế độ hai người đang bật.' : ''),
     el(
       'p',
       {},
-      toi.la_nguoi_phat_hanh ? 'Bạn đủ điều kiện phát hành danh bạ.' : ds.length < 2 && (tk.vai_tro === 'chu' || tk.vai_tro === 'quan_tri') ? 'Cần ít nhất 2 passkey trên 2 thiết bị để được phát hành danh bạ.' : '',
-      toi.che_do_hai_nguoi ? ' Chế độ hai người đang bật.' : '',
-    ),
-    el('h3', {}, 'Passkey'),
-    bang(
-      ['Tên', 'Tạo lúc', 'Dùng gần nhất', ''],
-      ds.map((p) => [
-        chu(p['ten']),
-        ngay(p['tao_luc']),
-        ngay(p['dung_luc']),
-        el(
-          'span',
-          {},
-          nut('Đổi tên', async () => {
-            const ten = prompt('Tên mới cho passkey', chu(p['ten']))?.trim();
-            if (!ten) return;
-            await goi('POST', `/api/passkey/${chu(p['id'])}/doi-ten`, { ten });
-            await moTrang();
-          }),
-          nut(
-            'Thu hồi',
-            async () => {
-              const ly = await hoiLyDo('Thu hồi passkey');
-              if (!ly) return;
-              const r = await goi('POST', `/api/passkey/${chu(p['id'])}/thu-hoi`, { ly_do: ly });
-              baoXong(r.status === 202 ? 'Đã tạo đề nghị, chờ người phát hành khác duyệt và đủ 24 giờ.' : 'Đã thu hồi.');
-              await moTrang(false);
-            },
-            true,
-          ),
-        ),
-      ]),
-    ),
-    nut('Thêm passkey', async () => {
-      const ly = await hoiLyDo('Thêm passkey');
-      if (!ly) return;
-      await themPasskey(`Passkey ${String(ds.length + 1)}`, ly);
-      await moTrang();
-    }),
-    el('h3', {}, 'Phiên đang mở'),
-    bang(
-      ['Thiết bị', 'Bắt đầu', 'Hoạt động gần nhất', ''],
-      toi.phien.map((p) => [
-        `${chu(p['thiet_bi']).slice(0, 60)}${p['hien_tai'] === true ? ' (phiên này)' : ''}`,
-        ngay(p['tao_luc']),
-        ngay(p['hoat_dong_luc']),
-        nut('Thu hồi', async () => {
-          await goi('POST', `/api/phien/${chu(p['id'])}/thu-hoi`, {});
-          await moTrang();
-        }),
-      ]),
+      'Đăng nhập do Cloudflare Access đảm nhiệm. Thao tác nhạy (phát hành, tài khoản, đề nghị) hỏi đăng nhập lại nếu lần xác nhận gần nhất đã quá 15 phút.',
     ),
   );
 }
 
 async function ketQuaGiam(r: { status: number; j: O }, xong: string): Promise<void> {
   if (r.status === 202) baoXong('Đã tạo đề nghị, chờ người phát hành khác duyệt và đủ 24 giờ.');
-  else if (typeof r.j['lien_ket'] === 'string') hienLienKet(r.j['lien_ket']);
   else baoXong(xong);
   await moTrang(false);
 }
 
-function hienLienKet(lienKet: string): void {
-  const o = el('input', { value: lienKet, readonly: true, 'aria-label': 'Liên kết một lần', size: '60' });
-  const hop = el(
-    'dialog',
-    {},
-    el('h2', {}, 'Liên kết một lần (hạn 24 giờ)'),
-    el('p', {}, 'Gửi riêng cho đúng người; chỉ dùng được với email Access của họ. Liên kết chỉ hiện một lần.'),
-    o,
-    el('div', { class: 'hang' }, el('button', { type: 'button', onclick: () => { hop.close(); } }, 'Đã sao chép, đóng')),
-  );
-  hop.addEventListener('close', () => hop.remove());
-  them(document.body, hop);
-  hop.showModal();
-  o.select();
-}
-
-// Chi tiết một tài khoản thấp hơn: đổi tên, đổi email, thu hồi từng passkey/phiên.
+// Chi tiết một tài khoản thấp hơn: đổi tên, đổi email.
 async function moChiTiet(id: string): Promise<void> {
   const r = await goi('GET', `/api/tai-khoan/${id}`);
   const t = r.j['tai_khoan'] as O;
@@ -163,17 +77,6 @@ async function moChiTiet(id: string): Promise<void> {
   const email = el('input', { type: 'email', value: chu(t['email']), maxlength: '254' });
   const hop = el('dialog', { 'aria-label': `Chi tiết ${chu(t['email'])}` });
   // Đóng hộp trước khi làm: thông báo kết quả/lỗi nằm ở trang chính, phía sau hộp thoại.
-  const nutThuHoi = (loai: 'passkey' | 'phien', con: O) =>
-    nut(
-      'Thu hồi',
-      async () => {
-        hop.close();
-        const ly = await hoiLyDo(`Thu hồi ${loai === 'passkey' ? 'passkey' : 'phiên'} của ${chu(t['email'])}`);
-        if (!ly) return;
-        await ketQuaGiam(await goi('POST', `/api/tai-khoan/${id}/${loai}/${chu(con['id'])}/thu-hoi`, { ly_do: ly }), 'Đã thu hồi.');
-      },
-      true,
-    );
   them(
     hop,
     el('h2', {}, `${chu(t['ten'])} · ${chu(t['email'])}`),
@@ -192,20 +95,11 @@ async function moChiTiet(id: string): Promise<void> {
       el('label', {}, 'Email ', email),
       nut('Đổi email', async () => {
         hop.close();
-        const ly = await hoiLyDo(`Đổi email ${chu(t['email'])} thành ${email.value}`);
+        const moi = email.value.trim().toLowerCase();
+        const ly = await hoiLyDoNhay(`Đổi email ${chu(t['email'])} thành ${moi} (nhớ đổi cả trong policy Access)`);
         if (!ly) return;
-        await ketQuaGiam(await goi('POST', `/api/tai-khoan/${id}`, { email: email.value, ly_do: ly }), 'Đã đổi email.');
+        await ketQuaGiam(await goiNhay(`/api/tai-khoan/${id}/email`, { email: moi, ly_do: ly }, { loai: 'tai_khoan.doi_email', doi_tuong: id, noi_dung: { email: moi } }), 'Đã đổi email.');
       }),
-    ),
-    el('h3', {}, 'Passkey'),
-    bang(
-      ['Tên', 'Tạo lúc', ''],
-      (r.j['passkey'] as O[]).map((k) => [chu(k['ten']), ngay(k['tao_luc']), typeof k['thu_hoi_luc'] === 'string' ? 'Đã thu hồi' : nutThuHoi('passkey', k)]),
-    ),
-    el('h3', {}, 'Phiên đang mở'),
-    bang(
-      ['Thiết bị', 'Hoạt động gần nhất', ''],
-      (r.j['phien'] as O[]).map((k) => [chu(k['thiet_bi']).slice(0, 60), ngay(k['hoat_dong_luc']), nutThuHoi('phien', k)]),
     ),
     nut('Đóng', () => {
       hop.close();
@@ -228,38 +122,33 @@ async function phanTaiKhoan(toi: Toi): Promise<HTMLElement> {
   for (const v of toi.tai_khoan.vai_tro === 'chu' ? ['quan_tri', 'bien_tap', 'giam_sat'] : ['bien_tap', 'giam_sat']) them(vai, el('option', { value: v }, VAI_TRO[v] ?? v));
   const thaoTac = (t: O): HTMLElement => {
     const id = chu(t['id']);
-    const hanhDong = (nhan: string, duong: string, xong: string, nguy = false) =>
+    const hanhDong = (nhan: string, duong: string, loai: string, xong: string, nguy = false) =>
       nut(
         nhan,
         async () => {
-          const ly = await hoiLyDo(`${nhan}: ${chu(t['email'])}`);
+          const ly = await hoiLyDoNhay(`${nhan}: ${chu(t['email'])}`);
           if (!ly) return;
-          await ketQuaGiam(await goi('POST', `/api/tai-khoan/${id}/${duong}`, { ly_do: ly }), xong);
+          await ketQuaGiam(await goiNhay(`/api/tai-khoan/${id}/${duong}`, { ly_do: ly }, { loai, doi_tuong: id, noi_dung: {} }), xong);
         },
         nguy,
       );
     const o = el('span', {}, nut('Chi tiết', () => moChiTiet(id)));
-    if (t['xoa_luc']) return el('span', {}, hanhDong('Khôi phục', 'khoi-phuc', 'Đã khôi phục.'));
-    them(o, t['trang_thai'] === 'khoa' ? hanhDong('Mở khoá', 'mo-khoa', 'Đã mở khoá.') : hanhDong('Khoá', 'khoa', 'Đã khoá.', true));
-    them(o, 
-      nut('Cấp lại', async () => {
-        const ly = await hoiLyDo(`Cấp lại (thu hồi mọi passkey + phiên): ${chu(t['email'])}`);
-        if (!ly) return;
-        const xac = await xacThucHanhDong('tai_khoan.cap_lai', id, {});
-        await ketQuaGiam(await goi('POST', `/api/tai-khoan/${id}/cap-lai`, { ly_do: ly, xac_thuc: xac }), 'Đã cấp lại.');
-      }),
+    if (t['xoa_luc']) return el('span', {}, hanhDong('Khôi phục', 'khoi-phuc', 'tai_khoan.khoi_phuc', 'Đã khôi phục.'));
+    them(
+      o,
+      t['trang_thai'] === 'hoat_dong' ? hanhDong('Khoá', 'khoa', 'tai_khoan.khoa', 'Đã khoá. Nhớ thu hồi phiên Access của người này ở Cloudflare.', true) : hanhDong('Mở khoá', 'mo-khoa', 'tai_khoan.mo_khoa', 'Đã mở khoá.'),
     );
     const chon = el('select', { 'aria-label': `Vai trò mới cho ${chu(t['email'])}` });
     for (const v of Array.from(vai.options).map((x) => x.value)) them(chon, el('option', { value: v, ...(v === t['vai_tro'] ? { selected: true } : {}) }, VAI_TRO[v] ?? v));
     them(o, 
       chon,
       nut('Đổi vai trò', async () => {
-        const ly = await hoiLyDo(`Đổi vai trò ${chu(t['email'])} thành ${VAI_TRO[chon.value] ?? chon.value}`);
+        const vaiMoi = chon.value;
+        const ly = await hoiLyDoNhay(`Đổi vai trò ${chu(t['email'])} thành ${VAI_TRO[vaiMoi] ?? vaiMoi}`);
         if (!ly) return;
-        const xac = await xacThucHanhDong('tai_khoan.doi_vai_tro', id, { vai_tro: chon.value });
-        await ketQuaGiam(await goi('POST', `/api/tai-khoan/${id}/vai-tro`, { vai_tro: chon.value, ly_do: ly, xac_thuc: xac }), 'Đã đổi vai trò.');
+        await ketQuaGiam(await goiNhay(`/api/tai-khoan/${id}/vai-tro`, { vai_tro: vaiMoi, ly_do: ly }, { loai: 'tai_khoan.doi_vai_tro', doi_tuong: id, noi_dung: { vai_tro: vaiMoi } }), 'Đã đổi vai trò.');
       }),
-      hanhDong('Xoá', 'xoa', 'Đã xoá (có thể khôi phục).', true),
+      hanhDong('Xoá', 'xoa', 'tai_khoan.xoa', 'Đã xoá (có thể khôi phục).', true),
     );
     return o;
   };
@@ -268,28 +157,31 @@ async function phanTaiKhoan(toi: Toi): Promise<HTMLElement> {
     {},
     el('h2', {}, 'Tài khoản'),
     bang(
-      ['Tên', 'Email', 'Vai trò', 'Trạng thái', 'Passkey', 'Thao tác'],
+      ['Tên', 'Email', 'Vai trò', 'Trạng thái', 'Vào gần nhất (phiên Access)', 'Thao tác'],
       ds.map((t) => [
         chu(t['ten']),
         chu(t['email']),
         VAI_TRO[chu(t['vai_tro'])] ?? chu(t['vai_tro']),
         t['xoa_luc'] ? 'Đã xoá' : (TRANG_THAI[chu(t['trang_thai'])] ?? ''),
-        `${chu(t['so_passkey'])}${t['la_nguoi_phat_hanh'] === true ? ' · phát hành' : ''}`,
+        `${ngay(t['thay_luc'])}${t['la_nguoi_phat_hanh'] === true ? ' · phát hành' : ''}`,
         t['id'] === toi.tai_khoan.id ? '' : thaoTac(t),
       ]),
     ),
-    el('h3', {}, 'Mời tài khoản mới'),
+    el('h3', {}, 'Thêm người'),
+    el('p', {}, 'Có hiệu lực ngay. Email cũng phải được thêm vào policy của CẢ HAI ứng dụng Cloudflare Access (thường và thao tác nhạy), người đó bật xác minh 2 bước cho hộp thư.'),
     el(
       'div',
       { class: 'hang' },
       el('label', {}, 'Email ', email),
       el('label', {}, 'Tên ', ten),
       el('label', {}, 'Vai trò ', vai),
-      nut('Tạo liên kết mời', async () => {
-        const ly = await hoiLyDo(`Mời ${email.value}`);
+      nut('Thêm', async () => {
+        const e = email.value.trim().toLowerCase();
+        const v = vai.value;
+        const ly = await hoiLyDoNhay(`Thêm ${e} (${VAI_TRO[v] ?? v})`);
         if (!ly) return;
-        const kq = await goi('POST', '/api/tai-khoan', { email: email.value, ten: ten.value, vai_tro: vai.value, ly_do: ly });
-        hienLienKet(chu(kq.j['lien_ket']));
+        const kq = await goiNhay('/api/tai-khoan', { email: e, ten: ten.value, vai_tro: v, ly_do: ly }, { loai: 'tai_khoan.moi', doi_tuong: 'moi', noi_dung: { email: e, vai_tro: v } });
+        baoXong(kq.status === 202 ? 'Đã thêm ở trạng thái khoá; cần người phát hành khác duyệt mở khoá (luật hai người).' : 'Đã thêm. Nhớ thêm email vào policy Access.');
         await moTrang(false);
       }),
     ),
@@ -300,10 +192,9 @@ const HANH_DONG: Readonly<Record<string, string>> = {
   'tai_khoan.khoa': 'Khoá tài khoản',
   'tai_khoan.xoa': 'Xoá tài khoản',
   'tai_khoan.doi_vai_tro': 'Đổi vai trò',
-  'tai_khoan.cap_lai': 'Cấp lại (thu hồi mọi passkey và phiên)',
+  'tai_khoan.mo_khoa': 'Mở khoá tài khoản',
+  'tai_khoan.khoi_phuc': 'Khôi phục tài khoản',
   'tai_khoan.doi_email': 'Đổi email',
-  'tai_khoan.thu_hoi_passkey': 'Thu hồi passkey',
-  'passkey.thu_hoi': 'Tự thu hồi passkey',
   'he_thong.tat_hai_nguoi': 'Tắt chế độ hai người',
   'he_thong.go_dong_bang': 'Gỡ đóng băng danh bạ',
 };
@@ -315,7 +206,6 @@ function moTaDeNghi(d: O): string {
   if (d['doi_tuong_ten']) phan.push(chu(d['doi_tuong_ten']));
   if (nd['vai_tro']) phan.push(`thành ${VAI_TRO[nd['vai_tro']] ?? nd['vai_tro']}`);
   if (nd['email']) phan.push(`thành ${nd['email']}`);
-  if (nd['passkey']) phan.push(`passkey "${chu(d['passkey_ten'])}"`);
   return phan.join(' · ');
 }
 
@@ -331,9 +221,10 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
       {},
       `Chế độ hai người: ${toi.che_do_hai_nguoi ? 'đang bật' : 'đang tắt'}. `,
       nut(toi.che_do_hai_nguoi ? 'Đề nghị tắt' : 'Bật', async () => {
-        const ly = await hoiLyDo(toi.che_do_hai_nguoi ? 'Đề nghị tắt chế độ hai người' : 'Bật chế độ hai người');
+        const ly = await hoiLyDoNhay(toi.che_do_hai_nguoi ? 'Đề nghị tắt chế độ hai người' : 'Bật chế độ hai người');
         if (!ly) return;
-        await ketQuaGiam(await goi('POST', `/api/he-thong/hai-nguoi/${toi.che_do_hai_nguoi ? 'tat' : 'bat'}`, { ly_do: ly }), 'Đã bật chế độ hai người.');
+        const loai = toi.che_do_hai_nguoi ? 'he_thong.tat_hai_nguoi' : 'he_thong.bat_hai_nguoi';
+        await ketQuaGiam(await goiNhay(`/api/he-thong/hai-nguoi/${toi.che_do_hai_nguoi ? 'tat' : 'bat'}`, { ly_do: ly }, { loai, doi_tuong: 'co:hai_nguoi', noi_dung: {} }), 'Đã bật chế độ hai người.');
       }),
     ),
     ds.length === 0
@@ -342,25 +233,25 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
           ['Thao tác', 'Người đề nghị', 'Lý do', 'Trạng thái', 'Làm được từ', 'Hết hạn', ''],
           ds.map((d) => {
             const id = chu(d['id']);
+            // Băm gắn đúng đề nghị đang hiện (loại, đích, nội dung nguyên văn) - worker/api.ts `ndDeNghi`.
+            const nd = { hanh_dong: chu(d['hanh_dong']), doi_tuong: chu(d['doi_tuong']), noi_dung: chu(d['noi_dung_goc']), van_tay_dich: chu(d['van_tay_dich']) };
             const nutDs = el('span', {});
             if (d['trang_thai'] === 'cho_duyet' && d['boi'] !== toi.tai_khoan.id && d['doi_tuong'] !== toi.tai_khoan.id)
               them(nutDs, 
                 nut('Duyệt', async () => {
-                  const ly = await hoiLyDo(`Duyệt: ${moTaDeNghi(d)}`);
+                  const ly = await hoiLyDoNhay(`Duyệt: ${moTaDeNghi(d)}`);
                   if (!ly) return;
-                  const xac = await xacThucHanhDong('de_nghi.duyet', id, {});
-                  await goi('POST', `/api/de-nghi/${id}/duyet`, { ly_do: ly, xac_thuc: xac });
+                  await goiNhay(`/api/de-nghi/${id}/duyet`, { ly_do: ly }, { loai: 'de_nghi.duyet', doi_tuong: id, noi_dung: nd });
                   await moTrang();
                 }),
               );
             if (d['trang_thai'] === 'da_duyet' && d['boi'] === toi.tai_khoan.id)
               them(nutDs, nut('Thực hiện', async () => {
-                const xac = await xacThucHanhDong('de_nghi.thuc_hien', id, {});
-                await ketQuaGiam(await goi('POST', `/api/de-nghi/${id}/thuc-hien`, { xac_thuc: xac }), 'Đã thực hiện.');
+                await ketQuaGiam(await goiNhay(`/api/de-nghi/${id}/thuc-hien`, {}, { loai: 'de_nghi.thuc_hien', doi_tuong: id, noi_dung: nd }), 'Đã thực hiện.');
               }));
             if (d['boi'] === toi.tai_khoan.id || d['doi_tuong'] !== toi.tai_khoan.id) them(nutDs,
               nut('Huỷ', async () => {
-                await goi('POST', `/api/de-nghi/${id}/huy`, {});
+                await goiNhay(`/api/de-nghi/${id}/huy`, {}, { loai: 'de_nghi.huy', doi_tuong: id, noi_dung: nd });
                 await moTrang();
               }),
             );
@@ -404,8 +295,9 @@ async function noiDungTab(tab: Tab, toi: Toi): Promise<HTMLElement[]> {
             baoXong(thongBao);
           },
           daDongBang: () => {
-            trangDangNhap();
-            baoXong('Đã đóng băng danh bạ. Mọi phiên đã bị đăng xuất.');
+            void moTrang().then(() => {
+              baoXong('Đã đóng băng danh bạ. Nếu nghi tài khoản bị chiếm: khoá tài khoản đó và thu hồi phiên Access ở Cloudflare.');
+            });
           },
         }),
       ];
@@ -435,11 +327,10 @@ async function moTrang(xoaThongBao = true): Promise<void> {
   try {
     const r = await goi('GET', '/api/toi');
     toi = r.j as unknown as Toi;
-    datCsrf(chu(r.j['csrf']));
   } catch (e) {
     if (luot !== luotVe) return;
-    if (e instanceof LoiGoi && e.status === 401) {
-      trangDangNhap();
+    if (e instanceof LoiGoi && e.status === 403) {
+      trangTuChoi(e.ma);
       return;
     }
     khung(el('p', {}, 'Không tải được trang. Thử tải lại.'));
@@ -461,11 +352,8 @@ async function moTrang(xoaThongBao = true): Promise<void> {
   if (luot !== luotVe) return;
   const cu = document.getElementById('thong-bao')?.textContent ?? '';
   const giuFocus = document.activeElement?.getAttribute('role') === 'tab';
-  const ra = nut('Đăng xuất', async () => {
-    await goi('POST', '/api/dang-xuat', {});
-    luotVe++;
-    trangDangNhap();
-  });
+  // Đăng xuất = đăng xuất Cloudflare Access (không còn phiên riêng của trang).
+  const ra = el('a', { href: '/cdn-cgi/access/logout' }, 'Đăng xuất');
   const chon = (t: Tab) => {
     tabHienTai = t;
     void moTrang();
@@ -477,6 +365,4 @@ async function moTrang(xoaThongBao = true): Promise<void> {
 }
 
 datKhiHetPhien(() => void moTrang());
-const ma = location.pathname === '/kich-hoat' ? location.hash.slice(1) : '';
-if (/^[A-Za-z0-9_-]{43}$/.test(ma)) trangKichHoat(ma);
-else void moTrang();
+void moTrang();

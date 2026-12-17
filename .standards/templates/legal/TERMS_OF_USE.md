@@ -26,10 +26,10 @@ Một cổng đăng nhập duy nhất của hệ sinh thái. Bạn giữ bí m�
 Chúng tôi xác thực thông tin khi đăng ký tài khoản số và có thể cung cấp thông tin người dùng cho lực lượng chuyên trách bảo vệ an
 ninh mạng thuộc Bộ Công an khi có yêu cầu hợp pháp (Luật ANM Điều 25 khoản 2).
 
-## 5. Ủng hộ
+## 5. Đồng hành (ủng hộ tự nguyện)
 
-Mọi sản phẩm miễn phí, không bán gói hay quyền lợi nào (ADR-0030). Ủng hộ là đóng góp tự nguyện, không đổi lấy hàng hoá, dịch vụ hay
-quyền lợi, chỉ thực hiện trên trang `tsumind.com/ung-ho`. [OWNER: kênh nhận ủng hộ; cách xử lý khi chuyển nhầm]. Không dùng chữ
+Mọi sản phẩm miễn phí, không bán gói hay quyền lợi nào (ADR-0030). Đồng hành là đóng góp tự nguyện, không đổi lấy hàng hoá, dịch vụ hay
+quyền lợi, chỉ qua các kênh công bố tại `tsumind.com/ung-ho`. [OWNER: kênh đồng hành; cách xử lý khi chuyển nhầm]. Không dùng chữ
 "quyên góp được khấu trừ thuế" hay "tổ chức phi lợi nhuận".
 
 ## 6. Nội dung do người dùng tạo (nếu có)

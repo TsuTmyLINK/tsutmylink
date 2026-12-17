@@ -1,7 +1,11 @@
-# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v7.5.0)
+# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v7.6.0)
 
 > Áp dụng cho MỌI phần mềm / tool / app / trò chơi / website sản phẩm của hệ sinh thái TsuMIND, ở mọi giai đoạn xây
 > dựng và phát triển. Quyết định của chủ dự án ngày **19/11/2026**. Tài liệu này nói **sản phẩm phải như thế nào**;
+> **v7.6.0** (16/12/2026, bộ quy ước v13.102.0, phiếu `HD-0227` + `HD-0225`, chủ dự án yêu cầu trực tiếp, [ADR-0038](adr/0038-dong-hanh-thay-ung-ho-va-trang-moi-ca-phe.md)): chữ
+> **"Đồng hành"** thay "Ủng hộ" trên bề mặt người dùng thấy (đường dẫn `/ung-ho` giữ nguyên); trang `tsumind.com/ung-ho` thành "Mời tác giả ly
+> cà phê" (mục 3.7.8); ngoại lệ ADR-0036 cho đúng một liên kết GitHub Sponsors trên trang đó (mục 3.10 điểm 6a).
+>
 > **v7.5.0** (16/12/2026, bộ quy ước v13.101.0, phiếu `XD-0075` từ tsutmylink, chủ dự án duyệt, ADR-0037): `tsutmylink` tách khỏi UBND -
 > không còn sản phẩm nào được đăng nhập; app đó được tải danh bạ công khai có chữ ký, sửa từ trang quản trị riêng. Mục 3.9 điểm 5, 7, N2.
 >
@@ -70,7 +74,7 @@
 
 1. Mặc định khi cài lần đầu: ngôn ngữ và giao diện theo hệ thống
 2. Nền tảng: thứ tự ưu tiên và kế hoạch iOS (2.2: tinh gọn không đổi lấy độ chính xác)
-3. Không quảng cáo - chỉ Ủng hộ tự nguyện (3.7: Ủng hộ tính năng mới; 3.8: không thông báo làm phiền; 3.9: modal trước khi ra ngoài app)
+3. Không quảng cáo - chỉ Đồng hành tự nguyện (3.7: Đồng hành, 3.7.8: trang đồng hành; 3.8: không thông báo làm phiền; 3.9: modal trước khi ra ngoài app)
 4. (Bỏ từ v7.0.0) Huy hiệu
 5. Website của từng sản phẩm: hình ảnh và video
 6. Kiến trúc và bảo mật - mức tối thiểu cho mọi sản phẩm
@@ -127,7 +131,11 @@ của Apple ở lõi. `MUST NOT` chứng chỉ doanh nghiệp, dịch vụ "ký 
 (`TESTING_QUALITY.md` mục 10). Mỗi cặp định dạng một đường chuyển chính; bỏ tính năng ngoài đối tượng mục tiêu; bỏ tính năng người dùng
 đang thấy ⇒ di trú cài đặt + CHANGELOG + website (`TESTING_QUALITY.md` mục 11).
 
-## 3. Không quảng cáo - chỉ Ủng hộ tự nguyện (v7.0.0, ADR-0030)
+## 3. Không quảng cáo - chỉ Đồng hành tự nguyện (v7.0.0, ADR-0030; chữ "Đồng hành" từ v7.6.0, ADR-0038)
+
+> **Chữ người dùng thấy** (v7.6.0, [ADR-0038](adr/0038-dong-hanh-thay-ung-ho-va-trang-moi-ca-phe.md) mục 2.1): việc góp tiền tự nguyện gọi là **"Đồng hành"** trên giao diện app,
+> website, cửa hàng, README hướng tới người dùng. Mục này và mục 3.7 còn chữ "ủng hộ" ở chỗ nói về bản chất pháp lý; nút, modal, trang dùng
+> "Đồng hành". Lớp máy giữ nguyên: `https://tsumind.com/ung-ho?app=<slug>`, tên định danh `UngHo*`, `FUNDING.yml`.
 
 1. Sản phẩm TsuMIND `MUST NOT` gắn quảng cáo dưới mọi hình thức: SDK quảng cáo (AdMob, Meta Audience Network, Unity Ads,
    AppLovin...), quảng cáo xen kẽ / thưởng / biểu ngữ, liên kết tiếp thị liên kết, theo dõi quảng cáo (IDFA/AAID,
@@ -140,29 +148,29 @@ của Apple ở lõi. `MUST NOT` chứng chỉ doanh nghiệp, dịch vụ "ký 
    không quyền lợi nào đổi lấy tiền (kể cả huy hiệu, chủ đề màu, biểu tượng). TsuMIND Pro (v1.3.0-v6.0.0) **đã gỡ**: repo còn mã Pro
    (màn mua, kiểm giấy phép `.tsulic`, Play Billing/IAP, mã sản phẩm cửa hàng, chủ đề/huy hiệu Pro, nhắc gia hạn, chuỗi "Pro") `MUST`
    gỡ ở lần phát hành kế; không di trú quyền lợi vì chưa ai mua. Tờ khai cửa hàng: "Không có mua hàng trong ứng dụng".
-3. **Ủng hộ tự nguyện** là cách duy nhất để người dùng góp tiền, và chỉ diễn ra trên `tsumind.com/ung-ho` (mục 3.7). App chỉ có lối vào
+3. **Đồng hành tự nguyện** là cách duy nhất để người dùng góp tiền, chỉ qua các kênh công bố tại `tsumind.com/ung-ho` (mục 3.7). App chỉ có lối vào
    thụ động dẫn tới trang đó qua modal (mục 3.9); app không xử lý tiền và không biết ai đã ủng hộ.
 4. Kênh theo nơi phân phối:
 
-   | Nơi phân phối | Nút "Ủng hộ" trong app |
+   | Nơi phân phối | Nút "Đồng hành" trong app |
    | --- | --- |
-   | Website, app desktop tải trực tiếp, winget/Scoop, APK ngoài Play, Microsoft Store | Có: modal "Ủng hộ tính năng mới" ⇒ modal xác nhận ⇒ `https://tsumind.com/ung-ho?app=<slug>` |
+   | Website, app desktop tải trực tiếp, winget/Scoop, APK ngoài Play, Microsoft Store | Có: modal "Mời tác giả ly cà phê" ⇒ modal xác nhận ⇒ `https://tsumind.com/ung-ho?app=<slug>` |
    | Google Play, App Store | **Không** (ADR-0030 mục 3.3): bỏ hẳn nút, chữ, QR dẫn tới trang ủng hộ. Muốn bật ⇒ phiên phát hành đối chiếu chính sách thanh toán hiện hành của cửa hàng, ghi ngày + trích điều khoản vào ADR của repo |
 
    **Ngoại lệ không có nút ở mọi nơi phân phối** (chủ dự án quyết theo từng app, có tên ở đây mới được áp dụng): `tsutmylink` (chủ dự án
    16/12/2026, ADR-0018 của repo đó, phiếu `XD-0072`). App trong danh sách gỡ hẳn nút, modal, URL và chuỗi ủng hộ, có test hồi quy; modal trước
    khi ra ngoài app (mục 3.9) vẫn `MUST` giữ. Thêm app ⇒ chủ dự án quyết + ADR của repo + phiếu về bộ quy ước.
 
-### 3.7. Ủng hộ tính năng mới (v7.0.0 - chủ dự án 10/12/2026, ADR-0030; thay "Pro là gói tự nguyện" v1.3.0)
+### 3.7. Đồng hành - mời tác giả ly cà phê (v7.6.0, ADR-0038; nền từ v7.0.0 - chủ dự án 10/12/2026, ADR-0030; thay "Pro là gói tự nguyện" v1.3.0)
 
 **Định hướng:** mọi phần mềm/tool/app/trò chơi TsuMIND **miễn phí, không quảng cáo, không thu thập dữ liệu**; dự án nhãn OPEN công khai mã
 nguồn trên GitHub (3.7.7). Ai thấy sản phẩm có ích thì có thể **tự nguyện ủng hộ** để tác giả có thêm thời gian phát triển tiếp; ủng hộ
 không mở khoá gì.
 
-1. Nút **"Ủng hộ"** chỉ ở Cài đặt và màn Giới thiệu, mở modal **"Ủng hộ tính năng mới"** với nội dung nguyên văn ở
+1. Nút **"Đồng hành"** chỉ ở Cài đặt và màn Giới thiệu, mở modal **"Mời tác giả ly cà phê"** với nội dung nguyên văn ở
    [`templates/UNG_HO_VA_MO_NGOAI_APP.md`](templates/UNG_HO_VA_MO_NGOAI_APP.md) mục 2; nút trong modal đi qua modal xác nhận (mục 3.9).
-2. App `MUST NOT`: nhúng kênh thanh toán, số tài khoản, mã QR, số tiền gợi ý; gửi bất cứ gì về máy chủ khi bấm Ủng hộ (ADR-0008); kèm tham
-   số khác ngoài `app=<slug>`; hiện lời cảm ơn/huy hiệu "đã ủng hộ" (app không biết và không được biết).
+2. App `MUST NOT`: nhúng kênh thanh toán, số tài khoản, mã QR, số tiền gợi ý; gửi bất cứ gì về máy chủ khi bấm Đồng hành (ADR-0008); kèm tham
+   số khác ngoài `app=<slug>`; hiện lời cảm ơn/huy hiệu "đã đồng hành"/"đã ủng hộ" (app không biết và không được biết).
 3. `MUST NOT` thao túng: đếm ngược, số tiền chọn sẵn, câu bêu riếu ("Không, tôi không muốn ủng hộ"), tự bật modal (mục 3.8).
 
 #### 3.7.1-3.7.3. (Bỏ từ v7.0.0) Quyền lợi Pro, mời mua Pro, màn mua
@@ -172,7 +180,7 @@ Không còn Pro (ADR-0030). Nội dung cũ (Q1 huy hiệu, Q2 giao diện Pro, c
 
 #### 3.7.4. Gọi đúng tên - không khai sai về pháp lý
 
-- Ủng hộ là đóng góp tự nguyện, không đổi lấy hàng hoá/dịch vụ/quyền lợi nào. Văn bản công khai gọi đúng là **"ủng hộ"**; `MUST NOT` gọi
+- Ủng hộ là đóng góp tự nguyện, không đổi lấy hàng hoá/dịch vụ/quyền lợi nào. Giao diện gọi là **"Đồng hành"** (v7.6.0); văn bản pháp lý viết "đồng hành (ủng hộ tự nguyện)". `MUST NOT` gọi
   là "mua", "gói", "thành viên", "tài trợ đổi quyền lợi".
 - `MUST NOT` dùng trong nội dung công khai (website, app, cửa hàng, README) khi TsuMIND chưa có pháp nhân tương ứng:
   "tổ chức phi lợi nhuận", "non-profit organization", "quỹ từ thiện", "quyên góp được khấu trừ thuế", "tax-deductible".
@@ -195,7 +203,7 @@ Không còn Pro (ADR-0030). Nội dung cũ (Q1 huy hiệu, Q2 giao diện Pro, c
 
 #### 3.7.6. Bản fork
 
-- Bản fork `MUST NOT` dùng tên/biểu tượng TsuMIND, bản kê phiên bản hay khoá ký của TsuMIND, và `MUST NOT` trỏ nút Ủng hộ về
+- Bản fork `MUST NOT` dùng tên/biểu tượng TsuMIND, bản kê phiên bản hay khoá ký của TsuMIND, và `MUST NOT` trỏ nút Đồng hành về
   `tsumind.com/ung-ho` dưới tên sản phẩm của họ (Điều khoản sử dụng).
 #### 3.7.7. Nhãn OPEN / PRIVATE (v1.4.0 - chủ dự án 25/11/2026, phiếu `20261125-ECO2`)
 
@@ -216,7 +224,14 @@ nhãn theo **trạng thái hiển thị thật của repo GitHub** chứa mã ng
   mở" / "mã nguồn riêng tư"). Chữ trên nhãn `MUST` đạt **≥ 4.5:1 trên MỌI điểm** của nền (kể cả nền chuyển sắc và lớp
   kính), ở cả Sáng/Tối; hiệu ứng kính/bóng/chuyển động tắt khi `prefers-reduced-transparency`, `prefers-reduced-motion`,
   `prefers-contrast: more` (`ACCESSIBILITY.md`).
-- Mọi câu "mã nguồn mở" (kể cả trong modal Ủng hộ) chỉ được nói về dự án mang nhãn **OPEN**.
+- Mọi câu "mã nguồn mở" (kể cả trong modal Đồng hành) chỉ được nói về dự án mang nhãn **OPEN**.
+
+#### 3.7.8. Trang đồng hành `tsumind.com/ung-ho` (v7.6.0, ADR-0038 mục 2.2)
+
+Trang trung tâm do repo website chính `tsumind-org/tsumind` làm; đường dẫn `/ung-ho` giữ nguyên. Hợp đồng nội dung (tiêu đề "Mời tác giả ly cà
+phê", lời dẫn nguyên văn, vùng VietQR có logo + "Tải QR về máy", mức chọn nhanh 20.000đ / 50.000đ / 100.000đ / Tùy tâm, mã VietQR tự điền số tiền,
+PayPal + GitHub Sponsors) và ràng buộc `MUST` (không chọn sẵn mức nào, mã dẫn xuất từ kênh đã ghim và được trình duyệt kiểm lại, logo VietQR đúng
+quy định NAPAS, hoạt ảnh tự lưu trữ + `prefers-reduced-motion` + ≤ 150 KB, hỏi chủ dự án bằng tệp HTML mẫu trước khi làm): ADR-0038 mục 2.2.
 
 ### 3.8. Không thông báo làm phiền (v3.0.0 - chủ dự án 26/11/2026, phiếu `20261126-LG4`)
 
@@ -244,7 +259,7 @@ Bấm nhầm không được đưa người dùng ra khỏi app. Áp cho app đi
 trong website.
 
 1. Mọi hành động dẫn ra ngoài app (trình duyệt, cửa hàng, ứng dụng khác) - "Trang chủ tsumind.com", "Trang sản phẩm", "Ghi chú phát
-   hành", "Mã nguồn tương ứng" (trang trên miền TsuMIND, mục 3.10 điểm 5), "Ủng hộ", "Đánh giá trên cửa hàng"... - `MUST` qua **modal xác nhận**: tiêu đề nói đích, một câu mô tả việc sẽ xảy
+   hành", "Mã nguồn tương ứng" (trang trên miền TsuMIND, mục 3.10 điểm 5), "Đồng hành", "Đánh giá trên cửa hàng"... - `MUST` qua **modal xác nhận**: tiêu đề nói đích, một câu mô tả việc sẽ xảy
    ra, địa chỉ đầy đủ (tên miền in đậm), nút chính "Mở <đích>" + nút "Huỷ". Focus mặc định ở "Huỷ"; Esc/nút quay lại/chạm ngoài = Huỷ.
    Không có "Đừng hỏi lại".
 2. Chỉ mở URL khớp **danh sách trắng ghim trong mã**: `https` tới `tsumind.com`, `*.tsumind.com` (so theo nhãn tên miền), trang cửa hàng của chính app; hoặc scheme cửa hàng trong danh sách đóng (`market://details`,
@@ -261,7 +276,7 @@ trong website.
    (a) hành động mở là thao tác chủ động của người dùng trên chính liên kết đó (bấm "Mở" trên thẻ), không bao giờ tự mở; (b) vẫn qua đủ kiểm
    cú pháp ở mẫu mục 3 điểm 5 (chuỗi gốc ASCII, không `\`, authority không `%`, chỉ `https`, không `userinfo` kể cả `@` rỗng, không dấu chấm
    cuối, không `xn--`, mở chuỗi tuần tự hoá lại) và có ca test; (c) repo `MUST` có ADR ghi phạm vi ngoại lệ. Lối ra của chính app (cập nhật,
-   tải bản chính thức, Ủng hộ, trang sản phẩm) vẫn đúng điểm 1-2; liên kết nhập từ nguồn ngoài chưa được người dùng xác nhận (tệp nhập, QR,
+   tải bản chính thức, Đồng hành, trang sản phẩm) vẫn đúng điểm 1-2; liên kết nhập từ nguồn ngoài chưa được người dùng xác nhận (tệp nhập, QR,
    bản kê) vẫn qua danh sách trắng hoặc phải được người dùng chấp nhận trước khi lưu. Riêng danh bạ có chữ ký của sản phẩm có tên trong
    [ADR-0037](adr/0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md) (v7.5.0): chữ ký đạt thì không cần người dùng chấp nhận từng mục, nhưng
    vẫn đủ (a), (b), (c) và thẻ hiện tên miền đích.
@@ -290,6 +305,8 @@ GitHub. Đây KHÔNG là biện pháp bảo mật (ADR-0036 mục 3): mọi rào
    trang ⇒ giữ dòng chỉ nguồn mà giấy phép bắt buộc, miễn trừ CÓ HẠN ở cổng. Ghi công/NOTICE của bên thứ ba giữ nguyên văn.
 6. Ngoài phạm vi: liên kết tới repo bên thứ ba; tệp nằm trong repo (README, CONTRIBUTING, SECURITY.md, `docs/`, workflow); hồ sơ nộp duyệt;
    đăng nhập GitHub OAuth; liên kết là dữ liệu người dùng (3.9 điểm 5).
+6a. **Ngoại lệ đích danh** (đọc cùng điểm 6) (v7.6.0, ADR-0038 mục 2.3): liên kết bấm được tới đúng `https://github.com/sponsors/nguyentrangtinhsu`, kèm biểu
+   tượng GitHub, CHỈ ở trang đồng hành của website chính `tsumind-org/tsumind`; cổng tự miễn ở đúng repo đó. Nơi khác vẫn là vi phạm.
 7. `MUST NOT` viết câu chữ khiến người dùng hiểu sai (vd. "mã nguồn riêng tư" khi repo Public).
 7a. **Nội dung động** (v7.4.1, kinh nghiệm website chính HD-0220): URL đến từ cơ sở dữ liệu, CMS, API, bản chụp dữ liệu lúc build (vd. `repoUrl`,
    `externalUrl`) cổng tĩnh KHÔNG thấy ⇒ lớp hiển thị `MUST` lọc trước khi dựng liên kết (hàm kiểm URL GitHub của hệ, mẫu `isEcosystemGithubUrl`
@@ -437,7 +454,7 @@ kiểm phiên bản/tải bản cập nhật; không mua bán trong app (ADR-003
 - [ ] Không thông báo làm phiền (mục 3.8): 0 lời mời đăng nhập/mua/Ủng hộ/đánh giá tự hiện; không xin quyền thông báo lúc mở đầu.
 - [ ] Không bán gì (mục 3, ADR-0030): 0 mã Pro, Play Billing/IAP, mã sản phẩm cửa hàng, `.tsulic`, chủ đề/huy hiệu Pro, huy hiệu
   Ủng hộ, nhắc gia hạn, chuỗi "Pro"; tờ khai cửa hàng "không có mua hàng trong ứng dụng".
-- [ ] Nút "Ủng hộ" (trừ app trong danh sách ngoại lệ ở mục 3) chỉ ở Cài đặt/Giới thiệu, modal "Ủng hộ tính năng mới" đúng nguyên văn, không kênh thanh toán trong app; bản
+- [ ] Nút "Đồng hành" (trừ app trong danh sách ngoại lệ ở mục 3) chỉ ở Cài đặt/Giới thiệu, modal "Mời tác giả ly cà phê" đúng nguyên văn, không còn chữ "Ủng hộ" trên giao diện, không kênh thanh toán trong app; bản
   Play/App Store không có nút (mục 3.7); website sản phẩm không tự nhận tiền; không logo BCT trên tên miền chưa được duyệt; không chữ
   "phi lợi nhuận/non-profit".
 - [ ] Mọi lối ra ngoài app qua modal xác nhận + danh sách trắng ghim trong mã, đủ bảng ca test (mục 3.9).

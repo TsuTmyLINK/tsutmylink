@@ -1,4 +1,6 @@
-// Cổng cấu hình trước khi deploy (ADR-0019 QT1, L1-L2). Từ chối nếu wrangler.jsonc mở đường vòng qua Access hoặc còn giá trị trống.
+// Cổng cấu hình trước khi deploy (ADR-0019 QT1, L1-L2; ADR-0020 L6-A: hai ứng dụng Access, AUD riêng).
+// Cài đặt PHÍA Cloudflare Access (tắt One-time PIN, policy theo danh sách email, phiên 15 phút ứng dụng nhạy, MFA độc lập) không đọc được
+// từ tệp này: kiểm theo danh sách ở runbook QUAN-TRI-HA-TANG.md mục Access (có ảnh chụp) trước mỗi lần đổi cấu hình. Từ chối nếu wrangler.jsonc mở đường vòng qua Access hoặc còn giá trị trống.
 // Dùng: node scripts/kiem-cau-hinh.mjs [--deploy <production|staging>]  (không --deploy: chỉ kiểm bất biến, cho phép giá trị trống)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +28,20 @@ function kiemMot(ten, c, banDau) {
   if (!c.routes?.every((r) => r.custom_domain === true)) loi.push(`${ten}: route phải là custom_domain`);
   const v = c.vars ?? {};
   if (v.ACCESS_TEAM !== banDau.team) loi.push(`${ten}: ACCESS_TEAM lệch network-egress.json (${banDau.team})`);
+  // ADR-0020 (L6-A): ứng dụng Access thứ hai cho `/nhay/` phải có `aud` RIÊNG - giao nhau với ứng dụng thường thì mọi JWT thường thành "nhạy".
+  if (!('ACCESS_AUD_NHAY' in v)) loi.push(`${ten}: thiếu khoá ACCESS_AUD_NHAY (để trống nếu chưa tạo ứng dụng Access thứ hai)`);
+  const thuong = ds(v.ACCESS_AUD);
+  const nhay = ds(v.ACCESS_AUD_NHAY);
+  if (nhay.some((a) => thuong.includes(a))) loi.push(`${ten}: ACCESS_AUD_NHAY giao với ACCESS_AUD - phải là ứng dụng Access KHÁC`);
+  if (new Set(nhay).size !== nhay.length || new Set(thuong).size !== thuong.length) loi.push(`${ten}: AUD lặp`);
+  for (const a of thuong.concat(nhay)) if (!/^[0-9a-f]{64}$/.test(a)) loi.push(`${ten}: AUD không đúng dạng 64 ký tự hex: ${a.slice(0, 12)}...`);
+}
+
+function ds(s) {
+  return String(s ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 }
 
 const egress = JSON.parse(readFileSync(`${goc}../network-egress.json`, 'utf8'));
@@ -51,11 +67,15 @@ if (moiTruong) {
   const c = moiTruong === 'staging' ? cfg.env?.staging : cfg;
   if (!c?.d1_databases?.[0]?.database_id) loi.push(`${moiTruong}: database_id trống - dựng hạ tầng trước (docs/runbooks/QUAN-TRI-HA-TANG.md)`);
   if (!c?.vars?.ACCESS_AUD) loi.push(`${moiTruong}: ACCESS_AUD trống - tạo ứng dụng Access trước (docs/runbooks/QUAN-TRI-HA-TANG.md)`);
+  // Thiếu ứng dụng nhạy thì Worker vẫn đóng mọi đường nhạy (an toàn) nhưng không ai phát hành/quản lý tài khoản được ⇒ không deploy.
+  if (!c?.vars?.ACCESS_AUD_NHAY) loi.push(`${moiTruong}: ACCESS_AUD_NHAY trống - tạo ứng dụng Access thứ hai cho /nhay/* trước (runbook mục Access, ADR-0020)`);
 }
 
 const audP = cfg.vars?.ACCESS_AUD;
 const audS = cfg.env?.staging?.vars?.ACCESS_AUD;
 if (audP && audS && audP === audS) loi.push('production và staging phải là hai ứng dụng Access riêng (ACCESS_AUD khác nhau)');
+const tatCa = [cfg.vars, cfg.env?.staging?.vars].flatMap((v) => ds(v?.ACCESS_AUD).concat(ds(v?.ACCESS_AUD_NHAY)));
+if (new Set(tatCa).size !== tatCa.length) loi.push('mỗi ứng dụng Access (thường/nhạy × production/staging) phải có AUD riêng, không dùng chung');
 
 if (loi.length > 0) {
   for (const l of loi) console.error(`LỖI: ${l}`);
