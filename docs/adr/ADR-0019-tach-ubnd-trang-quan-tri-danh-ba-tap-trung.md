@@ -57,7 +57,7 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
   vòng qua Access: `workers.dev`, `*.pages.dev`, URL xem trước (preview). Giám sát dùng Service Token riêng, chỉ được `GET /healthz`.
 - **L2 - Worker kiểm JWT của Access** (`aud`, `iss`, chữ ký, hạn) ở MỌI request, kể cả tệp tĩnh (Worker chạy trước tệp tĩnh). Thiếu JWT, JWT
   sai, hoặc không tải được khoá của Access ⇒ từ chối (đóng khi lỗi, không mở). Đệm JWKS tối đa 1 giờ.
-- **L3** - **[17/12/2026: ĐỀ XUẤT thay bằng ADR-0020 - Access là lớp xác thực duy nhất, bỏ passkey riêng; chờ duyệt + `XD-0077`; trước đó mục này còn hiệu lực.]** Email trên Access và tài khoản đăng nhập của sản phẩm `MUST` là cùng một người (Worker đối chiếu). **Đăng nhập CHỈ bằng passkey
+- **L3** - **[THAY THẾ từ 17/12/2026 bởi ADR-0020 (ĐÃ CHẤP NHẬN, bộ quy ước ADR-0037 mục 2.3.1 L3-A, phiếu `XD-0077`): Access là lớp xác thực duy nhất, email JWT = danh tính, bỏ passkey/lời mời/phiên riêng; mã đổi ở Phase QT2b. Đoạn dưới giữ làm lịch sử.]** Email trên Access và tài khoản đăng nhập của sản phẩm `MUST` là cùng một người (Worker đối chiếu). **Đăng nhập CHỈ bằng passkey
   (WebAuthn, `userVerification: required`); hệ thống không có mật khẩu, không TOTP, không mã dự phòng dạng chữ** - chốt ở QT0 16/12/2026: Argon2id
   cấu hình OWASP rẻ nhất cần ≥ 82 ms CPU, hạn gói miễn phí 10 ms (`docs/security/qt0-spike.md`); KHÔNG hạ tham số băm (ADR-0037 L3). Passkey có
   xác minh người dùng là hai yếu tố và chống lừa đảo. "Quản lý thông tin đăng nhập" là: thêm, đặt tên, thu hồi passkey; cấp lại; thu hồi phiên.
@@ -71,7 +71,7 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
 - **Phân cấp**: không ai cấp được vai trò ngang hoặc cao hơn vai trò của mình, không tự đổi vai trò của mình, không tác động lên tài khoản ngang
   hoặc cao hơn. Vai trò Chủ hệ thống chỉ cấp bằng seed vào CSDL, không qua giao diện hay API. "Lệnh một lần" tạo chủ đầu tiên là lệnh
   `wrangler d1` ghi băm của một lời mời, KHÔNG phải route HTTP; mỗi lần dùng cửa khẩn cấp ghi một dòng vào chuỗi kiểm toán.
-- **L6** - Thao tác nhạy (phát hành, khôi phục phiên bản, đổi vai trò, tạo/cấp lại/khoá/xoá tài khoản, đổi email, thêm/thu hồi passkey, xoay
+- **L6** - **[THAY THẾ từ 17/12/2026 bởi ADR-0020 mục 2.3 (L6-A): đường nhạy `/nhay/` sau ứng dụng Access thứ hai phiên ≤ 15 phút, Worker đòi `aud` riêng + `iat` ≤ 15 phút, lý do + băm hành động; luật hai người và đóng băng bên dưới GIỮ, người phát hành không còn đòi ≥ 2 passkey. Đoạn dưới giữ làm lịch sử.]** Thao tác nhạy (phát hành, khôi phục phiên bản, đổi vai trò, tạo/cấp lại/khoá/xoá tài khoản, đổi email, thêm/thu hồi passkey, xoay
   khoá) đòi xác thực lại bằng passkey trong vòng 5 phút **và lý do bằng chữ** (ghi vào kiểm toán). Với phát hành, khôi phục, đổi vai trò, cấp
   lại và xoay khoá, thử thách WebAuthn **gắn băm của chính hành động đó** (loại + đối tượng + nội dung), dùng một lần: cookie bị trộm trong
   cửa sổ 5 phút không làm được hành động khác.

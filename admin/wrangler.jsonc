@@ -1,6 +1,6 @@
 // Worker quản trị `tsutmylink-quantri` (ADR-0019, ADR-0037). Tài khoản ghim: tài khoản TsuMIND chứa zone tsumind.com.
 // Điều KHÔNG được đổi: workers_dev/preview_urls = false (đường vòng qua Access - L1), run_worker_first = true (JWT kiểm trước cả tệp tĩnh - L2).
-// `database_id` và `ACCESS_AUD` không phải bí mật, cấp khi dựng hạ tầng (XD-0076, docs/runbooks/QUAN-TRI-HA-TANG.md);
+// `database_id`, `ACCESS_AUD`, `ACCESS_AUD_NHAY` (ứng dụng Access thứ hai cho /nhay/*, ADR-0020) không phải bí mật, cấp khi dựng hạ tầng (XD-0076, docs/runbooks/QUAN-TRI-HA-TANG.md);
 // để trống thì deploy từ chối (kiem-cau-hinh.mjs) chứ không deploy bản hở.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -14,7 +14,7 @@
   "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
   "routes": [{ "pattern": "quantri-tmylink.tsumind.com", "custom_domain": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri", "database_id": "ad7ed737-71e9-44dd-95ef-fa95e9f529be", "migrations_dir": "migrations" }],
-  "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "ae879e82654c23ec140f805963aeaa8e420dccf221cd4a6f6190bba42771cdc1", "MOI_TRUONG": "production", "TEN_MIEN": "quantri-tmylink.tsumind.com" },
+  "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "ae879e82654c23ec140f805963aeaa8e420dccf221cd4a6f6190bba42771cdc1", "ACCESS_AUD_NHAY": "", "MOI_TRUONG": "production", "TEN_MIEN": "quantri-tmylink.tsumind.com" },
   // Giới hạn tần suất API đọc/ghi theo phiên (ADR-0019 mục 2.3). Đường nhạy (passkey, liên kết) đếm ở D1.
   "ratelimits": [
     { "name": "RL_DOC", "namespace_id": "4101", "simple": { "limit": 300, "period": 60 } },
@@ -30,7 +30,7 @@
       "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
       "routes": [{ "pattern": "quantri-tmylink-thu.tsumind.com", "custom_domain": true }],
       "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri-thu", "database_id": "da9a66db-c7df-4390-8d83-6f5b18f92afb", "migrations_dir": "migrations" }],
-      "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "61aed818571bd238648b6e23573a594cbe3106520a87f3030feb95b62b017275", "MOI_TRUONG": "staging", "TEN_MIEN": "quantri-tmylink-thu.tsumind.com" },
+      "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "61aed818571bd238648b6e23573a594cbe3106520a87f3030feb95b62b017275", "ACCESS_AUD_NHAY": "", "MOI_TRUONG": "staging", "TEN_MIEN": "quantri-tmylink-thu.tsumind.com" },
       "ratelimits": [
         { "name": "RL_DOC", "namespace_id": "4111", "simple": { "limit": 300, "period": 60 } },
         { "name": "RL_GHI", "namespace_id": "4112", "simple": { "limit": 60, "period": 60 } }

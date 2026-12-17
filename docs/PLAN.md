@@ -729,7 +729,7 @@ Danh bạ là dữ liệu công khai, xem không cần đăng nhập. Muốn m�
 - [ ] Rà độc lập opus toàn luồng (web quản trị → bản phát → app), sửa hết phát hiện mức cao
 - [ ] Cập nhật Quyền riêng tư, Điều khoản, trang Bảo mật, hướng dẫn sử dụng (kể cả hướng dẫn cho quản trị viên), An toàn dữ liệu kênh `play`
 - [ ] Nếu đã có người phát hành thứ hai: bật cờ hai người trước bản danh bạ production đầu tiên; chưa có thì ghi rủi ro một người (T38) vào biên bản ra mắt
-- [ ] Production: tạo tài khoản chủ thật (👤 theo ADR-0020: tối thiểu 2 email quản trị độc lập, bật 2 bước; trước QT2b thì đăng ký 2 passkey trên 2 thiết bị), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
+- [ ] Production: tạo tài khoản chủ thật (👤 theo ADR-0020: tối thiểu 2 email quản trị độc lập, bật 2 bước, làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
 - [ ] Phiếu `WEB` cho website chính
 
 **Nghiệm thu**: quản trị viên thật sửa một link trên production và người dùng thật thấy thay đổi, không cần ai hỗ trợ kỹ thuật. **Mô hình**: Opus → Sonnet

@@ -43,14 +43,20 @@ Bỏ passkey mất hai thứ: yếu tố thứ hai do sản phẩm kiểm, và t
 khác). Bù bằng:
 
 1. **MFA ở IdP của Access, không dùng One-time PIN.** Access chỉ đăng nhập qua IdP có MFA bắt buộc (Google Workspace/Gmail bật xác minh 2 bước,
-   hoặc GitHub bật 2FA); policy Allow theo **danh sách email cụ thể**; nếu IdP trả `amr` thì thêm luật `Require` xác thực đa yếu tố. Tắt One-time PIN
-   cho ứng dụng này. 👤 Chủ dự án bật xác minh 2 bước cho MỌI email trong danh sách (kiểm khi thêm người; ghi vào runbook).
+   hoặc GitHub bật 2FA); policy Allow theo **danh sách email cụ thể**, không Service Auth (trừ policy riêng của Service Token giám sát, chỉ
+   `/healthz`); nếu IdP trả `amr` thì thêm luật `Require` xác thực đa yếu tố. Tắt One-time PIN cho **CẢ HAI** ứng dụng. 👤 Chủ dự án bật xác minh 2 bước cho MỌI email trong danh sách (kiểm khi thêm người; ghi vào runbook).
 2. **Ứng dụng Access thứ hai, phiên ngắn, cho đường nhạy (L6-A).** Mọi đường nhạy gom dưới MỘT tiền tố `/nhay/` (API `/nhay/api/...` + trang
    quay về `GET /nhay/xac-nhan`); ứng dụng Access thứ hai phủ đúng đường `quantri-tmylink.tsumind.com/nhay/*`, phiên ≤ 15 phút, đòi đăng nhập lại
-   IdP (có MFA). Worker: (a) đường dưới `/nhay/` đòi JWT có `aud` ∈ `ACCESS_AUD_NHAY` **và** `iat` trong 15 phút, thiếu/sai/chưa cấu hình ⇒ `403`
-   `can-xac-thuc-lai` (đóng khi lỗi); (b) thao tác nhạy CHỈ đăng ký dưới `/nhay/api/`, và mỗi hàm xử lý nhạy tự gọi lại kiểm (a) - lớp thứ hai nếu
+   IdP (có MFA). **Tiêu chí đạt của lớp này (spike 2.6)**: mở `/nhay/` sau 15 phút buộc qua một yếu tố người dùng thật sự thao tác - MFA độc lập của
+   Access với thời hạn ≤ 15 phút cho ứng dụng nhạy, hoặc phiên chung của team ≤ 15 phút. Không đạt ⇒ lớp này chỉ là "phiên ngắn", ghi vào 2.4 là
+   rủi ro chấp nhận, không gọi là "xác thực lại". Worker: (a) đường dưới `/nhay/` đòi JWT có `aud` ∈ `ACCESS_AUD_NHAY` **và** `iat` trong 15 phút, thiếu/sai/chưa cấu hình ⇒ `403`
+   `can-xac-thuc-lai` (đóng khi lỗi; danh sách nhạy GIAO với danh sách thường cũng đóng); (b) thao tác nhạy CHỈ đăng ký dưới `/nhay/api/`, và mỗi hàm xử lý nhạy tự gọi lại kiểm (a) - lớp thứ hai nếu
    bảng định tuyến sai. Một tiền tố duy nhất nên danh sách ở Access không lệch được với danh sách trong mã. Web nhận `can-xac-thuc-lai` ⇒ mở
-   `/nhay/xac-nhan?ve=<đường nội bộ>` ở cấp trang (Access chặn, đăng nhập lại IdP, Worker chuyển về đường nội bộ đã kiểm). Đây là "xác thực lại"
+   `/nhay/xac-nhan?ve=<đường nội bộ>` ở cấp trang (Access chặn, đăng nhập lại IdP, Worker chuyển về trang nội bộ theo mẫu chặt - không `//`, `\`,
+   scheme, ký tự điều khiển, `/api`, `/nhay`; chỉ hiện lại trang, không tự thi hành thao tác). Worker chỉ đọc header `Cf-Access-Jwt-Assertion`,
+   không đọc cookie. **Tập đường nhạy**: mọi ghi `tai_khoan.*` trừ đổi tên; `he_thong.*`; `de_nghi.duyet/thuc_hien/huy`; `danh_ba.phat_hanh/
+   khoi_phuc/duyet/huy_yeu_cau/ban_hong/dong_bang` và gỡ đóng băng. Soạn nháp (`danh_ba.sua`) ở đường thường. Dự phòng nếu hai ứng dụng cùng host
+   ghi đè cookie `CF_Authorization` gây đăng nhập lặp: tách đường nhạy sang hostname riêng (thêm vào danh sách `Origin` hợp lệ). Đây là "xác thực lại"
    mới (thay L6 passkey 5 phút). Đánh đổi: lần xác nhận là đăng nhập IdP (thường một chạm nếu IdP còn phiên), không còn chạm passkey từng hành động.
    **MFA độc lập của Cloudflare Access** (khoá bảo mật/TOTP Access kiểm) `MUST` bật cho cả hai ứng dụng nếu tài khoản có tính năng này (ADR-0037 L3-A).
 3. **Giữ ràng buộc ở máy chủ cho mọi thao tác nhạy**: lý do bằng chữ (ghi kiểm toán), băm hành động (loại + đối tượng + nội dung) gửi kèm và đối
@@ -68,6 +74,9 @@ khác). Bù bằng:
 - **Bảo mật dồn vào IdP**: hộp thư bị chiếm + MFA yếu = chiếm quản trị. Giảm bằng điều kiện 2.3.1 (MFA bắt buộc) và danh sách email ngắn.
 - **Cấu hình Access sai** = hở cả hệ: kiểm bằng `kiem-cau-hinh.mjs`/runbook (tắt One-time PIN, danh sách email, hai ứng dụng, `aud` đúng) và nghiệm thu
   `curl` không JWT ⇒ 302 như QT1.
+- **Luật hai người chỉ có nghĩa khi hai email thuộc hai NGƯỜI khác nhau**: email quản trị phụ của chính chủ dự án mang vai `quan_tri` chỉ là hình
+  thức. Chiếm tài khoản chủ + thêm được email của kẻ tấn công vào policy Access (bảng điều khiển Cloudflare) thì sau 24 giờ chờ + duyệt vẫn có suất
+  phát hành thứ hai - giảm bằng khoá bảo mật riêng cho tài khoản Cloudflare và kiểm toán.
 - Không có mật mã ràng buộc hành động với một thiết bị cụ thể như passkey; ràng buộc băm hành động chỉ chống lỗi thao tác/thao túng giao diện, không chống kẻ
   đã có phiên hợp lệ.
 
@@ -76,6 +85,11 @@ khác). Bù bằng:
 - Danh tính: `worker/danh-tinh.ts` tra `tai_khoan` theo email JWT mỗi request (vai trò, trạng thái đọc từ CSDL - L4); không cookie riêng. Rào chắn đầu
   mọi lô ghi: tài khoản vẫn `hoat_dong`, chưa xoá, đúng vai trò + email đã dùng để xét quyền.
 - Người phát hành = vai trò `chu`/`quan_tri` + `hoat_dong` + chưa xoá (bỏ điều kiện ≥ 2 passkey); luật hai người, đóng băng, trần tần suất giữ nguyên.
+  Vì người mới mang vai trò phát hành tính NGAY (trước đây phải kích hoạt + 2 passkey), khi luật hai người có hiệu lực thì cả thao tác **làm tăng**
+  tập người phát hành (thêm `quan_tri`, nâng vai trò, mở khoá/khôi phục một tài khoản vai trò phát hành) cũng phải qua đề nghị do người phát hành
+  khác duyệt + chờ 24 giờ (`canDuyet`); đổi email người phát hành vẫn cần duyệt. Email trùng theo chuẩn hoá Gmail (bỏ `.`, bỏ `+nhãn`) bị từ chối.
+- Migration tách hai bước: `0005` chỉ thêm cột `thay_luc` (không phá huỷ, vì CI áp migration trước khi deploy Worker mới); gỡ bảng passkey/phiên/
+  lời mời/thử thách ở `0006` (PR sau, sau khi production chạy ổn + sao lưu D1). Tài khoản `cho_kich_hoat` cũ không tự kích hoạt.
 - Đóng băng khẩn cấp không còn "thu hồi mọi phiên" của Worker (không còn phiên): bật cờ + huỷ yêu cầu phát đang chờ; runbook bổ sung bước thu hồi
   phiên Access ở bảng điều khiển khi nghi bị chiếm.
 - Băm hành động: web gửi `bam_hanh_dong` của đúng nội dung đang hiện; máy chủ tính lại từ dữ liệu thật lúc thi hành, khác ⇒ `409`.
