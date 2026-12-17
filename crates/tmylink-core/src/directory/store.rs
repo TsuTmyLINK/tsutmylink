@@ -182,10 +182,19 @@ impl Store {
 
     /// Ghi nhận bản `c` vào `state`: mức giữ của khoá đã ký; ký bằng khoá dự phòng ⇒ thu hồi khoá chính của cặp đang ghim.
     fn record(&self, state: &mut State, c: &Checked) {
-        if self.ring.backup.is_some_and(|(_, k)| hex(&k) == c.key) {
+        state.giu.insert(c.key.clone(), c.held.clone());
+        self.revoke_replaced(state);
+    }
+
+    /// Đã từng nhận bản của khoá dự phòng đang ghim ⇒ khoá chính đang ghim bị thu hồi.
+    fn revoke_replaced(&self, state: &mut State) {
+        if self
+            .ring
+            .backup
+            .is_some_and(|(_, k)| state.giu.contains_key(&hex(&k)))
+        {
             state.thu_hoi.insert(hex(&self.ring.primary.1));
         }
-        state.giu.insert(c.key.clone(), c.held.clone());
     }
 
     fn lock(&self) -> io::Result<Locked> {
@@ -249,6 +258,7 @@ impl Store {
         {
             self.record(&mut s, &c);
         }
+        self.revoke_replaced(&mut s);
         s
     }
 
@@ -270,13 +280,15 @@ impl Store {
 }
 
 fn verify_full(bytes: &[u8], ring: &KeyRing, revoked: &BTreeSet<String>) -> Result<Checked, Rejected> {
-    let keys = ring.allowed(revoked);
-    let (kid, release) = verify(bytes, &keys)?;
-    let key = keys
-        .iter()
-        .find(|(k, _)| *k == kid)
-        .map(|(_, k)| hex(k))
-        .ok_or(Rejected::BadSignature)?;
+    // Thử từng khoá một để biết CHÍNH khoá đã ký, không suy từ `kid` (hai khoá lỡ trùng `kid` vẫn phải phân biệt được chính/dự phòng).
+    let (key, release) = ring
+        .allowed(revoked)
+        .into_iter()
+        .find_map(|k| match verify(bytes, &[k]) {
+            Err(Rejected::BadSignature) => None,
+            r => Some(r.map(|(_, release)| (hex(&k.1), release))),
+        })
+        .ok_or(Rejected::BadSignature)??;
     let dir = parse(release)?;
     let bam = hex(&Sha256::digest(&bytes[SIGNATURE_BYTES..]));
     Ok(Checked {
@@ -559,6 +571,32 @@ mod tests {
             fs::write(s.dir.join(BIN), b"hong").unwrap();
             assert_eq!(s.offer(&ban(1, 10, "chiem")).unwrap_err(), Rejected::BadSignature);
         }
+    }
+
+    /// Thu hồi dựa vào chính khoá đã ký và mức đã giữ, không dựa vào tên `kid` hay vai trò lúc nhận.
+    #[test]
+    fn thu_hoi_khi_trung_kid_va_khi_ha_ve_app_cu() {
+        let d = tempfile::tempdir().unwrap();
+        let s = Store::new(
+            d.path(),
+            KeyRing {
+                primary: khoa(1),
+                backup: Some(khoa(2)),
+            },
+        );
+        s.offer(&ban(2, 1, "sach")).unwrap();
+        assert_eq!(s.offer(&ban(1, 9, "chiem")).unwrap_err(), Rejected::BadSignature);
+
+        // App mới (khoá 2 là chính) đã nhận bản khoá 2, rồi hạ về app cũ (khoá 2 là dự phòng) và tệp bin hỏng.
+        let d = tempfile::tempdir().unwrap();
+        let moi = KeyRing {
+            primary: khoa(2),
+            backup: Some(khoa(3)),
+        };
+        Store::new(d.path(), moi).offer(&ban(2, 5, "sach")).unwrap();
+        fs::write(d.path().join(BIN), b"hong").unwrap();
+        let cu = Store::new(d.path(), ring());
+        assert_eq!(cu.offer(&ban(1, 9, "chiem")).unwrap_err(), Rejected::BadSignature);
     }
 
     #[test]
