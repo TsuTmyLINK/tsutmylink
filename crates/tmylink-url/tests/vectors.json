@@ -234,5 +234,53 @@
  {
   "url": "https://a.gov.vn/?mat_khau=1",
   "ket": "bi-mat"
+ },
+ {
+  "url": "https://127.0.0.1.nip.io/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://localtest.me/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://a.lvh.me:8443/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://x.alt/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://a.gov.vn/?X-Amz-Signature=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?key=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?private_token=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?SAMLResponse=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?user.password=1",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?token%20=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://notnip.io/",
+  "ket": "dat"
+ },
+ {
+  "url": "https://a.gov.vn/?code=VN&keyword=ho-tich",
+  "ket": "dat"
  }
 ]

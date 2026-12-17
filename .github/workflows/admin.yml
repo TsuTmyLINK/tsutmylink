@@ -93,6 +93,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Cấu hình đủ để deploy (database_id, ACCESS_AUD không trống)
         run: node scripts/kiem-cau-hinh.mjs --deploy production
+      - name: Dựng bộ kiểm liên kết WASM (Worker dùng từ QT3)
+        run: |
+          rustup target add wasm32-unknown-unknown
+          npm run build:wasm
       - run: npm run build
       - name: Áp migration D1
         env:

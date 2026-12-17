@@ -33,27 +33,22 @@ const PRIVATE_SUFFIXES: &[&str] = &[
     "invalid",
     "example",
     "onion",
+    "alt",
 ];
 
-/// Tên tham số bị coi là bí mật (đã giải mã `%`, chữ thường, bỏ `-` và `_`).
+/// Dịch vụ DNS trỏ tên công khai về địa chỉ tuỳ ý (kể cả mạng nội bộ của người bấm). Danh sách chặn dạng đã biết; không
+/// phân giải DNS nên không chặn được mọi miền kiểu này (tồn đọng ở THREAT_MODEL T44).
+const REBIND_DOMAINS: &[&str] = &["nip.io", "sslip.io", "xip.io", "localtest.me", "lvh.me"];
+
+/// Tên tham số bị coi là bí mật khi trùng hẳn (đã giải mã `%`, chữ thường, chỉ giữ chữ và số).
 const SECRET_PARAMS: &[&str] = &[
-    "token",
-    "accesstoken",
-    "idtoken",
-    "refreshtoken",
-    "authtoken",
     "auth",
     "authorization",
-    "password",
-    "passwd",
+    "key",
     "pwd",
     "pass",
     "matkhau",
-    "secret",
-    "clientsecret",
-    "apikey",
     "sig",
-    "signature",
     "session",
     "sessionid",
     "jsessionid",
@@ -62,6 +57,18 @@ const SECRET_PARAMS: &[&str] = &[
     "ticket",
     "otp",
     "jwt",
+    "samlresponse",
+];
+
+/// Tên tham số bị coi là bí mật khi KẾT THÚC bằng một trong các từ này (`private_token`, `X-Amz-Signature`, `user.password`).
+const SECRET_PARAM_SUFFIXES: &[&str] = &[
+    "token",
+    "secret",
+    "password",
+    "passwd",
+    "signature",
+    "apikey",
+    "credential",
 ];
 
 fn authority(url: &str) -> Option<&str> {
@@ -130,6 +137,9 @@ pub fn check_publishable(url: &str) -> Result<(), UrlError> {
         || tld.len() < 2
         || !tld.bytes().all(|b| b.is_ascii_alphabetic())
         || PRIVATE_SUFFIXES.contains(&tld)
+        || REBIND_DOMAINS
+            .iter()
+            .any(|d| host == *d || host.strip_suffix(d).is_some_and(|p| p.ends_with('.')))
     {
         return Err(UrlError::Private);
     }
@@ -166,8 +176,10 @@ fn has_secret(part: &str) -> bool {
         return true;
     }
     part.split_once('=').is_some_and(|(name, value)| {
-        let name: String = name.chars().filter(|c| !matches!(c, '-' | '_')).collect();
-        !value.is_empty() && SECRET_PARAMS.contains(&name.as_str())
+        let name: String = name.chars().filter(char::is_ascii_alphanumeric).collect();
+        !value.is_empty()
+            && (SECRET_PARAMS.contains(&name.as_str())
+                || SECRET_PARAM_SUFFIXES.iter().any(|s| name.ends_with(s)))
     })
 }
 
