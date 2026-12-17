@@ -22,6 +22,7 @@ import 'package:tmylink/src/services/pack_picker.dart';
 import 'package:tmylink/src/services/reminders.dart';
 import 'package:tmylink/src/services/settings_store.dart';
 import 'package:tmylink/src/services/system_badge.dart';
+import 'package:tmylink/src/services/system_directory.dart';
 import 'package:tmylink/src/services/table_files.dart';
 import 'package:tmylink/src/services/update_gate.dart';
 import 'package:tmylink/src/services/url_opener.dart';
@@ -203,6 +204,8 @@ final class FakePlatform implements PlatformBindings {
   @override
   final FakeAppUpdater updater = FakeAppUpdater();
   @override
+  final FakeSystemDirectory systemDirectory = FakeSystemDirectory();
+  @override
   final FakeSystemBadge systemBadge = FakeSystemBadge();
   @override
   final FakeDeviceGuard guard = FakeDeviceGuard();
@@ -241,6 +244,25 @@ final class FakeSystemBadge implements SystemBadge {
 
   @override
   Future<void> show(UpdateBadge badge, String label) async => calls.add((badge, label));
+}
+
+/// Danh bạ hệ thống giả: mặc định không có nguồn (như bản dựng chưa có khoá production).
+final class FakeSystemDirectory implements SystemDirectorySource {
+  SystemDirectoryDto? held;
+  SystemDirectoryCheckDto checkResult = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.noSource);
+  Object? checkError;
+  int checks = 0;
+
+  @override
+  Future<SystemDirectoryDto?> current() async => held;
+
+  @override
+  Future<SystemDirectoryCheckDto> check() async {
+    checks++;
+    final e = checkError;
+    if (e != null) throw e;
+    return checkResult;
+  }
 }
 
 /// Cổng phiên bản giả: mặc định "không biết" (không khoá) ⇒ các test khác không bị modal che.

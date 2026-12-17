@@ -17,6 +17,7 @@ import 'services/app_lock.dart';
 import 'services/monitor_service.dart';
 import 'services/reminders.dart';
 import 'services/settings_store.dart';
+import 'services/system_directory.dart';
 import 'services/unsaved_work.dart';
 import 'services/update_gate.dart';
 import 'ui/theme/app_theme.dart';
@@ -44,6 +45,9 @@ class _TmyAppState extends State<TmyApp> {
 
   /// Cổng phiên bản (P8): kiểm từ lúc mở app, độc lập với kho - kho hỏng vẫn khoá khi có bản mới.
   late final UpdateGateController _updates;
+
+  /// Danh bạ hệ thống (QT4): như cổng phiên bản, kiểm độc lập với kho (dữ liệu công khai có chữ ký, đọc được khi kho khoá).
+  late final SystemDirectoryController _systemDirectory;
   final _unsaved = UnsavedWork();
   late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
 
@@ -120,12 +124,14 @@ class _TmyAppState extends State<TmyApp> {
     // Trước MaterialApp: Quay lại khi modal cập nhật/không chính thức đang hiện không pop trang nằm dưới modal.
     installModalBackDispatcher();
     _updates = UpdateGateController(widget.platform.updates, now: widget.platform.now)..attach();
+    _systemDirectory = SystemDirectoryController(widget.platform.systemDirectory, now: widget.platform.now)..attach();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
     _updates.dispose();
+    _systemDirectory.dispose();
     if (widget.lock == null) _lock?.dispose();
     _reminders?.dispose();
     _monitor?.dispose();
@@ -172,6 +178,7 @@ class _TmyAppState extends State<TmyApp> {
               sync: sync,
               backup: backup,
               updates: _updates,
+              systemDirectory: _systemDirectory,
               unsaved: _unsaved,
               // Màn khoá app TRÊN modal cập nhật: chưa mở khoá PIN thì không xuất được dữ liệu.
               child: _LockGate(

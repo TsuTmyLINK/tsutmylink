@@ -12,6 +12,7 @@ pub mod integrity;
 pub mod link;
 pub mod monitor;
 pub mod pin;
+pub mod system_directory;
 pub mod table_io;
 pub mod update;
 

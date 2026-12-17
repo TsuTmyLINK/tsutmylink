@@ -9,6 +9,7 @@ import 'services/device_sync.dart';
 import 'services/monitor_service.dart';
 import 'services/reminders.dart';
 import 'services/settings_store.dart';
+import 'services/system_directory.dart';
 import 'services/unsaved_work.dart';
 import 'services/update_gate.dart';
 
@@ -28,6 +29,7 @@ class AppScope extends InheritedWidget {
     this.sync,
     this.backup,
     required this.updates,
+    required this.systemDirectory,
     required this.unsaved,
     required super.child,
   });
@@ -61,6 +63,9 @@ class AppScope extends InheritedWidget {
   /// Cổng phiên bản + huy hiệu "bản cũ" (P8, `APP_INTEGRITY.md` mục 2.2, 2.6).
   final UpdateGateController updates;
 
+  /// Danh bạ hệ thống (QT4) + lịch kiểm bản phát.
+  final SystemDirectoryController systemDirectory;
+
   /// Biểu mẫu đang sửa dở - modal cập nhật ghi nháp trước khi chạy bộ cài (`APP_INTEGRITY.md` 2.7 bước 4).
   final UnsavedWork unsaved;
 
@@ -84,6 +89,7 @@ class AppScope extends InheritedWidget {
       sync != old.sync ||
       backup != old.backup ||
       updates != old.updates ||
+      systemDirectory != old.systemDirectory ||
       unsaved != old.unsaved;
 }
 

@@ -89,6 +89,15 @@ jobs:
         run: cargo vet --locked
       - name: Lõi không kèm mạng (tính năng `monitor` tắt) vẫn biên dịch sạch
         run: cargo clippy -p tmylink-core --no-default-features --lib --locked -- -D warnings
+      - name: Cổng nguồn Danh bạ thử - bản dựng release có TMY_DANHBA_NGUON phải KHÔNG biên dịch được (QT4 mục 2)
+        # Kiểm cả thông điệp: lỗi biên dịch vì lý do khác không được coi là cổng còn chạy.
+        run: |
+          set -uo pipefail
+          if out="$(TMY_DANHBA_NGUON=thu cargo check -p tmylink_ffi --release --locked 2>&1)"; then
+            echo "::error::bản dựng release nhận TMY_DANHBA_NGUON=thu - cổng chặn nguồn thử đã mất"
+            exit 1
+          fi
+          grep -q "TMY_DANHBA_NGUON chỉ dùng cho bản dựng debug" <<<"$out" || { echo "$out" | tail -20; exit 1; }
 
   fuzz:
     # Mỗi đích một job (P11 M5, 09/12/2026): chạy tuần tự 5 x 600 s vượt timeout 40 phút nên lượt lịch 07/12 bị huỷ.

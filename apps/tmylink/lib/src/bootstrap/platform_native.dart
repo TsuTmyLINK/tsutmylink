@@ -28,6 +28,7 @@ import '../services/pack_picker.dart';
 import '../services/reminder_notifier_native.dart';
 import '../services/reminders.dart';
 import '../services/system_badge.dart';
+import '../services/system_directory.dart';
 import '../services/table_files.dart';
 import '../services/update_gate.dart';
 import '../services/url_opener.dart';
@@ -52,11 +53,14 @@ Future<PlatformBindings> loadPlatform() async {
           tempDir: AndroidAppUpdater.tempDirFor((await getApplicationCacheDirectory()).path),
         )
       : RustAppUpdater(current: appVersion, tempDir: RustAppUpdater.defaultTempDir());
-  return _NativeBindings(SecureKeyStorage(), db, updates, updater);
+  // Bản tốt cuối của Danh bạ hệ thống cạnh kho (thư mục hỗ trợ của app, không phải bộ đệm hệ điều hành có thể dọn): mất nó thì
+  // mất cả mức chống hạ phiên bản (`store.rs`).
+  final systemDirectory = RustSystemDirectorySource(dir: '${File(db).parent.path}${Platform.pathSeparator}danhba');
+  return _NativeBindings(SecureKeyStorage(), db, updates, updater, systemDirectory);
 }
 
 final class _NativeBindings implements PlatformBindings {
-  _NativeBindings(this.storage, this._path, this.updates, this.updater);
+  _NativeBindings(this.storage, this._path, this.updates, this.updater, this.systemDirectory);
 
   @override
   final KeyStorage storage;
@@ -83,6 +87,8 @@ final class _NativeBindings implements PlatformBindings {
   final UpdateChecker updates;
   @override
   final AppUpdater updater;
+  @override
+  final SystemDirectorySource systemDirectory;
   @override
   final SystemBadge systemBadge = Platform.isWindows ? ChannelSystemBadge() : const NoSystemBadge();
   @override

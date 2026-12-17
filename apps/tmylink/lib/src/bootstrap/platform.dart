@@ -12,6 +12,7 @@ import '../services/monitor_service.dart';
 import '../services/pack_picker.dart';
 import '../services/reminders.dart';
 import '../services/system_badge.dart';
+import '../services/system_directory.dart';
 import '../services/table_files.dart';
 import '../services/update_gate.dart';
 import '../services/url_opener.dart';
@@ -76,6 +77,9 @@ abstract interface class PlatformBindings {
 
   /// Cổng phiên bản (P8, `APP_INTEGRITY.md` mục 2.2): bản kê có chữ ký, đệm ở thư mục hỗ trợ của app.
   UpdateChecker get updates;
+
+  /// Danh bạ hệ thống (QT4): bản phát có chữ ký, bản tốt cuối giữ trong thư mục hỗ trợ của app.
+  SystemDirectorySource get systemDirectory;
 
   /// Cập nhật một chạm (DP-0003, `APP_INTEGRITY.md` mục 2.7): tải, kiểm, cài ngầm, mở lại.
   AppUpdater get updater;
