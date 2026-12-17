@@ -1,6 +1,6 @@
 // Định dạng tệp bản phát Danh bạ (ADR-0019 mục 2.4): MỘT tệp = 64 byte chữ ký Ed25519 + JSON được ký.
 // Chữ ký phủ TOÀN BỘ byte JSON. Phần được ký mang tên sản phẩm, loại dữ liệu, phiên bản định dạng, số phát hành, lúc phát.
-// JSON chuẩn hoá (khoá sắp tăng dần, gọn, số nguyên) để cùng đầu vào luôn ra cùng byte; app kiểm theo byte nhận, không dựng lại.
+// JSON chuẩn hoá (khoá snake_case ASCII sắp tăng dần, gọn, số nguyên) để cùng đầu vào luôn ra cùng byte; app kiểm theo byte nhận, không dựng lại.
 // Mô-đun thuần (không I/O, không binding) để test vector dùng chung với lõi Rust.
 
 export const SAN_PHAM = 'tsutmylink';
@@ -21,6 +21,8 @@ export interface NoiDungBanPhat {
 
 export class LoiDinhDang extends Error {}
 
+// Khoá object chỉ là snake_case ASCII: không `__proto__`, không khoá dạng chỉ số (JSON.stringify xếp khác thứ tự), sắp theo byte = theo UTF-16.
+const KHOA_HOP_LE = /^[a-z][a-z0-9_]*$/;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
 function chuanHoa(v: unknown, sau = 0): unknown {
@@ -37,8 +39,12 @@ function chuanHoa(v: unknown, sau = 0): unknown {
   }
   if (Array.isArray(v)) return v.map((x) => chuanHoa(x, sau + 1));
   if (typeof v === 'object') {
+    // Chỉ object thuần: Date/Map/Set/Uint8Array... sẽ bị chuẩn hoá thành {} và mất nội dung im lặng.
+    const goc = Object.getPrototypeOf(v) as unknown;
+    if (goc !== Object.prototype && goc !== null) throw new LoiDinhDang('kieu-la');
     const kq: Record<string, unknown> = {};
     for (const k of Object.keys(v).sort()) {
+      if (!KHOA_HOP_LE.test(k)) throw new LoiDinhDang('khoa-la');
       const x = (v as Record<string, unknown>)[k];
       if (x === undefined) throw new LoiDinhDang('gia-tri-undefined');
       kq[k] = chuanHoa(x, sau + 1);
@@ -87,14 +93,24 @@ export async function kyBanPhat(khoa: CryptoKey, nd: NoiDungBanPhat): Promise<Ui
   return ghep(chuKy, json);
 }
 
-// Số phát hành đọc từ tệp đã ký (dùng khi Worker đọc `v1/danhba.bin` để lấy max). Kiểm chữ ký bằng khoá công khai; sai ⇒ null.
-export async function docSoDaKy(bin: Uint8Array<ArrayBuffer>, khoaCongKhai: CryptoKey): Promise<number | null> {
+// Số phát hành đọc từ tệp ĐÃ CÓ trên R2 (để lấy max). Thử từng khoá công khai (đang dùng + dự phòng, sau khi xoay khoá bản cũ do khoá kia ký).
+// `null` = CÓ tệp nhưng không kiểm được: người gọi PHẢI huỷ lượt phát (đóng khi lỗi), TUYỆT ĐỐI không coi là "chưa có bản"/số 0 -
+// làm vậy sẽ cho số lùi (ADR-0019 mục 2.4). Chưa có tệp là trường hợp người gọi tự phân biệt trước khi gọi hàm này.
+export async function docSoDaKy(bin: Uint8Array<ArrayBuffer>, khoaCongKhai: readonly CryptoKey[]): Promise<number | null> {
   if (bin.length <= CHU_KY_BYTE || bin.length > CHU_KY_BYTE + TRAN_JSON_BYTE) return null;
   const json = bin.subarray(CHU_KY_BYTE);
-  if (!(await crypto.subtle.verify({ name: 'Ed25519' }, khoaCongKhai, bin.subarray(0, CHU_KY_BYTE), json))) return null;
+  const chuKy = bin.subarray(0, CHU_KY_BYTE);
+  let hopLe = false;
+  for (const k of khoaCongKhai) {
+    if (await crypto.subtle.verify({ name: 'Ed25519' }, k, chuKy, json)) {
+      hopLe = true;
+      break;
+    }
+  }
+  if (!hopLe) return null;
   try {
-    const o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(json)) as { san_pham?: unknown; loai?: unknown; so?: unknown };
-    if (o.san_pham !== SAN_PHAM || o.loai !== LOAI) return null;
+    const o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(json)) as { san_pham?: unknown; loai?: unknown; dinh_dang?: unknown; so?: unknown };
+    if (o.san_pham !== SAN_PHAM || o.loai !== LOAI || o.dinh_dang !== DINH_DANG) return null;
     return typeof o.so === 'number' && Number.isSafeInteger(o.so) && o.so >= 1 ? o.so : null;
   } catch {
     return null;

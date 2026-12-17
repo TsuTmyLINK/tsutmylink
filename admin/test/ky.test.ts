@@ -50,6 +50,12 @@ describe('định dạng bản phát danh bạ', () => {
     expect(() => dungJson({ ...ND, muc: [{ ten: '\ud800' }] })).toThrow(LoiDinhDang);
     expect(() => dungJson({ ...ND, muc: [{ so: 1.5 }] })).toThrow(LoiDinhDang);
     expect(() => dungJson({ ...ND, muc: [{ x: undefined }] })).toThrow(LoiDinhDang);
+    // Khoá __proto__ (JSON.parse tạo khoá riêng), khoá chỉ số, hoa, và object không thuần phải bị từ chối chứ không bỏ im lặng.
+    expect(() => dungJson({ ...ND, muc: [JSON.parse('{"__proto__":{"x":1},"a":2}') as Record<string, unknown>] })).toThrow(LoiDinhDang);
+    expect(() => dungJson({ ...ND, muc: [{ '10': 1 }] })).toThrow(LoiDinhDang);
+    expect(() => dungJson({ ...ND, muc: [{ Ten: 'x' }] })).toThrow(LoiDinhDang);
+    expect(() => dungJson({ ...ND, muc: [{ d: new Date(0) }] })).toThrow(LoiDinhDang);
+    expect(() => dungJson({ ...ND, muc: [{ d: new Map() }] })).toThrow(LoiDinhDang);
     expect(() => dungJson({ ...ND, muc: [{ ten: 'x'.repeat(TRAN_JSON_BYTE) }] })).toThrow(LoiDinhDang);
   });
   it('khoá ký hỏng ⇒ LoiDinhDang, không ném lỗi lạ', async () => {
@@ -60,12 +66,14 @@ describe('định dạng bản phát danh bạ', () => {
     const bin = await kyBan();
     const pub = await crypto.subtle.importKey('raw', congKhai(NHAN_THU), { name: 'Ed25519' }, false, ['verify']);
     const pubLa = await crypto.subtle.importKey('raw', congKhai(NHAN_LA), { name: 'Ed25519' }, false, ['verify']);
-    expect(await docSoDaKy(bin, pub)).toBe(7);
-    expect(await docSoDaKy(bin, pubLa)).toBeNull();
+    expect(await docSoDaKy(bin, [pub])).toBe(7);
+    expect(await docSoDaKy(bin, [pubLa, pub])).toBe(7);
+    expect(await docSoDaKy(bin, [pubLa])).toBeNull();
+    expect(await docSoDaKy(bin, [])).toBeNull();
     const sua = bin.slice();
     sua[CHU_KY_BYTE + 5] = (sua[CHU_KY_BYTE + 5] ?? 0) ^ 1;
-    expect(await docSoDaKy(sua, pub)).toBeNull();
-    expect(await docSoDaKy(bin.subarray(0, 40), pub)).toBeNull();
+    expect(await docSoDaKy(sua, [pub])).toBeNull();
+    expect(await docSoDaKy(bin.subarray(0, 40), [pub])).toBeNull();
   });
   it('Ed25519 tất định: ký hai lần ra cùng byte', async () => {
     expect(await kyBan()).toEqual(await kyBan());
@@ -94,6 +102,12 @@ describe('vector chung với lõi Rust (crates/tmylink-core/tests/danh-ba-ky-vec
       { ten: 'so-0', ket: 'bad-number', bin: await kyTho(khoaThu, { ...dungThu, so: 0 }) },
       { ten: 'so-qua-an-toan', ket: 'bad-number', bin: await kyTho(khoaThu, { ...dungThu, so: QUA_AN_TOAN }) },
       { ten: 'truong-la', ket: 'invalid-json', bin: await kyTho(khoaThu, { ...dungThu, bat_giam_sat: true }) },
+      { ten: 'so-lon-nhat-an-toan', ket: 'ok', so: Number.MAX_SAFE_INTEGER, bin: await kyTho(khoaThu, { ...dungThu, so: Number.MAX_SAFE_INTEGER }) },
+      { ten: 'so-am', ket: 'invalid-json', bin: await kyTho(khoaThu, { ...dungThu, so: -1 }) },
+      { ten: 'so-thuc', ket: 'invalid-json', bin: await kyTho(khoaThu, { ...dungThu, so: 7.5 }) },
+      { ten: 'dinh-dang-chuoi', ket: 'invalid-json', bin: await kyTho(khoaThu, { ...dungThu, dinh_dang: '1' }) },
+      { ten: 'phat-luc-sai', ket: 'bad-issued-at', bin: await kyTho(khoaThu, { ...dungThu, phat_luc: '17/12/2026' }) },
+      { ten: 'khoa-trung-cap-dinh', ket: 'invalid-json', bin: await kyBytes(khoaThu, new TextEncoder().encode(JSON.stringify(dungThu).replace('"so":7,', '"so":7,"so":8,'))) },
       { ten: 'thieu-muc', ket: 'invalid-json', bin: await kyTho(khoaThu, { ...dungThu, muc: undefined }) },
     ];
     const ra = {

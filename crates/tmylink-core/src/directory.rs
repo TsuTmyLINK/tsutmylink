@@ -61,6 +61,9 @@ pub enum Rejected {
     /// Số phát hành ngoài khoảng cho phép.
     #[error("số phát hành ngoài khoảng cho phép")]
     BadNumber,
+    /// Thời điểm phát không đúng dạng ISO 8601 UTC.
+    #[error("thời điểm phát sai định dạng")]
+    BadIssuedAt,
 }
 
 #[derive(Deserialize)]
@@ -106,6 +109,9 @@ pub fn verify(bytes: &[u8], keys: &[PinnedKey]) -> Result<(&'static str, Release
     if env.so == 0 || env.so > MAX_NUMBER {
         return Err(Rejected::BadNumber);
     }
+    if !is_iso_utc(&env.phat_luc) {
+        return Err(Rejected::BadIssuedAt);
+    }
     Ok((
         kid,
         Release {
@@ -115,6 +121,25 @@ pub fn verify(bytes: &[u8], keys: &[PinnedKey]) -> Result<(&'static str, Release
             entries: env.muc,
         },
     ))
+}
+
+/// Dạng ISO 8601 UTC, tối đa 3 chữ số giây lẻ (khớp `ISO_UTC` ở `admin/ky/dinh-dang.ts`).
+fn is_iso_utc(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() != 20 && !(22..=24).contains(&b.len()) {
+        return false;
+    }
+    let digits = |r: std::ops::Range<usize>| b[r].iter().all(u8::is_ascii_digit);
+    let fixed = b[4] == b'-'
+        && b[7] == b'-'
+        && b[10] == b'T'
+        && b[13] == b':'
+        && b[16] == b':'
+        && b[b.len() - 1] == b'Z';
+    let base =
+        digits(0..4) && digits(5..7) && digits(8..10) && digits(11..13) && digits(14..16) && digits(17..19);
+    let frac = b.len() == 20 || (b[19] == b'.' && digits(20..b.len() - 1));
+    fixed && base && frac
 }
 
 #[cfg(test)]
@@ -135,6 +160,7 @@ mod tests {
             Rejected::WrongKind => "wrong-kind",
             Rejected::UnsupportedFormat => "unsupported-format",
             Rejected::BadNumber => "bad-number",
+            Rejected::BadIssuedAt => "bad-issued-at",
         }
     }
 
