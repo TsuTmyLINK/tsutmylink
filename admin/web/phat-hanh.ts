@@ -1,7 +1,7 @@
 // Tab Phát hành (QT3 PR3b-ui, ADR-0019 mục 2.3-2.4): bản đang phục vụ, khác biệt + xem trước nháp, phát hành, khôi phục + duyệt, đóng băng.
-// Máy chủ và Worker ký quyết mọi điều kiện; khoá nút ở đây chỉ để báo trước lý do. Mọi lượt ghi nhạy ký passkey gắn đúng nội dung đang hiện.
-import { baoXong, el, hoiLyDo, nut, them, thongDiepLoi, type O } from './dom';
-import { goi, xacThucHanhDong } from './goi-api';
+// Máy chủ và Worker ký quyết mọi điều kiện; khoá nút ở đây chỉ để báo trước lý do. Mọi lượt ghi nhạy đi qua `/nhay/` kèm băm đúng nội dung đang hiện.
+import { baoXong, el, nut, them, thongDiepLoi, type O } from './dom';
+import { goi, goiNhay, hoiLyDoNhay } from './goi-api';
 
 interface MucPhat {
   khoa: string;
@@ -164,7 +164,7 @@ function veTrangThai(x: XemTruoc): HTMLElement {
 }
 
 function lyDoKhoa(x: XemTruoc, ai: Ai): string {
-  if (!ai.nguoiPhatHanh) return 'Chỉ người phát hành (chủ hoặc quản trị viên có từ 2 passkey) mới phát được.';
+  if (!ai.nguoiPhatHanh) return 'Chỉ người phát hành (chủ hoặc quản trị viên đang hoạt động) mới phát được.';
   if (x.dong_bang) return 'Đang đóng băng.';
   if (x.qua_lon) return 'Nháp vượt giới hạn kích thước của bản phát.';
   if (x.loi.length > 0) return 'Sửa các lỗi nội dung ở trên trước.';
@@ -187,12 +187,12 @@ function vePhatHanh(x: XemTruoc, ai: Ai): HTMLElement {
       return;
     }
     const hong = co.o.checked;
-    const ly = await hoiLyDo(`Phát hành bản danh bạ mới${hong ? ` và đánh dấu bản số ${String(x.hien_hanh_so)} là hỏng` : ''}`);
+    const ly = await hoiLyDoNhay(`Phát hành bản danh bạ mới${hong ? ` và đánh dấu bản số ${String(x.hien_hanh_so)} là hỏng` : ''}`);
     if (!ly) return;
-    const xac = await xacThucHanhDong('danh_ba.phat_hanh', 'nhap', { bam: x.bam, ban_truoc_hong: hong ? '1' : '0', hien_hanh_so: String(x.hien_hanh_so ?? '') });
+    const hd = { loai: 'danh_ba.phat_hanh', doi_tuong: 'nhap', noi_dung: { bam: x.bam, ban_truoc_hong: hong ? '1' : '0', hien_hanh_so: String(x.hien_hanh_so ?? '') } };
     let tb: string;
     try {
-      tb = ketQuaKy((await goi('POST', '/api/danh-ba/phat-hanh', { ly_do: ly, bam: x.bam, ban_truoc_hong: hong, hien_hanh_so: x.hien_hanh_so, xac_thuc: xac })).j);
+      tb = ketQuaKy((await goiNhay('/api/danh-ba/phat-hanh', { ly_do: ly, bam: x.bam, ban_truoc_hong: hong, hien_hanh_so: x.hien_hanh_so }, hd)).j);
     } catch (e) {
       // Trượt thường vì nháp hoặc bản đang phục vụ đã đổi: vẽ lại để lần bấm sau duyệt đúng thứ đang có.
       tb = thongDiepLoi(e);
@@ -229,10 +229,10 @@ async function moBan(so: number, ai: Ai, choDuyet: ChoDuyet | null): Promise<voi
       nut(`Duyệt và phát lại bản số ${String(so)}`, () => {
         hop.close();
         return lam(async () => {
-          const ly = await hoiLyDo(`Duyệt khôi phục về bản số ${String(so)}`);
+          const ly = await hoiLyDoNhay(`Duyệt khôi phục về bản số ${String(so)}`);
           if (!ly) return null;
-          const xac = await xacThucHanhDong('danh_ba.duyet', choDuyet.id, {});
-          return ketQuaKy((await goi('POST', `/api/danh-ba/yeu-cau/${choDuyet.id}/duyet`, { ly_do: ly, xac_thuc: xac })).j);
+          const hd = { loai: 'danh_ba.duyet', doi_tuong: choDuyet.id, noi_dung: { so_goc: String(so) } };
+          return ketQuaKy((await goiNhay(`/api/danh-ba/yeu-cau/${choDuyet.id}/duyet`, { ly_do: ly }, hd)).j);
         });
       }),
     );
@@ -243,10 +243,10 @@ async function moBan(so: number, ai: Ai, choDuyet: ChoDuyet | null): Promise<voi
         nut(`Khôi phục về bản số ${String(so)}`, () => {
           hop.close();
           return lam(async () => {
-            const ly = await hoiLyDo(`Khôi phục về bản số ${String(so)} (phát lại nội dung này với số mới)`);
+            const ly = await hoiLyDoNhay(`Khôi phục về bản số ${String(so)} (phát lại nội dung này với số mới)`);
             if (!ly) return null;
-            const xac = await xacThucHanhDong('danh_ba.khoi_phuc', `ban:${String(so)}`, {});
-            return ketQuaKy((await goi('POST', '/api/danh-ba/khoi-phuc', { ly_do: ly, so_goc: so, xac_thuc: xac })).j);
+            const hd = { loai: 'danh_ba.khoi_phuc', doi_tuong: `ban:${String(so)}`, noi_dung: {} };
+            return ketQuaKy((await goiNhay('/api/danh-ba/khoi-phuc', { ly_do: ly, so_goc: so }, hd)).j);
           });
         }),
       );
@@ -258,10 +258,9 @@ async function moBan(so: number, ai: Ai, choDuyet: ChoDuyet | null): Promise<voi
           () => {
             hop.close();
             return lam(async () => {
-              const ly = await hoiLyDo(`Đánh dấu bản số ${String(so)} là hỏng (không bỏ dấu được)`);
+              const ly = await hoiLyDoNhay(`Đánh dấu bản số ${String(so)} là hỏng (không bỏ dấu được)`);
               if (!ly) return null;
-              const xac = await xacThucHanhDong('danh_ba.ban_hong', `ban:${String(so)}`, {});
-              await goi('POST', `/api/danh-ba/ban-phat/${String(so)}/hong`, { ly_do: ly, xac_thuc: xac });
+              await goiNhay(`/api/danh-ba/ban-phat/${String(so)}/hong`, { ly_do: ly }, { loai: 'danh_ba.ban_hong', doi_tuong: `ban:${String(so)}`, noi_dung: {} });
               return `Đã đánh dấu bản số ${String(so)} là hỏng.`;
             });
           },
@@ -311,9 +310,9 @@ function veChoDuyet(ds: ChoDuyet[], ai: Ai): HTMLElement | string {
               ? nut(
                   'Huỷ yêu cầu',
                   async () => {
-                    const ly = await hoiLyDo(`Huỷ yêu cầu khôi phục về bản số ${String(y.so_goc)}`);
+                    const ly = await hoiLyDoNhay(`Huỷ yêu cầu khôi phục về bản số ${String(y.so_goc)}`);
                     if (!ly) return;
-                    await goi('POST', `/api/danh-ba/yeu-cau/${y.id}/huy`, { ly_do: ly });
+                    await goiNhay(`/api/danh-ba/yeu-cau/${y.id}/huy`, { ly_do: ly }, { loai: 'danh_ba.huy_yeu_cau', doi_tuong: y.id, noi_dung: { so_goc: String(y.so_goc) } });
                     await ai.taiLai('Đã huỷ yêu cầu khôi phục.');
                   },
                   true,
@@ -370,22 +369,21 @@ function veKhanCap(x: XemTruoc, ai: Ai): HTMLElement | string {
       {},
       x.dong_bang
         ? 'Đang đóng băng. Gỡ cần một người phát hành khác duyệt (không phải chờ 24 giờ): tạo đề nghị ở đây, người kia duyệt ở tab Tài khoản, rồi bạn bấm Thực hiện ở đó.'
-        : 'Đóng băng chặn mọi lượt phát nội dung mới và đăng xuất tất cả mọi người, kể cả bạn. Dùng khi nghi một tài khoản bị chiếm. Gỡ cần một người phát hành khác duyệt.',
+        : 'Đóng băng chặn mọi lượt phát nội dung mới. Dùng khi nghi một tài khoản bị chiếm (kèm khoá tài khoản đó và thu hồi phiên Access của họ ở Cloudflare). Gỡ cần một người phát hành khác duyệt.',
     ),
     x.dong_bang
       ? nut('Đề nghị gỡ đóng băng', async () => {
-          const ly = await hoiLyDo('Đề nghị gỡ đóng băng');
+          const ly = await hoiLyDoNhay('Đề nghị gỡ đóng băng');
           if (!ly) return;
-          await goi('POST', '/api/he-thong/dong-bang/go', { ly_do: ly });
+          await goiNhay('/api/he-thong/dong-bang/go', { ly_do: ly }, { loai: 'he_thong.go_dong_bang', doi_tuong: 'co:dong_bang', noi_dung: {} });
           await ai.taiLai('Đã tạo đề nghị gỡ đóng băng, chờ người phát hành khác duyệt ở tab Tài khoản.');
         })
       : nut(
           'Đóng băng',
           async () => {
-            const ly = await hoiLyDo('Đóng băng danh bạ và đăng xuất mọi người');
+            const ly = await hoiLyDoNhay('Đóng băng danh bạ');
             if (!ly) return;
-            const xac = await xacThucHanhDong('danh_ba.dong_bang', 'he-thong', {});
-            await goi('POST', '/api/danh-ba/dong-bang', { ly_do: ly, xac_thuc: xac });
+            await goiNhay('/api/danh-ba/dong-bang', { ly_do: ly }, { loai: 'danh_ba.dong_bang', doi_tuong: 'he-thong', noi_dung: {} });
             ai.daDongBang();
           },
           true,

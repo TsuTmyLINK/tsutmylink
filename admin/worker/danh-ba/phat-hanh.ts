@@ -1,14 +1,14 @@
-// Phát hành, khôi phục, duyệt khôi phục, đóng băng Danh bạ (QT3 PR3b, ADR-0019 mục 2.3-2.4). Phiên, CSRF, tần suất API đã kiểm ở api.ts.
-// Ở đây: quyền (L4) + tư cách người phát hành (≥ 2 passkey), thử thách WebAuthn GẮN hành động (L6), luật hai người, đóng băng, trần toàn hệ,
+// Phát hành, khôi phục, duyệt khôi phục, đóng băng Danh bạ (QT3 PR3b, ADR-0019 mục 2.3-2.4). Danh tính, CSRF, tần suất API đã kiểm ở api.ts.
+// Mọi đường ghi ở đây là đường NHẠY (`/nhay/api/`, ADR-0020): quyền (L4) + tư cách người phát hành, phiên Access ngắn + băm hành động (L6-A),
+// luật hai người, đóng băng, trần toàn hệ,
 // rồi ghi yêu cầu + kiểm toán trong MỘT lô có rào chắn và chuyển MÃ yêu cầu cho Worker ký. Worker ký tự kiểm lại tất cả (không tin bên này).
 import { bamNoiDung, docNhap, dkDuoiTran, haiBanCuoi, kiemNoiDung, SQL_DONG_BANG, SQL_HAI_NGUOI, SQL_KHOI_PHUC_MOT_MINH, SQL_NGUOI_PHAT_HANH, SQL_NHAP_CHUA_DUYET, type MucPhat, type NoiDung } from '../../ky/luat';
 import { dungJson, LoiDinhDang } from '../../ky/dinh-dang';
-import { canXacThucLai, capNhatCoHaiNguoi, kiemGanHanhDong, LA_NGUOI_PHAT_HANH, lyDo, nguoiPhatHanh } from '../api';
+import { capNhatCoHaiNguoi, kiemHanhDong, LA_NGUOI_PHAT_HANH, lyDo, nguoiPhatHanh } from '../api';
 import { docThan, ghi, loi, raoChan, type DuongPhien, type KetQua, type NguPhien } from '../chung';
 import wasm from '../gen/kiem-url.wasm';
 import { taoBoKiemUrl } from '../kiem-url';
 import { json } from '../phan-hoi';
-import { cookieXoa } from '../phien';
 import { duoc } from '../quyen';
 import { vuotTran } from '../tan-suat';
 import { isoLuc, maNgauNhien, msTuIso } from '../tien-ich';
@@ -23,11 +23,11 @@ const dung = async (n: NguPhien, sql: string, ...ts: unknown[]) => (await n.db.p
 
 // Quyền + tư cách người phát hành, kèm rào chắn để tư cách còn nguyên lúc ghi.
 async function nguoiPhat(n: NguPhien, hd: 'danh_ba.phat_hanh' | 'danh_ba.dong_bang'): Promise<void> {
-  if (!duoc(n.phien.vai_tro, hd)) loi(403, 'khong-du-quyen');
+  if (!duoc(n.tk.vai_tro, hd)) loi(403, 'khong-du-quyen');
   if (!n.env.KY && hd === 'danh_ba.phat_hanh') loi(503, 'ky-chua-bat');
   await capNhatCoHaiNguoi(n.db, n.bay);
-  if (!(await nguoiPhatHanh(n.db)).has(n.phien.tai_khoan_id)) loi(403, 'can-hai-passkey');
-  n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, n.phien.tai_khoan_id));
+  if (!(await nguoiPhatHanh(n.db)).has(n.tk.tai_khoan_id)) loi(403, 'khong-phai-nguoi-phat-hanh');
+  n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, n.tk.tai_khoan_id));
 }
 
 // Trần toàn hệ (ADR-0019 mục 2.3). Vượt ⇒ 429; chỉ lượt đầu tiên vượt trong giờ ghi kiểm toán (kẻ dò không làm phình chuỗi).
@@ -109,7 +109,7 @@ async function docTuKy(n: NguPhien, duong: string): Promise<(NoiDung & { so: num
 
 // Xem một bản cũ trước khi khôi phục/duyệt khôi phục: nội dung, khác biệt so với bản đang phục vụ, kết quả bộ kiểm HIỆN HÀNH.
 async function xemBan(n: NguPhien, so: number): Promise<KetQua> {
-  if (!duoc(n.phien.vai_tro, 'danh_ba.xem')) return loi(403, 'khong-du-quyen');
+  if (!duoc(n.tk.vai_tro, 'danh_ba.xem')) return loi(403, 'khong-du-quyen');
   if (!n.env.KY) return loi(503, 'ky-chua-bat');
   const dong = await n.db.prepare('SELECT trang_thai, hong FROM ban_phat WHERE so = ?').bind(so).first<{ trang_thai: string; hong: number }>();
   if (!dong) return loi(404, 'khong-co');
@@ -120,7 +120,7 @@ async function xemBan(n: NguPhien, so: number): Promise<KetQua> {
 }
 
 async function xemTruoc(n: NguPhien): Promise<KetQua> {
-  if (!duoc(n.phien.vai_tro, 'danh_ba.xem')) return loi(403, 'khong-du-quyen');
+  if (!duoc(n.tk.vai_tro, 'danh_ba.xem')) return loi(403, 'khong-du-quyen');
   const { nd } = await docNhap(n.db);
   const loiNd = kiemNoiDung(nd, kiemUrl);
   let quaLon = false;
@@ -143,7 +143,7 @@ async function xemTruoc(n: NguPhien): Promise<KetQua> {
     dung(n, `EXISTS (SELECT 1 FROM (${SQL_NGUOI_PHAT_HANH}) p WHERE p.id NOT IN (SELECT tai_khoan_id FROM dm_nguoi_sua)
       AND NOT ((${SQL_NHAP_CHUA_DUYET}) AND p.id IN (SELECT id FROM tai_khoan WHERE vai_tro = 'chu')))`),
   ]);
-  const toiDaSua = nguoiSua.results.some((x) => x.tai_khoan_id === n.phien.tai_khoan_id);
+  const toiDaSua = nguoiSua.results.some((x) => x.tai_khoan_id === n.tk.tai_khoan_id);
   return {
     res: json({
       bam,
@@ -168,7 +168,7 @@ async function xemTruoc(n: NguPhien): Promise<KetQua> {
 }
 
 async function dsBanPhat(n: NguPhien): Promise<KetQua> {
-  if (!duoc(n.phien.vai_tro, 'danh_ba.xem')) return loi(403, 'khong-du-quyen');
+  if (!duoc(n.tk.vai_tro, 'danh_ba.xem')) return loi(403, 'khong-du-quyen');
   const [ban, cho] = await Promise.all([
     n.db
       .prepare(
@@ -213,14 +213,14 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
   // Lời duyệt gắn với băm nháp người bấm đã xem: nháp đổi sau khi xem ⇒ từ chối.
   if ((await bamNoiDung(nd)) !== bam) return loi(409, 'nhap-da-doi');
   if (kiemNoiDung(nd, kiemUrl).length > 0) return loi(422, 'noi-dung');
-  const me = n.phien.tai_khoan_id;
+  const me = n.tk.tai_khoan_id;
   if (hai) {
     // Luật hai người: người bấm phát hành không được là người đã sửa nháp kể từ bản phát trước.
     if (await n.db.prepare('SELECT 1 AS c FROM dm_nguoi_sua WHERE tai_khoan_id = ?').bind(me).first()) return loi(403, 'tu-sua-tu-phat');
-    if (n.phien.vai_tro === 'chu' && (await dung(n, SQL_NHAP_CHUA_DUYET))) return loi(403, 'nhap-can-nguoi-khac');
+    if (n.tk.vai_tro === 'chu' && (await dung(n, SQL_NHAP_CHUA_DUYET))) return loi(403, 'nhap-can-nguoi-khac');
   }
   await trongTran(n, 'phat_hanh');
-  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.phat_hanh', 'nhap', { bam, ban_truoc_hong: truocHong ? '1' : '0', hien_hanh_so: String(thay ?? '') });
+  await kiemHanhDong(n, than['bam_hanh_dong'], 'danh_ba.phat_hanh', 'nhap', { bam, ban_truoc_hong: truocHong ? '1' : '0', hien_hanh_so: String(thay ?? '') });
   n.rao.push(...raoChan(n.db, "(SELECT IFNULL(MAX(so), 0) FROM ban_phat WHERE trang_thai = 'da_phat') = ?", soCuoi));
   // Rào chắn: không bị đóng băng, luật hai người không đổi, (khi hai người) vẫn chưa sửa nháp - tất cả xét lại trong giao dịch ghi.
   n.rao.push(...raoChan(n.db, `NOT (${SQL_DONG_BANG}) AND (${SQL_HAI_NGUOI}) = ?`, hai ? 1 : 0));
@@ -233,7 +233,6 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
     'danh_ba.phat_hanh',
     `yeu_cau:${id}`,
     [
-      dem,
       n.db
         .prepare("INSERT INTO yeu_cau_phat (id, loai, bam, phat_boi, tu_duyet, ly_do, tao_luc, san_luc, trang_thai) VALUES (?, 'phat_hanh', ?, ?, ?, ?, ?, ?, 'san_sang')")
         .bind(id, bam, me, hai ? 0 : 1, ly, luc, luc),
@@ -257,11 +256,11 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
   if (!goc) return loi(404, 'khong-co');
   const { hienHanh } = await haiBanCuoi(n.db);
   if (hienHanh?.so === soGoc) return loi(409, 'dang-phuc-vu');
-  const me = n.phien.tai_khoan_id;
+  const me = n.tk.tai_khoan_id;
   const hai = await dung(n, SQL_HAI_NGUOI);
   // Một mình: khi chưa có luật hai người, hoặc rút bản PHÁT HÀNH đang phục vụ về ĐÚNG bản liền trước do người KHÁC duyệt (cả khi đóng băng).
   const motMinh = !hai || (await dung(n, SQL_KHOI_PHUC_MOT_MINH, soGoc, me));
-  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.khoi_phuc', `ban:${String(soGoc)}`, {});
+  await kiemHanhDong(n, than['bam_hanh_dong'], 'danh_ba.khoi_phuc', `ban:${String(soGoc)}`, {});
   n.rao.push(...raoChan(n.db, `(${SQL_HAI_NGUOI}) = ?`, hai ? 1 : 0));
   const id = maNgauNhien(12);
   const luc = isoLuc(n.bay);
@@ -274,8 +273,7 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
       'danh_ba.khoi_phuc',
       `yeu_cau:${id}`,
       [
-        dem,
-        n.db
+          n.db
           .prepare("INSERT INTO yeu_cau_phat (id, loai, bam, so_goc, phat_boi, tu_duyet, ly_do, tao_luc, san_luc, trang_thai) VALUES (?, 'khoi_phuc', ?, ?, ?, ?, ?, ?, ?, 'san_sang')")
           .bind(id, goc.bam, soGoc, me, hai ? 0 : 1, ly, luc, luc),
       ],
@@ -293,7 +291,6 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
     'danh_ba.khoi_phuc.de_nghi',
     `yeu_cau:${id}`,
     [
-      dem,
       n.db
         .prepare("INSERT INTO yeu_cau_phat (id, loai, bam, so_goc, phat_boi, tu_duyet, ly_do, tao_luc, trang_thai) VALUES (?, 'khoi_phuc', ?, ?, ?, 0, ?, ?, 'cho_duyet')")
         .bind(id, goc.bam, soGoc, me, ly, luc),
@@ -304,7 +301,7 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
 }
 
 // Đánh dấu một bản là hỏng: khôi phục về nó luôn cần hai người, không có đường bỏ dấu. Một người làm được, nên kẻ chiếm một tài khoản cũng
-// chặn được đường rút một mình (ADR-0019 mục 2.3) ⇒ đòi passkey gắn đúng số bản, cookie bị trộm không đủ.
+// chặn được đường rút một mình (ADR-0019 mục 2.3) ⇒ đường nhạy + băm gắn đúng số bản.
 async function danhDauHong(n: NguPhien, so: number): Promise<KetQua> {
   await nguoiPhat(n, 'danh_ba.phat_hanh');
   const than = docThan(n);
@@ -312,8 +309,8 @@ async function danhDauHong(n: NguPhien, so: number): Promise<KetQua> {
   const b = await n.db.prepare("SELECT hong FROM ban_phat WHERE so = ? AND trang_thai = 'da_phat'").bind(so).first<{ hong: number }>();
   if (!b) return loi(404, 'khong-co');
   if (b.hong === 1) return loi(409, 'da-danh-dau');
-  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.ban_hong', `ban:${String(so)}`, {});
-  await ghi(n, n.ai, 'danh_ba.ban_hong', `ban:${String(so)}`, [dem, n.db.prepare('UPDATE ban_phat SET hong = 1 WHERE so = ?').bind(so)], { lyDo: ly, truoc: { hong: 0 }, sau: { hong: 1 } });
+  await kiemHanhDong(n, than['bam_hanh_dong'], 'danh_ba.ban_hong', `ban:${String(so)}`, {});
+  await ghi(n, n.ai, 'danh_ba.ban_hong', `ban:${String(so)}`, [n.db.prepare('UPDATE ban_phat SET hong = 1 WHERE so = ?').bind(so)], { lyDo: ly, truoc: { hong: 0 }, sau: { hong: 1 } });
   return { res: json({ ok: true }), ma: 'ok' };
 }
 
@@ -339,16 +336,16 @@ async function duyetKhoiPhuc(n: NguPhien, id: string): Promise<KetQua> {
   const than = docThan(n);
   const ly = lyDo(than['ly_do']);
   const yc = await yeuCauCho(n, id);
-  if (yc.phat_boi === n.phien.tai_khoan_id) return loi(403, 'tu-duyet');
+  if (yc.phat_boi === n.tk.tai_khoan_id) return loi(403, 'tu-duyet');
   await trongTran(n, 'khoi_phuc');
-  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.duyet', id, {});
+  await kiemHanhDong(n, than['bam_hanh_dong'], 'danh_ba.duyet', id, { so_goc: String(yc.so_goc) });
   n.rao.push(...raoChan(n.db, "(SELECT trang_thai FROM yeu_cau_phat WHERE id = ?) = 'cho_duyet'", id));
   await ghi(
     n,
     n.ai,
     'danh_ba.khoi_phuc.duyet',
     `yeu_cau:${id}`,
-    [dem, n.db.prepare("UPDATE yeu_cau_phat SET duyet_boi = ?, trang_thai = 'san_sang', san_luc = ? WHERE id = ?").bind(n.phien.tai_khoan_id, isoLuc(n.bay), id)],
+    [n.db.prepare("UPDATE yeu_cau_phat SET duyet_boi = ?, trang_thai = 'san_sang', san_luc = ? WHERE id = ?").bind(n.tk.tai_khoan_id, isoLuc(n.bay), id)],
     { lyDo: ly, sau: { so_goc: yc.so_goc } },
   );
   return goiKy(n, id);
@@ -356,13 +353,14 @@ async function duyetKhoiPhuc(n: NguPhien, id: string): Promise<KetQua> {
 
 // Huỷ yêu cầu chờ: chính người yêu cầu hoặc bất kỳ người phát hành nào.
 async function huyYeuCau(n: NguPhien, id: string): Promise<KetQua> {
-  if (!duoc(n.phien.vai_tro, 'danh_ba.phat_hanh')) return loi(403, 'khong-du-quyen');
-  const ly = lyDo(docThan(n)['ly_do']);
-  canXacThucLai(n);
+  if (!duoc(n.tk.vai_tro, 'danh_ba.phat_hanh')) return loi(403, 'khong-du-quyen');
+  const than = docThan(n);
+  const ly = lyDo(than['ly_do']);
   const yc = await yeuCauCho(n, id);
-  if (yc.phat_boi !== n.phien.tai_khoan_id) {
-    if (!(await nguoiPhatHanh(n.db)).has(n.phien.tai_khoan_id)) return loi(403, 'khong-du-quyen');
-    n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, n.phien.tai_khoan_id));
+  await kiemHanhDong(n, than['bam_hanh_dong'], 'danh_ba.huy_yeu_cau', id, { so_goc: String(yc.so_goc) });
+  if (yc.phat_boi !== n.tk.tai_khoan_id) {
+    if (!(await nguoiPhatHanh(n.db)).has(n.tk.tai_khoan_id)) return loi(403, 'khong-du-quyen');
+    n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, n.tk.tai_khoan_id));
   }
   n.rao.push(...raoChan(n.db, "(SELECT trang_thai FROM yeu_cau_phat WHERE id = ?) = 'cho_duyet'", id));
   await ghi(n, n.ai, 'danh_ba.khoi_phuc.huy', `yeu_cau:${id}`, [n.db.prepare("UPDATE yeu_cau_phat SET trang_thai = 'huy', ket_qua = 'huy-tay' WHERE id = ?").bind(id)], { lyDo: ly });
@@ -370,14 +368,14 @@ async function huyYeuCau(n: NguPhien, id: string): Promise<KetQua> {
 }
 
 // ---------- Đóng băng khẩn cấp ----------
-// Bất kỳ người phát hành nào, không cần duyệt (vẫn passkey gắn hành động): bật cờ, thu hồi MỌI phiên (kể cả của mình), huỷ yêu cầu phát
-// hành nội dung mới còn treo. Khôi phục vẫn làm được. Gỡ: api.ts `goDongBang` (người phát hành khác duyệt).
+// Bất kỳ người phát hành nào, không cần duyệt (vẫn đường nhạy + băm hành động): bật cờ, huỷ yêu cầu phát hành nội dung mới còn treo.
+// Từ QT2b không còn phiên riêng để thu hồi: nghi bị chiếm thì thu hồi phiên Access ở bảng điều khiển (runbook) + khoá tài khoản. Khôi phục vẫn làm được. Gỡ: api.ts `goDongBang` (người phát hành khác duyệt).
 async function dongBang(n: NguPhien): Promise<KetQua> {
   await nguoiPhat(n, 'danh_ba.dong_bang');
   const than = docThan(n);
   const ly = lyDo(than['ly_do']);
   if (await dung(n, SQL_DONG_BANG)) return loi(409, 'da-dong-bang');
-  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.dong_bang', 'he-thong', {});
+  await kiemHanhDong(n, than['bam_hanh_dong'], 'danh_ba.dong_bang', 'he-thong', {});
   const luc = isoLuc(n.bay);
   await ghi(
     n,
@@ -385,16 +383,14 @@ async function dongBang(n: NguPhien): Promise<KetQua> {
     'danh_ba.dong_bang',
     'co:dong_bang',
     [
-      dem,
       n.db.prepare("INSERT INTO co_he_thong (khoa, gia_tri, sua_luc) VALUES ('dong_bang', '1', ?) ON CONFLICT (khoa) DO UPDATE SET gia_tri = '1', sua_luc = excluded.sua_luc").bind(luc),
       n.db.prepare("UPDATE yeu_cau_phat SET trang_thai = 'huy', ket_qua = 'dong-bang' WHERE loai = 'phat_hanh' AND trang_thai IN ('san_sang', 'dang_ky')"),
       // Đề nghị gỡ của lần đóng băng TRƯỚC không dùng được cho lần này (đề nghị còn gắn mốc đóng băng - api.ts).
       n.db.prepare("UPDATE de_nghi SET trang_thai = 'huy' WHERE hanh_dong = 'he_thong.go_dong_bang' AND trang_thai IN ('cho_duyet', 'da_duyet')"),
-      n.db.prepare('UPDATE phien SET thu_hoi_luc = ? WHERE thu_hoi_luc IS NULL').bind(luc),
     ],
     { lyDo: ly, truoc: { gia_tri: '0' }, sau: { gia_tri: '1' } },
   );
-  return { res: json({ ok: true }, 200, { 'set-cookie': cookieXoa() }), ma: 'ok' };
+  return { res: json({ ok: true }), ma: 'ok' };
 }
 
 const ID = '([A-Za-z0-9_-]{16})';
@@ -403,10 +399,10 @@ export const DUONG_PHAT_HANH: readonly DuongPhien[] = [
   ['GET', /^\/api\/danh-ba\/xem-truoc$/, (n) => xemTruoc(n)],
   ['GET', /^\/api\/danh-ba\/ban-phat$/, (n) => dsBanPhat(n)],
   ['GET', /^\/api\/danh-ba\/ban-phat\/([1-9]\d{0,14})$/, (n, m) => xemBan(n, Number(m[1]))],
-  ['POST', /^\/api\/danh-ba\/ban-phat\/([1-9]\d{0,14})\/hong$/, (n, m) => danhDauHong(n, Number(m[1]))],
-  ['POST', /^\/api\/danh-ba\/phat-hanh$/, (n) => phatHanh(n)],
-  ['POST', /^\/api\/danh-ba\/khoi-phuc$/, (n) => khoiPhuc(n)],
-  ['POST', new RegExp(`^/api/danh-ba/yeu-cau/${ID}/duyet$`), (n, m) => duyetKhoiPhuc(n, m[1] ?? '')],
-  ['POST', new RegExp(`^/api/danh-ba/yeu-cau/${ID}/huy$`), (n, m) => huyYeuCau(n, m[1] ?? '')],
-  ['POST', /^\/api\/danh-ba\/dong-bang$/, (n) => dongBang(n)],
+  ['POST', /^\/api\/danh-ba\/ban-phat\/([1-9]\d{0,14})\/hong$/, (n, m) => danhDauHong(n, Number(m[1])), 'nhay'],
+  ['POST', /^\/api\/danh-ba\/phat-hanh$/, (n) => phatHanh(n), 'nhay'],
+  ['POST', /^\/api\/danh-ba\/khoi-phuc$/, (n) => khoiPhuc(n), 'nhay'],
+  ['POST', new RegExp(`^/api/danh-ba/yeu-cau/${ID}/duyet$`), (n, m) => duyetKhoiPhuc(n, m[1] ?? ''), 'nhay'],
+  ['POST', new RegExp(`^/api/danh-ba/yeu-cau/${ID}/huy$`), (n, m) => huyYeuCau(n, m[1] ?? ''), 'nhay'],
+  ['POST', /^\/api\/danh-ba\/dong-bang$/, (n) => dongBang(n), 'nhay'],
 ];

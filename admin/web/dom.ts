@@ -4,21 +4,24 @@ import { LoiGoi } from './goi-api';
 export type O = Record<string, unknown>;
 
 const THONG_BAO: Readonly<Record<string, string>> = {
-  'chua-dang-nhap': 'Phiên đã hết, hãy đăng nhập lại.',
+  'chua-duoc-cap-vai-tro': 'Email Cloudflare Access của bạn chưa được cấp vai trò trên trang này.',
+  'tai-khoan-khoa': 'Tài khoản của bạn đang bị khoá.',
+  'can-xac-thuc-lai': 'Thao tác này cần đăng nhập lại (quá 15 phút từ lần xác nhận trước).',
+  'hanh-dong-da-doi': 'Nội dung vừa thay đổi sau khi bạn xem. Tải lại rồi làm lại.',
+  'bam-hanh-dong': 'Thiếu thông tin xác nhận thao tác. Tải lại trang rồi làm lại.',
+  'csrf': 'Yêu cầu bị chặn (không đúng nguồn). Tải lại trang.',
+  'dang-chuyen-xac-nhan': 'Đang chuyển sang đăng nhập lại cho thao tác nhạy...',
+  'dang-chuyen-dang-nhap': 'Phiên đã hết, đang tải lại trang...',
   'khong-du-quyen': 'Bạn không có quyền làm việc này.',
   'qua-nhieu-lan': 'Thử quá nhiều lần, hãy đợi vài phút.',
-  'xac-thuc-that-bai': 'Xác minh passkey không thành công.',
-  'lien-ket-khong-hop-le': 'Liên kết không hợp lệ, đã dùng, hết hạn, hoặc không dành cho email đang đăng nhập Access.',
   'ly-do': 'Cần ghi lý do (3-500 ký tự).',
   'email-da-co': 'Email này đã có tài khoản.',
-  'passkey-cuoi': 'Không thu hồi được passkey cuối cùng của bạn.',
   'chua-du-24-gio': 'Đề nghị chỉ thực hiện được sau 24 giờ kể từ lúc tạo.',
   'de-nghi-het-han': 'Đề nghị đã quá 7 ngày, hãy tạo lại.',
   'nguoi-duyet-het-hieu-luc': 'Người duyệt không còn quyền phát hành, hãy tạo lại đề nghị.',
-  'chua-du-hai-nguoi': 'Cần ít nhất hai người phát hành (mỗi người ≥ 2 passkey) mới bật được, và bạn phải là một trong số đó.',
+  'chua-du-hai-nguoi': 'Cần ít nhất hai người phát hành mới bật được, và bạn phải là một trong số đó.',
   'de-nghi-da-co': 'Bạn đã có một đề nghị giống hệt đang chờ.',
   'xung-dot': 'Dữ liệu vừa thay đổi, hãy tải lại rồi thử lại.',
-  'can-xac-thuc-hanh-dong': 'Cần xác nhận lại bằng passkey cho đúng thao tác này.',
   'url-cu-phap': 'Địa chỉ không hợp lệ. Cần địa chỉ bắt đầu bằng https, không có tài khoản, ký tự lạ hay tên miền xn--.',
   'url-noi-bo': 'Địa chỉ trỏ vào mạng nội bộ hoặc là địa chỉ IP. Danh bạ công khai chỉ nhận tên miền công khai.',
   'url-bi-mat': 'Địa chỉ có vẻ chứa mã truy cập hoặc mật khẩu. Bỏ phần đó rồi lưu lại.',
@@ -44,7 +47,7 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'nhap-can-nguoi-khac': 'Nháp được nhập bằng lệnh, cần một quản trị viên phát hành khác bấm phát hành bản này.',
   'noi-dung': 'Nội dung chưa đạt bộ kiểm, xem danh sách lỗi.',
   'qua-tran': 'Đã tới giới hạn số lượt phát trong giờ hoặc trong ngày. Thử lại sau.',
-  'can-hai-passkey': 'Cần là người phát hành đang hoạt động, có ít nhất 2 passkey.',
+  'khong-phai-nguoi-phat-hanh': 'Cần là người phát hành (chủ hoặc quản trị viên) đang hoạt động.',
   'tu-duyet': 'Người tạo yêu cầu không tự duyệt được, cần người phát hành khác.',
   'yeu-cau-het-han': 'Yêu cầu khôi phục đã quá 24 giờ, hãy tạo lại.',
   'qua-nhieu-yeu-cau-cho': 'Bạn đang có 3 yêu cầu khôi phục chờ duyệt. Huỷ bớt rồi thử lại.',
@@ -97,13 +100,13 @@ export function el<K extends keyof HTMLElementTagNameMap>(the: K, thuocTinh: O =
 
 export function thongDiepLoi(e: unknown): string {
   const ma = e instanceof LoiGoi ? e.ma : '';
-  return THONG_BAO[ma] ?? (e instanceof Error && e.name === 'NotAllowedError' ? 'Đã huỷ hoặc hết thời gian xác minh passkey.' : `Lỗi: ${ma || 'không rõ'}`);
+  return THONG_BAO[ma] ?? `Lỗi: ${ma || 'không rõ'}`;
 }
 
 export function baoLoi(e: unknown): void {
   const tb = document.getElementById('thong-bao');
   if (tb) tb.textContent = thongDiepLoi(e);
-  if (e instanceof LoiGoi && e.ma === 'chua-dang-nhap') khiHetPhien();
+  if (e instanceof LoiGoi && (e.ma === 'chua-duoc-cap-vai-tro' || e.ma === 'tai-khoan-khoa')) khiHetPhien();
 }
 
 export function baoXong(s: string): void {
