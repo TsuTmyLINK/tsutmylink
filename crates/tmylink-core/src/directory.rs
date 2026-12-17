@@ -2,14 +2,22 @@
 //!
 //! Tệp = 64 byte chữ ký Ed25519 + JSON được ký (xem `admin/ky/dinh-dang.ts`). Thứ tự bắt buộc: giới hạn kích thước ⇒ chữ ký
 //! (`verify_strict`, trên TOÀN BỘ byte JSON, thử từng khoá ghim) ⇒ RỒI MỚI phân tích JSON ⇒ kiểm tên sản phẩm, loại, phiên bản
-//! định dạng, số phát hành. Sai bất kỳ điểm nào ⇒ bỏ (người gọi giữ bản tốt cuối). So số phát hành theo từng khoá, ghim
-//! khoá dự phòng và lưu bền thuộc tầng gọi (QT4); ở đây chỉ trả `kid` đã ký để tầng đó làm việc ấy.
+//! định dạng, số phát hành. Sai bất kỳ điểm nào ⇒ bỏ (người gọi giữ bản tốt cuối). Lược đồ nhóm/mục: [`content`]; so số phát hành
+//! theo từng khoá, khoá dự phòng, bản tốt cuối: [`store`]; lượt tải: `feed`.
 
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::integrity::keys::PinnedKey;
+
+pub mod content;
+#[cfg(feature = "monitor")]
+pub mod feed;
+pub mod store;
+
+pub use content::{Directory, Entry, Group};
+pub use store::{KeyRing, Offer, Store};
 
 /// Số byte chữ ký Ed25519 ở đầu tệp.
 pub const SIGNATURE_BYTES: usize = 64;
@@ -64,6 +72,15 @@ pub enum Rejected {
     /// Thời điểm phát không đúng dạng ISO 8601 UTC.
     #[error("thời điểm phát sai định dạng")]
     BadIssuedAt,
+    /// Nhóm/mục sai lược đồ (trường lạ, khoá, chuỗi, URL...).
+    #[error("nội dung danh bạ sai lược đồ")]
+    BadContent,
+    /// Số phát hành thấp hơn bản đang giữ của cùng khoá, hoặc bằng mà khác nội dung.
+    #[error("bản phát cũ hơn bản đang giữ")]
+    Rollback,
+    /// Không ghi được bản tốt cuối xuống đĩa.
+    #[error("không ghi được danh bạ xuống đĩa")]
+    Storage,
 }
 
 #[derive(Deserialize)]
@@ -161,6 +178,7 @@ mod tests {
             Rejected::UnsupportedFormat => "unsupported-format",
             Rejected::BadNumber => "bad-number",
             Rejected::BadIssuedAt => "bad-issued-at",
+            Rejected::BadContent | Rejected::Rollback | Rejected::Storage => "khac",
         }
     }
 
@@ -185,6 +203,9 @@ mod tests {
                     assert_eq!(kid, "khoa-thu", "{name}");
                     assert_eq!(r.number, c["so"].as_u64().unwrap(), "{name}");
                     assert_eq!(r.entries.len(), 1, "{name}");
+                    // Bản Worker ký hợp lệ cũng phải qua lược đồ của app.
+                    let d = content::parse(r).unwrap_or_else(|e| panic!("{name}: {e}"));
+                    assert_eq!(d.entries[0].khoa, "m1", "{name}");
                 }
                 want => assert_eq!(err_name(got.unwrap_err()), want, "{name}"),
             }
