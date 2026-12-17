@@ -57,5 +57,6 @@
 
 ## 5. Kết quả xử lý (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
+- **Đã làm** (17/12, phiên sau): rà opus phần mới ĐẠT CÓ GÓP Ý; ghi quyết định một tài khoản vào ADR-0020 2.4 + runbook 3a; PR #114 GỘP `0099e53`, deploy production xanh (migration 0005), 302 không JWT ở `/` và `/nhay/api/con-han`; tạo chủ production `dev.nguyentrangtinhsu@`. Mục 3.1-3.2 XONG.
+- **Còn**: 👤 đăng nhập thử MFA ở production; mục 3.3 spike 2.6 (chủ dự án chụp DevTools); 3.4 nhập danh bạ production; 3.5 migration 0006 sau 7 ngày; 3.6 QT3c. Việc nợ: phiếu `XD` báo bộ quy ước (một tài khoản quản trị).
+- **Ngày**: 17/12/2026
