@@ -1,7 +1,7 @@
 # ADR-0020 - Trang quản trị: Cloudflare Access là lớp xác thực duy nhất, bỏ đăng nhập passkey riêng
 
-- **Trạng thái**: **Chủ dự án DUYỆT 17/12/2026** (ủy quyền toàn phần cho agent chọn phương án tối ưu, gồm các điều kiện mục 2.3). Còn **chờ** bộ
-  quy ước ghi ngoại lệ ADR-0037 L3/L6 (phiếu `XD-0077`) và spike mục 2.3 điểm 2 (staging); chưa đổi dòng mã nào. Phase QT2b (PLAN) bắt đầu ở ngữ cảnh sau.
+- **Trạng thái**: **ĐÃ CHẤP NHẬN** - chủ dự án duyệt 17/12/2026 (ủy quyền toàn phần cho agent chọn phương án tối ưu, gồm các điều kiện mục 2.3). Bộ quy ước
+  ghi ngoại lệ ở ADR-0037 mục 2.3.1 L3-A/L6-A (`v13.105.0`, phiếu `XD-0077` HOÀN THÀNH 17/12). Phase QT2b đang làm; spike mục 2.6 chờ staging.
 - **Nguồn yêu cầu**: chủ dự án 17/12/2026: vào trang quản trị bị bắt "Đăng nhập bằng passkey" SAU khi đã qua Access, tốn thời gian và khó
   khăn không cần thiết. Mong muốn: cấu hình Access hoàn chỉnh thì một tài khoản trong danh sách (vd. email quản trị phụ) vào là thao tác được
   mọi cấu hình đang có.
@@ -45,10 +45,14 @@ khác). Bù bằng:
 1. **MFA ở IdP của Access, không dùng One-time PIN.** Access chỉ đăng nhập qua IdP có MFA bắt buộc (Google Workspace/Gmail bật xác minh 2 bước,
    hoặc GitHub bật 2FA); policy Allow theo **danh sách email cụ thể**; nếu IdP trả `amr` thì thêm luật `Require` xác thực đa yếu tố. Tắt One-time PIN
    cho ứng dụng này. 👤 Chủ dự án bật xác minh 2 bước cho MỌI email trong danh sách (kiểm khi thêm người; ghi vào runbook).
-2. **Ứng dụng Access thứ hai, phiên ngắn, cho đường nhạy.** Một application Access riêng phủ các đường ghi nhạy (`/api/phat-hanh/*`, `/api/tai-khoan*`,
-   khôi phục, đóng băng, xoay khoá) với **phiên ≤ 15 phút** và đòi đăng nhập lại IdP (có MFA). Worker nhận JWT của cả hai ứng dụng (`ACCESS_AUD`
-   đã hỗ trợ nhiều `aud`) và với đường nhạy đòi `aud` của ứng dụng thứ hai + `iat` trong 15 phút. Đây là "xác thực lại" mới (thay L6 passkey 5 phút).
-   Đánh đổi: lần gõ xác nhận là đăng nhập IdP (thường một chạm nếu IdP còn phiên), không còn chạm passkey cho từng hành động.
+2. **Ứng dụng Access thứ hai, phiên ngắn, cho đường nhạy (L6-A).** Mọi đường nhạy gom dưới MỘT tiền tố `/nhay/` (API `/nhay/api/...` + trang
+   quay về `GET /nhay/xac-nhan`); ứng dụng Access thứ hai phủ đúng đường `quantri-tmylink.tsumind.com/nhay/*`, phiên ≤ 15 phút, đòi đăng nhập lại
+   IdP (có MFA). Worker: (a) đường dưới `/nhay/` đòi JWT có `aud` ∈ `ACCESS_AUD_NHAY` **và** `iat` trong 15 phút, thiếu/sai/chưa cấu hình ⇒ `403`
+   `can-xac-thuc-lai` (đóng khi lỗi); (b) thao tác nhạy CHỈ đăng ký dưới `/nhay/api/`, và mỗi hàm xử lý nhạy tự gọi lại kiểm (a) - lớp thứ hai nếu
+   bảng định tuyến sai. Một tiền tố duy nhất nên danh sách ở Access không lệch được với danh sách trong mã. Web nhận `can-xac-thuc-lai` ⇒ mở
+   `/nhay/xac-nhan?ve=<đường nội bộ>` ở cấp trang (Access chặn, đăng nhập lại IdP, Worker chuyển về đường nội bộ đã kiểm). Đây là "xác thực lại"
+   mới (thay L6 passkey 5 phút). Đánh đổi: lần xác nhận là đăng nhập IdP (thường một chạm nếu IdP còn phiên), không còn chạm passkey từng hành động.
+   **MFA độc lập của Cloudflare Access** (khoá bảo mật/TOTP Access kiểm) `MUST` bật cho cả hai ứng dụng nếu tài khoản có tính năng này (ADR-0037 L3-A).
 3. **Giữ ràng buộc ở máy chủ cho mọi thao tác nhạy**: lý do bằng chữ (ghi kiểm toán), băm hành động (loại + đối tượng + nội dung) gửi kèm và đối
    chiếu lại ở bước thi hành (hộp thoại xác nhận hiện đúng nội dung, nháp đổi sau khi xem ⇒ từ chối - đã có cho luật hai người).
 4. **Giữ luật hai người, đóng băng khẩn cấp, trần tần suất, kiểm toán chuỗi băm, Worker ký riêng** (L4/L7 và mục luật hai người ADR-0019): đây là
@@ -66,6 +70,22 @@ khác). Bù bằng:
   `curl` không JWT ⇒ 302 như QT1.
 - Không có mật mã ràng buộc hành động với một thiết bị cụ thể như passkey; ràng buộc băm hành động chỉ chống lỗi thao tác/thao túng giao diện, không chống kẻ
   đã có phiên hợp lệ.
+
+### 2.5. Ánh xạ mã (QT2b)
+
+- Danh tính: `worker/danh-tinh.ts` tra `tai_khoan` theo email JWT mỗi request (vai trò, trạng thái đọc từ CSDL - L4); không cookie riêng. Rào chắn đầu
+  mọi lô ghi: tài khoản vẫn `hoat_dong`, chưa xoá, đúng vai trò + email đã dùng để xét quyền.
+- Người phát hành = vai trò `chu`/`quan_tri` + `hoat_dong` + chưa xoá (bỏ điều kiện ≥ 2 passkey); luật hai người, đóng băng, trần tần suất giữ nguyên.
+- Đóng băng khẩn cấp không còn "thu hồi mọi phiên" của Worker (không còn phiên): bật cờ + huỷ yêu cầu phát đang chờ; runbook bổ sung bước thu hồi
+  phiên Access ở bảng điều khiển khi nghi bị chiếm.
+- Băm hành động: web gửi `bam_hanh_dong` của đúng nội dung đang hiện; máy chủ tính lại từ dữ liệu thật lúc thi hành, khác ⇒ `409`.
+
+### 2.6. Spike trên staging (trước khi deploy production)
+
+Đăng nhập thật bằng IdP đã chọn, đọc JWT ở Worker staging (chỉ tên claim + giá trị không bí mật, không ghi token): (1) `iat` là lúc đăng nhập IdP
+hay lúc Access cấp lại token từ phiên chung của team - nếu là lúc cấp lại, phiên chung phải ngắn hoặc policy của ứng dụng thứ hai phải ép đăng nhập
+lại; (2) có `amr`/`auth_time` không; (3) hai ứng dụng cùng tên miền (đường dẫn khác) có làm cookie `CF_Authorization` ghi đè nhau gây đăng nhập lặp
+không. Không đạt (1) ⇒ quay lại chọn phương án, ghi kết quả vào mục này.
 
 ## 3. Phương án đã loại
 
