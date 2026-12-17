@@ -2789,6 +2789,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "thiserror",
+ "tmylink-url",
  "tokio",
  "unicode-normalization",
  "url",
@@ -2809,6 +2810,21 @@ dependencies = [
  "tmylink-core",
  "tokio",
  "tsulink",
+]
+
+[[package]]
+name = "tmylink-url"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "tmylink-url-wasm"
+version = "0.1.0"
+dependencies = [
+ "tmylink-url",
 ]
 
 [[package]]

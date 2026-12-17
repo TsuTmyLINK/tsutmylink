@@ -6,10 +6,10 @@ name: Admin
 on:
   push:
     branches: [main]
-    paths: ["admin/**", "network-egress.json", ".github/workflows/admin.yml"]
+    paths: ["admin/**", "crates/tmylink-url/**", "crates/tmylink-url-wasm/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "network-egress.json", ".github/workflows/admin.yml"]
   pull_request:
     branches: [main]
-    paths: ["admin/**", "network-egress.json", ".github/workflows/admin.yml"]
+    paths: ["admin/**", "crates/tmylink-url/**", "crates/tmylink-url-wasm/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "network-egress.json", ".github/workflows/admin.yml"]
   workflow_dispatch:
 
 permissions:
@@ -41,6 +41,8 @@ jobs:
           cache: npm
           cache-dependency-path: admin/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Target WASM cho bộ kiểm liên kết (toolchain ghim trong rust-toolchain.toml)
+        run: rustup target add wasm32-unknown-unknown
       - name: Bất biến cấu hình (workers_dev/preview_urls tắt, run_worker_first, D1 riêng, khớp network-egress.json)
         run: node scripts/kiem-cau-hinh.mjs
       - name: Typecheck (strict)

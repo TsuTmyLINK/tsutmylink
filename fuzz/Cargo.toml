@@ -19,6 +19,7 @@ libfuzzer-sys = "0.4.12"
 tmylink-core = { path = "../crates/tmylink-core", default-features = false, features = ["tabular"] }
 # Bộ đọc bản sao lưu `.tsubak` (THREAT_MODEL T5, ADR-0010).
 tmylink-link = { path = "../crates/tmylink-link" }
+tmylink-url = { path = "../crates/tmylink-url" }
 # Ký lại đầu vào bằng khoá thử để fuzz bộ đọc bản kê sau bước chữ ký (manifest_verify).
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "fast"] }
 base64 = "0.23.1"
@@ -63,6 +64,13 @@ bench = false
 [[bin]]
 name = "attachment_check"
 path = "fuzz_targets/attachment_check.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "url_check"
+path = "fuzz_targets/url_check.rs"
 test = false
 doc = false
 bench = false

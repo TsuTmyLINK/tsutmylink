@@ -426,48 +426,14 @@ impl Content for System {
 
 /// Kiểm URL hệ thống: `https://<máy chủ>` không thông tin đăng nhập, không khoảng trắng/ký tự điều khiển.
 pub fn check_https_url(url: &str) -> Result<()> {
-    let bad = || Error::invalid("url", Invalid::Format);
-    let rest = url.strip_prefix("https://").ok_or_else(bad)?;
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    let host = authority.rsplit_once(':').map_or(authority, |(h, port)| {
-        if port.bytes().all(|b| b.is_ascii_digit()) && !port.is_empty() {
-            h
-        } else {
-            authority
-        }
-    });
-    let host_ok = !host.is_empty()
-        && host
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
-        && !host.starts_with(['.', '-'])
-        && !host.ends_with(['.', '-']);
-    if !host_ok || authority.contains('@') || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return Err(bad());
-    }
-    Ok(())
+    tmylink_url::check_https(url).map_err(|_| Error::invalid("url", Invalid::Format))
 }
 
 /// Luật chặt khi NGƯỜI DÙNG lưu hoặc nhập liên kết danh bạ - cùng luật với `allowedDirectoryLink` của app (ADR-0014),
 /// để không lưu được liên kết mà app sẽ từ chối mở. Không áp cho đồng bộ/sao lưu (bản ghi cũ không làm trượt cả lô).
+/// Luật nằm ở crate `tmylink-url` (dùng chung với trang quản trị).
 pub fn check_openable_url(url: &str) -> Result<()> {
-    check_https_url(url)?;
-    let authority = url["https://".len()..]
-        .split(['/', '?', '#'])
-        .next()
-        .unwrap_or_default();
-    let (host, port) = authority.split_once(':').unwrap_or((authority, ""));
-    let hidden = |c: char| matches!(c, '\\' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{feff}');
-    let bad = url.chars().count() > 2048
-        || url.chars().any(hidden)
-        || host
-            .split('.')
-            .any(|l| l.is_empty() || l.to_ascii_lowercase().starts_with("xn--"))
-        || (authority.contains(':') && !port.parse::<u16>().is_ok_and(|p| p > 0));
-    if bad {
-        return Err(Error::invalid("url", Invalid::Format));
-    }
-    Ok(())
+    tmylink_url::check_openable(url).map_err(|_| Error::invalid("url", Invalid::Format))
 }
 
 /// Hướng văn bản.

@@ -1,0 +1,238 @@
+[
+ {
+  "url": "https://dichvucong.gov.vn/",
+  "ket": "dat"
+ },
+ {
+  "url": "https://motcua.moh.gov.vn",
+  "ket": "dat"
+ },
+ {
+  "url": "https://vanban.angiang.gov.vn:8443/x?a=1",
+  "ket": "dat"
+ },
+ {
+  "url": "https://sso.angiang.gov.vn/login?service=https%3A%2F%2Fvpdt.angiang.gov.vn%2F",
+  "ket": "dat"
+ },
+ {
+  "url": "https://dichvucong.gov.vn/tra-cuu?q=h\u1ed3",
+  "ket": "dat"
+ },
+ {
+  "url": "https://a.gov.vn/p#/trang-chu",
+  "ket": "dat"
+ },
+ {
+  "url": "https://a.gov.vn/x?token=",
+  "ket": "dat"
+ },
+ {
+  "url": "https://a.gov.vn/doi-mat-khau/password",
+  "ket": "dat"
+ },
+ {
+  "url": "http://a.gov.vn/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://u@a.gov.vn/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn@evil.com/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn./",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a..gov.vn/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://xn--p1ai.vn/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.xn--p1ai/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn:0/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn:70000/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn:/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn:+80/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a b.vn/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn/x y",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn\\x",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://%61.gov.vn/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn/\u200bx",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn/\u202ex",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://[::1]/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://[fd00::1]/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://a.gov.vn/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "ftp://a.gov.vn/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "javascript:alert(1)",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "//a.gov.vn/",
+  "ket": "cu-phap"
+ },
+ {
+  "url": "https://127.0.0.1/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://10.0.0.5:8443/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://192.168.1.1/admin",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://8.8.8.8/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://2130706433/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://0x7f.0.0.1/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://127.1/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://127.0.0.0x1/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://localhost/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://maychu/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://may.local/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://app.internal/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://nas.lan/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://router.home.arpa/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://A.LOCAL/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://a.localhost/",
+  "ket": "noi-bo"
+ },
+ {
+  "url": "https://a.gov.vn/?token=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?a=1&access_token=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?Password=1",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?to%6Ben=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/x;jsessionid=ABC",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/#id_token=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?q=eyJhbGci.eyJzdWIi.c2ln",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?next=%2Fx%3Ftoken%3Dabc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?next=%252Fx%253Ftoken%253Dabc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?api-key=abc",
+  "ket": "bi-mat"
+ },
+ {
+  "url": "https://a.gov.vn/?mat_khau=1",
+  "ket": "bi-mat"
+ }
+]
