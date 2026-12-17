@@ -34,3 +34,28 @@ details { margin-top: 1.5rem; }
 .the { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .the li { display: grid; padding: 0.5rem 0.75rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 0.5rem; overflow-wrap: anywhere; }
 .the small { opacity: 0.75; }
+
+.tab { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 1rem; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+.tab button { margin: 0; padding: 0.45rem 1rem; background: none; color: inherit; border: 0; border-bottom: 3px solid transparent; }
+.tab button[aria-selected="true"] { border-bottom-color: currentColor; font-weight: 600; }
+.phat-hanh h3 { margin-top: 1.75rem; font-size: 1.05rem; }
+.canh-bao { border: 1px solid #b3261e; border-left-width: 4px; border-radius: 0.25rem; padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
+.canh-bao ul { margin: 0.25rem 0 0; }
+.khac-biet { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
+.khac-biet li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; padding: 0.35rem 0.5rem; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+.khac-biet li.doi-mien { background: color-mix(in srgb, #b3261e 12%, transparent); border-radius: 0.25rem; }
+.khac-biet em { font-style: normal; font-size: 0.8em; border: 1px solid currentColor; border-radius: 999px; padding: 0 0.4em; min-width: 2.75em; text-align: center; }
+.khac-biet .ten { display: grid; flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.khac-biet small { opacity: 0.75; }
+.khac-biet .canh { flex-basis: 100%; font-weight: 600; overflow-wrap: anywhere; }
+.phat { display: grid; gap: 0.5rem; justify-items: start; margin-top: 1.5rem; }
+.phat fieldset { display: grid; gap: 0.5rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 0.5rem; }
+.phat label.chon { display: flex; gap: 0.5rem; align-items: baseline; }
+.phat p { margin: 0; }
+.ds-muc .viec { display: flex; flex-wrap: wrap; }
+.ds-muc em.hong { color: #b3261e; }
+.xem-ban { width: min(44rem, 92vw); max-width: 44rem; }
+.xem-ban h3 { font-size: 1.05rem; }
+.khan-cap { margin-top: 2.5rem; padding: 0.25rem 1rem 0.75rem; border: 1px solid #b3261e; border-radius: 0.5rem; }
+.khan-cap h3 { margin-top: 0.75rem; }
+@media (prefers-color-scheme: dark) { button.nguy-hiem, .loi, .ds-muc em.hong { color: #f2b8b5; } }
