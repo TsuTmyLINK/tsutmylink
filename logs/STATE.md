@@ -25,13 +25,11 @@
 - **17/12 - QT3 PR3c (staging) XONG mã + hạ tầng** (nhánh `qt3c/worker-ky-staging`, phiếu `BG-0020`): Worker ký `tsutmylink-danhba-ky-thu` + Worker
   quản trị staging đã deploy với binding `DB`/`KHO`/`KY`, bucket `tsutmylink-danhba-thu` gắn `danhba-tmylink-thu.tsumind.com` (r2.dev tắt), khoá THỬ
   mới (công khai `NY3TPfGTGQewu8KlR5X4DSbYHPlfUGgzuBPrWqLxr_I`), runbook `docs/runbooks/KHOA-KY-DANH-BA.md`, `admin/scripts/kiem-ban-phat.mjs`.
-  👤 Nghiệm thu: chủ dự án vào `quantri-tmylink-thu.tsumind.com`, sửa một link, phát hành; agent chạy `node admin/scripts/kiem-ban-phat.mjs --env staging`;
-  rồi khôi phục bản trước và kiểm lại. Production (khoá chủ dự án tự sinh, runbook mục 3) làm ở PR riêng trước QT7;
+  Nghiệm thu staging ĐẠT 17/12 (phát, sửa, khôi phục). Production (khoá chủ dự án tự sinh, runbook mục 3) làm ở PR riêng trước QT7;
   👤 trước đó chủ dự án quyết khoá DỰ PHÒNG (runbook mục 3-4, ghi ADR).
 - **17/12 - QT4 mục 1 (lõi Rust) XONG**, PR #120 đã gộp (`9273b65`), CI xanh, rà opus 4 lượt (lượt cuối ĐẠT CÓ GÓP Ý, đã xử lý hết): `directory::{content,
   store,feed}`, fuzz `directory_read`. Chưa nối vào app. **Bước kế: QT4 mục 2** (FFI + bản mang theo bộ cài + lịch kiểm + cổng chặn bản phát hành dùng
-  `feed::STAGING`), đọc phiếu `BG-0021`. PR3c: bản số 1 trên staging ĐẠT cả script lẫn lõi Rust (17/12 22:33);
-  còn 👤 phát bản 2 + khôi phục bản 1 (BG-0020 mục 3).
+  `feed::STAGING`), đọc phiếu `BG-0021`. Nghiệm thu staging của PR3c: BG-0020 mục 3.
 - **Phiếu tới `HD-0017.tsutmylink` MỞ** (đồng bộ bộ quy ước >= 13.107.0, `fetch-depth: 0` + `GH_TOKEN` cho `check-standards.sh`, quét dấu vết AI):
   hạn 16/01/2027, làm ở PR riêng; tệp phiếu chưa commit ở `logs/handover/`.
 
