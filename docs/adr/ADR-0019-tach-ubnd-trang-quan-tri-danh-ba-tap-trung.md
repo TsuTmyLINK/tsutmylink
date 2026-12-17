@@ -89,7 +89,10 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
     **Bổ sung 17/12/2026 (rà độc lập QT3 PR3b)**: làm một mình chỉ khi bản ĐANG phục vụ là bản phát hành nội dung mới; nếu đang phục vụ là bản
     khôi phục thì luôn cần hai người (nếu không, bản xấu vừa rút trở thành "liền trước" và bị đưa lại). Đánh đổi: kẻ chiếm một tài khoản lùi
     được một bản tốt, đưa lại phải có hai người. Sau khôi phục, người đã sửa các bản bị rút lại tính là "đã sửa nháp". Đề nghị gỡ đóng băng chỉ
-    có giá trị cho đúng lần đóng băng nó được lập.
+    có giá trị cho đúng lần đóng băng nó được lập. Bản bị rút bằng khôi phục tự mang dấu **bản hỏng**; người phát hành khai có/không cho bản đang
+    phục vụ ở mỗi lượt phát, hoặc đánh dấu sau (một người làm được, không bỏ dấu được). Khôi phục về bản hỏng luôn cần hai người. Không cấm
+    "người viết tự khôi phục": hệ có một người viết và một người duyệt sẽ mất đường rút khẩn cấp. Rủi ro còn lại: bản xấu được thay mà không ai
+    đánh dấu thì một tài khoản bị chiếm vẫn đưa lại được.
   - Khi cờ chưa từng bật (chỉ một người): cho tự phát hành và tự khôi phục, dòng kiểm toán ghi `tu_duyet`.
 - **Ngân sách giới hạn tần suất** (chốt ở QT0; vượt ⇒ `429`, ghi kiểm toán):
 

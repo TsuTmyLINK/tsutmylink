@@ -17,7 +17,7 @@
   `/api/he-thong/dong-bang/go` qua đề nghị (luôn cần người phát hành khác, không chờ 24 giờ). `openapi.yaml` 0.4.0.
 - Quyết định thiết kế: khi luật hai người có hiệu lực, người bấm phát hành KHÔNG được nằm trong `dm_nguoi_sua` (người bấm chính là người duyệt thứ hai,
   `ban_phat.duyet_boi` = người bấm). Nháp nhập bằng lệnh `nhap-tu-goi.mjs` đặt cờ `nhap_chua_duyet` ⇒ tài khoản `chu` không tự phát bản đầu.
-- Test: 136 (thêm 28, gồm hồi quy rà độc lập: một người, hai người, nhập bằng lệnh, đóng băng + gỡ, khôi phục cần người thứ hai, trần, ký tự định hướng, Worker ký từ chối yêu cầu
+- Test: 140 (thêm 32, gồm hồi quy rà độc lập: một người, hai người, nhập bằng lệnh, đóng băng + gỡ, khôi phục cần người thứ hai, trần, ký tự định hướng, Worker ký từ chối yêu cầu
   giả/đã dùng/quá hạn/băm lệch/R2 hỏng/onlyIf trượt/khoá lệch/bản gốc bị thay/URL cũ nay trượt, sửa chen giữa lúc ký).
 
 ## 2. Việc kế
@@ -37,6 +37,10 @@
 - PR3c: runbook đóng băng phải có bước kiểm bản đang phục vụ sau khi bấm (khe D1/R2); giám sát dòng kiểm toán `danh_ba.ky.khong_ro`, `doi_soat`.
 - Rà opus lượt 1: KHÔNG ĐẠT (A-C cao, D-F trung, G-I thấp, J thiếu test). Đã sửa A-F, H, I, J; G xử lý một phần: `xem-truoc` trả `muc_an` để người
   phát thấy mục ẩn, dấu người sửa mục ẩn vẫn bị xoá khi phát - PR3b-ui PHẢI hiện danh sách này.
+- Rà opus lượt 2: KHÔNG ĐẠT (K, L, M mới). Đã sửa: Worker ký có `POST /doi-soat` gọi trước khi xét khôi phục (K); cờ `ban_phat.hong` (L); lượt
+  kết thúc trễ không xoá dấu người sửa (M); `xem-truoc` báo `trung_ban_hong`, `con_nguoi_phat_duoc` (N, O); bản cũ trả kèm trạng thái (P).
+- PR3b-ui PHẢI: hỏi rõ "bản đang phục vụ có hỏng không" ở mỗi lượt phát (`ban_truoc_hong` bắt buộc, nằm trong nội dung gắn passkey), nút đánh
+  dấu hỏng, báo khi không còn ai phát được (runbook: thêm người phát hành, hoặc tắt chế độ hai người qua đề nghị 24 giờ).
 
 ## 4. Kết quả xử lý
 

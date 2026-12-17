@@ -29,6 +29,8 @@ ALTER TABLE ban_phat ADD COLUMN so_goc INTEGER;
 ALTER TABLE ban_phat ADD COLUMN tu_duyet INTEGER NOT NULL DEFAULT 0 CHECK (tu_duyet IN (0, 1));
 -- Người đã sửa nháp được phát (mảng JSON id): bản bị rút bằng khôi phục ⇒ nạp lại vào `dm_nguoi_sua`, họ không tự phát lại được.
 ALTER TABLE ban_phat ADD COLUMN nguoi_sua TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(nguoi_sua));
+-- Bản hỏng (bị rút bằng khôi phục, hoặc người phát hành đánh dấu): khôi phục về nó LUÔN cần hai người.
+ALTER TABLE ban_phat ADD COLUMN hong INTEGER NOT NULL DEFAULT 0 CHECK (hong IN (0, 1));
 ALTER TABLE ban_phat ADD COLUMN yeu_cau_id TEXT REFERENCES yeu_cau_phat (id);
 CREATE UNIQUE INDEX ban_phat_yeu_cau ON ban_phat (yeu_cau_id);
 -- Worker ký đối chiếu dòng kiểm toán của yêu cầu.

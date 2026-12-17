@@ -980,10 +980,10 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
   // Mỗi thao tác gắn passkey tốn 2 lượt trần passkey (10 / 5 phút): nhích đồng hồ để test không vấp trần đó.
   const nhich = () => vi.setSystemTime(Date.now() + 5 * 60 * 1000 + 1000);
   const xemTruoc = async (b: Ban) => (await goi(b, 'GET', '/api/danh-ba/xem-truoc')).j as J & { bam: string; khac_biet: { them: string[]; sua: string[]; xoa: string[]; doi_mien: unknown[] }; toi_da_sua: boolean; dong_bang: boolean; hai_nguoi: boolean };
-  async function phat(b: Ban, bam?: string) {
+  async function phat(b: Ban, bam?: string, hong = false) {
     nhich();
     const bm = bam ?? (await xemTruoc(b)).bam;
-    return goi(b, 'POST', '/api/danh-ba/phat-hanh', { bam: bm, ly_do: 'phat hanh thu', xac_thuc: await ganHanhDong(b, 'danh_ba.phat_hanh', 'nhap', { bam: bm }) });
+    return goi(b, 'POST', '/api/danh-ba/phat-hanh', { bam: bm, ban_truoc_hong: hong, ly_do: 'phat hanh thu', xac_thuc: await ganHanhDong(b, 'danh_ba.phat_hanh', 'nhap', { bam: bm, ban_truoc_hong: hong ? '1' : '0' }) });
   }
   async function khoiPhuc(b: Ban, soGoc: number) {
     nhich();
@@ -1041,7 +1041,7 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
     expect(await phat(chu, xt.bam)).toMatchObject({ status: 409, j: { loi: 'nhap-da-doi' } });
     nhich();
     const moi = (await xemTruoc(chu)).bam;
-    const r = await goi(chu, 'POST', '/api/danh-ba/phat-hanh', { bam: moi, ly_do: 'phat hanh thu', xac_thuc: await ganHanhDong(chu, 'danh_ba.phat_hanh', 'nhap', { bam: xt.bam }) });
+    const r = await goi(chu, 'POST', '/api/danh-ba/phat-hanh', { bam: moi, ban_truoc_hong: false, ly_do: 'phat hanh thu', xac_thuc: await ganHanhDong(chu, 'danh_ba.phat_hanh', 'nhap', { bam: xt.bam, ban_truoc_hong: '0' }) });
     expect(r.status).toBe(401);
     delete env.KY;
     expect((await phat(chu)).status).toBe(503);
@@ -1053,7 +1053,7 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
     const b = await taoNguoi(chu, `${vai}@example.com`, vai, 2);
     expect((await goi(b, 'GET', '/api/danh-ba/xem-truoc')).status).toBe(200);
     expect((await goi(b, 'GET', '/api/danh-ba/ban-phat')).status).toBe(200);
-    for (const d of ['/api/danh-ba/phat-hanh', '/api/danh-ba/khoi-phuc', '/api/danh-ba/dong-bang', '/api/he-thong/dong-bang/go', '/api/danh-ba/yeu-cau/AAAAAAAAAAAAAAAA/duyet', '/api/danh-ba/yeu-cau/AAAAAAAAAAAAAAAA/huy']) {
+    for (const d of ['/api/danh-ba/phat-hanh', '/api/danh-ba/khoi-phuc', '/api/danh-ba/ban-phat/1/hong', '/api/danh-ba/dong-bang', '/api/he-thong/dong-bang/go', '/api/danh-ba/yeu-cau/AAAAAAAAAAAAAAAA/duyet', '/api/danh-ba/yeu-cau/AAAAAAAAAAAAAAAA/huy']) {
       expect((await goi(b, 'POST', d, { ly_do: 'thu quyen', bam: '0'.repeat(64), so_goc: 1 })).status, d).toBe(403);
     }
   });
@@ -1305,6 +1305,73 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
     expect(x).toMatchObject({ status: 200, j: { so: 1, hien_hanh_so: 2, loi: [], khac_biet: { them: [] } } });
     expect((x.j['khac_biet'] as { xoa: string[] }).xoa).toHaveLength(1);
     expect((await goi(chu, 'GET', '/api/danh-ba/ban-phat/9')).status).toBe(404);
+  });
+
+  it('K: lượt phát chết sau khi ghi R2 ⇒ khi đóng băng vẫn rút được bản đang phục vụ về bản trước', async () => {
+    const { chu, qt } = await haiNguoi();
+    await themMuc(chu);
+    expect((await phat(qt)).status).toBe(200);
+    await themMuc(chu, { ten: 'Xấu' });
+    expect((await phat(qt)).j['so']).toBe(2);
+    sqlite.exec("UPDATE ban_phat SET trang_thai = 'giu_cho' WHERE so = 2; UPDATE yeu_cau_phat SET trang_thai = 'dang_ky' WHERE id = (SELECT yeu_cau_id FROM ban_phat WHERE so = 2)");
+    expect((await dongBang(chu)).status).toBe(200);
+    await vaoLai(chu);
+    expect((await khoiPhuc(chu, 1)).j['so']).toBe(3);
+    expect(await banDangPhuc()).toBe(3);
+  });
+
+  it('L: bản hỏng đã được thay bằng bản phát mới không đưa lại một mình được; đánh dấu được cả sau khi phát', async () => {
+    const { chu, qt } = await haiNguoi();
+    await themMuc(chu);
+    expect((await phat(qt)).status).toBe(200);
+    await themMuc(chu, { ten: 'Xấu' });
+    expect((await phat(qt)).status).toBe(200);
+    await themMuc(chu, { ten: 'Sửa' });
+    expect((await phat(qt, undefined, true)).j['so']).toBe(3);
+    expect((await khoiPhuc(chu, 2)).status).toBe(202);
+    await themMuc(chu, { ten: 'Sửa nữa' });
+    expect((await phat(qt)).j['so']).toBe(4);
+    nhich();
+    const danhDau = () => goi(qt, 'POST', '/api/danh-ba/ban-phat/3/hong', { ly_do: 'con loi' });
+    expect((await danhDau()).status).toBe(401);
+    expect(await xacThucLai(qt)).toBe(200);
+    expect((await danhDau()).status).toBe(200);
+    expect((await danhDau()).status).toBe(409);
+    expect((await khoiPhuc(chu, 3)).status).toBe(202);
+    expect((await goi(qt, 'POST', '/api/danh-ba/phat-hanh', { bam: '0'.repeat(64), ly_do: 'thieu co' })).j['loi']).toBe('ban-truoc-hong');
+  });
+
+  it('M: lượt phát kết thúc trễ sau khi đã bị rút ⇒ không xoá dấu người sửa vừa nạp lại', async () => {
+    const { chu, qt } = await haiNguoi();
+    await themMuc(chu);
+    expect((await phat(qt)).status).toBe(200);
+    await themMuc(chu, { ten: 'Xấu' });
+    const put = r2.put.bind(r2);
+    let rut: { status: number; j: J } | null = null;
+    r2.put = async (k, g, t) => {
+      const kq = await put(k, g, t);
+      if (k === DUONG_BAN) {
+        r2.put = put;
+        rut = await khoiPhuc(chu, 1);
+      }
+      return kq;
+    };
+    expect((await phat(qt)).j['so']).toBe(2);
+    expect(rut).toMatchObject({ status: 200, j: { so: 3 } });
+    expect((await phat(chu)).j['loi']).toBe('tu-sua-tu-phat');
+  });
+
+  it('N, O: xem trước báo nháp trùng bản đã rút và báo khi không còn ai phát được', async () => {
+    const { chu, qt } = await haiNguoi();
+    await themMuc(chu);
+    expect((await phat(qt)).status).toBe(200);
+    await themMuc(chu, { ten: 'B' });
+    expect((await phat(qt)).status).toBe(200);
+    expect((await khoiPhuc(chu, 1)).status).toBe(200);
+    expect(await xemTruoc(chu)).toMatchObject({ trung_ban_hong: 2, con_nguoi_phat_duoc: true });
+    await themMuc(qt, { ten: 'C' });
+    expect(await xemTruoc(chu)).toMatchObject({ trung_ban_hong: null, con_nguoi_phat_duoc: false });
+    expect((await goi(chu, 'GET', '/api/danh-ba/ban-phat/2')).j).toMatchObject({ trang_thai: 'da_phat', hong: true });
   });
 
   it('I: huỷ yêu cầu khôi phục đòi xác thực lại', async () => {

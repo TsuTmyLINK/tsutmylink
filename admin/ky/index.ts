@@ -106,14 +106,17 @@ async function coKiemToan(db: D1Database, yc: YeuCau): Promise<boolean> {
   return (await co('danh_ba.khoi_phuc.de_nghi', yc.phat_boi)) && (await co('danh_ba.khoi_phuc.duyet', yc.duyet_boi));
 }
 
-// Bản bị rút bằng khôi phục về `?1`: người đã sửa các bản sau nó lại mang dấu "đã sửa" (nháp vẫn chứa nội dung của họ).
-const napLaiNguoiSua = (db: D1Database, soGoc: number | null, luc: string) =>
+// Bản bị rút bằng khôi phục về `soGoc`: đánh dấu hỏng, và người đã sửa chúng lại mang dấu "đã sửa" (nháp vẫn chứa nội dung của họ).
+// Ghi đè `sua_luc` để vân tay nháp đổi: lượt phát trước kết thúc trễ không xoá nhầm dấu vừa nạp.
+const rutBan = (db: D1Database, soGoc: number | null, soMoi: number, luc: string) => [
   db
     .prepare(
-      `INSERT OR IGNORE INTO dm_nguoi_sua (tai_khoan_id, sua_luc) SELECT DISTINCT j.value, ?2 FROM ban_phat b, json_each(b.nguoi_sua) j
-       WHERE b.so > ?1 AND b.trang_thai = 'da_phat'`,
+      `INSERT INTO dm_nguoi_sua (tai_khoan_id, sua_luc) SELECT DISTINCT j.value, ?2 FROM ban_phat b, json_each(b.nguoi_sua) j
+       WHERE b.so > ?1 AND b.trang_thai = 'da_phat' ON CONFLICT (tai_khoan_id) DO UPDATE SET sua_luc = excluded.sua_luc`,
     )
-    .bind(soGoc, luc);
+    .bind(soGoc, luc),
+  db.prepare("UPDATE ban_phat SET hong = 1 WHERE so > ?1 AND so < ?2 AND trang_thai = 'da_phat' AND bam <> (SELECT bam FROM ban_phat WHERE so = ?2)").bind(soGoc, soMoi),
+];
 
 // Đối soát sổ với bản THẬT SỰ đang phục vụ trên R2 (lượt trước ghi R2 xong nhưng chưa kịp ghi D1) trước khi xét bất kỳ luật nào.
 async function doiSoat(db: D1Database, hienCo: BanKy | null): Promise<void> {
@@ -126,7 +129,7 @@ async function doiSoat(db: D1Database, hienCo: BanKy | null): Promise<void> {
     db.prepare("UPDATE ban_phat SET trang_thai = 'da_phat' WHERE so = ?").bind(hienCo.so),
     db.prepare("UPDATE yeu_cau_phat SET trang_thai = 'da_dung', ket_qua = ? WHERE id = ?").bind(String(hienCo.so), d.yeu_cau_id),
   ];
-  if (d.loai === 'khoi_phuc') cau.push(napLaiNguoiSua(db, d.so_goc, luc));
+  if (d.loai === 'khoi_phuc') cau.push(...rutBan(db, d.so_goc, hienCo.so, luc));
   await ghiLo(db, cau, { luc, ai: 'worker-ky', hanh_dong: 'danh_ba.ky.doi_soat', doi_tuong: `ban:${String(hienCo.so)}`, ly_do: null, truoc: JSON.stringify({ trang_thai: d.trang_thai }), sau: JSON.stringify({ trang_thai: 'da_phat' }) });
 }
 
@@ -259,11 +262,11 @@ async function ketThuc(db: D1Database, yc: YeuCau, so: number | null, kq: 'da_ph
   const cau: D1PreparedStatement[] = [db.prepare('UPDATE yeu_cau_phat SET trang_thai = ?, ket_qua = ? WHERE id = ?').bind(kq === 'da_phat' ? 'da_dung' : 'huy', kq === 'da_phat' ? String(so) : ma, yc.id)];
   if (so !== null) cau.push(db.prepare("UPDATE ban_phat SET trang_thai = ? WHERE so = ? AND trang_thai = 'giu_cho'").bind(kq, so));
   if (kq === 'da_phat' && yc.loai === 'phat_hanh') {
-    // Xoá dấu "đã sửa" CHỈ KHI nháp không đổi kể từ lúc dựng nội dung (vân tay khớp): sửa chen giữa giữ nguyên dấu, người sửa đó không tự phát được.
-    cau.push(db.prepare(`DELETE FROM dm_nguoi_sua WHERE (${VAN_TAY_NHAP}) = ?`).bind(vanTay ?? ''));
+    // Xoá dấu "đã sửa" CHỈ KHI đây vẫn là bản mới nhất (không có lượt khôi phục chen trước lô này) và nháp không đổi kể từ lúc dựng nội dung (vân tay khớp): sửa chen giữa giữ nguyên dấu, người sửa đó không tự phát được.
+    cau.push(db.prepare(`DELETE FROM dm_nguoi_sua WHERE (${VAN_TAY_NHAP}) = ?1 AND ?2 = (SELECT MAX(so) FROM ban_phat WHERE trang_thai = 'da_phat')`).bind(vanTay ?? '', so));
     cau.push(db.prepare("UPDATE co_he_thong SET gia_tri = '0', sua_luc = ? WHERE khoa = 'nhap_chua_duyet'").bind(luc));
   }
-  if (kq === 'da_phat' && yc.loai === 'khoi_phuc') cau.push(napLaiNguoiSua(db, yc.so_goc, luc));
+  if (kq === 'da_phat' && yc.loai === 'khoi_phuc' && so !== null) cau.push(...rutBan(db, yc.so_goc, so, luc));
   await ghiLo(db, cau, {
     luc,
     ai: 'worker-ky',
@@ -298,6 +301,11 @@ export default {
       if (req.method === 'POST' && url.pathname === '/phat') {
         const than = (await req.json().catch(() => null)) as { yeu_cau_id?: unknown } | null;
         return await phat(env, than?.yeu_cau_id);
+      }
+      // Worker quản trị gọi trước khi xét khôi phục: sổ phải biết đúng bản đang phục vụ, kể cả khi lượt phát trước chết giữa chừng.
+      if (req.method === 'POST' && url.pathname === '/doi-soat') {
+        await doiSoat(env.DB, await docBanDaKy(env.KHO, DUONG_BAN, await khoaCongKhai(env)));
+        return traJson({ ok: true });
       }
       if (req.method === 'GET' && url.pathname === '/hien-hanh') return await hienHanh(env);
       const ls = /^\/ban\/([1-9]\d{0,14})$/.exec(url.pathname);

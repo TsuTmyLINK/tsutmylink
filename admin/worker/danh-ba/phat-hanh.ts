@@ -1,7 +1,7 @@
 // Phát hành, khôi phục, duyệt khôi phục, đóng băng Danh bạ (QT3 PR3b, ADR-0019 mục 2.3-2.4). Phiên, CSRF, tần suất API đã kiểm ở api.ts.
 // Ở đây: quyền (L4) + tư cách người phát hành (≥ 2 passkey), thử thách WebAuthn GẮN hành động (L6), luật hai người, đóng băng, trần toàn hệ,
 // rồi ghi yêu cầu + kiểm toán trong MỘT lô có rào chắn và chuyển MÃ yêu cầu cho Worker ký. Worker ký tự kiểm lại tất cả (không tin bên này).
-import { bamNoiDung, docNhap, dkDuoiTran, haiBanCuoi, kiemNoiDung, SQL_DONG_BANG, SQL_HAI_NGUOI, SQL_KHOI_PHUC_MOT_MINH, SQL_NHAP_CHUA_DUYET, type MucPhat, type NoiDung } from '../../ky/luat';
+import { bamNoiDung, docNhap, dkDuoiTran, haiBanCuoi, kiemNoiDung, SQL_DONG_BANG, SQL_HAI_NGUOI, SQL_KHOI_PHUC_MOT_MINH, SQL_NGUOI_PHAT_HANH, SQL_NHAP_CHUA_DUYET, type MucPhat, type NoiDung } from '../../ky/luat';
 import { dungJson, LoiDinhDang } from '../../ky/dinh-dang';
 import { canXacThucLai, capNhatCoHaiNguoi, kiemGanHanhDong, LA_NGUOI_PHAT_HANH, lyDo, nguoiPhatHanh } from '../api';
 import { docThan, ghi, loi, raoChan, type DuongPhien, type KetQua, type NguPhien } from '../chung';
@@ -104,10 +104,12 @@ async function docTuKy(n: NguPhien, duong: string): Promise<(NoiDung & { so: num
 async function xemBan(n: NguPhien, so: number): Promise<KetQua> {
   if (!duoc(n.phien.vai_tro, 'danh_ba.xem')) return loi(403, 'khong-du-quyen');
   if (!n.env.KY) return loi(503, 'ky-chua-bat');
+  const dong = await n.db.prepare('SELECT trang_thai, hong FROM ban_phat WHERE so = ?').bind(so).first<{ trang_thai: string; hong: number }>();
+  if (!dong) return loi(404, 'khong-co');
   const [ban, hien] = await Promise.all([docTuKy(n, `ban/${String(so)}`), docTuKy(n, 'hien-hanh')]);
   if (!ban) return loi(404, 'khong-co');
   const nd = { nhom: ban.nhom, muc: ban.muc };
-  return { res: json({ so, noi_dung: nd, loi: kiemNoiDung(nd, kiemUrl), hien_hanh_so: hien?.so ?? null, khac_biet: khacBiet(hien, nd) }), ma: 'ok' };
+  return { res: json({ so, trang_thai: dong.trang_thai, hong: dong.hong === 1, noi_dung: nd, loi: kiemNoiDung(nd, kiemUrl), hien_hanh_so: hien?.so ?? null, khac_biet: khacBiet(hien, nd) }), ma: 'ok' };
 }
 
 async function xemTruoc(n: NguPhien): Promise<KetQua> {
@@ -128,10 +130,15 @@ async function xemTruoc(n: NguPhien): Promise<KetQua> {
     n.db.prepare('SELECT tai_khoan_id FROM dm_nguoi_sua').all<{ tai_khoan_id: string }>(),
     n.db.prepare('SELECT khoa, ten, url, sua_luc FROM dm_muc WHERE xoa_luc IS NULL AND an = 1 ORDER BY sua_luc DESC, id').all(),
   ]);
+  const bam = await bamNoiDung(nd);
+  const [trungHong, conNguoi] = await Promise.all([
+    n.db.prepare('SELECT MAX(so) AS so FROM ban_phat WHERE hong = 1 AND bam = ?').bind(bam).first<{ so: number | null }>(),
+    dung(n, `EXISTS (SELECT 1 FROM (${SQL_NGUOI_PHAT_HANH}) p WHERE p.id NOT IN (SELECT tai_khoan_id FROM dm_nguoi_sua))`),
+  ]);
   const toiDaSua = nguoiSua.results.some((x) => x.tai_khoan_id === n.phien.tai_khoan_id);
   return {
     res: json({
-      bam: await bamNoiDung(nd),
+      bam,
       noi_dung: nd,
       loi: loiNd,
       qua_lon: quaLon,
@@ -143,6 +150,10 @@ async function xemTruoc(n: NguPhien): Promise<KetQua> {
       dong_bang: dongBang,
       // Giao diện báo trước "bạn đã sửa nháp, cần người khác phát hành" thay vì để người dùng bấm rồi mới bị từ chối.
       toi_da_sua: toiDaSua,
+      // Nháp trùng nội dung một bản đã đánh dấu hỏng (vd. vừa bị rút mà chưa sửa nháp).
+      trung_ban_hong: trungHong?.so ?? null,
+      // Luật hai người mà mọi người phát hành đều đã sửa nháp ⇒ không ai phát được, cần thêm người phát hành.
+      con_nguoi_phat_duoc: !hai || conNguoi,
     }),
     ma: 'ok',
   };
@@ -153,7 +164,7 @@ async function dsBanPhat(n: NguPhien): Promise<KetQua> {
   const [ban, cho] = await Promise.all([
     n.db
       .prepare(
-        `SELECT b.so, b.loai, b.trang_thai, b.so_goc, b.tu_duyet, b.ly_do, b.phat_luc, p.ten AS phat_boi, d.ten AS duyet_boi
+        `SELECT b.so, b.loai, b.trang_thai, b.so_goc, b.tu_duyet, b.hong, b.ly_do, b.phat_luc, p.ten AS phat_boi, d.ten AS duyet_boi
          FROM ban_phat b LEFT JOIN tai_khoan p ON p.id = b.phat_boi LEFT JOIN tai_khoan d ON d.id = b.duyet_boi ORDER BY b.so DESC LIMIT 100`,
       )
       .all(),
@@ -175,6 +186,9 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
   const than = docThan(n);
   const ly = lyDo(than['ly_do']);
   const bam = bamHop(than['bam']);
+  // Bắt buộc nói rõ bản đang phục vụ có hỏng không (bản này thay để sửa lỗi): bản hỏng không ai đưa lại một mình được.
+  const truocHong = than['ban_truoc_hong'];
+  if (typeof truocHong !== 'boolean') return loi(400, 'ban-truoc-hong');
   if (await dung(n, SQL_DONG_BANG)) return loi(409, 'dong-bang');
   const hai = await dung(n, SQL_HAI_NGUOI);
   const { nd } = await docNhap(n.db);
@@ -188,7 +202,7 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
     if (n.phien.vai_tro === 'chu' && (await dung(n, SQL_NHAP_CHUA_DUYET))) return loi(403, 'nhap-can-nguoi-khac');
   }
   await trongTran(n, 'phat_hanh');
-  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.phat_hanh', 'nhap', { bam });
+  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.phat_hanh', 'nhap', { bam, ban_truoc_hong: truocHong ? '1' : '0' });
   // Rào chắn: không bị đóng băng, luật hai người không đổi, (khi hai người) vẫn chưa sửa nháp - tất cả xét lại trong giao dịch ghi.
   n.rao.push(...raoChan(n.db, `NOT (${SQL_DONG_BANG}) AND (${SQL_HAI_NGUOI}) = ?`, hai ? 1 : 0));
   if (hai) n.rao.push(...raoChan(n.db, 'NOT EXISTS (SELECT 1 FROM dm_nguoi_sua WHERE tai_khoan_id = ?)', me));
@@ -204,8 +218,9 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
       n.db
         .prepare("INSERT INTO yeu_cau_phat (id, loai, bam, phat_boi, tu_duyet, ly_do, tao_luc, san_luc, trang_thai) VALUES (?, 'phat_hanh', ?, ?, ?, ?, ?, ?, 'san_sang')")
         .bind(id, bam, me, hai ? 0 : 1, ly, luc, luc),
+      ...(truocHong ? [n.db.prepare("UPDATE ban_phat SET hong = 1 WHERE so = (SELECT MAX(so) FROM ban_phat WHERE trang_thai = 'da_phat')")] : []),
     ],
-    { lyDo: ly, sau: { bam, tu_duyet: !hai } },
+    { lyDo: ly, sau: { bam, tu_duyet: !hai, ban_truoc_hong: truocHong } },
   );
   return goiKy(n, id);
 }
@@ -218,6 +233,8 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
   const ly = lyDo(than['ly_do']);
   const soGoc = than['so_goc'];
   if (typeof soGoc !== 'number' || !Number.isSafeInteger(soGoc) || soGoc < 1) return loi(400, 'so-goc');
+  const ds = await n.env.KY?.fetch('https://ky.noi-bo/doi-soat', { method: 'POST' });
+  if (!ds?.ok) return loi(502, 'ky-that-bai');
   const goc = await n.db.prepare("SELECT bam FROM ban_phat WHERE so = ? AND trang_thai = 'da_phat'").bind(soGoc).first<{ bam: string }>();
   if (!goc) return loi(404, 'khong-co');
   const { hienHanh } = await haiBanCuoi(n.db);
@@ -266,6 +283,18 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
     { lyDo: ly, sau: { so_goc: soGoc } },
   );
   return { res: json({ yeu_cau: id, cho_duyet: true }, 202), ma: 'cho-duyet' };
+}
+
+// Đánh dấu một bản là hỏng: chỉ siết thêm (khôi phục về nó luôn cần hai người) nên một người làm được; không có đường bỏ dấu.
+async function danhDauHong(n: NguPhien, so: number): Promise<KetQua> {
+  await nguoiPhat(n, 'danh_ba.phat_hanh');
+  const ly = lyDo(docThan(n)['ly_do']);
+  canXacThucLai(n);
+  const b = await n.db.prepare("SELECT hong FROM ban_phat WHERE so = ? AND trang_thai = 'da_phat'").bind(so).first<{ hong: number }>();
+  if (!b) return loi(404, 'khong-co');
+  if (b.hong === 1) return loi(409, 'da-danh-dau');
+  await ghi(n, n.ai, 'danh_ba.ban_hong', `ban:${String(so)}`, [n.db.prepare('UPDATE ban_phat SET hong = 1 WHERE so = ?').bind(so)], { lyDo: ly, truoc: { hong: 0 }, sau: { hong: 1 } });
+  return { res: json({ ok: true }), ma: 'ok' };
 }
 
 interface YeuCauCho {
@@ -354,6 +383,7 @@ export const DUONG_PHAT_HANH: readonly DuongPhien[] = [
   ['GET', /^\/api\/danh-ba\/xem-truoc$/, (n) => xemTruoc(n)],
   ['GET', /^\/api\/danh-ba\/ban-phat$/, (n) => dsBanPhat(n)],
   ['GET', /^\/api\/danh-ba\/ban-phat\/([1-9]\d{0,14})$/, (n, m) => xemBan(n, Number(m[1]))],
+  ['POST', /^\/api\/danh-ba\/ban-phat\/([1-9]\d{0,14})\/hong$/, (n, m) => danhDauHong(n, Number(m[1]))],
   ['POST', /^\/api\/danh-ba\/phat-hanh$/, (n) => phatHanh(n)],
   ['POST', /^\/api\/danh-ba\/khoi-phuc$/, (n) => khoiPhuc(n)],
   ['POST', new RegExp(`^/api/danh-ba/yeu-cau/${ID}/duyet$`), (n, m) => duyetKhoiPhuc(n, m[1] ?? '')],
