@@ -7,11 +7,15 @@ import { fileURLToPath } from 'node:url';
 
 const goc = fileURLToPath(new URL('..', import.meta.url));
 // Bỏ chú thích `//` đầu dòng (tệp wrangler.jsonc của repo chỉ dùng chú thích cả dòng).
-const chuoi = readFileSync(`${goc}wrangler.jsonc`, 'utf8')
-  .split('\n')
-  .filter((d) => !d.trim().startsWith('//'))
-  .join('\n');
-const cfg = JSON.parse(chuoi);
+function docJsonc(duong) {
+  return JSON.parse(
+    readFileSync(duong, 'utf8')
+      .split('\n')
+      .filter((d) => !d.trim().startsWith('//'))
+      .join('\n'),
+  );
+}
+const cfg = docJsonc(`${goc}wrangler.jsonc`);
 
 const loi = [];
 const i = process.argv.indexOf('--deploy');
@@ -76,6 +80,42 @@ const audS = cfg.env?.staging?.vars?.ACCESS_AUD;
 if (audP && audS && audP === audS) loi.push('production và staging phải là hai ứng dụng Access riêng (ACCESS_AUD khác nhau)');
 const tatCa = [cfg.vars, cfg.env?.staging?.vars].flatMap((v) => ds(v?.ACCESS_AUD).concat(ds(v?.ACCESS_AUD_NHAY)));
 if (new Set(tatCa).size !== tatCa.length) loi.push('mỗi ứng dụng Access (thường/nhạy × production/staging) phải có AUD riêng, không dùng chung');
+
+// Worker ký (ADR-0019 mục 2.4): KHÔNG route, KHÔNG workers.dev/preview; chỉ đạt được qua service binding `KY`.
+const ky = docJsonc(`${goc}ky/wrangler.jsonc`);
+const kyEnv = Object.keys(ky.env ?? {});
+if (kyEnv.length !== 1 || kyEnv[0] !== 'staging') loi.push(`ky: chỉ được một môi trường phụ là staging (đang có: ${kyEnv.join(', ') || 'không'})`);
+for (const [ten, c] of [['ky production', ky], ['ky staging', ky.env?.staging ?? {}]]) {
+  if (c.workers_dev !== false) loi.push(`${ten}: workers_dev phải là false`);
+  if (c.preview_urls !== false) loi.push(`${ten}: preview_urls phải là false`);
+  if ('route' in c || 'routes' in c) loi.push(`${ten}: Worker ký KHÔNG được có route`);
+  // Chỉ được khai khoá CÔNG KHAI ở vars: khoá riêng (kể cả hạt 32 byte base64url, cùng 43 ký tự) chỉ nằm trong secret `KHOA_KY`.
+  const thua = Object.keys(c.vars ?? {}).filter((k) => k !== 'KHOA_CONG_KHAI');
+  if (thua.length > 0) loi.push(`${ten}: vars của Worker ký chỉ được có KHOA_CONG_KHAI (thừa: ${thua.join(', ')}) - khoá riêng là secret, KHÔNG để trong tệp`);
+  const kcc = ds(c.vars?.KHOA_CONG_KHAI);
+  if (kcc.length > 2 || kcc.some((k) => !/^[A-Za-z0-9_-]{43}$/.test(k))) loi.push(`${ten}: KHOA_CONG_KHAI phải là 1-2 khoá Ed25519 thô base64url (43 ký tự)`);
+}
+// Staging không được trùng tên Worker production: deploy staging sẽ đè Worker production (và nối D1 thử vào nó).
+if (!ky.name || ky.env?.staging?.name === ky.name) loi.push('ky: tên Worker ký staging phải khác production');
+if (!cfg.name || cfg.env?.staging?.name === cfg.name) loi.push('quản trị: tên Worker staging phải khác production');
+const tenKy = new Set([ky.name, ky.env?.staging?.name].filter(Boolean));
+// Binding KY của từng môi trường quản trị phải trỏ đúng Worker ký CÙNG môi trường, và Worker ký đó phải đủ DB (cùng D1) + KHO + khoá công khai.
+for (const [ten, c, kc] of [['production', cfg, ky], ['staging', cfg.env?.staging ?? {}, ky.env?.staging ?? {}]]) {
+  // Mọi service binding tới một Worker ký (dù tên binding gì) và mọi binding tên KY: đúng MỘT, tên `KY`, trỏ Worker ký cùng môi trường.
+  const sv = (c.services ?? []).filter((s) => s.binding === 'KY' || tenKy.has(s.service));
+  if (sv.length === 0) continue;
+  if (sv.length > 1 || sv[0].binding !== 'KY' || sv[0].service !== kc.name) loi.push(`${ten}: đúng một service binding KY, trỏ Worker ký cùng môi trường (${String(kc.name)})`);
+  const dbQt = c.d1_databases?.find((d) => d.binding === 'DB')?.database_id;
+  const dbKy = kc.d1_databases?.find((d) => d.binding === 'DB')?.database_id;
+  if (!dbQt || dbKy !== dbQt) loi.push(`${ten}: Worker ký phải dùng CÙNG D1 với Worker quản trị (binding DB)`);
+  if (!kc.r2_buckets?.some((b) => b.binding === 'KHO' && b.bucket_name)) loi.push(`${ten}: Worker ký thiếu bucket R2 binding KHO`);
+  if (ds(kc.vars?.KHOA_CONG_KHAI).length === 0) loi.push(`${ten}: Worker ký thiếu KHOA_CONG_KHAI`);
+}
+const r2P = ky.r2_buckets?.find((b) => b.binding === 'KHO')?.bucket_name;
+const r2S = ky.env?.staging?.r2_buckets?.find((b) => b.binding === 'KHO')?.bucket_name;
+if (r2P && r2S && r2P === r2S) loi.push('production và staging phải dùng bucket R2 RIÊNG');
+const kccP = ds(ky.vars?.KHOA_CONG_KHAI);
+if (ds(ky.env?.staging?.vars?.KHOA_CONG_KHAI).some((k) => kccP.includes(k))) loi.push('khoá thử staging KHÔNG được trùng khoá production');
 
 if (loi.length > 0) {
   for (const l of loi) console.error(`LỖI: ${l}`);

@@ -34,7 +34,9 @@
       "ratelimits": [
         { "name": "RL_DOC", "namespace_id": "4111", "simple": { "limit": 300, "period": 60 } },
         { "name": "RL_GHI", "namespace_id": "4112", "simple": { "limit": 60, "period": 60 } }
-      ]
+      ],
+      // Worker ký thử (PR3c). Deploy Worker ký TRƯỚC Worker này (runbook KHOA-KY-DANH-BA.md).
+      "services": [{ "binding": "KY", "service": "tsutmylink-danhba-ky-thu" }]
     }
   }
 }

@@ -3,7 +3,7 @@
 - **Mã phiếu**: BG-0015
 - **Từ**: `agent-tsutmylink` - **Đến**: phiên sau của `agent-tsutmylink`
 - **Thời điểm**: 17/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: ĐÓNG (17/12/2026, PR3c staging xong, tiếp ở BG-0020)
 
 ## 1. Đã xong (nhánh `qt3/phat-hanh-api`)
 
