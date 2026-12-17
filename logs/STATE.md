@@ -31,6 +31,8 @@
 > `docs/adr/ADR-0019-*`, Phase QT0-QT7 trong PLAN. Bước kế: QT0 (chờ ngoại lệ ở bộ quy ước cho phần máy chủ; THREAT_MODEL + spike làm trước được).
 > GV3-GV5 cũ, `HD-0216`, `HD-0218`, `HD-0219` HUỶ. Chờ chủ dự án: app có bắt người dùng đăng nhập không (QT6; mặc định chưa).
 
+- [ ] **QT2b - xác thực chỉ bằng Cloudflare Access** (17/12, chủ dự án yêu cầu): `docs/adr/ADR-0020-*` (ĐỀ XUẤT) + Phase QT2b trong PLAN + phiếu `XD-0077`
+  (bộ quy ước, ADR-0037 L3/L6). ADR-0020 đã được chủ dự án duyệt 17/12; chờ XD-0077 + spike. Chưa đổi mã; trong lúc chờ vẫn dùng passkey. Bước kế: rà opus ADR-0020, spike `iat`/`aud`/`amr`.
 - [x] **HD-0226** (16/12, nhánh `hd-0226/ap-adr-0037`): sync `v13.101.0`, ADR-0019 khớp ADR-0037 (bộ quy ước duyệt máy chủ riêng + danh bạ ký số),
   PLAN QT0-QT4 cập nhật. Bước kế: phần còn lại của QT0 (THREAT_MODEL, spike Argon2id/D1, chốt luật hai người + giới hạn tần suất, rà opus), Opus.
   Loại tài khoản "người dùng app" + QT6 chờ chủ dự án.

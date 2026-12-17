@@ -669,6 +669,25 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 > XONG 17/12/2026 (nhánh `qt2/tai-khoan-passkey`): 70 test; rà độc lập opus 3 lượt (KHÔNG ĐẠT, KHÔNG ĐẠT, ĐẠT CÓ GÓP Ý, góp ý đã sửa). Chưa thử trên staging và thiết bị thật (làm cùng nghiệm thu QT1).
 
+### Phase QT2b - Xác thực quản trị chỉ bằng Cloudflare Access (chủ dự án 17/12/2026, ADR-0020) - chủ dự án đã duyệt 17/12, chờ XD-0077 + spike
+
+> Lý do (chủ dự án duyệt và ủy quyền chọn phương án 17/12): đăng nhập passkey riêng sau Access làm quản trị chậm; mục tiêu "chỉ cần cấu hình Access hoàn chỉnh, một tài khoản như email quản trị phụ vào
+> là làm được mọi cấu hình". Chỉ bắt đầu viết mã khi phiếu `XD-0077` (bộ quy ước) HOÀN THÀNH.
+
+- [x] Duyệt ADR-0020 (chủ dự án 17/12)
+- [ ] 👤 Bật xác minh 2 bước cho mọi email quản trị; tạo ứng dụng Access thứ hai + tắt One-time PIN (agent làm nếu có token Access, nếu không ghi 👤 kèm đúng quyền cần)
+- [ ] Rà opus ADR-0020 + THREAT_MODEL bản 13 (sửa T38-T41) trước khi sửa mã
+- [ ] Spike (nhỏ, trên staging): JWT Access có `iat`/`aud` đủ để ép "phiên ngắn đường nhạy"? IdP đã chọn có trả `amr`? Ghi kết quả vào ADR-0020 (không đạt ⇒ quay lại chọn phương án)
+- [ ] Mã: Worker lấy danh tính từ JWT, tra `tai_khoan` (email, vai trò, `khoa`); gỡ passkey/mời/phiên/thử thách; CSRF bằng header tuỳ chỉnh + kiểm Origin; đường nhạy đòi `aud` ứng dụng thứ hai + `iat` ≤ 15 phút; email chưa có vai trò ⇒ 403
+- [ ] Màn Tài khoản: thêm người = email + vai trò, hiệu lực ngay (không liên kết mời); bỏ màn đăng nhập/kích hoạt/passkey; màn Phiên Access
+- [ ] Migration 0005 gỡ bảng passkey/lời mời/phiên/thử thách (sau sao lưu D1); `tao-chu-dau-tien.mjs` ghi thẳng email chủ
+- [ ] `kiem-cau-hinh.mjs` + runbook `QUAN-TRI-HA-TANG.md`: danh sách việc Access (hai ứng dụng, tắt PIN, `aud`, email, phiên) và nghiệm thu `curl`
+- [ ] Test: ma trận vai trò × hành động (giữ 100%), CSRF chéo origin/thiếu header, đường nhạy sai `aud`/`iat` cũ, tài khoản khoá, email lạ; rà opus độc lập
+- [ ] Cập nhật `huong-dan.astro`, ADR-0019 trỏ sang ADR-0020 ở mục 2.3 L3/L6, THREAT_MODEL, bỏ yêu cầu "2 passkey" ở QT7
+
+**Nghiệm thu**: email quản trị phụ (vd. `dev...@gmail.com`) được thêm bằng một thao tác ở Access + một thao tác ở màn Tài khoản, vào trang, soạn nháp, phát hành
+và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302; đường nhạy với phiên Access cũ > 15 phút ⇒ đòi đăng nhập lại; rà opus ĐẠT. **Mô hình**: Opus → Sonnet
+
 ### Phase QT3 - Quản lý Danh bạ hệ thống trên web
 
 > Phương án duyệt 17/12, chia 3 PR (chi tiết: phiếu BG-0013). PR1 bộ kiểm liên kết Rust → WASM: XONG (#104). PR2 dữ liệu + API + giao diện soạn nháp: XONG (nhánh `qt3/danh-ba-soan-nhap`, rà opus ĐẠT CÓ GÓP Ý, đã sửa B/C/E). PR3a định dạng tệp + vector chữ ký + khung Worker ký: XONG (nhánh `qt3/worker-ky`). PR3b phần máy chủ: XONG (nhánh `qt3/phat-hanh-api`: migration 0004, API phát hành/khôi phục/duyệt/đóng băng, Worker ký đọc D1 + ghi R2, 144 test). PR3b-ui: XONG (nhánh `qt3/phat-hanh-ui`: tab Phát hành một cột theo bố cục chủ dự án chọn 17/12). Kế: PR3c hạ tầng R2 + khoá + binding + runbook.
@@ -710,7 +729,7 @@ Danh bạ là dữ liệu công khai, xem không cần đăng nhập. Muốn m�
 - [ ] Rà độc lập opus toàn luồng (web quản trị → bản phát → app), sửa hết phát hiện mức cao
 - [ ] Cập nhật Quyền riêng tư, Điều khoản, trang Bảo mật, hướng dẫn sử dụng (kể cả hướng dẫn cho quản trị viên), An toàn dữ liệu kênh `play`
 - [ ] Nếu đã có người phát hành thứ hai: bật cờ hai người trước bản danh bạ production đầu tiên; chưa có thì ghi rủi ro một người (T38) vào biên bản ra mắt
-- [ ] Production: tạo tài khoản chủ thật (👤 đăng ký 2 passkey trên 2 thiết bị), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
+- [ ] Production: tạo tài khoản chủ thật (👤 theo ADR-0020: tối thiểu 2 email quản trị độc lập, bật 2 bước; trước QT2b thì đăng ký 2 passkey trên 2 thiết bị), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
 - [ ] Phiếu `WEB` cho website chính
 
 **Nghiệm thu**: quản trị viên thật sửa một link trên production và người dùng thật thấy thay đổi, không cần ai hỗ trợ kỹ thuật. **Mô hình**: Opus → Sonnet

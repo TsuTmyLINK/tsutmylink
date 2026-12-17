@@ -57,7 +57,7 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
   vòng qua Access: `workers.dev`, `*.pages.dev`, URL xem trước (preview). Giám sát dùng Service Token riêng, chỉ được `GET /healthz`.
 - **L2 - Worker kiểm JWT của Access** (`aud`, `iss`, chữ ký, hạn) ở MỌI request, kể cả tệp tĩnh (Worker chạy trước tệp tĩnh). Thiếu JWT, JWT
   sai, hoặc không tải được khoá của Access ⇒ từ chối (đóng khi lỗi, không mở). Đệm JWKS tối đa 1 giờ.
-- **L3** - Email trên Access và tài khoản đăng nhập của sản phẩm `MUST` là cùng một người (Worker đối chiếu). **Đăng nhập CHỈ bằng passkey
+- **L3** - **[17/12/2026: ĐỀ XUẤT thay bằng ADR-0020 - Access là lớp xác thực duy nhất, bỏ passkey riêng; chờ duyệt + `XD-0077`; trước đó mục này còn hiệu lực.]** Email trên Access và tài khoản đăng nhập của sản phẩm `MUST` là cùng một người (Worker đối chiếu). **Đăng nhập CHỈ bằng passkey
   (WebAuthn, `userVerification: required`); hệ thống không có mật khẩu, không TOTP, không mã dự phòng dạng chữ** - chốt ở QT0 16/12/2026: Argon2id
   cấu hình OWASP rẻ nhất cần ≥ 82 ms CPU, hạn gói miễn phí 10 ms (`docs/security/qt0-spike.md`); KHÔNG hạ tham số băm (ADR-0037 L3). Passkey có
   xác minh người dùng là hai yếu tố và chống lừa đảo. "Quản lý thông tin đăng nhập" là: thêm, đặt tên, thu hồi passkey; cấp lại; thu hồi phiên.
