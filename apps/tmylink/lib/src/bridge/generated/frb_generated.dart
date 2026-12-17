@@ -14,6 +14,7 @@ import 'api/integrity.dart';
 import 'api/link.dart';
 import 'api/monitor.dart';
 import 'api/pin.dart';
+import 'api/system_directory.dart';
 import 'api/table_io.dart';
 import 'api/update.dart';
 
@@ -77,7 +78,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 809699307;
+  int get rustContentHash => -274050916;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'tmylink_ffi',
@@ -403,6 +404,12 @@ abstract class RustLibApi extends BaseApi {
   });
 
   bool crateApiDirectoryStoreExists({required String path});
+
+  Future<SystemDirectoryCheckDto> crateApiSystemDirectorySystemDirectoryCheck({required String dir});
+
+  Future<SystemDirectoryDto?> crateApiSystemDirectorySystemDirectoryCurrent({required String dir});
+
+  String crateApiSystemDirectorySystemDirectorySource();
 
   String crateApiUpdateUpdateCheckedPath({
     required String tempDir,
@@ -2781,6 +2788,65 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "store_exists", argNames: ["path"]);
 
   @override
+  Future<SystemDirectoryCheckDto> crateApiSystemDirectorySystemDirectoryCheck({required String dir}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dir, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 90, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_system_directory_check_dto, decodeErrorData: null),
+        constMeta: kCrateApiSystemDirectorySystemDirectoryCheckConstMeta,
+        argValues: [dir],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSystemDirectorySystemDirectoryCheckConstMeta =>
+      const TaskConstMeta(debugName: "system_directory_check", argNames: ["dir"]);
+
+  @override
+  Future<SystemDirectoryDto?> crateApiSystemDirectorySystemDirectoryCurrent({required String dir}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dir, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 91, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_opt_box_autoadd_system_directory_dto, decodeErrorData: null),
+        constMeta: kCrateApiSystemDirectorySystemDirectoryCurrentConstMeta,
+        argValues: [dir],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSystemDirectorySystemDirectoryCurrentConstMeta =>
+      const TaskConstMeta(debugName: "system_directory_current", argNames: ["dir"]);
+
+  @override
+  String crateApiSystemDirectorySystemDirectorySource() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 92)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: null),
+        constMeta: kCrateApiSystemDirectorySystemDirectorySourceConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSystemDirectorySystemDirectorySourceConstMeta =>
+      const TaskConstMeta(debugName: "system_directory_source", argNames: []);
+
+  @override
   String crateApiUpdateUpdateCheckedPath({
     required String tempDir,
     required UpdateTarget target,
@@ -2793,7 +2859,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(tempDir, serializer);
           sse_encode_update_target(target, serializer);
           sse_encode_box_autoadd_update_package(package, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 90)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 93)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_api_error),
         constMeta: kCrateApiUpdateUpdateCheckedPathConstMeta,
@@ -2813,7 +2879,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(tempDir, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 91)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 94)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiUpdateUpdateCleanConstMeta,
@@ -2849,7 +2915,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
               serializer,
             );
             sse_encode_StreamSink_update_event_Sse(events, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 92, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 95, port: port_);
           },
           codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_api_error),
           constMeta: kCrateApiUpdateUpdateDownloadConstMeta,
@@ -2881,7 +2947,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(current, serializer);
           sse_encode_String(channel, serializer);
           sse_encode_String(platform, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 93)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 96)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_update_gate_dto, decodeErrorData: null),
         constMeta: kCrateApiIntegrityUpdateGateCachedConstMeta,
@@ -2909,7 +2975,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(current, serializer);
           sse_encode_String(channel, serializer);
           sse_encode_String(platform, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 94, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 97, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_update_gate_dto, decodeErrorData: null),
         constMeta: kCrateApiIntegrityUpdateGateCheckConstMeta,
@@ -2930,7 +2996,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(tempDir, serializer);
           sse_encode_box_autoadd_update_package(package, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 95, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 98, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_api_error),
         constMeta: kCrateApiUpdateUpdateInstallConstMeta,
@@ -2949,7 +3015,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 96, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 99, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_api_error),
         constMeta: kCrateApiUpdateUpdateInstallScoopConstMeta,
@@ -2968,7 +3034,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 97)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 100)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_update_route, decodeErrorData: null),
         constMeta: kCrateApiUpdateUpdateRouteConstMeta,
@@ -3403,6 +3469,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProbeDto dco_decode_box_autoadd_probe_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_probe_dto(raw);
+  }
+
+  @protected
+  SystemDirectoryDto dco_decode_box_autoadd_system_directory_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_system_directory_dto(raw);
   }
 
   @protected
@@ -3841,6 +3913,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SystemEntryDto> dco_decode_list_system_entry_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_system_entry_dto).toList();
+  }
+
+  @protected
+  List<SystemGroupDto> dco_decode_list_system_group_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_system_group_dto).toList();
+  }
+
+  @protected
   List<SystemHealthDto> dco_decode_list_system_health_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_system_health_dto).toList();
@@ -3911,6 +3995,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProbeDto? dco_decode_opt_box_autoadd_probe_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_probe_dto(raw);
+  }
+
+  @protected
+  SystemDirectoryDto? dco_decode_opt_box_autoadd_system_directory_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_system_directory_dto(raw);
   }
 
   @protected
@@ -4067,6 +4157,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SystemDirectoryCheckDto dco_decode_system_directory_check_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SystemDirectoryCheckDto(
+      outcome: dco_decode_system_directory_outcome(arr[0]),
+      reason: dco_decode_opt_String(arr[1]),
+      directory: dco_decode_opt_box_autoadd_system_directory_dto(arr[2]),
+    );
+  }
+
+  @protected
+  SystemDirectoryDto dco_decode_system_directory_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SystemDirectoryDto(
+      number: dco_decode_i_64(arr[0]),
+      issuedAt: dco_decode_String(arr[1]),
+      groups: dco_decode_list_system_group_dto(arr[2]),
+      entries: dco_decode_list_system_entry_dto(arr[3]),
+    );
+  }
+
+  @protected
+  SystemDirectoryOutcome dco_decode_system_directory_outcome(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SystemDirectoryOutcome.values[raw as int];
+  }
+
+  @protected
   SystemDto dco_decode_system_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -4082,6 +4203,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sortOrder: dco_decode_i_64(arr[7]),
       pinned: dco_decode_bool(arr[8]),
       monitor: dco_decode_bool(arr[9]),
+    );
+  }
+
+  @protected
+  SystemEntryDto dco_decode_system_entry_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return SystemEntryDto(
+      key: dco_decode_String(arr[0]),
+      group: dco_decode_opt_String(arr[1]),
+      name: dco_decode_String(arr[2]),
+      description: dco_decode_String(arr[3]),
+      url: dco_decode_String(arr[4]),
+      keywords: dco_decode_list_String(arr[5]),
+      sso: dco_decode_bool(arr[6]),
+      order: dco_decode_u_32(arr[7]),
+    );
+  }
+
+  @protected
+  SystemGroupDto dco_decode_system_group_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SystemGroupDto(
+      key: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      icon: dco_decode_String(arr[2]),
+      order: dco_decode_u_32(arr[3]),
     );
   }
 
@@ -4606,6 +4757,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProbeDto sse_decode_box_autoadd_probe_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_probe_dto(deserializer));
+  }
+
+  @protected
+  SystemDirectoryDto sse_decode_box_autoadd_system_directory_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_system_directory_dto(deserializer));
   }
 
   @protected
@@ -5209,6 +5366,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SystemEntryDto> sse_decode_list_system_entry_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SystemEntryDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_system_entry_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SystemGroupDto> sse_decode_list_system_group_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SystemGroupDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_system_group_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<SystemHealthDto> sse_decode_list_system_health_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -5307,6 +5488,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_probe_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  SystemDirectoryDto? sse_decode_opt_box_autoadd_system_directory_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_system_directory_dto(deserializer));
     } else {
       return null;
     }
@@ -5488,6 +5680,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SystemDirectoryCheckDto sse_decode_system_directory_check_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_outcome = sse_decode_system_directory_outcome(deserializer);
+    var var_reason = sse_decode_opt_String(deserializer);
+    var var_directory = sse_decode_opt_box_autoadd_system_directory_dto(deserializer);
+    return SystemDirectoryCheckDto(outcome: var_outcome, reason: var_reason, directory: var_directory);
+  }
+
+  @protected
+  SystemDirectoryDto sse_decode_system_directory_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_number = sse_decode_i_64(deserializer);
+    var var_issuedAt = sse_decode_String(deserializer);
+    var var_groups = sse_decode_list_system_group_dto(deserializer);
+    var var_entries = sse_decode_list_system_entry_dto(deserializer);
+    return SystemDirectoryDto(number: var_number, issuedAt: var_issuedAt, groups: var_groups, entries: var_entries);
+  }
+
+  @protected
+  SystemDirectoryOutcome sse_decode_system_directory_outcome(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SystemDirectoryOutcome.values[inner];
+  }
+
+  @protected
   SystemDto sse_decode_system_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
@@ -5512,6 +5730,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       pinned: var_pinned,
       monitor: var_monitor,
     );
+  }
+
+  @protected
+  SystemEntryDto sse_decode_system_entry_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_group = sse_decode_opt_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_description = sse_decode_String(deserializer);
+    var var_url = sse_decode_String(deserializer);
+    var var_keywords = sse_decode_list_String(deserializer);
+    var var_sso = sse_decode_bool(deserializer);
+    var var_order = sse_decode_u_32(deserializer);
+    return SystemEntryDto(
+      key: var_key,
+      group: var_group,
+      name: var_name,
+      description: var_description,
+      url: var_url,
+      keywords: var_keywords,
+      sso: var_sso,
+      order: var_order,
+    );
+  }
+
+  @protected
+  SystemGroupDto sse_decode_system_group_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_icon = sse_decode_String(deserializer);
+    var var_order = sse_decode_u_32(deserializer);
+    return SystemGroupDto(key: var_key, name: var_name, icon: var_icon, order: var_order);
   }
 
   @protected
@@ -6056,6 +6307,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_system_directory_dto(SystemDirectoryDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_system_directory_dto(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_tracking_export(TrackingExport self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_tracking_export(self, serializer);
@@ -6500,6 +6757,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_system_entry_dto(List<SystemEntryDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_system_entry_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_system_group_dto(List<SystemGroupDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_system_group_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_system_health_dto(List<SystemHealthDto> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -6588,6 +6863,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_probe_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_system_directory_dto(SystemDirectoryDto? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_system_directory_dto(self, serializer);
     }
   }
 
@@ -6723,6 +7008,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_system_directory_check_dto(SystemDirectoryCheckDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_system_directory_outcome(self.outcome, serializer);
+    sse_encode_opt_String(self.reason, serializer);
+    sse_encode_opt_box_autoadd_system_directory_dto(self.directory, serializer);
+  }
+
+  @protected
+  void sse_encode_system_directory_dto(SystemDirectoryDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.number, serializer);
+    sse_encode_String(self.issuedAt, serializer);
+    sse_encode_list_system_group_dto(self.groups, serializer);
+    sse_encode_list_system_entry_dto(self.entries, serializer);
+  }
+
+  @protected
+  void sse_encode_system_directory_outcome(SystemDirectoryOutcome self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_system_dto(SystemDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
@@ -6735,6 +7043,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.sortOrder, serializer);
     sse_encode_bool(self.pinned, serializer);
     sse_encode_bool(self.monitor, serializer);
+  }
+
+  @protected
+  void sse_encode_system_entry_dto(SystemEntryDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_opt_String(self.group, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.description, serializer);
+    sse_encode_String(self.url, serializer);
+    sse_encode_list_String(self.keywords, serializer);
+    sse_encode_bool(self.sso, serializer);
+    sse_encode_u_32(self.order, serializer);
+  }
+
+  @protected
+  void sse_encode_system_group_dto(SystemGroupDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.icon, serializer);
+    sse_encode_u_32(self.order, serializer);
   }
 
   @protected

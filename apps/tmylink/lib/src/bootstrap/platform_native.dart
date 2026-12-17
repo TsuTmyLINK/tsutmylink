@@ -28,6 +28,7 @@ import '../services/pack_picker.dart';
 import '../services/reminder_notifier_native.dart';
 import '../services/reminders.dart';
 import '../services/system_badge.dart';
+import '../services/system_directory.dart';
 import '../services/table_files.dart';
 import '../services/update_gate.dart';
 import '../services/url_opener.dart';
@@ -52,11 +53,23 @@ Future<PlatformBindings> loadPlatform() async {
           tempDir: AndroidAppUpdater.tempDirFor((await getApplicationCacheDirectory()).path),
         )
       : RustAppUpdater(current: appVersion, tempDir: RustAppUpdater.defaultTempDir());
-  return _NativeBindings(SecureKeyStorage(), db, updates, updater);
+  // Bản tốt cuối của Danh bạ hệ thống: dữ liệu bền (mất thì mất cả mức chống hạ phiên bản, `store.rs`) nhưng của TỪNG máy, không
+  // theo hồ sơ roaming ⇒ Windows ở %LOCALAPPDATA% ngoài `Cache`; nền tảng khác cạnh kho trong hộp cát của app.
+  final systemDirectory = RustSystemDirectorySource(dir: systemDirectoryDir(File(db).parent.path));
+  return _NativeBindings(SecureKeyStorage(), db, updates, updater, systemDirectory);
+}
+
+/// Thư mục bản tốt cuối Danh bạ hệ thống: Windows `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\danhba`; nơi khác `<thư mục kho>/danhba`.
+String systemDirectoryDir(String storeDir) {
+  final local = Platform.isWindows ? Platform.environment['LOCALAPPDATA'] : null;
+  if (local != null && local.isNotEmpty) {
+    return [local, 'TsuMIND', 'Tsu Tmy LINK', 'danhba'].join(Platform.pathSeparator);
+  }
+  return '$storeDir${Platform.pathSeparator}danhba';
 }
 
 final class _NativeBindings implements PlatformBindings {
-  _NativeBindings(this.storage, this._path, this.updates, this.updater);
+  _NativeBindings(this.storage, this._path, this.updates, this.updater, this.systemDirectory);
 
   @override
   final KeyStorage storage;
@@ -83,6 +96,8 @@ final class _NativeBindings implements PlatformBindings {
   final UpdateChecker updates;
   @override
   final AppUpdater updater;
+  @override
+  final SystemDirectorySource systemDirectory;
   @override
   final SystemBadge systemBadge = Platform.isWindows ? ChannelSystemBadge() : const NoSystemBadge();
   @override

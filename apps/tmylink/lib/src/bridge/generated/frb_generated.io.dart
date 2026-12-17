@@ -14,6 +14,7 @@ import 'api/integrity.dart';
 import 'api/link.dart';
 import 'api/monitor.dart';
 import 'api/pin.dart';
+import 'api/system_directory.dart';
 import 'api/table_io.dart';
 import 'api/update.dart';
 
@@ -238,6 +239,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProbeDto dco_decode_box_autoadd_probe_dto(dynamic raw);
 
   @protected
+  SystemDirectoryDto dco_decode_box_autoadd_system_directory_dto(dynamic raw);
+
+  @protected
   TrackingExport dco_decode_box_autoadd_tracking_export(dynamic raw);
 
   @protected
@@ -388,6 +392,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SystemDto> dco_decode_list_system_dto(dynamic raw);
 
   @protected
+  List<SystemEntryDto> dco_decode_list_system_entry_dto(dynamic raw);
+
+  @protected
+  List<SystemGroupDto> dco_decode_list_system_group_dto(dynamic raw);
+
+  @protected
   List<SystemHealthDto> dco_decode_list_system_health_dto(dynamic raw);
 
   @protected
@@ -416,6 +426,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProbeDto? dco_decode_opt_box_autoadd_probe_dto(dynamic raw);
+
+  @protected
+  SystemDirectoryDto? dco_decode_opt_box_autoadd_system_directory_dto(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
@@ -460,7 +473,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SyncReportDto dco_decode_sync_report_dto(dynamic raw);
 
   @protected
+  SystemDirectoryCheckDto dco_decode_system_directory_check_dto(dynamic raw);
+
+  @protected
+  SystemDirectoryDto dco_decode_system_directory_dto(dynamic raw);
+
+  @protected
+  SystemDirectoryOutcome dco_decode_system_directory_outcome(dynamic raw);
+
+  @protected
   SystemDto dco_decode_system_dto(dynamic raw);
+
+  @protected
+  SystemEntryDto dco_decode_system_entry_dto(dynamic raw);
+
+  @protected
+  SystemGroupDto dco_decode_system_group_dto(dynamic raw);
 
   @protected
   SystemHealthDto dco_decode_system_health_dto(dynamic raw);
@@ -713,6 +741,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProbeDto sse_decode_box_autoadd_probe_dto(SseDeserializer deserializer);
 
   @protected
+  SystemDirectoryDto sse_decode_box_autoadd_system_directory_dto(SseDeserializer deserializer);
+
+  @protected
   TrackingExport sse_decode_box_autoadd_tracking_export(SseDeserializer deserializer);
 
   @protected
@@ -863,6 +894,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SystemDto> sse_decode_list_system_dto(SseDeserializer deserializer);
 
   @protected
+  List<SystemEntryDto> sse_decode_list_system_entry_dto(SseDeserializer deserializer);
+
+  @protected
+  List<SystemGroupDto> sse_decode_list_system_group_dto(SseDeserializer deserializer);
+
+  @protected
   List<SystemHealthDto> sse_decode_list_system_health_dto(SseDeserializer deserializer);
 
   @protected
@@ -891,6 +928,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProbeDto? sse_decode_opt_box_autoadd_probe_dto(SseDeserializer deserializer);
+
+  @protected
+  SystemDirectoryDto? sse_decode_opt_box_autoadd_system_directory_dto(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
@@ -935,7 +975,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SyncReportDto sse_decode_sync_report_dto(SseDeserializer deserializer);
 
   @protected
+  SystemDirectoryCheckDto sse_decode_system_directory_check_dto(SseDeserializer deserializer);
+
+  @protected
+  SystemDirectoryDto sse_decode_system_directory_dto(SseDeserializer deserializer);
+
+  @protected
+  SystemDirectoryOutcome sse_decode_system_directory_outcome(SseDeserializer deserializer);
+
+  @protected
   SystemDto sse_decode_system_dto(SseDeserializer deserializer);
+
+  @protected
+  SystemEntryDto sse_decode_system_entry_dto(SseDeserializer deserializer);
+
+  @protected
+  SystemGroupDto sse_decode_system_group_dto(SseDeserializer deserializer);
 
   @protected
   SystemHealthDto sse_decode_system_health_dto(SseDeserializer deserializer);
@@ -1217,6 +1272,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_probe_dto(ProbeDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_system_directory_dto(SystemDirectoryDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_tracking_export(TrackingExport self, SseSerializer serializer);
 
   @protected
@@ -1367,6 +1425,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_system_dto(List<SystemDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_system_entry_dto(List<SystemEntryDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_system_group_dto(List<SystemGroupDto> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_system_health_dto(List<SystemHealthDto> self, SseSerializer serializer);
 
   @protected
@@ -1395,6 +1459,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_probe_dto(ProbeDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_system_directory_dto(SystemDirectoryDto? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
@@ -1439,7 +1506,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_sync_report_dto(SyncReportDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_system_directory_check_dto(SystemDirectoryCheckDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_system_directory_dto(SystemDirectoryDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_system_directory_outcome(SystemDirectoryOutcome self, SseSerializer serializer);
+
+  @protected
   void sse_encode_system_dto(SystemDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_system_entry_dto(SystemEntryDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_system_group_dto(SystemGroupDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_system_health_dto(SystemHealthDto self, SseSerializer serializer);

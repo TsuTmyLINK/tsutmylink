@@ -729,6 +729,9 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
       - 17/12 (PR #120 ĐÃ GỘP): `tmylink-core::directory::{content,store,feed}`, fuzz `directory_read`; khoá THỬ staging ghim, `feed::PRODUCTION = None` tới khi có cặp khoá production (QT7);
         mục 2 phải có cổng chặn bản dựng phát hành dùng `feed::STAGING`
 - [ ] Bộ cài mang sẵn một bản danh bạ; kiểm bản mới khi mở app và định kỳ (khối `signed_feed` đã khai từ QT1)
+      - 17/12 (nhánh `qt4/muc-2-ffi-lich-kiem`): FFI `api/system_directory.rs`, `SystemDirectoryController` (mở app, mỗi 6 giờ, quay lại sau ≥ 30 phút),
+        `Feed::bundled` + test bản kèm phải kiểm đạt bằng khoá ghim; cổng: `TMY_DANHBA_NGUON=thu` chỉ dựng được ở debug (khẳng định hằng + bước CI).
+        Còn: tệp bản kèm thật (cần khoá production, QT7); nối giao diện ở mục 3-4
 - [ ] Nâng cấp từ máy đang dùng gói: ghép mục trùng (giữ ghim, giữ cờ giám sát khi URL không đổi), mục lạ thành mục riêng trên máy
 - [ ] Giao diện: gỡ nút "Nhập gói cấu hình" khỏi màn Danh bạ, sửa trạng thái trống; nhập tệp chuyển vào Cài đặt > Nâng cao
 - [ ] Trường "Tên đơn vị" trong Cài đặt cho bảng theo dõi xuất Excel (thay nguồn từ gói cấu hình), điền sẵn từ gói đã cài

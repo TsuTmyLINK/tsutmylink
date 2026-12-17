@@ -44,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 809699307;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -274050916;
 
 // Section: executor
 
@@ -3774,6 +3774,100 @@ fn wire__crate__api__directory__store_exists_impl(
         },
     )
 }
+fn wire__crate__api__system_directory__system_directory_check_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "system_directory_check",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::system_directory::system_directory_check(api_dir))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__system_directory__system_directory_current_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "system_directory_current",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::system_directory::system_directory_current(api_dir))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__system_directory__system_directory_source_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "system_directory_source",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::system_directory::system_directory_source())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__update__update_checked_path_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -5124,6 +5218,34 @@ impl SseDecode for Vec<crate::api::directory::SystemDto> {
     }
 }
 
+impl SseDecode for Vec<crate::api::system_directory::SystemEntryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::system_directory::SystemEntryDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::system_directory::SystemGroupDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::system_directory::SystemGroupDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::dashboard::SystemHealthDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5240,6 +5362,19 @@ impl SseDecode for Option<crate::api::dashboard::ProbeDto> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::dashboard::ProbeDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::system_directory::SystemDirectoryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::system_directory::SystemDirectoryDto>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -5462,6 +5597,53 @@ impl SseDecode for crate::api::link::SyncReportDto {
     }
 }
 
+impl SseDecode for crate::api::system_directory::SystemDirectoryCheckDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_outcome =
+            <crate::api::system_directory::SystemDirectoryOutcome>::sse_decode(deserializer);
+        let mut var_reason = <Option<String>>::sse_decode(deserializer);
+        let mut var_directory =
+            <Option<crate::api::system_directory::SystemDirectoryDto>>::sse_decode(deserializer);
+        return crate::api::system_directory::SystemDirectoryCheckDto {
+            outcome: var_outcome,
+            reason: var_reason,
+            directory: var_directory,
+        };
+    }
+}
+
+impl SseDecode for crate::api::system_directory::SystemDirectoryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_number = <i64>::sse_decode(deserializer);
+        let mut var_issuedAt = <String>::sse_decode(deserializer);
+        let mut var_groups = <Vec<crate::api::system_directory::SystemGroupDto>>::sse_decode(deserializer);
+        let mut var_entries = <Vec<crate::api::system_directory::SystemEntryDto>>::sse_decode(deserializer);
+        return crate::api::system_directory::SystemDirectoryDto {
+            number: var_number,
+            issued_at: var_issuedAt,
+            groups: var_groups,
+            entries: var_entries,
+        };
+    }
+}
+
+impl SseDecode for crate::api::system_directory::SystemDirectoryOutcome {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::system_directory::SystemDirectoryOutcome::NoSource,
+            1 => crate::api::system_directory::SystemDirectoryOutcome::Updated,
+            2 => crate::api::system_directory::SystemDirectoryOutcome::Unchanged,
+            3 => crate::api::system_directory::SystemDirectoryOutcome::Unreachable,
+            4 => crate::api::system_directory::SystemDirectoryOutcome::Rejected,
+            _ => unreachable!("Invalid variant for SystemDirectoryOutcome: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::directory::SystemDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5486,6 +5668,46 @@ impl SseDecode for crate::api::directory::SystemDto {
             sort_order: var_sortOrder,
             pinned: var_pinned,
             monitor: var_monitor,
+        };
+    }
+}
+
+impl SseDecode for crate::api::system_directory::SystemEntryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_key = <String>::sse_decode(deserializer);
+        let mut var_group = <Option<String>>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_description = <String>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_keywords = <Vec<String>>::sse_decode(deserializer);
+        let mut var_sso = <bool>::sse_decode(deserializer);
+        let mut var_order = <u32>::sse_decode(deserializer);
+        return crate::api::system_directory::SystemEntryDto {
+            key: var_key,
+            group: var_group,
+            name: var_name,
+            description: var_description,
+            url: var_url,
+            keywords: var_keywords,
+            sso: var_sso,
+            order: var_order,
+        };
+    }
+}
+
+impl SseDecode for crate::api::system_directory::SystemGroupDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_key = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_icon = <String>::sse_decode(deserializer);
+        let mut var_order = <u32>::sse_decode(deserializer);
+        return crate::api::system_directory::SystemGroupDto {
+            key: var_key,
+            name: var_name,
+            icon: var_icon,
+            order: var_order,
         };
     }
 }
@@ -5881,10 +6103,19 @@ fn pde_ffi_dispatcher_primary_impl(
         84 => wire__crate__api__pin__pin_create_verifier_impl(port, ptr, rust_vec_len, data_len),
         86 => wire__crate__api__pin__pin_verify_impl(port, ptr, rust_vec_len, data_len),
         88 => wire__crate__api__link__qr_scan_luma_impl(port, ptr, rust_vec_len, data_len),
-        92 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
-        94 => wire__crate__api__integrity__update_gate_check_impl(port, ptr, rust_vec_len, data_len),
-        95 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
-        96 => wire__crate__api__update__update_install_scoop_impl(port, ptr, rust_vec_len, data_len),
+        90 => {
+            wire__crate__api__system_directory__system_directory_check_impl(port, ptr, rust_vec_len, data_len)
+        }
+        91 => wire__crate__api__system_directory__system_directory_current_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        95 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
+        97 => wire__crate__api__integrity__update_gate_check_impl(port, ptr, rust_vec_len, data_len),
+        98 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
+        99 => wire__crate__api__update__update_install_scoop_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5919,10 +6150,11 @@ fn pde_ffi_dispatcher_sync_impl(
         85 => wire__crate__api__pin__pin_lockout_seconds_impl(ptr, rust_vec_len, data_len),
         87 => wire__crate__api__link__qr_encode_impl(ptr, rust_vec_len, data_len),
         89 => wire__crate__api__directory__store_exists_impl(ptr, rust_vec_len, data_len),
-        90 => wire__crate__api__update__update_checked_path_impl(ptr, rust_vec_len, data_len),
-        91 => wire__crate__api__update__update_clean_impl(ptr, rust_vec_len, data_len),
-        93 => wire__crate__api__integrity__update_gate_cached_impl(ptr, rust_vec_len, data_len),
-        97 => wire__crate__api__update__update_route_impl(ptr, rust_vec_len, data_len),
+        92 => wire__crate__api__system_directory__system_directory_source_impl(ptr, rust_vec_len, data_len),
+        93 => wire__crate__api__update__update_checked_path_impl(ptr, rust_vec_len, data_len),
+        94 => wire__crate__api__update__update_clean_impl(ptr, rust_vec_len, data_len),
+        96 => wire__crate__api__integrity__update_gate_cached_impl(ptr, rust_vec_len, data_len),
+        100 => wire__crate__api__update__update_route_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6976,6 +7208,75 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::link::SyncReportDto> for crat
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::system_directory::SystemDirectoryCheckDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.outcome.into_into_dart().into_dart(),
+            self.reason.into_into_dart().into_dart(),
+            self.directory.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::system_directory::SystemDirectoryCheckDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::system_directory::SystemDirectoryCheckDto>
+    for crate::api::system_directory::SystemDirectoryCheckDto
+{
+    fn into_into_dart(self) -> crate::api::system_directory::SystemDirectoryCheckDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::system_directory::SystemDirectoryDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.number.into_into_dart().into_dart(),
+            self.issued_at.into_into_dart().into_dart(),
+            self.groups.into_into_dart().into_dart(),
+            self.entries.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::system_directory::SystemDirectoryDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::system_directory::SystemDirectoryDto>
+    for crate::api::system_directory::SystemDirectoryDto
+{
+    fn into_into_dart(self) -> crate::api::system_directory::SystemDirectoryDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::system_directory::SystemDirectoryOutcome {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::NoSource => 0.into_dart(),
+            Self::Updated => 1.into_dart(),
+            Self::Unchanged => 2.into_dart(),
+            Self::Unreachable => 3.into_dart(),
+            Self::Rejected => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::system_directory::SystemDirectoryOutcome
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::system_directory::SystemDirectoryOutcome>
+    for crate::api::system_directory::SystemDirectoryOutcome
+{
+    fn into_into_dart(self) -> crate::api::system_directory::SystemDirectoryOutcome {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::directory::SystemDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -6998,6 +7299,56 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::directory::SystemDto>
     for crate::api::directory::SystemDto
 {
     fn into_into_dart(self) -> crate::api::directory::SystemDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::system_directory::SystemEntryDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.key.into_into_dart().into_dart(),
+            self.group.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.keywords.into_into_dart().into_dart(),
+            self.sso.into_into_dart().into_dart(),
+            self.order.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::system_directory::SystemEntryDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::system_directory::SystemEntryDto>
+    for crate::api::system_directory::SystemEntryDto
+{
+    fn into_into_dart(self) -> crate::api::system_directory::SystemEntryDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::system_directory::SystemGroupDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.key.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.icon.into_into_dart().into_dart(),
+            self.order.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::system_directory::SystemGroupDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::system_directory::SystemGroupDto>
+    for crate::api::system_directory::SystemGroupDto
+{
+    fn into_into_dart(self) -> crate::api::system_directory::SystemGroupDto {
         self
     }
 }
@@ -8036,6 +8387,26 @@ impl SseEncode for Vec<crate::api::directory::SystemDto> {
     }
 }
 
+impl SseEncode for Vec<crate::api::system_directory::SystemEntryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::system_directory::SystemEntryDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::system_directory::SystemGroupDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::system_directory::SystemGroupDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::dashboard::SystemHealthDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8139,6 +8510,16 @@ impl SseEncode for Option<crate::api::dashboard::ProbeDto> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::dashboard::ProbeDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::system_directory::SystemDirectoryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::system_directory::SystemDirectoryDto>::sse_encode(value, serializer);
         }
     }
 }
@@ -8295,6 +8676,44 @@ impl SseEncode for crate::api::link::SyncReportDto {
     }
 }
 
+impl SseEncode for crate::api::system_directory::SystemDirectoryCheckDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::system_directory::SystemDirectoryOutcome>::sse_encode(self.outcome, serializer);
+        <Option<String>>::sse_encode(self.reason, serializer);
+        <Option<crate::api::system_directory::SystemDirectoryDto>>::sse_encode(self.directory, serializer);
+    }
+}
+
+impl SseEncode for crate::api::system_directory::SystemDirectoryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.number, serializer);
+        <String>::sse_encode(self.issued_at, serializer);
+        <Vec<crate::api::system_directory::SystemGroupDto>>::sse_encode(self.groups, serializer);
+        <Vec<crate::api::system_directory::SystemEntryDto>>::sse_encode(self.entries, serializer);
+    }
+}
+
+impl SseEncode for crate::api::system_directory::SystemDirectoryOutcome {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::system_directory::SystemDirectoryOutcome::NoSource => 0,
+                crate::api::system_directory::SystemDirectoryOutcome::Updated => 1,
+                crate::api::system_directory::SystemDirectoryOutcome::Unchanged => 2,
+                crate::api::system_directory::SystemDirectoryOutcome::Unreachable => 3,
+                crate::api::system_directory::SystemDirectoryOutcome::Rejected => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::directory::SystemDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8308,6 +8727,30 @@ impl SseEncode for crate::api::directory::SystemDto {
         <i64>::sse_encode(self.sort_order, serializer);
         <bool>::sse_encode(self.pinned, serializer);
         <bool>::sse_encode(self.monitor, serializer);
+    }
+}
+
+impl SseEncode for crate::api::system_directory::SystemEntryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.key, serializer);
+        <Option<String>>::sse_encode(self.group, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.description, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <Vec<String>>::sse_encode(self.keywords, serializer);
+        <bool>::sse_encode(self.sso, serializer);
+        <u32>::sse_encode(self.order, serializer);
+    }
+}
+
+impl SseEncode for crate::api::system_directory::SystemGroupDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.key, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.icon, serializer);
+        <u32>::sse_encode(self.order, serializer);
     }
 }
 

@@ -143,6 +143,12 @@ impl Store {
         Some(c.dir)
     }
 
+    /// Đưa bản mang theo bộ cài vào kho nếu nó MỚI HƠN bản đang giữ (bộ cài mới hơn bản đã nhận): nâng mức chống hạ phiên bản
+    /// lên ngang bản kèm theo, để một bản cũ hợp lệ bị phát lại không lọt qua. Cũ hơn/hỏng/lỗi ghi ⇒ bỏ qua, không ảnh hưởng gì.
+    pub fn adopt_bundled(&self, bundled: &[u8]) {
+        let _ = self.offer(bundled);
+    }
+
     /// `ETag` để hỏi lại có điều kiện: TỰ TÍNH từ byte đang giữ (MD5 trong ngoặc kép, đúng cách R2 sinh), không bao giờ lưu hay gửi lại
     /// giá trị máy chủ trả - máy chủ bị chiếm không cấp được mã định danh cho từng máy (ADR-0019 mục 2.4 điểm 4). MD5 ở đây chỉ là nhãn
     /// đệm, không phải lớp bảo vệ. Bản đang giữ hỏng ⇒ `None` (phải tải lại đủ, không nhận 304).
@@ -444,6 +450,14 @@ mod tests {
         // Đã có bản mới hơn ⇒ bản mang theo bị bỏ qua.
         s.offer(&ban(1, 3, "moi")).unwrap();
         assert_eq!(s.current(Some(&ban(1, 2, "cai"))).unwrap().number, 3);
+        s.adopt_bundled(&ban(1, 2, "cai"));
+        assert_eq!(s.current(None).unwrap().number, 3);
+        // Bộ cài mới hơn bản đã nhận ⇒ nâng mức: bản #4 cũ phát lại bị bỏ, không có mạng vẫn thấy bản kèm theo.
+        s.adopt_bundled(&ban(1, 5, "cai-moi"));
+        assert_eq!(s.current(None).unwrap().number, 5);
+        assert_eq!(s.offer(&ban(1, 4, "cu")).unwrap_err(), Rejected::Rollback);
+        s.adopt_bundled(b"rac");
+        assert_eq!(s.current(None).unwrap().number, 5);
         // Bản mang theo hỏng và chưa có gì ⇒ trống, không hoảng.
         let (_d2, s2) = store();
         assert_eq!(s2.current(Some(b"rac")), None);

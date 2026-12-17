@@ -1,0 +1,142 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../bridge/generated/api/system_directory.dart';
+
+export '../bridge/generated/api/system_directory.dart'
+    show SystemDirectoryCheckDto, SystemDirectoryDto, SystemDirectoryOutcome, SystemEntryDto, SystemGroupDto;
+
+/// Nguồn Danh bạ hệ thống (QT4); test thay bằng bản giả.
+abstract interface class SystemDirectorySource {
+  /// Bản đang giữ hoặc bản mang theo bộ cài - không mạng. `null` ⇒ chưa có.
+  Future<SystemDirectoryDto?> current();
+
+  /// Một lượt kiểm qua mạng (E1 `signed_feed`). Không ném khi mất mạng: lõi trả `unreachable`.
+  Future<SystemDirectoryCheckDto> check();
+}
+
+/// Bản thật trên lõi Rust (`api/system_directory.rs`). Nguồn phát (URL, khoá, bản kèm theo) ghim lúc dựng trong lõi.
+final class RustSystemDirectorySource implements SystemDirectorySource {
+  const RustSystemDirectorySource({required this.dir});
+
+  /// Thư mục giữ bản tốt cuối (`danhba.bin` + trạng thái chống hạ phiên bản).
+  final String dir;
+
+  @override
+  Future<SystemDirectoryDto?> current() => systemDirectoryCurrent(dir: dir);
+
+  @override
+  Future<SystemDirectoryCheckDto> check() => systemDirectoryCheck(dir: dir);
+}
+
+/// Lịch kiểm Danh bạ hệ thống, cùng nhịp cổng phiên bản (`update_gate.dart`): khi mở app, khi quay lại sau ≥ 30 phút ở nền,
+/// mỗi 6 giờ khi đang chạy. Bản dựng không có nguồn (`noSource`) thì dừng hẳn lịch, không thêm lượt nào.
+class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserver {
+  SystemDirectoryController(this._source, {required this.now});
+
+  static const backgroundThreshold = Duration(minutes: 30);
+  static const period = Duration(hours: 6);
+
+  final SystemDirectorySource _source;
+
+  /// Đồng hồ (test dùng đồng hồ giả).
+  final DateTime Function() now;
+  SystemDirectoryDto? _directory;
+  SystemDirectoryOutcome? _last;
+  Timer? _timer;
+  DateTime? _backgroundSince;
+  Future<void>? _running;
+  bool _attached = false;
+  bool _disposed = false;
+  bool _stopped = false;
+
+  /// Danh bạ hệ thống đang dùng; `null` ⇒ chưa có (giao diện chỉ hiện mục riêng trên máy).
+  SystemDirectoryDto? get directory => _directory;
+
+  /// Kết quả lượt kiểm gần nhất (`null` ⇒ chưa kiểm xong lượt nào).
+  SystemDirectoryOutcome? get lastOutcome => _last;
+
+  /// Nạp bản đang giữ rồi kiểm qua mạng; đặt lịch định kỳ.
+  void attach() {
+    if (_attached) return;
+    _attached = true;
+    WidgetsBinding.instance.addObserver(this);
+    _running = _start().whenComplete(() => _running = null);
+  }
+
+  Future<void> _start() async {
+    try {
+      _setDirectory(await _source.current());
+    } on Object {
+      // Đọc hỏng không chặn app: lượt kiểm dưới đây vẫn có thể nhận bản mới.
+    }
+    if (_disposed) return;
+    // Đặt lịch trước lượt đầu: lỗi ở lượt đầu (kể cả từ người nghe) không làm mất lịch định kỳ.
+    _timer = Timer.periodic(period, (_) => unawaited(check()));
+    await _run();
+  }
+
+  /// Một lượt kiểm; lượt đang chạy thì dùng chung.
+  Future<void> check() {
+    if (_stopped || _disposed) return Future.value();
+    return _running ??= _run().whenComplete(() => _running = null);
+  }
+
+  Future<void> _run() async {
+    try {
+      await _runOnce();
+    } on Object {
+      // Người nghe ném lỗi không được thành lỗi không bắt của vùng chạy; bản đã nạp vẫn dùng được.
+    }
+  }
+
+  Future<void> _runOnce() async {
+    SystemDirectoryCheckDto r;
+    try {
+      r = await _source.check();
+    } on Object {
+      r = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.unreachable);
+    }
+    if (_disposed) return;
+    _last = r.outcome;
+    switch (r.outcome) {
+      case SystemDirectoryOutcome.noSource:
+        _stopped = true;
+        _timer?.cancel();
+      case SystemDirectoryOutcome.updated:
+        final d = r.directory;
+        if (d != null) _setDirectory(d);
+      case SystemDirectoryOutcome.unchanged || SystemDirectoryOutcome.unreachable || SystemDirectoryOutcome.rejected:
+        break;
+    }
+  }
+
+  void _setDirectory(SystemDirectoryDto? d) {
+    if (_disposed || d == null || d == _directory) return;
+    _directory = d;
+    notifyListeners();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        final since = _backgroundSince;
+        _backgroundSince = null;
+        if (since != null && now().difference(since) >= backgroundThreshold) unawaited(check());
+      case AppLifecycleState.hidden || AppLifecycleState.paused:
+        _backgroundSince ??= now();
+      case AppLifecycleState.inactive || AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    if (_attached) WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+}

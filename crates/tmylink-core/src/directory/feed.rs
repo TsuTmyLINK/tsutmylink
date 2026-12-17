@@ -22,6 +22,9 @@ pub struct Feed {
     pub url: &'static str,
     /// Khoá ghim.
     pub ring: KeyRing,
+    /// Bản mang theo bộ cài (đúng byte tệp bản phát, ký bằng `ring`): máy mới cài thấy danh bạ ngay, kể cả khi không có mạng.
+    /// `None` khi chưa có bản ký bằng khoá thật; không bao giờ kèm bản ký khoá THỬ vào nguồn production (test kiểm).
+    pub bundled: Option<&'static [u8]>,
 }
 
 /// Khoá THỬ của Worker ký staging (sinh 17/12/2026, BG-0020; khoá riêng chỉ ở secret `KHOA_KY` env staging).
@@ -37,6 +40,7 @@ pub const STAGING: Feed = Feed {
         primary: ("danhba-thu-2026", KHOA_THU_2026),
         backup: None,
     },
+    bundled: None,
 };
 
 /// Production (`danhba-tmylink.tsumind.com`). `None` cho tới khi chủ dự án sinh cặp khoá production (runbook `KHOA-KY-DANH-BA.md`
@@ -166,6 +170,26 @@ mod tests {
         let b64 = URL_SAFE_NO_PAD.encode(STAGING.ring.primary.1);
         assert_eq!(b64, "NY3TPfGTGQewu8KlR5X4DSbYHPlfUGgzuBPrWqLxr_I");
         assert!(STAGING.url.starts_with("https://danhba-tmylink-thu.tsumind.com/"));
+    }
+
+    /// Bản mang theo bộ cài phải kiểm đạt bằng chính khoá ghim của nguồn đó (bản ký sai khoá ⇒ máy mới cài thấy trống mà không ai biết).
+    /// Nguồn thử không kèm bản nào: bản dựng thử không được trông như có dữ liệu thật.
+    #[test]
+    fn ban_kem_theo_kiem_dat_bang_khoa_ghim() {
+        assert!(STAGING.bundled.is_none());
+        if let Some(f) = PRODUCTION
+            && let Some(b) = f.bundled
+        {
+            let d = tempfile::tempdir().unwrap();
+            assert!(
+                Store::new(d.path(), f.ring).current(Some(b)).is_some(),
+                "bản kèm theo không kiểm đạt"
+            );
+            assert_ne!(
+                f.ring.primary.1, STAGING.ring.primary.1,
+                "production ghim khoá THỬ"
+            );
+        }
     }
 
     #[tokio::test]
