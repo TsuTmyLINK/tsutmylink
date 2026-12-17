@@ -6,7 +6,7 @@ import wasm from '../worker/gen/kiem-url.wasm';
 import { ghiLo } from '../worker/kiem-toan';
 import { taoBoKiemUrl } from '../worker/kiem-url';
 import { CHU_KY_BYTE, docSoDaKy, kyBanPhat, LoiDinhDang, nhapKhoaKy, TRAN_JSON_BYTE } from './dinh-dang';
-import { bamNoiDung, docNhap, dkDuoiTran, haiBanCuoi, kiemNoiDung, SQL_DONG_BANG, SQL_HAI_NGUOI, SQL_NGUOI_PHAT_HANH, SQL_NHAP_CHUA_DUYET, VAN_TAY_NHAP, type NoiDung } from './luat';
+import { bamNoiDung, docNhap, dkDuoiTran, haiBanCuoi, kiemNoiDung, SQL_DONG_BANG, SQL_HAI_NGUOI, SQL_KHOI_PHUC_MOT_MINH, SQL_NGUOI_PHAT_HANH, SQL_NHAP_CHUA_DUYET, VAN_TAY_NHAP, type NoiDung } from './luat';
 
 export interface EnvKy {
   DB: D1Database;
@@ -87,9 +87,53 @@ async function mot<T>(db: D1Database, sql: string, ...ts: unknown[]): Promise<T 
 }
 const dung = async (db: D1Database, sql: string, ...ts: unknown[]) => (await mot<{ v: number }>(db, `SELECT (${sql}) AS v`, ...ts))?.v === 1;
 
+type BanKy = NonNullable<Awaited<ReturnType<typeof docBanDaKy>>>;
+
+// Yêu cầu phải có vết kiểm toán do đúng người ghi, đúng nội dung (ADR-0019 mục 2.4): dòng `yeu_cau_phat` đứng một mình không đủ để ký.
+async function coKiemToan(db: D1Database, yc: YeuCau): Promise<boolean> {
+  const co = (hanhDong: string, ai: string) =>
+    dung(
+      db,
+      "EXISTS (SELECT 1 FROM kiem_toan WHERE doi_tuong = ?1 AND hanh_dong = ?2 AND ai = ?3 AND json_extract(sau, ?4) = ?5)",
+      `yeu_cau:${yc.id}`,
+      hanhDong,
+      `tk:${ai}`,
+      yc.loai === 'phat_hanh' ? '$.bam' : '$.so_goc',
+      yc.loai === 'phat_hanh' ? yc.bam : yc.so_goc,
+    );
+  if (yc.loai === 'phat_hanh') return co('danh_ba.phat_hanh', yc.phat_boi);
+  if (yc.duyet_boi === null) return co('danh_ba.khoi_phuc', yc.phat_boi);
+  return (await co('danh_ba.khoi_phuc.de_nghi', yc.phat_boi)) && (await co('danh_ba.khoi_phuc.duyet', yc.duyet_boi));
+}
+
+// Bản bị rút bằng khôi phục về `?1`: người đã sửa các bản sau nó lại mang dấu "đã sửa" (nháp vẫn chứa nội dung của họ).
+const napLaiNguoiSua = (db: D1Database, soGoc: number | null, luc: string) =>
+  db
+    .prepare(
+      `INSERT OR IGNORE INTO dm_nguoi_sua (tai_khoan_id, sua_luc) SELECT DISTINCT j.value, ?2 FROM ban_phat b, json_each(b.nguoi_sua) j
+       WHERE b.so > ?1 AND b.trang_thai = 'da_phat'`,
+    )
+    .bind(soGoc, luc);
+
+// Đối soát sổ với bản THẬT SỰ đang phục vụ trên R2 (lượt trước ghi R2 xong nhưng chưa kịp ghi D1) trước khi xét bất kỳ luật nào.
+async function doiSoat(db: D1Database, hienCo: BanKy | null): Promise<void> {
+  if (!hienCo) return;
+  const d = await mot<{ loai: string; bam: string; trang_thai: string; so_goc: number | null; yeu_cau_id: string | null }>(db, 'SELECT loai, bam, trang_thai, so_goc, yeu_cau_id FROM ban_phat WHERE so = ?', hienCo.so);
+  if (!d || d.trang_thai === 'da_phat') return;
+  if ((await bamNoiDung(hienCo.nd as unknown as NoiDung)) !== d.bam) tu(500, 'so-lech-r2');
+  const luc = new Date().toISOString();
+  const cau = [
+    db.prepare("UPDATE ban_phat SET trang_thai = 'da_phat' WHERE so = ?").bind(hienCo.so),
+    db.prepare("UPDATE yeu_cau_phat SET trang_thai = 'da_dung', ket_qua = ? WHERE id = ?").bind(String(hienCo.so), d.yeu_cau_id),
+  ];
+  if (d.loai === 'khoi_phuc') cau.push(napLaiNguoiSua(db, d.so_goc, luc));
+  await ghiLo(db, cau, { luc, ai: 'worker-ky', hanh_dong: 'danh_ba.ky.doi_soat', doi_tuong: `ban:${String(hienCo.so)}`, ly_do: null, truoc: JSON.stringify({ trang_thai: d.trang_thai }), sau: JSON.stringify({ trang_thai: 'da_phat' }) });
+}
+
 // Kiểm lại toàn bộ điều kiện của yêu cầu từ D1 và dựng nội dung sẽ ký.
-async function kiemYeuCau(env: EnvKy, yc: YeuCau, congKhai: CryptoKey[]): Promise<{ nd: NoiDung; vanTay: string | null }> {
+async function kiemYeuCau(env: EnvKy, yc: YeuCau, congKhai: CryptoKey[], hienCo: BanKy | null): Promise<{ nd: NoiDung; vanTay: string | null }> {
   const db = env.DB;
+  if (!(await coKiemToan(db, yc))) tu(403, 'thieu-kiem-toan');
   const laNguoiPhatHanh = (id: string) => dung(db, `? IN (${SQL_NGUOI_PHAT_HANH})`, id);
   if (!(await laNguoiPhatHanh(yc.phat_boi))) tu(403, 'nguoi-phat-het-hieu-luc');
   if (yc.duyet_boi !== null && (yc.duyet_boi === yc.phat_boi || !(await laNguoiPhatHanh(yc.duyet_boi)))) tu(403, 'nguoi-duyet-het-hieu-luc');
@@ -114,9 +158,9 @@ async function kiemYeuCau(env: EnvKy, yc: YeuCau, congKhai: CryptoKey[]): Promis
   const goc = await mot<{ bam: string }>(db, "SELECT bam FROM ban_phat WHERE so = ? AND trang_thai = 'da_phat'", yc.so_goc);
   if (!goc || goc.bam !== yc.bam) return tu(404, 'ban-goc-khong-co');
   if (hai && yc.duyet_boi === null) {
-    // Một mình chỉ khi về ĐÚNG bản liền trước và bản đó do người khác duyệt (ADR-0019 mục 2.3).
-    const { lienTruoc } = await haiBanCuoi(db);
-    if (!lienTruoc || lienTruoc.so !== yc.so_goc || lienTruoc.tu_duyet === 1 || lienTruoc.duyet_boi === null || lienTruoc.duyet_boi === yc.phat_boi) tu(403, 'can-nguoi-thu-hai');
+    // Sổ phải khớp bản thật trên R2 (D1 khôi phục từ sao lưu cũ ⇒ "liền trước" trong sổ không còn đáng tin).
+    const { hienHanh: cuoi } = await haiBanCuoi(db);
+    if (cuoi?.so !== hienCo?.so || !(await dung(db, SQL_KHOI_PHUC_MOT_MINH, yc.so_goc, yc.phat_boi))) tu(403, 'can-nguoi-thu-hai');
   }
   const ban = await docBanDaKy(env.KHO, duongLichSu(yc.so_goc ?? 0), congKhai);
   if (!ban || ban.so !== yc.so_goc) return tu(500, 'r2-khong-kiem-duoc');
@@ -124,6 +168,15 @@ async function kiemYeuCau(env: EnvKy, yc: YeuCau, congKhai: CryptoKey[]): Promis
   if ((await bamNoiDung(nd)) !== goc.bam) tu(500, 'ban-goc-sai-bam');
   return { nd, vanTay: null };
 }
+
+// Điều kiện xét lại NGAY TRONG câu giữ chỗ số (một câu SQL = một ảnh chụp): yêu cầu chưa bị huỷ, tư cách còn nguyên, hai người, đóng băng,
+// nháp không đổi. ?1 = mã yêu cầu, ?2 = vân tay nháp (null khi khôi phục).
+const DK_GIU_CHO = `y.id = ?1 AND y.trang_thai = 'dang_ky' AND y.phat_boi IN (${SQL_NGUOI_PHAT_HANH})
+  AND (y.duyet_boi IS NULL OR y.duyet_boi IN (${SQL_NGUOI_PHAT_HANH}))
+  AND NOT ((${SQL_HAI_NGUOI}) AND y.tu_duyet = 1)
+  AND (y.loai = 'khoi_phuc' OR (NOT (${SQL_DONG_BANG}) AND (${VAN_TAY_NHAP}) = ?2 AND (NOT (${SQL_HAI_NGUOI}) OR (
+    y.phat_boi NOT IN (SELECT tai_khoan_id FROM dm_nguoi_sua)
+    AND NOT ((${SQL_NHAP_CHUA_DUYET}) AND y.phat_boi IN (SELECT id FROM tai_khoan WHERE vai_tro = 'chu'))))))`;
 
 async function phat(env: EnvKy, yeuCauId: unknown): Promise<Response> {
   if (typeof yeuCauId !== 'string' || !/^[A-Za-z0-9_-]{16}$/.test(yeuCauId)) return traJson({ loi: 'yeu-cau' }, 400);
@@ -139,40 +192,62 @@ async function phat(env: EnvKy, yeuCauId: unknown): Promise<Response> {
 
   let so: number | null = null;
   let daLenR2 = false;
+  let khongRo = false;
   try {
     const congKhai = await khoaCongKhai(env);
     const khoa = await nhapKhoaKy(env.KHOA_KY).catch(() => tu(503, 'chua-bat'));
-    const { nd, vanTay } = await kiemYeuCau(env, yc, congKhai);
+    const hienCo = await docBanDaKy(env.KHO, DUONG_BAN, congKhai);
+    await doiSoat(db, hienCo);
+    const { nd, vanTay } = await kiemYeuCau(env, yc, congKhai, hienCo);
     const loiNd = kiemNoiDung(nd, kiemUrl);
     if (loiNd.length > 0) tu(422, `noi-dung:${loiNd[0]?.loi ?? ''}`);
 
-    const hienCo = await docBanDaKy(env.KHO, DUONG_BAN, congKhai);
     const maxD1 = (await mot<{ m: number | null }>(db, 'SELECT MAX(so) AS m FROM ban_phat'))?.m ?? 0;
-    so = Math.max(maxD1, hienCo?.so ?? 0) + 1;
+    const soMoi = Math.max(maxD1, hienCo?.so ?? 0) + 1;
     const phatLuc = new Date().toISOString();
     // Giữ chỗ số: khoá chính `so` ⇒ hai lượt song song không lấy trùng (lượt thua ném lỗi, bị huỷ).
-    await db
-      .prepare("INSERT INTO ban_phat (so, loai, bam, trang_thai, phat_boi, duyet_boi, ly_do, phat_luc, so_goc, tu_duyet, yeu_cau_id) VALUES (?, ?, ?, 'giu_cho', ?, ?, ?, ?, ?, ?, ?)")
-      .bind(so, yc.loai, await bamNoiDung(nd), yc.phat_boi, yc.duyet_boi ?? (yc.tu_duyet === 1 ? null : yc.phat_boi), yc.ly_do, phatLuc, yc.so_goc, yc.tu_duyet, yc.id)
-      .run()
+    const giu = await db
+      .prepare(
+        `INSERT INTO ban_phat (so, loai, bam, trang_thai, phat_boi, duyet_boi, ly_do, phat_luc, so_goc, tu_duyet, nguoi_sua, yeu_cau_id)
+         SELECT ?3, y.loai, y.bam, 'giu_cho', y.phat_boi, IFNULL(y.duyet_boi, CASE WHEN y.tu_duyet = 0 THEN y.phat_boi END), y.ly_do, ?4, y.so_goc, y.tu_duyet,
+         CASE WHEN y.loai = 'phat_hanh' THEN (SELECT json_group_array(tai_khoan_id) FROM dm_nguoi_sua) ELSE '[]' END, y.id
+         FROM yeu_cau_phat y WHERE ${DK_GIU_CHO} RETURNING so`,
+      )
+      .bind(yc.id, vanTay, soMoi, phatLuc)
+      .first<{ so: number }>()
       .catch(() => tu(409, 'trung-so'));
+    if (!giu) return tu(409, 'dieu-kien-da-doi');
+    so = soMoi;
 
     const bin = await kyBanPhat(khoa, { so, phatLuc, nhom: nd.nhom as unknown as Record<string, unknown>[], muc: nd.muc as unknown as Record<string, unknown>[] });
     // Tự kiểm: khoá ký phải khớp một khoá công khai app ghim (cấu hình lệch ⇒ không phát bản app sẽ bỏ).
     if ((await docSoDaKy(bin, congKhai)) !== so) tu(500, 'khoa-khong-khop');
     const lichSu = await env.KHO.put(duongLichSu(so), bin, { onlyIf: { etagDoesNotMatch: '*' }, httpMetadata: { contentType: 'application/octet-stream', cacheControl: 'public, max-age=31536000, immutable' } });
     if (!lichSu) tu(409, 'lich-su-da-co');
+    // Đọc lại lần cuối: đóng băng bấm trong lúc đang ký huỷ yêu cầu. Khe còn lại tới lúc R2 ghi xong chỉ là một lời gọi (D1 và R2 không
+    // chung giao dịch) - runbook đóng băng có bước kiểm bản đang phục vụ.
+    if (!(await dung(db, `EXISTS (SELECT 1 FROM yeu_cau_phat WHERE id = ?1 AND trang_thai = 'dang_ky') AND (?2 = 'khoi_phuc' OR NOT (${SQL_DONG_BANG}))`, yc.id, yc.loai))) tu(409, 'dieu-kien-da-doi');
     const ban = await env.KHO.put(DUONG_BAN, bin, {
       onlyIf: hienCo ? { etagMatches: hienCo.etag } : { etagDoesNotMatch: '*' },
       httpMetadata: { contentType: 'application/octet-stream', cacheControl: 'public, max-age=60, must-revalidate' },
-    });
-    if (!ban) tu(409, 'r2-doi');
+    }).catch(() => null);
+    if (!ban) {
+      // Trượt điều kiện HOẶC đứt kết nối sau khi đã ghi: đọc lại để biết sự thật. Không đọc được ⇒ chưa rõ: giữ `giu_cho`, lượt sau đối soát.
+      khongRo = true;
+      const thuc = await docBanDaKy(env.KHO, DUONG_BAN, congKhai);
+      khongRo = false;
+      if (thuc?.so !== so || (await bamNoiDung(thuc.nd as unknown as NoiDung)) !== yc.bam) tu(409, 'r2-doi');
+    }
     daLenR2 = true;
     await ketThuc(db, yc, so, 'da_phat', vanTay);
     return traJson({ so });
   } catch (e) {
     const ma = e instanceof LoiKy ? e.ma : e instanceof LoiDinhDang ? `dinh-dang:${e.message}` : 'loi-trong';
     const status = e instanceof LoiKy ? e.status : e instanceof LoiDinhDang ? 422 : 500;
+    if (khongRo) {
+      await ghiLo(db, [], { luc: new Date().toISOString(), ai: 'worker-ky', hanh_dong: 'danh_ba.ky.khong_ro', doi_tuong: `yeu_cau:${yc.id}`, ly_do: null, truoc: null, sau: JSON.stringify({ so }) }).catch(() => undefined);
+      return traJson({ loi: 'r2-khong-ro' }, 500);
+    }
     // Đã lên R2 thì bản ĐANG phục vụ: ghi đúng trạng thái `da_phat` (nếu được), không ghi `huy`.
     await ketThuc(db, yc, so, daLenR2 ? 'da_phat' : 'huy', null, ma).catch(() => undefined);
     return daLenR2 ? traJson({ so, canh_bao: ma }) : traJson({ loi: ma }, status);
@@ -188,6 +263,7 @@ async function ketThuc(db: D1Database, yc: YeuCau, so: number | null, kq: 'da_ph
     cau.push(db.prepare(`DELETE FROM dm_nguoi_sua WHERE (${VAN_TAY_NHAP}) = ?`).bind(vanTay ?? ''));
     cau.push(db.prepare("UPDATE co_he_thong SET gia_tri = '0', sua_luc = ? WHERE khoa = 'nhap_chua_duyet'").bind(luc));
   }
+  if (kq === 'da_phat' && yc.loai === 'khoi_phuc') cau.push(napLaiNguoiSua(db, yc.so_goc, luc));
   await ghiLo(db, cau, {
     luc,
     ai: 'worker-ky',
@@ -197,6 +273,14 @@ async function ketThuc(db: D1Database, yc: YeuCau, so: number | null, kq: 'da_ph
     truoc: null,
     sau: JSON.stringify(kq === 'da_phat' ? { so, loai: yc.loai, so_goc: yc.so_goc } : { so, loi: ma }),
   });
+}
+
+// Một bản trong lịch sử (đã kiểm chữ ký) để người duyệt khôi phục thấy đúng nội dung mình duyệt.
+async function banLichSu(env: EnvKy, so: number): Promise<Response> {
+  const ban = await docBanDaKy(env.KHO, duongLichSu(so), await khoaCongKhai(env));
+  if (!ban) return traJson({ loi: 'chua-co' }, 404);
+  if (ban.so !== so) return tu(500, 'r2-khong-kiem-duoc');
+  return traJson({ so: ban.so, nhom: ban.nd.nhom, muc: ban.nd.muc });
 }
 
 // Nội dung bản đang phục vụ (đã kiểm chữ ký) cho bảng khác biệt của trang quản trị. Dữ liệu này vốn công khai.
@@ -216,6 +300,8 @@ export default {
         return await phat(env, than?.yeu_cau_id);
       }
       if (req.method === 'GET' && url.pathname === '/hien-hanh') return await hienHanh(env);
+      const ls = /^\/ban\/([1-9]\d{0,14})$/.exec(url.pathname);
+      if (req.method === 'GET' && ls) return await banLichSu(env, Number(ls[1]));
       return traJson({ loi: 'khong-co' }, 404);
     } catch (e) {
       if (e instanceof LoiKy) return traJson({ loi: e.ma }, e.status);

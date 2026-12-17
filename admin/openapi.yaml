@@ -237,6 +237,9 @@ paths:
     get: { summary: "Nháp dạng bản phát + bam (SHA-256 nội dung) + lỗi kiểm + khác biệt với bản đang phục vụ + cờ hai_nguoi/dong_bang/toi_da_sua (4 vai trò)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
   /api/danh-ba/ban-phat:
     get: { summary: "Sổ bản phát (100 mới nhất) + yêu cầu khôi phục đang chờ duyệt (4 vai trò)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/ban-phat/{so}:
+    parameters: [{ name: so, in: path, required: true, schema: { type: integer, minimum: 1 } }]
+    get: { summary: "Xem một bản cũ: nội dung, khác biệt với bản đang phục vụ, lỗi theo bộ kiểm hiện hành (4 vai trò)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' }, "404": { $ref: '#/components/responses/Loi' } } }
   /api/danh-ba/phat-hanh:
     post: { summary: "Phát hành nháp {bam, ly_do, xac_thuc} - gắn hành động (danh_ba.phat_hanh, nhap, {bam}); hai người: người bấm chưa sửa nháp; 6/giờ, 30/ngày toàn hệ", security: [{ phien: [] }], responses: { "200": { description: "{so, yeu_cau}" }, "400": { $ref: '#/components/responses/Loi' }, "401": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' }, "422": { $ref: '#/components/responses/Loi' }, "429": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
   /api/danh-ba/khoi-phuc:

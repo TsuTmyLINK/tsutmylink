@@ -20,7 +20,7 @@ import {
 import { chu, docThan, ghi, loi, LoiApi, raoChan, type DuongPhien, type KetQua, type Ngu, type NguPhien } from './chung';
 import { DUONG_DANH_BA } from './danh-ba/duong';
 import { DUONG_PHAT_HANH } from './danh-ba/phat-hanh';
-import { canHaiNguoi, SQL_DONG_BANG, SQL_NGUOI_PHAT_HANH } from '../ky/luat';
+import { canHaiNguoi, SQL_NGUOI_PHAT_HANH } from '../ky/luat';
 import { json } from './phan-hoi';
 import { cookieXoa, docCookie, docPhien, kiemCsrf, taoPhien, xacThucLaiConHan } from './phien';
 import { capDuoc, duoc, GAN_HANH_DONG, tacDongDuoc, vaiPhatHanh, type HanhDong } from './quyen';
@@ -147,7 +147,7 @@ export async function chanTanSuat(n: Ngu, t: Tran): Promise<void> {
 
 // ---------- Xác thực lại + thử thách gắn hành động (L6) ----------
 
-function canXacThucLai(n: NguPhien): void {
+export function canXacThucLai(n: NguPhien): void {
   if (!xacThucLaiConHan(n.phien, n.bay)) loi(401, 'can-xac-thuc-lai');
 }
 
@@ -251,7 +251,14 @@ async function apDung(n: NguPhien, hd: HanhDongGiam | 'tai_khoan.mo_khoa' | 'tai
   const luc = isoLuc(n.bay);
   const db = n.db;
   if (hd === 'he_thong.go_dong_bang') {
-    await ghi(n, n.ai, hd, 'co:dong_bang', them.concat(raoChan(db, SQL_DONG_BANG), [db.prepare("UPDATE co_he_thong SET gia_tri = '0', sua_luc = ? WHERE khoa = 'dong_bang'").bind(luc)]), {
+    await ghi(n, n.ai, hd, 'co:dong_bang', them.concat(
+      // Đề nghị chỉ gỡ đúng LẦN đóng băng nó được lập cho (mốc `sua_luc` của cờ); đề nghị gỡ còn lại hết tác dụng.
+      raoChan(db, "EXISTS (SELECT 1 FROM co_he_thong WHERE khoa = 'dong_bang' AND gia_tri = '1' AND sua_luc = ?)", nd['dong_bang_luc'] ?? ''),
+      [
+        db.prepare("UPDATE co_he_thong SET gia_tri = '0', sua_luc = ? WHERE khoa = 'dong_bang'").bind(luc),
+        db.prepare("UPDATE de_nghi SET trang_thai = 'huy' WHERE hanh_dong = 'he_thong.go_dong_bang' AND trang_thai IN ('cho_duyet', 'da_duyet')"),
+      ],
+    ), {
       lyDo: ly,
       truoc: { gia_tri: '1' },
       sau: { gia_tri: '0' },
@@ -867,8 +874,9 @@ async function goDongBang(n: NguPhien): Promise<KetQua> {
   if (!duoc(n.phien.vai_tro, 'danh_ba.dong_bang')) return loi(403, 'khong-du-quyen');
   const ly = lyDo(docThan(n)['ly_do']);
   canXacThucLai(n);
-  if (!(await n.db.prepare(`SELECT (${SQL_DONG_BANG}) AS v`).first<{ v: number }>())?.v) return loi(409, 'chua-dong-bang');
-  return lamHoacDeNghi(n, 'he_thong.go_dong_bang', 'co:dong_bang', {}, ly, []);
+  const co = await n.db.prepare("SELECT sua_luc FROM co_he_thong WHERE khoa = 'dong_bang' AND gia_tri = '1'").first<{ sua_luc: string }>();
+  if (!co) return loi(409, 'chua-dong-bang');
+  return lamHoacDeNghi(n, 'he_thong.go_dong_bang', 'co:dong_bang', { dong_bang_luc: co.sua_luc }, ly, []);
 }
 
 async function dsDeNghi(n: NguPhien): Promise<KetQua> {

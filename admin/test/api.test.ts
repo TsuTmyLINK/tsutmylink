@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SO_DUONG_API, xuLyApi } from '../worker/api';
 import type { Env } from '../worker/env';
+import { ghiLo } from '../worker/kiem-toan';
 import { kiemChuoi, type DongDaGhi } from '../worker/kiem-toan-bam';
 import { MA_TRAN, type HanhDong } from '../worker/quyen';
 import { BAM_GOC, taoSql } from '../scripts/tao-chu-dau-tien.mjs';
@@ -943,7 +944,7 @@ describe('hợp đồng openapi.yaml ⇄ bộ định tuyến', () => {
     // Đăng xuất chạy cuối (nếu không, mọi đường sau đó chỉ trả 401 và test qua dễ dãi).
     cap.sort((a, b) => Number(a[1] === '/api/dang-xuat') - Number(b[1] === '/api/dang-xuat'));
     for (const [pt, d] of cap) {
-      const that = d.replace('{id}', 'AAAAAAAAAAAAAAAA').replace('{pid}', 'AAAAAAAAAAAAAAAA').replace('{pk}', 'AAAAAAAAAAAAAAAAAAAAAA');
+      const that = d.replace('{so}', '1').replace('{id}', 'AAAAAAAAAAAAAAAA').replace('{pid}', 'AAAAAAAAAAAAAAAA').replace('{pk}', 'AAAAAAAAAAAAAAAAAAAAAA');
       const h = new Headers({ origin: ORIGIN, cookie: `__Host-tmy_phien=${chu.cookie ?? ''}`, 'x-tmy-csrf': chu.csrf ?? '', 'content-type': 'application/json' });
       const req = new Request(`${ORIGIN}${that}`, { method: pt, headers: h, ...(pt === 'POST' ? { body: '{}' } : {}) });
       const { ma } = await xuLyApi(req, env, { email: chu.email, dichVu: null, sub: 's', exp: 0 });
@@ -1189,18 +1190,150 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
     }
   });
 
+  // ----- Hồi quy rà độc lập PR3b (17/12/2026) -----
+  async function dongBang(b: Ban) {
+    nhich();
+    return goi(b, 'POST', '/api/danh-ba/dong-bang', { ly_do: 'nghi bi chiem', xac_thuc: await ganHanhDong(b, 'danh_ba.dong_bang', 'he-thong', {}) });
+  }
+  async function vaoLai(...ds: Ban[]) {
+    nhich();
+    for (const b of ds) expect((await dangNhap(b)).status).toBe(200);
+  }
+
+  it('A: bản xấu vừa rút không đưa lại một mình được (đang phục vụ là bản khôi phục ⇒ luôn cần người thứ hai)', async () => {
+    const { chu, qt } = await haiNguoi();
+    const c = await taoNguoi(chu, 'c@example.com', 'quan_tri', 2);
+    await themMuc(chu);
+    expect((await phat(qt)).status).toBe(200);
+    await themMuc(c, { ten: 'Nội dung xấu' });
+    expect((await phat(qt)).j['so']).toBe(2);
+    expect((await dongBang(chu)).status).toBe(200);
+    await vaoLai(chu, c);
+    expect((await khoiPhuc(chu, 1)).j['so']).toBe(3);
+    expect((await khoiPhuc(c, 2)).status).toBe(202);
+    expect(await banDangPhuc()).toBe(3);
+  });
+
+  it('B: sau khôi phục, người đã sửa bản bị rút mang lại dấu "đã sửa", không tự phát lại được', async () => {
+    const { chu, qt } = await haiNguoi();
+    await themMuc(qt);
+    expect((await phat(chu)).status).toBe(200);
+    await themMuc(chu, { ten: 'Sẽ bị rút' });
+    expect((await phat(qt)).status).toBe(200);
+    expect((await khoiPhuc(qt, 1)).j['so']).toBe(3);
+    expect((await phat(chu)).j['loi']).toBe('tu-sua-tu-phat');
+    expect((await phat(qt)).status).toBe(200);
+  });
+
+  it('C: đề nghị gỡ của lần đóng băng trước không dùng được cho lần sau', async () => {
+    const { chu, qt } = await haiNguoi();
+    expect((await dongBang(chu)).status).toBe(200);
+    await vaoLai(chu, qt);
+    const deNghiGo = async (b: Ban, nguoiDuyet: Ban) => {
+      nhich();
+      expect(await xacThucLai(b)).toBe(200);
+      const id = (await goi(b, 'POST', '/api/he-thong/dong-bang/go', { ly_do: 'go dong bang' })).j['de_nghi'] as string;
+      nhich();
+      expect((await goi(nguoiDuyet, 'POST', `/api/de-nghi/${id}/duyet`, { ly_do: 'dong y', xac_thuc: await ganHanhDong(nguoiDuyet, 'de_nghi.duyet', id, {}) })).status).toBe(200);
+      return id;
+    };
+    const thucHien = async (b: Ban, id: string) => {
+      nhich();
+      return (await goi(b, 'POST', `/api/de-nghi/${id}/thuc-hien`, { xac_thuc: await ganHanhDong(b, 'de_nghi.thuc_hien', id, {}) })).status;
+    };
+    const cuaChu = await deNghiGo(chu, qt);
+    const cuaQt = await deNghiGo(qt, chu);
+    expect(await thucHien(chu, cuaChu)).toBe(200);
+    expect((await dongBang(chu)).status).toBe(200);
+    await vaoLai(chu, qt);
+    expect(await thucHien(qt, cuaQt)).toBe(409);
+    // Kể cả khi trạng thái đề nghị cũ còn sót: mốc đóng băng không khớp ⇒ rào chắn chặn.
+    sqlite.prepare("UPDATE de_nghi SET trang_thai = 'da_duyet' WHERE id = ?").run(cuaQt);
+    expect(await thucHien(qt, cuaQt)).toBe(409);
+    expect((await xemTruoc(chu)).dong_bang).toBe(true);
+  });
+
+  it('D: R2 đã ghi nhưng đứt kết nối ⇒ ghi đúng da_phat; không đọc lại được ⇒ giữ giu_cho, lượt sau đối soát', async () => {
+    const chu = await taoChu(2);
+    await themMuc(chu);
+    const put = r2.put.bind(r2);
+    r2.put = async (k, g, t) => {
+      const kq = await put(k, g, t);
+      if (k === DUONG_BAN) throw new Error('dut ket noi');
+      return kq;
+    };
+    expect((await phat(chu)).j['so']).toBe(1);
+    expect(dongBanPhat()).toMatchObject([{ so: 1, trang_thai: 'da_phat' }]);
+    const get = r2.get.bind(r2);
+    r2.put = async (k, g, t) => {
+      await put(k, g, t);
+      if (k !== DUONG_BAN) return { etag: 'x' };
+      r2.get = () => Promise.reject(new Error('r2 loi'));
+      throw new Error('dut ket noi');
+    };
+    expect((await phat(chu)).j['loi']).toBe('r2-khong-ro');
+    expect(dongBanPhat().at(-1)).toMatchObject({ so: 2, trang_thai: 'giu_cho' });
+    r2.get = get;
+    r2.put = put;
+    expect((await phat(chu)).j['so']).toBe(3);
+    expect(dongBanPhat().map((d) => d.trang_thai)).toEqual(['da_phat', 'da_phat', 'da_phat']);
+    expect(dongKiemToan().some((d) => d.hanh_dong === 'danh_ba.ky.doi_soat')).toBe(true);
+    expect((await kiemChuoi(dongKiemToan())).ok).toBe(true);
+  });
+
+  it('E: đóng băng trong lúc Worker ký đang làm ⇒ bản mới không lên', async () => {
+    const chu = await taoChu(2);
+    await themMuc(chu);
+    r2.truocKhiGhi = (k) => {
+      if (k === DUONG_BAN) return;
+      sqlite.exec("INSERT INTO co_he_thong (khoa, gia_tri, sua_luc) VALUES ('dong_bang', '1', '2026-12-17T00:00:00Z')");
+    };
+    expect(await phat(chu)).toMatchObject({ status: 409, j: { loi: 'dieu-kien-da-doi' } });
+    expect(r2.kho.has(DUONG_BAN)).toBe(false);
+    expect(dongBanPhat()).toMatchObject([{ trang_thai: 'huy' }]);
+  });
+
+  it('G, H: xem trước liệt kê mục ẩn; xem được nội dung + khác biệt của bản cũ trước khi duyệt', async () => {
+    const chu = await taoChu(2);
+    await themMuc(chu);
+    await themMuc(chu, { ten: 'Đang ẩn', an: true });
+    expect((await xemTruoc(chu))['muc_an']).toMatchObject([{ ten: 'Đang ẩn' }]);
+    expect((await phat(chu)).status).toBe(200);
+    await themMuc(chu, { ten: 'Thêm' });
+    expect((await phat(chu)).status).toBe(200);
+    const x = await goi(chu, 'GET', '/api/danh-ba/ban-phat/1');
+    expect(x).toMatchObject({ status: 200, j: { so: 1, hien_hanh_so: 2, loi: [], khac_biet: { them: [] } } });
+    expect((x.j['khac_biet'] as { xoa: string[] }).xoa).toHaveLength(1);
+    expect((await goi(chu, 'GET', '/api/danh-ba/ban-phat/9')).status).toBe(404);
+  });
+
+  it('I: huỷ yêu cầu khôi phục đòi xác thực lại', async () => {
+    const { chu, qt } = await haiNguoi();
+    for (const ten of ['A', 'B', 'C']) {
+      await themMuc(chu, { ten });
+      expect((await phat(qt)).status).toBe(200);
+    }
+    const id = (await khoiPhuc(qt, 1)).j['yeu_cau'] as string;
+    nhich();
+    const huy = () => goi(chu, 'POST', `/api/danh-ba/yeu-cau/${id}/huy`, { ly_do: 'khong can nua' });
+    expect((await huy()).status).toBe(401);
+    expect(await xacThucLai(chu)).toBe(200);
+    expect((await huy()).status).toBe(200);
+  });
+
   describe('Worker ký không tin bên gọi', () => {
     const goiKy = async (id: unknown) => {
       const res = await kyWorker.fetch(new Request('https://ky.noi-bo/phat', { method: 'POST', body: JSON.stringify({ yeu_cau_id: id }) }), envKy);
       return { status: res.status, j: await res.json<J>() };
     };
-    async function yeuCau(chu: Ban, o: { bam?: string; sanMs?: number; tuDuyet?: number } = {}): Promise<string> {
+    async function yeuCau(chu: Ban, o: { bam?: string; sanMs?: number; tuDuyet?: number; khongVet?: boolean } = {}): Promise<string> {
       const id = `yc${String(Math.random()).slice(2, 16)}`.padEnd(16, '0').slice(0, 16);
       const san = new Date(Date.now() - (o.sanMs ?? 0)).toISOString();
       const bam = o.bam ?? (await bamNoiDung((await docNhap(env.DB)).nd));
       sqlite
         .prepare("INSERT INTO yeu_cau_phat (id, loai, bam, phat_boi, tu_duyet, ly_do, tao_luc, san_luc, trang_thai) VALUES (?, 'phat_hanh', ?, ?, ?, 'thu', ?, ?, 'san_sang')")
         .run(id, bam, chu.id, o.tuDuyet ?? 1, san, san);
+      if (!o.khongVet) await ghiLo(env.DB, [], { luc: san, ai: `tk:${chu.id}`, hanh_dong: 'danh_ba.phat_hanh', doi_tuong: `yeu_cau:${id}`, ly_do: 'thu', truoc: null, sau: JSON.stringify({ bam }) });
       return id;
     }
     const trangThai = (id: string) => (sqlite.prepare('SELECT trang_thai, ket_qua FROM yeu_cau_phat WHERE id = ?').get(id) as { trang_thai: string; ket_qua: string | null } | undefined);
@@ -1217,6 +1350,61 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
       expect([a.status, b.status].sort()).toEqual([200, 409]);
       expect(await banDangPhuc()).toBe(1);
       expect((await goiKy(id)).status).toBe(409);
+    });
+
+    it('F, J: thiếu vết kiểm toán, đóng băng, vượt trần, người phát đã sửa nháp ⇒ Worker ký tự từ chối', async () => {
+      const chu = await taoChu(2);
+      await themMuc(chu);
+      expect((await goiKy(await yeuCau(chu, { khongVet: true }))).j['loi']).toBe('thieu-kiem-toan');
+      const co = (khoa: string, v: string) => sqlite.prepare("INSERT INTO co_he_thong (khoa, gia_tri, sua_luc) VALUES (?, ?, 'x') ON CONFLICT (khoa) DO UPDATE SET gia_tri = excluded.gia_tri").run(khoa, v);
+      co('dong_bang', '1');
+      expect((await goiKy(await yeuCau(chu))).j['loi']).toBe('dong-bang');
+      co('dong_bang', '0');
+      co('hai_nguoi', '1');
+      expect((await goiKy(await yeuCau(chu, { tuDuyet: 0 }))).j['loi']).toBe('tu-sua-tu-phat');
+      co('hai_nguoi', '0');
+      const ds: string[] = [];
+      for (let i = 0; i < 4; i++) ds.push(await yeuCau(chu));
+      expect((await goiKy(ds[0])).j['loi']).toBe('qua-tran');
+      expect(r2.kho.size).toBe(0);
+    });
+
+    it('J: khôi phục một mình bản không phải liền trước, hoặc người duyệt hết tư cách ⇒ từ chối', async () => {
+      const { chu, qt } = await haiNguoi();
+      for (const ten of ['A', 'B', 'C']) {
+        await themMuc(chu, { ten });
+        expect((await phat(qt)).status).toBe(200);
+      }
+      const bam = (sqlite.prepare('SELECT bam FROM ban_phat WHERE so = 1').get() as { bam: string }).bam;
+      const tao = async (id: string, duyet: string | null) => {
+        const luc = new Date().toISOString();
+        sqlite
+          .prepare("INSERT INTO yeu_cau_phat (id, loai, bam, so_goc, phat_boi, duyet_boi, tu_duyet, ly_do, tao_luc, san_luc, trang_thai) VALUES (?, 'khoi_phuc', ?, 1, ?, ?, 0, 'thu', ?, ?, 'san_sang')")
+          .run(id, bam, chu.id, duyet, luc, luc);
+        const vet = (hd: string, ai: string) => ghiLo(env.DB, [], { luc, ai: `tk:${ai}`, hanh_dong: hd, doi_tuong: `yeu_cau:${id}`, ly_do: 'thu', truoc: null, sau: JSON.stringify({ so_goc: 1 }) });
+        if (duyet) {
+          await vet('danh_ba.khoi_phuc.de_nghi', chu.id);
+          await vet('danh_ba.khoi_phuc.duyet', duyet);
+        } else await vet('danh_ba.khoi_phuc', chu.id);
+      };
+      await tao('khoiphucmotminh', null);
+      expect((await goiKy('khoiphucmotminh')).status).toBe(400);
+      await tao('khoiphucmotminh1', null);
+      expect((await goiKy('khoiphucmotminh1')).j['loi']).toBe('can-nguoi-thu-hai');
+      await tao('khoiphuccoduyet1', qt.id);
+      sqlite.prepare("UPDATE tai_khoan SET trang_thai = 'khoa' WHERE id = ?").run(qt.id);
+      expect((await goiKy('khoiphuccoduyet1')).j['loi']).toBe('nguoi-duyet-het-hieu-luc');
+      expect(await banDangPhuc()).toBe(3);
+    });
+
+    it('J: hai yêu cầu KHÁC nhau chạy song song ⇒ không trùng số, R2 và sổ khớp nhau', async () => {
+      const chu = await taoChu(2);
+      await themMuc(chu);
+      const [x, y] = [await yeuCau(chu), await yeuCau(chu)];
+      const kq = await Promise.all([goiKy(x), goiKy(y)]);
+      expect(kq.filter((k) => k.status === 200)).toHaveLength(1);
+      const daPhat = dongBanPhat().filter((d) => d.trang_thai === 'da_phat');
+      expect(daPhat.map((d) => d.so)).toEqual([await banDangPhuc()]);
     });
 
     it('băm nháp lệch, người yêu cầu hết tư cách, tự duyệt khi đã có hai người ⇒ huỷ lượt, không phát', async () => {
@@ -1247,14 +1435,19 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
       expect(dongBanPhat().map((d) => d.trang_thai)).toEqual(['da_phat']);
     });
 
-    it('bên khác ghi R2 chen giữa (onlyIf trượt) ⇒ huỷ, số đã giữ không dùng lại', async () => {
+    it('bên khác ghi R2 chen giữa (onlyIf trượt) ⇒ huỷ; tệp chen vào không kiểm được chữ ký ⇒ chưa rõ, giữ giu_cho', async () => {
       const chu = await taoChu(2);
       await themMuc(chu);
+      const khac = await kyBanPhat(await nhapKhoaKy(can(envKy.KHOA_KY)), { so: 7, phatLuc: '2026-12-01T00:00:00Z', nhom: [], muc: [] });
+      let chen: Uint8Array = khac;
       r2.truocKhiGhi = (k) => {
-        if (k === DUONG_BAN) r2.datTho(DUONG_BAN, new Uint8Array(0));
+        if (k === DUONG_BAN) r2.datTho(DUONG_BAN, chen);
       };
       expect(await goiKy(await yeuCau(chu))).toMatchObject({ status: 409, j: { loi: 'r2-doi' } });
       expect(dongBanPhat()).toMatchObject([{ so: 1, trang_thai: 'huy' }]);
+      chen = new Uint8Array(0);
+      expect(await goiKy(await yeuCau(chu))).toMatchObject({ status: 500, j: { loi: 'r2-khong-ro' } });
+      expect(dongBanPhat().at(-1)).toMatchObject({ so: 8, trang_thai: 'giu_cho' });
     });
 
     it('có người sửa nháp trong lúc đang ký ⇒ dấu "đã sửa" được giữ (người đó không tự phát bản kế được)', async () => {

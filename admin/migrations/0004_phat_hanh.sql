@@ -27,8 +27,12 @@ CREATE INDEX yeu_cau_phat_san ON yeu_cau_phat (loai, san_luc);
 -- để khôi phục đối chiếu được nội dung đọc lại từ R2.
 ALTER TABLE ban_phat ADD COLUMN so_goc INTEGER;
 ALTER TABLE ban_phat ADD COLUMN tu_duyet INTEGER NOT NULL DEFAULT 0 CHECK (tu_duyet IN (0, 1));
+-- Người đã sửa nháp được phát (mảng JSON id): bản bị rút bằng khôi phục ⇒ nạp lại vào `dm_nguoi_sua`, họ không tự phát lại được.
+ALTER TABLE ban_phat ADD COLUMN nguoi_sua TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(nguoi_sua));
 ALTER TABLE ban_phat ADD COLUMN yeu_cau_id TEXT REFERENCES yeu_cau_phat (id);
 CREATE UNIQUE INDEX ban_phat_yeu_cau ON ban_phat (yeu_cau_id);
+-- Worker ký đối chiếu dòng kiểm toán của yêu cầu.
+CREATE INDEX kiem_toan_doi_tuong ON kiem_toan (doi_tuong);
 
 -- Cờ hệ thống mới (bảng `co_he_thong` có từ 0002):
 --   `dong_bang` = '1': đóng băng khẩn cấp, chặn phát hành nội dung mới (vẫn khôi phục được). Gỡ cần người phát hành khác.

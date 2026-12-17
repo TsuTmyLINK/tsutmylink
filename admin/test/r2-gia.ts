@@ -9,13 +9,13 @@ export class R2Gia {
     this.kho.set(khoa, { bin, etag: `e${String(++this.dem)}`, cache: undefined });
   }
 
-  get(khoa: string) {
+  get(khoa: string): Promise<{ size: number; etag: string; arrayBuffer: () => Promise<ArrayBuffer> } | null> {
     const o = this.kho.get(khoa);
     if (!o) return Promise.resolve(null);
     return Promise.resolve({ size: o.bin.length, etag: o.etag, arrayBuffer: () => Promise.resolve(o.bin.slice().buffer) });
   }
 
-  put(khoa: string, gia: Uint8Array, tuy: { onlyIf?: { etagMatches?: string; etagDoesNotMatch?: string }; httpMetadata?: { cacheControl?: string } } = {}) {
+  put(khoa: string, gia: Uint8Array, tuy: { onlyIf?: { etagMatches?: string; etagDoesNotMatch?: string }; httpMetadata?: { cacheControl?: string } } = {}): Promise<{ etag: string } | null> {
     this.truocKhiGhi?.(khoa);
     const cu = this.kho.get(khoa);
     const dk = tuy.onlyIf;
