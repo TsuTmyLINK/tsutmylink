@@ -339,6 +339,7 @@ async function toi(n: NguPhien): Promise<KetQua> {
       tai_khoan: { id: n.tk.tai_khoan_id, email: n.tk.email, ten: n.tk.ten, vai_tro: n.tk.vai_tro },
       la_nguoi_phat_hanh: ph.has(n.tk.tai_khoan_id),
       che_do_hai_nguoi: hai,
+      moi_truong: n.env.MOI_TRUONG,
     }),
     ma: 'ok',
   };
@@ -632,8 +633,18 @@ async function dsKiemToan(n: NguPhien, url: URL): Promise<KetQua> {
   const r = await n.db
     .prepare('SELECT id, luc, ai, hanh_dong, doi_tuong, ly_do, truoc, sau FROM kiem_toan WHERE (? = 0 OR id < ?) ORDER BY id DESC LIMIT 100')
     .bind(Number.isSafeInteger(truoc) && truoc > 0 ? truoc : 0, Number.isSafeInteger(truoc) && truoc > 0 ? truoc : 0)
-    .all();
-  return { res: json({ dong: r.results }), ma: 'ok' };
+    .all<{ ai: string; doi_tuong: string | null }>();
+  return { res: json({ dong: r.results, ten: await tenDoiTuong(n.db, r.results) }), ma: 'ok' };
+}
+
+// Tên hiển thị cho mã trong nhật ký (`tk:`, `nhom:`, `muc:`), chỉ những mã có trong trang đang xem. Chỉ TÊN, không email: vai `giam_sat` xem được
+// nhật ký nhưng không xem được danh sách tài khoản. Tên là giá trị HIỆN TẠI, chuỗi băm vẫn giữ mã gốc.
+async function tenDoiTuong(db: D1Database, dong: readonly { ai: string; doi_tuong: string | null }[]): Promise<Record<string, string>> {
+  const can = new Set(dong.flatMap((d) => [d.ai, d.doi_tuong ?? '']));
+  const r = await db
+    .prepare("SELECT 'tk:' || id AS ma, ten FROM tai_khoan UNION ALL SELECT 'nhom:' || id, ten FROM dm_nhom UNION ALL SELECT 'muc:' || id, ten FROM dm_muc")
+    .all<{ ma: string; ten: string }>();
+  return Object.fromEntries(r.results.filter((x) => can.has(x.ma)).map((x) => [x.ma, x.ten]));
 }
 
 async function kiemChuoiKiemToan(n: NguPhien): Promise<KetQua> {

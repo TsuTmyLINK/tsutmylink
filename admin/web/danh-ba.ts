@@ -1,5 +1,6 @@
 // Màn soạn nháp Danh bạ hệ thống (QT3): nhóm + mục, tìm không dấu, sửa trong hộp thoại, sắp thứ tự (kéo hoặc nút), xem trước,
 // khôi phục mục đã xoá. Chỉ dựng DOM bằng API an toàn. Quyền và kiểm liên kết do máy chủ quyết; ẩn nút ở đây chỉ để gọn giao diện.
+import { bieuTuong, TEN_BIEU_TUONG_NHOM } from './bieu-tuong';
 import { baoLoi, baoXong, el, nut, them, thongDiepLoi } from './dom';
 import { goi } from './goi-api';
 
@@ -13,6 +14,7 @@ interface Nhom {
 
 interface Muc {
   id: string;
+  khoa: string;
   nhom: string | null;
   ten: string;
   mo_ta: string;
@@ -31,6 +33,29 @@ interface Nhap {
 }
 
 type Loai = 'nhom' | 'muc';
+
+// So với bản đang phục vụ (máy chủ tính, `/api/danh-ba/xem-truoc`); không đọc được ⇒ null, màn soạn nháp vẫn dùng được.
+interface SoBan {
+  them: ReadonlySet<string>;
+  sua: ReadonlySet<string>;
+}
+
+async function docSoBan(): Promise<SoBan | null> {
+  try {
+    const kb = (await goi('GET', '/api/danh-ba/xem-truoc')).j['khac_biet'] as { them: string[]; sua: string[] };
+    return { them: new Set(kb.them), sua: new Set(kb.sua) };
+  } catch {
+    return null;
+  }
+}
+
+function nhanTrangThai(m: Muc, b: SoBan | null): HTMLElement | null {
+  if (m.an) return el('em', {}, 'Ẩn');
+  if (!b) return null;
+  if (b.them.has(m.khoa)) return el('em', { class: 'moi' }, 'Mới, chưa phát hành');
+  if (b.sua.has(m.khoa)) return el('em', { class: 'moi' }, 'Đã sửa, chưa phát hành');
+  return el('em', { class: 'da-phat' }, 'Đã phát hành');
+}
 
 const khongDau = (s: string) =>
   s
@@ -51,7 +76,7 @@ function tenMien(url: string): string {
 function hopBieuMau(tieuDe: string, truong: Node[], luu: () => Promise<void>): void {
   const loi = el('p', { role: 'alert', class: 'loi' });
   const hop = el('dialog', { 'aria-label': tieuDe });
-  const nutLuu = el('button', { type: 'submit' }, 'Lưu nháp');
+  const nutLuu = el('button', { type: 'submit', class: 'chinh' }, 'Lưu nháp');
   const bieuMau = el(
     'form',
     { class: 'bieu-mau', novalidate: true },
@@ -106,13 +131,17 @@ function xemTruoc(d: Nhap): void {
 }
 
 export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
-  let d = (await goi('GET', '/api/danh-ba')).j as unknown as Nhap;
+  const doc = async (): Promise<[Nhap, SoBan | null]> => {
+    const [r, b] = await Promise.all([goi('GET', '/api/danh-ba'), docSoBan()]);
+    return [r.j as unknown as Nhap, b];
+  };
+  let [d, soBan] = await doc();
   const tim = el('input', { type: 'search', placeholder: 'Tìm theo tên, mô tả, địa chỉ, từ khoá', 'aria-label': 'Tìm trong danh bạ' });
   const noiDung = el('div', {});
   const nguoiSua = el('p', { class: 'phu' });
 
   const taiLai = async (): Promise<void> => {
-    d = (await goi('GET', '/api/danh-ba')).j as unknown as Nhap;
+    [d, soBan] = await doc();
     ve();
   };
 
@@ -130,8 +159,9 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
 
   const suaNhom = (g: Nhom | null): void => {
     const ten = el('input', { value: g?.ten ?? '', maxlength: '200' });
-    const bt = el('input', { value: g?.bieu_tuong ?? '', maxlength: '100', placeholder: 'ví dụ: local_hospital' });
-    hopBieuMau(g ? 'Sửa nhóm' : 'Thêm nhóm', [el('label', {}, 'Tên nhóm', ten), el('label', {}, 'Biểu tượng (tên Material, có thể để trống)', bt)], async () => {
+    const bt = el('input', { value: g?.bieu_tuong ?? '', maxlength: '100', placeholder: 'ví dụ: local_hospital', list: 'ds-bieu-tuong' });
+    const goiY = el('datalist', { id: 'ds-bieu-tuong' }, ...TEN_BIEU_TUONG_NHOM.map((t) => el('option', { value: t })));
+    hopBieuMau(g ? 'Sửa nhóm' : 'Thêm nhóm', [el('label', {}, 'Tên nhóm', ten), el('label', {}, 'Biểu tượng (tên Material, có thể để trống)', bt, goiY)], async () => {
       const than = { ten: ten.value, bieu_tuong: bt.value.trim() };
       await goi('POST', g ? `/api/danh-ba/nhom/${g.id}` : '/api/danh-ba/nhom', g ? { ...than, phien_ban: g.phien_ban } : than);
       await taiLai();
@@ -219,7 +249,13 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
       const li = el(
         'li',
         {},
-        el('span', { class: 'ten' }, el('strong', {}, m.ten), el('small', {}, tenMien(m.url)), m.an ? el('em', {}, 'Ẩn') : null, m.sso ? el('em', {}, 'SSO') : null),
+        el(
+          'span',
+          { class: 'ten' },
+          el('span', { class: 'dong-ten' }, el('strong', {}, m.ten), nhanTrangThai(m, soBan), m.sso ? el('em', {}, 'SSO') : null),
+          m.mo_ta ? el('span', { class: 'mo-ta' }, m.mo_ta) : null,
+          el('small', { class: 'ma' }, tenMien(m.url)),
+        ),
       );
       if (duocSua) {
         const viec = el('span', { class: 'viec' }, ...(sapDuoc ? nutViTri('muc', m, i, ds.length) : []));
@@ -257,7 +293,7 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
     nhomSong.forEach((g, i) => {
       const ds = mucSong.filter((m) => m.nhom === g.id);
       if (tu !== '' && !ds.some(khop)) return;
-      const dau = el('div', { class: 'dau-nhom' }, el('h3', {}, g.ten));
+      const dau = el('div', { class: 'dau-nhom' }, bieuTuong(g.bieu_tuong), el('h3', {}, g.ten));
       if (duocSua) {
         them(
           dau,
@@ -277,7 +313,7 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
       them(noiDung, dau, veDanhSachMuc(ds, khop, sapDuoc));
     });
     const roi = mucSong.filter((m) => m.nhom === null);
-    if (roi.some(khop)) them(noiDung, el('div', { class: 'dau-nhom' }, el('h3', {}, 'Không nhóm')), veDanhSachMuc(roi, khop, sapDuoc));
+    if (roi.some(khop)) them(noiDung, el('div', { class: 'dau-nhom' }, bieuTuong('folder'), el('h3', {}, 'Không nhóm')), veDanhSachMuc(roi, khop, sapDuoc));
     if (noiDung.childElementCount === 0) them(noiDung, el('p', {}, tu === '' ? 'Nháp chưa có nhóm hay mục nào.' : 'Không có mục nào khớp.'));
     const daXoa: [Loai, Nhom | Muc][] = [...d.nhom.filter((g) => g.xoa_luc).map((g): [Loai, Nhom] => ['nhom', g]), ...d.muc.filter((m) => m.xoa_luc).map((m): [Loai, Muc] => ['muc', m])];
     if (daXoa.length > 0) {

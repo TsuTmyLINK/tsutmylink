@@ -1,6 +1,6 @@
 // Tab Phát hành (QT3 PR3b-ui, ADR-0019 mục 2.3-2.4): bản đang phục vụ, khác biệt + xem trước nháp, phát hành, khôi phục + duyệt, đóng băng.
 // Máy chủ và Worker ký quyết mọi điều kiện; khoá nút ở đây chỉ để báo trước lý do. Mọi lượt ghi nhạy đi qua `/nhay/` kèm băm đúng nội dung đang hiện.
-import { baoXong, el, nut, them, thongDiepLoi, type O } from './dom';
+import { baoXong, el, nut, them, thongDiepLoi, thongDiepMa, type O } from './dom';
 import { goi, goiNhay, hoiLyDoNhay } from './goi-api';
 
 interface MucPhat {
@@ -22,6 +22,7 @@ interface KhacBiet {
   them: string[];
   sua: string[];
   xoa: string[];
+  ten_xoa: Record<string, string>;
   doi_mien: { khoa: string; cu: string; moi: string }[];
 }
 
@@ -97,9 +98,18 @@ function canhBao(...con: (Node | string)[]): HTMLElement {
   return el('p', { class: 'canh-bao' }, ...con);
 }
 
-function dsLoi(ds: LoiMuc[]): HTMLElement | null {
+// Lỗi bộ kiểm chưa có câu riêng trong bảng thông báo chung (chỉ gặp khi dữ liệu hỏng, không do người soạn gõ sai).
+const LOI_NOI_DUNG: Readonly<Record<string, string>> = {
+  'hinh-dang': 'Dữ liệu sai cấu trúc.',
+  khoa: 'Khoá nội bộ sai hoặc trùng.',
+  'thu-tu': 'Thứ tự không liên tục.',
+  'du-lieu': 'Dữ liệu sai kiểu.',
+};
+
+function dsLoi(ds: LoiMuc[], nd: NoiDung): HTMLElement | null {
   if (ds.length === 0) return null;
-  return el('div', { class: 'canh-bao' }, el('strong', {}, `Nội dung chưa đạt bộ kiểm (${String(ds.length)} lỗi):`), el('ul', {}, ...ds.map((x) => el('li', {}, `${x.khoa || '(toàn bộ)'}: ${x.loi}`))));
+  const ten = new Map([...nd.nhom, ...nd.muc].map((x) => [x.khoa, x.ten]));
+  return el('div', { class: 'canh-bao' }, el('strong', {}, `Nội dung chưa đạt bộ kiểm (${String(ds.length)} lỗi):`), el('ul', {}, ...ds.map((x) => el('li', {}, `${x.khoa ? (ten.get(x.khoa) ?? x.khoa) : 'Toàn bộ nháp'}: ${(Object.hasOwn(LOI_NOI_DUNG, x.loi) ? LOI_NOI_DUNG[x.loi] : undefined) ?? thongDiepMa(x.loi)}`))));
 }
 
 function veKhacBiet(kb: KhacBiet, nd: NoiDung): HTMLElement {
@@ -112,7 +122,7 @@ function veKhacBiet(kb: KhacBiet, nd: NoiDung): HTMLElement {
       'li',
       d ? { class: 'doi-mien' } : {},
       el('em', {}, nhan),
-      el('span', { class: 'ten' }, el('strong', {}, m?.ten ?? khoa), m ? el('small', {}, m.url) : null),
+      el('span', { class: 'ten' }, el('strong', {}, m?.ten ?? (Object.hasOwn(kb.ten_xoa, khoa) ? kb.ten_xoa[khoa] : undefined) ?? khoa), m ? el('small', {}, m.url) : null),
       d ? el('span', { class: 'canh' }, `Đổi tên miền: ${d.cu} → ${d.moi}`) : null,
     );
   };
@@ -199,6 +209,7 @@ function vePhatHanh(x: XemTruoc, ai: Ai): HTMLElement {
     }
     await ai.taiLai(tb);
   });
+  b.classList.add('chinh');
   b.disabled = khoa !== '';
   return el(
     'div',
@@ -274,7 +285,7 @@ async function moBan(so: number, ai: Ai, choDuyet: ChoDuyet | null): Promise<voi
     el('h2', {}, `Bản số ${String(so)}`),
     b.hong ? canhBao('Bản này đã bị đánh dấu hỏng.') : '',
     choDuyet ? el('p', {}, `Yêu cầu của ${choDuyet.phat_boi ?? 'tài khoản đã xoá'} lúc ${luc(choDuyet.tao_luc)}. Lý do: ${choDuyet.ly_do}`) : '',
-    dsLoi(b.loi) ?? '',
+    dsLoi(b.loi, b.noi_dung) ?? '',
     el('h3', {}, b.hien_hanh_so === null ? 'So với: chưa có bản nào đang phục vụ' : b.hien_hanh_so === so ? 'Bản này đang phục vụ' : `Thay đổi nếu phát lại, so với bản số ${String(b.hien_hanh_so)} đang phục vụ`),
     veKhacBiet(b.khac_biet, b.noi_dung),
     el('h3', {}, 'Toàn bộ nội dung bản này'),
@@ -400,7 +411,7 @@ export async function phanPhatHanh(ai: Ai): Promise<HTMLElement> {
     el('h2', {}, 'Phát hành danh bạ'),
     veTrangThai(x),
     el('h3', {}, x.hien_hanh_so === null ? 'Nháp (bản đầu tiên)' : `Thay đổi so với bản số ${String(x.hien_hanh_so)}`),
-    dsLoi(x.loi) ?? '',
+    dsLoi(x.loi, x.noi_dung) ?? '',
     veKhacBiet(x.khac_biet, x.noi_dung),
     el('details', {}, el('summary', {}, `Xem trước toàn bộ (${String(x.noi_dung.muc.length)} mục)`), veNoiDung(x.noi_dung)),
     x.muc_an.length > 0

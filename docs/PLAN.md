@@ -677,7 +677,7 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 - [x] Duyệt ADR-0020 (chủ dự án 17/12); đồng bộ bộ quy ước `v13.105.0`
 - [ ] 👤 Làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a cho staging + production: ứng dụng Access thứ hai `/nhay/*` phiên 15 phút, tắt One-time PIN cả hai ứng dụng, MFA độc lập của Access nếu có, bật 2 bước mọi email; gửi hai `aud` nhạy (không phải bí mật) để điền `ACCESS_AUD_NHAY`
 - [x] Rà opus ADR-0020 + THREAT_MODEL bản 13 trước khi sửa mã (ĐẠT CÓ GÓP Ý; góp ý đã đưa vào ADR-0020 mục 2.3-2.5 và mã)
-- [ ] Spike (staging, cần 👤 ở bước trên): `iat` là lúc đăng nhập IdP hay lúc Access cấp lại từ phiên chung; `amr`/`auth_time`; cookie hai ứng dụng cùng host. Ghi vào ADR-0020 mục 2.6 (không đạt tiêu chí ⇒ ghi rủi ro chấp nhận ở 2.4). CHẶN deploy production
+- [ ] Spike (staging, cần 👤 ở bước trên): `iat` là lúc đăng nhập IdP hay lúc Access cấp lại từ phiên chung; `amr`/`auth_time`; cookie hai ứng dụng cùng host. Ghi vào ADR-0020 mục 2.6 (không đạt tiêu chí ⇒ ghi rủi ro chấp nhận ở 2.4). CHẶN deploy production (17/12: production đã deploy trước khi spike - BG-0019 mục 2; nay CHẶN bản phát danh bạ production đầu tiên)
 - [x] Mã: danh tính từ JWT (`worker/danh-tinh.ts`), CSRF header `x-tmy-yeu-cau` + Origin + `Sec-Fetch-Site`, đường nhạy `/nhay/api/` (`aud` riêng + `iat` ≤ 15 phút, 403), băm hành động mọi thao tác nhạy, gỡ passkey/mời/phiên/thử thách, người phát hành không còn đòi passkey, tăng tập người phát hành cũng cần duyệt khi hai người bật, chống trùng email Gmail
 - [x] Giao diện: thêm người = email + vai trò; bỏ màn đăng nhập/kích hoạt/passkey; cột "Vào gần nhất (phiên Access)"; chuyển trang `/nhay/xac-nhan` khi phiên nhạy hết hạn
 - [x] Migration `0005` chỉ thêm cột `thay_luc` (không phá huỷ - CI áp migration trước deploy); `tao-chu-dau-tien.mjs` ghi thẳng chủ hoạt động, khẩn cấp có `--email-cu`
@@ -707,15 +707,19 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 > `tmylink.tsumind.com` (token `data-product="tmylink"`: xanh `#0148CB` sáng / `#4785FF` tối, nhấn vàng `#F2B000`, bo góc 4-8 px, font Inter + Chivo Mono).
 > Làm SAU khi PR #114 (QT2b) gộp, trên nhánh riêng. Giao diện/bố cục: chủ dự án duyệt mẫu trên staging trước khi gộp.
 
-- [ ] Dùng chung token của website (`.standards/tokens/tokens.css` + `products.css`, `data-product="tmylink"`), chế độ sáng/tối theo hệ thống, tương phản AA
-- [ ] Khung ứng dụng: thanh bên (Danh bạ, Phát hành, Tài khoản, Nhật ký) + thanh trên (tên môi trường, người đang đăng nhập, vai trò, đăng xuất), phù hợp điện thoại
-- [ ] Danh bạ: nhóm theo bộ, thẻ mục có biểu tượng/mô tả/miền như trong app Flutter, tìm kiếm, trạng thái nháp/đã phát hành, bảng khác biệt trước khi phát hành
-- [ ] Tổng quan: bản đang phát hành (số, hạn, người ký), nháp chờ duyệt, đề nghị đang chờ, tình trạng chuỗi kiểm toán
-- [ ] Nhật ký kiểm toán đọc được: BẢNG NHÃN tiếng Việt cho mã hành động (`tai_khoan.tao_chu_dau_tien` -> "Tạo tài khoản Chủ hệ thống", `danh_ba.nhap_tu_goi` -> "Nhập danh bạ từ gói"...),
+- [x] Dùng chung token của website (`.standards/tokens/tokens.css` + `products.css`, `data-product="tmylink"`), chế độ sáng/tối theo hệ thống, tương phản AA
+- [x] Khung ứng dụng: thanh bên (Danh bạ, Phát hành, Tài khoản, Nhật ký) + thanh trên (tên môi trường, người đang đăng nhập, vai trò, đăng xuất), phù hợp điện thoại
+- [x] Danh bạ: nhóm theo bộ, thẻ mục có biểu tượng/mô tả/miền như trong app Flutter, tìm kiếm, trạng thái nháp/đã phát hành, bảng khác biệt trước khi phát hành
+- [x] Tổng quan: bản đang phát hành (số, hạn, người ký), nháp chờ duyệt, đề nghị đang chờ, tình trạng chuỗi kiểm toán
+- [x] Nhật ký kiểm toán đọc được: BẢNG NHÃN tiếng Việt cho mã hành động (`tai_khoan.tao_chu_dau_tien` -> "Tạo tài khoản Chủ hệ thống", `danh_ba.nhap_tu_goi` -> "Nhập danh bạ từ gói"...),
       người thực hiện (`lenh-mot-lan` -> "Lệnh quản trị một lần"), đối tượng hiện TÊN/EMAIL thay cho `tk:<id>`; GIÁ TRỊ LƯU không đổi (nằm trong chuỗi băm), chỉ đổi phần hiển thị; mã lạ -> hiện nguyên mã + chú thích
-- [ ] Biểu ngữ môi trường: staging có dải màu "MÔI TRƯỜNG THỬ - không phải dữ liệu thật", production không có; tiêu đề tab khác nhau
-- [ ] An toàn giao diện giữ nguyên: CSP không `unsafe-inline`, không thư viện ngoài có mạng, font/ảnh tự phục vụ (ADR-0008), favicon, không lỗi console
-- [ ] Trợ năng: nhãn, focus, điều hướng bàn phím, đọc màn hình; test giao diện + chụp ảnh đối chiếu hai chế độ màu
+- [x] Biểu ngữ môi trường: staging có dải màu "MÔI TRƯỜNG THỬ - không phải dữ liệu thật", production không có; tiêu đề tab khác nhau
+- [x] An toàn giao diện giữ nguyên: CSP không `unsafe-inline`, không thư viện ngoài có mạng, font/ảnh tự phục vụ (ADR-0008), favicon, không lỗi console
+- [x] Trợ năng: nhãn, focus, điều hướng bàn phím, đọc màn hình; test giao diện + chụp ảnh đối chiếu hai chế độ màu
+
+> 17/12/2026 (nhánh `qt3c/giao-dien-quan-tri`): mã xong cả 8 mục; chủ dự án DUYỆT giao diện 17/12, còn rà opus + gộp PR #117. "Hạn" của bản phát KHÔNG hiện ở Tổng
+> quan vì định dạng tệp danh bạ (QT3) không có trường hạn. Đo cục bộ bằng dữ liệu mẫu, 5 tab x sáng/tối x 1280/390 px: không lỗi console/CSP, không
+> tràn ngang, axe không còn vi phạm tương phản/nhãn.
 
 **Nghiệm thu**: chủ dự án duyệt ảnh chụp staging (sáng/tối, máy tính/điện thoại); không còn mã máy trên màn hình; `npm run check` xanh; không lỗi console. **Mô hình**: Sonnet (Opus rà bảo mật CSP)
 
@@ -748,7 +752,7 @@ Danh bạ là dữ liệu công khai, xem không cần đăng nhập. Muốn m�
 - [ ] Rà độc lập opus toàn luồng (web quản trị → bản phát → app), sửa hết phát hiện mức cao
 - [ ] Cập nhật Quyền riêng tư, Điều khoản, trang Bảo mật, hướng dẫn sử dụng (kể cả hướng dẫn cho quản trị viên), An toàn dữ liệu kênh `play`
 - [ ] Nếu đã có người phát hành thứ hai: bật cờ hai người trước bản danh bạ production đầu tiên; chưa có thì ghi rủi ro một người (T38) vào biên bản ra mắt
-- [ ] Production: tạo tài khoản chủ thật (👤 theo ADR-0020: tối thiểu 2 email quản trị độc lập, bật 2 bước, làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
+- [ ] Production: tạo tài khoản chủ thật (👤 theo ADR-0020: một email quản trị theo quyết định 17/12, mục 2.4; bật 2 bước, làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
 - [ ] Phiếu `WEB` cho website chính
 
 **Nghiệm thu**: quản trị viên thật sửa một link trên production và người dùng thật thấy thay đổi, không cần ai hỗ trợ kỹ thuật. **Mô hình**: Opus → Sonnet

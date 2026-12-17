@@ -194,7 +194,7 @@ describe('danh tính theo email JWT Access (L3-A)', () => {
     const chu = seedChu();
     const r = await goi(chu, 'GET', '/api/toi');
     expect(r).toMatchObject({ status: 200, j: { tai_khoan: { id: chu.id, email: chu.email, ten: 'Chu He Thong', vai_tro: 'chu' }, la_nguoi_phat_hanh: true, che_do_hai_nguoi: false } });
-    expect(Object.keys(r.j).sort()).toEqual(['che_do_hai_nguoi', 'la_nguoi_phat_hanh', 'tai_khoan']);
+    expect(Object.keys(r.j).sort()).toEqual(['che_do_hai_nguoi', 'la_nguoi_phat_hanh', 'moi_truong', 'tai_khoan']);
     const bt = seedTk('bt@example.com', 'bien_tap');
     expect((await goi(bt, 'GET', '/api/toi')).j['la_nguoi_phat_hanh']).toBe(false);
   });
@@ -616,6 +616,17 @@ describe('thêm tài khoản bằng email + vai trò (không liên kết mời)'
     expect((await kiemChuoi(dongKiemToan())).ok).toBe(true);
   });
 
+  it('nhật ký kiểm toán: vai giam_sat xem được tên (không email), kể cả tài khoản đã xoá mềm', async () => {
+    const chu = seedChu();
+    const gs = seedTk('gs-kt@example.com', 'giam_sat');
+    const bt = seedTk('bt-kt@example.com', 'bien_tap');
+    expect((await goi(chu, 'POST', `/nhay/api/tai-khoan/${bt.id}/khoa`, {})).status).toBeLessThan(500);
+    const r = await goi(gs, 'GET', '/api/kiem-toan');
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(r.j['ten'])).not.toContain('@');
+    expect(Object.keys(r.j['ten'] as object)).toContain(`tk:${chu.id}`);
+  });
+
   it('thêm người KHÔNG phát hành (biên tập, giám sát) khi hai người đang bật ⇒ làm ngay', async () => {
     const { chu } = await haiNguoi();
     await taoNguoi(chu, 'bt@example.com', 'bien_tap');
@@ -1006,7 +1017,11 @@ describe('nhật ký kiểm toán chuỗi băm (L7)', () => {
     const ds = dongKiemToan().map((d) => d.hanh_dong);
     expect(ds).toEqual(expect.arrayContaining(['tai_khoan.tao_chu_dau_tien', 'tai_khoan.moi', 'he_thong.bat_hai_nguoi']));
     expect(ds.some((h) => /kich_hoat|passkey|dang_nhap|loi_moi|phien/.test(h))).toBe(false);
-    expect((await goi(chu, 'GET', '/api/kiem-toan')).j['dong']).toHaveLength(ds.length);
+    const nk = (await goi(chu, 'GET', '/api/kiem-toan')).j;
+    expect(nk['dong']).toHaveLength(ds.length);
+    // Tên kèm theo chỉ là tên hiển thị của mã có trong trang, không lộ email (vai giam_sat cũng xem được nhật ký).
+    expect(Object.keys(nk['ten'] as object)).toContain(`tk:${chu.id}`);
+    expect(JSON.stringify(nk['ten'])).not.toContain('@');
     expect(() => { sqlite.exec("UPDATE kiem_toan SET ly_do = 'sua' WHERE id = 1"); }).toThrow(/chi-them/);
     expect(() => { sqlite.exec('DELETE FROM kiem_toan WHERE id = 1'); }).toThrow(/chi-them/);
     sqlite.exec("DROP TRIGGER kiem_toan_khong_sua; UPDATE kiem_toan SET ly_do = 'gia' WHERE id = 2");
@@ -1657,7 +1672,10 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
     expect((await phat(chu)).status).toBe(200);
     const x = await goi(chu, 'GET', '/api/danh-ba/ban-phat/1');
     expect(x).toMatchObject({ status: 200, j: { so: 1, hien_hanh_so: 2, loi: [], khac_biet: { them: [] } } });
-    expect((x.j['khac_biet'] as { xoa: string[] }).xoa).toHaveLength(1);
+    const kbCu = x.j['khac_biet'] as { xoa: string[]; ten_xoa: Record<string, string> };
+    expect(kbCu.xoa).toHaveLength(1);
+    expect(Object.keys(kbCu.ten_xoa)).toEqual(kbCu.xoa);
+    expect(Object.values(kbCu.ten_xoa)[0]).toBeTruthy();
     expect((await goi(chu, 'GET', '/api/danh-ba/ban-phat/9')).status).toBe(404);
   });
 
