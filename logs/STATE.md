@@ -31,7 +31,7 @@
 > `docs/adr/ADR-0019-*`, Phase QT0-QT7 trong PLAN. Bước kế: QT0 (chờ ngoại lệ ở bộ quy ước cho phần máy chủ; THREAT_MODEL + spike làm trước được).
 > GV3-GV5 cũ, `HD-0216`, `HD-0218`, `HD-0219` HUỶ. Chờ chủ dự án: app có bắt người dùng đăng nhập không (QT6; mặc định chưa).
 
-- [ ] **QT3c - giao diện trang quản trị** (17/12, nhánh `qt3c/giao-dien-quan-tri`): mã xong (khung thanh bên + thanh trên, tab Tổng quan, trạng thái phát hành
+- [x] **QT3c - giao diện trang quản trị** (**ĐÃ GỘP 17/12, PR #117, deploy production xanh, 302 kiểm lại đạt; rà opus ĐẠT CÓ GÓP Ý đã sửa. Bước kế: BG-0019 mục 3 điểm 2 = PR3c**) (17/12, nhánh `qt3c/giao-dien-quan-tri`): mã xong (khung thanh bên + thanh trên, tab Tổng quan, trạng thái phát hành
   từng mục, nhãn tiếng Việt cho nhật ký + test quét mã nguồn, biểu ngữ môi trường thử, font/biểu tượng tự phục vụ, sáng/tối). **Chủ dự án ĐÃ DUYỆT
   17/12**, PR #117 (nháp) chờ rà opus rồi gộp. **Bước kế và thứ tự toàn bộ việc còn lại (kể cả app Windows + Android): phiếu `BG-0019` mục 3.**
 - [ ] **QT2b - xác thực chỉ bằng Cloudflare Access** (17/12, nhánh `qt2b/access-only`, phiếu `BG-0017`): XD-0077 HOÀN THÀNH, bộ quy ước `v13.105.0`

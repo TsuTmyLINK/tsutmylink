@@ -71,5 +71,5 @@ Linux, macOS, iOS: DỪNG (ADR-0009), không làm.
 
 ## 6. Kết quả xử lý (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
+- **Đã làm**: mục 3 điểm 1 XONG: rà opus (ĐẠT CÓ GÓP Ý, đã sửa: giấy phép Apache-2.0 biểu tượng, `Object.hasOwn`, test `giam_sat`), CI xanh, gộp #117 bằng `duyet-pr.py`, deploy production xanh, `/` và `/nhay/api/con-han` vẫn 302. Còn: điểm 2 (PR3c) trở đi; phiếu vẫn MỞ.
+- **Ngày**: 17/12/2026
