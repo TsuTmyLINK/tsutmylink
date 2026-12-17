@@ -1365,6 +1365,38 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
     expect((await goi(qt, 'POST', '/api/danh-ba/phat-hanh', { bam, hien_hanh_so: 2, ban_truoc_hong: true, ly_do: 'xem tu truoc', xac_thuc })).j['loi']).toBe('ban-hien-hanh-da-doi');
   });
 
+  it('U: rút bản bằng tay trên R2 (tệp bị xoá hoặc thay bằng bản cũ) ⇒ vẫn phát hành được, số không lùi', async () => {
+    const { chu, qt } = await haiNguoi();
+    await themMuc(chu);
+    expect((await phat(qt)).status).toBe(200);
+    await themMuc(chu, { ten: 'B' });
+    expect((await phat(qt)).j['so']).toBe(2);
+    r2.datTho(DUONG_BAN, can(r2.kho.get(duongLichSu(1))).bin);
+    expect((await phat(qt)).j['so']).toBe(3);
+    r2.kho.delete(DUONG_BAN);
+    expect((await phat(qt, undefined, true)).j['loi']).toBe('ban-truoc-hong');
+    expect((await phat(qt)).j['so']).toBe(4);
+    expect(await banDangPhuc()).toBe(4);
+  });
+
+  it('bản khác lên đúng lúc người bấm đang xác thực passkey ⇒ 409, không ghi yêu cầu', async () => {
+    const chu = await taoChu(2);
+    await themMuc(chu);
+    expect((await phat(chu)).status).toBe(200);
+    nhich();
+    const bam = (await xemTruoc(chu)).bam;
+    const xac_thuc = await ganHanhDong(chu, 'danh_ba.phat_hanh', 'nhap', { bam, ban_truoc_hong: '0', hien_hanh_so: '1' });
+    const batch = env.DB.batch.bind(env.DB);
+    env.DB.batch = (ds) => {
+      sqlite.exec("INSERT OR IGNORE INTO ban_phat (so, loai, bam, trang_thai, phat_boi, ly_do, phat_luc) SELECT 2, 'phat_hanh', 'x', 'da_phat', phat_boi, 'chen', phat_luc FROM ban_phat WHERE so = 1");
+      return batch(ds);
+    };
+    const r = await goi(chu, 'POST', '/api/danh-ba/phat-hanh', { bam, hien_hanh_so: 1, ban_truoc_hong: false, ly_do: 'chen giua', xac_thuc });
+    env.DB.batch = batch;
+    expect(r.status).toBe(409);
+    expect((sqlite.prepare('SELECT COUNT(*) AS c FROM yeu_cau_phat').get() as { c: number }).c).toBe(1);
+  });
+
   it('S: nội dung từng bị đánh dấu hỏng, phát lại với số khác ⇒ vẫn không khôi phục một mình được', async () => {
     const { chu, qt } = await haiNguoi();
     await themMuc(chu);

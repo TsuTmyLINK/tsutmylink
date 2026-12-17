@@ -200,7 +200,13 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
   // Khai báo trên gắn với ĐÚNG bản người bấm đã thấy ở xem trước: có bản khác lên chen giữa ⇒ từ chối, không đánh dấu nhầm bản.
   const thay = than['hien_hanh_so'];
   if (thay !== null && (typeof thay !== 'number' || !Number.isSafeInteger(thay))) return loi(400, 'hien-hanh-so');
+  // Chưa có bản nào đang phục vụ thì không có gì để khai hỏng (vd. tệp R2 vừa bị xoá tay: đánh dấu bản cũ qua `ban-phat/{so}/hong`).
+  if (truocHong && thay === null) return loi(400, 'ban-truoc-hong');
   if (await dung(n, SQL_DONG_BANG)) return loi(409, 'dong-bang');
+  // Số lớn nhất trong sổ chỉ dùng để phát hiện bản khác chen vào, KHÔNG so với số trên R2: runbook rút bản bằng tay có thể để R2 ở số cũ hơn sổ.
+  // Đọc sổ giữa hai lần hỏi R2 (R2 luôn được ghi trước sổ): bản chen vào trước lúc đọc sổ thì lần hỏi thứ hai thấy ngay.
+  await doiSoat(n);
+  const soCuoi = (await n.db.prepare("SELECT IFNULL(MAX(so), 0) AS m FROM ban_phat WHERE trang_thai = 'da_phat'").first<{ m: number }>())?.m ?? 0;
   if ((await doiSoat(n)) !== thay) return loi(409, 'ban-hien-hanh-da-doi');
   const hai = await dung(n, SQL_HAI_NGUOI);
   const { nd } = await docNhap(n.db);
@@ -215,7 +221,7 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
   }
   await trongTran(n, 'phat_hanh');
   const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.phat_hanh', 'nhap', { bam, ban_truoc_hong: truocHong ? '1' : '0', hien_hanh_so: String(thay ?? '') });
-  n.rao.push(...raoChan(n.db, "NOT EXISTS (SELECT 1 FROM ban_phat WHERE trang_thai = 'da_phat' AND so > ?)", thay ?? 0));
+  n.rao.push(...raoChan(n.db, "(SELECT IFNULL(MAX(so), 0) FROM ban_phat WHERE trang_thai = 'da_phat') = ?", soCuoi));
   // Rào chắn: không bị đóng băng, luật hai người không đổi, (khi hai người) vẫn chưa sửa nháp - tất cả xét lại trong giao dịch ghi.
   n.rao.push(...raoChan(n.db, `NOT (${SQL_DONG_BANG}) AND (${SQL_HAI_NGUOI}) = ?`, hai ? 1 : 0));
   if (hai) n.rao.push(...raoChan(n.db, 'NOT EXISTS (SELECT 1 FROM dm_nguoi_sua WHERE tai_khoan_id = ?)', me));
