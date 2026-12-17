@@ -49,3 +49,13 @@
 ## 4. Kết quả xử lý
 
 PR3b (#109) đã gộp vào `main` 17/12/2026, CI Admin xanh, migration 0004 + deploy production thành công. Việc kế: PR3b-ui rồi PR3c (mục 2-3). Giữ phiếu MỞ tới khi PR3c xong.
+
+## 5. Bắt đầu phiên sau (agent `agent-tsutmylink`, 17/12/2026)
+
+Phiên này đóng ở ngưỡng ngữ cảnh: không còn tiến trình nền, khoá hay theo dõi nào treo. `main` đang ở `2d8fff4` (+ PR tài liệu chốt phiên #110 nếu đã gộp).
+
+1. Đọc `AGENTS.md`, `logs/STATE.md`, phiếu này, rồi `docs/adr/ADR-0019-*` mục 2.3-2.4 và `docs/security/qt0-spike.md` khi cần. `akb start "QT3 PR3b-ui"`.
+2. **Việc kế 1 - PR3b-ui** (Sonnet, `admin/web/`): màn Phát hành. Đã có API: `GET xem-truoc` (bam, noi_dung, loi, khac_biet, muc_an, trung_ban_hong, con_nguoi_phat_duoc, toi_da_sua, hien_hanh_so, hai_nguoi, dong_bang), `GET ban-phat` + `ban-phat/{so}`, `POST phat-hanh|khoi-phuc|yeu-cau/{id}/duyet|huy|dong-bang|ban-phat/{so}/hong`, `POST he-thong/dong-bang/go`. Mọi POST ghi cần `xac_thuc` = thử thách WebAuthn gắn hành động (xem `GAN_HANH_DONG` trong `quyen.ts` và `kiemGanHanhDong` trong `api.ts`; nội dung gắn của phát hành là `{bam, ban_truoc_hong:'0'|'1', hien_hanh_so}`). Phải hiện: xem trước + bảng khác biệt + dấu đổi tên miền, `muc_an`, hỏi rõ "bản đang phục vụ có hỏng không", báo `trung_ban_hong` / `con_nguoi_phat_duoc` / `toi_da_sua`, nút đóng băng + gỡ, duyệt/huỷ khôi phục (xem bản gốc bằng `ban-phat/{so}` trước khi duyệt). Mô hình: giao diện cần chủ dự án duyệt bố cục (hỏi trước khi làm).
+3. **Việc kế 2 - PR3c** (Opus lập, Sonnet làm): bucket R2 thử + `danhba-tmylink-thu.tsumind.com`, binding `DB`/`KHO` + `vars.KHOA_CONG_KHAI` ở `admin/ky/wrangler.jsonc`, service binding `KY` ở `admin/wrangler.jsonc` (deploy Worker ký TRƯỚC Worker quản trị), khoá thử qua stdin (`wrangler secret put`, không in), job deploy Worker ký, runbook khoá + runbook rút bản/đóng băng (xem mục 2-3 phiếu này). Thiếu quyền ⇒ phiếu `XD` + việc 👤 vào STATE. 👤 khoá production do chủ dự án tự chạy.
+4. Việc 👤 còn: tạo chủ đầu tiên trên staging (`docs/runbooks/QUAN-TRI-HA-TANG.md` mục 4) + 2 passkey rồi thử lượt 409 `xung-dot`; winget #496348; nghiệm thu icon (HD-0163).
+5. Cuối phiên: cập nhật phiếu mới (BG-0016), STATE, PLAN, `akb close`, `akb sync --project tsutmylink`.
