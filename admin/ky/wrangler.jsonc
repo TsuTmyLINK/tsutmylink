@@ -1,6 +1,6 @@
 // Worker ký Danh bạ `tsutmylink-danhba-ky` (ADR-0019 mục 2.4). KHÔNG route, KHÔNG workers.dev, KHÔNG preview: chỉ đạt được qua
 // service binding `KY` của Worker quản trị. Khoá ký là secret `KHOA_KY` (wrangler secret put, qua stdin), không nằm trong tệp này.
-// Binding D1/R2 thêm ở PR3b/PR3c khi có logic và hạ tầng.
+// Binding D1/R2 + khoá công khai: môi trường thử đã khai (PR3c); production khai khi dựng bucket thật (QT7, 👤 khoá).
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "tsutmylink-danhba-ky",
@@ -11,6 +11,15 @@
   "preview_urls": false,
   "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
   "env": {
-    "staging": { "name": "tsutmylink-danhba-ky-thu", "workers_dev": false, "preview_urls": false, "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } } }
+    "staging": {
+      "name": "tsutmylink-danhba-ky-thu",
+      "workers_dev": false,
+      "preview_urls": false,
+      "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
+      "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri-thu", "database_id": "da9a66db-c7df-4390-8d83-6f5b18f92afb" }],
+      "r2_buckets": [{ "binding": "KHO", "bucket_name": "tsutmylink-danhba-thu" }],
+      // Khoá công khai THỬ (khoá riêng là secret KHOA_KY của Worker thử, không dùng ở production).
+      "vars": { "KHOA_CONG_KHAI": "bnVKzJNZ14WLZgUmYg4EWeIyltdrabn8bAwPgOylhB4" }
+    }
   }
 }

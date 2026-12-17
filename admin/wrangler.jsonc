@@ -31,6 +31,8 @@
       "routes": [{ "pattern": "quantri-tmylink-thu.tsumind.com", "custom_domain": true }],
       "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-quantri-thu", "database_id": "da9a66db-c7df-4390-8d83-6f5b18f92afb", "migrations_dir": "migrations" }],
       "vars": { "ACCESS_TEAM": "purple-cake-8f2a.cloudflareaccess.com", "ACCESS_AUD": "61aed818571bd238648b6e23573a594cbe3106520a87f3030feb95b62b017275", "MOI_TRUONG": "staging", "TEN_MIEN": "quantri-tmylink-thu.tsumind.com" },
+      // Worker ký thử phải deploy TRƯỚC Worker quản trị thử (service binding cần đích đã tồn tại).
+      "services": [{ "binding": "KY", "service": "tsutmylink-danhba-ky-thu" }],
       "ratelimits": [
         { "name": "RL_DOC", "namespace_id": "4111", "simple": { "limit": 300, "period": 60 } },
         { "name": "RL_GHI", "namespace_id": "4112", "simple": { "limit": 60, "period": 60 } }
