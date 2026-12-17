@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Quản trị Tsu Tmy LINK
-  version: 0.2.0
+  version: 0.3.0
 servers:
   - url: https://quantri-tmylink.tsumind.com
 security:
@@ -37,8 +37,28 @@ components:
           enum: [khong-co, phuong-thuc, noi-bo, chua-dang-nhap, khong-du-quyen, csrf, qua-nhieu-lan, can-xac-thuc-lai, can-xac-thuc-hanh-dong,
             xac-thuc-that-bai, lien-ket-khong-hop-le, ly-do, ten, email, ten-passkey, noi-dung, hanh-dong, kieu-noi-dung, qua-lon,
             than-khong-hop-le, email-da-co, passkey-da-co, passkey-cuoi, da-khoa, chua-khoa, da-xoa, chua-xoa, khong-doi, chua-bat,
-            trang-thai, chua-du-24-gio, de-nghi-het-han, nguoi-duyet-het-hieu-luc, da-bat, chua-du-hai-nguoi, de-nghi-da-co, xung-dot]
+            trang-thai, chua-du-24-gio, de-nghi-het-han, nguoi-duyet-het-hieu-luc, da-bat, chua-du-hai-nguoi, de-nghi-da-co, xung-dot,
+            url-cu-phap, url-noi-bo, url-bi-mat, mo-ta, tu-khoa, bieu-tuong, du-lieu, vi-tri, nhom-khong-co, nhom-con-muc, nhom-da-xoa,
+            qua-nhieu-muc]
     LyDo: { type: string, minLength: 3, maxLength: 500, description: Lý do bằng chữ, ghi vào kiểm toán (L6) }
+    PhienBan: { type: integer, minimum: 1, description: "Phiên bản dòng đã đọc; khác phiên bản đang lưu ⇒ 409 xung-dot (không ghi đè sửa của người khác)" }
+    Nhom:
+      type: object
+      required: [ten, bieu_tuong]
+      properties:
+        ten: { type: string, minLength: 1, maxLength: 200, description: Chuẩn hoá NFC ở máy chủ }
+        bieu_tuong: { type: string, pattern: '^[a-z0-9_]{0,100}$', description: "Tên biểu tượng Material, rỗng = mặc định" }
+    Muc:
+      type: object
+      required: [nhom, ten, mo_ta, url, tu_khoa, sso, an]
+      properties:
+        nhom: { type: [string, "null"], description: "id nhóm chưa xoá, null = không nhóm" }
+        ten: { type: string, minLength: 1, maxLength: 200 }
+        mo_ta: { type: string, maxLength: 4000 }
+        url: { type: string, maxLength: 2048, description: "Phải đạt bộ kiểm của lõi ở mức công khai; trượt ⇒ 400 url-cu-phap | url-noi-bo | url-bi-mat, không lưu" }
+        tu_khoa: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 60 } }
+        sso: { type: boolean }
+        an: { type: boolean, description: "true = không vào bản phát" }
     PhanHoiWebAuthn: { type: object, description: PublicKeyCredential dạng JSON (toJSON) của trình duyệt }
     TuyChonWebAuthn:
       type: object
@@ -176,3 +196,35 @@ paths:
     get: { summary: "100 dòng kiểm toán mới nhất (`?truoc=<id>` để lùi trang) - chu, quan_tri, giam_sat", security: [{ phien: [] }], responses: { "200": { description: OK } } }
   /api/kiem-toan/kiem-chuoi:
     get: { summary: "Kiểm chuỗi băm toàn nhật ký", security: [{ phien: [] }], responses: { "200": { description: "{ok, hong_tai, so_dong}" } } }
+
+  # ----- QT3: soạn nháp Danh bạ hệ thống (xem: 4 vai trò; ghi: chu, quan_tri, bien_tap). Mỗi lượt ghi gồm dòng kiểm toán + `dm_nguoi_sua` -----
+  /api/danh-ba:
+    get: { summary: "Toàn bộ nháp: nhom + muc (kể cả đã xoá mềm), nguoi_sua kể từ bản phát trước", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/nhom:
+    post: { summary: "Thêm nhóm (xếp cuối)", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/Nhom' } } } }, responses: { "201": { description: "{id}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/nhom/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Sửa nhóm", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { allOf: [{ $ref: '#/components/schemas/Nhom' }, { type: object, required: [phien_ban], properties: { phien_ban: { $ref: '#/components/schemas/PhienBan' } } }] } } } }, responses: { "200": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/nhom/{id}/xoa:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Xoá mềm nhóm", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { type: object, required: [phien_ban], properties: { phien_ban: { $ref: '#/components/schemas/PhienBan' } } } } } }, responses: { "200": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/nhom/{id}/khoi-phuc:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Khôi phục nhóm (xếp cuối)", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { type: object, required: [phien_ban], properties: { phien_ban: { $ref: '#/components/schemas/PhienBan' } } } } } }, responses: { "200": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/nhom/{id}/vi-tri:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Chuyển nhóm tới vị trí (đếm từ 0) trong danh sách chưa xoá cùng cấp", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { type: object, required: [phien_ban, vi_tri], properties: { phien_ban: { $ref: '#/components/schemas/PhienBan' }, vi_tri: { type: integer, minimum: 0 } } } } } }, responses: { "200": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/muc:
+    post: { summary: "Thêm mục (xếp cuối)", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/Muc' } } } }, responses: { "201": { description: "{id}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/muc/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Sửa mục", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { allOf: [{ $ref: '#/components/schemas/Muc' }, { type: object, required: [phien_ban], properties: { phien_ban: { $ref: '#/components/schemas/PhienBan' } } }] } } } }, responses: { "200": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/muc/{id}/xoa:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Xoá mềm mục", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { type: object, required: [phien_ban], properties: { phien_ban: { $ref: '#/components/schemas/PhienBan' } } } } } }, responses: { "200": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/muc/{id}/khoi-phuc:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Khôi phục mục (xếp cuối)", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { type: object, required: [phien_ban], properties: { phien_ban: { $ref: '#/components/schemas/PhienBan' } } } } } }, responses: { "200": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/muc/{id}/vi-tri:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Chuyển mục tới vị trí (đếm từ 0) trong danh sách chưa xoá cùng cấp", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { type: object, required: [phien_ban, vi_tri], properties: { phien_ban: { $ref: '#/components/schemas/PhienBan' }, vi_tri: { type: integer, minimum: 0 } } } } } }, responses: { "200": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }

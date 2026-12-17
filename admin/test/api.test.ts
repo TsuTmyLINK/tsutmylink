@@ -762,6 +762,167 @@ describe('nhật ký kiểm toán chuỗi băm (L7)', () => {
   });
 });
 
+describe('nháp Danh bạ hệ thống (QT3)', () => {
+  const MUC = { nhom: null, ten: 'Một cửa', mo_ta: 'Thủ tục', url: 'https://motcua.moh.gov.vn/', tu_khoa: ['thu tuc'], sso: false, an: false };
+  interface Ban3 {
+    nhom: { id: string; ten: string; phien_ban: number; thu_tu: number; xoa_luc: string | null }[];
+    muc: (Omit<typeof MUC, 'nhom'> & { nhom: string | null; id: string; khoa: string; phien_ban: number; thu_tu: number; xoa_luc: string | null })[];
+    nguoi_sua: { ten: string }[];
+  }
+  const xem = async (b: Ban) => (await goi(b, 'GET', '/api/danh-ba')).j as unknown as Ban3;
+  async function themMuc(b: Ban, o: Record<string, unknown> = {}): Promise<string> {
+    const r = await goi(b, 'POST', '/api/danh-ba/muc', { ...MUC, ...o });
+    expect(r).toMatchObject({ status: 201 });
+    return r.j['id'] as string;
+  }
+  async function themNhom(b: Ban, ten: string): Promise<string> {
+    const r = await goi(b, 'POST', '/api/danh-ba/nhom', { ten, bieu_tuong: 'folder' });
+    expect(r).toMatchObject({ status: 201 });
+    return r.j['id'] as string;
+  }
+
+  it('chưa đăng nhập không đọc, không ghi được', async () => {
+    expect((await goi(null, 'GET', '/api/danh-ba')).status).toBe(401);
+    expect((await goi(null, 'POST', '/api/danh-ba/muc', MUC)).status).toBe(401);
+  });
+
+  it.each(['chu', 'quan_tri', 'bien_tap', 'giam_sat'])('ma trận vai trò %s × mọi đường danh bạ', async (vai) => {
+    const chu = await taoChu();
+    const b = vai === 'chu' ? chu : await taoNguoi(chu, `${vai}@example.com`, vai);
+    expect((await goi(b, 'GET', '/api/danh-ba')).status).toBe(200);
+    const sua = (MA_TRAN['danh_ba.sua'] as readonly string[]).includes(vai);
+    expect(sua).toBe(vai !== 'giam_sat');
+    const id = 'AAAAAAAAAAAAAAAA';
+    for (const loai of ['nhom', 'muc']) {
+      for (const duoi of ['', `/${id}`, `/${id}/xoa`, `/${id}/khoi-phuc`, `/${id}/vi-tri`]) {
+        const than = { ...MUC, bieu_tuong: '', phien_ban: 1, vi_tri: 0 };
+        const r = await goi(b, 'POST', `/api/danh-ba/${loai}${duoi}`, than);
+        if (sua) expect(r.status, `${vai} ${loai}${duoi}`).toBe(duoi === '' ? 201 : 404);
+        else expect(r, `${vai} ${loai}${duoi}`).toEqual({ status: 403, j: { loi: 'khong-du-quyen' } });
+      }
+    }
+  });
+
+  it.each([
+    ['http://motcua.moh.gov.vn/', 'url-cu-phap'],
+    ['https://user@motcua.moh.gov.vn/', 'url-cu-phap'],
+    ['https://xn--e1afmkfd.vn/', 'url-cu-phap'],
+    ['https://192.168.1.10/', 'url-noi-bo'],
+    ['https://mail.noibo.local/', 'url-noi-bo'],
+    ['https://a.gov.vn/?access_token=abc123def456', 'url-bi-mat'],
+  ])('từ chối %s (%s), không lưu gì kể cả kiểm toán', async (url, ma) => {
+    const chu = await taoChu();
+    const truoc = dongKiemToan().length;
+    expect(await goi(chu, 'POST', '/api/danh-ba/muc', { ...MUC, url })).toEqual({ status: 400, j: { loi: ma } });
+    expect((await xem(chu)).muc).toEqual([]);
+    expect(dongKiemToan()).toHaveLength(truoc);
+    const id = await themMuc(chu);
+    expect(await goi(chu, 'POST', `/api/danh-ba/muc/${id}`, { ...MUC, url, phien_ban: 1 })).toEqual({ status: 400, j: { loi: ma } });
+    expect((await xem(chu)).muc[0]).toMatchObject({ url: MUC.url, phien_ban: 1 });
+  });
+
+  it.each([
+    [{ ten: '   ' }, 'ten'],
+    [{ ten: 'a\u0007b' }, 'ten'],
+    [{ ten: 'x'.repeat(201) }, 'ten'],
+    [{ mo_ta: 5 }, 'mo-ta'],
+    [{ tu_khoa: 'abc' }, 'tu-khoa'],
+    [{ tu_khoa: [''] }, 'tu-khoa'],
+    [{ sso: 1 }, 'du-lieu'],
+    [{ nhom: 'khong-ton-tai' }, 'nhom-khong-co'],
+  ])('dữ liệu sai %j ⇒ 400 %s', async (o, ma) => {
+    const chu = await taoChu();
+    expect(await goi(chu, 'POST', '/api/danh-ba/muc', { ...MUC, ...o })).toEqual({ status: 400, j: { loi: ma } });
+  });
+
+  it('chữ lưu dạng NFC, từ khoá trùng gộp lại, trường lạ (giám sát, dải IP) không vào CSDL', async () => {
+    const chu = await taoChu();
+    await themMuc(chu, { ten: 'Một cửa'.normalize('NFD'), tu_khoa: ['a', 'a'], monitor: true, private_targets: ['10.0.0.0/8'] });
+    const m = (await xem(chu)).muc[0];
+    expect(m?.ten).toBe('Một cửa'.normalize('NFC'));
+    expect(m?.tu_khoa).toEqual(['a']);
+    expect(Object.keys(can(m)).sort()).toEqual(['an', 'id', 'khoa', 'mo_ta', 'nhom', 'phien_ban', 'sso', 'ten', 'thu_tu', 'tu_khoa', 'url', 'xoa_luc']);
+  });
+
+  it('sửa giữ khoá ổn định, tăng phiên bản; phiên bản cũ ⇒ 409 không ghi đè', async () => {
+    const chu = await taoChu();
+    const id = await themMuc(chu);
+    const khoa = (await xem(chu)).muc[0]?.khoa;
+    expect(khoa).toMatch(/^muc-[a-z0-9-]+$/);
+    expect((await goi(chu, 'POST', `/api/danh-ba/muc/${id}`, { ...MUC, ten: 'Tên A', phien_ban: 1 })).status).toBe(200);
+    expect(await goi(chu, 'POST', `/api/danh-ba/muc/${id}`, { ...MUC, ten: 'Tên B', phien_ban: 1 })).toEqual({ status: 409, j: { loi: 'xung-dot' } });
+    expect((await xem(chu)).muc).toMatchObject([{ ten: 'Tên A', khoa, phien_ban: 2 }]);
+  });
+
+  it('rào chắn: dòng đổi giữa lúc đọc và lúc ghi ⇒ 409, cả lô bị huỷ', async () => {
+    const chu = await taoChu();
+    const id = await themMuc(chu);
+    const truoc = dongKiemToan().length;
+    const goc = env.DB;
+    const batch = goc.batch.bind(goc);
+    goc.batch = ((ds: D1PreparedStatement[]) => {
+      goc.batch = batch;
+      sqlite.prepare("UPDATE dm_muc SET ten = 'Người khác', phien_ban = 2 WHERE id = ?").run(id);
+      return batch(ds);
+    });
+    expect(await goi(chu, 'POST', `/api/danh-ba/muc/${id}`, { ...MUC, ten: 'Của tôi', phien_ban: 1 })).toEqual({ status: 409, j: { loi: 'xung-dot' } });
+    expect((await xem(chu)).muc[0]?.ten).toBe('Người khác');
+    expect(dongKiemToan()).toHaveLength(truoc);
+  });
+
+  it('xoá mềm rồi khôi phục; nhóm còn mục không xoá được; mục của nhóm đã xoá không khôi phục được', async () => {
+    const chu = await taoChu();
+    const nhom = await themNhom(chu, 'Y tế');
+    const id = await themMuc(chu, { nhom });
+    expect(await goi(chu, 'POST', `/api/danh-ba/nhom/${nhom}/xoa`, { phien_ban: 1 })).toEqual({ status: 409, j: { loi: 'nhom-con-muc' } });
+    expect((await goi(chu, 'POST', `/api/danh-ba/muc/${id}/xoa`, { phien_ban: 1 })).status).toBe(200);
+    expect((await xem(chu)).muc[0]?.xoa_luc).not.toBeNull();
+    expect(await goi(chu, 'POST', `/api/danh-ba/muc/${id}`, { ...MUC, phien_ban: 2 })).toEqual({ status: 409, j: { loi: 'da-xoa' } });
+    expect((await goi(chu, 'POST', `/api/danh-ba/nhom/${nhom}/xoa`, { phien_ban: 1 })).status).toBe(200);
+    expect(await goi(chu, 'POST', `/api/danh-ba/muc/${id}/khoi-phuc`, { phien_ban: 2 })).toEqual({ status: 409, j: { loi: 'nhom-da-xoa' } });
+    expect((await goi(chu, 'POST', `/api/danh-ba/nhom/${nhom}/khoi-phuc`, { phien_ban: 2 })).status).toBe(200);
+    expect((await goi(chu, 'POST', `/api/danh-ba/muc/${id}/khoi-phuc`, { phien_ban: 2 })).status).toBe(200);
+    expect((await xem(chu)).muc[0]).toMatchObject({ xoa_luc: null, nhom, phien_ban: 3 });
+  });
+
+  it('sắp thứ tự trong nhóm, không chạm nhóm khác; vị trí ngoài danh sách ⇒ 400', async () => {
+    const chu = await taoChu();
+    const nhom = await themNhom(chu, 'Y tế');
+    const a = await themMuc(chu, { nhom, ten: 'A' });
+    await themMuc(chu, { nhom, ten: 'B' });
+    const c = await themMuc(chu, { nhom, ten: 'C' });
+    await themMuc(chu, { ten: 'Ngoài nhóm' });
+    expect((await goi(chu, 'POST', `/api/danh-ba/muc/${c}/vi-tri`, { phien_ban: 1, vi_tri: 0 })).status).toBe(200);
+    const ten = (await xem(chu)).muc.filter((m) => m.nhom === nhom).map((m) => m.ten);
+    expect(ten).toEqual(['C', 'A', 'B']);
+    expect((await xem(chu)).muc.find((m) => m.ten === 'Ngoài nhóm')?.thu_tu).toBe(0);
+    expect(await goi(chu, 'POST', `/api/danh-ba/muc/${a}/vi-tri`, { phien_ban: 1, vi_tri: 3 })).toEqual({ status: 400, j: { loi: 'vi-tri' } });
+    const n2 = await themNhom(chu, 'Giáo dục');
+    expect((await goi(chu, 'POST', `/api/danh-ba/nhom/${n2}/vi-tri`, { phien_ban: 1, vi_tri: 0 })).status).toBe(200);
+    expect((await xem(chu)).nhom.map((x) => x.ten)).toEqual(['Giáo dục', 'Y tế']);
+  });
+
+  it('đổi nhóm ⇒ xếp cuối nhóm mới', async () => {
+    const chu = await taoChu();
+    const nhom = await themNhom(chu, 'Y tế');
+    await themMuc(chu, { nhom, ten: 'A' });
+    await themMuc(chu, { nhom, ten: 'B' });
+    const x = await themMuc(chu, { ten: 'X' });
+    expect((await goi(chu, 'POST', `/api/danh-ba/muc/${x}`, { ...MUC, nhom, ten: 'X', phien_ban: 1 })).status).toBe(200);
+    expect((await xem(chu)).muc.map((m) => m.ten)).toEqual(['A', 'B', 'X']);
+  });
+
+  it('mọi lượt sửa ghi người sửa + dòng kiểm toán trong chuỗi', async () => {
+    const chu = await taoChu();
+    const bt = await taoNguoi(chu, 'bt@example.com', 'bien_tap');
+    expect((await xem(chu)).nguoi_sua).toEqual([]);
+    await themMuc(bt);
+    expect((await xem(chu)).nguoi_sua.map((x) => x.ten)).toEqual(['bt']);
+    expect(dongKiemToan().at(-1)).toMatchObject({ ai: `tk:${bt.id}`, hanh_dong: 'danh_ba.muc.them' });
+    expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: true });
+  });
+});
+
 describe('hợp đồng openapi.yaml ⇄ bộ định tuyến', () => {
   it('mọi đường /api khai trong hợp đồng đều tới được bộ định tuyến, số đường khớp hai phía', async () => {
     const chu = await taoChu();

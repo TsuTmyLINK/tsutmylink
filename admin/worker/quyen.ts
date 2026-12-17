@@ -20,7 +20,9 @@ export type HanhDong =
   | 'kiem_toan.xem'
   | 'de_nghi.xem'
   | 'he_thong.tat_hai_nguoi'
-  | 'he_thong.bat_hai_nguoi';
+  | 'he_thong.bat_hai_nguoi'
+  | 'danh_ba.xem'
+  | 'danh_ba.sua';
 
 const QUAN_LY: readonly VaiTro[] = ['chu', 'quan_tri'];
 
@@ -41,6 +43,9 @@ export const MA_TRAN: Readonly<Record<HanhDong, readonly VaiTro[]>> = {
   'de_nghi.xem': QUAN_LY,
   'he_thong.tat_hai_nguoi': QUAN_LY,
   'he_thong.bat_hai_nguoi': QUAN_LY,
+  // Soạn nháp Danh bạ hệ thống (QT3). Phát hành là quyền riêng, không suy từ `danh_ba.sua`.
+  'danh_ba.xem': VAI_TRO,
+  'danh_ba.sua': ['chu', 'quan_tri', 'bien_tap'],
 };
 
 export function duoc(vai: string, hd: HanhDong): boolean {
