@@ -49,6 +49,18 @@ node scripts/tao-chu-dau-tien.mjs --env staging --email <email trong danh sách 
   tạo passkey, rồi vào "Tài khoản của tôi" thêm passkey thứ hai trên thiết bị khác (cần ≥ 2 passkey để được phát hành). Xoá tệp `--ra`.
 - Lặp lại với `--env production` khi ra mắt (QT7).
 
+### 4b. Nhập danh bạ từ gói cấu hình vào nháp (một lần, QT3)
+
+Sau khi migration `0003_danh_ba.sql` đã áp ở môi trường đó, từ thư mục `admin/`:
+
+```sh
+npm run build:wasm
+node scripts/nhap-tu-goi.mjs --env staging --goi ../packs/an-giang-nui-cam.json
+```
+
+- Chỉ chạy khi nháp đang trống; một liên kết trượt bộ kiểm ⇒ không ghi gì. Giữ `key` của gói, bỏ giám sát và tên đơn vị.
+- Lệnh ghi dòng kiểm toán `danh_ba.nhap_tu_goi` nối vào chuỗi băm. Kết quả là NHÁP: chưa ai thấy cho tới khi phát hành.
+
 ## 5. Cửa khẩn cấp: Chủ hệ thống mất hết passkey (CONTROL_PLANE.md mục 3)
 
 Chỉ chủ dự án; không có tài khoản cửa sau nào trong mã. Cùng lệnh, thêm `--khan-cap` và email của tài khoản `chu` đang có:

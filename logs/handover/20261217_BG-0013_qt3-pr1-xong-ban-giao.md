@@ -37,4 +37,7 @@ PR1 (#104, đã gộp): `crates/tmylink-url` (bộ kiểm liên kết, mức cô
 
 ## 4. Kết quả xử lý
 
-(phiên nhận điền)
+PR2 XONG (nhánh `qt3/danh-ba-soan-nhap`, 102 test, rà opus ĐẠT CÓ GÓP Ý; đã sửa: URL cũ vào kiểm toán chỉ ghi tên miền, lỗi tải danh bạ không làm hỏng cả trang, trần dòng xoá mềm). Còn lại cho PR3:
+- Lệnh nhập `nhap-tu-goi.mjs` không ghi `dm_nguoi_sua` (FK tới tai_khoan) ⇒ PR3 coi nháp chưa từng phát hành (`ban_phat` trống) là phải có người duyệt thứ hai, hoặc thêm cờ nháp-từ-lệnh-nhập.
+- Worker ký kiểm lại cả bản phát bằng chính lõi Rust (NFC `Maybe`, ký tự bidi/độ rộng 0 còn lọt ở `hienThi`; lõi cũng chỉ chặn control).
+- Bảng `ban_phat` đã có trong migration 0003; PR3 chỉ thêm logic.

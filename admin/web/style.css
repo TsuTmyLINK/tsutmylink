@@ -12,3 +12,25 @@ button.nguy-hiem { color: #b3261e; }
 dialog { max-width: 36rem; }
 dialog textarea { width: 100%; box-sizing: border-box; }
 #thong-bao { min-height: 1.5em; font-weight: 600; }
+.phu { opacity: 0.75; }
+.loi { color: #b3261e; margin: 0.5rem 0; }
+.loi:empty { display: none; }
+.hang input[type="search"] { flex: 1 1 16rem; font: inherit; padding: 0.3rem 0.5rem; }
+.bieu-mau { display: grid; gap: 0.75rem; min-width: min(28rem, 80vw); }
+.bieu-mau h2 { margin: 0; font-size: 1.2rem; }
+.bieu-mau label { display: grid; gap: 0.25rem; }
+.bieu-mau label.chon { display: flex; gap: 0.5rem; align-items: center; }
+.bieu-mau input:not([type="checkbox"]), .bieu-mau select { font: inherit; padding: 0.35rem 0.5rem; }
+.dau-nhom { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-top: 1.25rem; }
+.dau-nhom h3 { margin: 0; flex: 1 1 12rem; font-size: 1.05rem; }
+.ds-muc { list-style: none; margin: 0.25rem 0 0; padding: 0; }
+.ds-muc li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+.ds-muc .ten { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.ds-muc small { opacity: 0.75; }
+.ds-muc em { font-size: 0.8em; border: 1px solid currentColor; border-radius: 999px; padding: 0 0.4em; font-style: normal; }
+.ds-muc [draggable="true"] { cursor: grab; }
+details { margin-top: 1.5rem; }
+.xem-truoc { width: min(36rem, 90vw); }
+.the { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.the li { display: grid; padding: 0.5rem 0.75rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 0.5rem; overflow-wrap: anywhere; }
+.the small { opacity: 0.75; }

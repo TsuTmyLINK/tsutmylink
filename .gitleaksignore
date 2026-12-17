@@ -1,1 +1,4 @@
 # Dương tính giả nay khai theo đường dẫn trong .gitleaks.toml (không phụ thuộc SHA, bền khi rebase).
+# Token giả trong test ca từ chối liên kết (QT3, commit cefc80b); bản sau dựng chuỗi lúc chạy.
+cefc80b8ab0c59f94476bb949d4349e008b25d73:admin/test/api.test.ts:generic-api-key:812
+cefc80b8ab0c59f94476bb949d4349e008b25d73:admin/test/nhap-tu-goi.test.ts:generic-api-key:37

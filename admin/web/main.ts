@@ -1,64 +1,17 @@
 // Trang quản trị (QT2): kích hoạt bằng liên kết một lần, đăng nhập passkey, tài khoản của tôi, quản lý tài khoản, đề nghị, nhật ký.
 // Chỉ dựng DOM bằng API an toàn (textContent, không innerHTML); không tài nguyên ngoài (CSP script-src 'self').
 // Máy chủ là nơi quyết quyền (L4): ẩn nút ở đây chỉ để gọn giao diện, không phải lớp bảo vệ.
+import { phanDanhBa } from './danh-ba';
+import { baoXong, datKhiHetPhien, el, nut, them, type O } from './dom';
 import { dangNhap, datCsrf, goi, kichHoat, LoiGoi, themPasskey, xacThucHanhDong } from './goi-api';
 
-type O = Record<string, unknown>;
-
 const goc = document.getElementById('goc') as HTMLElement;
-
-const THONG_BAO: Readonly<Record<string, string>> = {
-  'chua-dang-nhap': 'Phiên đã hết, hãy đăng nhập lại.',
-  'khong-du-quyen': 'Bạn không có quyền làm việc này.',
-  'qua-nhieu-lan': 'Thử quá nhiều lần, hãy đợi vài phút.',
-  'xac-thuc-that-bai': 'Xác minh passkey không thành công.',
-  'lien-ket-khong-hop-le': 'Liên kết không hợp lệ, đã dùng, hết hạn, hoặc không dành cho email đang đăng nhập Access.',
-  'ly-do': 'Cần ghi lý do (3-500 ký tự).',
-  'email-da-co': 'Email này đã có tài khoản.',
-  'passkey-cuoi': 'Không thu hồi được passkey cuối cùng của bạn.',
-  'chua-du-24-gio': 'Đề nghị chỉ thực hiện được sau 24 giờ kể từ lúc tạo.',
-  'de-nghi-het-han': 'Đề nghị đã quá 7 ngày, hãy tạo lại.',
-  'nguoi-duyet-het-hieu-luc': 'Người duyệt không còn quyền phát hành, hãy tạo lại đề nghị.',
-  'chua-du-hai-nguoi': 'Cần ít nhất hai người phát hành (mỗi người ≥ 2 passkey) mới bật được, và bạn phải là một trong số đó.',
-  'de-nghi-da-co': 'Bạn đã có một đề nghị giống hệt đang chờ.',
-  'xung-dot': 'Dữ liệu vừa thay đổi, hãy tải lại rồi thử lại.',
-  'can-xac-thuc-hanh-dong': 'Cần xác nhận lại bằng passkey cho đúng thao tác này.',
-};
 
 const VAI_TRO: Readonly<Record<string, string>> = { chu: 'Chủ hệ thống', quan_tri: 'Quản trị viên', bien_tap: 'Biên tập viên', giam_sat: 'Giám sát' };
 const TRANG_THAI: Readonly<Record<string, string>> = { cho_kich_hoat: 'Chờ kích hoạt', hoat_dong: 'Hoạt động', khoa: 'Đã khoá' };
 
-// `@cloudflare/workers-types` khai một `Element` toàn cục (HTMLRewriter) đè chữ ký `append` của DOM ⇒ dùng appendChild.
-function them(cha: Node, ...con: (Node | string)[]): void {
-  for (const c of con) cha.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(the: K, thuocTinh: O = {}, ...con: (Node | string | null)[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(the);
-  for (const [k, v] of Object.entries(thuocTinh)) {
-    if (k === 'onclick' && typeof v === 'function') e.addEventListener('click', v as EventListener);
-    else if (typeof v === 'string') e.setAttribute(k, v);
-    else if (v === true) e.setAttribute(k, '');
-  }
-  for (const c of con) if (c !== null) them(e, c);
-  return e;
-}
-
 const ngay = (s: unknown) => (typeof s === 'string' ? new Date(s).toLocaleString('vi-VN') : '');
 const chu = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
-
-function baoLoi(e: unknown): void {
-  const ma = e instanceof LoiGoi ? e.ma : '';
-  const thongDiep = THONG_BAO[ma] ?? (e instanceof Error && e.name === 'NotAllowedError' ? 'Đã huỷ hoặc hết thời gian xác minh passkey.' : `Lỗi: ${ma || 'không rõ'}`);
-  const tb = document.getElementById('thong-bao');
-  if (tb) tb.textContent = thongDiep;
-  if (ma === 'chua-dang-nhap') void moTrang();
-}
-
-function baoXong(s: string): void {
-  const tb = document.getElementById('thong-bao');
-  if (tb) tb.textContent = s;
-}
 
 // Hộp thoại nhập lý do (thao tác nhạy luôn kèm lý do bằng chữ - L6).
 function hoiLyDo(tieuDe: string): Promise<string | null> {
@@ -76,19 +29,6 @@ function hoiLyDo(tieuDe: string): Promise<string | null> {
     hop.showModal();
     o.focus();
   });
-}
-
-function nut(nhan: string, viec: () => Promise<void>, nguyHiem = false): HTMLButtonElement {
-  const b = el('button', { type: 'button', ...(nguyHiem ? { class: 'nguy-hiem' } : {}) }, nhan);
-  b.addEventListener('click', () => {
-    b.disabled = true;
-    viec()
-      .catch(baoLoi)
-      .finally(() => {
-        b.disabled = false;
-      });
-  });
-  return b;
 }
 
 function khung(...noiDung: Node[]): void {
@@ -477,7 +417,7 @@ async function moTrang(xoaThongBao = true): Promise<void> {
     return;
   }
   const vai = toi.tai_khoan.vai_tro;
-  const phan: HTMLElement[] = [phanCuaToi(toi)];
+  const phan: HTMLElement[] = [await phanDanhBa(vai !== 'giam_sat').catch(() => el('p', { role: 'alert' }, 'Không tải được Danh bạ. Các mục khác vẫn dùng được; thử tải lại trang.')), phanCuaToi(toi)];
   if (vai === 'chu' || vai === 'quan_tri') phan.push(await phanTaiKhoan(toi), await phanDeNghi(toi));
   if (vai !== 'bien_tap') phan.push(await phanKiemToan());
   const ra = nut('Đăng xuất', async () => {
@@ -488,6 +428,7 @@ async function moTrang(xoaThongBao = true): Promise<void> {
   if (!xoaThongBao) baoXong(cu);
 }
 
+datKhiHetPhien(() => void moTrang());
 const ma = location.pathname === '/kich-hoat' ? location.hash.slice(1) : '';
 if (/^[A-Za-z0-9_-]{43}$/.test(ma)) trangKichHoat(ma);
 else void moTrang();

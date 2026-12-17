@@ -17,8 +17,10 @@ import {
   rp,
   type KhoaDaLuu,
 } from './passkey';
+import { chu, docThan, ghi, loi, LoiApi, raoChan, type DuongPhien, type KetQua, type Ngu, type NguPhien } from './chung';
+import { DUONG_DANH_BA } from './danh-ba/duong';
 import { json } from './phan-hoi';
-import { cookieXoa, docCookie, docPhien, kiemCsrf, taoPhien, xacThucLaiConHan, type PhienDoc } from './phien';
+import { cookieXoa, docCookie, docPhien, kiemCsrf, taoPhien, xacThucLaiConHan } from './phien';
 import { capDuoc, duoc, GAN_HANH_DONG, tacDongDuoc, vaiPhatHanh, type HanhDong } from './quyen';
 import { donTanSuat, TRAN_LIEN_KET, TRAN_PASSKEY, vuotTran, type Tran } from './tan-suat';
 import { b64url, bangNhau, isoLuc, maNgauNhien, msTuIso, sha256Hex } from './tien-ich';
@@ -28,44 +30,6 @@ export const CHO_DE_NGHI_MS = 24 * 60 * 60 * 1000;
 // Đề nghị đã duyệt phải được thực hiện trong 7 ngày kể từ lúc tạo, quá hạn ⇒ tạo lại.
 export const HAN_DE_NGHI_MS = 7 * 24 * 60 * 60 * 1000;
 const THAN_TOI_DA = 16 * 1024;
-
-type KetQua = { res: Response; ma: string };
-
-interface Ngu {
-  req: Request;
-  env: Env;
-  db: D1Database;
-  bay: number;
-  email: string;
-  ip: string;
-  // Thân yêu cầu đã đọc XONG trước khi lấy `bay` và đọc phiên (giữ thân lại không kéo dài được phiên hay cửa sổ 5 phút).
-  than: string;
-  // Rào chắn đặt đầu MỌI lô ghi của yêu cầu này (xem `ghi`): trạng thái đã dùng để xét quyền phải còn nguyên lúc ghi.
-  rao: D1PreparedStatement[];
-}
-
-interface NguPhien extends Ngu {
-  phien: PhienDoc;
-  ai: string;
-}
-
-class LoiApi extends Error {
-  constructor(
-    readonly status: number,
-    readonly ma: string,
-  ) {
-    super(ma);
-  }
-}
-
-const loi = (status: number, ma: string): never => {
-  throw new LoiApi(status, ma);
-};
-
-// Rào chắn: câu lệnh đặt ĐẦU lô, làm cả lô thất bại (⇒ 409 `xung-dot`) nếu điều kiện SQL sai lúc ghi.
-function raoChan(db: D1Database, dieuKien: string, ...thamSo: unknown[]): D1PreparedStatement[] {
-  return [db.prepare(`INSERT INTO rao_chan (ok) SELECT CASE WHEN (${dieuKien}) THEN 1 END`).bind(...thamSo), db.prepare('DELETE FROM rao_chan')];
-}
 
 // "Vân tay" một tài khoản (?1 = id): mọi thứ dùng để xét phân cấp và tư cách người phát hành.
 const VAN_TAY_TK = `IFNULL((SELECT vai_tro || '|' || trang_thai || '|' || IFNULL(xoa_luc, '') || '|' || email FROM tai_khoan WHERE id = ?1), '')
@@ -103,26 +67,6 @@ async function docChuThan(req: Request): Promise<string> {
     }
     s += giaiMa.decode(value, { stream: true });
   }
-}
-
-function docThan(n: Ngu): Record<string, unknown> {
-  if (!(n.req.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) loi(415, 'kieu-noi-dung');
-  try {
-    const v: unknown = JSON.parse(n.than);
-    if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v as Record<string, unknown>;
-  } catch {
-    /* rơi xuống lỗi chung */
-  }
-  return loi(400, 'than-khong-hop-le');
-}
-
-// Chuỗi chữ một dòng, cắt khoảng trắng, không ký tự điều khiển.
-function chu(v: unknown, toiThieu: number, toiDa: number, ma: string): string {
-  if (typeof v !== 'string') return loi(400, ma);
-  const s = v.trim();
-  // eslint-disable-next-line no-control-regex
-  if (s.length < toiThieu || s.length > toiDa || /[\u0000-\u001f\u007f]/.test(s)) return loi(400, ma);
-  return s;
 }
 
 const lyDo = (v: unknown) => chu(v, 3, 500, 'ly-do');
@@ -194,19 +138,6 @@ async function capNhatCoHaiNguoi(db: D1Database, bay: number): Promise<void> {
 }
 
 // ---------- Kiểm toán + tần suất ----------
-
-// Điểm ghi DUY NHẤT của các đường API: tự gắn rào chắn của yêu cầu vào đầu lô.
-async function ghi(n: Ngu, ai: string, hanhDong: string, doiTuong: string, cau: D1PreparedStatement[], p: { lyDo?: string | null; truoc?: Record<string, unknown> | null; sau?: Record<string, unknown> | null } = {}) {
-  await ghiLo(n.db, n.rao.concat(cau), {
-    luc: isoLuc(n.bay),
-    ai,
-    hanh_dong: hanhDong,
-    doi_tuong: doiTuong,
-    ly_do: p.lyDo ?? null,
-    truoc: tomTat(p.truoc ?? null),
-    sau: tomTat(p.sau ?? null),
-  });
-}
 
 async function aiAccess(email: string): Promise<string> {
   return `access:${(await sha256Hex(`ai:${email}`)).slice(0, 16)}`;
@@ -1045,8 +976,6 @@ async function kiemChuoiKiemToan(n: NguPhien): Promise<KetQua> {
 const ID = '([A-Za-z0-9_-]{16})';
 const PK = '([A-Za-z0-9_-]{16,1366})';
 
-type DuongPhien = [string, RegExp, (n: NguPhien, m: RegExpMatchArray, url: URL) => Promise<KetQua>];
-
 const DUONG_PHIEN: readonly DuongPhien[] = [
   ['GET', /^\/api\/toi$/, (n) => toi(n)],
   ['POST', /^\/api\/dang-xuat$/, (n) => dangXuat(n)],
@@ -1077,6 +1006,7 @@ const DUONG_PHIEN: readonly DuongPhien[] = [
   ['POST', /^\/api\/he-thong\/hai-nguoi\/bat$/, (n) => batHaiNguoi(n)],
   ['GET', /^\/api\/kiem-toan$/, (n, _m, url) => dsKiemToan(n, url)],
   ['GET', /^\/api\/kiem-toan\/kiem-chuoi$/, (n) => kiemChuoiKiemToan(n)],
+  ...DUONG_DANH_BA,
 ];
 
 const DUONG_MO: Readonly<Record<string, (n: Ngu) => Promise<KetQua>>> = {
