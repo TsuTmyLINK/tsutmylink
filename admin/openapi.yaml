@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Quản trị Tsu Tmy LINK
-  version: 0.3.0
+  version: 0.4.0
 servers:
   - url: https://quantri-tmylink.tsumind.com
 security:
@@ -192,6 +192,8 @@ paths:
     post: { summary: "Tắt chế độ hai người - luôn qua đề nghị", security: [{ phien: [] }], responses: { "202": { $ref: '#/components/responses/DeNghi' } } }
   /api/he-thong/hai-nguoi/bat:
     post: { summary: "Bật lại chế độ hai người {ly_do} - làm ngay, cần xác thực lại; phải đủ hai người phát hành", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/he-thong/dong-bang/go:
+    post: { summary: "Gỡ đóng băng {ly_do} - LUÔN qua đề nghị, người phát hành khác duyệt, không chờ 24 giờ; cần xác thực lại", security: [{ phien: [] }], responses: { "202": { $ref: '#/components/responses/DeNghi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
   /api/kiem-toan:
     get: { summary: "100 dòng kiểm toán mới nhất (`?truoc=<id>` để lùi trang) - chu, quan_tri, giam_sat", security: [{ phien: [] }], responses: { "200": { description: OK } } }
   /api/kiem-toan/kiem-chuoi:
@@ -228,3 +230,28 @@ paths:
   /api/danh-ba/muc/{id}/vi-tri:
     parameters: [{ $ref: '#/components/parameters/id' }]
     post: { summary: "Chuyển mục tới vị trí (đếm từ 0) trong danh sách chưa xoá cùng cấp", security: [{ phien: [] }], requestBody: { content: { application/json: { schema: { type: object, required: [phien_ban, vi_tri], properties: { phien_ban: { $ref: '#/components/schemas/PhienBan' }, vi_tri: { type: integer, minimum: 0 } } } } } }, responses: { "200": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+
+  # ----- QT3 PR3b: phát hành + khôi phục + đóng băng (chu, quan_tri có ≥ 2 passkey). Worker quản trị chỉ ghi yêu cầu + kiểm toán rồi gửi MÃ yêu cầu
+  # cho Worker ký (service binding); Worker ký tự kiểm lại mọi điều kiện từ D1. Mỗi POST ghi cần `xac_thuc` = thử thách GẮN hành động (L6). -----
+  /api/danh-ba/xem-truoc:
+    get: { summary: "Nháp dạng bản phát + bam (SHA-256 nội dung) + lỗi kiểm + khác biệt với bản đang phục vụ + cờ hai_nguoi/dong_bang/toi_da_sua (4 vai trò)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/ban-phat:
+    get: { summary: "Sổ bản phát (100 mới nhất) + yêu cầu khôi phục đang chờ duyệt (4 vai trò)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/ban-phat/{so}:
+    parameters: [{ name: so, in: path, required: true, schema: { type: integer, minimum: 1 } }]
+    get: { summary: "Xem một bản cũ: nội dung, khác biệt với bản đang phục vụ, lỗi theo bộ kiểm hiện hành (4 vai trò)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' }, "404": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/ban-phat/{so}/hong:
+    parameters: [{ name: so, in: path, required: true, schema: { type: integer, minimum: 1 } }]
+    post: { summary: "Đánh dấu bản hỏng {ly_do, xac_thuc} - gắn (danh_ba.ban_hong, ban:<so>, {}); khôi phục về bản này luôn cần hai người; không bỏ dấu được", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "403": { $ref: '#/components/responses/Loi' }, "404": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/phat-hanh:
+    post: { summary: "Phát hành nháp {bam, hien_hanh_so, ban_truoc_hong, ly_do, xac_thuc} - gắn hành động (danh_ba.phat_hanh, nhap, {bam, ban_truoc_hong: '0'|'1', hien_hanh_so: số hoặc rỗng}); hai người: người bấm chưa sửa nháp; 6/giờ, 30/ngày toàn hệ", security: [{ phien: [] }], responses: { "200": { description: "{so, yeu_cau}" }, "400": { $ref: '#/components/responses/Loi' }, "401": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' }, "422": { $ref: '#/components/responses/Loi' }, "429": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/khoi-phuc:
+    post: { summary: "Khôi phục bản cũ {so_goc, ly_do, xac_thuc} = phát lại nội dung cũ với số MỚI - gắn (danh_ba.khoi_phuc, ban:<so_goc>, {}); một mình khi chưa có hai người hoặc về đúng bản liền trước do người khác duyệt, còn lại 202 chờ duyệt; 12/giờ", security: [{ phien: [] }], responses: { "200": { description: "{so, yeu_cau}" }, "202": { description: "{yeu_cau, cho_duyet}" }, "403": { $ref: '#/components/responses/Loi' }, "404": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' }, "429": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/yeu-cau/{id}/duyet:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Người phát hành thứ hai duyệt khôi phục {ly_do, xac_thuc} - gắn (danh_ba.duyet, <id>, {}); ký ngay", security: [{ phien: [] }], responses: { "200": { description: "{so, yeu_cau}" }, "403": { $ref: '#/components/responses/Loi' }, "404": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' }, "429": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/yeu-cau/{id}/huy:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: "Huỷ yêu cầu khôi phục đang chờ {ly_do} - người yêu cầu hoặc người phát hành", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "403": { $ref: '#/components/responses/Loi' }, "404": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/danh-ba/dong-bang:
+    post: { summary: "Đóng băng khẩn cấp {ly_do, xac_thuc} - gắn (danh_ba.dong_bang, he-thong, {}); không cần duyệt; thu hồi MỌI phiên, chặn phát hành nội dung mới", security: [{ phien: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }

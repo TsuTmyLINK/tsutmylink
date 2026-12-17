@@ -42,6 +42,12 @@
           "purple-cake-8f2a.cloudflareaccess.com"
         ],
         "purpose": "Worker quản trị tải khoá công khai (JWKS) của Cloudflare Access để kiểm JWT, đệm tối đa 1 giờ - ADR-0019 L2"
+      },
+      {
+        "hosts": [
+          "ky.noi-bo"
+        ],
+        "purpose": "Worker quản trị gọi Worker ký Danh bạ qua service binding `KY` (Cloudflare bỏ qua tên máy trong URL, không ra Internet; Worker ký không có route) - ADR-0019 mục 2.4"
       }
     ]
   }

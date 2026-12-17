@@ -86,6 +86,14 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
     đòi passkey): thu hồi mọi phiên và chặn mọi lượt phát hành nội dung mới của tất cả; gỡ đóng băng cần người phát hành khác hoặc runbook cửa
     khẩn cấp. Khôi phục **về đúng bản liền trước** được làm một mình, kể cả khi đang đóng băng, nếu bản đó do người khác duyệt và qua bộ kiểm
     URL hiện hành; khôi phục về bản xa hơn vẫn cần hai người.
+    **Bổ sung 17/12/2026 (rà độc lập QT3 PR3b)**: làm một mình chỉ khi bản ĐANG phục vụ là bản phát hành nội dung mới; nếu đang phục vụ là bản
+    khôi phục thì luôn cần hai người (nếu không, bản xấu vừa rút trở thành "liền trước" và bị đưa lại). Đánh đổi: kẻ chiếm một tài khoản lùi
+    được một bản tốt, đưa lại phải có hai người. Sau khôi phục, người đã sửa các bản bị rút lại tính là "đã sửa nháp". Đề nghị gỡ đóng băng chỉ
+    có giá trị cho đúng lần đóng băng nó được lập. Bản bị rút bằng khôi phục tự mang dấu **bản hỏng**; người phát hành khai có/không cho bản đang
+    phục vụ ở mỗi lượt phát, hoặc đánh dấu sau (một người làm được, không bỏ dấu được). Khôi phục về bản hỏng luôn cần hai người. Không cấm
+    "người viết tự khôi phục": hệ có một người viết và một người duyệt sẽ mất đường rút khẩn cấp. Rủi ro còn lại: bản xấu được thay mà không ai
+    đánh dấu thì một tài khoản bị chiếm vẫn đưa lại được; ngược lại, một tài khoản bị chiếm đánh dấu hỏng bản TỐT thì không ai rút một mình
+    được nữa (còn hai người thì vẫn duyệt được, còn một người thì dùng runbook rút bản).
   - Khi cờ chưa từng bật (chỉ một người): cho tự phát hành và tự khôi phục, dòng kiểm toán ghi `tu_duyet`.
 - **Ngân sách giới hạn tần suất** (chốt ở QT0; vượt ⇒ `429`, ghi kiểm toán):
 
@@ -116,6 +124,10 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
    Worker ký **không tin bên gọi về việc đã được duyệt**: tự đọc D1, đối chiếu bản ghi duyệt (băm nháp, hai người khác nhau khi cờ hai người
    bật, dòng kiểm toán tương ứng), tự kiểm lược đồ, URL, trần 512 KiB. Phần được ký có thêm `phat_luc` (thời điểm phát) để app hiện tuổi của
    danh bạ và cảnh báo khi quá cũ.
+   **Giới hạn đã biết** (17/12/2026): dòng kiểm toán do Worker quản trị ghi, nên Worker quản trị bị chiếm HẲN (thay mã) vẫn giả được cả yêu cầu lẫn
+   vết kiểm toán; Worker ký chỉ chặn được lỗi logic và dòng chèn lẻ. Chặn hẳn cần Worker ký tự kiểm assertion WebAuthn (chưa làm, xét ở QT7).
+   D1 và R2 không chung giao dịch: đóng băng bấm đúng lúc Worker ký đang ghi R2 có thể không chặn kịp lượt đó, runbook đóng băng phải kiểm lại
+   bản đang phục vụ.
    **Số phát hành**: Worker ký tự cấp = max(số lớn nhất ở D1, số của bản đang có trên R2) + 1, giữ chỗ bằng ràng buộc `UNIQUE` ở D1; ghi R2 có
    điều kiện theo `ETag` đã đọc (`onlyIf`), trượt ⇒ huỷ lượt. Vì lấy cả số trên R2, khôi phục D1 về bản sao lưu cũ không làm số lùi.
    **Tệp**: chữ ký và nội dung ở trong MỘT tệp nên không lệch cặp. Mỗi bản lưu `v1/lich-su/<số>.bin` (`immutable`); app chỉ tải

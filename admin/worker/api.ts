@@ -19,6 +19,8 @@ import {
 } from './passkey';
 import { chu, docThan, ghi, loi, LoiApi, raoChan, type DuongPhien, type KetQua, type Ngu, type NguPhien } from './chung';
 import { DUONG_DANH_BA } from './danh-ba/duong';
+import { DUONG_PHAT_HANH } from './danh-ba/phat-hanh';
+import { canHaiNguoi, SQL_NGUOI_PHAT_HANH } from '../ky/luat';
 import { json } from './phan-hoi';
 import { cookieXoa, docCookie, docPhien, kiemCsrf, taoPhien, xacThucLaiConHan } from './phien';
 import { capDuoc, duoc, GAN_HANH_DONG, tacDongDuoc, vaiPhatHanh, type HanhDong } from './quyen';
@@ -35,9 +37,6 @@ const THAN_TOI_DA = 16 * 1024;
 const VAN_TAY_TK = `IFNULL((SELECT vai_tro || '|' || trang_thai || '|' || IFNULL(xoa_luc, '') || '|' || email FROM tai_khoan WHERE id = ?1), '')
   || '|' || (SELECT COUNT(*) FROM passkey WHERE tai_khoan_id = ?1 AND thu_hoi_luc IS NULL)`;
 
-const SQL_NGUOI_PHAT_HANH = `SELECT t.id FROM tai_khoan t WHERE t.vai_tro IN ('chu', 'quan_tri') AND t.trang_thai = 'hoat_dong'
-  AND t.xoa_luc IS NULL AND (SELECT COUNT(*) FROM passkey p WHERE p.tai_khoan_id = t.id AND p.thu_hoi_luc IS NULL) >= 2`;
-
 // Thêm cờ hai người + việc hệ đã có hai người phát hành hay chưa (cờ tự bật ở lô riêng sau khi thêm khoá).
 const VAN_TAY = `${VAN_TAY_TK} || '|' || IFNULL((SELECT gia_tri FROM co_he_thong WHERE khoa = 'hai_nguoi'), '')
   || '|' || (SELECT COUNT(*) >= 2 FROM (${SQL_NGUOI_PHAT_HANH}))`;
@@ -46,7 +45,7 @@ const VAN_TAY = `${VAN_TAY_TK} || '|' || IFNULL((SELECT gia_tri FROM co_he_thong
 const PHIEN_CON = `EXISTS (SELECT 1 FROM phien p JOIN tai_khoan t ON t.id = p.tai_khoan_id JOIN passkey k ON k.id = p.passkey_id
   WHERE p.id = ? AND p.thu_hoi_luc IS NULL AND k.thu_hoi_luc IS NULL AND t.trang_thai = 'hoat_dong' AND t.xoa_luc IS NULL
   AND t.vai_tro = ? AND t.email = ?)`;
-const LA_NGUOI_PHAT_HANH = `? IN (${SQL_NGUOI_PHAT_HANH})`;
+export const LA_NGUOI_PHAT_HANH = `? IN (${SQL_NGUOI_PHAT_HANH})`;
 
 // ---------- Đọc đầu vào ----------
 
@@ -69,7 +68,7 @@ async function docChuThan(req: Request): Promise<string> {
   }
 }
 
-const lyDo = (v: unknown) => chu(v, 3, 500, 'ly-do');
+export const lyDo = (v: unknown) => chu(v, 3, 500, 'ly-do');
 const tenHienThi = (v: unknown) => chu(v, 1, 80, 'ten');
 
 function emailMoi(v: unknown): string {
@@ -104,7 +103,7 @@ async function khoaCua(db: D1Database, taiKhoanId: string): Promise<KhoaDaLuu[]>
 }
 
 // Người phát hành = vai trò phát hành + đang hoạt động + ≥ 2 passkey còn hiệu lực (ADR-0019 mục 2.3).
-async function nguoiPhatHanh(db: D1Database): Promise<Set<string>> {
+export async function nguoiPhatHanh(db: D1Database): Promise<Set<string>> {
   const r = await db.prepare(SQL_NGUOI_PHAT_HANH).all<{ id: string }>();
   return new Set(r.results.map((x) => x.id));
 }
@@ -114,14 +113,10 @@ async function coHaiNguoi(db: D1Database): Promise<boolean> {
   return r?.gia_tri === '1';
 }
 
-// Luật hai người có hiệu lực: cờ đang bật, HOẶC chưa từng có dòng cờ mà đã đủ hai người (lô tự bật cờ của yêu cầu khác chưa kịp ghi).
-async function canHaiNguoi(db: D1Database): Promise<boolean> {
-  const r = await db.prepare("SELECT gia_tri FROM co_he_thong WHERE khoa = 'hai_nguoi'").first<{ gia_tri: string }>();
-  return r ? r.gia_tri === '1' : (await nguoiPhatHanh(db)).size >= 2;
-}
+// `canHaiNguoi` (luật hai người có hiệu lực) dùng chung với Worker ký: ky/luat.ts.
 
 // Cờ bền: tự bật LẦN ĐẦU có hai người phát hành; đã tắt (qua đề nghị đã duyệt) thì không tự bật lại.
-async function capNhatCoHaiNguoi(db: D1Database, bay: number): Promise<void> {
+export async function capNhatCoHaiNguoi(db: D1Database, bay: number): Promise<void> {
   const r = await db.prepare("SELECT gia_tri FROM co_he_thong WHERE khoa = 'hai_nguoi'").first<{ gia_tri: string }>();
   if (r) return;
   const ds = await nguoiPhatHanh(db);
@@ -143,7 +138,7 @@ async function aiAccess(email: string): Promise<string> {
   return `access:${(await sha256Hex(`ai:${email}`)).slice(0, 16)}`;
 }
 
-async function chanTanSuat(n: Ngu, t: Tran): Promise<void> {
+export async function chanTanSuat(n: Ngu, t: Tran): Promise<void> {
   const kq = await vuotTran(n.db, t, [`email:${n.email}`, `ip:${n.ip}`], n.bay);
   if (!kq.vuot) return;
   if (kq.lanDau) await ghi(n, await aiAccess(n.email), 'tan_suat.vuot', `nhom:${t.nhom}`, []);
@@ -152,7 +147,7 @@ async function chanTanSuat(n: Ngu, t: Tran): Promise<void> {
 
 // ---------- Xác thực lại + thử thách gắn hành động (L6) ----------
 
-function canXacThucLai(n: NguPhien): void {
+export function canXacThucLai(n: NguPhien): void {
   if (!xacThucLaiConHan(n.phien, n.bay)) loi(401, 'can-xac-thuc-lai');
 }
 
@@ -186,7 +181,7 @@ async function xacMinhKhoa(n: NguPhien, phanHoi: unknown, thuThach: string): Pro
 }
 
 // Kiểm assertion gắn đúng hành động (dùng một lần). Trả câu lệnh cập nhật bộ đếm để gộp vào lô của hành động.
-async function kiemGanHanhDong(n: NguPhien, xacThuc: unknown, loai: string, doiTuong: string, noiDung: Record<string, string>): Promise<D1PreparedStatement> {
+export async function kiemGanHanhDong(n: NguPhien, xacThuc: unknown, loai: string, doiTuong: string, noiDung: Record<string, string>): Promise<D1PreparedStatement> {
   if (typeof xacThuc !== 'object' || xacThuc === null) return loi(401, 'can-xac-thuc-hanh-dong');
   const x = xacThuc as { thu_thach_id?: unknown; phan_hoi?: unknown };
   await chanTanSuat(n, TRAN_PASSKEY);
@@ -206,7 +201,8 @@ type HanhDongGiam =
   | 'tai_khoan.doi_email'
   | 'tai_khoan.thu_hoi_passkey'
   | 'passkey.thu_hoi'
-  | 'he_thong.tat_hai_nguoi';
+  | 'he_thong.tat_hai_nguoi'
+  | 'he_thong.go_dong_bang';
 
 const LAM_GIAM: ReadonlySet<string> = new Set<HanhDongGiam>([
   'tai_khoan.khoa',
@@ -217,7 +213,11 @@ const LAM_GIAM: ReadonlySet<string> = new Set<HanhDongGiam>([
   'tai_khoan.thu_hoi_passkey',
   'passkey.thu_hoi',
   'he_thong.tat_hai_nguoi',
+  'he_thong.go_dong_bang',
 ]);
+
+// Gỡ đóng băng chỉ cần người phát hành KHÁC duyệt, không chờ 24 giờ (ADR-0019 mục 2.3); mọi thao tác làm giảm khác chờ 24 giờ.
+export const choDeNghi = (hd: string): number => (hd === 'he_thong.go_dong_bang' ? 0 : CHO_DE_NGHI_MS);
 
 function huyPhienVaLoiMoi(db: D1Database, id: string, luc: string): D1PreparedStatement[] {
   return [
@@ -238,7 +238,7 @@ const lienKet = (env: Env, ma: string) => `https://${env.TEN_MIEN}/kich-hoat#${m
 
 // Có làm số người phát hành giảm không (so trước/sau theo cùng định nghĩa với SQL_NGUOI_PHAT_HANH).
 async function lamGiam(db: D1Database, hd: string, doiTuong: string, noiDung: Record<string, string>): Promise<boolean> {
-  if (hd === 'he_thong.tat_hai_nguoi') return true;
+  if (hd === 'he_thong.tat_hai_nguoi' || hd === 'he_thong.go_dong_bang') return true;
   const ds = await nguoiPhatHanh(db);
   if (!ds.has(doiTuong)) return false;
   if (hd === 'tai_khoan.doi_vai_tro') return !vaiPhatHanh(noiDung['vai_tro'] ?? '');
@@ -250,6 +250,21 @@ async function lamGiam(db: D1Database, hd: string, doiTuong: string, noiDung: Re
 async function apDung(n: NguPhien, hd: HanhDongGiam | 'tai_khoan.mo_khoa' | 'tai_khoan.khoi_phuc', doiTuong: string, nd: Record<string, string>, ly: string, them: D1PreparedStatement[]): Promise<Record<string, unknown>> {
   const luc = isoLuc(n.bay);
   const db = n.db;
+  if (hd === 'he_thong.go_dong_bang') {
+    await ghi(n, n.ai, hd, 'co:dong_bang', them.concat(
+      // Đề nghị chỉ gỡ đúng LẦN đóng băng nó được lập cho (mốc `sua_luc` của cờ); đề nghị gỡ còn lại hết tác dụng.
+      raoChan(db, "EXISTS (SELECT 1 FROM co_he_thong WHERE khoa = 'dong_bang' AND gia_tri = '1' AND sua_luc = ?)", nd['dong_bang_luc'] ?? ''),
+      [
+        db.prepare("UPDATE co_he_thong SET gia_tri = '0', sua_luc = ? WHERE khoa = 'dong_bang'").bind(luc),
+        db.prepare("UPDATE de_nghi SET trang_thai = 'huy' WHERE hanh_dong = 'he_thong.go_dong_bang' AND trang_thai IN ('cho_duyet', 'da_duyet')"),
+      ],
+    ), {
+      lyDo: ly,
+      truoc: { gia_tri: '1' },
+      sau: { gia_tri: '0' },
+    });
+    return { ok: true };
+  }
   if (hd === 'he_thong.tat_hai_nguoi') {
     await ghi(n, n.ai, hd, 'co:hai_nguoi', them.concat([db.prepare("UPDATE co_he_thong SET gia_tri = '0', sua_luc = ? WHERE khoa = 'hai_nguoi'").bind(luc)]), {
       lyDo: ly,
@@ -371,7 +386,8 @@ async function lamHoacDeNghi(n: NguPhien, hd: HanhDongGiam, doiTuong: string, nd
   await capNhatCoHaiNguoi(n.db, n.bay);
   const vt = await n.db.prepare(`SELECT (${VAN_TAY}) AS v`).bind(doiTuong).first<{ v: string }>();
   const them = raoChan(n.db, `(${VAN_TAY}) = ?2`, doiTuong, vt?.v ?? '').concat(themVao);
-  if ((await canHaiNguoi(n.db)) && (await lamGiam(n.db, hd, doiTuong, nd))) {
+  // Gỡ đóng băng LUÔN cần người phát hành khác, kể cả khi luật hai người chưa có hiệu lực (một người ⇒ runbook cửa khẩn cấp).
+  if ((hd === 'he_thong.go_dong_bang' || (await canHaiNguoi(n.db))) && (await lamGiam(n.db, hd, doiTuong, nd))) {
     // Một người không tạo trùng đề nghị đang chờ (chống dồn đề nghị che mất đề nghị thật).
     const trung = await n.db
       .prepare("SELECT id FROM de_nghi WHERE boi = ? AND hanh_dong = ? AND doi_tuong = ? AND noi_dung = ? AND trang_thai IN ('cho_duyet', 'da_duyet') AND tao_luc > ?")
@@ -391,7 +407,7 @@ async function lamHoacDeNghi(n: NguPhien, hd: HanhDongGiam, doiTuong: string, nd
       ]),
       { lyDo: ly, sau: { hanh_dong: hd, doi_tuong: doiTuong, noi_dung: nd } },
     );
-    return { res: json({ de_nghi: id, cho_den: isoLuc(n.bay + CHO_DE_NGHI_MS) }, 202), ma: 'de-nghi' };
+    return { res: json({ de_nghi: id, cho_den: isoLuc(n.bay + choDeNghi(hd)) }, 202), ma: 'de-nghi' };
   }
   const kq = await apDung(n, hd, doiTuong, nd, ly, them);
   return { res: json(kq), ma: 'ok' };
@@ -853,6 +869,16 @@ async function batHaiNguoi(n: NguPhien): Promise<KetQua> {
   return { res: json({ ok: true }), ma: 'ok' };
 }
 
+// Gỡ đóng băng khẩn cấp: luôn qua đề nghị, người phát hành KHÁC duyệt (ADR-0019 mục 2.3). Đóng băng ở danh-ba/phat-hanh.ts.
+async function goDongBang(n: NguPhien): Promise<KetQua> {
+  if (!duoc(n.phien.vai_tro, 'danh_ba.dong_bang')) return loi(403, 'khong-du-quyen');
+  const ly = lyDo(docThan(n)['ly_do']);
+  canXacThucLai(n);
+  const co = await n.db.prepare("SELECT sua_luc FROM co_he_thong WHERE khoa = 'dong_bang' AND gia_tri = '1'").first<{ sua_luc: string }>();
+  if (!co) return loi(409, 'chua-dong-bang');
+  return lamHoacDeNghi(n, 'he_thong.go_dong_bang', 'co:dong_bang', { dong_bang_luc: co.sua_luc }, ly, []);
+}
+
 async function dsDeNghi(n: NguPhien): Promise<KetQua> {
   if (!duoc(n.phien.vai_tro, 'de_nghi.xem')) return loi(403, 'khong-du-quyen');
   // Người duyệt phải thấy rõ mình duyệt gì: kèm tên + email người đề nghị và đích, tên passkey (danh sách tài khoản đã lọc không tra được).
@@ -866,11 +892,11 @@ async function dsDeNghi(n: NguPhien): Promise<KetQua> {
        WHERE d.trang_thai IN ('cho_duyet', 'da_duyet') AND d.tao_luc > ? ORDER BY d.tao_luc DESC LIMIT 100`,
     )
     .bind(isoLuc(n.bay - HAN_DE_NGHI_MS))
-    .all<{ noi_dung: string; tao_luc: string }>();
+    .all<{ noi_dung: string; tao_luc: string; hanh_dong: string }>();
   const ds = r.results.map((d) => ({
     ...d,
     noi_dung: JSON.parse(d.noi_dung) as unknown,
-    thuc_hien_tu: isoLuc(msTuIso(d.tao_luc) + CHO_DE_NGHI_MS),
+    thuc_hien_tu: isoLuc(msTuIso(d.tao_luc) + choDeNghi(d.hanh_dong)),
     het_han: isoLuc(msTuIso(d.tao_luc) + HAN_DE_NGHI_MS),
   }));
   return { res: json({ de_nghi: ds }), ma: 'ok' };
@@ -905,7 +931,7 @@ async function thucHienDeNghi(n: NguPhien, id: string): Promise<KetQua> {
   const d = await deNghi(n.db, id);
   if (d.boi !== n.phien.tai_khoan_id) return loi(403, 'khong-du-quyen');
   if (d.trang_thai !== 'da_duyet') return loi(409, 'trang-thai');
-  if (n.bay < msTuIso(d.tao_luc) + CHO_DE_NGHI_MS) return loi(409, 'chua-du-24-gio');
+  if (n.bay < msTuIso(d.tao_luc) + choDeNghi(d.hanh_dong)) return loi(409, 'chua-du-24-gio');
   if (n.bay >= msTuIso(d.tao_luc) + HAN_DE_NGHI_MS) return loi(409, 'de-nghi-het-han');
   const hd = d.hanh_dong as HanhDongGiam;
   if (!LAM_GIAM.has(hd)) return loi(409, 'trang-thai');
@@ -915,6 +941,8 @@ async function thucHienDeNghi(n: NguPhien, id: string): Promise<KetQua> {
   // Kiểm lại quyền + phân cấp lúc thực hiện (vai trò có thể đã đổi trong 24 giờ chờ).
   if (hd === 'he_thong.tat_hai_nguoi') {
     if (!duoc(n.phien.vai_tro, hd)) return loi(403, 'khong-du-quyen');
+  } else if (hd === 'he_thong.go_dong_bang') {
+    if (!duoc(n.phien.vai_tro, 'danh_ba.dong_bang')) return loi(403, 'khong-du-quyen');
   } else if (hd === 'passkey.thu_hoi') {
     if (d.doi_tuong !== n.phien.tai_khoan_id) return loi(403, 'khong-du-quyen');
   } else {
@@ -1006,7 +1034,9 @@ const DUONG_PHIEN: readonly DuongPhien[] = [
   ['POST', /^\/api\/he-thong\/hai-nguoi\/bat$/, (n) => batHaiNguoi(n)],
   ['GET', /^\/api\/kiem-toan$/, (n, _m, url) => dsKiemToan(n, url)],
   ['GET', /^\/api\/kiem-toan\/kiem-chuoi$/, (n) => kiemChuoiKiemToan(n)],
+  ['POST', /^\/api\/he-thong\/dong-bang\/go$/, (n) => goDongBang(n)],
   ...DUONG_DANH_BA,
+  ...DUONG_PHAT_HANH,
 ];
 
 const DUONG_MO: Readonly<Record<string, (n: Ngu) => Promise<KetQua>>> = {
