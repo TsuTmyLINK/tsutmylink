@@ -57,6 +57,24 @@ const audP = cfg.vars?.ACCESS_AUD;
 const audS = cfg.env?.staging?.vars?.ACCESS_AUD;
 if (audP && audS && audP === audS) loi.push('production và staging phải là hai ứng dụng Access riêng (ACCESS_AUD khác nhau)');
 
+// Worker ký danh bạ (ky/wrangler.jsonc): không route, không workers.dev, không URL xem trước, khoá riêng không nằm trong tệp.
+const cfgKy = JSON.parse(
+  readFileSync(`${goc}ky/wrangler.jsonc`, 'utf8')
+    .split('\n')
+    .filter((d) => !d.trim().startsWith('//'))
+    .join('\n'),
+);
+for (const [ten, c] of [['ky', cfgKy], ['ky.staging', cfgKy.env?.staging ?? {}]]) {
+  if (c.workers_dev !== false) loi.push(`${ten}: workers_dev phải là false (Worker ký chỉ đạt được qua service binding)`);
+  if (c.preview_urls !== false) loi.push(`${ten}: preview_urls phải là false`);
+  if ('route' in c || 'routes' in c) loi.push(`${ten}: Worker ký KHÔNG được có route`);
+  if (c.vars && 'KHOA_KY' in c.vars) loi.push(`${ten}: KHOA_KY là secret, không để trong vars`);
+}
+const dsEnvKy = Object.keys(cfgKy.env ?? {});
+if (dsEnvKy.length !== 1 || dsEnvKy[0] !== 'staging') loi.push('ky: chỉ được một môi trường phụ là staging');
+if (cfgKy.env?.staging?.d1_databases?.[0]?.database_id && cfgKy.env.staging.d1_databases[0].database_id !== idS) loi.push('ky.staging: D1 phải là CSDL của Worker quản trị thử');
+if (cfg.env?.staging?.services?.some((x) => x.binding === 'KY' && x.service !== cfgKy.env?.staging?.name)) loi.push('staging: binding KY phải trỏ đúng Worker ký thử');
+
 if (loi.length > 0) {
   for (const l of loi) console.error(`LỖI: ${l}`);
   process.exit(1);

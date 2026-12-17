@@ -74,3 +74,37 @@ Không còn ai duyệt được đề nghị (chỉ còn một người phát h�
 kiểm toán. Bật lại ở màn Đề nghị khi đã đủ hai người phát hành.
 
 Sau khi vào lại: xem nhật ký kiểm toán (chuỗi phải "toàn vẹn"), thu hồi phiên lạ, rà các thao tác gần nhất.
+
+## 6. Danh bạ ký số: R2, Worker ký, khoá (QT3 PR3c)
+
+Thành phần: bucket R2 (chỉ Worker ký ghi), Worker ký `tsutmylink-danhba-ky[-thu]` (không route, chỉ đạt được qua service binding `KY` của Worker quản trị),
+khoá ký Ed25519 là secret `KHOA_KY` của Worker ký, khoá công khai ở `vars.KHOA_CONG_KHAI` (1-2 khoá, base64url 32 byte).
+
+### 6a. Môi trường thử (ĐÃ dựng 17/12/2026)
+
+- Bucket `tsutmylink-danhba-thu` (APAC), tên miền chỉ đọc `danhba-tmylink-thu.tsumind.com` (TLS ≥ 1.2), `r2.dev` tắt.
+- Thứ tự deploy: Worker ký TRƯỚC (`npx wrangler deploy --config ky/wrangler.jsonc --env staging`), rồi nạp khoá qua stdin
+  (`npx wrangler secret put KHOA_KY --config ky/wrangler.jsonc --env staging < <tệp 600>`, xoá tệp ngay bằng `shred -u`), rồi Worker quản trị
+  (`npx wrangler deploy --env staging`). Khoá thử KHÔNG dùng lại ở production.
+- Khoá thử sinh bằng `crypto.generateKeyPairSync('ed25519')`: riêng ⇒ PKCS8 DER base64 (secret), công khai ⇒ 32 byte cuối của SPKI DER, base64url (vars).
+
+### 6b. Production (👤 chủ dự án, QT7)
+
+Chưa dựng: cần bucket `tsutmylink-danhba`, tên miền `danhba-tmylink.tsumind.com`, khoá THẬT sinh trên máy của chủ dự án (khoá riêng chỉ vào secret qua stdin,
+không qua agent), khoá dự phòng sinh ngoại tuyến (KHÔNG đưa lên máy chủ; chỉ khoá công khai của nó vào `KHOA_CONG_KHAI`), rồi PR khai binding production
+và job deploy Worker ký TRƯỚC Worker quản trị trong `admin.yml`. Tới lúc đó `KY` không có ở production ⇒ phát hành trả `ky-chua-bat` (đóng khi lỗi).
+
+### 6c. Đóng băng và rút bản (sau khi bấm, PHẢI kiểm)
+
+1. Đóng băng chặn lượt mới; lượt đang ghi R2 có thể không kịp chặn (D1 và R2 không chung giao dịch). Sau khi bấm: `curl -sI https://<tên miền danh bạ>/v1/danhba.bin`
+   rồi tải về kiểm số phát hành, so với số lớn nhất trong tab Phát hành. Lệch ⇒ chờ 1 phút, kiểm lại; vẫn lệch ⇒ coi là sự cố.
+2. Giám sát dòng kiểm toán `danh_ba.ky.khong_ro` (R2 chưa rõ) và `danh_ba.ky.doi_soat` (sổ được sửa theo R2): có dòng ⇒ xem lại bản đang phục vụ.
+3. Rút bản bằng tay trên R2 (ghi đè `v1/danhba.bin` bằng một bản lịch sử): xong PHẢI đánh dấu hỏng bản bị rút qua `ban-phat/{so}/hong`; dấu đi theo băm nên
+   theo nội dung sang cả số mới. Hệ hai người mà một người bị chiếm và đã đánh dấu hỏng bản tốt ⇒ người phát hành còn lại duyệt khôi phục, hoặc dùng cửa
+   khẩn cấp (mục 5). Sau rút bản xoá đệm CDN của tên miền danh bạ (Purge Cache theo URL `v1/danhba.bin`).
+4. Hệ hai người mà mọi người phát hành đều đã sửa nháp (`con_nguoi_phat_duoc=false`): thêm một người phát hành, hoặc tắt chế độ hai người qua đề nghị 24 giờ.
+
+### 6d. Nghiệm thu QT3 trên môi trường thử (👤 + agent)
+
+Cần chủ đầu tiên + 2 passkey (mục 4). Rồi: nhập nháp (4b) ⇒ phát hành ở tab Phát hành ⇒ `curl -o /tmp/d.bin https://danhba-tmylink-thu.tsumind.com/v1/danhba.bin`,
+kiểm chữ ký bằng bộ kiểm Rust `tmylink-core::directory` với khoá công khai thử ⇒ khôi phục bản trước ⇒ kiểm lại số mới tăng.
