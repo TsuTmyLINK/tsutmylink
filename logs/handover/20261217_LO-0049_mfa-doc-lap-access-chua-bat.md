@@ -56,3 +56,4 @@ chuyển thành rủi ro chấp nhận. Không có nó thì yếu tố thứ hai
 - 17/12 (tiếp): App Launcher của team chưa bật (trang NoAuth) ⇒ agent tạo ứng dụng `app_launcher` id `cf0a1a51-…` (domain team, 24h, chỉ Google, policy allow hai email, KHÔNG MFA) để đăng ký bộ xác thực được.
 - 17/12 (tiếp, chủ dự án duyệt): sửa email `devnguyen…` → `dev.nguyen…` (gõ thiếu dấu chấm) và THÊM `nguyentrangtinhsu@…` ở policy allow của 5 ứng dụng (launcher + /nhay + thường × 2 môi trường); từ 2 lên 3 email. Gmail bỏ qua dấu chấm nhưng Access so khớp chuỗi nên phải đúng như Google trả về.
 - Lưu ý: luật hai người cần HAI NGƯỜI khác nhau; hai email của cùng một chủ không tính là hai người (runbook 3a).
+- 17/12 (cuối): Custom MFA đã áp cho CẢ BỐN ứng dụng (thường 8 h, nhạy 15 phút) ở staging và production; staging chủ dự án đã thử đăng nhập qua MFA. Chủ dự án chốt chỉ một email, các email khác gỡ khỏi policy nên lỗ hổng email thứ ba đã đóng. Còn: spike 2.6 (BG-0018 mục 3), rồi ĐÓNG phiếu.
