@@ -208,8 +208,8 @@ export async function haiBanCuoi(db: D1Database): Promise<{ hienHanh: BanDaPhat 
 }
 
 // Khôi phục MỘT MÌNH khi luật hai người có hiệu lực (?1 = số bản gốc, ?2 = người khôi phục): bản đang phục vụ là bản PHÁT HÀNH (không phải
-// bản khôi phục - nếu không, bản xấu vừa rút lại thành "liền trước" và đưa lên lại được), bản gốc ĐÚNG là bản liền trước, không bị đánh dấu hỏng, do người KHÁC duyệt.
+// bản khôi phục - nếu không, bản xấu vừa rút lại thành "liền trước" và đưa lên lại được), bản gốc ĐÚNG là bản liền trước, nội dung chưa từng bị đánh dấu hỏng (xét theo băm, kể cả ở số khác), do người KHÁC duyệt.
 export const SQL_KHOI_PHUC_MOT_MINH = `EXISTS (SELECT 1 FROM ban_phat h JOIN ban_phat t ON t.so = ?1
   WHERE h.so = (SELECT MAX(so) FROM ban_phat WHERE trang_thai = 'da_phat') AND h.loai = 'phat_hanh'
   AND t.so = (SELECT MAX(so) FROM ban_phat WHERE trang_thai = 'da_phat' AND so < h.so)
-  AND t.hong = 0 AND t.tu_duyet = 0 AND t.duyet_boi IS NOT NULL AND t.duyet_boi <> ?2)`;
+  AND NOT EXISTS (SELECT 1 FROM ban_phat x WHERE x.hong = 1 AND x.bam = t.bam) AND t.tu_duyet = 0 AND t.duyet_boi IS NOT NULL AND t.duyet_boi <> ?2)`;

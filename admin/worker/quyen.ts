@@ -88,5 +88,6 @@ export const GAN_HANH_DONG: ReadonlySet<string> = new Set([
   'danh_ba.phat_hanh',
   'danh_ba.khoi_phuc',
   'danh_ba.duyet',
+  'danh_ba.ban_hong',
   'danh_ba.dong_bang',
 ]);

@@ -304,8 +304,9 @@ export default {
       }
       // Worker quản trị gọi trước khi xét khôi phục: sổ phải biết đúng bản đang phục vụ, kể cả khi lượt phát trước chết giữa chừng.
       if (req.method === 'POST' && url.pathname === '/doi-soat') {
-        await doiSoat(env.DB, await docBanDaKy(env.KHO, DUONG_BAN, await khoaCongKhai(env)));
-        return traJson({ ok: true });
+        const hienCo = await docBanDaKy(env.KHO, DUONG_BAN, await khoaCongKhai(env));
+        await doiSoat(env.DB, hienCo);
+        return traJson({ so: hienCo?.so ?? null });
       }
       if (req.method === 'GET' && url.pathname === '/hien-hanh') return await hienHanh(env);
       const ls = /^\/ban\/([1-9]\d{0,14})$/.exec(url.pathname);

@@ -92,7 +92,8 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
     có giá trị cho đúng lần đóng băng nó được lập. Bản bị rút bằng khôi phục tự mang dấu **bản hỏng**; người phát hành khai có/không cho bản đang
     phục vụ ở mỗi lượt phát, hoặc đánh dấu sau (một người làm được, không bỏ dấu được). Khôi phục về bản hỏng luôn cần hai người. Không cấm
     "người viết tự khôi phục": hệ có một người viết và một người duyệt sẽ mất đường rút khẩn cấp. Rủi ro còn lại: bản xấu được thay mà không ai
-    đánh dấu thì một tài khoản bị chiếm vẫn đưa lại được.
+    đánh dấu thì một tài khoản bị chiếm vẫn đưa lại được; ngược lại, một tài khoản bị chiếm đánh dấu hỏng bản TỐT thì không ai rút một mình
+    được nữa (còn hai người thì vẫn duyệt được, còn một người thì dùng runbook rút bản).
   - Khi cờ chưa từng bật (chỉ một người): cho tự phát hành và tự khôi phục, dòng kiểm toán ghi `tu_duyet`.
 - **Ngân sách giới hạn tần suất** (chốt ở QT0; vượt ⇒ `429`, ghi kiểm toán):
 

@@ -58,6 +58,13 @@ async function goiKy(n: NguPhien, id: string): Promise<KetQua> {
   return { res: json({ loi: j.loi ?? 'ky-that-bai', yeu_cau: id }, res.ok ? 502 : res.status), ma: j.loi ?? 'ky-that-bai' };
 }
 
+// Cho sổ khớp với bản THẬT đang phục vụ trên R2 trước khi xét phát hành/khôi phục; trả số của bản đó (null = chưa có bản nào).
+async function doiSoat(n: NguPhien): Promise<number | null> {
+  const r = await n.env.KY?.fetch('https://ky.noi-bo/doi-soat', { method: 'POST' });
+  if (!r?.ok) return loi(502, 'ky-that-bai');
+  return (await r.json<{ so: number | null }>()).so;
+}
+
 // ---------- Xem trước + khác biệt ----------
 
 interface KhacBiet {
@@ -133,7 +140,8 @@ async function xemTruoc(n: NguPhien): Promise<KetQua> {
   const bam = await bamNoiDung(nd);
   const [trungHong, conNguoi] = await Promise.all([
     n.db.prepare('SELECT MAX(so) AS so FROM ban_phat WHERE hong = 1 AND bam = ?').bind(bam).first<{ so: number | null }>(),
-    dung(n, `EXISTS (SELECT 1 FROM (${SQL_NGUOI_PHAT_HANH}) p WHERE p.id NOT IN (SELECT tai_khoan_id FROM dm_nguoi_sua))`),
+    dung(n, `EXISTS (SELECT 1 FROM (${SQL_NGUOI_PHAT_HANH}) p WHERE p.id NOT IN (SELECT tai_khoan_id FROM dm_nguoi_sua)
+      AND NOT ((${SQL_NHAP_CHUA_DUYET}) AND p.id IN (SELECT id FROM tai_khoan WHERE vai_tro = 'chu')))`),
   ]);
   const toiDaSua = nguoiSua.results.some((x) => x.tai_khoan_id === n.phien.tai_khoan_id);
   return {
@@ -189,7 +197,11 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
   // Bắt buộc nói rõ bản đang phục vụ có hỏng không (bản này thay để sửa lỗi): bản hỏng không ai đưa lại một mình được.
   const truocHong = than['ban_truoc_hong'];
   if (typeof truocHong !== 'boolean') return loi(400, 'ban-truoc-hong');
+  // Khai báo trên gắn với ĐÚNG bản người bấm đã thấy ở xem trước: có bản khác lên chen giữa ⇒ từ chối, không đánh dấu nhầm bản.
+  const thay = than['hien_hanh_so'];
+  if (thay !== null && (typeof thay !== 'number' || !Number.isSafeInteger(thay))) return loi(400, 'hien-hanh-so');
   if (await dung(n, SQL_DONG_BANG)) return loi(409, 'dong-bang');
+  if ((await doiSoat(n)) !== thay) return loi(409, 'ban-hien-hanh-da-doi');
   const hai = await dung(n, SQL_HAI_NGUOI);
   const { nd } = await docNhap(n.db);
   // Lời duyệt gắn với băm nháp người bấm đã xem: nháp đổi sau khi xem ⇒ từ chối.
@@ -202,7 +214,8 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
     if (n.phien.vai_tro === 'chu' && (await dung(n, SQL_NHAP_CHUA_DUYET))) return loi(403, 'nhap-can-nguoi-khac');
   }
   await trongTran(n, 'phat_hanh');
-  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.phat_hanh', 'nhap', { bam, ban_truoc_hong: truocHong ? '1' : '0' });
+  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.phat_hanh', 'nhap', { bam, ban_truoc_hong: truocHong ? '1' : '0', hien_hanh_so: String(thay ?? '') });
+  n.rao.push(...raoChan(n.db, "NOT EXISTS (SELECT 1 FROM ban_phat WHERE trang_thai = 'da_phat' AND so > ?)", thay ?? 0));
   // Rào chắn: không bị đóng băng, luật hai người không đổi, (khi hai người) vẫn chưa sửa nháp - tất cả xét lại trong giao dịch ghi.
   n.rao.push(...raoChan(n.db, `NOT (${SQL_DONG_BANG}) AND (${SQL_HAI_NGUOI}) = ?`, hai ? 1 : 0));
   if (hai) n.rao.push(...raoChan(n.db, 'NOT EXISTS (SELECT 1 FROM dm_nguoi_sua WHERE tai_khoan_id = ?)', me));
@@ -218,9 +231,9 @@ async function phatHanh(n: NguPhien): Promise<KetQua> {
       n.db
         .prepare("INSERT INTO yeu_cau_phat (id, loai, bam, phat_boi, tu_duyet, ly_do, tao_luc, san_luc, trang_thai) VALUES (?, 'phat_hanh', ?, ?, ?, ?, ?, ?, 'san_sang')")
         .bind(id, bam, me, hai ? 0 : 1, ly, luc, luc),
-      ...(truocHong ? [n.db.prepare("UPDATE ban_phat SET hong = 1 WHERE so = (SELECT MAX(so) FROM ban_phat WHERE trang_thai = 'da_phat')")] : []),
+      ...(truocHong ? [n.db.prepare("UPDATE ban_phat SET hong = 1 WHERE so = ? AND trang_thai = 'da_phat'").bind(thay)] : []),
     ],
-    { lyDo: ly, sau: { bam, tu_duyet: !hai, ban_truoc_hong: truocHong } },
+    { lyDo: ly, sau: { bam, tu_duyet: !hai, ban_truoc_hong: truocHong, hien_hanh_so: thay } },
   );
   return goiKy(n, id);
 }
@@ -233,8 +246,7 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
   const ly = lyDo(than['ly_do']);
   const soGoc = than['so_goc'];
   if (typeof soGoc !== 'number' || !Number.isSafeInteger(soGoc) || soGoc < 1) return loi(400, 'so-goc');
-  const ds = await n.env.KY?.fetch('https://ky.noi-bo/doi-soat', { method: 'POST' });
-  if (!ds?.ok) return loi(502, 'ky-that-bai');
+  await doiSoat(n);
   const goc = await n.db.prepare("SELECT bam FROM ban_phat WHERE so = ? AND trang_thai = 'da_phat'").bind(soGoc).first<{ bam: string }>();
   if (!goc) return loi(404, 'khong-co');
   const { hienHanh } = await haiBanCuoi(n.db);
@@ -285,15 +297,17 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
   return { res: json({ yeu_cau: id, cho_duyet: true }, 202), ma: 'cho-duyet' };
 }
 
-// Đánh dấu một bản là hỏng: chỉ siết thêm (khôi phục về nó luôn cần hai người) nên một người làm được; không có đường bỏ dấu.
+// Đánh dấu một bản là hỏng: khôi phục về nó luôn cần hai người, không có đường bỏ dấu. Một người làm được, nên kẻ chiếm một tài khoản cũng
+// chặn được đường rút một mình (ADR-0019 mục 2.3) ⇒ đòi passkey gắn đúng số bản, cookie bị trộm không đủ.
 async function danhDauHong(n: NguPhien, so: number): Promise<KetQua> {
   await nguoiPhat(n, 'danh_ba.phat_hanh');
-  const ly = lyDo(docThan(n)['ly_do']);
-  canXacThucLai(n);
+  const than = docThan(n);
+  const ly = lyDo(than['ly_do']);
   const b = await n.db.prepare("SELECT hong FROM ban_phat WHERE so = ? AND trang_thai = 'da_phat'").bind(so).first<{ hong: number }>();
   if (!b) return loi(404, 'khong-co');
   if (b.hong === 1) return loi(409, 'da-danh-dau');
-  await ghi(n, n.ai, 'danh_ba.ban_hong', `ban:${String(so)}`, [n.db.prepare('UPDATE ban_phat SET hong = 1 WHERE so = ?').bind(so)], { lyDo: ly, truoc: { hong: 0 }, sau: { hong: 1 } });
+  const dem = await kiemGanHanhDong(n, than['xac_thuc'], 'danh_ba.ban_hong', `ban:${String(so)}`, {});
+  await ghi(n, n.ai, 'danh_ba.ban_hong', `ban:${String(so)}`, [dem, n.db.prepare('UPDATE ban_phat SET hong = 1 WHERE so = ?').bind(so)], { lyDo: ly, truoc: { hong: 0 }, sau: { hong: 1 } });
   return { res: json({ ok: true }), ma: 'ok' };
 }
 
