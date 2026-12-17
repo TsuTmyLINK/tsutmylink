@@ -52,3 +52,5 @@ chuyển thành rủi ro chấp nhận. Không có nó thì yếu tố thứ hai
   (≥ 2 loại mỗi người), sau đó agent đặt Custom MFA settings cho ứng dụng nhạy (≤ 15 phút) rồi ứng dụng thường, staging trước. PR #114 để NHÁP, chưa gộp.
 - **Ngày**: 17/12/2026
 - **Ghi chú cho phiên gửi**: bước 2-3 phụ thuộc người; PUT cấu hình tổ chức chỉ nhận các trường ghi được (gửi cả thân GET bị 400 `invalid_org_config`).
+
+- 17/12 (tiếp): App Launcher của team chưa bật (trang NoAuth) ⇒ agent tạo ứng dụng `app_launcher` id `cf0a1a51-…` (domain team, 24h, chỉ Google, policy allow hai email, KHÔNG MFA) để đăng ký bộ xác thực được.
