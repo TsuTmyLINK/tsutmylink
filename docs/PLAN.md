@@ -669,21 +669,22 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 
 > XONG 17/12/2026 (nhánh `qt2/tai-khoan-passkey`): 70 test; rà độc lập opus 3 lượt (KHÔNG ĐẠT, KHÔNG ĐẠT, ĐẠT CÓ GÓP Ý, góp ý đã sửa). Chưa thử trên staging và thiết bị thật (làm cùng nghiệm thu QT1).
 
-### Phase QT2b - Xác thực quản trị chỉ bằng Cloudflare Access (chủ dự án 17/12/2026, ADR-0020) - chủ dự án đã duyệt 17/12, chờ XD-0077 + spike
+### Phase QT2b - Xác thực quản trị chỉ bằng Cloudflare Access (chủ dự án 17/12/2026, ADR-0020) - mã + test xong ở nhánh `qt2b/access-only`, chờ 👤 Access + spike
 
 > Lý do (chủ dự án duyệt và ủy quyền chọn phương án 17/12): đăng nhập passkey riêng sau Access làm quản trị chậm; mục tiêu "chỉ cần cấu hình Access hoàn chỉnh, một tài khoản như email quản trị phụ vào
-> là làm được mọi cấu hình". Chỉ bắt đầu viết mã khi phiếu `XD-0077` (bộ quy ước) HOÀN THÀNH.
+> là làm được mọi cấu hình". `XD-0077` HOÀN THÀNH 17/12 (bộ quy ước `v13.105.0`, ADR-0037 mục 2.3.1 L3-A/L6-A).
 
-- [x] Duyệt ADR-0020 (chủ dự án 17/12)
-- [ ] 👤 Bật xác minh 2 bước cho mọi email quản trị; tạo ứng dụng Access thứ hai + tắt One-time PIN (agent làm nếu có token Access, nếu không ghi 👤 kèm đúng quyền cần)
-- [ ] Rà opus ADR-0020 + THREAT_MODEL bản 13 (sửa T38-T41) trước khi sửa mã
-- [ ] Spike (nhỏ, trên staging): JWT Access có `iat`/`aud` đủ để ép "phiên ngắn đường nhạy"? IdP đã chọn có trả `amr`? Ghi kết quả vào ADR-0020 (không đạt ⇒ quay lại chọn phương án)
-- [ ] Mã: Worker lấy danh tính từ JWT, tra `tai_khoan` (email, vai trò, `khoa`); gỡ passkey/mời/phiên/thử thách; CSRF bằng header tuỳ chỉnh + kiểm Origin; đường nhạy đòi `aud` ứng dụng thứ hai + `iat` ≤ 15 phút; email chưa có vai trò ⇒ 403
-- [ ] Màn Tài khoản: thêm người = email + vai trò, hiệu lực ngay (không liên kết mời); bỏ màn đăng nhập/kích hoạt/passkey; màn Phiên Access
-- [ ] Migration 0005 gỡ bảng passkey/lời mời/phiên/thử thách (sau sao lưu D1); `tao-chu-dau-tien.mjs` ghi thẳng email chủ
-- [ ] `kiem-cau-hinh.mjs` + runbook `QUAN-TRI-HA-TANG.md`: danh sách việc Access (hai ứng dụng, tắt PIN, `aud`, email, phiên) và nghiệm thu `curl`
-- [ ] Test: ma trận vai trò × hành động (giữ 100%), CSRF chéo origin/thiếu header, đường nhạy sai `aud`/`iat` cũ, tài khoản khoá, email lạ; rà opus độc lập
-- [ ] Cập nhật `huong-dan.astro`, ADR-0019 trỏ sang ADR-0020 ở mục 2.3 L3/L6, THREAT_MODEL, bỏ yêu cầu "2 passkey" ở QT7
+- [x] Duyệt ADR-0020 (chủ dự án 17/12); đồng bộ bộ quy ước `v13.105.0`
+- [ ] 👤 Làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a cho staging + production: ứng dụng Access thứ hai `/nhay/*` phiên 15 phút, tắt One-time PIN cả hai ứng dụng, MFA độc lập của Access nếu có, bật 2 bước mọi email; gửi hai `aud` nhạy (không phải bí mật) để điền `ACCESS_AUD_NHAY`
+- [x] Rà opus ADR-0020 + THREAT_MODEL bản 13 trước khi sửa mã (ĐẠT CÓ GÓP Ý; góp ý đã đưa vào ADR-0020 mục 2.3-2.5 và mã)
+- [ ] Spike (staging, cần 👤 ở bước trên): `iat` là lúc đăng nhập IdP hay lúc Access cấp lại từ phiên chung; `amr`/`auth_time`; cookie hai ứng dụng cùng host. Ghi vào ADR-0020 mục 2.6 (không đạt tiêu chí ⇒ ghi rủi ro chấp nhận ở 2.4). CHẶN deploy production
+- [x] Mã: danh tính từ JWT (`worker/danh-tinh.ts`), CSRF header `x-tmy-yeu-cau` + Origin + `Sec-Fetch-Site`, đường nhạy `/nhay/api/` (`aud` riêng + `iat` ≤ 15 phút, 403), băm hành động mọi thao tác nhạy, gỡ passkey/mời/phiên/thử thách, người phát hành không còn đòi passkey, tăng tập người phát hành cũng cần duyệt khi hai người bật, chống trùng email Gmail
+- [x] Giao diện: thêm người = email + vai trò; bỏ màn đăng nhập/kích hoạt/passkey; cột "Vào gần nhất (phiên Access)"; chuyển trang `/nhay/xac-nhan` khi phiên nhạy hết hạn
+- [x] Migration `0005` chỉ thêm cột `thay_luc` (không phá huỷ - CI áp migration trước deploy); `tao-chu-dau-tien.mjs` ghi thẳng chủ hoạt động, khẩn cấp có `--email-cu`
+- [ ] Migration `0006` gỡ bảng passkey/lời mời/phiên/thử thách - PR sau, khi production chạy ổn ≥ 7 ngày + sao lưu D1 (runbook mục 6)
+- [x] `kiem-cau-hinh.mjs` (ACCESS_AUD_NHAY bắt buộc khi deploy, không giao/trùng AUD) + runbook mục 3a, 4, 5, 6
+- [ ] Test: ma trận vai trò × hành động, CSRF, đường nhạy sai `aud`/`iat`, open redirect, email lạ, khoá, luật hai người tăng/giảm (subagent đang viết lại `admin/test/`); rà opus độc lập trên diff
+- [x] ADR-0019 L3/L6 trỏ ADR-0020, THREAT_MODEL bản 13, bỏ "2 passkey" ở QT7; `huong-dan.astro` không nói về trang quản trị (không cần sửa)
 
 **Nghiệm thu**: email quản trị phụ (vd. `dev...@gmail.com`) được thêm bằng một thao tác ở Access + một thao tác ở màn Tài khoản, vào trang, soạn nháp, phát hành
 và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302; đường nhạy với phiên Access cũ > 15 phút ⇒ đòi đăng nhập lại; rà opus ĐẠT. **Mô hình**: Opus → Sonnet

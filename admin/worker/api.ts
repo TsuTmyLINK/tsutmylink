@@ -710,6 +710,8 @@ export async function xuLyApi(req: Request, env: Env, dt: DanhTinhAccess): Promi
     if (e instanceof LoiApi) return { res: json({ loi: e.ma }, e.status), ma: e.ma };
     // Rào chắn trong lô bị vi phạm: trạng thái đã đổi giữa lúc đọc và lúc ghi ⇒ không ghi gì, bên gọi tải lại rồi thử lại.
     if (/rao_chan/.test(String(e))) return { res: json({ loi: 'xung-dot' }, 409), ma: 'xung-dot' };
+    // Hai lượt thêm/đổi email song song cùng một email: lượt thua vi phạm UNIQUE(tai_khoan.email) ⇒ 409 như khi kiểm trước thấy trùng.
+    if (/UNIQUE.*tai_khoan\.email/i.test(String(e))) return { res: json({ loi: 'email-da-co' }, 409), ma: 'email-da-co' };
     throw e;
   }
 }
