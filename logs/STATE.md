@@ -29,8 +29,8 @@
   rồi khôi phục bản trước và kiểm lại. Production (khoá chủ dự án tự sinh, runbook mục 3) làm ở PR riêng trước QT7;
   👤 trước đó chủ dự án quyết khoá DỰ PHÒNG (runbook mục 3-4, ghi ADR).
 - **17/12 - QT4 mục 1 (lõi Rust) xong mã** (nhánh `qt4/loi-danh-ba`): `directory::{content,store,feed}` (lược đồ chặt, so số theo từng khoá, khoá dự phòng
-  thu hồi khoá chính, tệp trạng thái gộp với `danhba.bin` đã ký, GET + `ETag`), fuzz `directory_read` (thêm vào ma trận CI ⇒ làn C). Rà opus ĐẠT CÓ GÓP Ý, đã sửa A-F
-  (khoá loại trừ khi ghi, `ETag` app tự tính).
+  thu hồi khoá chính, tệp trạng thái gộp với `danhba.bin` đã ký, GET + `ETag`), fuzz `directory_read` (thêm vào ma trận CI ⇒ làn C). Rà opus lượt 1 đã sửa A-F; lượt 2 KHÔNG ĐẠT, đã
+  sửa G-J (thu hồi theo chính khoá công khai để xoay khoá không làm kẹt app, ghi bù cờ sau mất điện, chờ khoá tệp có hạn); chờ lượt 3 + CI rồi gộp.
   Bước kế: QT4 mục 2 (FFI + bản mang theo bộ cài + lịch kiểm + cổng chặn bản phát hành dùng `feed::STAGING`). PR3c vẫn chờ 👤 nghiệm thu (staging còn 404 lúc 17/12 tối).
 - **Phiếu tới `HD-0017.tsutmylink` MỞ** (đồng bộ bộ quy ước >= 13.107.0, `fetch-depth: 0` + `GH_TOKEN` cho `check-standards.sh`, quét dấu vết AI):
   hạn 16/01/2027, làm ở PR riêng; tệp phiếu chưa commit ở `logs/handover/`.

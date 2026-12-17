@@ -1,7 +1,7 @@
 //! Bản tốt cuối của Danh bạ trên đĩa + luật chống hạ phiên bản theo TỪNG khoá (ADR-0019 mục 2.4 điểm 2-4).
 //!
 //! Hai tệp trong `<dir>`: `danhba.bin` (đúng byte bản phát đã nhận, kiểm lại chữ ký mỗi lần đọc) và `danhba.state.json` (mức cao
-//! nhất đã nhận của từng khoá, cờ "khoá chính đã bị thay"). Tệp trạng thái không ký, nên mỗi lần dùng nó được GỘP với chính
+//! nhất đã nhận của từng khoá, tập khoá đã bị thu hồi). Tệp trạng thái không ký, nên mỗi lần dùng nó được GỘP với chính
 //! `danhba.bin`: xoá/sửa lùi tệp trạng thái không làm số lùi dưới bản đang giữ và không bỏ được cờ thu hồi nếu bản đang giữ ký bằng
 //! khoá dự phòng. Ghi `danhba.bin` trước, trạng thái sau (mất điện giữa chừng ⇒ lần sau gộp lại đúng).
 //!
@@ -11,11 +11,12 @@
 //! Không để trong kho SQLCipher vì cùng lý do với bản kê (`integrity::cache`): dữ liệu công khai có chữ ký, phải đọc được khi kho khoá.
 //! Mục riêng của người dùng (ghim, liên kết tự thêm, cờ giám sát) KHÔNG ở đây mà ở kho trên máy (QT4 mục 3).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use md5::Md5;
 use serde::{Deserialize, Serialize};
@@ -28,6 +29,8 @@ use crate::integrity::keys::PinnedKey;
 const BIN: &str = "danhba.bin";
 const STATE: &str = "danhba.state.json";
 const LOCK: &str = "danhba.lock";
+/// Chờ khoá tệp tối đa chừng này: tiến trình khác treo khi giữ khoá không được kéo app treo theo.
+const LOCK_WAIT: Duration = Duration::from_secs(2);
 const MAX_STATE_BYTES: usize = 64 * 1024;
 /// Trần một tệp bản phát (chữ ký + JSON).
 pub const MAX_FILE_BYTES: usize = SIGNATURE_BYTES + MAX_JSON_BYTES;
@@ -42,17 +45,12 @@ pub struct KeyRing {
 }
 
 impl KeyRing {
-    fn allowed(&self, primary_revoked: bool) -> Vec<PinnedKey> {
-        let mut v = Vec::with_capacity(2);
-        if !primary_revoked {
-            v.push(self.primary);
-        }
-        v.extend(self.backup);
-        v
-    }
-
-    fn is_backup(&self, kid: &str) -> bool {
-        self.backup.is_some_and(|(k, _)| k == kid)
+    /// Khoá còn được tin: cặp ghim trừ các khoá đã bị thu hồi trên máy này.
+    fn allowed(&self, revoked: &BTreeSet<String>) -> Vec<PinnedKey> {
+        std::iter::once(self.primary)
+            .chain(self.backup)
+            .filter(|(_, k)| !revoked.contains(&hex(k)))
+            .collect()
     }
 }
 
@@ -69,8 +67,11 @@ struct Held {
 #[serde(deny_unknown_fields)]
 struct State {
     v: u32,
+    /// Khoá công khai (hex) bị từ chối vĩnh viễn. Ghi CHÍNH khoá, không ghi "khoá chính": bản app sau khi xoay ghim cặp mới thì khoá chính
+    /// mới không bị vạ lây (runbook `KHOA-KY-DANH-BA.md` mục 4).
     #[serde(default)]
-    khoa_chinh_bi_thay: bool,
+    thu_hoi: BTreeSet<String>,
+    /// Theo khoá công khai (hex), không theo `kid`: đổi tên hay đổi vai chính/dự phòng không làm mất mức đã giữ.
     #[serde(default)]
     giu: BTreeMap<String, Held>,
 }
@@ -101,7 +102,8 @@ struct Locked {
 }
 
 struct Checked {
-    kid: &'static str,
+    /// Khoá công khai đã ký (hex).
+    key: String,
     held: Held,
     dir: Directory,
 }
@@ -119,15 +121,24 @@ impl Store {
     /// Không có gì hợp lệ ⇒ `None` (app hiện trạng thái trống, mục riêng trên máy vẫn còn).
     #[must_use]
     pub fn current(&self, bundled: Option<&[u8]>) -> Option<Directory> {
-        let _lock = self.lock().ok()?;
-        if let Some((_, c)) = self.good(&self.state()) {
+        let lock = self.lock();
+        // Không khoá/ghi được (thư mục chỉ đọc, đĩa đầy) thì vẫn ĐỌC được: hiện bản đã kiểm, chỉ là không lưu thêm gì.
+        let state = match &lock {
+            Ok(_) => self
+                .synced_state()
+                .unwrap_or_else(|_| self.merged(self.state_on_disk())),
+            Err(_) => self.merged(self.state_on_disk()),
+        };
+        if let Some((_, c)) = self.good(&state) {
             return Some(c.dir);
         }
-        match self.offer_locked(bundled?) {
-            Ok(Offer::Accepted(d)) => Some(d),
-            // Bản mang theo thấp hơn mức đã giữ (bản cài cũ hơn bản đã nhận): không lùi; bản đã nhận bị mất thì đành trống.
-            Ok(Offer::Unchanged) | Err(_) => None,
+        // Bản mang theo thấp hơn mức đã giữ (bản cài cũ hơn bản đã nhận): không lùi; bản đã nhận bị mất thì đành trống.
+        let bundled = bundled?;
+        let c = self.admit(bundled, &state).ok()?;
+        if lock.is_ok() {
+            let _ = self.offer_locked(bundled);
         }
+        Some(c.dir)
     }
 
     /// `ETag` để hỏi lại có điều kiện: TỰ TÍNH từ byte đang giữ (MD5 trong ngoặc kép, đúng cách R2 sinh), không bao giờ lưu hay gửi lại
@@ -135,8 +146,8 @@ impl Store {
     /// đệm, không phải lớp bảo vệ. Bản đang giữ hỏng ⇒ `None` (phải tải lại đủ, không nhận 304).
     #[must_use]
     pub fn etag(&self) -> Option<String> {
-        let _lock = self.lock().ok()?;
-        let (bytes, _) = self.good(&self.state())?;
+        let _lock = self.lock();
+        let (bytes, _) = self.good(&self.merged(self.state_on_disk()))?;
         Some(format!("\"{}\"", hex(&Md5::digest(&bytes))))
     }
 
@@ -147,23 +158,34 @@ impl Store {
     }
 
     fn offer_locked(&self, bytes: &[u8]) -> Result<Offer, Rejected> {
-        let mut state = self.state();
-        let c = verify_full(bytes, &self.ring, state.khoa_chinh_bi_thay)?;
-        if let Some(h) = state.giu.get(c.kid) {
-            if c.held.so < h.so || (c.held.so == h.so && c.held.bam != h.bam) {
-                return Err(Rejected::Rollback);
-            }
-            if c.held == *h && self.good(&state).is_some() {
-                return Ok(Offer::Unchanged);
-            }
+        let mut state = self.synced_state().map_err(|_| Rejected::Storage)?;
+        let c = self.admit(bytes, &state)?;
+        if state.giu.get(&c.key) == Some(&c.held) && self.good(&state).is_some() {
+            return Ok(Offer::Unchanged);
         }
         write_atomic(&self.dir, BIN, bytes).map_err(|_| Rejected::Storage)?;
-        if self.ring.is_backup(c.kid) {
-            state.khoa_chinh_bi_thay = true;
-        }
-        state.giu.insert(c.kid.to_owned(), c.held);
+        self.record(&mut state, &c);
         self.save_state(&state).map_err(|_| Rejected::Storage)?;
         Ok(Offer::Accepted(c.dir))
+    }
+
+    /// Kiểm đủ một bản theo `state`: chữ ký bằng khoá còn tin, lược đồ, không lùi số, không cùng số khác nội dung.
+    fn admit(&self, bytes: &[u8], state: &State) -> Result<Checked, Rejected> {
+        let c = verify_full(bytes, &self.ring, &state.thu_hoi)?;
+        match state.giu.get(&c.key) {
+            Some(h) if c.held.so < h.so || (c.held.so == h.so && c.held.bam != h.bam) => {
+                Err(Rejected::Rollback)
+            }
+            _ => Ok(c),
+        }
+    }
+
+    /// Ghi nhận bản `c` vào `state`: mức giữ của khoá đã ký; ký bằng khoá dự phòng ⇒ thu hồi khoá chính của cặp đang ghim.
+    fn record(&self, state: &mut State, c: &Checked) {
+        if self.ring.backup.is_some_and(|(_, k)| hex(&k) == c.key) {
+            state.thu_hoi.insert(hex(&self.ring.primary.1));
+        }
+        state.giu.insert(c.key.clone(), c.held.clone());
     }
 
     fn lock(&self) -> io::Result<Locked> {
@@ -175,11 +197,18 @@ impl Store {
             .truncate(false)
             .write(true)
             .open(self.dir.join(LOCK))?;
-        let file = match file.lock() {
-            Ok(()) => Some(file),
-            // Nền tảng không có khoá tệp (app ở đó chỉ một tiến trình): khoá trong tiến trình là đủ.
-            Err(e) if e.kind() == io::ErrorKind::Unsupported => None,
-            Err(e) => return Err(e),
+        let deadline = Instant::now() + LOCK_WAIT;
+        let file = loop {
+            match file.try_lock() {
+                Ok(()) => break Some(file),
+                Err(fs::TryLockError::WouldBlock) if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                Err(fs::TryLockError::WouldBlock) => return Err(io::ErrorKind::TimedOut.into()),
+                // Nền tảng không có khoá tệp (app ở đó chỉ một tiến trình): khoá trong tiến trình là đủ.
+                Err(fs::TryLockError::Error(e)) if e.kind() == io::ErrorKind::Unsupported => break None,
+                Err(fs::TryLockError::Error(e)) => return Err(e),
+            }
         };
         Ok(Locked {
             _file: file,
@@ -191,42 +220,47 @@ impl Store {
     /// ký thật ⇒ coi như mất).
     fn good(&self, state: &State) -> Option<(Vec<u8>, Checked)> {
         let bytes = self.stored()?;
-        let c = self.check(&bytes, state.khoa_chinh_bi_thay)?;
-        let current = state.giu.get(c.kid).is_none_or(|h| *h == c.held);
-        current.then_some((bytes, c))
-    }
-
-    fn check(&self, bytes: &[u8], primary_revoked: bool) -> Option<Checked> {
-        verify_full(bytes, &self.ring, primary_revoked).ok()
+        let c = self.admit(&bytes, state).ok()?;
+        Some((bytes, c))
     }
 
     fn stored(&self) -> Option<Vec<u8>> {
         read_capped(&self.dir.join(BIN), MAX_FILE_BYTES)
     }
 
-    /// Tệp trạng thái gộp với `danhba.bin` (nguồn có chữ ký): mức giữ không dưới bản đang có, cờ thu hồi bật nếu bản đó ký bằng
-    /// khoá dự phòng. Tệp trạng thái hỏng/lạ ⇒ chỉ dựa vào `danhba.bin`.
-    fn state(&self) -> State {
-        let mut s: State = read_capped(&self.dir.join(STATE), MAX_STATE_BYTES)
+    /// Tệp trạng thái như trên đĩa; thiếu/hỏng/lạ ⇒ trạng thái trống.
+    fn state_on_disk(&self) -> State {
+        read_capped(&self.dir.join(STATE), MAX_STATE_BYTES)
             .and_then(|b| serde_json::from_slice(&b).ok())
             .filter(|s: &State| s.v == 1)
             .unwrap_or(State {
                 v: 1,
                 ..State::default()
-            });
-        // Kiểm bằng cả hai khoá: bản đang giữ ký bằng dự phòng thì chính nó bật lại cờ thu hồi.
-        if let Some(c) = self.stored().and_then(|b| self.check(&b, false)) {
-            if self.ring.is_backup(c.kid) {
-                s.khoa_chinh_bi_thay = true;
-            }
-            if !(self.ring.primary.0 == c.kid && s.khoa_chinh_bi_thay) {
-                let raise = s.giu.get(c.kid).is_none_or(|h| h.so <= c.held.so);
-                if raise {
-                    s.giu.insert(c.kid.to_owned(), c.held);
-                }
-            }
+            })
+    }
+
+    /// Gộp với `danhba.bin` (nguồn có chữ ký): mức giữ không dưới bản đang có (cùng số thì bản đã ký thắng), khoá chính bị thu hồi nếu
+    /// bản đó ký bằng khoá dự phòng.
+    fn merged(&self, mut s: State) -> State {
+        if let Some(c) = self
+            .stored()
+            .and_then(|b| verify_full(&b, &self.ring, &s.thu_hoi).ok())
+            && s.giu.get(&c.key).is_none_or(|h| h.so <= c.held.so)
+        {
+            self.record(&mut s, &c);
         }
         s
+    }
+
+    /// [`Store::merged`] rồi ghi lại ngay nếu khác tệp trên đĩa (lượt trước mất điện giữa hai lần ghi): cờ thu hồi không được chỉ nằm
+    /// trong `danhba.bin`, kẻo tệp đó hỏng về sau là khoá cũ sống lại. Phải đang giữ khoá.
+    fn synced_state(&self) -> io::Result<State> {
+        let disk = self.state_on_disk();
+        let merged = self.merged(disk.clone());
+        if merged != disk {
+            self.save_state(&merged)?;
+        }
+        Ok(merged)
     }
 
     fn save_state(&self, s: &State) -> io::Result<()> {
@@ -235,12 +269,18 @@ impl Store {
     }
 }
 
-fn verify_full(bytes: &[u8], ring: &KeyRing, primary_revoked: bool) -> Result<Checked, Rejected> {
-    let (kid, release) = verify(bytes, &ring.allowed(primary_revoked))?;
+fn verify_full(bytes: &[u8], ring: &KeyRing, revoked: &BTreeSet<String>) -> Result<Checked, Rejected> {
+    let keys = ring.allowed(revoked);
+    let (kid, release) = verify(bytes, &keys)?;
+    let key = keys
+        .iter()
+        .find(|(k, _)| *k == kid)
+        .map(|(_, k)| hex(k))
+        .ok_or(Rejected::BadSignature)?;
     let dir = parse(release)?;
     let bam = hex(&Sha256::digest(&bytes[SIGNATURE_BYTES..]));
     Ok(Checked {
-        kid,
+        key,
         held: Held { so: dir.number, bam },
         dir,
     })
@@ -375,11 +415,8 @@ mod tests {
         assert_eq!(s.offer(&ban(1, 99, "chiem")).unwrap_err(), Rejected::BadSignature);
         assert_eq!(s.offer(&ban(2, 6, "cu")).unwrap_err(), Rejected::Rollback);
         // Trạng thái bị sửa lùi số: bản đang giữ vẫn kéo mức lên lại.
-        fs::write(
-            s.dir.join(STATE),
-            br#"{"v":1,"khoa_chinh_bi_thay":false,"giu":{"du-phong":{"so":1,"bam":"x"}}}"#,
-        )
-        .unwrap();
+        let lui = json!({ "v": 1, "thu_hoi": [], "giu": { (hex(&ring().backup.unwrap().1)): { "so": 1, "bam": "x" } } });
+        fs::write(s.dir.join(STATE), lui.to_string()).unwrap();
         assert_eq!(s.offer(&ban(2, 6, "cu")).unwrap_err(), Rejected::Rollback);
         assert_eq!(s.offer(&ban(1, 99, "chiem")).unwrap_err(), Rejected::BadSignature);
     }
@@ -458,6 +495,96 @@ mod tests {
                 Rejected::BadSignature
             );
         }
+    }
+
+    fn khoa(n: u8) -> PinnedKey {
+        ("khoa", sk(n).verifying_key().to_bytes())
+    }
+
+    /// Runbook mục 4: sau khi dùng khoá dự phòng, bản app mới ghim cặp mới. Khoá chính MỚI phải dùng được, khoá cũ vẫn bị từ chối.
+    #[test]
+    fn xoay_khoa_sau_khi_dung_du_phong_khong_lam_ket_cap_nhat() {
+        // Kiểu 1: dự phòng cũ lên làm khoá chính, thêm dự phòng mới.
+        let (_d, s) = store();
+        s.offer(&ban(1, 900, "chiem")).unwrap();
+        s.offer(&ban(2, 1, "sach")).unwrap();
+        let moi = Store::new(
+            s.dir.clone(),
+            KeyRing {
+                primary: ("chinh", khoa(2).1),
+                backup: Some(("du-phong", khoa(3).1)),
+            },
+        );
+        assert_eq!(moi.current(None).unwrap().entries[0].ten, "sach");
+        assert_eq!(so(moi.offer(&ban(2, 2, "sach2")).unwrap()), 2);
+        assert_eq!(
+            moi.offer(&ban(1, 999, "chiem")).unwrap_err(),
+            Rejected::BadSignature
+        );
+
+        // Kiểu 2: cặp mới hoàn toàn, có bản mang theo bộ cài. Lỡ ghim lại khoá đã thu hồi làm dự phòng cũng không sống lại.
+        let (_d, s) = store();
+        s.offer(&ban(2, 1, "sach")).unwrap();
+        let moi = Store::new(
+            s.dir.clone(),
+            KeyRing {
+                primary: ("chinh", khoa(4).1),
+                backup: Some(("du-phong", khoa(1).1)),
+            },
+        );
+        assert_eq!(
+            moi.current(Some(&ban(4, 1, "cai"))).unwrap().entries[0].ten,
+            "cai"
+        );
+        assert_eq!(so(moi.offer(&ban(4, 2, "moi")).unwrap()), 2);
+        assert_eq!(
+            moi.offer(&ban(1, 999, "chiem")).unwrap_err(),
+            Rejected::BadSignature
+        );
+    }
+
+    /// Mất điện sau khi ghi `danhba.bin` (khoá dự phòng) mà chưa ghi trạng thái: lượt kế phải ghi bền cờ thu hồi, để tệp bin hỏng về sau
+    /// không làm khoá chính sống lại.
+    #[test]
+    fn mat_dien_giua_hai_lan_ghi_thi_luot_sau_ghi_bu_co_thu_hoi() {
+        for mo_app in [true, false] {
+            let (_d, s) = store();
+            s.offer(&ban(1, 3, "A")).unwrap();
+            fs::write(s.dir.join(BIN), ban(2, 1, "sach")).unwrap();
+            if mo_app {
+                assert_eq!(s.current(None).unwrap().entries[0].ten, "sach");
+            } else {
+                assert_eq!(s.offer(&ban(2, 1, "sach")).unwrap(), Offer::Unchanged);
+            }
+            fs::write(s.dir.join(BIN), b"hong").unwrap();
+            assert_eq!(s.offer(&ban(1, 10, "chiem")).unwrap_err(), Rejected::BadSignature);
+        }
+    }
+
+    #[test]
+    fn khong_khoa_duoc_thi_van_doc_nhung_khong_ghi() {
+        // Không mở được tệp khoá (như thư mục chỉ đọc): `danhba.lock` là một thư mục.
+        let (_d, s) = store();
+        s.offer(&ban(1, 3, "A")).unwrap();
+        fs::remove_file(s.dir.join(LOCK)).unwrap();
+        fs::create_dir(s.dir.join(LOCK)).unwrap();
+        assert_eq!(s.current(None).unwrap().number, 3);
+        assert!(s.etag().is_some());
+        assert_eq!(s.offer(&ban(1, 4, "B")).unwrap_err(), Rejected::Storage);
+
+        // Chưa có gì trên đĩa: vẫn hiện được bản mang theo bộ cài.
+        let (_d, s) = store();
+        fs::create_dir_all(s.dir.join(LOCK)).unwrap();
+        assert_eq!(s.current(Some(&ban(1, 2, "cai"))).unwrap().number, 2);
+        assert!(!s.dir.join(BIN).exists());
+
+        // Nơi khác giữ khoá mãi: chờ có hạn rồi báo lỗi ghi, không treo.
+        let (_d, s) = store();
+        s.offer(&ban(1, 3, "A")).unwrap();
+        let khac = fs::File::open(s.dir.join(LOCK)).unwrap();
+        khac.lock().unwrap();
+        assert_eq!(s.offer(&ban(1, 4, "B")).unwrap_err(), Rejected::Storage);
+        assert_eq!(s.current(None).unwrap().number, 3);
     }
 
     #[test]

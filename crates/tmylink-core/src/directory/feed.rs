@@ -62,14 +62,22 @@ pub async fn check(store: &Store, feed: &Feed) -> Checked {
 }
 
 async fn check_url(store: &Store, url: &str, https_only: bool) -> Checked {
-    let etag = store.etag();
+    // Kho đọc/ghi đĩa và có thể chờ khoá: chạy ở luồng chặn, không giữ luồng async.
+    let reader = store.clone();
+    let Ok(etag) = tokio::task::spawn_blocking(move || reader.etag()).await else {
+        return Checked::Unreachable;
+    };
     match tokio::time::timeout(TIMEOUT, download(url, etag.as_deref(), https_only)).await {
         Ok(Some(Got::NotModified)) => Checked::Unchanged,
-        Ok(Some(Got::Body(bytes))) => match store.offer(&bytes) {
-            Ok(Offer::Accepted(d)) => Checked::Updated(d),
-            Ok(Offer::Unchanged) => Checked::Unchanged,
-            Err(e) => Checked::Rejected(e),
-        },
+        Ok(Some(Got::Body(bytes))) => {
+            let writer = store.clone();
+            match tokio::task::spawn_blocking(move || writer.offer(&bytes)).await {
+                Ok(Ok(Offer::Accepted(d))) => Checked::Updated(d),
+                Ok(Ok(Offer::Unchanged)) => Checked::Unchanged,
+                Ok(Err(e)) => Checked::Rejected(e),
+                Err(_) => Checked::Unreachable,
+            }
+        }
         _ => Checked::Unreachable,
     }
 }
