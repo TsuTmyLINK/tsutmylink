@@ -30,6 +30,8 @@ tempfile = "3.27.0"
 # P3 - gói cấu hình ký (ADR-0005) + giám sát truy cập.
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "zeroize", "fast", "pkcs8", "pem"] }
 sha2 = "0.11.1"
+# Chỉ để tính lại `ETag` kiểu R2 của bản phát danh bạ (nhãn đệm, không dùng cho bảo mật).
+md-5 = "0.11"
 base64 = "0.23.1"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
 webpki-root-certs = "1.0.12"

@@ -74,3 +74,10 @@ path = "fuzz_targets/url_check.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "directory_read"
+path = "fuzz_targets/directory_read.rs"
+test = false
+doc = false
+bench = false
