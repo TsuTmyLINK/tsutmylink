@@ -33,7 +33,7 @@
 
 - [ ] **QT2b - xác thực chỉ bằng Cloudflare Access** (17/12, nhánh `qt2b/access-only`, phiếu `BG-0017`): XD-0077 HOÀN THÀNH, bộ quy ước `v13.105.0`
   đã sync. Mã + giao diện + 213 test XONG (đường nhạy `/nhay/api/` aud riêng + iat ≤ 15 phút, CSRF header, băm hành động, gỡ passkey; migration
-  0005 không phá huỷ, 0006 gỡ bảng để PR sau). Rà opus tài liệu ĐẠT CÓ GÓP Ý (đã sửa); rà opus diff mã đang chạy. **Chặn deploy production**:
+  0005 không phá huỷ, 0006 gỡ bảng để PR sau). Rà opus tài liệu ĐẠT CÓ GÓP Ý (đã sửa); rà opus diff mã 2 lượt (C1 đã sửa, ĐẠT CÓ GÓP Ý). PR nháp #114. **Chặn gộp + deploy production**:
   👤 runbook `QUAN-TRI-HA-TANG.md` mục 3a (ứng dụng Access thứ hai `/nhay/*` 15 phút, tắt One-time PIN cả hai, MFA độc lập Access nếu có, 2 bước mọi
   email, gửi hai `aud` nhạy) ⇒ agent điền `ACCESS_AUD_NHAY` + spike ADR-0020 mục 2.6 trên staging. `kiem-cau-hinh --deploy` chặn khi `ACCESS_AUD_NHAY` trống.
 - [x] **HD-0226** (16/12, nhánh `hd-0226/ap-adr-0037`): sync `v13.101.0`, ADR-0019 khớp ADR-0037 (bộ quy ước duyệt máy chủ riêng + danh bạ ký số),
