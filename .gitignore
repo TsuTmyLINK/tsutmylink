@@ -332,3 +332,6 @@ fuzz/coverage/
 fuzz/target/
 # Ảnh so sánh khi golden lệch (flutter test sinh ra) - không đưa vào git
 apps/tmylink/test/failures/
+
+# WASM sinh từ crates/tmylink-url-wasm (admin/scripts/dung-wasm.mjs)
+admin/worker/gen/

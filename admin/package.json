@@ -6,6 +6,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "build:wasm": "node scripts/dung-wasm.mjs",
+    "pretest": "npm run build:wasm",
     "test": "vitest run",
     "build": "vite build",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"

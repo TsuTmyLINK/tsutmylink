@@ -1,0 +1,15 @@
+[package]
+name = "tmylink-url"
+description = "Bộ kiểm liên kết danh bạ Tsu Tmy LINK - dùng chung cho app (lõi Rust) và trang quản trị (WASM)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

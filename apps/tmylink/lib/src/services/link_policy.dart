@@ -124,7 +124,14 @@ Uri? allowedAppLink(String raw) {
 
 /// Liên kết hệ thống trong danh bạ (ADR-0014): `https`, không thông tin đăng nhập, host hợp lệ, cổng bất kỳ (hệ
 /// thống nội bộ hay chạy `:8443`). KHÔNG ghim tên miền. Trả `null` khi trượt.
-Uri? allowedDirectoryLink(String raw) => _parseHttps(raw.trim(), asciiOnlyInAuthority: true);
+Uri? allowedDirectoryLink(String raw) {
+  final s = raw.trim();
+  // Cùng luật authority với lõi (`crates/tmylink-url`): tên máy chủ ASCII, cổng nếu có phải là chữ số - không IPv6.
+  if (!_directoryAuthority.hasMatch(_authority(s))) return null;
+  return _parseHttps(s, asciiOnlyInAuthority: true);
+}
+
+final _directoryAuthority = RegExp(r'^[A-Za-z0-9.-]+(:[0-9]+)?$');
 
 /// Một dòng log cục bộ khi trượt (mẫu mục 3 điểm 6): chỉ scheme + host, cắt 100 ký tự - không đường dẫn/tham số.
 String rejectedLinkLog(String raw) {
