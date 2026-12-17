@@ -691,7 +691,7 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 
 ### Phase QT3 - Quản lý Danh bạ hệ thống trên web
 
-> Phương án duyệt 17/12, chia 3 PR (chi tiết: phiếu BG-0013). PR1 bộ kiểm liên kết Rust → WASM: XONG (#104). PR2 dữ liệu + API + giao diện soạn nháp: XONG (nhánh `qt3/danh-ba-soan-nhap`, rà opus ĐẠT CÓ GÓP Ý, đã sửa B/C/E). PR3a định dạng tệp + vector chữ ký + khung Worker ký: XONG (nhánh `qt3/worker-ky`). PR3b phần máy chủ: XONG (nhánh `qt3/phat-hanh-api`: migration 0004, API phát hành/khôi phục/duyệt/đóng băng, Worker ký đọc D1 + ghi R2, 144 test). PR3b-ui: XONG (nhánh `qt3/phat-hanh-ui`: tab Phát hành một cột theo bố cục chủ dự án chọn 17/12). PR3c hạ tầng STAGING: XONG 17/12 (nhánh `qt3c/worker-ky-staging`: bucket `tsutmylink-danhba-thu` + `danhba-tmylink-thu.tsumind.com`, khoá thử, binding `DB`/`KHO`/`KY`, cổng cấu hình, `kiem-ban-phat.mjs`, runbook `KHOA-KY-DANH-BA.md`, cả hai Worker staging đã deploy). Còn: 👤 nghiệm thu bằng giao diện (phát + khôi phục cần passkey chủ dự án), rồi production (khoá do chủ dự án sinh, bucket, binding) ở PR riêng trước QT7.
+> Phương án duyệt 17/12, chia 3 PR (chi tiết: phiếu BG-0013). PR1 bộ kiểm liên kết Rust → WASM: XONG (#104). PR2 dữ liệu + API + giao diện soạn nháp: XONG (nhánh `qt3/danh-ba-soan-nhap`, rà opus ĐẠT CÓ GÓP Ý, đã sửa B/C/E). PR3a định dạng tệp + vector chữ ký + khung Worker ký: XONG (nhánh `qt3/worker-ky`). PR3b phần máy chủ: XONG (nhánh `qt3/phat-hanh-api`: migration 0004, API phát hành/khôi phục/duyệt/đóng băng, Worker ký đọc D1 + ghi R2, 144 test). PR3b-ui: XONG (nhánh `qt3/phat-hanh-ui`: tab Phát hành một cột theo bố cục chủ dự án chọn 17/12). PR3c hạ tầng STAGING: XONG 17/12 (nhánh `qt3c/worker-ky-staging`: bucket `tsutmylink-danhba-thu` + `danhba-tmylink-thu.tsumind.com`, khoá thử, binding `DB`/`KHO`/`KY`, cổng cấu hình, `kiem-ban-phat.mjs`, runbook `KHOA-KY-DANH-BA.md`, cả hai Worker staging đã deploy). Nghiệm thu staging bằng giao diện ĐẠT 17/12 (phát, sửa, khôi phục: bản 1-4, BG-0020). Còn: production (khoá do chủ dự án sinh, bucket, binding) ở PR riêng trước QT7.
 
 - [x] Mô hình dữ liệu: nhóm (tên, biểu tượng, thứ tự) và mục (tên, mô tả, URL, từ khoá tìm, thứ tự, ẩn/hiện); nhập một lần từ `packs/*.json` hiện có
 - [x] Giao diện thêm, sửa, xoá mềm, kéo sắp thứ tự, tìm kiếm; máy chủ từ chối phát hành mục app không mở được (bộ kiểm cú pháp của app: `http://`, `userinfo`, `xn--`...), IP riêng, miền nội bộ, token trong tham số
@@ -726,7 +726,7 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 ### Phase QT4 - App dùng danh bạ tập trung, bỏ bước nhập gói cấu hình
 
 - [x] Lõi Rust: tải, kiểm chữ ký bằng hai khoá ghim (số phát hành so theo từng khoá; nhận bản ký khoá dự phòng ⇒ bỏ hẳn khoá cũ), chống hạ phiên bản, giới hạn kích thước, giữ bản tốt cuối; fuzz bộ đọc bản phát
-      - 17/12 (nhánh `qt4/loi-danh-ba`): `tmylink-core::directory::{content,store,feed}`, fuzz `directory_read`; khoá THỬ staging ghim, `feed::PRODUCTION = None` tới khi có cặp khoá production (QT7);
+      - 17/12 (PR #120 ĐÃ GỘP): `tmylink-core::directory::{content,store,feed}`, fuzz `directory_read`; khoá THỬ staging ghim, `feed::PRODUCTION = None` tới khi có cặp khoá production (QT7);
         mục 2 phải có cổng chặn bản dựng phát hành dùng `feed::STAGING`
 - [ ] Bộ cài mang sẵn một bản danh bạ; kiểm bản mới khi mở app và định kỳ (khối `signed_feed` đã khai từ QT1)
 - [ ] Nâng cấp từ máy đang dùng gói: ghép mục trùng (giữ ghim, giữ cờ giám sát khi URL không đổi), mục lạ thành mục riêng trên máy

@@ -68,7 +68,7 @@ dialog textarea { width: 100%; box-sizing: border-box; }
 .ds-muc em.moi { color: var(--accent); border-color: var(--primary); }
 .ds-muc em.da-phat { color: var(--success); }
 .ds-muc small { opacity: 0.75; }
-.ds-muc em { font-size: 0.8em; border: 1px solid currentColor; border-radius: 999px; padding: 0 0.4em; font-style: normal; }
+.ds-muc em { justify-self: start; font-size: 0.8em; border: 1px solid currentColor; border-radius: 999px; padding: 0 0.4em; font-style: normal; }
 .ds-muc [draggable="true"] { cursor: grab; }
 details { margin-top: 1.5rem; }
 .xem-truoc { width: min(36rem, 90vw); }

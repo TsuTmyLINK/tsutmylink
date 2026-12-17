@@ -74,6 +74,10 @@ Worker ký đọc bản đang phục vụ bằng `KHOA_CONG_KHAI` để lấy s�
    xem bản gốc trả 500). Trước khi bỏ, bảo đảm có ít nhất một bản tốt do khoá mới ký (bước 2); muốn giữ đường khôi phục về bản cũ thì khôi phục
    chúng lần lượt TRƯỚC khi bỏ khoá.
 
+**KHÔNG BAO GIỜ ghim khoá CŨ vào vị trí dự phòng của app** (`feed::PRODUCTION`, `KeyRing::backup`). App hiểu "đã nhận bản ký khoá dự phòng" là "khoá
+chính đã bị thay", nên máy đang giữ bản ký khoá cũ sẽ thu hồi luôn khoá chính MỚI và kẹt cập nhật. Dự phòng trong app luôn là khoá CHƯA từng ký bản
+nào. Thứ tự `"<mới>,<cũ>"` dưới đây chỉ dành cho biến `KHOA_CONG_KHAI` ở máy chủ.
+
 Không có khoá dự phòng: chỉ có thể `secret put` khoá mới cùng lúc đổi `KHOA_CONG_KHAI = "<mới>,<cũ>"`, và app chỉ ghim khoá cũ sẽ từ chối mọi bản mới
 tới khi cập nhật app.
 

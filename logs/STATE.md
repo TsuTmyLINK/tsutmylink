@@ -25,14 +25,13 @@
 - **17/12 - QT3 PR3c (staging) XONG mã + hạ tầng** (nhánh `qt3c/worker-ky-staging`, phiếu `BG-0020`): Worker ký `tsutmylink-danhba-ky-thu` + Worker
   quản trị staging đã deploy với binding `DB`/`KHO`/`KY`, bucket `tsutmylink-danhba-thu` gắn `danhba-tmylink-thu.tsumind.com` (r2.dev tắt), khoá THỬ
   mới (công khai `NY3TPfGTGQewu8KlR5X4DSbYHPlfUGgzuBPrWqLxr_I`), runbook `docs/runbooks/KHOA-KY-DANH-BA.md`, `admin/scripts/kiem-ban-phat.mjs`.
-  👤 Nghiệm thu: chủ dự án vào `quantri-tmylink-thu.tsumind.com`, sửa một link, phát hành; agent chạy `node admin/scripts/kiem-ban-phat.mjs --env staging`;
-  rồi khôi phục bản trước và kiểm lại. Production (khoá chủ dự án tự sinh, runbook mục 3) làm ở PR riêng trước QT7;
+  Nghiệm thu staging ĐẠT 17/12 (phát, sửa, khôi phục). Production (khoá chủ dự án tự sinh, runbook mục 3) làm ở PR riêng trước QT7;
   👤 trước đó chủ dự án quyết khoá DỰ PHÒNG (runbook mục 3-4, ghi ADR).
-- **17/12 - QT4 mục 1 (lõi Rust) xong mã** (nhánh `qt4/loi-danh-ba`): `directory::{content,store,feed}` (lược đồ chặt, so số theo từng khoá, khoá dự phòng
-  thu hồi khoá chính, tệp trạng thái gộp với `danhba.bin` đã ký, GET + `ETag`), fuzz `directory_read` (thêm vào ma trận CI ⇒ làn C). Rà opus lượt 1 đã sửa A-F; lượt 2 KHÔNG ĐẠT, đã
-  sửa G-J (thu hồi theo chính khoá công khai để xoay khoá không làm kẹt app, ghi bù cờ sau mất điện, chờ khoá tệp có hạn); lượt 3 ĐẠT CÓ GÓP Ý,
-  đã sửa K-L; chờ CI rồi gộp.
-  Bước kế: QT4 mục 2 (FFI + bản mang theo bộ cài + lịch kiểm + cổng chặn bản phát hành dùng `feed::STAGING`). PR3c vẫn chờ 👤 nghiệm thu (staging còn 404 lúc 17/12 tối).
+- **17/12 - QT4 mục 1 (lõi Rust) XONG**, PR #120 đã gộp (`9273b65`), CI xanh, rà opus 4 lượt (lượt cuối ĐẠT CÓ GÓP Ý, đã xử lý hết): `directory::{content,
+  store,feed}`, fuzz `directory_read`. Chưa nối vào app. **Bước kế: QT4 mục 2** (FFI + bản mang theo bộ cài + lịch kiểm + cổng chặn bản phát hành dùng
+  `feed::STAGING`), đọc phiếu `BG-0021`. Nghiệm thu staging của PR3c: BG-0020 mục 3.
+- **PR #121 (tài liệu QT4 mục 1 + sửa nhãn CSS) CHƯA GỘP**: CI xanh trên `85d49b5`, `duyet-pr.py --thu` ĐẠT nhưng Approve bị GitHub từ chối 2 lần, công cụ
+  không in lý do. Chờ phiếu `LO-0062` (gửi bộ quy ước 17/12). Gộp xong mới `/clear` sang QT4 mục 2.
 - **Phiếu tới `HD-0017.tsutmylink` MỞ** (đồng bộ bộ quy ước >= 13.107.0, `fetch-depth: 0` + `GH_TOKEN` cho `check-standards.sh`, quét dấu vết AI):
   hạn 16/01/2027, làm ở PR riêng; tệp phiếu chưa commit ở `logs/handover/`.
 
