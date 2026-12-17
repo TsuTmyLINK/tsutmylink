@@ -15,5 +15,5 @@ export default tseslint.config(
       'no-restricted-properties': ['error', { property: 'innerHTML', message: 'Dùng textContent / DOM API (CSP chặt, ADR-0019 mục 2.8).' }],
     },
   },
-  { files: ['*.config.js', 'scripts/**/*.mjs'], extends: [tseslint.configs.disableTypeChecked], languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly', WebAssembly: 'readonly', TextEncoder: 'readonly' } } },
+  { files: ['*.config.js', 'scripts/**/*.mjs'], extends: [tseslint.configs.disableTypeChecked], languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly', WebAssembly: 'readonly', TextEncoder: 'readonly', TextDecoder: 'readonly', Buffer: 'readonly', crypto: 'readonly', fetch: 'readonly' } } },
 );

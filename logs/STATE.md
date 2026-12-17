@@ -22,6 +22,15 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **17/12 - QT3 PR3c (staging) XONG mã + hạ tầng** (nhánh `qt3c/worker-ky-staging`, phiếu `BG-0020`): Worker ký `tsutmylink-danhba-ky-thu` + Worker
+  quản trị staging đã deploy với binding `DB`/`KHO`/`KY`, bucket `tsutmylink-danhba-thu` gắn `danhba-tmylink-thu.tsumind.com` (r2.dev tắt), khoá THỬ
+  mới (công khai `NY3TPfGTGQewu8KlR5X4DSbYHPlfUGgzuBPrWqLxr_I`), runbook `docs/runbooks/KHOA-KY-DANH-BA.md`, `admin/scripts/kiem-ban-phat.mjs`.
+  👤 Nghiệm thu: chủ dự án vào `quantri-tmylink-thu.tsumind.com`, sửa một link, phát hành; agent chạy `node admin/scripts/kiem-ban-phat.mjs --env staging`;
+  rồi khôi phục bản trước và kiểm lại. Production (khoá chủ dự án tự sinh, runbook mục 3) làm ở PR riêng trước QT7;
+  👤 trước đó chủ dự án quyết khoá DỰ PHÒNG (runbook mục 3-4, ghi ADR).
+- **Phiếu tới `HD-0017.tsutmylink` MỞ** (đồng bộ bộ quy ước >= 13.107.0, `fetch-depth: 0` + `GH_TOKEN` cho `check-standards.sh`, quét dấu vết AI):
+  hạn 16/01/2027, làm ở PR riêng; tệp phiếu chưa commit ở `logs/handover/`.
+
 > Repo: `TsuTmyLINK/tsutmylink`. Tên `Tmy156/LINK` nay dành cho repo GỐC của `Tmy156` (chủ dự án chốt 03/12, ADR-0003 mục 2c) -
 > KHÔNG dùng URL đó cho dự án này, không đẩy mã tsutmylink lên đó. Đẩy nhánh:
 > `GH_TOKEN=$(gh auth token --user tsumind-tsudev) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`
@@ -47,7 +56,7 @@
   KHÔNG làm tài khoản người dùng app/QT6, KHÔNG kiểm link từ phía máy chủ. Bước kế: QT1 (nền máy chủ).
 - [x] **QT2 - tài khoản, passkey, phân quyền** (17/12, nhánh `qt2/tai-khoan-passkey`): API + giao diện + migration `0002` + lệnh một lần tạo chủ
   đầu tiên/cửa khẩn cấp; 70 test; rà độc lập opus 3 lượt, bài học chính: mọi lô ghi phải có rào chắn kiểm lại trạng thái trong giao dịch.
-- **QT3 đang làm** (17/12): PR1 (#104) và PR2 (#106) đã gộp. PR3a XONG (#107 đã gộp, phiếu `BG-0014`): định dạng tệp 64 byte chữ ký + JSON chuẩn hoá (`admin/ky/dinh-dang.ts`), khung Worker ký đóng-khi-lỗi, bộ kiểm Rust `tmylink-core::directory`, vector chung 14 ca. PR3b phần máy chủ XONG 17/12 (#109 đã gộp `2d8fff4`, migration 0004 đã áp + deploy production xanh, phiếu `BG-0015`, rà opus 5 lượt cuối ĐẠT). PR3b-ui XONG 17/12 (nhánh `qt3/phat-hanh-ui`, tab Phát hành một cột, phiếu `BG-0016`). **Bước kế**: PR3c (R2, khoá thử, binding `KY`/`DB`/`KHO`, runbook); chi tiết `BG-0015` mục 2-3 + `BG-0016`.
+- **QT3 đang làm** (17/12): PR1 (#104) và PR2 (#106) đã gộp. PR3a XONG (#107 đã gộp, phiếu `BG-0014`): định dạng tệp 64 byte chữ ký + JSON chuẩn hoá (`admin/ky/dinh-dang.ts`), khung Worker ký đóng-khi-lỗi, bộ kiểm Rust `tmylink-core::directory`, vector chung 14 ca. PR3b phần máy chủ XONG 17/12 (#109 đã gộp `2d8fff4`, migration 0004 đã áp + deploy production xanh, phiếu `BG-0015`, rà opus 5 lượt cuối ĐẠT). PR3b-ui XONG 17/12 (nhánh `qt3/phat-hanh-ui`, tab Phát hành một cột, phiếu `BG-0016`). PR3c staging XONG 17/12 (`BG-0020`); còn 👤 nghiệm thu giao diện + production.
 - 👤 còn: tạo chủ đầu tiên trên staging (`docs/runbooks/QUAN-TRI-HA-TANG.md` mục 4) + đăng ký 2 passkey; sau đó agent thử một lượt 409 `xung-dot`.
 - [x] **QT1 - nền máy chủ** (17/12, PR #99 + #102): `admin/` chạy thật hai môi trường sau Cloudflare Access; `/healthz` 200 bằng Service Token,
   không JWT 302, `workers.dev` tắt; deploy production qua CI (`ADMIN_DEPLOY_ENABLED=true`). Lỗi 403 mọi request do `redirect: 'error'`: KN-0065.
