@@ -48,4 +48,4 @@
 
 ## 4. Kết quả xử lý
 
-(điền khi xong)
+PR3b (#109) đã gộp vào `main` 17/12/2026, CI Admin xanh, migration 0004 + deploy production thành công. Việc kế: PR3b-ui rồi PR3c (mục 2-3). Giữ phiếu MỞ tới khi PR3c xong.
