@@ -109,7 +109,7 @@ const LOI_NOI_DUNG: Readonly<Record<string, string>> = {
 function dsLoi(ds: LoiMuc[], nd: NoiDung): HTMLElement | null {
   if (ds.length === 0) return null;
   const ten = new Map([...nd.nhom, ...nd.muc].map((x) => [x.khoa, x.ten]));
-  return el('div', { class: 'canh-bao' }, el('strong', {}, `Nội dung chưa đạt bộ kiểm (${String(ds.length)} lỗi):`), el('ul', {}, ...ds.map((x) => el('li', {}, `${x.khoa ? (ten.get(x.khoa) ?? x.khoa) : 'Toàn bộ nháp'}: ${LOI_NOI_DUNG[x.loi] ?? thongDiepMa(x.loi)}`))));
+  return el('div', { class: 'canh-bao' }, el('strong', {}, `Nội dung chưa đạt bộ kiểm (${String(ds.length)} lỗi):`), el('ul', {}, ...ds.map((x) => el('li', {}, `${x.khoa ? (ten.get(x.khoa) ?? x.khoa) : 'Toàn bộ nháp'}: ${(Object.hasOwn(LOI_NOI_DUNG, x.loi) ? LOI_NOI_DUNG[x.loi] : undefined) ?? thongDiepMa(x.loi)}`))));
 }
 
 function veKhacBiet(kb: KhacBiet, nd: NoiDung): HTMLElement {
@@ -122,7 +122,7 @@ function veKhacBiet(kb: KhacBiet, nd: NoiDung): HTMLElement {
       'li',
       d ? { class: 'doi-mien' } : {},
       el('em', {}, nhan),
-      el('span', { class: 'ten' }, el('strong', {}, m?.ten ?? kb.ten_xoa[khoa] ?? khoa), m ? el('small', {}, m.url) : null),
+      el('span', { class: 'ten' }, el('strong', {}, m?.ten ?? (Object.hasOwn(kb.ten_xoa, khoa) ? kb.ten_xoa[khoa] : undefined) ?? khoa), m ? el('small', {}, m.url) : null),
       d ? el('span', { class: 'canh' }, `Đổi tên miền: ${d.cu} → ${d.moi}`) : null,
     );
   };

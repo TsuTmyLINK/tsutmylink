@@ -616,6 +616,17 @@ describe('thêm tài khoản bằng email + vai trò (không liên kết mời)'
     expect((await kiemChuoi(dongKiemToan())).ok).toBe(true);
   });
 
+  it('nhật ký kiểm toán: vai giam_sat xem được tên (không email), kể cả tài khoản đã xoá mềm', async () => {
+    const chu = seedChu();
+    const gs = seedTk('gs-kt@example.com', 'giam_sat');
+    const bt = seedTk('bt-kt@example.com', 'bien_tap');
+    expect((await goi(chu, 'POST', `/nhay/api/tai-khoan/${bt.id}/khoa`, {})).status).toBeLessThan(500);
+    const r = await goi(gs, 'GET', '/api/kiem-toan');
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(r.j['ten'])).not.toContain('@');
+    expect(Object.keys(r.j['ten'] as object)).toContain(`tk:${chu.id}`);
+  });
+
   it('thêm người KHÔNG phát hành (biên tập, giám sát) khi hai người đang bật ⇒ làm ngay', async () => {
     const { chu } = await haiNguoi();
     await taoNguoi(chu, 'bt@example.com', 'bien_tap');
