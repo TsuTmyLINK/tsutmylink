@@ -6,8 +6,29 @@ import { phanDanhBa } from './danh-ba';
 import { phanPhatHanh } from './phat-hanh';
 import { baoLoi, baoXong, datKhiHetPhien, el, nut, them, type O } from './dom';
 import { goi, goiNhay, hoiLyDoNhay, LoiGoi } from './goi-api';
+import { bieuTuong } from './bieu-tuong';
+import { nhanHanhDong, nhanLyDo, nhanMa, type TenTheoMa } from './nhan-kiem-toan';
+import { phanTongQuan } from './tong-quan';
 
 const goc = document.getElementById('goc') as HTMLElement;
+const dai = document.getElementById('dai-thu') as HTMLElement;
+const tren = document.getElementById('tren') as HTMLElement;
+const ben = document.getElementById('ben') as HTMLElement;
+
+// Chế độ sáng/tối theo hệ thống (token bộ chung chọn theo `data-theme`).
+const toiHeThong = window.matchMedia('(prefers-color-scheme: dark)');
+const datChuDe = () => {
+  document.documentElement.dataset['theme'] = toiHeThong.matches ? 'dark' : 'light';
+};
+datChuDe();
+toiHeThong.addEventListener('change', datChuDe);
+
+const TEN_TRANG = 'Quản trị Tsu Tmy LINK';
+function datMoiTruong(mt: string): void {
+  const thu = mt !== 'production';
+  dai.hidden = !thu;
+  document.title = thu ? `[THỬ] ${TEN_TRANG}` : TEN_TRANG;
+}
 
 const VAI_TRO: Readonly<Record<string, string>> = { chu: 'Chủ hệ thống', quan_tri: 'Quản trị viên', bien_tap: 'Biên tập viên', giam_sat: 'Giám sát' };
 const TRANG_THAI: Readonly<Record<string, string>> = { cho_kich_hoat: 'Chờ kích hoạt', hoat_dong: 'Hoạt động', khoa: 'Đã khoá' };
@@ -16,7 +37,9 @@ const ngay = (s: unknown) => (typeof s === 'string' ? new Date(s).toLocaleString
 const chu = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 
 function khung(...noiDung: Node[]): void {
-  goc.replaceChildren(el('h1', {}, 'Quản trị Tsu Tmy LINK'), el('p', { id: 'thong-bao', role: 'status', 'aria-live': 'polite' }), ...noiDung);
+  tren.hidden = true;
+  ben.hidden = true;
+  goc.replaceChildren(el('h1', {}, TEN_TRANG), el('p', { id: 'thong-bao', role: 'status', 'aria-live': 'polite' }), ...noiDung);
 }
 
 // ---------- Bị từ chối (đã qua Access nhưng chưa có vai trò / bị khoá) ----------
@@ -36,15 +59,18 @@ interface Toi {
   tai_khoan: { id: string; email: string; ten: string; vai_tro: string };
   la_nguoi_phat_hanh: boolean;
   che_do_hai_nguoi: boolean;
+  moi_truong: string;
 }
 
-function bang(dau: string[], dong: (Node | string)[][]): HTMLTableElement {
-  return el(
+// Bảng rộng cuộn ngang trong khung riêng (điện thoại); khung nhận focus để cuộn được bằng bàn phím.
+function bang(ten: string, dau: string[], dong: (Node | string)[][]): HTMLElement {
+  const b = el(
     'table',
     {},
     el('thead', {}, el('tr', {}, ...dau.map((d) => el('th', { scope: 'col' }, d)))),
     el('tbody', {}, ...dong.map((d) => el('tr', {}, ...d.map((o) => el('td', {}, o))))),
   );
+  return el('div', { class: 'cuon', role: 'region', 'aria-label': ten, tabindex: '0' }, b);
 }
 
 function phanCuaToi(toi: Toi): HTMLElement {
@@ -157,6 +183,7 @@ async function phanTaiKhoan(toi: Toi): Promise<HTMLElement> {
     {},
     el('h2', {}, 'Tài khoản'),
     bang(
+      'Danh sách tài khoản',
       ['Tên', 'Email', 'Vai trò', 'Trạng thái', 'Vào gần nhất (phiên Access)', 'Thao tác'],
       ds.map((t) => [
         chu(t['ten']),
@@ -230,6 +257,7 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
     ds.length === 0
       ? el('p', {}, 'Không có đề nghị nào.')
       : bang(
+          'Đề nghị chờ duyệt',
           ['Thao tác', 'Người đề nghị', 'Lý do', 'Trạng thái', 'Làm được từ', 'Hết hạn', ''],
           ds.map((d) => {
             const id = chu(d['id']);
@@ -263,6 +291,7 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
 
 async function phanKiemToan(): Promise<HTMLElement> {
   const [r, c] = await Promise.all([goi('GET', '/api/kiem-toan'), goi('GET', '/api/kiem-toan/kiem-chuoi')]);
+  const ten = (r.j['ten'] ?? {}) as TenTheoMa;
   const dong = r.j['dong'] as O[];
   return el(
     'section',
@@ -270,20 +299,33 @@ async function phanKiemToan(): Promise<HTMLElement> {
     el('h2', {}, 'Nhật ký kiểm toán'),
     el('p', {}, c.j['ok'] === true ? `Chuỗi băm toàn vẹn (${chu(c.j['so_dong'])} dòng).` : `CẢNH BÁO: chuỗi băm hỏng tại dòng ${chu(c.j['hong_tai'])}.`),
     bang(
+      'Nhật ký kiểm toán',
       ['Lúc', 'Ai', 'Hành động', 'Đối tượng', 'Lý do'],
-      dong.map((d) => [ngay(d['luc']), chu(d['ai']), chu(d['hanh_dong']), chu(d['doi_tuong']), chu(d['ly_do'])]),
+      dong.map((d) => {
+        const hd = nhanHanhDong(chu(d['hanh_dong']));
+        return [ngay(d['luc']), nhanMa(chu(d['ai']), ten), hd.la ? el('span', { class: 'la', title: 'Mã hành động chưa có nhãn' }, hd.nhan) : hd.nhan, nhanMa(chu(d['doi_tuong']), ten), nhanLyDo(chu(d['ly_do']))];
+      }),
     ),
   );
 }
 
-type Tab = 'danh-ba' | 'phat-hanh' | 'tai-khoan' | 'nhat-ky';
-let tabHienTai: Tab = 'danh-ba';
+type Tab = 'tong-quan' | 'danh-ba' | 'phat-hanh' | 'tai-khoan' | 'nhat-ky';
+const BIEU_TUONG_TAB: Readonly<Record<Tab, string>> = { 'tong-quan': 'dashboard', 'danh-ba': 'contacts', 'phat-hanh': 'publish', 'tai-khoan': 'manage_accounts', 'nhat-ky': 'history' };
+let tabHienTai: Tab = 'tong-quan';
+
+function chonTab(t: Tab): void {
+  tabHienTai = t;
+  void moTrang();
+}
+
 // Lượt vẽ mới nhất: câu trả lời của lượt cũ (bấm tab liên tiếp) không được đè lên tab đang mở.
 let luotVe = 0;
 
 async function noiDungTab(tab: Tab, toi: Toi): Promise<HTMLElement[]> {
   const vai = toi.tai_khoan.vai_tro;
   switch (tab) {
+    case 'tong-quan':
+      return [await phanTongQuan({ xemDeNghi: vai === 'chu' || vai === 'quan_tri', xemNhatKy: vai !== 'bien_tap', moTab: chonTab })];
     case 'danh-ba':
       return [await phanDanhBa(vai !== 'giam_sat')];
     case 'phat-hanh':
@@ -310,11 +352,11 @@ async function noiDungTab(tab: Tab, toi: Toi): Promise<HTMLElement[]> {
 
 function thanhTab(ds: [Tab, string][], chon: (t: Tab) => void): HTMLElement {
   const nutDs = ds.map(([t, nhan]) =>
-    el('button', { type: 'button', role: 'tab', id: `tab-${t}`, 'aria-controls': 'noi-dung-tab', 'aria-selected': String(t === tabHienTai), tabindex: t === tabHienTai ? '0' : '-1', onclick: () => { chon(t); } }, nhan),
+    el('button', { type: 'button', role: 'tab', id: `tab-${t}`, 'aria-controls': 'noi-dung-tab', 'aria-selected': String(t === tabHienTai), tabindex: t === tabHienTai ? '0' : '-1', onclick: () => { chon(t); } }, bieuTuong(BIEU_TUONG_TAB[t]), nhan),
   );
-  const thanh = el('div', { role: 'tablist', 'aria-label': 'Các phần quản trị', class: 'tab' }, ...nutDs);
+  const thanh = el('div', { role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Các phần quản trị', class: 'tab' }, ...nutDs);
   thanh.addEventListener('keydown', (e) => {
-    const buoc = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    const buoc = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     const t = ds[(ds.findIndex(([x]) => x === tabHienTai) + buoc + ds.length) % ds.length];
     if (buoc !== 0 && t) chon(t[0]);
   });
@@ -337,12 +379,13 @@ async function moTrang(xoaThongBao = true): Promise<void> {
     return;
   }
   const ds: [Tab, string][] = [
+    ['tong-quan', 'Tổng quan'],
     ['danh-ba', 'Danh bạ'],
     ['phat-hanh', 'Phát hành'],
     ['tai-khoan', 'Tài khoản'],
   ];
   if (toi.tai_khoan.vai_tro !== 'bien_tap') ds.push(['nhat-ky', 'Nhật ký']);
-  if (!ds.some(([t]) => t === tabHienTai)) tabHienTai = 'danh-ba';
+  if (!ds.some(([t]) => t === tabHienTai)) tabHienTai = 'tong-quan';
   const tab = tabHienTai;
   let loiTai: unknown = null;
   const phan = await noiDungTab(tab, toi).catch((e: unknown) => {
@@ -354,11 +397,21 @@ async function moTrang(xoaThongBao = true): Promise<void> {
   const giuFocus = document.activeElement?.getAttribute('role') === 'tab';
   // Đăng xuất = đăng xuất Cloudflare Access (không còn phiên riêng của trang).
   const ra = el('a', { href: '/cdn-cgi/access/logout' }, 'Đăng xuất');
-  const chon = (t: Tab) => {
-    tabHienTai = t;
-    void moTrang();
-  };
-  khung(el('div', { class: 'hang' }, ra), thanhTab(ds, chon), el('div', { role: 'tabpanel', id: 'noi-dung-tab', 'aria-labelledby': `tab-${tab}` }, ...phan));
+  datMoiTruong(toi.moi_truong);
+  tren.replaceChildren(
+    el('span', { class: 'thuong-hieu' }, TEN_TRANG),
+    el('span', { class: 'moi-truong' }, toi.moi_truong === 'production' ? 'Chính thức' : 'Thử nghiệm'),
+    el('span', { class: 'nguoi' }, `${toi.tai_khoan.ten} · ${toi.tai_khoan.email} · ${VAI_TRO[toi.tai_khoan.vai_tro] ?? toi.tai_khoan.vai_tro}`),
+    ra,
+  );
+  ben.replaceChildren(thanhTab(ds, chonTab));
+  tren.hidden = false;
+  ben.hidden = false;
+  goc.replaceChildren(
+    el('h1', {}, ds.find(([t]) => t === tab)?.[1] ?? TEN_TRANG),
+    el('p', { id: 'thong-bao', role: 'status', 'aria-live': 'polite' }),
+    el('div', { role: 'tabpanel', id: 'noi-dung-tab', 'aria-labelledby': `tab-${tab}` }, ...phan),
+  );
   if (giuFocus) document.getElementById(`tab-${tab}`)?.focus();
   if (loiTai !== null) baoLoi(loiTai);
   else if (!xoaThongBao) baoXong(cu);

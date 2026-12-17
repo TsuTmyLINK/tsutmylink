@@ -67,7 +67,7 @@ export function hoiLyDo(tieuDe: string): Promise<string | null> {
     const o = el('textarea', { rows: '3', maxlength: '500', required: true, 'aria-label': 'Lý do' });
     const hop = el('dialog', { 'aria-labelledby': 'tieu-de-hop' }, el('h2', { id: 'tieu-de-hop' }, tieuDe), el('label', {}, 'Lý do (ghi vào nhật ký kiểm toán)', o));
     const huy = el('button', { type: 'button', onclick: () => { hop.close(''); } }, 'Huỷ');
-    const dongY = el('button', { type: 'button', onclick: () => { hop.close(o.value.trim().length >= 3 ? 'ok' : ''); } }, 'Xác nhận');
+    const dongY = el('button', { type: 'button', class: 'chinh', onclick: () => { hop.close(o.value.trim().length >= 3 ? 'ok' : ''); } }, 'Xác nhận');
     them(hop, el('div', { class: 'hang' }, huy, dongY));
     hop.addEventListener('close', () => {
       hop.remove();
@@ -100,10 +100,9 @@ export function el<K extends keyof HTMLElementTagNameMap>(the: K, thuocTinh: O =
   return e;
 }
 
-export function thongDiepLoi(e: unknown): string {
-  const ma = e instanceof LoiGoi ? e.ma : '';
-  return THONG_BAO[ma] ?? `Lỗi: ${ma || 'không rõ'}`;
-}
+export const thongDiepMa = (ma: string): string => THONG_BAO[ma] ?? `Lỗi: ${ma || 'không rõ'}`;
+
+export const thongDiepLoi = (e: unknown): string => thongDiepMa(e instanceof LoiGoi ? e.ma : '');
 
 export function baoLoi(e: unknown): void {
   const tb = document.getElementById('thong-bao');

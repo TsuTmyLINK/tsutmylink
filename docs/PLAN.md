@@ -707,15 +707,19 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 > `tmylink.tsumind.com` (token `data-product="tmylink"`: xanh `#0148CB` sáng / `#4785FF` tối, nhấn vàng `#F2B000`, bo góc 4-8 px, font Inter + Chivo Mono).
 > Làm SAU khi PR #114 (QT2b) gộp, trên nhánh riêng. Giao diện/bố cục: chủ dự án duyệt mẫu trên staging trước khi gộp.
 
-- [ ] Dùng chung token của website (`.standards/tokens/tokens.css` + `products.css`, `data-product="tmylink"`), chế độ sáng/tối theo hệ thống, tương phản AA
-- [ ] Khung ứng dụng: thanh bên (Danh bạ, Phát hành, Tài khoản, Nhật ký) + thanh trên (tên môi trường, người đang đăng nhập, vai trò, đăng xuất), phù hợp điện thoại
-- [ ] Danh bạ: nhóm theo bộ, thẻ mục có biểu tượng/mô tả/miền như trong app Flutter, tìm kiếm, trạng thái nháp/đã phát hành, bảng khác biệt trước khi phát hành
-- [ ] Tổng quan: bản đang phát hành (số, hạn, người ký), nháp chờ duyệt, đề nghị đang chờ, tình trạng chuỗi kiểm toán
-- [ ] Nhật ký kiểm toán đọc được: BẢNG NHÃN tiếng Việt cho mã hành động (`tai_khoan.tao_chu_dau_tien` -> "Tạo tài khoản Chủ hệ thống", `danh_ba.nhap_tu_goi` -> "Nhập danh bạ từ gói"...),
+- [x] Dùng chung token của website (`.standards/tokens/tokens.css` + `products.css`, `data-product="tmylink"`), chế độ sáng/tối theo hệ thống, tương phản AA
+- [x] Khung ứng dụng: thanh bên (Danh bạ, Phát hành, Tài khoản, Nhật ký) + thanh trên (tên môi trường, người đang đăng nhập, vai trò, đăng xuất), phù hợp điện thoại
+- [x] Danh bạ: nhóm theo bộ, thẻ mục có biểu tượng/mô tả/miền như trong app Flutter, tìm kiếm, trạng thái nháp/đã phát hành, bảng khác biệt trước khi phát hành
+- [x] Tổng quan: bản đang phát hành (số, hạn, người ký), nháp chờ duyệt, đề nghị đang chờ, tình trạng chuỗi kiểm toán
+- [x] Nhật ký kiểm toán đọc được: BẢNG NHÃN tiếng Việt cho mã hành động (`tai_khoan.tao_chu_dau_tien` -> "Tạo tài khoản Chủ hệ thống", `danh_ba.nhap_tu_goi` -> "Nhập danh bạ từ gói"...),
       người thực hiện (`lenh-mot-lan` -> "Lệnh quản trị một lần"), đối tượng hiện TÊN/EMAIL thay cho `tk:<id>`; GIÁ TRỊ LƯU không đổi (nằm trong chuỗi băm), chỉ đổi phần hiển thị; mã lạ -> hiện nguyên mã + chú thích
-- [ ] Biểu ngữ môi trường: staging có dải màu "MÔI TRƯỜNG THỬ - không phải dữ liệu thật", production không có; tiêu đề tab khác nhau
-- [ ] An toàn giao diện giữ nguyên: CSP không `unsafe-inline`, không thư viện ngoài có mạng, font/ảnh tự phục vụ (ADR-0008), favicon, không lỗi console
-- [ ] Trợ năng: nhãn, focus, điều hướng bàn phím, đọc màn hình; test giao diện + chụp ảnh đối chiếu hai chế độ màu
+- [x] Biểu ngữ môi trường: staging có dải màu "MÔI TRƯỜNG THỬ - không phải dữ liệu thật", production không có; tiêu đề tab khác nhau
+- [x] An toàn giao diện giữ nguyên: CSP không `unsafe-inline`, không thư viện ngoài có mạng, font/ảnh tự phục vụ (ADR-0008), favicon, không lỗi console
+- [x] Trợ năng: nhãn, focus, điều hướng bàn phím, đọc màn hình; test giao diện + chụp ảnh đối chiếu hai chế độ màu
+
+> 17/12/2026 (nhánh `qt3c/giao-dien-quan-tri`): mã xong cả 8 mục; còn chủ dự án duyệt trên staging rồi mới gộp. "Hạn" của bản phát KHÔNG hiện ở Tổng
+> quan vì định dạng tệp danh bạ (QT3) không có trường hạn. Đo cục bộ bằng dữ liệu mẫu, 5 tab x sáng/tối x 1280/390 px: không lỗi console/CSP, không
+> tràn ngang, axe không còn vi phạm tương phản/nhãn.
 
 **Nghiệm thu**: chủ dự án duyệt ảnh chụp staging (sáng/tối, máy tính/điện thoại); không còn mã máy trên màn hình; `npm run check` xanh; không lỗi console. **Mô hình**: Sonnet (Opus rà bảo mật CSP)
 

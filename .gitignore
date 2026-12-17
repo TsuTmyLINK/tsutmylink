@@ -335,3 +335,6 @@ apps/tmylink/test/failures/
 
 # WASM sinh từ crates/tmylink-url-wasm (admin/scripts/dung-wasm.mjs)
 admin/worker/gen/
+
+# --- Ảnh và nhật ký Playwright MCP (có thể chứa URL trạng thái đăng nhập Access) ---
+.playwright-mcp/

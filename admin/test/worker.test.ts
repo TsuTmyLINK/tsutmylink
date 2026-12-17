@@ -1,3 +1,4 @@
+import { nhayConHan } from '../worker/access-jwt';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker, { veAnToan } from '../worker/index';
 import { khoaAccess, xoaDemJwks, GIAN_CACH_TAI_MS, HAN_DEM_MS } from '../worker/jwks';
@@ -280,7 +281,7 @@ describe('đường nhạy /nhay/api/ qua Worker', () => {
     expect(thuong.status).toBe(403);
     expect(await thuong.json()).toEqual({ loi: 'can-xac-thuc-lai' });
     expect((await goi('/nhay/api/con-han', await jwtNhay({ iat: bay() - 901 }), {}, env)).status).toBe(403);
-    expect((await goi('/nhay/api/con-han', await jwtNhay({ iat: bay() - 900 }), {}, env)).status).toBe(200);
+    expect((await goi('/nhay/api/con-han', await jwtNhay({ iat: bay() - 890 }), {}, env)).status).toBe(200);
     expect((await goi('/nhay/api/con-han', await jwtNhay({ iat: undefined }), {}, env)).status).toBe(403);
     expect((await goi('/nhay/api/con-han', await jwtNhay({ iat: bay() + 61 }), {}, env)).status).toBe(403);
   });
@@ -332,6 +333,14 @@ describe('veAnToan: chỉ chuyển về trang nội bộ theo mẫu chặt', () 
   });
 });
 
+describe('nhayConHan (giờ cố định)', () => {
+  it('đúng 900 giây còn hạn, 901 giây hết hạn', () => {
+    const dt = (iat: number) => ({ aud: ['nhay'], iat });
+    expect(nhayConHan(dt(1000), ['nhay'], ['thuong'], 1900)).toBe(true);
+    expect(nhayConHan(dt(1000), ['nhay'], ['thuong'], 1901)).toBe(false);
+  });
+});
+
 describe('GET /nhay/xac-nhan', () => {
   it('JWT aud nhạy, iat mới ⇒ 303 về trang an toàn; không có ve ⇒ /; ve độc hại ⇒ /', async () => {
     const jwt = await jwtNhay();
@@ -352,7 +361,7 @@ describe('GET /nhay/xac-nhan', () => {
     expect(thuong.status).toBe(403);
     expect(thuong.headers.get('location')).toBeNull();
     expect((await goi('/nhay/xac-nhan', await jwtNhay({ iat: bay() - 901 }))).status).toBe(403);
-    expect((await goi('/nhay/xac-nhan', await jwtNhay({ iat: bay() - 900 }))).status).toBe(303);
+    expect((await goi('/nhay/xac-nhan', await jwtNhay({ iat: bay() - 890 }))).status).toBe(303);
     expect((await goi('/nhay/xac-nhan', await jwtNhay(), {}, { ...moiTruong(), ACCESS_AUD: `${AUD},${AUD_NHAY}` })).status).toBe(403);
     expect((await goi('/nhay/xac-nhan', await jwtNhay(), { method: 'POST' })).status).toBe(405);
     expect((await goi('/nhay/xac-nhan', null)).status).toBe(403);

@@ -94,7 +94,7 @@ paths:
 
   # ----- QT2 + QT2b: tài khoản, đề nghị, kiểm toán (đường thường) -----
   /api/toi:
-    get: { summary: "Tài khoản của tôi, la_nguoi_phat_hanh, che_do_hai_nguoi", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
+    get: { summary: "Tài khoản của tôi, la_nguoi_phat_hanh, che_do_hai_nguoi, moi_truong (production|staging)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
   /api/tai-khoan:
     get: { summary: "Danh sách tài khoản (chu, quan_tri) kèm thay_luc = lần cuối vào trang (màn Phiên Access)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' } } }
   /api/tai-khoan/{id}:
@@ -104,7 +104,7 @@ paths:
   /api/de-nghi:
     get: { summary: "Đề nghị đang chờ (chu, quan_tri); `noi_dung_goc` để tính băm hành động", security: [{ phien: [] }], responses: { "200": { description: OK } } }
   /api/kiem-toan:
-    get: { summary: "100 dòng kiểm toán mới nhất (`?truoc=<id>` để lùi trang) - chu, quan_tri, giam_sat", security: [{ phien: [] }], responses: { "200": { description: OK } } }
+    get: { summary: "100 dòng kiểm toán mới nhất (`?truoc=<id>` để lùi trang) - chu, quan_tri, giam_sat. `ten` là tên hiện tại của các mã tk:, nhom:, muc: trong trang", security: [{ phien: [] }], responses: { "200": { description: "{dong, ten}" } } }
   /api/kiem-toan/kiem-chuoi:
     get: { summary: "Kiểm chuỗi băm toàn nhật ký", security: [{ phien: [] }], responses: { "200": { description: "{ok, hong_tai, so_dong}" } } }
 

@@ -71,6 +71,8 @@ interface KhacBiet {
   them: string[];
   sua: string[];
   xoa: string[];
+  // Tên mục bị xoá (theo khoá) lấy từ bản đang phục vụ: nháp không còn mục đó nên giao diện không tự tra được.
+  ten_xoa: Record<string, string>;
   doi_mien: { khoa: string; cu: string; moi: string }[];
 }
 
@@ -87,7 +89,7 @@ const chuan = (o: MucPhat) => JSON.stringify(o, Object.keys(o).sort());
 
 function khacBiet(cu: NoiDung | null, moi: NoiDung): KhacBiet {
   const truoc = new Map((cu?.muc ?? []).map((m) => [m.khoa, m]));
-  const kq: KhacBiet = { them: [], sua: [], xoa: [], doi_mien: [] };
+  const kq: KhacBiet = { them: [], sua: [], xoa: [], ten_xoa: {}, doi_mien: [] };
   for (const m of moi.muc) {
     const c = truoc.get(m.khoa);
     truoc.delete(m.khoa);
@@ -96,6 +98,7 @@ function khacBiet(cu: NoiDung | null, moi: NoiDung): KhacBiet {
     if (c && mien(c.url) !== mien(m.url)) kq.doi_mien.push({ khoa: m.khoa, cu: mien(c.url), moi: mien(m.url) });
   }
   kq.xoa = [...truoc.keys()];
+  kq.ten_xoa = Object.fromEntries([...truoc].map(([k, m]) => [k, m.ten]));
   return kq;
 }
 
