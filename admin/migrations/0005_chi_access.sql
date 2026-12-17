@@ -6,3 +6,7 @@
 
 -- Lần cuối tài khoản vào trang (màn "Phiên Access"); ghi tối đa mỗi phút một lần (worker/danh-tinh.ts).
 ALTER TABLE tai_khoan ADD COLUMN thay_luc TEXT;
+
+-- Vân tay đích của đề nghị lúc tạo (vai trò|trạng thái|xoá|email): người duyệt ký lên nó, duyệt/thực hiện đòi đích còn y nguyên (rà opus QT2b C1).
+-- Đề nghị cũ (NULL) không duyệt/thực hiện được nữa - tạo lại.
+ALTER TABLE de_nghi ADD COLUMN van_tay_dich TEXT;

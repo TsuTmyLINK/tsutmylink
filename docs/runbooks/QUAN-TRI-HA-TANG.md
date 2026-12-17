@@ -101,7 +101,12 @@ Sau khi vào lại: xem nhật ký kiểm toán (chuỗi phải "toàn vẹn"), 
 
 1. Làm đủ mục 3a cho production (ứng dụng nhạy, tắt One-time PIN...), điền `ACCESS_AUD_NHAY` vào `admin/wrangler.jsonc` (PR). Cổng
    `kiem-cau-hinh.mjs --deploy production` từ chối khi biến này trống, nên PR QT2b chỉ gộp sau bước này.
-2. Gộp PR: CI áp `0005` (chỉ thêm cột, không phá huỷ) rồi deploy Worker mới. Kiểm theo mục 2 (dòng QT2b).
+   Trước khi gộp, liệt kê người sẽ THÀNH người phát hành ngay khi deploy (trước đây cần ≥ 2 passkey, nay chỉ cần vai trò + hoạt động - rà opus N2):
+   `npx wrangler d1 execute tsutmylink-quantri --remote --command "SELECT email, vai_tro FROM tai_khoan WHERE vai_tro IN ('chu','quan_tri') AND trang_thai = 'hoat_dong' AND xoa_luc IS NULL"`
+   - chủ dự án xác nhận từng email, khoá những tài khoản không còn dùng trước khi gộp.
+2. Gộp PR: CI áp `0005` (chỉ thêm cột, không phá huỷ) rồi deploy Worker mới. Kiểm theo mục 2 (dòng QT2b). Worker ký (`admin/ky/`, binding `KY`,
+   deploy từ PR3c) dùng chung `SQL_NGUOI_PHAT_HANH`: bản ký đang chạy PHẢI là bản từ QT2b trở lên, nếu không người phát hành mới bị Worker ký từ chối
+   (đóng, an toàn) và `0006` sẽ làm Worker ký cũ hỏng hẳn (rà opus N1). Đề nghị tạo trước QT2b (không có `van_tay_dich`) phải huỷ và tạo lại.
 3. Tài khoản đang `cho_kich_hoat` từ thời passkey: không tự kích hoạt - Quản trị viên mở khoá từng tài khoản nếu vẫn cần.
 4. Sau ≥ 7 ngày chạy ổn: sao lưu D1 (`npx wrangler d1 export tsutmylink-quantri --remote --output <tệp>` rồi mã hoá `age -p`), rồi PR migration
-   `0006` gỡ bảng `passkey`, `loi_moi`, `phien`, `thu_thach`. Khôi phục D1 về trước QT2b (T49) ⇒ đối chiếu `tai_khoan` với kiểm toán trước khi mở lại.
+   `0006` gỡ bảng `passkey`, `loi_moi`, `phien`, `thu_thach` - CHỈ khi Worker ký đang chạy là bản QT2b trở lên. Khôi phục D1 về trước QT2b (T49) ⇒ đối chiếu `tai_khoan` với kiểm toán trước khi mở lại.

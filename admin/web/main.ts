@@ -234,7 +234,7 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
           ds.map((d) => {
             const id = chu(d['id']);
             // Băm gắn đúng đề nghị đang hiện (loại, đích, nội dung nguyên văn) - worker/api.ts `ndDeNghi`.
-            const nd = { hanh_dong: chu(d['hanh_dong']), doi_tuong: chu(d['doi_tuong']), noi_dung: chu(d['noi_dung_goc']) };
+            const nd = { hanh_dong: chu(d['hanh_dong']), doi_tuong: chu(d['doi_tuong']), noi_dung: chu(d['noi_dung_goc']), van_tay_dich: chu(d['van_tay_dich']) };
             const nutDs = el('span', {});
             if (d['trang_thai'] === 'cho_duyet' && d['boi'] !== toi.tai_khoan.id && d['doi_tuong'] !== toi.tai_khoan.id)
               them(nutDs, 

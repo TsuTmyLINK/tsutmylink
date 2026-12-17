@@ -11,7 +11,7 @@ import { chu, docThan, ghi, loi, LoiApi, raoChan, type DuongPhien, type KetQua, 
 import { DUONG_DANH_BA } from './danh-ba/duong';
 import { DUONG_PHAT_HANH } from './danh-ba/phat-hanh';
 import { docNguoiDung, kiemCsrf } from './danh-tinh';
-import { canHaiNguoi, SQL_NGUOI_PHAT_HANH } from '../ky/luat';
+import { canHaiNguoi, SQL_HAI_NGUOI, SQL_NGUOI_PHAT_HANH } from '../ky/luat';
 import { json } from './phan-hoi';
 import { capDuoc, duoc, tacDongDuoc, vaiPhatHanh, type HanhDong } from './quyen';
 import { donTanSuat, vuotTran } from './tan-suat';
@@ -285,7 +285,7 @@ async function apDung(n: NguPhien, hd: HanhDongDuyet, doiTuong: string, nd: Reco
 // trạng thái ⇒ một lô bị huỷ, trả 409, không lọt qua luật hai người).
 async function lamHoacDeNghi(n: NguPhien, hd: HanhDongDuyet, doiTuong: string, nd: Record<string, string>, ly: string, themVao: D1PreparedStatement[]): Promise<KetQua> {
   await capNhatCoHaiNguoi(n.db, n.bay);
-  const vt = await n.db.prepare(`SELECT (${VAN_TAY}) AS v`).bind(doiTuong).first<{ v: string }>();
+  const vt = await n.db.prepare(`SELECT (${VAN_TAY}) AS v, (${VAN_TAY_TK}) AS d`).bind(doiTuong).first<{ v: string; d: string }>();
   const them = raoChan(n.db, `(${VAN_TAY}) = ?2`, doiTuong, vt?.v ?? '').concat(themVao);
   // Gỡ đóng băng LUÔN cần người phát hành khác, kể cả khi luật hai người chưa có hiệu lực (một người ⇒ runbook cửa khẩn cấp).
   if ((hd === 'he_thong.go_dong_bang' || (await canHaiNguoi(n.db))) && (await canDuyet(n.db, hd, doiTuong, nd))) {
@@ -303,8 +303,10 @@ async function lamHoacDeNghi(n: NguPhien, hd: HanhDongDuyet, doiTuong: string, n
       `de_nghi:${id}`,
       them.concat([
         n.db
-          .prepare("INSERT INTO de_nghi (id, hanh_dong, doi_tuong, noi_dung, ly_do, boi, tao_luc, trang_thai) VALUES (?, ?, ?, ?, ?, ?, ?, 'cho_duyet')")
-          .bind(id, hd, doiTuong, JSON.stringify(nd), ly, n.tk.tai_khoan_id, isoLuc(n.bay)),
+          // `van_tay_dich`: đích đúng như lúc đề nghị (vai trò, trạng thái, xoá, EMAIL) - người duyệt ký lên nó, lúc duyệt và lúc thực hiện
+          // đích phải còn y nguyên (rà opus QT2b C1: email là danh tính, đổi email đích sau khi duyệt không được "chuyển" suất phát hành).
+          .prepare("INSERT INTO de_nghi (id, hanh_dong, doi_tuong, noi_dung, ly_do, boi, tao_luc, trang_thai, van_tay_dich) VALUES (?, ?, ?, ?, ?, ?, ?, 'cho_duyet', ?)")
+          .bind(id, hd, doiTuong, JSON.stringify(nd), ly, n.tk.tai_khoan_id, isoLuc(n.bay), vt?.d ?? ''),
       ]),
       { lyDo: ly, sau: { hanh_dong: hd, doi_tuong: doiTuong, noi_dung: nd } },
     );
@@ -378,7 +380,10 @@ async function themTaiKhoan(n: NguPhien): Promise<KetQua> {
   await kiemHanhDong(n, than['bam_hanh_dong'], 'tai_khoan.moi', 'moi', { email, vai_tro: vai });
   if (await emailDaCo(n.db, email)) return loi(409, 'email-da-co');
   await capNhatCoHaiNguoi(n.db, n.bay);
-  const choDuyet = vaiPhatHanh(vai) && (await canHaiNguoi(n.db));
+  const hai = await canHaiNguoi(n.db);
+  const choDuyet = vaiPhatHanh(vai) && hai;
+  // Lô tạo tài khoản: luật hai người phải còn đúng như đã đọc (quyết định tạo `khoa` hay `hoat_dong` dựa trên nó).
+  n.rao.push(...raoChan(n.db, `(${SQL_HAI_NGUOI}) = ?`, hai ? 1 : 0));
   const id = maNgauNhien(12);
   const luc = isoLuc(n.bay);
   const trangThai = choDuyet ? 'khoa' : 'hoat_dong';
@@ -455,10 +460,17 @@ interface DeNghi {
   tao_luc: string;
   duyet_boi: string | null;
   trang_thai: string;
+  van_tay_dich: string | null;
+}
+
+// Đích của đề nghị phải còn đúng như lúc đề nghị (`van_tay_dich`); đề nghị tạo trước QT2b (chưa có vân tay) không dùng được - tạo lại.
+function raoDich(n: NguPhien, d: DeNghi): void {
+  if (d.van_tay_dich === null) loi(409, 'de-nghi-cu');
+  n.rao.push(...raoChan(n.db, `(${VAN_TAY_TK}) = ?2`, d.doi_tuong, d.van_tay_dich));
 }
 
 // Nội dung băm hành động của duyệt/thực hiện/huỷ một đề nghị: đúng thứ người bấm đang xem (loại, đích, nội dung lưu nguyên văn).
-const ndDeNghi = (d: DeNghi): Record<string, string> => ({ hanh_dong: d.hanh_dong, doi_tuong: d.doi_tuong, noi_dung: d.noi_dung });
+const ndDeNghi = (d: DeNghi): Record<string, string> => ({ hanh_dong: d.hanh_dong, doi_tuong: d.doi_tuong, noi_dung: d.noi_dung, van_tay_dich: d.van_tay_dich ?? '' });
 
 async function deNghi(db: D1Database, id: string): Promise<DeNghi> {
   const r = await db.prepare('SELECT * FROM de_nghi WHERE id = ?').bind(id).first<DeNghi>();
@@ -515,7 +527,7 @@ async function dsDeNghi(n: NguPhien): Promise<KetQua> {
   // Một truy vấn duy nhất (Workers giới hạn số truy vấn D1 mỗi lượt gọi); đề nghị quá hạn không hiện nữa.
   const r = await n.db
     .prepare(
-      `SELECT d.id, d.hanh_dong, d.doi_tuong, d.noi_dung, d.ly_do, d.boi, d.tao_luc, d.trang_thai,
+      `SELECT d.id, d.hanh_dong, d.doi_tuong, d.noi_dung, d.ly_do, d.boi, d.tao_luc, d.trang_thai, d.van_tay_dich,
        b.ten || ' <' || b.email || '>' AS boi_ten, t.ten || ' <' || t.email || '>' AS doi_tuong_ten
        FROM de_nghi d LEFT JOIN tai_khoan b ON b.id = d.boi LEFT JOIN tai_khoan t ON t.id = d.doi_tuong
        WHERE d.trang_thai IN ('cho_duyet', 'da_duyet') AND d.tao_luc > ? ORDER BY d.tao_luc DESC LIMIT 100`,
@@ -541,6 +553,7 @@ async function duyetDeNghi(n: NguPhien, id: string): Promise<KetQua> {
   if (!ph.has(n.tk.tai_khoan_id) || n.tk.tai_khoan_id === d.boi || n.tk.tai_khoan_id === d.doi_tuong) return loi(403, 'khong-du-quyen');
   if (d.trang_thai !== 'cho_duyet') return loi(409, 'trang-thai');
   n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, n.tk.tai_khoan_id));
+  raoDich(n, d);
   await kiemHanhDong(n, than['bam_hanh_dong'], 'de_nghi.duyet', id, ndDeNghi(d));
   await ghi(
     n,
@@ -578,6 +591,7 @@ async function thucHienDeNghi(n: NguPhien, id: string): Promise<KetQua> {
   const nd = JSON.parse(d.noi_dung) as Record<string, string>;
   if (hd === 'tai_khoan.doi_vai_tro' && !capDuoc(n.tk.vai_tro, nd['vai_tro'])) return loi(403, 'khong-du-quyen');
   n.rao.push(...raoChan(n.db, LA_NGUOI_PHAT_HANH, d.duyet_boi));
+  raoDich(n, d);
   await kiemHanhDong(n, than['bam_hanh_dong'], 'de_nghi.thuc_hien', id, ndDeNghi(d));
   // Rào chắn: đề nghị còn `da_duyet` lúc ghi (huỷ song song hoặc thực hiện hai lần ⇒ lô sau bị huỷ).
   const cau = raoChan(n.db, "(SELECT trang_thai FROM de_nghi WHERE id = ?) = 'da_duyet'", id).concat([

@@ -131,9 +131,9 @@ function dongKiemToan(): DongDaGhi[] {
 
 // Băm hành động của duyệt/thực hiện/huỷ một đề nghị: tính từ `noi_dung_goc` (chuỗi đúng như lưu) người bấm đang xem.
 async function bamDeNghi(b: Ban, id: string, loai: 'de_nghi.duyet' | 'de_nghi.thuc_hien' | 'de_nghi.huy'): Promise<HD> {
-  const ds = (await goi(b, 'GET', '/api/de-nghi')).j['de_nghi'] as { id: string; hanh_dong: string; doi_tuong: string; noi_dung_goc: string }[];
+  const ds = (await goi(b, 'GET', '/api/de-nghi')).j['de_nghi'] as { id: string; hanh_dong: string; doi_tuong: string; noi_dung_goc: string; van_tay_dich: string | null }[];
   const d = can(ds.find((x) => x.id === id));
-  return [loai, id, { hanh_dong: d.hanh_dong, doi_tuong: d.doi_tuong, noi_dung: d.noi_dung_goc }];
+  return [loai, id, { hanh_dong: d.hanh_dong, doi_tuong: d.doi_tuong, noi_dung: d.noi_dung_goc, van_tay_dich: d.van_tay_dich ?? '' }];
 }
 const duyet = async (b: Ban, id: string) => nhayPost(b, `/api/de-nghi/${id}/duyet`, { ly_do: 'dong y' }, await bamDeNghi(b, id, 'de_nghi.duyet'));
 const thucHien = async (b: Ban, id: string) => nhayPost(b, `/api/de-nghi/${id}/thuc-hien`, {}, await bamDeNghi(b, id, 'de_nghi.thuc_hien'));
@@ -638,6 +638,37 @@ describe('thêm tài khoản bằng email + vai trò (không liên kết mời)'
     vi.setSystemTime(T0 + GIO24 + 60_000);
     expect((await thucHien(chu, r.j['de_nghi'] as string)).status).toBe(200);
     expect(vaiTro(bt2.id)).toBe('quan_tri');
+  });
+
+  // Rà opus QT2b C1: email là danh tính - đề nghị nâng vai trò được duyệt cho người P rồi đổi email đích sang hộp thư kẻ tấn công (đổi email
+  // người KHÔNG phát hành làm ngay) thì đề nghị phải hết dùng được, cả trước lẫn sau khi duyệt.
+  it('đổi email đích sau khi tạo/duyệt đề nghị nâng vai trò ⇒ duyệt và thực hiện bị từ chối (409), vai trò không đổi', async () => {
+    const { chu, qt } = await haiNguoi();
+    const bt = seedTk('p@example.com', 'bien_tap');
+    const bt2 = seedTk('p2@example.com', 'bien_tap');
+    const nang = (b: Ban) => nhayPost(chu, `/api/tai-khoan/${b.id}/vai-tro`, { vai_tro: 'quan_tri', ly_do: 'nang quyen' }, ['tai_khoan.doi_vai_tro', b.id, { vai_tro: 'quan_tri' }]);
+    const doiEmail = (b: Ban, email: string) => nhayPost(chu, `/api/tai-khoan/${b.id}/email`, { email, ly_do: 'doi' }, ['tai_khoan.doi_email', b.id, { email }]);
+    // Sau khi duyệt.
+    const id = (await nang(bt)).j['de_nghi'] as string;
+    expect((await duyet(qt, id)).status).toBe(200);
+    expect((await doiEmail(bt, 'ke-tan-cong@example.com')).status).toBe(200);
+    vi.setSystemTime(T0 + GIO24 + 60_000);
+    expect((await thucHien(chu, id)).j.loi).toBe('xung-dot');
+    expect(vaiTro(bt.id)).toBe('bien_tap');
+    // Trước khi duyệt: người duyệt ký lên vân tay cũ (email P) cũng không được.
+    const id2 = (await nang(bt2)).j['de_nghi'] as string;
+    const bamCu = await bamDeNghi(qt, id2, 'de_nghi.duyet');
+    expect((await doiEmail(bt2, 'ke-tan-cong-2@example.com')).status).toBe(200);
+    expect((await nhayPost(qt, `/api/de-nghi/${id2}/duyet`, { ly_do: 'dong y' }, bamCu)).j.loi).toBe('xung-dot');
+    expect(sqlite.prepare('SELECT trang_thai FROM de_nghi WHERE id = ?').get(id2)).toEqual({ trang_thai: 'cho_duyet' });
+  });
+
+  it('đề nghị tạo trước QT2b (chưa có van_tay_dich) ⇒ không duyệt được (409 de-nghi-cu)', async () => {
+    const { chu, qt } = await haiNguoi();
+    const bt = seedTk('p@example.com', 'bien_tap');
+    const id = (await nhayPost(chu, `/api/tai-khoan/${bt.id}/vai-tro`, { vai_tro: 'quan_tri', ly_do: 'nang' }, ['tai_khoan.doi_vai_tro', bt.id, { vai_tro: 'quan_tri' }])).j['de_nghi'] as string;
+    sqlite.prepare('UPDATE de_nghi SET van_tay_dich = NULL WHERE id = ?').run(id);
+    expect((await duyet(qt, id)).j.loi).toBe('de-nghi-cu');
   });
 
   it('hạ vai trò, khoá, xoá, đổi email người phát hành ⇒ 202 khi hai người bật; thao tác trên người không phát hành ⇒ làm ngay', async () => {

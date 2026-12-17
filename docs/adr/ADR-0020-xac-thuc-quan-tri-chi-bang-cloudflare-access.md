@@ -87,7 +87,8 @@ khác). Bù bằng:
 - Người phát hành = vai trò `chu`/`quan_tri` + `hoat_dong` + chưa xoá (bỏ điều kiện ≥ 2 passkey); luật hai người, đóng băng, trần tần suất giữ nguyên.
   Vì người mới mang vai trò phát hành tính NGAY (trước đây phải kích hoạt + 2 passkey), khi luật hai người có hiệu lực thì cả thao tác **làm tăng**
   tập người phát hành (thêm `quan_tri`, nâng vai trò, mở khoá/khôi phục một tài khoản vai trò phát hành) cũng phải qua đề nghị do người phát hành
-  khác duyệt + chờ 24 giờ (`canDuyet`); đổi email người phát hành vẫn cần duyệt. Email trùng theo chuẩn hoá Gmail (bỏ `.`, bỏ `+nhãn`) bị từ chối.
+  khác duyệt + chờ 24 giờ (`canDuyet`); đổi email người phát hành vẫn cần duyệt. Đề nghị lưu **vân tay đích** (vai trò|trạng thái|xoá|email)
+  lúc tạo; người duyệt ký lên nó và lúc duyệt/thực hiện đích phải còn y nguyên - không "chuyển" được suất đã duyệt sang email khác (rà opus C1). Email trùng theo chuẩn hoá Gmail (bỏ `.`, bỏ `+nhãn`) bị từ chối.
 - Migration tách hai bước: `0005` chỉ thêm cột `thay_luc` (không phá huỷ, vì CI áp migration trước khi deploy Worker mới); gỡ bảng passkey/phiên/
   lời mời/thử thách ở `0006` (PR sau, sau khi production chạy ổn + sao lưu D1). Tài khoản `cho_kich_hoat` cũ không tự kích hoạt.
 - Đóng băng khẩn cấp không còn "thu hồi mọi phiên" của Worker (không còn phiên): bật cờ + huỷ yêu cầu phát đang chờ; runbook bổ sung bước thu hồi

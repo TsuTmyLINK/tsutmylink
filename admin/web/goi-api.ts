@@ -53,7 +53,7 @@ function chuyenXacNhan(): never {
 // Phiên nhạy còn hạn chưa; chưa ⇒ chuyển trang đăng nhập lại (gọi TRƯỚC khi hỏi lý do để người dùng không gõ hai lần).
 export async function damBaoNhay(): Promise<void> {
   const r = await goiTho('GET', '/nhay/api/con-han');
-  if (r.chuyen || r.status === 403) chuyenXacNhan();
+  if (r.chuyen || (r.status === 403 && r.j['loi'] === 'can-xac-thuc-lai')) chuyenXacNhan();
   if (r.status >= 400) throw new LoiGoi(r.status, typeof r.j['loi'] === 'string' ? r.j['loi'] : 'loi');
 }
 
