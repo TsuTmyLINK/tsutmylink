@@ -37,3 +37,15 @@
   `de_nghi.van_tay_dich` (migration 0005), người duyệt ký lên nó, rào chắn lúc duyệt/thực hiện, mã `dich-da-doi`/`de-nghi-cu`; test hồi quy (gỡ bản
   sửa ⇒ 2 test đỏ). N1/N2 vào runbook mục 6; G1/G2 đã sửa. Lượt 2: ĐẠT CÓ GÓP Ý, góp ý (mã riêng `dich-da-doi`) đã làm. 215 test.
 - PR: xem STATE. KHÔNG gộp trước khi có `ACCESS_AUD_NHAY` (👤 runbook 3a) - CI deploy sẽ dừng ở cổng cấu hình.
+
+## 5. Kết quả phiên tiếp (17/12, chủ dự án ủy quyền làm theo runbook mục 3a + 6)
+
+- Agent tạo token con tạm (token gốc `cloudflare-tsumind-tao-token`, hạn 6 giờ, đã thu hồi ngay sau mỗi lần) và dựng Access cho CẢ HAI môi trường:
+  - Ứng dụng nhạy `…/nhay` (staging `c69fdbcc-…`, production `ed40c603-…`): phiên **15 phút**, policy allow đúng hai email như ứng dụng thường,
+    chỉ IdP Google, cookie HttpOnly + SameSite Lax, không Service Auth. `ACCESS_AUD_NHAY` đã điền vào `admin/wrangler.jsonc`; `kiem-cau-hinh --deploy` đạt cả hai.
+  - Ứng dụng thường: `allowed_idps` đổi từ "mọi IdP" sang chỉ Google ⇒ **One-time PIN đã tắt** ở cả hai ứng dụng, tự chuyển thẳng tới Google.
+  - Kiểm: không JWT `/` và `/nhay/api/con-han` ⇒ 302 cả hai môi trường; Service Token giám sát `/healthz` ⇒ 200, nhưng gọi `/nhay/*` ⇒ 302 (không qua được).
+  - Production: bảng `tai_khoan` TRỐNG ⇒ không ai trở thành người phát hành khi deploy (mục 6 bước 1 thoả).
+- **Chưa làm được / 👤**: (a) MFA độc lập của Access (khoá bảo mật/TOTP) CHƯA bật: cần người dùng đăng ký bộ xác thực trước, bật bừa sẽ khoá chính họ ⇒ ghi
+  rủi ro chấp nhận ADR-0020 mục 2.4 cho tới khi chủ dự án chọn; (b) xác nhận hai chủ hộp thư Gmail đã bật xác minh 2 bước (mục 3a dòng cuối);
+  (c) spike ADR-0020 mục 2.6 cần đăng nhập thật bằng trình duyệt trên staging (đã có chủ đầu tiên chưa: runbook mục 4, chủ dự án chạy).
