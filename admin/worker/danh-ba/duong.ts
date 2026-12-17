@@ -104,9 +104,18 @@ const COT_NHOM = 'id, khoa, ten, bieu_tuong, thu_tu, phien_ban, xoa_luc';
 const COT_MUC = 'id, khoa, nhom_id, ten, mo_ta, url, tu_khoa, sso, an, thu_tu, phien_ban, xoa_luc';
 
 const mucRa = ({ nhom_id, tu_khoa, sso, an, ...con }: DongMuc) => ({ ...con, nhom: nhom_id, tu_khoa: JSON.parse(tu_khoa) as string[], sso: sso === 1, an: an === 1 });
+// Vào nhật ký kiểm toán (chỉ-thêm, không gột được): URL không còn đạt bộ kiểm hiện hành chỉ được ghi dạng tên miền.
+const urlGhi = (url: string): string => {
+  if (kiemUrl(url) === 'dat') return url;
+  try {
+    return `(không đạt bộ kiểm) ${new URL(url).host}`;
+  } catch {
+    return '(không đạt bộ kiểm)';
+  }
+};
 const noiDungMuc = (m: DongMuc): DuLieuMuc => {
   const r = mucRa(m);
-  return { nhom: r.nhom, ten: r.ten, mo_ta: r.mo_ta, url: r.url, tu_khoa: r.tu_khoa, sso: r.sso, an: r.an };
+  return { nhom: r.nhom, ten: r.ten, mo_ta: r.mo_ta, url: urlGhi(r.url), tu_khoa: r.tu_khoa, sso: r.sso, an: r.an };
 };
 
 // Câu lệnh đi kèm MỌI lượt sửa nháp.
@@ -137,7 +146,8 @@ async function nhomConSong(n: NguPhien, id: string | null, ma: 'nhom-khong-co' |
 
 async function conCho(n: NguPhien, bang: Bang): Promise<void> {
   const tran = bang === 'dm_nhom' ? NHOM_TOI_DA : MUC_TOI_DA;
-  const dk = `(SELECT COUNT(*) FROM ${bang} WHERE xoa_luc IS NULL) < ${String(tran)}`;
+  // Dòng đã xoá mềm cũng có trần (gấp ba trần dòng sống) để thêm-rồi-xoá lặp lại không làm bảng phình mãi.
+  const dk = `(SELECT COUNT(*) FROM ${bang} WHERE xoa_luc IS NULL) < ${String(tran)} AND (SELECT COUNT(*) FROM ${bang}) < ${String(tran * 3)}`;
   if (!(await n.db.prepare(`SELECT 1 AS c WHERE ${dk}`).first())) loi(409, 'qua-nhieu-muc');
   n.rao.push(...raoChan(n.db, dk));
 }

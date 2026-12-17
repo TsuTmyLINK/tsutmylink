@@ -417,7 +417,7 @@ async function moTrang(xoaThongBao = true): Promise<void> {
     return;
   }
   const vai = toi.tai_khoan.vai_tro;
-  const phan: HTMLElement[] = [await phanDanhBa(vai !== 'giam_sat'), phanCuaToi(toi)];
+  const phan: HTMLElement[] = [await phanDanhBa(vai !== 'giam_sat').catch(() => el('p', { role: 'alert' }, 'Không tải được Danh bạ. Các mục khác vẫn dùng được; thử tải lại trang.')), phanCuaToi(toi)];
   if (vai === 'chu' || vai === 'quan_tri') phan.push(await phanTaiKhoan(toi), await phanDeNghi(toi));
   if (vai !== 'bien_tap') phan.push(await phanKiemToan());
   const ra = nut('Đăng xuất', async () => {
