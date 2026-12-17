@@ -41,6 +41,8 @@ pub struct KeyRing {
     /// Khoá Worker ký đang dùng.
     pub primary: PinnedKey,
     /// Khoá dự phòng; nhận một bản hợp lệ ký bằng nó ⇒ từ chối vĩnh viễn [`KeyRing::primary`].
+    /// Phải là khoá CHƯA từng ký bản nào: ghim khoá cũ vào đây làm máy còn giữ bản cũ thu hồi nhầm khoá chính mới
+    /// (runbook `KHOA-KY-DANH-BA.md` mục 4).
     pub backup: Option<PinnedKey>,
 }
 
