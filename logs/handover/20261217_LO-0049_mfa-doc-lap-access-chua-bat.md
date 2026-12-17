@@ -54,3 +54,5 @@ chuyển thành rủi ro chấp nhận. Không có nó thì yếu tố thứ hai
 - **Ghi chú cho phiên gửi**: bước 2-3 phụ thuộc người; PUT cấu hình tổ chức chỉ nhận các trường ghi được (gửi cả thân GET bị 400 `invalid_org_config`).
 
 - 17/12 (tiếp): App Launcher của team chưa bật (trang NoAuth) ⇒ agent tạo ứng dụng `app_launcher` id `cf0a1a51-…` (domain team, 24h, chỉ Google, policy allow hai email, KHÔNG MFA) để đăng ký bộ xác thực được.
+- 17/12 (tiếp, chủ dự án duyệt): sửa email `devnguyen…` → `dev.nguyen…` (gõ thiếu dấu chấm) và THÊM `nguyentrangtinhsu@…` ở policy allow của 5 ứng dụng (launcher + /nhay + thường × 2 môi trường); từ 2 lên 3 email. Gmail bỏ qua dấu chấm nhưng Access so khớp chuỗi nên phải đúng như Google trả về.
+- Lưu ý: luật hai người cần HAI NGƯỜI khác nhau; hai email của cùng một chủ không tính là hai người (runbook 3a).
