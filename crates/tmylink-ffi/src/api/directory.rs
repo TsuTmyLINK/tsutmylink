@@ -10,15 +10,11 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use flutter_rust_bridge::frb;
 use tmylink_core::pack::{self, VerifiedPack};
 use tmylink_core::pack_store::{InstalledPack, PackCheck, PackChoice};
-use tmylink_core::{DbKey, Group, KeyProvider, Page, Store, Stored, System};
+use tmylink_core::{DbKey, Group, KeyProvider, Store, Stored, System};
 use zeroize::Zeroizing;
 
 use super::error::{ApiError, ApiResult};
 
-/// Cỡ trang lớn nhất của lõi (`DATA_TABLE.md` mục 2) - dùng khi đọc trọn danh bạ.
-const LIST_PAGE: u32 = 200;
-/// Trần số mục danh bạ đọc một lần (gói giới hạn 500 hệ thống; người dùng tự thêm hiếm khi vượt).
-const MAX_DIRECTORY: u32 = 5_000;
 /// Trần kết quả bảng lệnh `Ctrl+K`.
 pub const MAX_SEARCH: u32 = 50;
 
@@ -283,6 +279,8 @@ fn installed_dto(p: InstalledPack) -> InstalledPackDto {
 pub struct DirectoryHandle {
     pub(crate) store: Arc<Mutex<Store>>,
     pub(crate) net: super::monitor::MonitorNet,
+    /// Nối tiếp các lượt ghép Danh bạ hệ thống (đọc tệp + ghi kho); luôn lấy TRƯỚC `store`.
+    pub(crate) applying: Mutex<()>,
 }
 
 impl DirectoryHandle {
@@ -293,6 +291,7 @@ impl DirectoryHandle {
         Ok(Self {
             store: Arc::new(Mutex::new(store)),
             net: super::monitor::MonitorNet::default(),
+            applying: Mutex::default(),
         })
     }
 
@@ -309,24 +308,22 @@ impl DirectoryHandle {
 
     /// Mọi nhóm, theo thứ tự hiển thị rồi tên.
     pub fn groups(&self) -> ApiResult<Vec<GroupDto>> {
-        let store = self.lock()?;
-        let mut out = read_all::<Group>(&store)?
+        Ok(self
+            .lock()?
+            .directory_groups()?
             .into_iter()
             .map(group_dto)
-            .collect::<Vec<_>>();
-        out.sort_by(|a, b| a.sort_order.cmp(&b.sort_order).then_with(|| a.name.cmp(&b.name)));
-        Ok(out)
+            .collect())
     }
 
     /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
     pub fn systems(&self) -> ApiResult<Vec<SystemDto>> {
-        let store = self.lock()?;
-        let mut out = read_all::<System>(&store)?
+        Ok(self
+            .lock()?
+            .directory_systems()?
             .into_iter()
             .map(system_dto)
-            .collect::<Vec<_>>();
-        out.sort_by(|a, b| a.sort_order.cmp(&b.sort_order).then_with(|| a.name.cmp(&b.name)));
-        Ok(out)
+            .collect())
     }
 
     /// Tìm cho bảng lệnh `Ctrl+K`: mục ghim trước, rồi theo độ liên quan; ô trống ⇒ mục ghim + thứ tự.
@@ -352,16 +349,10 @@ impl DirectoryHandle {
 
     /// Ghim / bỏ ghim một hệ thống. Trả về bản ghi sau khi sửa.
     pub fn set_pinned(&self, id: String, pinned: bool) -> ApiResult<SystemDto> {
-        let mut store = self.lock()?;
-        let Some(cur) = store.get::<System>(&id)? else {
-            return Err(ApiError::new("record.not_found", "không tìm thấy hệ thống"));
-        };
-        if cur.data.pinned == pinned {
-            return Ok(system_dto(cur));
-        }
-        let mut data = cur.data;
-        data.pinned = pinned;
-        Ok(system_dto(store.update(&id, &data)?))
+        self.lock()?
+            .set_system_pinned(&id, pinned)?
+            .map(system_dto)
+            .ok_or_else(|| ApiError::new("record.not_found", "không tìm thấy hệ thống"))
     }
 
     /// Kiểm chữ ký + đối chiếu với thiết bị, KHÔNG ghi gì. Gói hỏng/sai chữ ký/hết hạn/nhảy lùi ⇒ lỗi `pack.*`.
@@ -416,19 +407,6 @@ impl DirectoryHandle {
     pub fn remove_pack(&self, pack_id: String) -> ApiResult<u32> {
         Ok(to_u32(self.lock()?.remove_pack(&pack_id)?))
     }
-}
-
-fn read_all<T: tmylink_core::Content>(store: &Store) -> ApiResult<Vec<Stored<T>>> {
-    let mut out = Vec::new();
-    for n in 1..=MAX_DIRECTORY / LIST_PAGE {
-        let page = store.list::<T>(Page::new(n, LIST_PAGE)?)?;
-        let done = page.items.len() < LIST_PAGE as usize;
-        out.extend(page.items);
-        if done {
-            break;
-        }
-    }
-    Ok(out)
 }
 
 fn preview(pack: &VerifiedPack, check: &PackCheck) -> PackPreview {

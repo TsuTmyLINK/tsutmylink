@@ -158,6 +158,13 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
    liên kết đổi tên miền so với bản trước có dấu báo.
 7. Máy đã cài từ gói `.tmypack`: mục trùng với bản phát được ghép (giữ ghim, giữ cờ giám sát khi URL không đổi), mục không trùng chuyển thành
    mục riêng trên máy. Không mục nào biến mất khi nâng cấp.
+   - *Làm rõ khi thực hiện (18/12/2026)*: nội dung bản phát nằm ở bảng riêng trên từng máy, **không đồng bộ, không vào `.tsubak`** (mỗi máy tự tải và
+     kiểm chữ ký), nên máy giữ bản cũ không đè được máy giữ bản mới. Ghim và giám sát của mục bản phát là cài đặt đồng bộ riêng; giám sát lưu
+     **liên kết lúc bật**, chỉ có hiệu lực khi trùng liên kết hiện tại.
+   - Mục gói trùng liên kết bị **ẩn**, không xoá; bản phát bỏ mục đó thì mục gói hiện lại. "Mục riêng trên máy" = mục ở lại trong gói đã cài (tách ra là
+     mất đường gỡ và quyền kiểm địa chỉ nội bộ của ADR-0007).
+   - Mục bản phát chỉ dùng quyền địa chỉ nội bộ và máy chủ phụ mà người dùng đã cho **gói** với đúng liên kết đó; bản phát tự nó không khai được. Liên kết
+     đổi, gói bị gỡ hoặc quyền bị thu hồi ⇒ hết ngay.
 8. Nút "Nhập gói cấu hình" rời màn Danh bạ. Nhập tệp còn ở Cài đặt > Nâng cao cho máy không có mạng; gỡ hẳn là quyết định sau.
 9. Tên đơn vị ở đầu bảng theo dõi xuất Excel (GV2) hiện lấy từ gói cấu hình: chuyển thành trường "Tên đơn vị" trong Cài đặt trên máy, điền sẵn
    từ gói đã cài. Phải xong cùng Phase bỏ luồng nhập gói.

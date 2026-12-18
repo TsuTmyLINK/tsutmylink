@@ -2,7 +2,7 @@
 //! của kho lõi (SQLCipher) - không có bản sao rõ `rows.jsonl`, chỉ MỘT thứ tự LWW (HLC lõi ↔ [`Hlc`] 1-1).
 //!
 //! - Bảng đi qua đồng bộ: 7 bảng nội dung của lõi + [`AUDIT_TABLE`] (khoá = HLC, bất biến). Bảng riêng thiết bị
-//!   (`packs`, `monitor_checks`, `meta`, `sync_*`) không bao giờ lộ ra.
+//!   (`packs`, `monitor_checks`, `danhba_*`, `meta`, `sync_*`) không bao giờ lộ ra.
 //! - Giá trị JSON có phiên bản [`VALUE_VERSION`]: bản ghi `{"v":1,"created_ms","updated_ms","fields"}`, nhật ký thao tác
 //!   `{"v":1,"device","entity","row_id","action","at_ms"}`; bia mộ = `None`.
 //! - Ghi nhận về đi qua `Store::apply_changes` / `apply_audit` của lõi: cùng đường kiểm (kiểu, mã, nội dung, lệch đồng

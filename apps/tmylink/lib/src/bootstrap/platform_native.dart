@@ -97,7 +97,7 @@ final class _NativeBindings implements PlatformBindings {
   @override
   final AppUpdater updater;
   @override
-  final SystemDirectorySource systemDirectory;
+  final RustSystemDirectorySource systemDirectory;
   @override
   final SystemBadge systemBadge = Platform.isWindows ? ChannelSystemBadge() : const NoSystemBadge();
   @override
@@ -129,7 +129,7 @@ final class _NativeBindings implements PlatformBindings {
   String get _linkDir => '${File(_path).parent.path}${Platform.pathSeparator}tsulink';
 
   DirectoryReady _ready(DirectoryHandle h) => DirectoryReady(
-    RustDirectoryRepository(h),
+    RustDirectoryRepository(h, systemDirectoryDir: systemDirectory.dir),
     RustDocumentRepository(h),
     // Kho đồng bộ (danh sách thiết bị đã ghép đôi, mã hoá bằng khoá kho - HD-0020) cạnh kho; khoá kho + danh tính thiết
     // bị trong kho bí mật.

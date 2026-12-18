@@ -48,6 +48,10 @@ class _TmyAppState extends State<TmyApp> {
 
   /// Danh bạ hệ thống (QT4): như cổng phiên bản, kiểm độc lập với kho (dữ liệu công khai có chữ ký, đọc được khi kho khoá).
   late final SystemDirectoryController _systemDirectory;
+
+  /// Kho đang mở để ghép Danh bạ hệ thống; `null` ⇒ kho chưa mở được.
+  DirectoryRepository? _repository;
+  Future<void> _applying = Future.value();
   final _unsaved = UnsavedWork();
   late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
 
@@ -82,8 +86,24 @@ class _TmyAppState extends State<TmyApp> {
     if (opened is DirectoryReady) {
       _startReminders(opened.documents);
       _startMonitor(opened.repository);
+      _repository = opened.repository;
+      _applySystemDirectory();
     }
     return (opened, lock);
+  }
+
+  /// Ghép Danh bạ hệ thống vào kho (QT4 mục 3) khi mở kho và mỗi khi có bản mới. Nối tiếp, chạy nền: không chặn mở app.
+  void _applySystemDirectory() {
+    _applying = _applying.then((_) async {
+      final repository = _repository;
+      if (!mounted || repository == null) return;
+      try {
+        final changed = await repository.applySystemDirectory();
+        if (changed && mounted) _changes.bump();
+      } on Object {
+        // Danh bạ trong kho giữ như trước; lần mở app hoặc bản mới kế tiếp ghép lại.
+      }
+    });
   }
 
   /// Lịch nhắc việc gắn với kho vừa mở (mở lại / tạo kho mới ⇒ thay bộ lập lịch).
@@ -124,7 +144,9 @@ class _TmyAppState extends State<TmyApp> {
     // Trước MaterialApp: Quay lại khi modal cập nhật/không chính thức đang hiện không pop trang nằm dưới modal.
     installModalBackDispatcher();
     _updates = UpdateGateController(widget.platform.updates, now: widget.platform.now)..attach();
-    _systemDirectory = SystemDirectoryController(widget.platform.systemDirectory, now: widget.platform.now)..attach();
+    _systemDirectory = SystemDirectoryController(widget.platform.systemDirectory, now: widget.platform.now)
+      ..addListener(_applySystemDirectory)
+      ..attach();
   }
 
   @override

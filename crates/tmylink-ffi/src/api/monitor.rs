@@ -8,7 +8,6 @@
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tmylink_core::System;
 use tmylink_core::monitor::{self, Monitor, MonitorConfig, Probe, ProbeState, Target};
 
 use super::dashboard::{ProbeDto, probe_dto};
@@ -154,16 +153,10 @@ impl DirectoryHandle {
 
     /// Bật/tắt giám sát một hệ thống (người dùng chọn rõ). Trả về bản ghi sau khi sửa.
     pub fn set_system_monitor(&self, id: String, enabled: bool) -> ApiResult<SystemDto> {
-        let mut store = self.lock()?;
-        let Some(cur) = store.get::<System>(&id)? else {
-            return Err(ApiError::new("record.not_found", "không tìm thấy hệ thống"));
-        };
-        if cur.data.monitor == enabled {
-            return Ok(system_dto(cur));
-        }
-        let mut data = cur.data;
-        data.monitor = enabled;
-        Ok(system_dto(store.update(&id, &data)?))
+        self.lock()?
+            .set_system_monitor(&id, enabled)?
+            .map(system_dto)
+            .ok_or_else(|| ApiError::new("record.not_found", "không tìm thấy hệ thống"))
     }
 
     /// Kiểm các hệ thống đã tới lượt theo chu kỳ `interval_min` (kẹp về [`INTERVAL_CHOICES_MIN`]), ngưỡng chậm `slow_ms`.
@@ -204,7 +197,7 @@ impl DirectoryHandle {
                 continue;
             }
             let name = store
-                .get::<System>(&p.system_id)?
+                .directory_system(&p.system_id)?
                 .map(|s| s.data.name)
                 .unwrap_or_default();
             for kind in kinds {

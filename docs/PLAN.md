@@ -731,11 +731,14 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 - [ ] Bộ cài mang sẵn một bản danh bạ; kiểm bản mới khi mở app và định kỳ (khối `signed_feed` đã khai từ QT1)
       - 17/12 (nhánh `qt4/muc-2-ffi-lich-kiem`): FFI `api/system_directory.rs`, `SystemDirectoryController` (mở app, mỗi 6 giờ, quay lại sau ≥ 30 phút),
         `Feed::bundled` + test bản kèm phải kiểm đạt bằng khoá ghim; cổng: `TMY_DANHBA_NGUON=thu` chỉ dựng được ở debug (khẳng định hằng + bước CI).
-        Còn: tệp bản kèm thật (cần khoá production, QT7); nối giao diện ở mục 3-4
-- [ ] Nâng cấp từ máy đang dùng gói: ghép mục trùng (giữ ghim, giữ cờ giám sát khi URL không đổi), mục lạ thành mục riêng trên máy
-- [ ] Giao diện: gỡ nút "Nhập gói cấu hình" khỏi màn Danh bạ, sửa trạng thái trống; nhập tệp chuyển vào Cài đặt > Nâng cao
+        PR #122 ĐÃ GỘP. Còn: tệp bản kèm thật (cần khoá production, QT7); nối giao diện ở mục 3-4
+- [x] Nâng cấp từ máy đang dùng gói: ghép mục trùng (giữ ghim, giữ cờ giám sát khi URL không đổi), mục lạ thành mục riêng trên máy
+      - 18/12 (nhánh `qt4/muc-3-ghep-danh-ba`): `directory::apply` + migration 0007: bản phát ở bảng riêng không đồng bộ, lựa chọn ở `settings`, mọi màn đọc view
+        `directory_systems`. App ghép khi mở kho, có bản mới, sau khi nhập gói, đồng bộ, khôi phục (ADR-0019 mục 2.4 điểm 7, phần làm rõ)
+- [ ] Giao diện: gỡ nút "Nhập gói cấu hình" khỏi màn Danh bạ, sửa trạng thái trống; nhập tệp chuyển vào Cài đặt > Nâng cao; dấu báo liên kết đổi tên miền
+- [x] Tìm kiếm dùng từ khoá của bản phát (`tu_khoa`, 18/12 cùng mục 3)
 - [ ] Trường "Tên đơn vị" trong Cài đặt cho bảng theo dõi xuất Excel (thay nguồn từ gói cấu hình), điền sẵn từ gói đã cài
-- [ ] Bản phát không bật được giám sát, không khai được dải IP riêng; URL của mục đổi ⇒ cờ giám sát tắt lại (test)
+- [x] Bản phát không bật được giám sát, không khai được dải IP riêng; URL của mục đổi ⇒ cờ giám sát tắt lại (test: `tests/system_directory.rs`, 18/12)
 
 **Nghiệm thu**: máy mới cài thấy danh bạ ngay không thao tác gì; sửa trên web thì máy Windows + Android thật thấy ở lần kiểm kế; chế độ máy bay vẫn mở được danh bạ; nâng từ bản đang phát hành không mất mục nào. **Mô hình**: Opus → Sonnet
 

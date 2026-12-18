@@ -69,6 +69,16 @@ class AppScope extends InheritedWidget {
   /// Biểu mẫu đang sửa dở - modal cập nhật ghi nháp trước khi chạy bộ cài (`APP_INTEGRITY.md` 2.7 bước 4).
   final UnsavedWork unsaved;
 
+  /// Sau khôi phục hoặc đồng bộ: ghép mục gói vừa tới với Danh bạ hệ thống rồi báo các màn tải lại.
+  Future<void> directoryReplaced() async {
+    try {
+      await repository.applySystemDirectory();
+    } on Object {
+      // Dữ liệu vừa nhận vẫn dùng được; lần mở app kế tiếp ghép lại.
+    }
+    changes.bump();
+  }
+
   /// `null` khi kho chưa mở được (modal cập nhật vẫn hiện khi kho hỏng).
   static AppScope? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>();
 
