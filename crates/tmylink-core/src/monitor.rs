@@ -232,9 +232,9 @@ impl Store {
         let mut stmt = self.conn.prepare_cached(
             "SELECT s.id, s.url, s.monitor_hosts,
                     (SELECT max(c.checked_ms) FROM monitor_checks c WHERE c.system_id = s.id),
-                    (SELECT p.private_targets FROM packs p WHERE p.pack_id = s.pack_id AND p.private_ok = 1)
-             FROM systems s
-             WHERE s.deleted = 0 AND ((?1 IS NULL AND s.monitor = 1) OR s.id = ?1)
+                    (SELECT p.private_targets FROM packs p WHERE p.pack_id = s.grant_pack AND p.private_ok = 1)
+             FROM directory_systems s
+             WHERE ((?1 IS NULL AND s.monitor = 1) OR s.id = ?1)
              ORDER BY s.sort_order, s.seq",
         )?;
         let rows = stmt.query_map([one], |r| {
@@ -342,9 +342,8 @@ impl Store {
         let (from, to) = (bounds[0], bounds[bounds.len() - 1]);
         let latest = self.monitor_latest()?;
         let mut stmt = self.conn.prepare_cached(
-            "SELECT s.id, s.name, s.monitor FROM systems s
-             WHERE s.deleted = 0
-               AND (s.monitor = 1 OR EXISTS (SELECT 1 FROM monitor_checks c WHERE c.system_id = s.id))
+            "SELECT s.id, s.name, s.monitor FROM directory_systems s
+             WHERE (s.monitor = 1 OR EXISTS (SELECT 1 FROM monitor_checks c WHERE c.system_id = s.id))
              ORDER BY s.sort_order, s.seq",
         )?;
         let systems = stmt

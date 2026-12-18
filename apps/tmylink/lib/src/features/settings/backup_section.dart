@@ -73,8 +73,8 @@ class _BackupSectionState extends State<BackupSection> {
     if (!ok || !mounted) return;
     await _run(() async {
       final r = await widget.backup.restore(bytes!, password: password);
-      scope.changes.bump();
       scope.documentChanges.bump();
+      await scope.directoryReplaced();
       if (mounted) showInfo(context, l.backupRestored(r.applied, r.skipped));
     });
   }

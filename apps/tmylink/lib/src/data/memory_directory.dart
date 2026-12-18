@@ -149,6 +149,23 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
     return before - _systems.length - _groups.length + 1;
   }
 
+  /// Nội dung Danh bạ hệ thống giả cho lượt ghép kế tiếp (`null` ⇒ không có bản nào); ghép thật test ở lõi Rust.
+  (List<GroupDto>, List<SystemDto>)? pendingSystemDirectory;
+  Object? applyError;
+  int applies = 0;
+
+  @override
+  Future<bool> applySystemDirectory() async {
+    applies++;
+    if (applyError case final e?) throw e;
+    final next = pendingSystemDirectory;
+    if (next == null) return false;
+    pendingSystemDirectory = null;
+    _groups.addAll(next.$1);
+    _systems.addAll(next.$2);
+    return true;
+  }
+
   @override
   Future<List<SystemHealthDto>> monitorOverview(List<int> bounds) async {
     if (bounds.length < 2) throw const ApiError(code: 'record.invalid', detail: 'bounds');

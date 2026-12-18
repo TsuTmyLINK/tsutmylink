@@ -228,8 +228,8 @@ class _SyncPageState extends State<SyncPage> {
 
   Future<void> _onSynced(SyncReportDto rep) async {
     if (rep.rows > 0) {
-      _scope?.changes.bump();
       _scope?.documentChanges.bump();
+      await _scope?.directoryReplaced();
     }
     await _reloadDevices();
     if (!mounted) return;

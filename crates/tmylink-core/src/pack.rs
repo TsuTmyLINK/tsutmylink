@@ -572,7 +572,9 @@ mod tests {
     fn id_rules() {
         assert!(is_pack_id("vn.angiang.nuicam"));
         assert!(is_pack_id("abc"));
-        for bad in ["ab", "Abc", ".abc", "abc.", "a..b", "-ab", "abc-", "a b c"] {
+        for bad in [
+            "@danhba", "ab", "Abc", ".abc", "abc.", "a..b", "-ab", "abc-", "a b c",
+        ] {
             assert!(!is_pack_id(bad), "{bad}");
         }
         assert!(is_item_key("bo-y-te"));

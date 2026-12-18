@@ -15,7 +15,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'table_io.dart';
 
-// These functions are ignored because they are not marked as `pub`: `group_dto`, `installed_dto`, `key_from`, `lock`, `preview`, `read_all`, `system_dto`, `to_i64`, `to_u32`, `utf16_ranges`
+// These functions are ignored because they are not marked as `pub`: `group_dto`, `installed_dto`, `key_from`, `lock`, `preview`, `system_dto`, `to_i64`, `to_u32`, `utf16_ranges`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `OnceKey`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `load_or_create`
 
@@ -35,6 +35,12 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Đính kèm tệp vào văn bản. Lỗi `attachment.*` (loại, tên, cỡ, số tệp, dung lượng, dấu hiệu mật) hoặc
   /// `record.not_found` khi văn bản không còn.
   Future<AttachmentDto> addAttachment({required String documentId, required String name, required List<int> data});
+
+  /// Ghi bản danh bạ hệ thống đang giữ vào kho và ghép với mục của gói cũ. `true` ⇒ kho đổi, giao diện tải lại. Không mạng.
+  ///
+  /// Gọi khi mở kho, có bản mới, sau khi cài gói, đồng bộ hoặc khôi phục. Nội dung luôn đọc từ bản đã kiểm chữ ký trên đĩa, không nhận
+  /// từ giao diện. Đọc xong mới khoá kho (đọc có thể chờ khoá tệp 2 giây); các lượt nối tiếp nhau nên lượt đọc bản cũ không ghi đè bản mới.
+  Future<bool> applySystemDirectory({required String dir});
 
   /// Số tệp của các văn bản (chỉ văn bản có tệp) - biểu tượng kẹp giấy ở bảng.
   Future<List<AttachmentCount>> attachmentCounts({required List<String> documentIds});

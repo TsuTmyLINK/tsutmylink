@@ -55,10 +55,15 @@ const MIGRATIONS: &[Migration] = &[
         name: "0006_dinh_kem_do_khan",
         sql: include_str!("../migrations/0006_dinh_kem_do_khan.sql"),
     },
+    Migration {
+        version: 7,
+        name: "0007_danh_ba_he_thong",
+        sql: include_str!("../migrations/0007_danh_ba_he_thong.sql"),
+    },
 ];
 
 /// Phiên bản lược đồ cao nhất bản này hiểu.
-pub const SCHEMA_VERSION: i64 = 6;
+pub const SCHEMA_VERSION: i64 = 7;
 
 /// Thao tác ghi trong nhật ký.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

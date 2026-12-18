@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use crate::integrity::keys::PinnedKey;
 
+pub mod apply;
 pub mod content;
 #[cfg(feature = "monitor")]
 pub mod feed;

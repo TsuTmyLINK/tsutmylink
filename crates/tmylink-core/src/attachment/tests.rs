@@ -568,14 +568,16 @@ fn migration_v6_maps_priority_by_label() {
         // Đưa kho về khuôn v5 (bỏ phần 0006 thêm) - giá trị priority 0/1/2 khi đó mang nghĩa Thường/Cao/Khẩn.
         s.conn
             .execute_batch(
-                "DROP TRIGGER documents_attachments_ad; DROP TABLE attachments; DROP TABLE attachment_blobs;
+                "DROP VIEW directory_systems; DROP VIEW danhba_hidden; DROP TABLE danhba_merged; DROP TABLE danhba_fts;
+                 DROP TABLE danhba_systems; DROP TABLE danhba_groups;
+                 DROP TRIGGER documents_attachments_ad; DROP TABLE attachments; DROP TABLE attachment_blobs;
                  PRAGMA user_version = 5;",
             )
             .unwrap();
         ids
     };
     let s = Store::open(&path, &keys, false).unwrap();
-    assert_eq!(s.schema_version().unwrap(), 6);
+    assert_eq!(s.schema_version().unwrap(), 7);
     let got: Vec<i64> = ids
         .iter()
         .map(|id| s.get::<Document>(id).unwrap().unwrap().data.priority)

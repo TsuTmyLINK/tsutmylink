@@ -117,6 +117,9 @@ void main() {
     expect((await h.setPinned(id: first.id, pinned: true)).pinned, isTrue);
     expect((await h.installedPacks()).single.signerFingerprints, [preview.fingerprint]);
 
+    // Bản dựng test không có nguồn Danh bạ hệ thống ⇒ không ghép gì.
+    expect(await h.applySystemDirectory(dir: '$path.danhba'), isFalse);
+
     // Mở lại bằng khoá sai ⇒ không đọc được.
     final wrong = await generateDbKey();
     expect((await apiError(DirectoryHandle.open(path: path, dbKey: wrong, create: false))).code, startsWith('db.'));

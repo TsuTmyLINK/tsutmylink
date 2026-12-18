@@ -49,6 +49,9 @@ abstract interface class DirectoryRepository {
   Future<List<InstalledPackDto>> installedPacks();
   Future<int> removePack(String packId);
 
+  /// Ghi bản Danh bạ hệ thống đang giữ vào kho, ghép với mục của gói (ADR-0019 mục 2.4). `true` ⇒ danh bạ đổi. Không mạng.
+  Future<bool> applySystemDirectory();
+
   /// Tình trạng giám sát cho trang Tổng quan, gộp theo các mốc tăng dần [bounds] (ms Unix, 2..169 mốc). Chỉ đọc
   /// lịch sử cục bộ - không kiểm mạng.
   Future<List<SystemHealthDto>> monitorOverview(List<int> bounds);
@@ -66,8 +69,11 @@ abstract interface class DirectoryRepository {
 }
 
 final class RustDirectoryRepository implements DirectoryRepository {
-  RustDirectoryRepository(this._h);
+  RustDirectoryRepository(this._h, {this.systemDirectoryDir});
   final DirectoryHandle _h;
+
+  /// Thư mục giữ bản tốt cuối của Danh bạ hệ thống; `null` ⇒ không ghép.
+  final String? systemDirectoryDir;
 
   @override
   Future<List<GroupDto>> groups() => _h.groups();
@@ -85,18 +91,34 @@ final class RustDirectoryRepository implements DirectoryRepository {
     String? confirmFingerprint,
     List<String> monitor = const [],
     bool allowPrivate = false,
-  }) => _h.installPack(
-    bytes: bytes,
-    confirmFingerprint: confirmFingerprint,
-    monitor: monitor,
-    allowPrivate: allowPrivate,
-  );
+  }) async {
+    final report = await _h.installPack(
+      bytes: bytes,
+      confirmFingerprint: confirmFingerprint,
+      monitor: monitor,
+      allowPrivate: allowPrivate,
+    );
+    try {
+      // Mục trùng với Danh bạ hệ thống gộp ngay, không hiện hai lần.
+      await applySystemDirectory();
+    } on Object {
+      // Gói đã cài xong; lượt ghép kế (mở app, có bản mới) làm lại.
+    }
+    return report;
+  }
+
   @override
   Future<void> setPackPrivateOk(String packId, {required bool ok}) => _h.setPackPrivateOk(packId: packId, ok: ok);
   @override
   Future<List<InstalledPackDto>> installedPacks() => _h.installedPacks();
   @override
   Future<int> removePack(String packId) => _h.removePack(packId: packId);
+  @override
+  Future<bool> applySystemDirectory() async {
+    final dir = systemDirectoryDir;
+    return dir != null && await _h.applySystemDirectory(dir: dir);
+  }
+
   @override
   Future<List<SystemHealthDto>> monitorOverview(List<int> bounds) =>
       _h.monitorOverview(bounds: frb.Int64List.raw(td.Int64List.fromList(bounds)));

@@ -272,8 +272,14 @@ impl Store {
         };
         if let Some(q) = text::fts_query(query) {
             let sql = format!(
-                "SELECT {cols} FROM systems s JOIN systems_fts ON systems_fts.rowid = s.seq
-                 WHERE s.deleted = 0 AND systems_fts MATCH ?1 ORDER BY s.pinned DESC, systems_fts.rank LIMIT ?2"
+                "WITH hit(id, rank) AS (
+                   SELECT s.id, systems_fts.rank FROM systems s JOIN systems_fts ON systems_fts.rowid = s.seq
+                   WHERE systems_fts MATCH ?1
+                   UNION ALL
+                   SELECT d.id, danhba_fts.rank FROM danhba_systems d JOIN danhba_fts ON danhba_fts.rowid = d.seq
+                   WHERE danhba_fts MATCH ?1)
+                 SELECT {cols} FROM hit JOIN directory_systems s ON s.id = hit.id
+                 ORDER BY s.pinned DESC, hit.rank LIMIT ?2"
             );
             let mut stmt = self.conn.prepare_cached(&sql)?;
             let mut rows = stmt.query(rusqlite::params![q, limit])?;
@@ -282,7 +288,7 @@ impl Store {
             }
         } else {
             let sql = format!(
-                "SELECT {cols} FROM systems s WHERE s.deleted = 0 ORDER BY s.pinned DESC, s.sort_order, s.name LIMIT ?1"
+                "SELECT {cols} FROM directory_systems s ORDER BY s.pinned DESC, s.sort_order, s.name LIMIT ?1"
             );
             let mut stmt = self.conn.prepare_cached(&sql)?;
             let mut rows = stmt.query([limit])?;

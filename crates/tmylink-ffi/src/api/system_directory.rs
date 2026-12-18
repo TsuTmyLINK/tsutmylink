@@ -11,6 +11,9 @@ use tmylink_core::directory::content::{Directory, Entry, Group};
 use tmylink_core::directory::feed::{self, Checked, Feed};
 use tmylink_core::directory::store::Store;
 
+use super::directory::DirectoryHandle;
+use super::error::{ApiError, ApiResult};
+
 /// Giá trị biến dựng chọn nguồn (đọc lúc biên dịch; cargo dựng lại khi biến đổi).
 const NGUON: Option<&str> = option_env!("TMY_DANHBA_NGUON");
 
@@ -199,6 +202,23 @@ pub fn system_directory_check(dir: String) -> SystemDirectoryCheckDto {
     };
     let store = store_of(dir, &f);
     outcome(rt.block_on(feed::check(&store, &f)))
+}
+
+impl DirectoryHandle {
+    /// Ghi bản danh bạ hệ thống đang giữ vào kho và ghép với mục của gói cũ. `true` ⇒ kho đổi, giao diện tải lại. Không mạng.
+    ///
+    /// Gọi khi mở kho, có bản mới, sau khi cài gói, đồng bộ hoặc khôi phục. Nội dung luôn đọc từ bản đã kiểm chữ ký trên đĩa, không nhận
+    /// từ giao diện. Đọc xong mới khoá kho (đọc có thể chờ khoá tệp 2 giây); các lượt nối tiếp nhau nên lượt đọc bản cũ không ghi đè bản mới.
+    pub fn apply_system_directory(&self, dir: String) -> ApiResult<bool> {
+        let _turn = self
+            .applying
+            .lock()
+            .map_err(|_| ApiError::new("internal.poisoned", "lượt ghép danh bạ trước bị hỏng"))?;
+        let Some(d) = selected().and_then(|f| store_of(dir, &f).current(None)) else {
+            return Ok(false);
+        };
+        Ok(self.lock()?.apply_system_directory(&d)?)
+    }
 }
 
 #[cfg(test)]

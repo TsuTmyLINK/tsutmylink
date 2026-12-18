@@ -3,12 +3,13 @@
 //!
 //! - Nội dung (định dạng mở, đọc được bằng mọi trình giải nén khi người dùng chủ động tắt mã hoá):
 //!   `data/<bảng>.json` = mảng [`Change`] của từng bảng nội dung (gồm bia mộ, tăng dần theo HLC) và
-//!   [`AUDIT_PATH`] = mảng [`AuditEntry`]. Bảng riêng thiết bị (`packs`, `monitor_checks`, `meta`, `sync_*`) KHÔNG
+//!   [`AUDIT_PATH`] = mảng [`AuditEntry`]. Bảng riêng thiết bị (`packs`, `monitor_checks`, `danhba_*`, `meta`, `sync_*`) KHÔNG
 //!   vào bản sao lưu - giống đồng bộ.
 //! - Khôi phục = hợp theo LWW qua `Store::restore` (cùng đường kiểm với đồng bộ): bản cục bộ mới hơn được giữ, bia
 //!   mộ không bị làm sống lại, lặp lại không tạo bản sao; kho giữ mã nút của chính nó (ADR-0004 mục 4.7).
-//! - Khác `schema_version` ⇒ từ chối (luật L5); riêng v4/v5 ⇒ v6 nâng tự động: v4 ⇒ v5 chỉ thêm trường văn bản rỗng
-//!   (ADR-0015), v5 ⇒ v6 đổi độ ưu tiên "Khẩn" cũ (2) thành độ khẩn "Khẩn" (1) (ADR-0016 mục 2.1).
+//! - Khác `schema_version` ⇒ từ chối (luật L5); riêng v4/v5/v6 ⇒ v7 nâng tự động: v4 ⇒ v5 chỉ thêm trường văn bản rỗng
+//!   (ADR-0015), v5 ⇒ v6 đổi độ ưu tiên "Khẩn" cũ (2) thành độ khẩn "Khẩn" (1) (ADR-0016 mục 2.1),
+//!   v6 ⇒ v7 không đổi bản ghi nào (chỉ thêm bảng riêng thiết bị `danhba_*`, ADR-0019 mục 2.4).
 
 use std::collections::BTreeSet;
 
@@ -150,14 +151,14 @@ pub fn inspect_backup(bytes: &[u8]) -> Result<BackupInfo, BackupError> {
 }
 
 /// Lược đồ cũ còn nâng được lên lược đồ hiện hành khi khôi phục (ADR-0015 mục 2.1 điểm 2, ADR-0016 mục 2.1).
-const UPGRADABLE_SCHEMAS: [u32; 2] = [4, 5];
+const UPGRADABLE_SCHEMAS: [u32; 3] = [4, 5, 6];
 
 /// Trường văn bản thêm ở lược đồ v5 (`0005_giao_viec.sql`): bản sao lưu v4 không có, khôi phục điền rỗng.
 const V5_DOCUMENT_FIELDS: [&str; 4] = ["leader", "co_departments", "expected_output", "remark"];
 
 fn check_schema(backup: u32) -> Result<(), BackupError> {
     let local = local_schema();
-    if backup == local || (UPGRADABLE_SCHEMAS.contains(&backup) && local == 6) {
+    if backup == local || (UPGRADABLE_SCHEMAS.contains(&backup) && local == 7) {
         Ok(())
     } else {
         Err(BackupError::SchemaMismatch { backup, local })

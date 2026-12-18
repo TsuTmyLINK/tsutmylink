@@ -176,6 +176,12 @@ impl Store {
         let p = pack.payload();
         let previous: Vec<String> = self.installed_pack_items(&p.pack_id)?.unwrap_or_default();
         let mut report = PackReport::default();
+        let mut monitored = Vec::new();
+        for s in p.systems.iter().filter(|s| choice.monitor.contains(&s.key)) {
+            if !self.exists(Entity::System, &record_id(&p.pack_id, "system", &s.key))? {
+                monitored.push(s.url.as_str());
+            }
+        }
         let mut writes = Vec::new();
         let ids = self.plan_pack(p, first, &choice.monitor, &mut writes, &mut report)?;
         let private_ok = !p.private_targets.is_empty()
@@ -246,6 +252,9 @@ impl Store {
             ],
         )?;
         tx.commit()?;
+        for url in monitored {
+            self.confirm_monitor(url)?;
+        }
         Ok(report)
     }
 
@@ -254,6 +263,7 @@ impl Store {
         let items = self
             .installed_pack_items(pack_id)?
             .ok_or(Error::Pack(PackError::NotInstalled))?;
+        self.keep_pins_of(pack_id)?;
         let mut targets = Vec::new();
         for id in &items {
             for entity in [Entity::System, Entity::Group, Entity::Unit] {
