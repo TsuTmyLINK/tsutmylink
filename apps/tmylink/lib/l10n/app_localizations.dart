@@ -208,8 +208,14 @@ abstract class AppLocalizations {
   /// No description provided for @directoryEmptyBody.
   ///
   /// In vi, this message translates to:
-  /// **'Nhập gói cấu hình do văn thư hoặc lãnh đạo đơn vị phát hành (tệp .tmypack) để có sẵn các hệ thống văn phòng điện tử của đơn vị.'**
+  /// **'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng.'**
   String get directoryEmptyBody;
+
+  /// No description provided for @directoryEmptyCheck.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra lại'**
+  String get directoryEmptyCheck;
 
   /// No description provided for @directoryOpenSemantics.
   ///
@@ -478,7 +484,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPacks.
   ///
   /// In vi, this message translates to:
-  /// **'Gói cấu hình đơn vị'**
+  /// **'Nâng cao: gói cấu hình đơn vị'**
   String get settingsPacks;
 
   /// No description provided for @settingsAbout.

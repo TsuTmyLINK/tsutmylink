@@ -9,7 +9,6 @@ import '../../services/url_opener.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
-import '../packs/import_pack.dart';
 import 'command_palette.dart';
 import 'group_icons.dart';
 import 'system_tile.dart';
@@ -64,7 +63,7 @@ Future<void> checkSystemNow(BuildContext context, SystemDto s) async {
   }
 }
 
-/// Màn Danh bạ: mục đã ghim, rồi từng nhóm; tìm nhanh `Ctrl+K`; nhập gói cấu hình đơn vị.
+/// Màn Danh bạ: mục đã ghim, rồi từng nhóm; tìm nhanh `Ctrl+K`; nhập gói cấu hình nằm ở Cài đặt > Nâng cao.
 class DirectoryPage extends StatefulWidget {
   const DirectoryPage({super.key});
 
@@ -128,9 +127,9 @@ class _DirectoryPageState extends State<DirectoryPage> {
             title: l.directoryEmptyTitle,
             body: l.directoryEmptyBody,
             action: FilledButton.icon(
-              onPressed: () => unawaited(importPack(context)),
-              icon: const Icon(Icons.file_open_outlined),
-              label: Text(l.packImport),
+              onPressed: () => unawaited(AppScope.of(context).systemDirectory.check()),
+              icon: const Icon(Icons.refresh),
+              label: Text(l.directoryEmptyCheck),
             ),
           );
         } else {
@@ -155,28 +154,12 @@ class _Header extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final search = _SearchButton(label: l.paletteHint, shortcut: narrow ? null : l.paletteShortcut);
-    final import = narrow
-        ? IconButton(
-            tooltip: l.packImport,
-            onPressed: () => unawaited(importPack(context)),
-            icon: const Icon(Icons.file_open_outlined),
-          )
-        : OutlinedButton.icon(
-            onPressed: () => unawaited(importPack(context)),
-            icon: const Icon(Icons.file_open_outlined),
-            label: Text(l.packImport),
-          );
     return Padding(
       padding: EdgeInsets.fromLTRB(narrow ? TsSpace.s4 : TsSpace.s6, TsSpace.s4, narrow ? TsSpace.s2 : TsSpace.s6, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: PageTitle(l.directoryTitle)),
-              import,
-            ],
-          ),
+          PageTitle(l.directoryTitle),
           const SizedBox(height: TsSpace.s3),
           search,
           const SizedBox(height: TsSpace.s2),

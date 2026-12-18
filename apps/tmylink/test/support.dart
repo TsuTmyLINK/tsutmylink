@@ -576,6 +576,18 @@ Future<(FakePlatform, SettingsStore)> pumpApp(
   return (p, s);
 }
 
+/// Nút "Nhập gói cấu hình" nằm ở Cài đặt > Nâng cao (QT4 mục 4): mở Cài đặt rồi bấm nút.
+Future<void> tapPackImport(WidgetTester tester) async {
+  final nutNhap = find.widgetWithText(OutlinedButton, 'Nhập gói cấu hình');
+  if (nutNhap.evaluate().isEmpty) {
+    await tester.tap(find.text('Cài đặt').first);
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(nutNhap);
+  await tester.pumpAndSettle();
+  await tester.tap(nutNhap);
+}
+
 /// Logo sản phẩm ở thanh bên là ảnh asset: giải mã ảnh chạy bất đồng bộ thật ⇒ nạp trước để golden và ảnh website
 /// có logo. Hai bản: mặc định (nền Tối) và -light (nền Sáng).
 Future<void> precacheLogo(WidgetTester tester) async {

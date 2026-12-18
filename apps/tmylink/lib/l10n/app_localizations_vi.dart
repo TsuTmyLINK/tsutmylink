@@ -69,7 +69,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get directoryEmptyBody =>
-      'Nhập gói cấu hình do văn thư hoặc lãnh đạo đơn vị phát hành (tệp .tmypack) để có sẵn các hệ thống văn phòng điện tử của đơn vị.';
+      'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng.';
+
+  @override
+  String get directoryEmptyCheck => 'Kiểm tra lại';
 
   @override
   String directoryOpenSemantics(String name) {
@@ -232,7 +235,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsSecurity => 'Bảo mật';
 
   @override
-  String get settingsPacks => 'Gói cấu hình đơn vị';
+  String get settingsPacks => 'Nâng cao: gói cấu hình đơn vị';
 
   @override
   String get settingsAbout => 'Giới thiệu';

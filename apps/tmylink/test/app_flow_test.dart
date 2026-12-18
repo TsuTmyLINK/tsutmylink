@@ -78,7 +78,7 @@ void main() {
   testWidgets('nhập gói lần đầu: phải gõ đúng vân tay mới cài được', (tester) async {
     final (p, _) = await pumpApp(tester);
     p.packPicker.next = 'goi-moi'.codeUnits;
-    await tester.tap(find.text('Nhập gói cấu hình'));
+    await tapPackImport(tester);
     await tester.pumpAndSettle();
     expect(find.text('Cài gói cấu hình mới'), findsOneWidget);
     expect(find.text(fakeFingerprint), findsOneWidget);
@@ -98,6 +98,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pack-install')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Đã cài gói'), findsOneWidget);
+    await tester.tap(find.text('Danh bạ').first);
+    await tester.pumpAndSettle();
     expect(find.text('Nhóm gói mới'), findsOneWidget);
     expect(find.text('Hệ thống mới (mẫu)'), findsOneWidget);
   });
@@ -105,7 +107,7 @@ void main() {
   testWidgets('nhập gói: cập nhật không cần vân tay, bản y hệt chỉ báo, gói hỏng báo lỗi rõ', (tester) async {
     final (p, _) = await pumpApp(tester);
     p.packPicker.next = 'goi-cap-nhat'.codeUnits;
-    await tester.tap(find.text('Nhập gói cấu hình'));
+    await tapPackImport(tester);
     await tester.pumpAndSettle();
     expect(find.text('Cập nhật gói cấu hình'), findsOneWidget);
     expect(find.textContaining('3 → 4', findRichText: true), findsOneWidget);
@@ -115,17 +117,17 @@ void main() {
     expect(find.textContaining('Đã cài gói'), findsOneWidget);
 
     p.packPicker.next = 'goi-y-het'.codeUnits;
-    await tester.tap(find.text('Nhập gói cấu hình'));
+    await tapPackImport(tester);
     await tester.pumpAndSettle();
     expect(find.textContaining('đã được cài, không có gì mới'), findsOneWidget);
 
     p.packPicker.next = 'rac'.codeUnits;
-    await tester.tap(find.text('Nhập gói cấu hình'));
+    await tapPackImport(tester);
     await tester.pumpAndSettle();
     expect(find.text('Tệp không phải gói cấu hình hợp lệ.'), findsOneWidget);
 
     p.packPicker.error = const ApiError(code: 'pack.too_large', detail: '');
-    await tester.tap(find.text('Nhập gói cấu hình'));
+    await tapPackImport(tester);
     await tester.pumpAndSettle();
     expect(find.textContaining('Tệp quá lớn'), findsOneWidget);
 
@@ -133,24 +135,33 @@ void main() {
     p.packPicker
       ..error = null
       ..next = null;
-    await tester.tap(find.text('Nhập gói cấu hình'));
+    await tapPackImport(tester);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
   });
 
-  testWidgets('danh bạ trống mời nhập gói; cài xong hiện danh bạ', (tester) async {
+  testWidgets('danh bạ trống: chỉ mời kiểm tra lại, nhập gói ở Cài đặt; cài xong hiện danh bạ', (tester) async {
     final p = FakePlatform(repo: sampleRepository(empty: true));
     await pumpApp(tester, platform: p);
     expect(find.text('Danh bạ đang trống'), findsOneWidget);
+    expect(find.text('Nhập gói cấu hình'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Kiểm tra lại'), findsOneWidget);
     p.packPicker.next = 'goi-moi'.codeUnits;
-    await tester.tap(find.widgetWithText(FilledButton, 'Nhập gói cấu hình'));
+    await tapPackImport(tester);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('pack-fingerprint-field')), fakeFingerprint);
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('pack-install')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Danh bạ').first);
+    await tester.pumpAndSettle();
     expect(find.text('Danh bạ đang trống'), findsNothing);
     expect(find.text('Hệ thống mới (mẫu)'), findsOneWidget);
+  });
+
+  testWidgets('màn Danh bạ không còn nút nhập gói (QT4 mục 4)', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('Nhập gói cấu hình'), findsNothing);
   });
 
   testWidgets('cài đặt: gỡ gói xoá hệ thống của gói, không còn mục chọn ngôn ngữ (ADR-0021)', (tester) async {

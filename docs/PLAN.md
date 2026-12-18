@@ -736,6 +736,8 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
       - 18/12 (nhánh `qt4/muc-3-ghep-danh-ba`): `directory::apply` + migration 0007: bản phát ở bảng riêng không đồng bộ, lựa chọn ở `settings`, mọi màn đọc view
         `directory_systems`. App ghép khi mở kho, có bản mới, sau khi nhập gói, đồng bộ, khôi phục (ADR-0019 mục 2.4 điểm 7, phần làm rõ)
 - [ ] Giao diện: gỡ nút "Nhập gói cấu hình" khỏi màn Danh bạ, sửa trạng thái trống; nhập tệp chuyển vào Cài đặt > Nâng cao; dấu báo liên kết đổi tên miền
+      - 18/12 (nhánh `qt4/muc-4-giao-dien`): XONG phần gỡ nút nhập gói khỏi tiêu đề + trạng thái trống (nút "Kiểm tra lại" gọi `SystemDirectoryController.check`),
+        nhập tệp ở Cài đặt > "Nâng cao: gói cấu hình đơn vị", 5 golden danh bạ cập nhật. CÒN: dấu báo liên kết đổi tên miền (cần lõi: so cả liên kết mục gói đang ẩn, BG-0023 mục 1)
 - [x] Tìm kiếm dùng từ khoá của bản phát (`tu_khoa`, 18/12 cùng mục 3)
 - [ ] Trường "Tên đơn vị" trong Cài đặt cho bảng theo dõi xuất Excel (thay nguồn từ gói cấu hình), điền sẵn từ gói đã cài
 - [x] Bản phát không bật được giám sát, không khai được dải IP riêng; URL của mục đổi ⇒ cờ giám sát tắt lại (test: `tests/system_directory.rs`, 18/12)
