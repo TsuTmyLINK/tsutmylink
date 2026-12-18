@@ -157,7 +157,7 @@ void main() {
   testWidgets('nạp gói: ô gợi ý giám sát + quyền nội bộ mặc định KHÔNG chọn', (tester) async {
     final (p, _) = await pumpApp(tester);
     p.packPicker.next = 'goi-noi-bo'.codeUnits;
-    await tester.tap(find.text('Nhập gói cấu hình'));
+    await tapPackImport(tester);
     await tester.pumpAndSettle();
     expect(find.text('Gói gợi ý giám sát 1 hệ thống'), findsOneWidget);
     expect(find.text('Gói xin quyền kiểm 2 địa chỉ trong mạng nội bộ'), findsOneWidget);
@@ -171,7 +171,7 @@ void main() {
     expect(p.repo.lastPackChoice?.allowPrivate, isFalse);
     // Lần sau chọn cả hai.
     p.packPicker.next = 'goi-noi-bo'.codeUnits;
-    await tester.tap(find.text('Nhập gói cấu hình'));
+    await tapPackImport(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('pack-monitor-moi')));
     await tester.ensureVisible(find.byKey(const ValueKey('pack-allow-private')));

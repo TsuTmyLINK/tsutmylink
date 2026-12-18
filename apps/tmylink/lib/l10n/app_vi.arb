@@ -19,7 +19,8 @@
   "directorySso": "SSO",
   "directoryLoadError": "Không tải được danh bạ",
   "directoryEmptyTitle": "Danh bạ đang trống",
-  "directoryEmptyBody": "Nhập gói cấu hình do văn thư hoặc lãnh đạo đơn vị phát hành (tệp .tmypack) để có sẵn các hệ thống văn phòng điện tử của đơn vị.",
+  "directoryEmptyBody": "Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng.",
+  "directoryEmptyCheck": "Kiểm tra lại",
   "directoryOpenSemantics": "Mở {name} trong trình duyệt",
   "@directoryOpenSemantics": {
     "placeholders": {
@@ -166,7 +167,7 @@
   "themeLight": "Sáng",
   "themeDark": "Tối",
   "settingsSecurity": "Bảo mật",
-  "settingsPacks": "Gói cấu hình đơn vị",
+  "settingsPacks": "Nâng cao: gói cấu hình đơn vị",
   "settingsAbout": "Giới thiệu",
   "aboutVersion": "Lõi Tsu Tmy LINK phiên bản {version}",
   "@aboutVersion": {
