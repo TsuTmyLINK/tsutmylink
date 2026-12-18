@@ -32,7 +32,7 @@
   `feed::STAGING`), đọc phiếu `BG-0021`. Nghiệm thu staging của PR3c: BG-0020 mục 3.
 - **17/12 - QT4 mục 2 XONG**, PR #122 đã gộp (rà opus ĐẠT CÓ GÓP Ý, đã xử lý; CI xanh), phiếu `BG-0022`: FFI `system_directory.rs`, `SystemDirectoryController`,
   `Feed::bundled` + `Store::adopt_bundled`, cổng `TMY_DANHBA_NGUON` (chỉ debug) + bước CI. Chưa có tệp bản kèm thật (chờ khoá production, QT7).
-- **18/12 - QT4 mục 3 XONG mã + test** (nhánh `qt4/muc-3-ghep-danh-ba`, phiếu `BG-0023`): bản phát ở bảng riêng không đồng bộ (lược đồ v7), ghép mục gói trùng liên kết. Chủ dự án xác
+- **18/12 - QT4 mục 3 XONG, PR #123 đã gộp** (rà opus 3 lượt, lượt cuối ĐẠT CÓ GÓP Ý; CI xanh; phiếu `BG-0023`): bản phát ở bảng riêng không đồng bộ (lược đồ v7), ghép mục gói trùng liên kết. Chủ dự án xác
   nhận chưa có người dùng thật ⇒ không dựng test nâng cấp từ bản đã phát hành. Còn: thử thật với nguồn staging trên Windows + Android.
   **Bước kế: QT4 mục 4** (giao diện: gỡ nút nhập gói, trạng thái trống, dấu báo đổi tên miền).
 - **Phiếu tới `HD-0017.tsutmylink` MỞ** (đồng bộ bộ quy ước >= 13.107.0, `fetch-depth: 0` + `GH_TOKEN` cho `check-standards.sh`, quét dấu vết AI):
