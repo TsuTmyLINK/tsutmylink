@@ -15,7 +15,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'table_io.dart';
 
-// These functions are ignored because they are not marked as `pub`: `group_dto`, `installed_dto`, `key_from`, `lock`, `preview`, `system_dto`, `to_i64`, `to_u32`, `utf16_ranges`
+// These functions are ignored because they are not marked as `pub`: `found`, `group_dto`, `installed_dto`, `key_from`, `lock`, `preview`, `system_dto`, `to_i64`, `to_u32`, `utf16_ranges`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `OnceKey`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `load_or_create`
 
@@ -32,6 +32,9 @@ List<Highlight> highlightRanges({required String text, required String query}) =
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DirectoryHandle>>
 abstract class DirectoryHandle implements RustOpaqueInterface {
+  /// Người dùng đồng ý mở liên kết `url` sau dấu báo đổi tên miền. `false` ⇒ bản phát vừa đổi liên kết khác, phải hỏi lại.
+  Future<bool> acknowledgeDomain({required String id, required String url});
+
   /// Đính kèm tệp vào văn bản. Lỗi `attachment.*` (loại, tên, cỡ, số tệp, dung lượng, dấu hiệu mật) hoặc
   /// `record.not_found` khi văn bản không còn.
   Future<AttachmentDto> addAttachment({required String documentId, required String name, required List<int> data});
@@ -102,8 +105,8 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Xuất "Bảng theo dõi, đôn đốc thực hiện văn bản giao việc" đúng mẫu (`.xlsx`, mỗi cán bộ một trang tính) từ các văn
   /// bản khớp bộ lọc của bảng đôn đốc, lọc tiếp theo kỳ theo dõi (ADR-0015 mục 2.1 điểm 4).
   ///
-  /// Đầu trang CHỈ lấy từ gói cấu hình (chủ dự án chốt 16/12/2026): tên đơn vị của gói cài gần nhất; gói chưa có cơ quan cấp
-  /// trên/địa danh ⇒ để trống; chức danh người duyệt theo mẫu.
+  /// Tên đơn vị lấy từ Cài đặt, chưa đặt thì từ gói cấu hình cài gần nhất (ADR-0019 mục 2.4 điểm 9); cơ quan cấp trên/địa danh để
+  /// trống; chức danh người duyệt theo mẫu.
   Future<Uint8List> exportTracking({required DocumentQuery query, required TrackingExport options});
 
   /// Một văn bản; không có ⇒ `record.not_found`.
@@ -173,11 +176,17 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Bật/tắt giám sát một hệ thống (người dùng chọn rõ). Trả về bản ghi sau khi sửa.
   Future<SystemDto> setSystemMonitor({required String id, required bool enabled});
 
+  /// Đặt tên đơn vị (tối đa 200 ký tự, rỗng ⇒ bảng để trống).
+  Future<void> setUnitName({required String name});
+
   /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
   Future<List<SystemDto>> systems();
 
   /// Lấy nháp rồi xoá (đọc một lần, ở lần mở đầu sau cập nhật).
   Future<String?> takeDraft({required String slot});
+
+  /// Tên đơn vị cho bảng theo dõi: đã đặt trong Cài đặt, chưa thì lấy từ gói cấu hình cài gần nhất (rỗng khi không có).
+  Future<String> unitName();
 
   /// Sửa văn bản.
   Future<DocumentDto> updateDocument({required String id, required DocumentInput input});
@@ -522,6 +531,9 @@ class SystemDto {
   /// Người dùng bật giám sát truy cập cho hệ thống này (chỉ chạy khi công tắc tổng bật).
   final bool monitor;
 
+  /// Tên miền người dùng đã thấy trước khi bản phát đổi liên kết sang tên miền khác (`None` = không đổi): giao diện phải báo và hỏi trước khi mở.
+  final String? movedFrom;
+
   const SystemDto({
     required this.id,
     this.groupId,
@@ -533,6 +545,7 @@ class SystemDto {
     required this.sortOrder,
     required this.pinned,
     required this.monitor,
+    this.movedFrom,
   });
 
   @override
@@ -546,7 +559,8 @@ class SystemDto {
       packId.hashCode ^
       sortOrder.hashCode ^
       pinned.hashCode ^
-      monitor.hashCode;
+      monitor.hashCode ^
+      movedFrom.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -562,5 +576,6 @@ class SystemDto {
           packId == other.packId &&
           sortOrder == other.sortOrder &&
           pinned == other.pinned &&
-          monitor == other.monitor;
+          monitor == other.monitor &&
+          movedFrom == other.movedFrom;
 }

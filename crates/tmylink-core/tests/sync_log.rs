@@ -195,7 +195,7 @@ fn nang_cap_tu_v3_cap_seq_theo_hlc() {
             c.execute_batch(&format!("DROP TRIGGER {t};")).unwrap();
         }
         c.execute_batch(
-            "DROP VIEW directory_systems; DROP VIEW danhba_hidden; DROP TABLE danhba_merged; DROP TABLE danhba_fts;
+            "DROP VIEW directory_systems; DROP VIEW danhba_hidden; DROP TABLE danhba_merged; DROP TABLE danhba_seen; DROP TABLE danhba_fts;
              DROP TABLE danhba_systems; DROP TABLE danhba_groups;
              DROP TABLE sync_log; DROP TABLE sync_seq; DROP TABLE sync_cursors;
              DROP TABLE attachments; DROP TABLE attachment_blobs;

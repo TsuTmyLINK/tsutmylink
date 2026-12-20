@@ -35,8 +35,10 @@
 - **18/12 - QT4 mục 3 XONG, PR #123 đã gộp** (rà opus 3 lượt, lượt cuối ĐẠT CÓ GÓP Ý; CI xanh; phiếu `BG-0023`): bản phát ở bảng riêng không đồng bộ (lược đồ v7), ghép mục gói trùng liên kết. Chủ dự án xác
   nhận chưa có người dùng thật ⇒ không dựng test nâng cấp từ bản đã phát hành. Còn: thử thật với nguồn staging trên Windows + Android.
   **Bước kế: QT4 mục 4** (giao diện: gỡ nút nhập gói, trạng thái trống, dấu báo đổi tên miền).
-- **18/12 - QT4 mục 4 (một phần)** nhánh `qt4/muc-4-giao-dien`: gỡ nút nhập gói khỏi màn Danh bạ, trạng thái trống có "Kiểm tra lại", nhập gói ở Cài đặt > Nâng cao;
-  test + golden cập nhật. **Còn mục 4**: dấu báo liên kết đổi tên miền (cần lõi) + trường "Tên đơn vị" (Cài đặt). Dọn ổ 18/12: xoá `fuzz/target` + `target/debug/incremental` (giữ `deps`).
+- **20/12 - QT4 mục 4 XONG mã** (nhánh `qt4/muc-4-giao-dien`, PR #125): gỡ nút nhập gói khỏi Danh bạ, dấu báo liên kết đổi tên miền (xác nhận trước khi mở),
+  trường "Tên đơn vị" ở Cài đặt. Còn của QT4: tệp bản kèm thật (chờ khoá production, QT7) và thử trên máy thật với nguồn staging.
+  **Bước kế: QT5**, rồi HD-0241 + HD-0017 (đồng bộ bộ quy ước, nâng công cụ; hạn 16-17/01/2027), DK2, VB1-VB3. Dọn build 18/12: giữ `target/debug/deps`.
+- 20/12: rà định kỳ báo `tsuguard` 4 phát hiện = AUD ứng dụng Cloudflare Access trong `admin/wrangler.jsonc` (định danh công khai) ⇒ loại trừ theo vân tay.
 - **Phiếu tới `HD-0017.tsutmylink` MỞ** (đồng bộ bộ quy ước >= 13.107.0, `fetch-depth: 0` + `GH_TOKEN` cho `check-standards.sh`, quét dấu vết AI):
   hạn 16/01/2027, làm ở PR riêng; tệp phiếu chưa commit ở `logs/handover/`.
 

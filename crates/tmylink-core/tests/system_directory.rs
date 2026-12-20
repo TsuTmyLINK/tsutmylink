@@ -565,3 +565,73 @@ fn hai_muc_ban_phat_cung_lien_ket_giu_cho_da_ghep() {
     assert!(get(&f, &sid("motcua")).monitor);
     assert!(!get(&f, &sid("doi")).monitor);
 }
+
+/// Bản phát gốc với liên kết của `motcua` đổi thành `url`.
+fn moved_to(url: &str) -> Directory {
+    let mut d = base();
+    d.entries[2].url = url.into();
+    d
+}
+
+fn moved(f: &Fixture) -> Option<String> {
+    f.store.moved_systems().unwrap().remove(&sid("motcua"))
+}
+
+#[test]
+fn doi_ten_mien_co_dau_bao_toi_khi_nguoi_dung_xac_nhan() {
+    let mut f = open();
+    install(&mut f, 1);
+    apply(&mut f, &base());
+    assert!(
+        f.store.moved_systems().unwrap().is_empty(),
+        "mục mới nhận không báo"
+    );
+    // Cùng tên miền, khác đường dẫn: không báo.
+    apply(&mut f, &moved_to("https://motcua.example.vn/moi"));
+    assert_eq!(moved(&f), None);
+    // Đổi hai lần liên tiếp: vẫn so với tên miền người dùng thấy lần cuối.
+    apply(&mut f, &moved_to("https://b.example.vn/"));
+    apply(&mut f, &moved_to("https://c.example.vn/"));
+    assert_eq!(moved(&f).as_deref(), Some("motcua.example.vn"));
+    // Xác nhận đúng liên kết đã nhìn thấy; bản phát vừa đổi thì không nhận.
+    let id = sid("motcua");
+    assert!(!f.store.acknowledge_system(&id, "https://b.example.vn/").unwrap());
+    assert!(moved(&f).is_some());
+    assert!(f.store.acknowledge_system(&id, "https://c.example.vn/").unwrap());
+    assert_eq!(moved(&f), None);
+    assert!(
+        !f.store
+            .acknowledge_system(&pid("noibo"), "https://noibo.example.vn/")
+            .unwrap()
+    );
+}
+
+#[test]
+fn doi_ten_mien_roi_quay_lai_hoac_bo_muc_roi_them_lai() {
+    let mut f = open();
+    apply(&mut f, &base());
+    apply(&mut f, &moved_to("https://b.example.vn/"));
+    apply(&mut f, &base());
+    assert_eq!(moved(&f), None, "về tên miền cũ thì thôi báo");
+    apply(&mut f, &release(vec![], vec![]));
+    apply(&mut f, &moved_to("https://b.example.vn/"));
+    assert_eq!(moved(&f).as_deref(), Some("motcua.example.vn"));
+}
+
+#[test]
+fn ten_don_vi_lay_tu_cai_dat_truoc_goi() {
+    let mut f = open();
+    assert_eq!(f.store.unit_name().unwrap(), "");
+    install(&mut f, 1);
+    assert_eq!(f.store.unit_name().unwrap(), "Xã Mẫu");
+    f.store.set_unit_name("  UBND \n phường  Mẫu ").unwrap();
+    assert_eq!(f.store.unit_name().unwrap(), "UBND phường Mẫu");
+    f.store.set_unit_name("").unwrap();
+    assert_eq!(
+        f.store.unit_name().unwrap(),
+        "",
+        "để trống là lựa chọn, không quay về gói"
+    );
+    assert!(f.store.set_unit_name(&"x".repeat(201)).is_err());
+    assert!(f.store.set_unit_name("a\u{7}b").is_err());
+}

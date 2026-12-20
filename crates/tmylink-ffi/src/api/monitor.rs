@@ -11,7 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tmylink_core::monitor::{self, Monitor, MonitorConfig, Probe, ProbeState, Target};
 
 use super::dashboard::{ProbeDto, probe_dto};
-use super::directory::{DirectoryHandle, SystemDto, system_dto};
+use super::directory::{DirectoryHandle, SystemDto, found};
 use super::error::{ApiError, ApiResult};
 
 /// Chứng thư còn ít hơn chừng này thì cảnh báo (ADR-0005, khớp trang Tổng quan).
@@ -153,10 +153,9 @@ impl DirectoryHandle {
 
     /// Bật/tắt giám sát một hệ thống (người dùng chọn rõ). Trả về bản ghi sau khi sửa.
     pub fn set_system_monitor(&self, id: String, enabled: bool) -> ApiResult<SystemDto> {
-        self.lock()?
-            .set_system_monitor(&id, enabled)?
-            .map(system_dto)
-            .ok_or_else(|| ApiError::new("record.not_found", "không tìm thấy hệ thống"))
+        let mut store = self.lock()?;
+        let s = store.set_system_monitor(&id, enabled)?;
+        found(s, &store)
     }
 
     /// Kiểm các hệ thống đã tới lượt theo chu kỳ `interval_min` (kẹp về [`INTERVAL_CHOICES_MIN`]), ngưỡng chậm `slow_ms`.

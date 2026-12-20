@@ -62,6 +62,11 @@ const MIGRATIONS: &[Migration] = &[
     },
 ];
 
+/// Khoá cài đặt (đồng bộ) giữ tên đơn vị.
+const UNIT_NAME: &str = "don_vi.ten";
+/// Số ký tự tối đa của tên đơn vị.
+pub const UNIT_NAME_MAX: usize = 200;
+
 /// Phiên bản lược đồ cao nhất bản này hiểu.
 pub const SCHEMA_VERSION: i64 = 7;
 
@@ -264,6 +269,37 @@ impl Store {
                 |r| r.get(0),
             )
             .optional()?)
+    }
+
+    /// Tên đơn vị ở đầu bảng theo dõi (ADR-0019 mục 2.4 điểm 9): người dùng đặt trong Cài đặt; chưa đặt ⇒ tên trong gói cấu hình cài gần nhất.
+    pub fn unit_name(&self) -> Result<String> {
+        if let Some(v) = self.setting(UNIT_NAME)? {
+            return Ok(v);
+        }
+        let latest = self.installed_packs()?.into_iter().max_by_key(|p| p.installed_ms);
+        let Some(p) = latest else {
+            return Ok(String::new());
+        };
+        let id = crate::pack_store::record_id(&p.pack_id, "unit", "");
+        Ok(self
+            .get::<crate::model::Unit>(&id)?
+            .map(|u| u.data.name)
+            .unwrap_or_default())
+    }
+
+    /// Đặt tên đơn vị (bỏ khoảng trắng thừa; rỗng ⇒ bảng để trống tên đơn vị, không quay về tên trong gói).
+    pub fn set_unit_name(&mut self, name: &str) -> Result<()> {
+        let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+        if name.chars().any(char::is_control) {
+            return Err(Error::invalid("unit_name", Invalid::Format));
+        }
+        if name.chars().count() > UNIT_NAME_MAX {
+            return Err(Error::invalid(
+                "unit_name",
+                Invalid::TooLong { max: UNIT_NAME_MAX },
+            ));
+        }
+        self.set_setting(UNIT_NAME, &name)
     }
 
     /// Xoá cài đặt (bia mộ).

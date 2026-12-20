@@ -90,6 +90,45 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get movedTitle => 'Liên kết đã đổi tên miền';
+
+  @override
+  String movedBody(String name, String old, String host) {
+    return '$name trước đây mở $old, nay mở $host. Bản danh bạ mới đã đổi địa chỉ này. Chỉ mở khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.';
+  }
+
+  @override
+  String get movedOpen => 'Mở tên miền mới';
+
+  @override
+  String movedBadge(String host) {
+    return 'Tên miền mới: $host';
+  }
+
+  @override
+  String movedSemantics(String name, String host) {
+    return 'Mở $name, liên kết đã đổi sang tên miền $host';
+  }
+
+  @override
+  String get movedStale => 'Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi mở lần nữa.';
+
+  @override
+  String get unitSection => 'Đơn vị';
+
+  @override
+  String get unitNameTitle => 'Tên đơn vị';
+
+  @override
+  String get unitNameEmpty => 'Chưa đặt tên đơn vị';
+
+  @override
+  String get unitNameHelp => 'In ở đầu bảng theo dõi, đôn đốc khi xuất Excel';
+
+  @override
+  String get unitNameHint => 'Ví dụ: UBND phường Mẫu';
+
+  @override
   String get paletteHint => 'Tìm hệ thống (gõ có hoặc không dấu)';
 
   @override
@@ -1793,7 +1832,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get trackingHint => 'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.';
+  String get trackingHint => 'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị đặt trong Cài đặt.';
 
   @override
   String get trackingExport => 'Xuất';

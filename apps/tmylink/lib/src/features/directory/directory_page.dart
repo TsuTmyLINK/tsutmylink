@@ -16,10 +16,46 @@ import 'system_tile.dart';
 /// Dữ liệu một lần tải danh bạ.
 typedef DirectoryData = ({List<GroupDto> groups, List<SystemDto> systems});
 
-/// Mở một hệ thống bằng trình duyệt của hệ điều hành; báo lỗi khi không mở được.
+/// Mở một hệ thống bằng trình duyệt của hệ điều hành; báo lỗi khi không mở được. Bản phát đã đổi liên kết sang tên miền khác ⇒ hỏi trước,
+/// đồng ý rồi thì thôi báo (ADR-0019 mục 2.4 điểm 6).
 Future<void> openSystem(BuildContext context, SystemDto s) async {
-  final ok = await openDirectoryLink(AppScope.of(context).platform.urls, s.url);
+  final scope = AppScope.of(context);
+  if (s.movedFrom case final old?) {
+    if (!await _confirmMoved(context, s, old) || !context.mounted) return;
+    try {
+      final current = await scope.repository.acknowledgeDomain(s.id, url: s.url);
+      scope.changes.bump();
+      if (!context.mounted) return;
+      if (!current) return showInfo(context, AppLocalizations.of(context).movedStale);
+    } on Object catch (e) {
+      if (context.mounted) showError(context, e);
+      return;
+    }
+  }
+  final ok = await openDirectoryLink(scope.platform.urls, s.url);
   if (!ok && context.mounted) showError(context, const ApiError(code: 'open.failed', detail: ''));
+}
+
+Future<bool> _confirmMoved(BuildContext context, SystemDto s, String old) async {
+  final l = AppLocalizations.of(context);
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      key: const ValueKey('moved-dialog'),
+      icon: Icon(Icons.warning_amber_rounded, color: c.palette.warning),
+      title: Text(l.movedTitle),
+      content: SizedBox(width: 440, child: Text(l.movedBody(s.name, old, systemHost(s)))),
+      actions: [
+        TextButton(autofocus: true, onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
+        FilledButton(
+          key: const ValueKey('moved-open'),
+          onPressed: () => Navigator.of(c).pop(true),
+          child: Text(l.movedOpen),
+        ),
+      ],
+    ),
+  );
+  return go ?? false;
 }
 
 /// Ghim/bỏ ghim rồi báo các màn tải lại.

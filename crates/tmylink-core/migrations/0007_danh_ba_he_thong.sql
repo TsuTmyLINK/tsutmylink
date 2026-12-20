@@ -39,6 +39,13 @@ CREATE TABLE danhba_merged (
 ) STRICT;
 CREATE INDEX danhba_merged_entry ON danhba_merged (entry_id);
 
+-- Tên miền của từng mục mà người dùng máy này đã thấy (lần đầu nhận mục, hoặc lần xác nhận gần nhất). Khác tên miền hiện tại ⇒ dấu báo.
+-- Bản phát bỏ mục thì dòng vẫn ở lại: mục quay về với tên miền khác vẫn phải báo.
+CREATE TABLE danhba_seen (
+  entry_id TEXT PRIMARY KEY,
+  host     TEXT NOT NULL
+) STRICT;
+
 CREATE VIEW danhba_hidden AS
   SELECT m.system_id, m.entry_id, m.same_url, s.pack_id, s.monitor_hosts, s.pinned, s.monitor, s.hlc
   FROM danhba_merged m

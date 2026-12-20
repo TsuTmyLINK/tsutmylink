@@ -235,6 +235,72 @@ abstract class AppLocalizations {
   /// **'Bỏ ghim {name}'**
   String directoryUnpin(String name);
 
+  /// No description provided for @movedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết đã đổi tên miền'**
+  String get movedTitle;
+
+  /// No description provided for @movedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} trước đây mở {old}, nay mở {host}. Bản danh bạ mới đã đổi địa chỉ này. Chỉ mở khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.'**
+  String movedBody(String name, String old, String host);
+
+  /// No description provided for @movedOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở tên miền mới'**
+  String get movedOpen;
+
+  /// No description provided for @movedBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên miền mới: {host}'**
+  String movedBadge(String host);
+
+  /// No description provided for @movedSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở {name}, liên kết đã đổi sang tên miền {host}'**
+  String movedSemantics(String name, String host);
+
+  /// No description provided for @movedStale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi mở lần nữa.'**
+  String get movedStale;
+
+  /// No description provided for @unitSection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn vị'**
+  String get unitSection;
+
+  /// No description provided for @unitNameTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên đơn vị'**
+  String get unitNameTitle;
+
+  /// No description provided for @unitNameEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đặt tên đơn vị'**
+  String get unitNameEmpty;
+
+  /// No description provided for @unitNameHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'In ở đầu bảng theo dõi, đôn đốc khi xuất Excel'**
+  String get unitNameHelp;
+
+  /// No description provided for @unitNameHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: UBND phường Mẫu'**
+  String get unitNameHint;
+
   /// No description provided for @paletteHint.
   ///
   /// In vi, this message translates to:
@@ -3118,7 +3184,7 @@ abstract class AppLocalizations {
   /// No description provided for @trackingHint.
   ///
   /// In vi, this message translates to:
-  /// **'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.'**
+  /// **'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị đặt trong Cài đặt.'**
   String get trackingHint;
 
   /// No description provided for @trackingExport.

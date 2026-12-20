@@ -45,6 +45,47 @@
       }
     }
   },
+  "movedTitle": "Liên kết đã đổi tên miền",
+  "movedBody": "{name} trước đây mở {old}, nay mở {host}. Bản danh bạ mới đã đổi địa chỉ này. Chỉ mở khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.",
+  "@movedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "old": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "movedOpen": "Mở tên miền mới",
+  "movedBadge": "Tên miền mới: {host}",
+  "@movedBadge": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "movedSemantics": "Mở {name}, liên kết đã đổi sang tên miền {host}",
+  "@movedSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "movedStale": "Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi mở lần nữa.",
+  "unitSection": "Đơn vị",
+  "unitNameTitle": "Tên đơn vị",
+  "unitNameEmpty": "Chưa đặt tên đơn vị",
+  "unitNameHelp": "In ở đầu bảng theo dõi, đôn đốc khi xuất Excel",
+  "unitNameHint": "Ví dụ: UBND phường Mẫu",
   "paletteHint": "Tìm hệ thống (gõ có hoặc không dấu)",
   "paletteShortcut": "Ctrl+K",
   "paletteNoResult": "Không có hệ thống nào khớp.",
@@ -1285,6 +1326,6 @@
   "@trackingMonthValue": {"placeholders": {"month": {"type": "int"}}},
   "trackingQuarterValue": "Quý {quarter}",
   "@trackingQuarterValue": {"placeholders": {"quarter": {"type": "int"}}},
-  "trackingHint": "Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.",
+  "trackingHint": "Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị đặt trong Cài đặt.",
   "trackingExport": "Xuất"
 }

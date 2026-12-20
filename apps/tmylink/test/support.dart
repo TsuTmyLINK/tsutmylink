@@ -321,6 +321,7 @@ SystemDto fakeSystem(
   bool monitor = false,
   int order = 0,
   String? pack = 'goi-mau',
+  String? movedFrom,
 }) => SystemDto(
   id: id,
   groupId: group,
@@ -332,6 +333,7 @@ SystemDto fakeSystem(
   sortOrder: order,
   pinned: pinned,
   monitor: monitor,
+  movedFrom: movedFrom,
 );
 
 List<GroupDto> sampleGroups() => [

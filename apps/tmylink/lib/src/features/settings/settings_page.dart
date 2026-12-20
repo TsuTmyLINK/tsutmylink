@@ -49,6 +49,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                   _Section(title: l.settingsReminders, children: const [_ReminderSettings()]),
                   _Section(title: l.monitorSetting, children: const [_MonitorSettings()]),
+                  _Section(title: l.unitSection, children: const [_UnitName()]),
                   _Section(title: l.settingsPacks, children: const [_PackList()]),
                   if (scope.sync != null)
                     _Section(
@@ -361,6 +362,99 @@ class _MonitorSettings extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Tên đơn vị in ở đầu bảng theo dõi, đôn đốc (ADR-0019 mục 2.4 điểm 9).
+class _UnitName extends StatefulWidget {
+  const _UnitName();
+
+  @override
+  State<_UnitName> createState() => _UnitNameState();
+}
+
+class _UnitNameState extends State<_UnitName> {
+  Future<void> _edit(String current) async {
+    final scope = AppScope.of(context);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _UnitNameDialog(current: current),
+    );
+    if (name == null || !mounted) return;
+    try {
+      await scope.repository.setUnitName(name);
+      scope.changes.bump();
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scope = AppScope.of(context);
+    return ListenableBuilder(
+      listenable: scope.changes,
+      builder: (context, _) => FutureBuilder<String>(
+        // Cài/gỡ gói, đồng bộ, khôi phục đều đổi được tên đơn vị.
+        key: ValueKey(scope.changes.revision),
+        future: scope.repository.unitName(),
+        builder: (context, snap) {
+          final name = snap.data;
+          return ListTile(
+            key: const ValueKey('unit-name'),
+            leading: const Icon(Icons.apartment),
+            title: Text(name == null || name.isEmpty ? l.unitNameEmpty : name),
+            subtitle: Text(snap.hasError ? describeError(l, snap.error!) : l.unitNameHelp),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: name == null ? null : () => unawaited(_edit(name)),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _UnitNameDialog extends StatefulWidget {
+  const _UnitNameDialog({required this.current});
+  final String current;
+
+  @override
+  State<_UnitNameDialog> createState() => _UnitNameDialogState();
+}
+
+class _UnitNameDialogState extends State<_UnitNameDialog> {
+  late final _text = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _save() => Navigator.of(context).pop(_text.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l.unitNameTitle),
+      content: SizedBox(
+        width: 440,
+        child: TextField(
+          key: const ValueKey('unit-name-field'),
+          controller: _text,
+          autofocus: true,
+          maxLength: maxUnitNameLength,
+          decoration: InputDecoration(labelText: l.unitNameTitle, hintText: l.unitNameHint),
+          onSubmitted: (_) => _save(),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
+        FilledButton(key: const ValueKey('unit-name-save'), onPressed: _save, child: Text(l.actionSave)),
+      ],
     );
   }
 }

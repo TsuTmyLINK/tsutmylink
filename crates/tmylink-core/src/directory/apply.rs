@@ -66,6 +66,11 @@ impl Store {
         let tx = self.conn.transaction()?;
         if content_changed {
             write_content(&tx, &groups, &entries)?;
+            let mut seen =
+                tx.prepare_cached("INSERT OR IGNORE INTO danhba_seen (entry_id, host) VALUES (?1, ?2)")?;
+            for e in &entries {
+                seen.execute(params![e.id, host_of(&e.url)])?;
+            }
         }
         tx.execute("DELETE FROM danhba_merged", [])?;
         for p in &packs {
@@ -86,6 +91,40 @@ impl Store {
         }
         tx.commit()?;
         Ok(true)
+    }
+
+    /// Mục bản phát đang trỏ tới tên miền khác tên miền người dùng đã thấy: mã mục ⇒ tên miền CŨ. Qua nhiều bản phát vẫn so với tên miền
+    /// người dùng thấy lần cuối, không phải với bản liền trước.
+    pub fn moved_systems(&self) -> Result<HashMap<String, String>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT d.id, d.url, n.host FROM danhba_systems d JOIN danhba_seen n ON n.entry_id = d.id",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })?;
+        let mut moved = HashMap::new();
+        for row in rows {
+            let (id, url, host) = row?;
+            if host_of(&url) != host {
+                moved.insert(id, host);
+            }
+        }
+        Ok(moved)
+    }
+
+    /// Người dùng xác nhận đã thấy liên kết `url` của mục `id`. `false` ⇒ không ghi: mục không còn, hoặc bản phát vừa đổi liên kết
+    /// khác với liên kết người dùng nhìn thấy lúc bấm.
+    pub fn acknowledge_system(&mut self, id: &str, url: &str) -> Result<bool> {
+        let n = self.conn.execute(
+            "UPDATE danhba_seen SET host = ?3 WHERE entry_id = ?1
+             AND EXISTS (SELECT 1 FROM danhba_systems d WHERE d.id = ?1 AND d.url = ?2)",
+            params![id, url, host_of(url)],
+        )?;
+        Ok(n > 0)
     }
 
     /// Mọi nhóm người dùng thấy (của gói và của bản phát), theo thứ tự hiển thị rồi tên.
@@ -398,11 +437,23 @@ fn fields(v: &Value) -> Result<Map<String, Value>> {
     v.as_object().cloned().ok_or(Error::InvalidChange("fields"))
 }
 
-/// Khoá so trùng liên kết: máy chủ không phân biệt hoa thường, bỏ cổng mặc định, đường dẫn rỗng = `/`. Phần còn lại so đúng từng ký tự.
-fn url_key(url: &str) -> String {
+/// Tách `máy chủ[:cổng]` và phần còn lại của liên kết.
+fn split_authority(url: &str) -> (&str, &str) {
     let rest = url.strip_prefix("https://").unwrap_or(url);
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    let (authority, path) = rest.split_at(end);
+    rest.split_at(end)
+}
+
+/// Tên miền của liên kết (chữ thường, không cổng). Bộ kiểm bản phát đã chặn `userinfo` và địa chỉ IP.
+fn host_of(url: &str) -> String {
+    let (authority, _) = split_authority(url);
+    let host = authority.split_once(':').map_or(authority, |(h, _)| h);
+    host.to_lowercase()
+}
+
+/// Khoá so trùng liên kết: máy chủ không phân biệt hoa thường, bỏ cổng mặc định, đường dẫn rỗng = `/`. Phần còn lại so đúng từng ký tự.
+fn url_key(url: &str) -> String {
+    let (authority, path) = split_authority(url);
     let authority = authority.to_ascii_lowercase();
     let host = authority.strip_suffix(":443").unwrap_or(&authority);
     let slash = if path.starts_with('/') { "" } else { "/" };
@@ -411,7 +462,20 @@ fn url_key(url: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::url_key;
+    use super::{host_of, url_key};
+
+    #[test]
+    fn ten_mien_cua_lien_ket() {
+        for url in [
+            "https://a.example.vn",
+            "https://A.Example.vn/x?y=https://b.vn",
+            "https://a.example.vn:8443/",
+            "https://a.example.vn?q=1",
+        ] {
+            assert_eq!(host_of(url), "a.example.vn", "{url}");
+        }
+        assert_eq!(host_of("https://b.a.example.vn/"), "b.a.example.vn");
+    }
 
     #[test]
     fn khoa_lien_ket() {

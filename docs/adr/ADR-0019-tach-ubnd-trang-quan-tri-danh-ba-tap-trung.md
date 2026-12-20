@@ -168,6 +168,8 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
 8. Nút "Nhập gói cấu hình" rời màn Danh bạ. Nhập tệp còn ở Cài đặt > Nâng cao cho máy không có mạng; gỡ hẳn là quyết định sau.
 9. Tên đơn vị ở đầu bảng theo dõi xuất Excel (GV2) hiện lấy từ gói cấu hình: chuyển thành trường "Tên đơn vị" trong Cài đặt trên máy, điền sẵn
    từ gói đã cài. Phải xong cùng Phase bỏ luồng nhập gói.
+   - *Làm rõ khi thực hiện (20/12/2026)*: điểm 6 "so với bản trước" = so với tên miền người dùng máy đó đã thấy lần cuối (mỗi máy tự nhớ), nên đổi qua
+     nhiều bản phát liên tiếp hoặc bỏ mục rồi thêm lại vẫn báo. Tên đơn vị là cài đặt đồng bộ trong kho mã hoá; chưa đặt thì theo gói cài gần nhất.
 
 ### 2.5. Tài khoản của người dùng app
 
