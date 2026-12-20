@@ -735,9 +735,13 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 - [x] Nâng cấp từ máy đang dùng gói: ghép mục trùng (giữ ghim, giữ cờ giám sát khi URL không đổi), mục lạ thành mục riêng trên máy
       - 18/12 (nhánh `qt4/muc-3-ghep-danh-ba`): `directory::apply` + migration 0007: bản phát ở bảng riêng không đồng bộ, lựa chọn ở `settings`, mọi màn đọc view
         `directory_systems`. App ghép khi mở kho, có bản mới, sau khi nhập gói, đồng bộ, khôi phục (ADR-0019 mục 2.4 điểm 7, phần làm rõ)
-- [ ] Giao diện: gỡ nút "Nhập gói cấu hình" khỏi màn Danh bạ, sửa trạng thái trống; nhập tệp chuyển vào Cài đặt > Nâng cao; dấu báo liên kết đổi tên miền
+- [x] Giao diện: gỡ nút "Nhập gói cấu hình" khỏi màn Danh bạ, sửa trạng thái trống; nhập tệp chuyển vào Cài đặt > Nâng cao; dấu báo liên kết đổi tên miền
+      - 18/12 (nhánh `qt4/muc-4-giao-dien`): XONG phần gỡ nút nhập gói khỏi tiêu đề + trạng thái trống (nút "Kiểm tra lại" gọi `SystemDirectoryController.check`),
+        nhập tệp ở Cài đặt > "Nâng cao: gói cấu hình đơn vị", 5 golden danh bạ cập nhật.
+      - 20/12: dấu báo liên kết đổi tên miền: lõi nhớ tên miền đã thấy (`danhba_seen`), thẻ báo "Tên miền mới", mở phải xác nhận. Không cần so riêng với mục gói đang
+        ẩn: mục gói chỉ ghép khi trùng liên kết nên tên miền của nó đã nằm trong `danhba_seen`
 - [x] Tìm kiếm dùng từ khoá của bản phát (`tu_khoa`, 18/12 cùng mục 3)
-- [ ] Trường "Tên đơn vị" trong Cài đặt cho bảng theo dõi xuất Excel (thay nguồn từ gói cấu hình), điền sẵn từ gói đã cài
+- [x] (20/12) Trường "Tên đơn vị" trong Cài đặt cho bảng theo dõi xuất Excel (thay nguồn từ gói cấu hình), điền sẵn từ gói đã cài
 - [x] Bản phát không bật được giám sát, không khai được dải IP riêng; URL của mục đổi ⇒ cờ giám sát tắt lại (test: `tests/system_directory.rs`, 18/12)
 
 **Nghiệm thu**: máy mới cài thấy danh bạ ngay không thao tác gì; sửa trên web thì máy Windows + Android thật thấy ở lần kiểm kế; chế độ máy bay vẫn mở được danh bạ; nâng từ bản đang phát hành không mất mục nào. **Mô hình**: Opus → Sonnet

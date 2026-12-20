@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/directory_repository.dart';
+import '../../services/system_directory.dart';
 import '../../services/url_opener.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
-import '../packs/import_pack.dart';
 import 'command_palette.dart';
 import 'group_icons.dart';
 import 'system_tile.dart';
@@ -19,8 +19,51 @@ typedef DirectoryData = ({List<GroupDto> groups, List<SystemDto> systems});
 
 /// Mở một hệ thống bằng trình duyệt của hệ điều hành; báo lỗi khi không mở được.
 Future<void> openSystem(BuildContext context, SystemDto s) async {
-  final ok = await openDirectoryLink(AppScope.of(context).platform.urls, s.url);
-  if (!ok && context.mounted) showError(context, const ApiError(code: 'open.failed', detail: ''));
+  // Ngữ cảnh của Navigator: thẻ có thể bị gỡ khỏi lưới khi có bản phát mới trong lúc hộp hỏi đang mở.
+  final host = Navigator.of(context).context;
+  if (!await _domainAccepted(host, s) || !host.mounted) return;
+  final ok = await openDirectoryLink(AppScope.of(host).platform.urls, s.url);
+  if (!ok && host.mounted) showError(host, const ApiError(code: 'open.failed', detail: ''));
+}
+
+/// Bản phát đã đổi liên kết sang tên miền khác ⇒ hỏi trước mọi thao tác chạm tới tên miền mới (mở, kiểm, giám sát); đồng ý rồi thì thôi báo
+/// (ADR-0019 mục 2.4 điểm 6). `false` ⇒ không được làm tiếp.
+Future<bool> _domainAccepted(BuildContext context, SystemDto s) async {
+  final old = s.movedFrom;
+  if (old == null) return true;
+  if (!await _confirmMoved(context, s, old) || !context.mounted) return false;
+  final scope = AppScope.of(context);
+  try {
+    final current = await scope.repository.acknowledgeDomain(s.id, url: s.url);
+    scope.changes.bump();
+    if (!current && context.mounted) showInfo(context, AppLocalizations.of(context).movedStale);
+    return current;
+  } on Object catch (e) {
+    if (context.mounted) showError(context, e);
+    return false;
+  }
+}
+
+Future<bool> _confirmMoved(BuildContext context, SystemDto s, String old) async {
+  final l = AppLocalizations.of(context);
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      key: const ValueKey('moved-dialog'),
+      icon: Icon(Icons.warning_amber_rounded, color: c.palette.warning),
+      title: Text(l.movedTitle),
+      content: SizedBox(width: 440, child: Text(l.movedBody(s.name, old, systemHost(s)))),
+      actions: [
+        TextButton(autofocus: true, onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
+        FilledButton(
+          key: const ValueKey('moved-open'),
+          onPressed: () => Navigator.of(c).pop(true),
+          child: Text(l.movedOpen),
+        ),
+      ],
+    ),
+  );
+  return go ?? false;
 }
 
 /// Ghim/bỏ ghim rồi báo các màn tải lại.
@@ -35,7 +78,9 @@ Future<void> togglePin(BuildContext context, SystemDto s) async {
 }
 
 /// Bật/tắt giám sát truy cập một hệ thống (người dùng chọn rõ - ADR-0007 mục 2 điều 3).
-Future<void> toggleMonitor(BuildContext context, SystemDto s) async {
+Future<void> toggleMonitor(BuildContext card, SystemDto s) async {
+  final context = Navigator.of(card).context;
+  if (!s.monitor && (!await _domainAccepted(context, s) || !context.mounted)) return;
   final scope = AppScope.of(context);
   try {
     await scope.repository.setSystemMonitor(s.id, on: !s.monitor);
@@ -46,7 +91,9 @@ Future<void> toggleMonitor(BuildContext context, SystemDto s) async {
 }
 
 /// "Kiểm ngay": đúng một yêu cầu `HEAD` tới đúng hệ thống này, kết quả hiện ngay (không cần công tắc tổng).
-Future<void> checkSystemNow(BuildContext context, SystemDto s) async {
+Future<void> checkSystemNow(BuildContext card, SystemDto s) async {
+  final context = Navigator.of(card).context;
+  if (!await _domainAccepted(context, s) || !context.mounted) return;
   final scope = AppScope.of(context);
   final l = AppLocalizations.of(context);
   try {
@@ -64,7 +111,7 @@ Future<void> checkSystemNow(BuildContext context, SystemDto s) async {
   }
 }
 
-/// Màn Danh bạ: mục đã ghim, rồi từng nhóm; tìm nhanh `Ctrl+K`; nhập gói cấu hình đơn vị.
+/// Màn Danh bạ: mục đã ghim, rồi từng nhóm; tìm nhanh `Ctrl+K`; nhập gói cấu hình nằm ở Cài đặt > Nâng cao.
 class DirectoryPage extends StatefulWidget {
   const DirectoryPage({super.key});
 
@@ -123,16 +170,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
         } else if (snap.data == null) {
           body = const Center(child: CircularProgressIndicator());
         } else if (snap.data!.systems.isEmpty) {
-          body = EmptyState(
-            icon: Icons.inventory_2_outlined,
-            title: l.directoryEmptyTitle,
-            body: l.directoryEmptyBody,
-            action: FilledButton.icon(
-              onPressed: () => unawaited(importPack(context)),
-              icon: const Icon(Icons.file_open_outlined),
-              label: Text(l.packImport),
-            ),
-          );
+          body = const _EmptyDirectory();
         } else {
           body = _DirectoryList(data: snap.data!);
         }
@@ -147,6 +185,62 @@ class _DirectoryPageState extends State<DirectoryPage> {
   }
 }
 
+/// Danh bạ trống: mời kiểm lại (khi bản dựng có nguồn) và chỉ lối nhập gói cho máy không có mạng.
+class _EmptyDirectory extends StatefulWidget {
+  const _EmptyDirectory();
+
+  @override
+  State<_EmptyDirectory> createState() => _EmptyDirectoryState();
+}
+
+class _EmptyDirectoryState extends State<_EmptyDirectory> {
+  bool _busy = false;
+
+  Future<void> _check() async {
+    final directory = AppScope.of(context).systemDirectory;
+    setState(() => _busy = true);
+    await directory.check();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final l = AppLocalizations.of(context);
+    switch (directory.lastOutcome) {
+      case SystemDirectoryOutcome.unreachable:
+        showError(context, const ApiError(code: 'directory.unreachable', detail: ''));
+      case SystemDirectoryOutcome.rejected:
+        showError(context, const ApiError(code: 'directory.rejected', detail: ''));
+      case SystemDirectoryOutcome.unchanged:
+        showInfo(context, l.directoryCheckUnchanged);
+      case SystemDirectoryOutcome.updated || SystemDirectoryOutcome.noSource || null:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ValueListenableBuilder(
+      valueListenable: AppScope.of(context).systemDirectory.outcome,
+      builder: (context, outcome, _) {
+        final noSource = outcome == SystemDirectoryOutcome.noSource;
+        return EmptyState(
+          icon: Icons.inventory_2_outlined,
+          title: l.directoryEmptyTitle,
+          body: noSource ? l.directoryEmptyNoSource : l.directoryEmptyBody,
+          action: noSource
+              ? null
+              : FilledButton.icon(
+                  onPressed: _busy ? null : () => unawaited(_check()),
+                  icon: _busy
+                      ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.refresh),
+                  label: Text(l.directoryEmptyCheck),
+                ),
+        );
+      },
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
   const _Header();
 
@@ -155,28 +249,12 @@ class _Header extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final search = _SearchButton(label: l.paletteHint, shortcut: narrow ? null : l.paletteShortcut);
-    final import = narrow
-        ? IconButton(
-            tooltip: l.packImport,
-            onPressed: () => unawaited(importPack(context)),
-            icon: const Icon(Icons.file_open_outlined),
-          )
-        : OutlinedButton.icon(
-            onPressed: () => unawaited(importPack(context)),
-            icon: const Icon(Icons.file_open_outlined),
-            label: Text(l.packImport),
-          );
     return Padding(
       padding: EdgeInsets.fromLTRB(narrow ? TsSpace.s4 : TsSpace.s6, TsSpace.s4, narrow ? TsSpace.s2 : TsSpace.s6, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: PageTitle(l.directoryTitle)),
-              import,
-            ],
-          ),
+          PageTitle(l.directoryTitle),
           const SizedBox(height: TsSpace.s3),
           search,
           const SizedBox(height: TsSpace.s2),

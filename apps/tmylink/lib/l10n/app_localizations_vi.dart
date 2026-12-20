@@ -69,7 +69,23 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get directoryEmptyBody =>
-      'Nhập gói cấu hình do văn thư hoặc lãnh đạo đơn vị phát hành (tệp .tmypack) để có sẵn các hệ thống văn phòng điện tử của đơn vị.';
+      'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.';
+
+  @override
+  String get directoryEmptyNoSource =>
+      'Bản này chưa nhận danh bạ qua mạng. Nhập gói cấu hình của đơn vị ở Cài đặt, mục Nâng cao.';
+
+  @override
+  String get directoryCheckUnchanged => 'Đã kiểm tra, chưa có danh bạ mới.';
+
+  @override
+  String get errorDirectoryUnreachable => 'Không kết nối được máy chủ danh bạ. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get errorDirectoryRejected => 'Danh bạ tải về không đạt kiểm tra an toàn nên không dùng. Thử lại sau.';
+
+  @override
+  String get directoryEmptyCheck => 'Kiểm tra lại';
 
   @override
   String directoryOpenSemantics(String name) {
@@ -85,6 +101,45 @@ class AppLocalizationsVi extends AppLocalizations {
   String directoryUnpin(String name) {
     return 'Bỏ ghim $name';
   }
+
+  @override
+  String get movedTitle => 'Liên kết đã đổi tên miền';
+
+  @override
+  String movedBody(String name, String old, String host) {
+    return '$name trước đây mở $old, nay mở $host. Bản danh bạ mới đã đổi địa chỉ này. Chỉ tiếp tục khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.';
+  }
+
+  @override
+  String get movedOpen => 'Dùng tên miền mới';
+
+  @override
+  String movedBadge(String host) {
+    return 'Tên miền mới: $host';
+  }
+
+  @override
+  String movedSemantics(String name, String host) {
+    return 'Mở $name, liên kết đã đổi sang tên miền $host';
+  }
+
+  @override
+  String get movedStale => 'Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi thử lại.';
+
+  @override
+  String get unitSection => 'Đơn vị';
+
+  @override
+  String get unitNameTitle => 'Tên đơn vị';
+
+  @override
+  String get unitNameEmpty => 'Chưa đặt tên đơn vị';
+
+  @override
+  String get unitNameHelp => 'In ở đầu bảng theo dõi, đôn đốc khi xuất Excel';
+
+  @override
+  String get unitNameHint => 'Ví dụ: UBND phường Mẫu';
 
   @override
   String get paletteHint => 'Tìm hệ thống (gõ có hoặc không dấu)';
@@ -232,7 +287,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsSecurity => 'Bảo mật';
 
   @override
-  String get settingsPacks => 'Gói cấu hình đơn vị';
+  String get settingsPacks => 'Nâng cao: gói cấu hình đơn vị';
 
   @override
   String get settingsAbout => 'Giới thiệu';
@@ -1790,7 +1845,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get trackingHint => 'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.';
+  String get trackingHint => 'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị đặt trong Cài đặt.';
 
   @override
   String get trackingExport => 'Xuất';

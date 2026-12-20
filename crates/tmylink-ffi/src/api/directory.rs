@@ -4,6 +4,7 @@
 //! nhóm luồng, mỗi lúc chỉ một luồng chạm kết nối. Khoá CSDL đi qua cầu dưới dạng byte và bị xoá khỏi bộ nhớ ngay
 //! sau khi mở kho - Dart không giữ khoá lâu hơn một lần gọi (ADR-0006 mục 3).
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -56,6 +57,8 @@ pub struct SystemDto {
     pub pinned: bool,
     /// Người dùng bật giám sát truy cập cho hệ thống này (chỉ chạy khi công tắc tổng bật).
     pub monitor: bool,
+    /// Tên miền người dùng đã thấy trước khi bản phát đổi liên kết sang tên miền khác (`None` = không đổi): giao diện phải báo và hỏi trước khi mở.
+    pub moved_from: Option<String>,
 }
 
 /// Khoảng tô sáng tính theo **đơn vị mã UTF-16** của chuỗi Dart (`String.substring` dùng được ngay).
@@ -224,8 +227,9 @@ pub fn highlight_ranges(text: String, query: String) -> Vec<Highlight> {
     utf16_ranges(&text, &tmylink_core::text::highlight(&text, &query))
 }
 
-pub(crate) fn system_dto(s: Stored<System>) -> SystemDto {
+pub(crate) fn system_dto(s: Stored<System>, moved: &HashMap<String, String>) -> SystemDto {
     SystemDto {
+        moved_from: moved.get(&s.id).cloned(),
         id: s.id,
         group_id: s.data.group_id,
         name: s.data.name,
@@ -237,6 +241,12 @@ pub(crate) fn system_dto(s: Stored<System>) -> SystemDto {
         pinned: s.data.pinned,
         monitor: s.data.monitor,
     }
+}
+
+/// DTO của bản ghi vừa sửa; `None` ⇒ lỗi không tìm thấy.
+pub(crate) fn found(s: Option<Stored<System>>, store: &Store) -> ApiResult<SystemDto> {
+    let s = s.ok_or_else(|| ApiError::new("record.not_found", "không tìm thấy hệ thống"))?;
+    Ok(system_dto(s, &store.moved_systems()?))
 }
 
 fn group_dto(g: Stored<Group>) -> GroupDto {
@@ -318,17 +328,21 @@ impl DirectoryHandle {
 
     /// Mọi hệ thống, theo thứ tự hiển thị rồi tên.
     pub fn systems(&self) -> ApiResult<Vec<SystemDto>> {
-        Ok(self
-            .lock()?
+        let store = self.lock()?;
+        let moved = store.moved_systems()?;
+        Ok(store
             .directory_systems()?
             .into_iter()
-            .map(system_dto)
+            .map(|s| system_dto(s, &moved))
             .collect())
     }
 
     /// Tìm cho bảng lệnh `Ctrl+K`: mục ghim trước, rồi theo độ liên quan; ô trống ⇒ mục ghim + thứ tự.
     pub fn search(&self, query: String, limit: u32) -> ApiResult<Vec<SearchHit>> {
-        let hits = self.lock()?.search_systems(&query, limit.clamp(1, MAX_SEARCH))?;
+        let store = self.lock()?;
+        let hits = store.search_systems(&query, limit.clamp(1, MAX_SEARCH))?;
+        let moved = store.moved_systems()?;
+        drop(store);
         Ok(hits
             .into_iter()
             .map(|s| {
@@ -339,7 +353,7 @@ impl DirectoryHandle {
                     &tmylink_core::text::highlight(&s.data.description, &query),
                 );
                 SearchHit {
-                    system: system_dto(s),
+                    system: system_dto(s, &moved),
                     name_highlights,
                     description_highlights,
                 }
@@ -349,10 +363,24 @@ impl DirectoryHandle {
 
     /// Ghim / bỏ ghim một hệ thống. Trả về bản ghi sau khi sửa.
     pub fn set_pinned(&self, id: String, pinned: bool) -> ApiResult<SystemDto> {
-        self.lock()?
-            .set_system_pinned(&id, pinned)?
-            .map(system_dto)
-            .ok_or_else(|| ApiError::new("record.not_found", "không tìm thấy hệ thống"))
+        let mut store = self.lock()?;
+        let s = store.set_system_pinned(&id, pinned)?;
+        found(s, &store)
+    }
+
+    /// Người dùng đồng ý mở liên kết `url` sau dấu báo đổi tên miền. `false` ⇒ bản phát vừa đổi liên kết khác, phải hỏi lại.
+    pub fn acknowledge_domain(&self, id: String, url: String) -> ApiResult<bool> {
+        Ok(self.lock()?.acknowledge_system(&id, &url)?)
+    }
+
+    /// Tên đơn vị cho bảng theo dõi: đã đặt trong Cài đặt, chưa thì lấy từ gói cấu hình cài gần nhất (rỗng khi không có).
+    pub fn unit_name(&self) -> ApiResult<String> {
+        Ok(self.lock()?.unit_name()?)
+    }
+
+    /// Đặt tên đơn vị (tối đa 200 ký tự, rỗng ⇒ bảng để trống).
+    pub fn set_unit_name(&self, name: String) -> ApiResult<()> {
+        Ok(self.lock()?.set_unit_name(&name)?)
     }
 
     /// Kiểm chữ ký + đối chiếu với thiết bị, KHÔNG ghi gì. Gói hỏng/sai chữ ký/hết hạn/nhảy lùi ⇒ lỗi `pack.*`.
@@ -536,6 +564,52 @@ mod tests {
         );
         assert_eq!(h.systems()?.len(), 0);
         assert_eq!(code(h.remove_pack(p.pack_id)), "pack.not_installed");
+        Ok(())
+    }
+
+    #[test]
+    fn doi_ten_mien_va_ten_don_vi_qua_cau() -> ApiResult<()> {
+        use tmylink_core::directory::{Directory, Entry};
+        let dir = tempfile::tempdir().map_err(|_| ApiError::new("test", "tempdir"))?;
+        let (h, _, _) = open_new(&dir)?;
+        let release = |url: &str| Directory {
+            number: 1,
+            issued_at: "2026-12-20T00:00:00Z".into(),
+            groups: vec![],
+            entries: vec![Entry {
+                khoa: "motcua".into(),
+                nhom: None,
+                ten: "Một cửa".into(),
+                mo_ta: String::new(),
+                url: url.into(),
+                tu_khoa: vec![],
+                sso: false,
+                thu_tu: 0,
+            }],
+        };
+        h.lock()?
+            .apply_system_directory(&release("https://cu.example.vn/"))?;
+        assert_eq!(h.systems()?[0].moved_from, None);
+        let url = "https://moi.example.vn/";
+        h.lock()?.apply_system_directory(&release(url))?;
+        let s = h.systems()?.remove(0);
+        assert_eq!(s.moved_from.as_deref(), Some("cu.example.vn"));
+        assert_eq!(h.search("mot cua".into(), 5)?[0].system, s);
+        assert_eq!(
+            h.set_pinned(s.id.clone(), true)?.moved_from.as_deref(),
+            Some("cu.example.vn")
+        );
+        // Chưa xác nhận ⇒ lõi tự từ chối kiểm và bật giám sát, không dựa vào giao diện.
+        assert_eq!(code(h.check_now(s.id.clone(), 3000)), "directory.moved");
+        assert_eq!(code(h.set_system_monitor(s.id.clone(), true)), "directory.moved");
+        assert!(!h.acknowledge_domain(s.id.clone(), "https://khac.example.vn/".into())?);
+        assert!(h.acknowledge_domain(s.id.clone(), url.into())?);
+        assert!(h.set_system_monitor(s.id, true)?.monitor);
+        assert_eq!(h.systems()?[0].moved_from, None);
+
+        assert_eq!(h.unit_name()?, "");
+        h.set_unit_name("UBND phường Mẫu".into())?;
+        assert_eq!(h.unit_name()?, "UBND phường Mẫu");
         Ok(())
     }
 

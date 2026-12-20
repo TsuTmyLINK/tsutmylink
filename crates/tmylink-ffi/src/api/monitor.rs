@@ -8,10 +8,11 @@
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use tmylink_core::Store;
 use tmylink_core::monitor::{self, Monitor, MonitorConfig, Probe, ProbeState, Target};
 
 use super::dashboard::{ProbeDto, probe_dto};
-use super::directory::{DirectoryHandle, SystemDto, system_dto};
+use super::directory::{DirectoryHandle, SystemDto, found};
 use super::error::{ApiError, ApiResult};
 
 /// Chứng thư còn ít hơn chừng này thì cảnh báo (ADR-0005, khớp trang Tổng quan).
@@ -140,6 +141,15 @@ pub(crate) fn events_for(prev: Option<&Probe>, now: &Probe) -> Vec<MonitorEventK
     out
 }
 
+/// Mục còn dấu "tên miền mới" chưa được người dùng xác nhận ⇒ không gửi yêu cầu nào tới đó (`directory.moved`), kể cả khi bản phát
+/// đổi đúng lúc giữa hộp hỏi và lệnh này.
+fn refuse_moved(store: &Store, id: &str) -> ApiResult<()> {
+    if store.moved_systems()?.contains_key(id) {
+        return Err(ApiError::new("directory.moved", "liên kết vừa đổi tên miền"));
+    }
+    Ok(())
+}
+
 impl DirectoryHandle {
     /// Công tắc tổng "Giám sát truy cập" (cài đặt của thiết bị, mặc định TẮT, không đồng bộ).
     pub fn monitor_enabled(&self) -> ApiResult<bool> {
@@ -153,10 +163,12 @@ impl DirectoryHandle {
 
     /// Bật/tắt giám sát một hệ thống (người dùng chọn rõ). Trả về bản ghi sau khi sửa.
     pub fn set_system_monitor(&self, id: String, enabled: bool) -> ApiResult<SystemDto> {
-        self.lock()?
-            .set_system_monitor(&id, enabled)?
-            .map(system_dto)
-            .ok_or_else(|| ApiError::new("record.not_found", "không tìm thấy hệ thống"))
+        let mut store = self.lock()?;
+        if enabled {
+            refuse_moved(&store, &id)?;
+        }
+        let s = store.set_system_monitor(&id, enabled)?;
+        found(s, &store)
     }
 
     /// Kiểm các hệ thống đã tới lượt theo chu kỳ `interval_min` (kẹp về [`INTERVAL_CHOICES_MIN`]), ngưỡng chậm `slow_ms`.
@@ -174,7 +186,11 @@ impl DirectoryHandle {
     /// "Kiểm ngay" một hệ thống: đồng ý rõ cho đúng một lượt, không cần công tắc tổng; vẫn giữ tối thiểu 5 phút
     /// (`monitor.rate_limited`, `retry_ms` trong chi tiết lỗi).
     pub fn check_now(&self, system_id: String, slow_ms: u32) -> ApiResult<MonitorRunDto> {
-        let target = self.lock()?.monitor_target(&system_id)?;
+        let target = {
+            let store = self.lock()?;
+            refuse_moved(&store, &system_id)?;
+            store.monitor_target(&system_id)?
+        };
         self.check_and_record(vec![target], slow_ms)
     }
 

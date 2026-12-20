@@ -321,6 +321,7 @@ SystemDto fakeSystem(
   bool monitor = false,
   int order = 0,
   String? pack = 'goi-mau',
+  String? movedFrom,
 }) => SystemDto(
   id: id,
   groupId: group,
@@ -332,6 +333,7 @@ SystemDto fakeSystem(
   sortOrder: order,
   pinned: pinned,
   monitor: monitor,
+  movedFrom: movedFrom,
 );
 
 List<GroupDto> sampleGroups() => [
@@ -574,6 +576,18 @@ Future<(FakePlatform, SettingsStore)> pumpApp(
   await precacheLogo(tester);
   await tester.pumpAndSettle();
   return (p, s);
+}
+
+/// Nút "Nhập gói cấu hình" nằm ở Cài đặt > Nâng cao (QT4 mục 4): mở Cài đặt rồi bấm nút.
+Future<void> tapPackImport(WidgetTester tester) async {
+  final nutNhap = find.widgetWithText(OutlinedButton, 'Nhập gói cấu hình');
+  if (nutNhap.evaluate().isEmpty) {
+    await tester.tap(find.text('Cài đặt').first);
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(nutNhap);
+  await tester.pumpAndSettle();
+  await tester.tap(nutNhap);
 }
 
 /// Logo sản phẩm ở thanh bên là ảnh asset: giải mã ảnh chạy bất đồng bộ thật ⇒ nạp trước để golden và ảnh website

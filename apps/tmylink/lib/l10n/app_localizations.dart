@@ -208,8 +208,38 @@ abstract class AppLocalizations {
   /// No description provided for @directoryEmptyBody.
   ///
   /// In vi, this message translates to:
-  /// **'Nhập gói cấu hình do văn thư hoặc lãnh đạo đơn vị phát hành (tệp .tmypack) để có sẵn các hệ thống văn phòng điện tử của đơn vị.'**
+  /// **'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.'**
   String get directoryEmptyBody;
+
+  /// No description provided for @directoryEmptyNoSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản này chưa nhận danh bạ qua mạng. Nhập gói cấu hình của đơn vị ở Cài đặt, mục Nâng cao.'**
+  String get directoryEmptyNoSource;
+
+  /// No description provided for @directoryCheckUnchanged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kiểm tra, chưa có danh bạ mới.'**
+  String get directoryCheckUnchanged;
+
+  /// No description provided for @errorDirectoryUnreachable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không kết nối được máy chủ danh bạ. Kiểm tra mạng rồi thử lại.'**
+  String get errorDirectoryUnreachable;
+
+  /// No description provided for @errorDirectoryRejected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh bạ tải về không đạt kiểm tra an toàn nên không dùng. Thử lại sau.'**
+  String get errorDirectoryRejected;
+
+  /// No description provided for @directoryEmptyCheck.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra lại'**
+  String get directoryEmptyCheck;
 
   /// No description provided for @directoryOpenSemantics.
   ///
@@ -228,6 +258,72 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Bỏ ghim {name}'**
   String directoryUnpin(String name);
+
+  /// No description provided for @movedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết đã đổi tên miền'**
+  String get movedTitle;
+
+  /// No description provided for @movedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} trước đây mở {old}, nay mở {host}. Bản danh bạ mới đã đổi địa chỉ này. Chỉ tiếp tục khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.'**
+  String movedBody(String name, String old, String host);
+
+  /// No description provided for @movedOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng tên miền mới'**
+  String get movedOpen;
+
+  /// No description provided for @movedBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên miền mới: {host}'**
+  String movedBadge(String host);
+
+  /// No description provided for @movedSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở {name}, liên kết đã đổi sang tên miền {host}'**
+  String movedSemantics(String name, String host);
+
+  /// No description provided for @movedStale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi thử lại.'**
+  String get movedStale;
+
+  /// No description provided for @unitSection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn vị'**
+  String get unitSection;
+
+  /// No description provided for @unitNameTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên đơn vị'**
+  String get unitNameTitle;
+
+  /// No description provided for @unitNameEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đặt tên đơn vị'**
+  String get unitNameEmpty;
+
+  /// No description provided for @unitNameHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'In ở đầu bảng theo dõi, đôn đốc khi xuất Excel'**
+  String get unitNameHelp;
+
+  /// No description provided for @unitNameHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: UBND phường Mẫu'**
+  String get unitNameHint;
 
   /// No description provided for @paletteHint.
   ///
@@ -478,7 +574,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPacks.
   ///
   /// In vi, this message translates to:
-  /// **'Gói cấu hình đơn vị'**
+  /// **'Nâng cao: gói cấu hình đơn vị'**
   String get settingsPacks;
 
   /// No description provided for @settingsAbout.
@@ -3112,7 +3208,7 @@ abstract class AppLocalizations {
   /// No description provided for @trackingHint.
   ///
   /// In vi, this message translates to:
-  /// **'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị lấy từ gói cấu hình.'**
+  /// **'Mỗi chuyên viên một trang tính; theo bộ lọc đang chọn. Tên đơn vị đặt trong Cài đặt.'**
   String get trackingHint;
 
   /// No description provided for @trackingExport.

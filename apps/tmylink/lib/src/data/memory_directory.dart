@@ -67,7 +67,35 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
   @override
   Future<SystemDto> setPinned(String id, {required bool pinned}) async => _edit(id, pinned: pinned);
 
-  SystemDto _edit(String id, {bool? pinned, bool? monitor}) {
+  /// Giả bản phát mới bỏ hết mục.
+  Future<void> removeSystems() async => _systems.clear();
+
+  /// Tên đơn vị giả.
+  String unit = '';
+
+  @override
+  Future<String> unitName() async => unit;
+
+  @override
+  Future<void> setUnitName(String name) async {
+    unitWrites++;
+    unit = name.trim();
+  }
+
+  /// Số lần ghi tên đơn vị.
+  int unitWrites = 0;
+
+  /// Giả bản phát vừa đổi liên kết trong lúc người dùng đang đọc hộp hỏi.
+  bool staleLinks = false;
+
+  @override
+  Future<bool> acknowledgeDomain(String id, {required String url}) async {
+    if (staleLinks || !_systems.any((s) => s.id == id && s.url == url)) return false;
+    _edit(id, seen: true);
+    return true;
+  }
+
+  SystemDto _edit(String id, {bool? pinned, bool? monitor, bool seen = false}) {
     final i = _systems.indexWhere((s) => s.id == id);
     if (i < 0) throw const ApiError(code: 'record.not_found', detail: 'không tìm thấy hệ thống');
     final s = _systems[i];
@@ -82,6 +110,7 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
       sortOrder: s.sortOrder,
       pinned: pinned ?? s.pinned,
       monitor: monitor ?? s.monitor,
+      movedFrom: seen ? null : s.movedFrom,
     );
     _systems[i] = next;
     return next;

@@ -24,3 +24,22 @@ reason = "Mật khẩu giả của test sao lưu (apps/tmylink/test/rust_bridge_
 [[allow]]
 fingerprint = "b82bdbea9d827d77182ddb644ea408fe"
 reason = "Mật khẩu giả (ca sai mật khẩu) của test sao lưu (apps/tmylink/test/rust_bridge_test.dart, commit a199018)"
+
+# Rà định kỳ 20/12/2026: AUD (mã định danh) của ứng dụng Cloudflare Access, production + staging. Định danh công khai, nằm trong mọi JWT Access và
+# trong URL đăng nhập; không cấp quyền gì (runbook QUAN-TRI-HA-TANG.md mục 3a). Không phải bí mật.
+[[allow]]
+fingerprint = "790e6fa56f71d01648c34116e339abd6"
+reason = "ACCESS_AUD production (admin/wrangler.jsonc): định danh ứng dụng Access, không phải bí mật"
+
+[[allow]]
+fingerprint = "90a456e47172ba82bf35a7a5d21f4dd4"
+reason = "ACCESS_AUD_NHAY production (admin/wrangler.jsonc): định danh ứng dụng Access, không phải bí mật"
+
+[[allow]]
+fingerprint = "b2a8d7a256252836c1e5b7c124d4475d"
+reason = "ACCESS_AUD staging (admin/wrangler.jsonc): định danh ứng dụng Access, không phải bí mật"
+
+[[allow]]
+fingerprint = "5131a6fecd698a84ec8ef10b40c6a9ab"
+reason = "ACCESS_AUD_NHAY staging (admin/wrangler.jsonc): định danh ứng dụng Access, không phải bí mật"
+

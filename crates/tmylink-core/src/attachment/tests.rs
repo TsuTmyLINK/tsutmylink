@@ -568,7 +568,7 @@ fn migration_v6_maps_priority_by_label() {
         // Đưa kho về khuôn v5 (bỏ phần 0006 thêm) - giá trị priority 0/1/2 khi đó mang nghĩa Thường/Cao/Khẩn.
         s.conn
             .execute_batch(
-                "DROP VIEW directory_systems; DROP VIEW danhba_hidden; DROP TABLE danhba_merged; DROP TABLE danhba_fts;
+                "DROP VIEW directory_systems; DROP VIEW danhba_hidden; DROP TABLE danhba_merged; DROP TABLE danhba_seen; DROP TABLE danhba_fts;
                  DROP TABLE danhba_systems; DROP TABLE danhba_groups;
                  DROP TRIGGER documents_attachments_ad; DROP TABLE attachments; DROP TABLE attachment_blobs;
                  PRAGMA user_version = 5;",

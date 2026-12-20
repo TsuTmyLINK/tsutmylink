@@ -66,6 +66,9 @@ Lược đồ v2: `systems.monitor_hosts` (đồng bộ), `packs` + `monitor_che
 Lược đồ v7 (QT4, ADR-0019 mục 2.4): `tmylink-core::directory::apply` đưa bản phát Danh bạ hệ thống vào bảng `danhba_*` (riêng thiết bị, không
 đồng bộ, không sao lưu). Ghim/giám sát mục bản phát là `settings` `danhba.ghim.<mã>` / `danhba.giamsat.<mã>` (= liên kết lúc bật), chỉ ghi theo lựa chọn
 của người dùng. **Mọi chỗ đọc danh bạ dùng view `directory_systems`** (`Store::directory_*`), không đọc thẳng bảng `systems`.
+`danhba_seen` giữ tên miền người dùng đã thấy của từng mục: khác tên miền hiện tại ⇒ `Store::moved_systems` ⇒ thẻ có dấu báo, mở phải xác nhận
+(`acknowledge_system` chỉ nhận đúng liên kết đã hiện trong hộp hỏi). Tên đơn vị của bảng theo dõi là `settings` `don_vi.ten` (đồng bộ), chưa đặt thì
+lấy từ gói cài gần nhất (`Store::unit_name`).
 
 ## 3c. App Flutter (chốt ở P4 - ADR-0006)
 

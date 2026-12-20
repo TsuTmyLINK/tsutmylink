@@ -34,6 +34,13 @@ abstract interface class DirectoryRepository {
   Future<List<SearchHit>> search(String query, {int limit = 20});
   Future<SystemDto> setPinned(String id, {required bool pinned});
 
+  /// Người dùng đồng ý mở liên kết [url] sau dấu báo đổi tên miền ([SystemDto.movedFrom]). `false` ⇒ bản phát vừa đổi liên kết khác.
+  Future<bool> acknowledgeDomain(String id, {required String url});
+
+  /// Tên đơn vị ở đầu bảng theo dõi: đã đặt trong Cài đặt, chưa thì theo gói cấu hình đã cài.
+  Future<String> unitName();
+  Future<void> setUnitName(String name);
+
   /// Kiểm chữ ký + đối chiếu thiết bị, không ghi. Lỗi ⇒ [ApiError] mã `pack.*`.
   Future<PackPreview> checkPack(List<int> bytes);
 
@@ -86,6 +93,12 @@ final class RustDirectoryRepository implements DirectoryRepository {
   @override
   Future<PackPreview> checkPack(List<int> bytes) => _h.checkPack(bytes: bytes);
   @override
+  Future<bool> acknowledgeDomain(String id, {required String url}) => _h.acknowledgeDomain(id: id, url: url);
+  @override
+  Future<String> unitName() => _h.unitName();
+  @override
+  Future<void> setUnitName(String name) => _h.setUnitName(name: name);
+  @override
   Future<PackReportDto> installPack(
     List<int> bytes, {
     String? confirmFingerprint,
@@ -134,6 +147,9 @@ final class RustDirectoryRepository implements DirectoryRepository {
   @override
   Future<MonitorRunDto> checkNow(String id, {required int slowMs}) => _h.checkNow(systemId: id, slowMs: slowMs);
 }
+
+/// Số ký tự tối đa của tên đơn vị (khớp `UNIT_NAME_MAX` của lõi).
+const maxUnitNameLength = 200;
 
 /// So vân tay như lõi (`Fingerprint::matches`): bỏ khoảng trắng và gạch, không phân biệt hoa thường.
 bool fingerprintMatches(String expected, String typed) {

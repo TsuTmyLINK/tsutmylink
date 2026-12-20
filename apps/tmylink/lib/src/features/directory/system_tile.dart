@@ -7,6 +7,9 @@ import '../../ui/theme/app_theme.dart';
 /// Chiều cao cố định một thẻ hệ thống (lưới không giật khi cuộn, không chồng lấn ở mọi cỡ - PLAN mục 4).
 const systemTileHeight = 132.0;
 
+/// Tên miền đích của một hệ thống.
+String systemHost(SystemDto s) => Uri.tryParse(s.url)?.host ?? s.url;
+
 /// Thẻ một hệ thống: chạm để mở bằng trình duyệt của hệ điều hành; nút ghim riêng; nút ⋮ cho giám sát truy cập.
 class SystemTile extends StatelessWidget {
   const SystemTile({
@@ -29,7 +32,8 @@ class SystemTile extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final p = context.palette;
     final t = Theme.of(context).textTheme;
-    final host = Uri.tryParse(system.url)?.host ?? system.url;
+    final host = systemHost(system);
+    final moved = system.movedFrom != null;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -37,7 +41,7 @@ class SystemTile extends StatelessWidget {
           Positioned.fill(
             child: Semantics(
               button: true,
-              label: l.directoryOpenSemantics(system.name),
+              label: moved ? l.movedSemantics(system.name, host) : l.directoryOpenSemantics(system.name),
               excludeSemantics: true,
               child: InkWell(
                 key: ValueKey('open-${system.id}'),
@@ -64,14 +68,19 @@ class SystemTile extends StatelessWidget {
                       ),
                       Row(
                         children: [
-                          Icon(Icons.open_in_new, size: 14, color: p.textMuted),
+                          Icon(
+                            moved ? Icons.warning_amber_rounded : Icons.open_in_new,
+                            key: moved ? ValueKey('moved-${system.id}') : null,
+                            size: 14,
+                            color: moved ? p.warning : p.textMuted,
+                          ),
                           const SizedBox(width: TsSpace.s1),
                           Flexible(
                             child: Text(
-                              host,
+                              moved ? l.movedBadge(host) : host,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: t.labelSmall?.copyWith(color: p.textMuted),
+                              style: t.labelSmall?.copyWith(color: moved ? p.warning : p.textMuted),
                             ),
                           ),
                           if (system.sso) ...[const SizedBox(width: TsSpace.s2), _SsoBadge(label: l.directorySso)],
