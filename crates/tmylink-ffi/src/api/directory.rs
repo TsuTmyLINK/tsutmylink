@@ -568,6 +568,48 @@ mod tests {
     }
 
     #[test]
+    fn doi_ten_mien_va_ten_don_vi_qua_cau() -> ApiResult<()> {
+        use tmylink_core::directory::{Directory, Entry};
+        let dir = tempfile::tempdir().map_err(|_| ApiError::new("test", "tempdir"))?;
+        let (h, _, _) = open_new(&dir)?;
+        let release = |url: &str| Directory {
+            number: 1,
+            issued_at: "2026-12-20T00:00:00Z".into(),
+            groups: vec![],
+            entries: vec![Entry {
+                khoa: "motcua".into(),
+                nhom: None,
+                ten: "Một cửa".into(),
+                mo_ta: String::new(),
+                url: url.into(),
+                tu_khoa: vec![],
+                sso: false,
+                thu_tu: 0,
+            }],
+        };
+        h.lock()?
+            .apply_system_directory(&release("https://cu.example.vn/"))?;
+        assert_eq!(h.systems()?[0].moved_from, None);
+        let url = "https://moi.example.vn/";
+        h.lock()?.apply_system_directory(&release(url))?;
+        let s = h.systems()?.remove(0);
+        assert_eq!(s.moved_from.as_deref(), Some("cu.example.vn"));
+        assert_eq!(h.search("mot cua".into(), 5)?[0].system, s);
+        assert_eq!(
+            h.set_pinned(s.id.clone(), true)?.moved_from.as_deref(),
+            Some("cu.example.vn")
+        );
+        assert!(!h.acknowledge_domain(s.id.clone(), "https://khac.example.vn/".into())?);
+        assert!(h.acknowledge_domain(s.id, url.into())?);
+        assert_eq!(h.systems()?[0].moved_from, None);
+
+        assert_eq!(h.unit_name()?, "");
+        h.set_unit_name("UBND phường Mẫu".into())?;
+        assert_eq!(h.unit_name()?, "UBND phường Mẫu");
+        Ok(())
+    }
+
+    #[test]
     fn tim_khong_dau_va_ghim_len_dau() -> ApiResult<()> {
         let dir = tempfile::tempdir().map_err(|_| ApiError::new("test", "tempdir"))?;
         let (h, _, _) = open_new(&dir)?;

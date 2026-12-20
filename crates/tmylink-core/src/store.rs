@@ -289,7 +289,12 @@ impl Store {
 
     /// Đặt tên đơn vị (bỏ khoảng trắng thừa; rỗng ⇒ bảng để trống tên đơn vị, không quay về tên trong gói).
     pub fn set_unit_name(&mut self, name: &str) -> Result<()> {
-        let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+        let name: String = name
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .nfc()
+            .collect();
         if name.chars().any(char::is_control) {
             return Err(Error::invalid("unit_name", Invalid::Format));
         }

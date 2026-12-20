@@ -208,8 +208,32 @@ abstract class AppLocalizations {
   /// No description provided for @directoryEmptyBody.
   ///
   /// In vi, this message translates to:
-  /// **'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng.'**
+  /// **'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.'**
   String get directoryEmptyBody;
+
+  /// No description provided for @directoryEmptyNoSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản này chưa nhận danh bạ qua mạng. Nhập gói cấu hình của đơn vị ở Cài đặt, mục Nâng cao.'**
+  String get directoryEmptyNoSource;
+
+  /// No description provided for @directoryCheckUnchanged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kiểm tra, chưa có danh bạ mới.'**
+  String get directoryCheckUnchanged;
+
+  /// No description provided for @errorDirectoryUnreachable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không kết nối được máy chủ danh bạ. Kiểm tra mạng rồi thử lại.'**
+  String get errorDirectoryUnreachable;
+
+  /// No description provided for @errorDirectoryRejected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh bạ tải về không đạt kiểm tra an toàn nên không dùng. Thử lại sau.'**
+  String get errorDirectoryRejected;
 
   /// No description provided for @directoryEmptyCheck.
   ///

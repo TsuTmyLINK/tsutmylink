@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../bridge/generated/api/system_directory.dart';
@@ -43,7 +44,7 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
   /// Đồng hồ (test dùng đồng hồ giả).
   final DateTime Function() now;
   SystemDirectoryDto? _directory;
-  SystemDirectoryOutcome? _last;
+  final ValueNotifier<SystemDirectoryOutcome?> _last = ValueNotifier(null);
   Timer? _timer;
   DateTime? _backgroundSince;
   Future<void>? _running;
@@ -55,7 +56,10 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
   SystemDirectoryDto? get directory => _directory;
 
   /// Kết quả lượt kiểm gần nhất (`null` ⇒ chưa kiểm xong lượt nào).
-  SystemDirectoryOutcome? get lastOutcome => _last;
+  SystemDirectoryOutcome? get lastOutcome => _last.value;
+
+  /// Báo riêng khi kết quả lượt kiểm đổi (bộ này chỉ báo khi có danh bạ mới để ghép).
+  ValueListenable<SystemDirectoryOutcome?> get outcome => _last;
 
   /// Nạp bản đang giữ rồi kiểm qua mạng; đặt lịch định kỳ.
   void attach() {
@@ -99,7 +103,7 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
       r = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.unreachable);
     }
     if (_disposed) return;
-    _last = r.outcome;
+    _last.value = r.outcome;
     switch (r.outcome) {
       case SystemDirectoryOutcome.noSource:
         _stopped = true;
@@ -137,6 +141,7 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
     _disposed = true;
     _timer?.cancel();
     if (_attached) WidgetsBinding.instance.removeObserver(this);
+    _last.dispose();
     super.dispose();
   }
 }

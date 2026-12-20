@@ -69,7 +69,20 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get directoryEmptyBody =>
-      'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng.';
+      'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.';
+
+  @override
+  String get directoryEmptyNoSource =>
+      'Bản này chưa nhận danh bạ qua mạng. Nhập gói cấu hình của đơn vị ở Cài đặt, mục Nâng cao.';
+
+  @override
+  String get directoryCheckUnchanged => 'Đã kiểm tra, chưa có danh bạ mới.';
+
+  @override
+  String get errorDirectoryUnreachable => 'Không kết nối được máy chủ danh bạ. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get errorDirectoryRejected => 'Danh bạ tải về không đạt kiểm tra an toàn nên không dùng. Thử lại sau.';
 
   @override
   String get directoryEmptyCheck => 'Kiểm tra lại';

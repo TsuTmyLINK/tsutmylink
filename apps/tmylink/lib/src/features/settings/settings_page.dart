@@ -381,7 +381,8 @@ class _UnitNameState extends State<_UnitName> {
       context: context,
       builder: (_) => _UnitNameDialog(current: current),
     );
-    if (name == null || !mounted) return;
+    // Không đổi thì không ghi: ghi là tách khỏi tên trong gói cấu hình.
+    if (name == null || name.trim() == current || !mounted) return;
     try {
       await scope.repository.setUnitName(name);
       scope.changes.bump();
@@ -405,7 +406,11 @@ class _UnitNameState extends State<_UnitName> {
           return ListTile(
             key: const ValueKey('unit-name'),
             leading: const Icon(Icons.apartment),
-            title: Text(name == null || name.isEmpty ? l.unitNameEmpty : name),
+            title: Text(switch (name) {
+              null => l.unitNameTitle,
+              '' => l.unitNameEmpty,
+              _ => name,
+            }),
             subtitle: Text(snap.hasError ? describeError(l, snap.error!) : l.unitNameHelp),
             trailing: const Icon(Icons.edit_outlined),
             onTap: name == null ? null : () => unawaited(_edit(name)),

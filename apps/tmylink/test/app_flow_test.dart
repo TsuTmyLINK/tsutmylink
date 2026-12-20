@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/bootstrap/platform.dart';
 import 'package:tmylink/src/data/directory_repository.dart';
 import 'package:tmylink/src/features/directory/command_palette.dart';
+import 'package:tmylink/src/services/system_directory.dart';
 import 'package:tmylink/src/services/url_opener.dart';
 
 import 'support.dart';
@@ -142,6 +143,7 @@ void main() {
 
   testWidgets('danh bạ trống: chỉ mời kiểm tra lại, nhập gói ở Cài đặt; cài xong hiện danh bạ', (tester) async {
     final p = FakePlatform(repo: sampleRepository(empty: true));
+    p.systemDirectory.checkResult = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.unchanged);
     await pumpApp(tester, platform: p);
     expect(find.text('Danh bạ đang trống'), findsOneWidget);
     expect(find.text('Nhập gói cấu hình'), findsNothing);
@@ -157,6 +159,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Danh bạ đang trống'), findsNothing);
     expect(find.text('Hệ thống mới (mẫu)'), findsOneWidget);
+  });
+
+  testWidgets('danh bạ trống: bấm Kiểm tra lại gọi đúng một lượt và luôn có phản hồi', (tester) async {
+    final p = FakePlatform(repo: sampleRepository(empty: true));
+    p.systemDirectory.checkResult = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.unreachable);
+    await pumpApp(tester, platform: p);
+    final before = p.systemDirectory.checks;
+    await tester.tap(find.text('Kiểm tra lại'));
+    await tester.pumpAndSettle();
+    expect(p.systemDirectory.checks, before + 1);
+    expect(find.textContaining('Không kết nối được máy chủ danh bạ'), findsOneWidget);
+    p.systemDirectory.checkResult = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.unchanged);
+    await tester.tap(find.text('Kiểm tra lại'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('chưa có danh bạ mới'), findsOneWidget);
+  });
+
+  testWidgets('danh bạ trống ở bản dựng không có nguồn: không có nút vô dụng, chỉ lối nhập gói', (tester) async {
+    await pumpApp(tester, platform: FakePlatform(repo: sampleRepository(empty: true)));
+    expect(find.text('Kiểm tra lại'), findsNothing);
+    expect(find.textContaining('Nhập gói cấu hình của đơn vị ở Cài đặt'), findsOneWidget);
   });
 
   testWidgets('màn Danh bạ không còn nút nhập gói (QT4 mục 4)', (tester) async {

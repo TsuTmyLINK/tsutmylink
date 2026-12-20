@@ -67,6 +67,9 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
   @override
   Future<SystemDto> setPinned(String id, {required bool pinned}) async => _edit(id, pinned: pinned);
 
+  /// Giả bản phát mới bỏ hết mục.
+  Future<void> removeSystems() async => _systems.clear();
+
   /// Tên đơn vị giả.
   String unit = '';
 

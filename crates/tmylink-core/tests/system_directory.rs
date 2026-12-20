@@ -632,6 +632,8 @@ fn ten_don_vi_lay_tu_cai_dat_truoc_goi() {
         "",
         "để trống là lựa chọn, không quay về gói"
     );
+    // Chữ tổ hợp (dán từ PDF) đếm sau khi gộp dấu.
+    assert!(f.store.set_unit_name(&"a\u{323}\u{302}".repeat(200)).is_ok());
     assert!(f.store.set_unit_name(&"x".repeat(201)).is_err());
     assert!(f.store.set_unit_name("a\u{7}b").is_err());
 }

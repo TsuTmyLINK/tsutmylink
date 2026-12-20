@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tmylink/src/app_scope.dart';
 import 'package:tmylink/src/data/memory_directory.dart';
 
 import 'support.dart';
@@ -53,6 +54,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(p.urls.opened, isEmpty);
     expect(find.textContaining('Danh bạ vừa được cập nhật'), findsOneWidget);
+  });
+
+  testWidgets('đổi tên miền: thẻ biến mất trong lúc hỏi vẫn có phản hồi', (tester) async {
+    final (p, repo) = await openMoved(tester);
+    await tester.tap(find.byKey(const ValueKey('open-moi')));
+    await tester.pumpAndSettle();
+    await repo.removeSystems();
+    AppScope.of(tester.element(find.byKey(const ValueKey('moved-dialog')))).changes.bump();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('open-moi')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('moved-open')));
+    await tester.pumpAndSettle();
+    expect(p.urls.opened, isEmpty);
+    expect(find.textContaining('Danh bạ vừa được cập nhật'), findsOneWidget);
+  });
+
+  testWidgets('đổi tên miền: mở từ bảng lệnh, kiểm ngay và bật giám sát đều hỏi trước', (tester) async {
+    final (p, repo) = await openMoved(tester);
+    Future<void> cancel() async {
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('moved-dialog')), findsOneWidget);
+      await tester.tap(find.text('Huỷ'));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.byKey(const ValueKey('open-palette')));
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await cancel();
+    for (final action in ['Kiểm ngay', 'Bật giám sát']) {
+      await tester.tap(find.byKey(const ValueKey('actions-moi')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining(action));
+      await cancel();
+    }
+    expect(p.urls.opened, isEmpty);
+    expect(repo.checkedNow, isEmpty);
+    expect((await repo.systems()).single.monitor, isFalse);
   });
 
   testWidgets('tên đơn vị: điền sẵn giá trị đang có, sửa rồi lưu', (tester) async {
