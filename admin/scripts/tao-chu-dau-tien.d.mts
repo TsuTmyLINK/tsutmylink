@@ -9,6 +9,9 @@ export declare function taoSql(p: {
   bamTruoc: string;
   khanCap: boolean;
   tatHaiNguoi?: boolean;
+  goDongBang?: boolean;
+  dangDongBang?: boolean;
+  soPhatHanh?: number;
   emailCu?: string | null;
   hienCo: { id: string; email: string; vai_tro: string } | null;
   soChu: number;

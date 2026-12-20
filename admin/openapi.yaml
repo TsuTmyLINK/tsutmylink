@@ -104,9 +104,11 @@ paths:
   /api/de-nghi:
     get: { summary: "Đề nghị đang chờ (chu, quan_tri); `noi_dung_goc` để tính băm hành động", security: [{ phien: [] }], responses: { "200": { description: OK } } }
   /api/kiem-toan:
-    get: { summary: "100 dòng kiểm toán mới nhất (`?truoc=<id>` để lùi trang) - chu, quan_tri, giam_sat. `ten` là tên hiện tại của các mã tk:, nhom:, muc: trong trang", security: [{ phien: [] }], responses: { "200": { description: "{dong, ten}" } } }
+    get: { summary: "100 dòng kiểm toán mới nhất khớp bộ lọc - chu, quan_tri, giam_sat. Tham số: `truoc=<id>` lùi trang, `hanh_dong` (mã hoặc cả nhóm), `ai`, `tu` (>=), `den` (<) dạng ISO 8601 UTC; sai khuôn ⇒ 400 `tham-so`. `con`: còn dòng cũ hơn. `ten` là tên hiện tại của các mã tk:, nhom:, muc: trong trang", security: [{ phien: [] }], responses: { "200": { description: "{dong, con, ten}" }, "400": { $ref: '#/components/responses/Loi' } } }
   /api/kiem-toan/kiem-chuoi:
     get: { summary: "Kiểm chuỗi băm toàn nhật ký", security: [{ phien: [] }], responses: { "200": { description: "{ok, hong_tai, so_dong}" } } }
+  /api/van-hanh:
+    get: { summary: "Số sự kiện cần chú ý 7 ngày qua từ nhật ký (truy cập bị từ chối, vượt trần, lỗi phát) - chu, quan_tri, giam_sat", security: [{ phien: [] }], responses: { "200": { description: "{so_ngay, su_kien: [{hanh_dong, so, gan_nhat}]}" } } }
 
   # ----- QT2b: đường NHẠY (ứng dụng Access thứ hai, xem securitySchemes.nhay). Mọi POST có `ly_do` + `bam_hanh_dong` -----
   /nhay/api/con-han:

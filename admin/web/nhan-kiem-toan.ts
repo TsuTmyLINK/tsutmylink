@@ -40,6 +40,7 @@ export const NHAN_HANH_DONG: Readonly<Record<string, string>> = {
   'he_thong.bat_hai_nguoi': 'Bật chế độ hai người',
   'he_thong.tat_hai_nguoi': 'Tắt chế độ hai người',
   'he_thong.go_dong_bang': 'Gỡ đóng băng danh bạ',
+  'truy_cap.tu_choi': 'Từ chối truy cập',
   'tan_suat.vuot': 'Vượt giới hạn số lần thao tác',
 };
 
@@ -61,7 +62,7 @@ const CO_DINH: Readonly<Record<string, string>> = {
 
 const LOAI: Readonly<Record<string, string>> = { tk: 'Tài khoản', nhom: 'Nhóm', muc: 'Mục', de_nghi: 'Đề nghị', yeu_cau: 'Yêu cầu phát' };
 
-const NHAN_LY_DO: Readonly<Record<string, string>> = { 'lenh-mot-lan': 'Chạy từ dòng lệnh', 'tu-bat': 'Tự bật khi đủ hai người phát hành' };
+const NHAN_LY_DO: Readonly<Record<string, string>> = { 'lenh-mot-lan': 'Chạy từ dòng lệnh', 'tu-bat': 'Tự bật khi đủ hai người phát hành', 'chua-duoc-cap-vai-tro': 'Chưa được cấp vai trò', 'tai-khoan-khoa': 'Tài khoản đang khoá' };
 
 const tra = (bang: Readonly<Record<string, string>>, khoa: string): string | undefined => (Object.hasOwn(bang, khoa) ? bang[khoa] : undefined);
 
@@ -78,6 +79,7 @@ export function nhanMa(ma: string, ten: TenTheoMa): string {
   if (!m) return ma;
   const [, loai = '', id = ''] = m;
   if (loai === 'ban') return `Bản số ${id}`;
+  if (loai === 'email') return id; // đã che bớt ở máy chủ
   const tenLoai = tra(LOAI, loai);
   return tenLoai === undefined ? ma : `${tenLoai} ${id.slice(0, 6)}…`;
 }

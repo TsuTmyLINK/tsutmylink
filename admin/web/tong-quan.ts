@@ -110,12 +110,39 @@ function theNhatKy(q: Quyen, c: O | null): HTMLElement {
   );
 }
 
+const TEN_SU_KIEN: Readonly<Record<string, string>> = {
+  'truy_cap.tu_choi': 'Lượt bị từ chối vào trang (tính theo người, theo ngày)',
+  'tan_suat.vuot': 'Lượt vượt giới hạn thao tác',
+  'danh_ba.ky.huy': 'Lượt phát không thành công',
+  'danh_ba.ky.khong_ro': 'Lượt phát chưa rõ kết quả',
+  'danh_ba.ky.doi_soat': 'Lượt sửa sổ theo bản đang phục vụ',
+};
+
+function theVanHanh(q: Quyen, v: O | null): HTMLElement {
+  const ds = (v?.['su_kien'] ?? []) as O[];
+  const nguy = ds.some((d) => d['hanh_dong'] === 'danh_ba.ky.khong_ro' || d['hanh_dong'] === 'danh_ba.ky.doi_soat');
+  return the(
+    q,
+    'manage_accounts',
+    'Cảnh báo 7 ngày qua',
+    !v ? KHONG_DOC : ds.length === 0 ? 'Không có cảnh báo' : `${String(ds.reduce((t, d) => t + so(d['so']), 0))} sự kiện cần xem`,
+    nguy ? 'nguy' : !v || ds.length > 0 ? 'chu-y' : 'tot',
+    [
+      ...ds.map((d) => `${TEN_SU_KIEN[String(d['hanh_dong'])] ?? String(d['hanh_dong'])}: ${String(so(d['so']))}, gần nhất ${new Date(String(d['gan_nhat'])).toLocaleString('vi-VN')}`),
+      'Đăng nhập hỏng ở bước Cloudflare xem tại Cloudflare Zero Trust › Logs › Access.',
+    ],
+    'nhat-ky',
+    'Mở Nhật ký',
+  );
+}
+
 export async function phanTongQuan(q: Quyen): Promise<HTMLElement> {
-  const [x, b, d, c] = await Promise.all([
+  const [x, b, d, c, v] = await Promise.all([
     doc('/api/danh-ba/xem-truoc'),
     doc('/api/danh-ba/ban-phat'),
     q.xemDeNghi ? doc('/api/de-nghi') : null,
     q.xemNhatKy ? doc('/api/kiem-toan/kiem-chuoi') : null,
+    q.xemNhatKy ? doc('/api/van-hanh') : null,
   ]);
-  return el('div', { class: 'luoi-tq' }, theBanPhat(q, x, b), theNhap(q, x), theCho(q, b, d), q.xemNhatKy ? theNhatKy(q, c) : null);
+  return el('div', { class: 'luoi-tq' }, theBanPhat(q, x, b), theNhap(q, x), theCho(q, b, d), q.xemNhatKy ? theNhatKy(q, c) : null, q.xemNhatKy ? theVanHanh(q, v) : null);
 }

@@ -244,7 +244,8 @@ describe('danh tính theo email JWT Access (L3-A)', () => {
     expect(rl.khoa).toEqual([`tk:${chu.id}`, `tk:${chu.id}`]);
     rl.khoa = [];
     await goi(null, 'GET', '/api/toi', undefined, { email: 'la@example.com' });
-    expect(rl.khoa).toEqual([]);
+    // Chỉ chạm khoá riêng của lượt ghi từ chối, không chạm lượt của tài khoản nào; khoá không chứa email.
+    expect(rl.khoa).toEqual([expect.stringMatching(/^tc:[0-9a-f]{64}$/)]);
     rl.doc = false;
     for (let i = 0; i < 5; i++) expect((await goi(chu, 'GET', '/api/toi')).status).toBe(429);
     expect(demKt('tan_suat.vuot')).toBe(1);
@@ -494,6 +495,7 @@ describe('ma trận vai trò × hành động (L4 + phân cấp)', () => {
     { hd: 'tai_khoan.khoi_phuc', m: 'POST', duong: (id) => `/api/tai-khoan/${id}/khoi-phuc`, than: {}, coDich: true, nhay: true },
     { hd: 'kiem_toan.xem', m: 'GET', duong: () => '/api/kiem-toan', coDich: false, nhay: false },
     { hd: 'kiem_toan.xem', m: 'GET', duong: () => '/api/kiem-toan/kiem-chuoi', coDich: false, nhay: false },
+    { hd: 'kiem_toan.xem', m: 'GET', duong: () => '/api/van-hanh', coDich: false, nhay: false },
     { hd: 'de_nghi.xem', m: 'GET', duong: () => '/api/de-nghi', coDich: false, nhay: false },
     { hd: 'he_thong.bat_hai_nguoi', m: 'POST', duong: () => '/api/he-thong/hai-nguoi/bat', than: {}, coDich: false, nhay: true },
     { hd: 'he_thong.tat_hai_nguoi', m: 'POST', duong: () => '/api/he-thong/hai-nguoi/tat', than: {}, coDich: false, nhay: true },
@@ -1028,6 +1030,72 @@ describe('nhật ký kiểm toán chuỗi băm (L7)', () => {
     expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: false, hong_tai: 2 });
     expect((await goi(chu, 'GET', '/api/kiem-toan/kiem-chuoi')).j).toMatchObject({ ok: false, hong_tai: 2 });
   });
+
+  it('bộ lọc và phân trang: mã đầy đủ hoặc cả nhóm, người, khoảng giờ; sai khuôn ⇒ 400 chứ không trả danh sách chưa lọc', async () => {
+    const chu = seedChu();
+    vi.setSystemTime(T0 + 3600_000);
+    const qt = await taoNguoi(chu, 'qt@example.com', 'quan_tri');
+    const loc = async (q: string) => (await goi(chu, 'GET', `/api/kiem-toan?${q}`)).j['dong'] as DongDaGhi[];
+    expect((await loc('hanh_dong=tai_khoan.moi')).map((d) => d.hanh_dong)).toEqual(['tai_khoan.moi']);
+    expect(new Set((await loc('hanh_dong=tai_khoan')).map((d) => d.hanh_dong))).toEqual(new Set(['tai_khoan.moi', 'tai_khoan.tao_chu_dau_tien']));
+    expect(await loc('hanh_dong=tai_kho')).toEqual([]);
+    const cuaChu = await loc(`ai=tk:${chu.id}`);
+    expect(cuaChu.length).toBeGreaterThan(0);
+    expect(cuaChu.every((d) => d.ai === `tk:${chu.id}`)).toBe(true);
+    expect(await loc(`ai=tk:${qt.id}`)).toEqual([]);
+    expect((await loc('den=2026-12-17T08:30:00Z')).map((d) => d.hanh_dong)).toEqual(['tai_khoan.tao_chu_dau_tien']);
+    expect((await loc('tu=2026-12-17T08:30:00Z')).map((d) => d.hanh_dong)).not.toContain('tai_khoan.tao_chu_dau_tien');
+    expect(await loc('hanh_dong=&ai=')).toHaveLength(dongKiemToan().length);
+    for (const q of ['truoc=0', 'truoc=-1', 'truoc=abc', 'hanh_dong=%25', "ai=a'%20OR%201=1", 'tu=2026-12-17', 'den=2026-99-99T00:00:00Z']) {
+      expect(await goi(chu, 'GET', `/api/kiem-toan?${q}`), q).toMatchObject({ status: 400, j: { loi: 'tham-so' } });
+    }
+    for (let i = 0; i < 120; i++) await ghiLo(env.DB, [], { luc: new Date(Date.now()).toISOString(), ai: 'he-thong', hanh_dong: 'thu.trang', doi_tuong: `so:${String(i)}`, ly_do: null, truoc: null, sau: null });
+    const t1 = (await goi(chu, 'GET', '/api/kiem-toan?hanh_dong=thu')).j as unknown as { dong: DongDaGhi[]; con: boolean };
+    expect([t1.dong.length, t1.con]).toEqual([100, true]);
+    const t2 = (await goi(chu, 'GET', `/api/kiem-toan?hanh_dong=thu&truoc=${String(t1.dong.at(-1)?.id)}`)).j as unknown as { dong: DongDaGhi[]; con: boolean };
+    expect([t2.dong.length, t2.con]).toEqual([20, false]);
+    expect(new Set(t1.dong.concat(t2.dong).map((d) => d.id)).size).toBe(120);
+    // Đủ cột băm để kiểm lại chuỗi ngoài máy chủ.
+    expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: true });
+    expect(Object.keys(can(t1.dong[0])).sort()).toEqual(Object.keys(can(dongKiemToan()[0])).sort());
+  });
+
+  it('truy cập bị từ chối: một dòng mỗi người mỗi ngày, email che bớt, tài khoản khoá ghi theo mã; hiện ở số liệu vận hành', async () => {
+    const chu = seedChu();
+    const khoa = seedTk('khoa@example.com', 'bien_tap', 'khoa');
+    for (let i = 0; i < 5; i++) {
+      expect((await goi(null, 'GET', '/api/toi', undefined, { email: 'nguoi.la@example.com' })).status).toBe(403);
+      expect((await goi(khoa, 'GET', '/api/toi')).j.loi).toBe('tai-khoan-khoa');
+    }
+    const tc = dongKiemToan().filter((d) => d.hanh_dong === 'truy_cap.tu_choi');
+    expect(tc.map((d) => [d.ai, d.doi_tuong, d.ly_do])).toEqual([
+      ['he-thong', 'email:n***@example.com', 'chua-duoc-cap-vai-tro'],
+      ['he-thong', `tk:${khoa.id}`, 'tai-khoan-khoa'],
+    ]);
+    expect(JSON.stringify(dongKiemToan())).not.toContain('nguoi.la@');
+    // Lượt lặp không ghi D1 thêm lần nào (không đốt hạn mức ghi): mỗi người đúng một dấu, đếm không tăng.
+    expect(sqlite.prepare('SELECT dem FROM dem_tan_suat').all()).toEqual([{ dem: 1 }, { dem: 1 }]);
+    vi.setSystemTime(T0 + 25 * 3600_000);
+    await goi(khoa, 'GET', '/api/toi');
+    expect(demKt('truy_cap.tu_choi')).toBe(3);
+    const vh = (await goi(chu, 'GET', '/api/van-hanh')).j as unknown as { so_ngay: number; su_kien: { hanh_dong: string; so: number }[] };
+    expect(vh.so_ngay).toBe(7);
+    expect(vh.su_kien).toMatchObject([{ hanh_dong: 'truy_cap.tu_choi', so: 3 }]);
+    // Ra ngoài cửa sổ 7 ngày thì không đếm nữa.
+    vi.setSystemTime(T0 + 9 * GIO24);
+    expect((await goi(chu, 'GET', '/api/van-hanh')).j['su_kien']).toEqual([]);
+    expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: true });
+  });
+
+  it('ghi nhật ký từ chối hỏng hoặc hết lượt thì vẫn 403, không ghi', async () => {
+    seedChu();
+    rl.doc = false;
+    expect((await goi(null, 'GET', '/api/toi', undefined, { email: 'la@example.com' })).status).toBe(403);
+    expect(demKt('truy_cap.tu_choi')).toBe(0);
+    rl.doc = true;
+    sqlite.exec('DROP TABLE dem_tan_suat');
+    expect(await goi(null, 'GET', '/api/toi', undefined, { email: 'la@example.com' })).toMatchObject({ status: 403, j: { loi: 'chua-duoc-cap-vai-tro' } });
+  });
 });
 
 describe('lệnh một lần tao-chu-dau-tien (taoSql, ADR-0020)', () => {
@@ -1091,6 +1159,11 @@ describe('lệnh một lần tao-chu-dau-tien (taoSql, ADR-0020)', () => {
     sqlite.exec(`BEGIN; ${sql} COMMIT;`);
     expect((await goi(chu, 'GET', '/api/toi')).status).toBe(200);
     expect(JSON.parse(can(can(dongKiemToan().at(-1)).sau)) as unknown).toEqual({ trang_thai: 'hoat_dong' });
+    // Gỡ đóng băng: từ chối khi không đóng băng, và khi còn người thứ hai duyệt được trong trang.
+    const go = { email: chu.email, ten: 'Chu', bay: Date.now(), bamTruoc: bamCuoi(), khanCap: true, goDongBang: true, hienCo: { id: chu.id, email: chu.email, vai_tro: 'chu' }, soChu: 1 };
+    expect(() => taoSql(go)).toThrow(/không đóng băng/);
+    expect(() => taoSql({ ...go, dangDongBang: true, soPhatHanh: 2 })).toThrow(/hai người phát hành/);
+    expect(taoSql({ ...go, dangDongBang: true, soPhatHanh: 2, tatHaiNguoi: true }).sql).toContain("khoa = 'dong_bang'");
     expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: true });
   });
 });
@@ -1833,6 +1906,74 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
     expect((await dongBang(chu)).status).toBe(200);
     expect((await goi(qt, 'GET', '/api/toi')).status).toBe(200);
     expect((await kiemChuoi(dongKiemToan())).ok).toBe(true);
+  });
+
+  // Diễn tập QT5, chạy lại ở mỗi lượt CI (biên bản: docs/runbooks/DIEN-TAP-QT5.md).
+  it('diễn tập: tài khoản biên tập bị chiếm, hệ một người phát hành - phát hiện → khoá → đóng băng → khôi phục → gỡ bằng cửa khẩn cấp', async () => {
+    const chu = seedChu();
+    const bt = seedTk('bt@example.com', 'bien_tap');
+    await themMuc(chu);
+    expect((await phat(chu)).j['so']).toBe(1);
+    // Kẻ chiếm tài khoản biên tập chèn mục giả; chủ không để ý nên phát hành.
+    nhich();
+    await themMuc(bt, { ten: 'Một cửa (mới)', url: 'https://motcua-gia.example.com/' });
+    expect((await phat(chu)).j['so']).toBe(2);
+    // Phát hiện: lọc nhật ký theo người thấy đúng việc người đó đã làm.
+    const viec = (await goi(chu, 'GET', `/api/kiem-toan?ai=tk:${bt.id}`)).j['dong'] as DongDaGhi[];
+    expect(viec.map((d) => d.hanh_dong)).toEqual(['danh_ba.muc.them']);
+    // Khoá tài khoản: hiệu lực ngay request kế; lần thử vào sau đó hiện ở cảnh báo vận hành.
+    expect((await nhayPost(chu, `/api/tai-khoan/${bt.id}/khoa`, { ly_do: 'nghi bi chiem' }, ['tai_khoan.khoa', bt.id, {}])).status).toBe(200);
+    expect((await goi(bt, 'POST', '/api/danh-ba/muc', { ...MUC, ten: 'Thử tiếp' })).j.loi).toBe('tai-khoan-khoa');
+    expect((await goi(chu, 'GET', '/api/van-hanh')).j['su_kien']).toMatchObject([{ hanh_dong: 'truy_cap.tu_choi', so: 1 }]);
+    // Đóng băng, khôi phục bản tốt: số mới, nội dung bằng bản #1.
+    expect((await dongBang(chu)).status).toBe(200);
+    expect(await khoiPhuc(chu, 1)).toMatchObject({ status: 200, j: { so: 3 } });
+    const muc = (k: string) => (JSON.parse(new TextDecoder().decode(r2.kho.get(k)?.bin.subarray(64))) as { muc: { ten: string }[] }).muc;
+    expect(muc(DUONG_BAN)).toEqual(muc(duongLichSu(1)));
+    expect(JSON.stringify(muc(DUONG_BAN))).not.toContain('gia.example');
+    expect(await phat(chu)).toMatchObject({ status: 409, j: { loi: 'dong-bang' } });
+    // Một người không tự gỡ được trong trang ⇒ cửa khẩn cấp, nối đúng chuỗi kiểm toán.
+    const cuoi = can(dongKiemToan().at(-1));
+    const { sql } = taoSql({ email: chu.email, ten: 'Chu', bay: Date.now(), bamTruoc: cuoi.bam, khanCap: true, goDongBang: true, dangDongBang: true, hienCo: { id: chu.id, email: chu.email, vai_tro: 'chu' }, soChu: 1 });
+    sqlite.exec(`BEGIN; ${sql} COMMIT;`);
+    expect((await xemTruoc(chu)).dong_bang).toBe(false);
+    expect(JSON.parse(can(can(dongKiemToan().at(-1)).sau)) as unknown).toEqual({ trang_thai: 'hoat_dong', dong_bang: '0' });
+    expect(JSON.parse(can(can(dongKiemToan().at(-1)).truoc)) as unknown).toEqual({ dong_bang: '1' });
+    // Nháp vẫn còn mục giả: xem trước phải cho thấy nó để chủ xoá rồi mới phát.
+    const xau = can((sqlite.prepare("SELECT id FROM dm_muc WHERE url LIKE '%gia.example%'").get() as { id: string } | undefined)?.id);
+    expect((await xemTruoc(chu)).khac_biet.them).toHaveLength(1);
+    const phienBan = (sqlite.prepare('SELECT phien_ban FROM dm_muc WHERE id = ?').get(xau) as { phien_ban: number }).phien_ban;
+    expect((await goi(chu, 'POST', `/api/danh-ba/muc/${xau}/xoa`, { phien_ban: phienBan })).status).toBe(200);
+    expect(await phat(chu)).toMatchObject({ status: 200, j: { so: 4 } });
+    expect(muc(DUONG_BAN)).toEqual(muc(duongLichSu(1)));
+    expect(await kiemChuoi(dongKiemToan())).toMatchObject({ ok: true });
+  });
+
+  it('diễn tập: xoay sang khoá dự phòng không gián đoạn, rồi bỏ khoá cũ', async () => {
+    const chu = seedChu();
+    const cap = async () => {
+      const k = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+      return { cong: k.publicKey, cong64: b64url(new Uint8Array(await crypto.subtle.exportKey('raw', k.publicKey))), rieng: b64(new Uint8Array(await crypto.subtle.exportKey('pkcs8', k.privateKey))) };
+    };
+    const [cu, duPhong, keTiep] = [await cap(), await cap(), await cap()];
+    const docBang = async (...ks: CryptoKey[]) => docSoDaKy(can(r2.kho.get(DUONG_BAN)).bin.slice(), ks).catch(() => null);
+    envKy.KHOA_KY = cu.rieng;
+    envKy.KHOA_CONG_KHAI = `${cu.cong64},${duPhong.cong64}`;
+    await themMuc(chu);
+    expect((await phat(chu)).j['so']).toBe(1);
+    expect(await docBang(cu.cong)).toBe(1);
+    // Bước 1-2: đổi khoá riêng, phát ngay; app ghim sẵn cả hai khoá vẫn kiểm được.
+    envKy.KHOA_KY = duPhong.rieng;
+    expect((await phat(chu)).j['so']).toBe(2);
+    expect(await docBang(duPhong.cong)).toBe(2);
+    expect(await docBang(cu.cong)).not.toBe(2);
+    // Bước 3: bỏ khoá cũ, thêm dự phòng mới; số vẫn tăng tiếp.
+    envKy.KHOA_CONG_KHAI = `${duPhong.cong64},${keTiep.cong64}`;
+    expect((await phat(chu)).j['so']).toBe(3);
+    // Cấu hình nhầm (khoá riêng không khớp) ⇒ không ghi gì lên R2.
+    envKy.KHOA_KY = cu.rieng;
+    expect((await phat(chu)).status).not.toBe(200);
+    expect(await docBang(duPhong.cong)).toBe(3);
   });
 
   describe('Worker ký không tin bên gọi', () => {

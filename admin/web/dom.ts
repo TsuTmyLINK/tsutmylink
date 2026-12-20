@@ -12,6 +12,7 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'csrf': 'Yêu cầu bị chặn (không đúng nguồn). Tải lại trang.',
   'dang-chuyen-xac-nhan': 'Đang chuyển sang đăng nhập lại cho thao tác nhạy...',
   'dang-chuyen-dang-nhap': 'Phiên đã hết, đang tải lại trang...',
+  'tham-so': 'Bộ lọc không hợp lệ. Xem lại ngày đã nhập.',
   'khong-du-quyen': 'Bạn không có quyền làm việc này.',
   'qua-nhieu-lan': 'Thử quá nhiều lần, hãy đợi vài phút.',
   'ly-do': 'Cần ghi lý do (3-500 ký tự).',
@@ -98,6 +99,19 @@ export function el<K extends keyof HTMLElementTagNameMap>(the: K, thuocTinh: O =
   }
   for (const c of con) if (c !== null) them(e, c);
   return e;
+}
+
+export const ngay = (s: unknown) => (typeof s === 'string' ? new Date(s).toLocaleString('vi-VN') : '');
+export const chu = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+
+export function bang(ten: string, dau: string[], dong: (Node | string)[][]): HTMLElement {
+  const b = el(
+    'table',
+    {},
+    el('thead', {}, el('tr', {}, ...dau.map((d) => el('th', { scope: 'col' }, d)))),
+    el('tbody', {}, ...dong.map((d) => el('tr', {}, ...d.map((o) => el('td', {}, o))))),
+  );
+  return el('div', { class: 'cuon', role: 'region', 'aria-label': ten, tabindex: '0' }, b);
 }
 
 export const thongDiepMa = (ma: string): string => THONG_BAO[ma] ?? `Lỗi: ${ma || 'không rõ'}`;

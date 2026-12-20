@@ -3,7 +3,7 @@
 // một Chủ hệ thống bị khoá/xoá hoặc mất hộp thư (runbook cửa khẩn cấp, CONTROL_PLANE.md mục 3). KHÔNG phải route HTTP: ghi thẳng D1 bằng
 // `wrangler d1 execute`, cùng MỘT lô với dòng kiểm toán nối vào chuỗi băm. Chỉ chủ dự án chạy.
 //
-//   node scripts/tao-chu-dau-tien.mjs --env staging --email <email Access> --ten "<tên>" [--khan-cap [--email-cu <email cũ>] [--tat-hai-nguoi]]
+//   node scripts/tao-chu-dau-tien.mjs --env staging --email <email Access> --ten "<tên>" [--khan-cap [--email-cu <email cũ>] [--tat-hai-nguoi] [--go-dong-bang]]
 //
 // Từ QT2b (ADR-0020): không còn liên kết kích hoạt. Email phải có trong policy Access (cả hai ứng dụng) thì mới vào được trang.
 import { Buffer } from 'node:buffer';
@@ -36,7 +36,7 @@ export function kiemDauVao({ email, ten }) {
 
 // Sinh SQL (một lô). `hienCo` = tài khoản chủ khớp email (hoặc `emailCu` khi đổi email - chỉ khi khẩn cấp); `soChu` = số tài khoản chủ.
 // Từ QT2b (ADR-0020) không còn liên kết mời/passkey: tài khoản chủ có hiệu lực ngay khi email đó vào được Cloudflare Access.
-export function taoSql({ email, ten, bay, bamTruoc, khanCap, tatHaiNguoi = false, emailCu = null, hienCo, soChu }) {
+export function taoSql({ email, ten, bay, bamTruoc, khanCap, tatHaiNguoi = false, goDongBang = false, dangDongBang = false, soPhatHanh = 1, emailCu = null, hienCo, soChu }) {
   const luc = new Date(bay).toISOString();
   const cau = [];
   let dong;
@@ -55,8 +55,12 @@ export function taoSql({ email, ten, bay, bamTruoc, khanCap, tatHaiNguoi = false
     cau.push(`UPDATE tai_khoan SET trang_thai = 'hoat_dong', xoa_luc = NULL, email = ${q(email)}, sua_luc = ${q(luc)} WHERE id = ${q(id)};`);
     // Không còn ai duyệt được đề nghị tắt ⇒ chỉ cửa khẩn cấp tắt được chế độ hai người.
     if (tatHaiNguoi) cau.push(`UPDATE co_he_thong SET gia_tri = '0', sua_luc = ${q(luc)} WHERE khoa = 'hai_nguoi';`);
-    const sau = { trang_thai: 'hoat_dong', ...(emailCu ? { email } : {}), ...(tatHaiNguoi ? { hai_nguoi: '0' } : {}) };
-    dong = { luc, ai: 'cua-khan-cap', hanh_dong: 'cua_khan_cap.mo_lai', doi_tuong: `tk:${id}`, ly_do: 'runbook cua khan cap', truoc: emailCu ? JSON.stringify({ email: emailCu }) : null, sau: JSON.stringify(sau) };
+    // Gỡ đóng băng trong trang cần người phát hành khác duyệt; hệ một người thì chỉ gỡ được ở đây (ADR-0019 mục 2.3), sau khi đã xử lý xong sự cố.
+    if (goDongBang && !dangDongBang) throw new Error('--go-dong-bang: hệ không đóng băng');
+    if (goDongBang && soPhatHanh >= 2 && !tatHaiNguoi) throw new Error('--go-dong-bang: còn từ hai người phát hành, gỡ bằng đề nghị trong trang (không còn ai duyệt được ⇒ thêm --tat-hai-nguoi)');
+    if (goDongBang) cau.push(`UPDATE co_he_thong SET gia_tri = '0', sua_luc = ${q(luc)} WHERE khoa = 'dong_bang';`);
+    const sau = { trang_thai: 'hoat_dong', ...(emailCu ? { email } : {}), ...(tatHaiNguoi ? { hai_nguoi: '0' } : {}), ...(goDongBang ? { dong_bang: '0' } : {}) };
+    dong = { luc, ai: 'cua-khan-cap', hanh_dong: 'cua_khan_cap.mo_lai', doi_tuong: `tk:${id}`, ly_do: 'runbook cua khan cap', truoc: emailCu || goDongBang ? JSON.stringify({ ...(emailCu ? { email: emailCu } : {}), ...(goDongBang ? { dong_bang: '1' } : {}) }) : null, sau: JSON.stringify(sau) };
   }
   const bam = bamDong(bamTruoc, dong);
   // Dòng kiểm toán đứng ĐẦU: nếu nó trượt (Worker vừa ghi xen ⇒ UNIQUE bam_truoc) thì lệnh dừng trước mọi thay đổi trạng thái,
@@ -68,16 +72,17 @@ export function taoSql({ email, ten, bay, bamTruoc, khanCap, tatHaiNguoi = false
 }
 
 function thamSo(argv) {
-  const o = { env: null, email: null, ten: null, 'email-cu': null, khanCap: false, tatHaiNguoi: false };
+  const o = { env: null, email: null, ten: null, 'email-cu': null, khanCap: false, tatHaiNguoi: false, goDongBang: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--khan-cap') o.khanCap = true;
     else if (a === '--tat-hai-nguoi') o.tatHaiNguoi = true;
+    else if (a === '--go-dong-bang') o.goDongBang = true;
     else if (['--env', '--email', '--ten', '--email-cu'].includes(a)) o[a.slice(2)] = argv[++i] ?? null;
     else throw new Error(`tham số lạ: ${a}`);
   }
   if (o.env !== 'staging' && o.env !== 'production') throw new Error('--env staging|production (bắt buộc, không mặc định)');
-  if (o.tatHaiNguoi && !o.khanCap) throw new Error('--tat-hai-nguoi chỉ đi kèm --khan-cap');
+  if ((o.tatHaiNguoi || o.goDongBang) && !o.khanCap) throw new Error('--tat-hai-nguoi và --go-dong-bang chỉ đi kèm --khan-cap');
   return o;
 }
 
@@ -104,6 +109,10 @@ function main() {
     bamTruoc: cuoi?.bam ?? BAM_GOC,
     khanCap: o.khanCap,
     tatHaiNguoi: o.tatHaiNguoi,
+    goDongBang: o.goDongBang,
+    dangDongBang: doc("SELECT gia_tri FROM co_he_thong WHERE khoa = 'dong_bang'")[0]?.gia_tri === '1',
+    // Không tính chính tài khoản chủ đang mở lại hai lần: chủ luôn là một người phát hành sau lệnh này.
+    soPhatHanh: 1 + doc("SELECT id, email FROM tai_khoan WHERE vai_tro IN ('chu', 'quan_tri') AND trang_thai = 'hoat_dong' AND xoa_luc IS NULL").filter((t) => t.email !== (emailCu ?? email)).length,
     emailCu,
     hienCo: chu.find((c) => c.email === (emailCu ?? email)) ?? null,
     soChu: chu.length,

@@ -4,10 +4,10 @@
 // Máy chủ là nơi quyết quyền (L4): ẩn nút ở đây chỉ để gọn giao diện, không phải lớp bảo vệ.
 import { phanDanhBa } from './danh-ba';
 import { phanPhatHanh } from './phat-hanh';
-import { baoLoi, baoXong, datKhiHetPhien, el, nut, them, type O } from './dom';
+import { bang, chu, ngay, baoLoi, baoXong, datKhiHetPhien, el, nut, them, type O } from './dom';
 import { goi, goiNhay, hoiLyDoNhay, LoiGoi } from './goi-api';
 import { bieuTuong } from './bieu-tuong';
-import { nhanHanhDong, nhanLyDo, nhanMa, type TenTheoMa } from './nhan-kiem-toan';
+import { phanKiemToan } from './nhat-ky';
 import { phanTongQuan } from './tong-quan';
 
 const goc = document.getElementById('goc') as HTMLElement;
@@ -33,8 +33,6 @@ function datMoiTruong(mt: string): void {
 const VAI_TRO: Readonly<Record<string, string>> = { chu: 'Chủ hệ thống', quan_tri: 'Quản trị viên', bien_tap: 'Biên tập viên', giam_sat: 'Giám sát' };
 const TRANG_THAI: Readonly<Record<string, string>> = { cho_kich_hoat: 'Chờ kích hoạt', hoat_dong: 'Hoạt động', khoa: 'Đã khoá' };
 
-const ngay = (s: unknown) => (typeof s === 'string' ? new Date(s).toLocaleString('vi-VN') : '');
-const chu = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 
 function khung(...noiDung: Node[]): void {
   tren.hidden = true;
@@ -63,16 +61,6 @@ interface Toi {
 }
 
 // Bảng rộng cuộn ngang trong khung riêng (điện thoại); khung nhận focus để cuộn được bằng bàn phím.
-function bang(ten: string, dau: string[], dong: (Node | string)[][]): HTMLElement {
-  const b = el(
-    'table',
-    {},
-    el('thead', {}, el('tr', {}, ...dau.map((d) => el('th', { scope: 'col' }, d)))),
-    el('tbody', {}, ...dong.map((d) => el('tr', {}, ...d.map((o) => el('td', {}, o))))),
-  );
-  return el('div', { class: 'cuon', role: 'region', 'aria-label': ten, tabindex: '0' }, b);
-}
-
 function phanCuaToi(toi: Toi): HTMLElement {
   const tk = toi.tai_khoan;
   return el(
@@ -286,26 +274,6 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
             return [moTaDeNghi(d), chu(d['boi_ten']), chu(d['ly_do']), d['trang_thai'] === 'da_duyet' ? 'Đã duyệt' : 'Chờ duyệt', ngay(d['thuc_hien_tu']), ngay(d['het_han']), nutDs];
           }),
         ),
-  );
-}
-
-async function phanKiemToan(): Promise<HTMLElement> {
-  const [r, c] = await Promise.all([goi('GET', '/api/kiem-toan'), goi('GET', '/api/kiem-toan/kiem-chuoi')]);
-  const ten = (r.j['ten'] ?? {}) as TenTheoMa;
-  const dong = r.j['dong'] as O[];
-  return el(
-    'section',
-    {},
-    el('h2', {}, 'Nhật ký kiểm toán'),
-    el('p', {}, c.j['ok'] === true ? `Chuỗi băm toàn vẹn (${chu(c.j['so_dong'])} dòng).` : `CẢNH BÁO: chuỗi băm hỏng tại dòng ${chu(c.j['hong_tai'])}.`),
-    bang(
-      'Nhật ký kiểm toán',
-      ['Lúc', 'Ai', 'Hành động', 'Đối tượng', 'Lý do'],
-      dong.map((d) => {
-        const hd = nhanHanhDong(chu(d['hanh_dong']));
-        return [ngay(d['luc']), nhanMa(chu(d['ai']), ten), hd.la ? el('span', { class: 'la', title: 'Mã hành động chưa có nhãn' }, hd.nhan) : hd.nhan, nhanMa(chu(d['doi_tuong']), ten), nhanLyDo(chu(d['ly_do']))];
-      }),
-    ),
   );
 }
 

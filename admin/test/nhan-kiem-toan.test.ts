@@ -16,6 +16,8 @@ describe('nhãn nhật ký kiểm toán', () => {
     expect(nhanMa('lenh-mot-lan', ten)).toBe('Lệnh quản trị một lần');
     expect(nhanMa('tk:zzzzzzzzzz', ten)).toBe('Tài khoản zzzzzz…');
     expect(nhanMa('ban:7', ten)).toBe('Bản số 7');
+    expect(nhanMa('email:a***@example.com', ten)).toBe('a***@example.com');
+    expect(nhanLyDo('tai-khoan-khoa')).toBe('Tài khoản đang khoá');
     expect(nhanMa('constructor', ten)).toBe('constructor');
     expect(nhanLyDo('tu-bat')).toContain('hai người');
     expect(nhanLyDo('Lý do tự do')).toBe('Lý do tự do');
@@ -27,7 +29,7 @@ describe('nhãn nhật ký kiểm toán', () => {
         .filter((f) => /\.(ts|mjs)$/.test(f))
         .map((f) => `${d}/${f}`),
     );
-    const ma = new Set(tep.flatMap((t) => readFileSync(t, 'utf8').match(/(?<=')(?:tai_khoan|danh_ba|de_nghi|he_thong|cua_khan_cap|tan_suat)\.[a-z_.]+(?=')/g) ?? []));
+    const ma = new Set(tep.flatMap((t) => readFileSync(t, 'utf8').match(/(?<=')(?:tai_khoan|danh_ba|de_nghi|he_thong|cua_khan_cap|tan_suat|truy_cap)\.[a-z_.]+(?=')/g) ?? []));
     // Tên QUYỀN hoặc loại băm thao tác, không bao giờ ghi vào nhật ký.
     for (const quyen of ['tai_khoan.xem', 'danh_ba.xem', 'danh_ba.sua', 'de_nghi.xem', 'danh_ba.duyet', 'danh_ba.huy_yeu_cau']) ma.delete(quyen);
     expect(ma.size).toBeGreaterThan(30);
