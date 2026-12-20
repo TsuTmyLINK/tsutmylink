@@ -107,11 +107,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String movedBody(String name, String old, String host) {
-    return '$name trước đây mở $old, nay mở $host. Bản danh bạ mới đã đổi địa chỉ này. Chỉ mở khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.';
+    return '$name trước đây mở $old, nay mở $host. Bản danh bạ mới đã đổi địa chỉ này. Chỉ tiếp tục khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.';
   }
 
   @override
-  String get movedOpen => 'Mở tên miền mới';
+  String get movedOpen => 'Dùng tên miền mới';
 
   @override
   String movedBadge(String host) {
@@ -124,7 +124,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get movedStale => 'Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi mở lần nữa.';
+  String get movedStale => 'Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi thử lại.';
 
   @override
   String get unitSection => 'Đơn vị';

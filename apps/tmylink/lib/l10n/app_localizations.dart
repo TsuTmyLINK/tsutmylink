@@ -268,13 +268,13 @@ abstract class AppLocalizations {
   /// No description provided for @movedBody.
   ///
   /// In vi, this message translates to:
-  /// **'{name} trước đây mở {old}, nay mở {host}. Bản danh bạ mới đã đổi địa chỉ này. Chỉ mở khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.'**
+  /// **'{name} trước đây mở {old}, nay mở {host}. Bản danh bạ mới đã đổi địa chỉ này. Chỉ tiếp tục khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.'**
   String movedBody(String name, String old, String host);
 
   /// No description provided for @movedOpen.
   ///
   /// In vi, this message translates to:
-  /// **'Mở tên miền mới'**
+  /// **'Dùng tên miền mới'**
   String get movedOpen;
 
   /// No description provided for @movedBadge.
@@ -292,7 +292,7 @@ abstract class AppLocalizations {
   /// No description provided for @movedStale.
   ///
   /// In vi, this message translates to:
-  /// **'Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi mở lần nữa.'**
+  /// **'Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi thử lại.'**
   String get movedStale;
 
   /// No description provided for @unitSection.

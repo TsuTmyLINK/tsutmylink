@@ -77,7 +77,13 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
   Future<String> unitName() async => unit;
 
   @override
-  Future<void> setUnitName(String name) async => unit = name.trim();
+  Future<void> setUnitName(String name) async {
+    unitWrites++;
+    unit = name.trim();
+  }
+
+  /// Số lần ghi tên đơn vị.
+  int unitWrites = 0;
 
   /// Giả bản phát vừa đổi liên kết trong lúc người dùng đang đọc hộp hỏi.
   bool staleLinks = false;

@@ -105,6 +105,12 @@ void main() {
     expect(find.descendant(of: tile, matching: find.text('Xã Mẫu')), findsOneWidget);
     await tester.tap(tile);
     await tester.pumpAndSettle();
+    // Lưu mà không sửa thì không ghi (không tách khỏi tên trong gói cấu hình).
+    await tester.tap(find.byKey(const ValueKey('unit-name-save')));
+    await tester.pumpAndSettle();
+    expect(repo.unitWrites, 0);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
     final field = find.byKey(const ValueKey('unit-name-field'));
     expect(tester.widget<TextField>(field).controller!.text, 'Xã Mẫu');
     await tester.enterText(field, 'UBND phường Mẫu');

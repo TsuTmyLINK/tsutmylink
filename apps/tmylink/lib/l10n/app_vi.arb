@@ -50,7 +50,7 @@
     }
   },
   "movedTitle": "Liên kết đã đổi tên miền",
-  "movedBody": "{name} trước đây mở {old}, nay mở {host}. Bản danh bạ mới đã đổi địa chỉ này. Chỉ mở khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.",
+  "movedBody": "{name} trước đây mở {old}, nay mở {host}. Bản danh bạ mới đã đổi địa chỉ này. Chỉ tiếp tục khi bạn nhận ra tên miền mới; chưa chắc thì hỏi người phụ trách.",
   "@movedBody": {
     "placeholders": {
       "name": {
@@ -64,7 +64,7 @@
       }
     }
   },
-  "movedOpen": "Mở tên miền mới",
+  "movedOpen": "Dùng tên miền mới",
   "movedBadge": "Tên miền mới: {host}",
   "@movedBadge": {
     "placeholders": {
@@ -84,7 +84,7 @@
       }
     }
   },
-  "movedStale": "Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi mở lần nữa.",
+  "movedStale": "Danh bạ vừa được cập nhật. Xem lại địa chỉ rồi thử lại.",
   "unitSection": "Đơn vị",
   "unitNameTitle": "Tên đơn vị",
   "unitNameEmpty": "Chưa đặt tên đơn vị",

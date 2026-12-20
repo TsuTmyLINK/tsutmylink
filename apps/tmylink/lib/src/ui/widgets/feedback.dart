@@ -27,6 +27,7 @@ String describeErrorCode(AppLocalizations l, String code) => switch (code) {
   'pack.private_range_too_wide' => l.errorPackPrivateRange,
   'monitor.rate_limited' => l.errorMonitorRateLimited,
   'open.failed' => l.errorOpenFailed,
+  'directory.moved' => l.movedStale,
   'directory.unreachable' => l.errorDirectoryUnreachable,
   'directory.rejected' => l.errorDirectoryRejected,
   'attachment.too_large' => l.errorAttachmentTooLarge,

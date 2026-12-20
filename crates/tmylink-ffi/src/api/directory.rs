@@ -599,8 +599,12 @@ mod tests {
             h.set_pinned(s.id.clone(), true)?.moved_from.as_deref(),
             Some("cu.example.vn")
         );
+        // Chưa xác nhận ⇒ lõi tự từ chối kiểm và bật giám sát, không dựa vào giao diện.
+        assert_eq!(code(h.check_now(s.id.clone(), 3000)), "directory.moved");
+        assert_eq!(code(h.set_system_monitor(s.id.clone(), true)), "directory.moved");
         assert!(!h.acknowledge_domain(s.id.clone(), "https://khac.example.vn/".into())?);
-        assert!(h.acknowledge_domain(s.id, url.into())?);
+        assert!(h.acknowledge_domain(s.id.clone(), url.into())?);
+        assert!(h.set_system_monitor(s.id, true)?.monitor);
         assert_eq!(h.systems()?[0].moved_from, None);
 
         assert_eq!(h.unit_name()?, "");
