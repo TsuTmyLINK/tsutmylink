@@ -20,7 +20,7 @@ Vì vậy trong mọi biểu mẫu, hồ sơ, mô tả cửa hàng, ghi chú ph�
 
 - Người khai / tác giả / nhà phát triển / người liên hệ là **chủ dự án** (lấy từ `docs/store/IDENTITY.md`). Agent điền
   như chính chủ dự án tự điền.
-- `MUST NOT` tự thêm câu chữ kiểu "do AI thực hiện", "AI-generated", "viết bởi Claude/agent" vào nội dung hồ sơ, mô tả,
+- `MUST NOT` tự thêm câu chữ kiểu "do AI thực hiện", "AI-generated", "viết bởi Claude/agent" vào nội dung hồ sơ, mô tả, <!-- dau-vet-ai: trich-dan -->
   ảnh, ghi chú phát hành; `MUST NOT` chọn lựa chọn kiểu "Biểu mẫu này do AI/công cụ tự động điền" khi người chịu trách
   nhiệm và người bấm gửi là chủ dự án (mục 2 bước 5).
 - Câu hỏi về **tính năng thật của app** (ví dụ app có tính năng AI tạo sinh, có tạo nội dung bằng AI cho người dùng

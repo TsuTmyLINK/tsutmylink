@@ -1014,15 +1014,19 @@ Nghiệm thu: test hook đạt; `check-standards.sh` đạt; rà độc lập op
 
 Nghiệm thu: test hook đạt, cổng kiểm đạt, lượt quét thật bắt được ca homebrew-tap.
 
-## Phase DV1 - Cưỡng chế không dấu vết AI: hook + cổng CI (phiếu HD-0017 mục 2.2-2.4) - CHỜ
+## Phase DV1 - Cưỡng chế không dấu vết AI: hook + cổng CI (phiếu HD-0017 mục 2.2-2.4) - XONG (`13.107.0`)
 
-- [ ] `scripts/agent-hooks/dau-vet-ai-guard.py` (PreToolUse `Bash|Write|Edit|MultiEdit`) + `test-dau-vet-ai-guard.py`; mẫu và phạm vi theo
+- [x] `scripts/agent-hooks/dau-vet-ai-guard.py` (PreToolUse `Bash|Write|Edit|MultiEdit`) + `test-dau-vet-ai-guard.py`; mẫu và phạm vi theo
       HD-0017 mục 2.2, cờ miễn `# dau-vet-ai: tinh-nang-that`; đăng ký trong `ap-mau-quyen.py` chỉ khi tệp đã cài ([OWNER] nếu bộ phân loại chặn).
-- [ ] `scripts/check-dau-vet-ai.sh` (đồng bộ xuống `.standards/scripts/`, `sync-scripts.list`), gọi trong `check-standards.sh`; chỉ commit
+- [x] `scripts/check-dau-vet-ai.sh` (đồng bộ xuống `.standards/scripts/`, `sync-scripts.list`), gọi trong `check-standards.sh`; chỉ commit
       mới (không viết lại lịch sử, HD-0017 mục 2.5) + ca kiểm thử đạt/chặn.
-- [ ] `AGENT_PROTOCOL.md` 6.1: cưỡng chế 3 lớp; nội dung công khai đã có dấu vết ⇒ sửa trung tính. CHANGELOG, phiếu con cho mọi repo.
+- [x] `AGENT_PROTOCOL.md` 6.1: cưỡng chế 3 lớp; nội dung công khai đã có dấu vết ⇒ sửa trung tính. CHANGELOG, phiếu con cho mọi repo.
 
 Nghiệm thu: test hook + cổng có ca đạt và ca chặn; `check-standards.sh` gọi cổng mới và đạt trên repo này.
+
+Kết quả 17/12/2026 (`13.107.0`): hook 40/40 ca, cổng 11/11 ca (đạt + chặn) + ca kiểm lệch mẫu hook/cổng; `check-standards.sh` mục 5o đạt trên
+repo này (1 dòng trích dẫn ở `STORE_SUBMISSION.md` gắn cờ `trich-dan`). Đo 31 repo con: chỉ `tsudev` còn 1 dòng ở tệp công khai. Phiếu con
+`HD-0017.<repo>` đã đặt ở 31 repo. 👤 áp hook vào máy: chạy dòng `!` mà `ap-mau-quyen.py --kiem` in.
 
 ## Phase MAU1 - Màu được trùng, chỉ bố cục website khác; một chuẩn giao diện app bóng kính (phiếu HD-0136, chủ dự án chốt 10/12/2026) - XONG (`13.77.0`)
 
@@ -1076,21 +1080,65 @@ Nghiệm thu: khôi phục đạt cả hai, `restic check` đạt, chi phí 0.
 
 ## Phase CL4 - Kiểm kê chỉ đọc
 
-- [ ] `~/projects` + GitHub: chưa đẩy/stash, công khai/riêng, ruleset, secret cấp repo (chỉ tên), phút Actions, nhóm A/B/C, số đo "trước"
+- [x] `~/projects` + GitHub: chưa đẩy/stash, công khai/riêng, ruleset, secret cấp repo (chỉ tên), phút Actions, nhóm A/B/C, số đo "trước"
 
 Nghiệm thu: 100% repo có dòng trong bảng, không in giá trị bí mật.
 
-## Phase CL5 - Nền cloud
+Kết quả 17/12/2026: 62 mục máy + 40 repo thấy được (báo cáo ở repo Private `tsumind-infra`, `inventory/cl4-kiem-ke-20261217.md`); 20 nhánh có
+commit chưa đẩy ở 9 repo; Actions trả 0 đồng ở các org đo được ⇒ không lập runner tự host. Ứng viên CL5: `tsuguard`, `app-lich`. Phát hiện:
+`LO-0051`..`LO-0061`. Chưa đo được: phút Actions của tài khoản `tsumind-tsudev` và `xanuicam`; repo của tài khoản ngoài phạm vi chỉ có dòng phía máy.
 
-- [ ] Bổ sung ADR-0034: quy định cloud scheduled tasks và Auto-fix PR (HD-0172 mục 6, CL1 còn thiếu) - làm trước khi bật hai tính năng này
-- [ ] `templates/cloud/` (setup script, cấu hình repo, luật); `[OWNER]` cài GitHub App 2-3 repo đủ điều kiện + tạo môi trường
-- [ ] Phiên thử: đo tác giả commit/PR; đo quyền của App (contents, pull_requests, workflows, actions, administration) và thử các thao
-      tác phải bị từ chối: gộp, tạo thẻ qua REST, tạo Release, `workflow_dispatch`, sửa ruleset
+## Phase CL5 - Nền cloud - DỪNG 18/12/2026 (chủ dự án, ADR-0034 mục 3.8)
+
+Kết quả: cấu hình Claude đã vào hai repo (app-lich #33, tsuguard #79). Cài App rồi đo quyền ⇒ mục A1 trượt ⇒ chủ dự án gỡ App, thu hồi ủy
+quyền. Phiên thử không làm. Các mục đánh `[x] (dừng)` là đóng vì dừng, không phải đã đạt.
+
+- [x] Bổ sung ADR-0034: quy định cloud scheduled tasks và Auto-fix PR (HD-0172 mục 6, CL1 còn thiếu) - XONG 17/12/2026 `13.108.0`: ADR-0034
+      mục 3.6-3.7, `AGENT_PROTOCOL.md` 7.3 điểm 8-9
+- [x] `templates/cloud/` (setup script, cấu hình repo, luật, mẫu prompt task, bảng đo) + `scripts/kiem-dieu-kien-cloud.py` (kiểm ADR-0034
+      3.2 bằng API, 38 ca test, rà độc lập opus 2 vòng) - XONG 18/12/2026 `13.109.0`. Kết quả 18/12: `tsuguard`, `app-lich` đạt mọi mục trừ F2 (cấu hình Claude của
+      repo) và A1 (App chưa cài); `app-lich` Environment `production` đã siết về đúng `main`
+- [x] (xong 18/12) `[OWNER]` chép `.claude/settings.json` vào hai repo (máy chặn agent ghi đường dẫn này) ⇒ agent gộp PR `cloud/cl5-gan-cloud` ở hai repo
+- [x] (dừng) `[OWNER]` cài Claude GitHub App (chỉ `tsuguard`, `app-lich`, đăng nhập `tsumind-tsudev`) + tạo môi trường `tsumind-cloud`
+      (`templates/cloud/README.md` bước 3-4) ⇒ agent chạy lại `kiem-dieu-kien-cloud.py` (mục A1)
+- [x] (dừng) Phiên thử: đo tác giả commit/PR; đo quyền của App (contents, pull_requests, workflows, actions, administration) và thử các thao
+      tác phải bị từ chối: gộp, tạo thẻ qua REST, tạo Release, `workflow_dispatch`, sửa ruleset; đo thêm: scheduled task (tác giả commit, có đẩy
+      ngoài `claude/*` khi prompt không cấm không, ruleset chặn), Auto-fix (khi chỉ sửa CI có để bình luận/nhãn "Claude Code" không - ADR-0034 3.7 điểm 3)
 
 Nghiệm thu: PR thử tiếng Việt, tác giả đúng ADR-0032, không `Co-Authored-By`, duyệt được qua `duyet-pr.py`; bảng kết quả từng thao tác.
 
-## Phase CL6 - Thí điểm
+## Phase CL6 - Thí điểm - DỪNG 18/12/2026 (theo CL5)
 
-- [ ] 2-3 repo, đo hạn mức 2 tuần, quyết mở rộng + tối ưu laptop
+- [x] (dừng) 2-3 repo, đo hạn mức 2 tuần, quyết mở rộng + tối ưu laptop
 
 Nghiệm thu: >= 5 PR cloud gộp, CI xanh, có số đo.
+
+## Phase UB1 - Điều phối nhiều máy qua bảng chung (KN-0067 ứng viên 1, nguồn `xanuicam/ubnd` `agents.sh dp`)
+
+- [ ] Thiết kế: bảng chung trên GitHub (tệp trong repo hoặc issue ghim), lệnh `bat-dau` (fetch, kéo `main`, in pha đang nhận) và `nhan <pha> --lan`
+      (từ chối vùng tệp máy khác đang giữ); quan hệ với `logs/LOCKS.md` (một máy) và phiếu PC/LM - ADR mới nếu đổi giao thức
+- [ ] Viết lại theo khuôn bộ quy ước (không chép định danh UBND, ghi nguồn), test tự động, thử trên `app-lich` (máy chính + LM) trước
+
+Nghiệm thu: hai máy nhận cùng vùng tệp ⇒ máy sau bị từ chối có lý do; giao thức 4.x ghi cách dùng.
+
+## Phase UB2 - Bảng "Lưu ý đang hiệu lực" ngắn đầu phiên (KN-0067 ứng viên 3, nguồn `brief`)
+
+- [ ] Khuôn bảng tối đa 6 dòng x 300 ký tự ở đầu `logs/STATE.md` (hoặc tệp riêng) + lệnh in/kiểm độ dài; tìm kiếm quét cả phần lưu trữ
+- [ ] Hook SessionStart chỉ nạp bảng thay cả STATE; thử trên bộ quy ước (STATE hiện rất dài) rồi 1 repo sản phẩm
+
+Nghiệm thu: số token đầu phiên đo trước/sau giảm, không mất lưu ý đang hiệu lực.
+
+## Phase UB3 - SBOM + quét OSV toàn cây phụ thuộc (KN-0067 ứng viên 4, nguồn `sbom-osv.mjs`)
+
+- [ ] Script sinh SBOM (CycloneDX) cho npm/Cargo/pub rồi quét OSV (binary ghim sha256, không action cần license); cổng mới LƯU Ý trước, chặn sau
+- [ ] Thử trên `tsuscan` (Flutter + Rust + Node) trước; mức tối thiểu bảo mật ADR-0041
+
+Nghiệm thu: lỗ hổng biết trước trong cây thử được báo; CI thêm < 1 phút.
+
+## Phase UB4 - Kiểm deploy theo hành vi, không theo mã trạng thái (KN-0067 ứng viên 7, nguồn `verify-pages-deploy.mjs`)
+
+- [ ] Script đối chiếu dấu phiên bản (meta/tệp `version.json`) của bản vừa deploy với commit; bài học "200/uptime không chứng minh phiên bản" vào
+      `TESTING_QUALITY.md`
+- [ ] Thử trên website chính `tsumind.com` rồi các website sản phẩm
+
+Nghiệm thu: deploy cũ còn phục vụ ⇒ script đỏ; deploy mới ⇒ xanh.

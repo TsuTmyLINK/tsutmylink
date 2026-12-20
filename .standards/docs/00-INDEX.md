@@ -56,7 +56,7 @@
 - [ADR-0031](adr/0031-token-goc-agent-tu-quan-ly-token-va-tai-nguyen.md) - **token gốc trong kho**: chủ dự án tạo một token gốc mỗi nền
   tảng; agent tự tạo/sửa/xoay/thu hồi token con và tài nguyên; token gốc hết hạn/thiếu quyền ⇒ báo chủ dự án (`API_ACCESS.md` mục 8,
   `AGENT_PROTOCOL.md` 6.7).
-- [ADR-0034](adr/0034-chay-agent-tren-cloud-va-sao-luu-may-agent.md) - **agent trên cloud có ranh giới** (chỉ sửa mã + mở PR, GitHub App theo
+- [ADR-0034](adr/0034-chay-agent-tren-cloud-va-sao-luu-may-agent.md) - **agent trên cloud có ranh giới - phần cloud TẠM DỪNG từ 18/12/2026, sao lưu vẫn hiệu lực** (chỉ sửa mã + mở PR, GitHub App theo
   repo, không bí mật) và **sao lưu máy agent 3-2-1** (`AGENT_PROTOCOL.md` 7.3, `SECURITY_BASELINE.md` 12.11-12.12; 10/12/2026, `v13.80.0`).
 - [ADR-0033](adr/0033-mau-duoc-trung-chuan-app-chung.md) - **màu được trùng giữa các sản phẩm, chỉ bố cục website phải khác**; một chuẩn
   giao diện cho mọi app (kính nhẹ, nút gradient dịu): [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) mục 5.1, mẫu `templates/app-ui/` (10/12/2026, `v13.77.0`)
@@ -71,6 +71,9 @@
   tải danh bạ công khai có chữ ký, người dùng không đăng nhập; trang quản trị riêng sau Cloudflare Access; khối `signed_feed`, `v13.101.0`
 - [ADR-0038](adr/0038-dong-hanh-thay-ung-ho-va-trang-moi-ca-phe.md) - **chữ "Đồng hành" thay "Ủng hộ"** trên bề mặt người dùng thấy (đường dẫn `/ung-ho` giữ nguyên);
   trang `tsumind.com/ung-ho` thành "Mời tác giả ly cà phê" (mức chọn nhanh, VietQR tự điền số tiền); ngoại lệ GitHub Sponsors, `v13.102.0`
+- [ADR-0039](adr/0039-sparse-vhd-chi-xet-lai-khi-co-ban-sao-day-du.md) - **sparse VHD vẫn cấm**, chỉ xét lại khi có bản sao đầy đủ đã kiểm chứng; nén VHDX theo chu kỳ (đề xuất).
+- [ADR-0040](adr/0040-sao-luu-lm-mot-chieu-phan-tang-va-nhac-bat-lm.md) - **sao lưu sang LM: một chiều bất biến, ba tầng, nhắc chủ dự án khi LM vắng**.
+- [ADR-0041](adr/0041-muc-chuan-cong-cu-chung-va-nang-dinh-ky.md) - **mức chuẩn công cụ chung** (`toolchains.json`): ghim chính xác, N/N-1, hạn 30 ngày, mức tối thiểu bảo mật; UBND nhận khuyến nghị.
 - Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò

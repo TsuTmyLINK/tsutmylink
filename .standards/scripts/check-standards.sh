@@ -75,6 +75,11 @@ else
   while IFS= read -r line; do
     [[ -z "$line" || "$line" == \#* ]] && continue
     if ! grep -qxF -- "$line" .gitignore; then
+      # Dạng neo gốc cũ (trước 13.114.0, XD-U6WQK) không với tới wrapper của monorepo (apps/<app>/android/) - LƯU Ý, chưa TRƯỢT.
+      if [[ "$line" == '!**/gradle/wrapper/gradle-wrapper.jar' ]] && grep -qxF -- '!gradle/wrapper/gradle-wrapper.jar' .gitignore; then
+        warn ".gitignore còn dạng cũ '!gradle/wrapper/gradle-wrapper.jar' - đổi thành '$line' (khớp cả wrapper trong apps/<app>/android/)"
+        continue
+      fi
       fail ".gitignore thiếu dòng chuẩn: $line"
       missing=$((missing + 1))
       [[ $missing -ge 10 ]] && { echo "  ... (còn nữa, dừng liệt kê)" >&2; break; }
@@ -888,6 +893,87 @@ else
   fi
 fi
 
+# 5o. Không dấu vết AI ở commit mới, mô tả PR, tệp công khai (AGENT_PROTOCOL.md 6.1 lớp 3, HD-0017 mục 2.3, Phase DV1). Commit mới
+#     của nhánh/PR và mô tả PR: TRƯỢT ngay. Tệp công khai đã có từ trước: LƯU Ý tới hết 15/01/2027 (phiếu con sửa), TRƯỢT từ 16/01/2027.
+#     Lịch sử `main` KHÔNG kiểm (HD-0017 mục 2.5). CI: checkout `fetch-depth: 0` + GH_TOKEN chỉ đọc để kiểm mô tả PR.
+#     Logic + test: scripts/check-dau-vet-ai.py, test-check-dau-vet-ai.py. Bộ quy ước cũ chưa có cổng ⇒ LƯU Ý.
+echo
+echo "5o. Không dấu vết AI ở commit, PR, tệp công khai (AGENT_PROTOCOL.md mục 6.1)"
+DV_GATE="$STD_DIR/scripts/check-dau-vet-ai.py"
+[[ $IS_CENTRAL == 1 ]] && DV_GATE="scripts/check-dau-vet-ai.py"
+if [[ ! -f "$DV_GATE" ]]; then
+  warn "thiếu $DV_GATE - nâng bộ quy ước lên >= 13.107.0 (./scripts/sync-standards.sh)"
+else
+  dv_base="origin/main"
+  [[ -n "${GITHUB_BASE_REF:-}" ]] && dv_base="origin/$GITHUB_BASE_REF"
+  dv_args=(--root "$ROOT" --base "$dv_base" --han 20270115)
+  if [[ "${GITHUB_EVENT_NAME:-}" == pull_request* && "${GITHUB_REF:-}" =~ ^refs/pull/([0-9]+)/ && -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]]; then
+    dv_args+=(--pr "${BASH_REMATCH[1]}")
+  fi
+  dv_out="$(python3 -I "$DV_GATE" "${dv_args[@]}" 2>&1)"; dv_rc=$?
+  dv_ln="$(printf '%s\n' "$dv_out" | sed -n 's/^LƯU Ý //p' | head -3 | cut -c1-160 | paste -sd ';' -)"
+  if [[ $dv_rc == 0 ]]; then
+    [[ -n "$dv_ln" ]] && warn "dấu vết AI: $dv_ln"
+    pass "không có dấu vết AI ở commit mới, mô tả PR, tệp công khai (check-dau-vet-ai.py)"
+  elif [[ $dv_rc == 3 ]]; then
+    dv_n="$(printf '%s\n' "$dv_out" | grep -c '^LƯU Ý .*mang dấu vết AI' || true)"
+    warn "$dv_n dòng tệp công khai còn dấu vết AI (hạn 16/01/2027, sau đó chặn merge; chạy python3 -I $DV_GATE --root . --toan-bo xem đủ): $dv_ln"
+  else
+    dv_tom="$(printf '%s\n' "$dv_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-160 | paste -sd ';' -)"
+    [[ -n "$dv_tom" ]] || dv_tom="cổng lỗi: $(printf '%s\n' "$dv_out" | tail -2 | paste -sd ' ' -)"
+    fail "dấu vết AI (AGENT_PROTOCOL.md 6.1 - viết nội dung TsuMIND trung tính; commit của nhánh thì làm lại commit): $dv_tom"
+  fi
+fi
+
+# 5p. Mức chuẩn công cụ (ADR-0041): Flutter/Rust/Node/JDK ghim đúng bản chuẩn hoặc bản liền trước; lệch hoặc ghim trôi
+#     thì LƯU Ý tới hạn (ngày nâng + han_ngay), quá hạn thì TRƯỢT; dưới mức tối thiểu bảo mật TRƯỢT ngay.
+echo
+echo "5p. Mức chuẩn công cụ - docs/toolchains.json (ADR-0041)"
+TC_GATE="$STD_DIR/scripts/check-toolchain.py"
+TC_JSON="$STD_DIR/docs/toolchains.json"
+if [[ ! -f "$TC_GATE" || ! -f "$TC_JSON" ]]; then
+  warn "thiếu cổng mức chuẩn công cụ - nâng bộ quy ước lên >= 13.113.0 (./scripts/sync-standards.sh)"
+elif ! command -v python3 >/dev/null 2>&1; then
+  warn "không có python3 - bỏ qua cổng mức chuẩn công cụ"
+else
+  tc_out="$(python3 "$TC_GATE" --root "$ROOT" --chuan "$TC_JSON" 2>&1)"; tc_rc=$?
+  while IFS= read -r tc_l; do
+    case "$tc_l" in
+      "LUU Y "*) warn "công cụ: ${tc_l#LUU Y }" ;;
+      "TRUOT "*) fail "công cụ (ADR-0041): ${tc_l#TRUOT }" ;;
+    esac
+  done <<< "$tc_out"
+  if [[ $tc_rc -eq 0 ]]; then pass "công cụ ghim theo mức chuẩn hoặc còn trong hạn"
+  elif [[ $tc_rc -ne 1 ]] || ! grep -q '^TRUOT ' <<< "$tc_out"; then fail "cổng mức chuẩn công cụ lỗi: $(printf '%s' "$tc_out" | tail -2 | tr '\n' ' ')"; fi
+fi
+
+# 5q. Chuỗi cung ứng CI (SECURITY_BASELINE.md mục 5, phiếu XD-U6WQK): action ghim SHA 40 ký tự (TRƯỢT ngay - vốn là MUST);
+#     wrapper Gradle git theo dõi có distributionSha256Sum (LƯU Ý tới hết 16/01/2027, từ 17/01/2027 TRƯỢT). Kiểm SHA có thật
+#     và jar chính thức cần mạng: chạy tay `check-action-pins.py --mang`, `check-gradle-wrapper.py --mang`.
+echo
+echo "5q. Chuỗi cung ứng CI - ghim action, wrapper Gradle (SECURITY_BASELINE.md mục 5)"
+CQ_PIN="$STD_DIR/scripts/check-action-pins.py"
+CQ_GW="$STD_DIR/scripts/check-gradle-wrapper.py"
+if [[ ! -f "$CQ_PIN" || ! -f "$CQ_GW" ]]; then
+  warn "thiếu cổng chuỗi cung ứng CI - nâng bộ quy ước lên >= 13.114.0 (./scripts/sync-standards.sh)"
+elif ! command -v python3 >/dev/null 2>&1; then
+  warn "không có python3 - bỏ qua cổng chuỗi cung ứng CI"
+else
+  cq_out="$(python3 "$CQ_PIN" --root "$ROOT" 2>&1)" && cq_rc=0 || cq_rc=$?
+  while IFS= read -r cq_l; do [[ "$cq_l" == "TRUOT "* ]] && fail "action: ${cq_l#TRUOT }"; done <<< "$cq_out"
+  [[ $cq_rc -eq 0 ]] && pass "mọi action ghim SHA 40 ký tự (${cq_out##*DA KIEM })"
+  if [[ $cq_rc -ne 0 ]] && { [[ $cq_rc -ne 1 ]] || ! grep -q '^TRUOT ' <<< "$cq_out"; }; then fail "cổng ghim action lỗi: $(printf '%s' "$cq_out" | tail -2 | tr '\n' ' ')"; fi
+  gw_out="$(python3 "$CQ_GW" --root "$ROOT" 2>&1)" && gw_rc=0 || gw_rc=$?
+  gw_han=20270117
+  while IFS= read -r gw_l; do
+    [[ "$gw_l" == "TRUOT "* ]] || continue
+    if [[ "$(date +%Y%m%d)" -ge $gw_han ]]; then fail "wrapper Gradle: ${gw_l#TRUOT }"
+    else warn "wrapper Gradle (TRƯỢT từ 17/01/2027): ${gw_l#TRUOT }"; fi
+  done <<< "$gw_out"
+  [[ $gw_rc -eq 0 ]] && pass "wrapper Gradle ghim checksum (hoặc repo không có wrapper)"
+  if [[ $gw_rc -ne 0 ]] && { [[ $gw_rc -ne 1 ]] || ! grep -q '^TRUOT ' <<< "$gw_out"; }; then fail "cổng wrapper Gradle lỗi: $(printf '%s' "$gw_out" | tail -2 | tr '\n' ' ')"; fi
+fi
+
 # 5c. CODEOWNERS chỉ team org, không tên người (GIT_WORKFLOW.md mục 7, D-19). Mức LƯU Ý.
 #     Kiểm tĩnh luôn chạy; kiểm GitHub (`codeowners/errors`) chạy khi có `gh` + token (CI: GH_TOKEN=github.token),
 #     không có mạng/token thì bỏ qua - không đổi kết quả cổng.
@@ -1035,6 +1121,13 @@ if [[ $IS_CENTRAL == 1 ]]; then
       pass "ghi-github-guard.py: mọi ca kiểm thử đạt"
     else
       fail "ghi-github-guard.py trượt kiểm thử - chạy: python3 scripts/agent-hooks/test-ghi-github-guard.py"
+    fi
+    if [[ -f scripts/agent-hooks/test-dau-vet-ai-guard.py ]]; then
+      if python3 -I scripts/agent-hooks/test-dau-vet-ai-guard.py >/dev/null 2>&1; then
+        pass "dau-vet-ai-guard.py: chặn dấu vết AI - mọi ca kiểm thử đạt, mẫu khớp cổng CI (AGENT_PROTOCOL 6.1)"
+      else
+        fail "dau-vet-ai-guard.py trượt kiểm thử - chạy: python3 -I scripts/agent-hooks/test-dau-vet-ai-guard.py"
+      fi
     fi
     if [[ -f scripts/agent-hooks/test-quyen-guard.py ]]; then
       if python3 scripts/agent-hooks/test-quyen-guard.py >/dev/null 2>&1; then

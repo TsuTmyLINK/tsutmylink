@@ -59,7 +59,7 @@ xuất tại repo `tsumind-standards` theo `.standards/docs/SYNC.md` mục 1.
 ./scripts/check-standards.sh                      # cổng bộ quy ước (từ P0)
 cargo test --workspace && cargo clippy --workspace -- -D warnings   # lõi Rust (từ P2)
 cargo build -p tmylink_ffi                                          # thư viện cho test cầu nối thật
-cd apps/tmylink && ~/tools/flutter-3.47.8/bin/flutter test           # app (từ P4; golden: --update-goldens)
+cd apps/tmylink && ~/tools/flutter-3.50.3/bin/flutter test           # app (từ P4; golden: --update-goldens)
 ./scripts/gen-bridge.sh                                             # sinh lại cầu nối sau khi sửa crates/tmylink-ffi/src/api
 cd site && npm ci --ignore-scripts && npm run check && npm run build # website (từ P10)
 ```
@@ -92,6 +92,6 @@ cd site && npm ci --ignore-scripts && npm run check && npm run build # website (
 - **Không văn bản mật**; dữ liệu mẫu, ảnh chụp, video chỉ dùng dữ liệu giả rõ ràng.
 - Không thêm CNAME trỏ `xanuicam.vn`/miền con; không sửa repo UBND (`xanuicam/*`, `dieuhanhcongviecxanuicam/*`).
 - Đọc `docs/THREAT_MODEL.md` trước khi viết mã đụng dữ liệu, mạng, mật mã; cập nhật nó cùng PR.
-- Flutter ghim `~/tools/flutter-3.47.8` (golden chỉ khớp bản ghim); frb 2.13.0 như `tsulink`.
+- Flutter ghim `~/tools/flutter-3.50.3` (golden chỉ khớp bản ghim); frb 2.13.0 như `tsulink`.
 - Không văn bản "do AI thực hiện" trong README/giao diện/commit/PR (quy tắc máy chủ dự án).
 - Token: chỉ nạp `set -a; . ~/.config/tsumind/<tệp>.env; set +a`, không in giá trị.

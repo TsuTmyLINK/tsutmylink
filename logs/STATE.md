@@ -474,3 +474,8 @@
 - 02/12/2026 - Repo công khai gốc chứa link trang tính "Sổ văn bản đi năm 2026" mở cho bất kỳ ai có link (HTTP 200 không đăng nhập).
   Chưa đọc nội dung. Đã báo chủ dự án (O2). Biện pháp chính: chủ trang tính hạn chế chia sẻ. Trạng thái: MỞ.
   Cập nhật 02/12: link đã gỡ khỏi trang công khai (PR #1); kiểm lại 20 giờ vẫn HTTP 200; quyết định không viết lại lịch sử (ADR-0003 mục 2b).
+
+> **20/12/2026 - ĐANG DỞ, HD-0241 + HD-0017** (nhánh `hd/0241-0017-cong-cu`, worktree `~/projects/tsutmylink-hd0241`): đã sync bộ quy ước `v13.114.1`, ghim Flutter 3.50.3
+> (`~/tools/flutter-3.50.3`), Node 26.15.0, tổng kiểm Gradle, quyền `pull-requests: read`. CÒN: 53 cảnh báo `deprecated_member_use` (material/cupertino tách gói từ Flutter
+> 3.47+, cần chọn cách xử lý), `flutter test` + golden, gen-bridge, build Windows/APK, admin + website trên Node 26, rà opus, điền "Kết quả" hai phiếu, PR.
+> Sau đó: DK2, VB1-VB3, QT7, P12. PR #112 đã đóng (thay bằng #119). QT5 = PR #126.

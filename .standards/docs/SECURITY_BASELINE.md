@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.30.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.31.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -194,7 +194,8 @@ mở quá 7 ngày; workflow nhánh mặc định xanh; ruleset đúng mẫu ADR-
 
 1. **Kiểm kê chỉ đọc**: `.standards/scripts/gh-ra-quet.sh --sau` (workflow đỏ, code scanning, Dependabot, secret scanning chỉ đếm,
    PR mở, ruleset, cấu hình; cục bộ: `npm audit`/`cargo audit`/`dotnet list package --vulnerable --include-transitive`/`flutter pub
-   outdated`, `gitleaks` binary ghim sha256 toàn lịch sử mọi ref, `tsuguard scan --history --all`). Ghi số "trước".
+   outdated`, `gitleaks` binary ghim sha256 toàn lịch sử mọi ref, `tsuguard scan --history --all`). Ghi số "trước". Thiếu `gitleaks` ⇒ vi phạm;
+   thiếu `tsuguard` chỉ là vi phạm khi `tsumind-org/tsuguard` đã có Release để cài binary ghim, trước đó in LƯU Ý (v3.31.0, phiếu XD-TR8NK).
 2. **PR Dependabot**: vá/minor đủ rào chắn ADR-0004 mục 2.3 ⇒ gom vào MỘT PR của máy (`git cherry-pick -x` từng commit bot, một
    vòng CI), duyệt theo ADR-0005/0011, gộp, đóng PR bot kèm liên kết. MAJOR ⇒ PR nâng cấp riêng + sửa mã.
 3. **Lỗ hổng phụ thuộc bắc cầu** gói cha chưa nâng (vd. `wrangler` → `miniflare` → `ws@8.21.0`, GHSA-37g9-w4hg-h9qr): `overrides`
@@ -265,6 +266,16 @@ Phần lớn mã chạy trong sản phẩm là mã của người khác. Đối 
   # SAI
   - uses: actions/checkout@v4
   ```
+
+  SHA `MUST` là của chính action đó (v3.31.0, phiếu XD-U6WQK: `actions/setup-java` từng bị ghim bằng SHA của `actions/setup-node`,
+  chỉ lộ khi runner chạy). Cổng 5q `scripts/check-action-pins.py` kiểm cú pháp mỗi lần chạy; khi nâng/chép SHA chạy thêm `--mang`
+  (hỏi `commits/<sha>` rồi `git/tags/<sha>` - SHA của thẻ chú giải hợp lệ).
+- **Wrapper Gradle** (v3.31.0, XD-U6WQK): mọi `gradle-wrapper.properties` git theo dõi `MUST` có `distributionSha256Sum` (thiếu thì
+  wrapper chạy bất cứ thứ gì máy chủ trả về); `gradle-wrapper.jar` được commit `MUST` là bản chính thức của đúng phiên bản đang ghim
+  (lấy ở `https://raw.githubusercontent.com/gradle/gradle/v<ver>/gradle/wrapper/gradle-wrapper.jar`, đối chiếu
+  `https://services.gradle.org/distributions/gradle-<ver>-wrapper.jar.sha256`; jar trong mẫu Flutter từng lệch). Cổng 5q
+  `scripts/check-gradle-wrapper.py` (`--mang` đối chiếu jar): LƯU Ý tới hết 16/01/2027, TRƯỢT từ 17/01/2027. `.gitignore` dùng
+  `!**/gradle/wrapper/gradle-wrapper.jar` (dạng neo gốc cũ không với tới `apps/<app>/android/` của monorepo).
 
 - `MUST` khai `permissions:` tối thiểu ở mỗi workflow. Mặc định của repo `MUST`
   đặt về `Read repository contents`.
@@ -822,6 +833,8 @@ Sự cố 05/12/2026: deploy key của bot excavator (scoop-bucket) và bot cậ
    chạy lại, hoặc xoá secret mồ côi + `gh workflow disable` kèm lý do trong STATE; không để cặp lệch.
 
 ### 12.11. Phiên agent trên cloud (MUST - ADR-0034, 10/12/2026, v3.28.0)
+
+**TẠM DỪNG từ 18/12/2026** (ADR-0034 mục 3.8): không gắn repo nào. Điểm 1-2 vẫn cấm như cũ; điểm 3 trở đi áp dụng khi chủ dự án mở lại.
 
 1. Bí mật `MUST NOT` lên môi trường cloud: không biến môi trường, không tệp, không dán vào phiên. Network secret chỉ khi có ADR riêng
    cho từng khoá (hạn ngắn, phạm vi hẹp).
