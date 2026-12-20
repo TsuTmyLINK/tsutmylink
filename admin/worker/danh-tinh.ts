@@ -13,15 +13,15 @@ export interface NguoiDung {
 // Chỉ ghi lại `thay_luc` (lần cuối thấy - màn "Phiên Access") khi đã cũ hơn mức này (đỡ một lần ghi D1 mỗi request).
 const GHI_THAY_MS = 60 * 1000;
 
-export type KetQuaDanhTinh = { ok: true; nguoi: NguoiDung } | { ok: false; ma: 'chua-duoc-cap-vai-tro' | 'tai-khoan-khoa' };
+export type KetQuaDanhTinh = { ok: true; nguoi: NguoiDung } | { ok: false; ma: 'chua-duoc-cap-vai-tro' | 'tai-khoan-khoa'; tai_khoan_id: string | null };
 
 export async function docNguoiDung(db: D1Database, email: string, bayMs: number): Promise<KetQuaDanhTinh> {
   const r = await db
     .prepare('SELECT id AS tai_khoan_id, email, ten, vai_tro, trang_thai, xoa_luc, thay_luc FROM tai_khoan WHERE email = ?')
     .bind(email)
     .first<NguoiDung & { trang_thai: string; xoa_luc: string | null }>();
-  if (!r || r.xoa_luc !== null) return { ok: false, ma: 'chua-duoc-cap-vai-tro' };
-  if (r.trang_thai !== 'hoat_dong') return { ok: false, ma: 'tai-khoan-khoa' };
+  if (!r || r.xoa_luc !== null) return { ok: false, ma: 'chua-duoc-cap-vai-tro', tai_khoan_id: r?.tai_khoan_id ?? null };
+  if (r.trang_thai !== 'hoat_dong') return { ok: false, ma: 'tai-khoan-khoa', tai_khoan_id: r.tai_khoan_id };
   if (r.thay_luc === null || bayMs - msTuIso(r.thay_luc) > GHI_THAY_MS) {
     await db.prepare("UPDATE tai_khoan SET thay_luc = ? WHERE id = ? AND trang_thai = 'hoat_dong'").bind(isoLuc(bayMs), r.tai_khoan_id).run();
   }

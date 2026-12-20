@@ -748,10 +748,12 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 
 ### Phase QT5 - Giám sát và vận hành
 
-- [ ] Bảng tổng quan cho quản trị: phiên bản danh bạ đang phát, lần phát gần nhất, đăng nhập thất bại (không kiểm link từ phía máy chủ, ADR-0019 mục 2.6)
-- [ ] Nhật ký kiểm toán: xem, lọc, xuất; chỉ-thêm
-- [ ] Sao lưu D1 mã hoá + diễn tập khôi phục; runbook xoay khoá ký danh bạ + diễn tập trước ra mắt; sổ tay sự cố (khoá tài khoản, thu hồi phiên, rút bản phát) + runbook cửa khẩn cấp (`CONTROL_PLANE.md` mục 3); thời hạn giữ và cách xoá tài khoản quản trị (`LEGAL_COMPLIANCE.md`)
-- [ ] Số liệu chỉ lấy phía máy chủ quản trị; app không gửi telemetry
+- [x] Bảng tổng quan cho quản trị: phiên bản danh bạ đang phát, lần phát gần nhất, đăng nhập thất bại (không kiểm link từ phía máy chủ, ADR-0019 mục 2.6).
+      Trang đếm người bị từ chối sau Access; đăng nhập hỏng ở chính Access xem ở nhật ký Cloudflare (không gọi API Cloudflare từ Worker)
+- [x] Nhật ký kiểm toán: xem, lọc, xuất; chỉ-thêm
+- [x] Sao lưu D1 mã hoá + diễn tập khôi phục; runbook xoay khoá ký danh bạ + diễn tập trước ra mắt; sổ tay sự cố (khoá tài khoản, thu hồi phiên, rút bản phát) + runbook cửa khẩn cấp (`CONTROL_PLANE.md` mục 3); thời hạn giữ và cách xoá tài khoản quản trị (`LEGAL_COMPLIANCE.md`)
+- [x] Số liệu chỉ lấy phía máy chủ quản trị; app không gửi telemetry
+- [ ] 👤 Lượt diễn tập trên staging thật và bản sao lưu production đầu tiên (`docs/runbooks/DIEN-TAP-QT5.md`)
 
 **Nghiệm thu**: diễn tập "tài khoản biên tập bị chiếm" từ phát hiện tới khôi phục danh bạ đúng, có biên bản. **Mô hình**: Opus → Sonnet
 

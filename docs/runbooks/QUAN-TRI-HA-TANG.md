@@ -94,7 +94,7 @@ node scripts/tao-chu-dau-tien.mjs --env production --email <email chủ mới> -
 
 Không đổi email thì bỏ `--email-cu` (lệnh chỉ mở lại tài khoản `chu` bị khoá/xoá). Lệnh ghi dòng `cua_khan_cap.mo_lai` vào chuỗi kiểm toán. Không
 còn ai duyệt được đề nghị mà chế độ hai người đang bật ⇒ thêm `--tat-hai-nguoi`: tắt cờ, ghi trong cùng dòng kiểm toán. Bật lại ở màn Đề nghị khi
-đã đủ hai người phát hành. Xoá email cũ khỏi hai policy Access và thu hồi mọi phiên Access của nó.
+đã đủ hai người phát hành. Đang đóng băng mà chỉ có một người phát hành ⇒ thêm `--go-dong-bang` sau khi xử lý xong sự cố (`SU-CO-QUAN-TRI.md` mục 2). Xoá email cũ khỏi hai policy Access và thu hồi mọi phiên Access của nó.
 
 Sau khi vào lại: xem nhật ký kiểm toán (chuỗi phải "toàn vẹn"), thu hồi phiên Access lạ ở Cloudflare, rà các thao tác gần nhất.
 
@@ -109,5 +109,5 @@ Sau khi vào lại: xem nhật ký kiểm toán (chuỗi phải "toàn vẹn"), 
    deploy từ PR3c) dùng chung `SQL_NGUOI_PHAT_HANH`: bản ký đang chạy PHẢI là bản từ QT2b trở lên, nếu không người phát hành mới bị Worker ký từ chối
    (đóng, an toàn) và `0006` sẽ làm Worker ký cũ hỏng hẳn (rà opus N1). Đề nghị tạo trước QT2b (không có `van_tay_dich`) phải huỷ và tạo lại.
 3. Tài khoản đang `cho_kich_hoat` từ thời passkey: không tự kích hoạt - Quản trị viên mở khoá từng tài khoản nếu vẫn cần.
-4. Sau ≥ 7 ngày chạy ổn: sao lưu D1 (`npx wrangler d1 export tsutmylink-quantri --remote --output <tệp>` rồi mã hoá `age -p`), rồi PR migration
+4. Sau ≥ 7 ngày chạy ổn: sao lưu D1 (`SU-CO-QUAN-TRI.md` mục 6), rồi PR migration
    `0006` gỡ bảng `passkey`, `loi_moi`, `phien`, `thu_thach` - CHỈ khi Worker ký đang chạy là bản QT2b trở lên. Khôi phục D1 về trước QT2b (T49) ⇒ đối chiếu `tai_khoan` với kiểm toán trước khi mở lại.

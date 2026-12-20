@@ -627,18 +627,58 @@ async function huyDeNghi(n: NguPhien, id: string): Promise<KetQua> {
 
 // ---------- Kiểm toán ----------
 
+// Giá trị tham số lọc: vắng hoặc rỗng ⇒ không lọc; sai khuôn ⇒ 400 (không âm thầm trả danh sách không lọc).
+function thamSoLoc(url: URL, ten: string, khuon: RegExp): string | null {
+  const v = url.searchParams.get(ten);
+  if (v === null || v === '') return null;
+  return khuon.test(v) ? v : loi(400, 'tham-so');
+}
+
+function mocLoc(url: URL, ten: string): string | null {
+  const v = thamSoLoc(url, ten, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/);
+  if (v === null) return null;
+  const ms = msTuIso(v);
+  return Number.isNaN(ms) ? loi(400, 'tham-so') : isoLuc(ms); // cột `luc` luôn dạng này nên so theo chữ là so theo giờ
+}
+
+const SO_DONG_TRANG = 100;
+
 async function dsKiemToan(n: NguPhien, url: URL): Promise<KetQua> {
   if (!duoc(n.tk.vai_tro, 'kiem_toan.xem')) return loi(403, 'khong-du-quyen');
-  const truoc = Number(url.searchParams.get('truoc') ?? '0');
+  const truoc = Number(thamSoLoc(url, 'truoc', /^[1-9]\d{0,14}$/) ?? '0');
+  // `hanh_dong`: mã đầy đủ hoặc cả nhóm (`danh_ba.ky` gồm `danh_ba.ky.huy`...).
+  const hanhDong = thamSoLoc(url, 'hanh_dong', /^[a-z_]{1,30}(?:\.[a-z_]{1,30}){0,3}$/);
+  const ai = thamSoLoc(url, 'ai', /^[A-Za-z0-9:_-]{1,80}$/);
+  const [tu, den] = [mocLoc(url, 'tu'), mocLoc(url, 'den')];
   const r = await n.db
-    .prepare('SELECT id, luc, ai, hanh_dong, doi_tuong, ly_do, truoc, sau FROM kiem_toan WHERE (? = 0 OR id < ?) ORDER BY id DESC LIMIT 100')
-    .bind(Number.isSafeInteger(truoc) && truoc > 0 ? truoc : 0, Number.isSafeInteger(truoc) && truoc > 0 ? truoc : 0)
-    .all<{ ai: string; doi_tuong: string | null }>();
-  return { res: json({ dong: r.results, ten: await tenDoiTuong(n.db, r.results) }), ma: 'ok' };
+    .prepare(
+      `SELECT id, luc, ai, hanh_dong, doi_tuong, ly_do, truoc, sau, bam_truoc, bam FROM kiem_toan WHERE (?1 = 0 OR id < ?1) AND (?2 IS NULL OR hanh_dong = ?2 OR substr(hanh_dong, 1, length(?2) + 1) = ?2 || '.')
+       AND (?3 IS NULL OR ai = ?3) AND (?4 IS NULL OR luc >= ?4) AND (?5 IS NULL OR luc < ?5) ORDER BY id DESC LIMIT ${String(SO_DONG_TRANG + 1)}`,
+    )
+    .bind(truoc, hanhDong, ai, tu, den)
+    .all<DongDaGhi>();
+  const dong = r.results.slice(0, SO_DONG_TRANG);
+  return { res: json({ dong, con: r.results.length > SO_DONG_TRANG, ten: await tenDoiTuong(n.db, dong) }), ma: 'ok' };
+}
+
+// Số liệu vận hành 7 ngày (QT5), CHỈ từ nhật ký phía máy chủ quản trị. Đăng nhập hỏng ở Cloudflare Access (sai tài khoản Google, email ngoài danh
+// sách) không tới Worker nên không có ở đây: xem nhật ký Access của Cloudflare (sổ tay sự cố).
+export const VAN_HANH_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function vanHanh(n: NguPhien): Promise<KetQua> {
+  if (!duoc(n.tk.vai_tro, 'kiem_toan.xem')) return loi(403, 'khong-du-quyen');
+  const r = await n.db
+    .prepare(
+      `SELECT hanh_dong, COUNT(*) AS so, MAX(luc) AS gan_nhat FROM kiem_toan
+       WHERE luc >= ? AND hanh_dong IN ('truy_cap.tu_choi', 'tan_suat.vuot', 'danh_ba.ky.huy', 'danh_ba.ky.khong_ro', 'danh_ba.ky.doi_soat') GROUP BY hanh_dong`,
+    )
+    .bind(isoLuc(n.bay - VAN_HANH_MS))
+    .all<{ hanh_dong: string; so: number; gan_nhat: string }>();
+  return { res: json({ so_ngay: 7, su_kien: r.results }), ma: 'ok' };
 }
 
 // Tên hiển thị cho mã trong nhật ký (`tk:`, `nhom:`, `muc:`), chỉ những mã có trong trang đang xem. Chỉ TÊN, không email: vai `giam_sat` xem được
-// nhật ký nhưng không xem được danh sách tài khoản. Tên là giá trị HIỆN TẠI, chuỗi băm vẫn giữ mã gốc.
+// nhật ký nhưng không xem được danh sách tài khoản (email chỉ còn ở cột `sau` của dòng tạo tài khoản và đổi email, cần để kiểm chuỗi băm). Tên là giá trị HIỆN TẠI, chuỗi băm vẫn giữ mã gốc.
 async function tenDoiTuong(db: D1Database, dong: readonly { ai: string; doi_tuong: string | null }[]): Promise<Record<string, string>> {
   const can = new Set(dong.flatMap((d) => [d.ai, d.doi_tuong ?? '']));
   const r = await db
@@ -654,6 +694,25 @@ async function kiemChuoiKiemToan(n: NguPhien): Promise<KetQua> {
 }
 
 // ---------- Định tuyến ----------
+
+// Người qua được Access nhưng không có quyền vào (chưa cấp vai trò, bị khoá, đã xoá): ghi MỘT dòng mỗi người, mỗi lý do, mỗi ngày (UTC), kẻ dò không làm phình chuỗi kiểm
+// toán. Email che bớt (nhật ký chỉ-thêm, vai `giam_sat` xem được). Ghi hỏng không đổi kết quả 403.
+async function ghiTuChoi(n: Ngu, ma: string, taiKhoanId: string | null): Promise<void> {
+  const khoa = await sha256Hex(`tu-choi\n${ma}\n${n.email}`);
+  if (!(await n.env.RL_DOC.limit({ key: `tc:${khoa}` })).success) return;
+  // Đọc trước, chỉ ghi ở lượt đầu: người bị khoá gọi lặp không đốt được hạn mức ghi D1 (T47). Dấu "đã ghi" nằm cùng lô với dòng kiểm toán, ghi hỏng thì
+  // lượt sau ghi lại; hai lượt song song thì khoá chính loại một lô.
+  const ngay = Math.floor(n.bay / 1000 / 86400) * 86400;
+  if (await n.db.prepare('SELECT 1 AS co FROM dem_tan_suat WHERE khoa = ? AND cua_so = ?').bind(khoa, ngay).first()) return;
+  const dau = n.db.prepare('INSERT INTO dem_tan_suat (khoa, cua_so, dem) VALUES (?, ?, 1)').bind(khoa, ngay);
+  await ghi(n, 'he-thong', 'truy_cap.tu_choi', taiKhoanId === null ? `email:${cheEmail(n.email)}` : `tk:${taiKhoanId}`, [dau], { lyDo: ma });
+  await donTanSuat(n.db, n.bay);
+}
+
+export function cheEmail(email: string): string {
+  const i = email.lastIndexOf('@');
+  return i < 1 ? '***' : `${Array.from(email)[0] ?? ''}***${email.slice(i)}`;
+}
 
 const ID = '([A-Za-z0-9_-]{16})';
 
@@ -680,6 +739,7 @@ export const DUONG_PHIEN: readonly DuongPhien[] = [
   ['POST', /^\/api\/he-thong\/hai-nguoi\/bat$/, (n) => batHaiNguoi(n), 'nhay'],
   ['GET', /^\/api\/kiem-toan$/, (n, _m, url) => dsKiemToan(n, url)],
   ['GET', /^\/api\/kiem-toan\/kiem-chuoi$/, (n) => kiemChuoiKiemToan(n)],
+  ['GET', /^\/api\/van-hanh$/, (n) => vanHanh(n)],
   ['POST', /^\/api\/he-thong\/dong-bang\/go$/, (n) => goDongBang(n), 'nhay'],
   ...DUONG_DANH_BA,
   ...DUONG_PHAT_HANH,
@@ -707,7 +767,10 @@ async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<Ke
   const n: Ngu = { req, env, db: env.DB, bay, email: dt.email, ip: req.headers.get('cf-connecting-ip') ?? '', than, rao: [] };
 
   const nd = await docNguoiDung(n.db, n.email, bay);
-  if (!nd.ok) return { res: json({ loi: nd.ma }, 403), ma: nd.ma };
+  if (!nd.ok) {
+    await ghiTuChoi(n, nd.ma, nd.tai_khoan_id).catch(() => undefined);
+    return { res: json({ loi: nd.ma }, 403), ma: nd.ma };
+  }
   const tk = nd.nguoi;
   const gioi = ghiYeuCau ? env.RL_GHI : env.RL_DOC;
   const { success } = await gioi.limit({ key: `tk:${tk.tai_khoan_id}` });

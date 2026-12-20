@@ -98,7 +98,8 @@ trùng khoá). In số phát hành, lúc phát, số nhóm/mục. Mã thoát 0 �
 2. D1 và R2 không chung giao dịch: một lượt ký đang chạy đúng lúc bấm có thể vẫn ghi xong. **Sau khi bấm, chờ 1 phút rồi** chạy mục 5 và so số
    phát hành với số cuối ở tab Phát hành. Lệch ⇒ có bản phát lọt: xem dòng kiểm toán `danh_ba.ky.da_phat`/`danh_ba.ky.khong_ro`, quyết định rút
    bản đó (mục 7).
-3. Gỡ đóng băng: đề nghị qua `/nhay/api/he-thong/dong-bang/go`, luôn cần một người phát hành KHÁC người đề nghị.
+3. Gỡ đóng băng: đề nghị qua `/nhay/api/he-thong/dong-bang/go`, luôn cần một người phát hành KHÁC người đề nghị. Chỉ có một
+   người phát hành ⇒ cửa khẩn cấp `--go-dong-bang` (`SU-CO-QUAN-TRI.md` mục 2 bước 7).
 
 ## 7. Rút bản (bản đang phục vụ sai hoặc độc)
 
