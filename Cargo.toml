@@ -17,7 +17,7 @@ tmylink-url = { path = "crates/tmylink-url" }
 # P7 - đồng bộ thiết bị (ADR-0008, phiếu HD1R): ghim THẺ có chú thích v0.10.0 (commit 8afaf74, có `Node::open_with_store`).
 tsulink = { git = "https://github.com/tsumind-org/tsulink", tag = "v0.13.1" }
 # rusqlite 0.43 kéo libsqlite3-sys 0.40.0 - đúng bản đã vá ở third_party (ADR-0004).
-rusqlite = { version = "0.43.0", features = ["bundled"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 thiserror = "2.0.21"
 zeroize = "1.9.2"
 getrandom = "0.4.3"
@@ -42,9 +42,9 @@ url = "2.5.9"
 wiremock = "0.6"
 clap = { version = "4.6.10", features = ["derive"] }
 # P5 - nhập/xuất sổ văn bản CSV/XLSX (bộ đọc dữ liệu không tin cậy: giới hạn cỡ + fuzz, THREAT_MODEL T21).
-calamine = { version = "0.39.0", default-features = false }
+calamine = { version = "0.40.0", default-features = false }
 csv = "1.4.0"
-rust_xlsxwriter = { version = "0.105.0", default-features = false }
+rust_xlsxwriter = { version = "0.106.0", default-features = false }
 # Chỉ để đọc cỡ giải nén khai trong XLSX trước khi mở (cùng bản calamine dùng).
 zip = { version = "9.9.0", default-features = false }
 
