@@ -1,5 +1,6 @@
-// Trường "thông tin sổ" của văn bản: kiểm + chuẩn hoá từng trường (dong-bo.md mục 1). Trường giao việc/tiến độ thêm ở TT2/TT5 theo cùng khuôn.
-import { chuoi, coDauHieuMat, laNgay } from './chuan-hoa';
+// Trường của văn bản: kiểm + chuẩn hoá KHUÔN từng trường (dong-bo.md mục 1). Ràng buộc tham chiếu (người/bộ phận có thật, hoạt động, người
+// chủ trì thuộc bộ phận chủ trì, hạn ≥ ngày nhận) kiểm trong Durable Object vì cần dữ liệu. Trường tiến độ thêm ở TT4/TT5 theo cùng khuôn.
+import { chuoi, coDauHieuMat, laNgay, laUuidV7 } from './chuan-hoa';
 import type { MaLoi } from './phan-hoi';
 
 export type GiaTri = string | number | null;
@@ -48,8 +49,39 @@ export const TRUONG_SO: Readonly<Record<string, KiemTruong>> = {
   ghi_chu_so: chuoiCoTran(4000)('ghi_chu_so'),
 };
 
-// Trường chữ tự do phải qua bộ lọc dấu hiệu độ mật (ADR-0022 mục 2.7). Giao việc thêm `y_kien_chi_dao` ở TT2.
-export const TRUONG_LOC_MAT: readonly string[] = ['trich_yeu', 'ghi_chu_so', 'so_ky_hieu', 'co_quan_ban_hanh'];
+function idHoacRong(ten: string): KiemTruong {
+  return (x) => {
+    if (x === null) return null;
+    if (!laUuidV7(x)) throw new LoiTruong('du_lieu_sai', ten);
+    return x;
+  };
+}
+
+// Mảng mã định danh: không trùng, trong trần; lưu dạng JSON (giữ thứ tự người dùng chọn).
+function mangId(ten: string, tran: number): KiemTruong {
+  return (x) => {
+    if (!Array.isArray(x) || x.length > tran || !x.every(laUuidV7) || new Set(x).size !== x.length) throw new LoiTruong('du_lieu_sai', ten);
+    return JSON.stringify(x);
+  };
+}
+
+// Trường giao việc (quyen.json `giao_viec`, `phan_phoi`, `chia_se`).
+export const TRUONG_GIAO: Readonly<Record<string, KiemTruong>> = {
+  bo_phan_chu_tri: idHoacRong('bo_phan_chu_tri'),
+  nguoi_chu_tri: idHoacRong('nguoi_chu_tri'),
+  bo_phan_phoi_hop: mangId('bo_phan_phoi_hop', 50),
+  nguoi_phoi_hop: mangId('nguoi_phoi_hop', 100),
+  lanh_dao_chi_dao: idHoacRong('lanh_dao_chi_dao'),
+  y_kien_chi_dao: chuoiCoTran(4000)('y_kien_chi_dao'),
+  han_xu_ly: ngayHoacRong('han_xu_ly'),
+  ket_qua_du_kien: chuoiCoTran(2000)('ket_qua_du_kien'),
+  chia_se: mangId('chia_se', 100),
+};
+
+const TRUONG_VB: Readonly<Record<string, KiemTruong>> = { ...TRUONG_SO, ...TRUONG_GIAO };
+
+// Trường chữ tự do phải qua bộ lọc dấu hiệu độ mật (ADR-0022 mục 2.7).
+export const TRUONG_LOC_MAT: readonly string[] = ['trich_yeu', 'ghi_chu_so', 'so_ky_hieu', 'co_quan_ban_hanh', 'y_kien_chi_dao', 'ket_qua_du_kien'];
 
 // Kiểm `du_lieu` của lệnh: chỉ các trường `duocPhep`, mỗi trường đúng khuôn. Lỗi khuôn ⇒ `truong_la`/`du_lieu_sai`; dấu hiệu mật ⇒
 // `nghi_van_ban_mat` (kiểm SAU quyền, theo thứ tự dong-bo.md mục 3 - nên trả riêng `mat` để bên gọi quyết thời điểm).
@@ -57,7 +89,7 @@ export function kiemTruongSo(duLieu: Record<string, unknown>, duocPhep: readonly
   const gt: Record<string, GiaTri> = {};
   let mat = false;
   for (const [k, x] of Object.entries(duLieu)) {
-    const kiem = Object.hasOwn(TRUONG_SO, k) ? TRUONG_SO[k] : undefined;
+    const kiem = Object.hasOwn(TRUONG_VB, k) ? TRUONG_VB[k] : undefined;
     if (kiem === undefined || !duocPhep.includes(k)) throw new LoiTruong('truong_la', k.slice(0, 40));
     const v = kiem(x);
     if (typeof v === 'string' && TRUONG_LOC_MAT.includes(k) && coDauHieuMat(v)) mat = true;

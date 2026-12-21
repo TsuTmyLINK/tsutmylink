@@ -121,7 +121,7 @@ describe('quyền và nhật ký', () => {
 
   it('khởi tạo trùng đơn vị ⇒ 409 xung_dot (không 500)', async () => {
     const dv = await taoDonViGia();
-    const r = await goi('/thu/don-vi', { v: 1, don_vi: { id: dv.don_vi, ten: 'THỬ Trùng' }, bo_phan: [], tai_khoan: [], thiet_bi: [] });
+    const r = await goi('/thu/don-vi', { v: 1, don_vi: { id: dv.don_vi, ten: 'THỬ Trùng' }, bo_phan: [], tai_khoan: [] });
     expect(r.status).toBe(409);
   });
 });

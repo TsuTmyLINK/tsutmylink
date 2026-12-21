@@ -1,4 +1,5 @@
-// Nghiệm thu TT1 trên STAGING (chỉ dữ liệu giả): lệnh giả tạo/sửa văn bản, seq tăng đúng, kiểm toán ghi đủ, sao lưu age, khôi phục ra đúng dữ liệu.
+// Nghiệm thu TT1 + TT2 trên STAGING (chỉ dữ liệu giả): cấp mã ⇒ kích hoạt thiết bị bằng khoá P-256 ⇒ ký thách thức lấy phiên ⇒ lệnh qua
+// `POST /v1/lenh` (tạo/sửa văn bản, seq, trộn, xung đột, quyền, idempotency) ⇒ thu hồi có hiệu lực ngay ⇒ kiểm toán ⇒ sao lưu age ⇒ khôi phục.
 // Cần: biến KHOA_THU (secret staging) và AGE_DANH_TINH_THU (khoá riêng age CỦA STAGING) nạp từ tệp env, KHÔNG in;
 //       CLOUDFLARE_API_TOKEN đọc được R2 (wrangler r2 object get).
 //   set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; . ~/.config/tsumind/cloudflare-tsumind-workers.env; set +a
@@ -8,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, webcrypto } from 'node:crypto';
 
 const GOC = 'https://api-thu-tmylink.tsumind.com';
 const BUCKET = 'tsutmylink-api-saoluu-thu';
@@ -49,7 +50,6 @@ kiem(tieuDe.get('content-security-policy')?.includes("default-src 'none'") && ti
 const dv = uuid7();
 const bp = uuid7();
 const tk = { vt: uuid7(), ct: uuid7(), cc: uuid7() };
-const tb = { vt: uuid7(), ct: uuid7(), cc: uuid7() };
 const tao = await goi('/thu/don-vi', {
   v: 1,
   don_vi: { id: dv, ten: `THỬ Nghiệm thu TT1 ${new Date().toISOString().slice(0, 16)}` },
@@ -59,16 +59,44 @@ const tao = await goi('/thu/don-vi', {
     { id: tk.ct, ho_ten: 'Chủ tịch Giả', vai_tro: 'lanh_dao' },
     { id: tk.cc, ho_ten: 'Công chức Giả', vai_tro: 'cong_chuc', bo_phan: bp },
   ],
-  thiet_bi: [
-    { id: tb.vt, tai_khoan: tk.vt, ten: 'Máy văn thư', nen_tang: 'windows' },
-    { id: tb.ct, tai_khoan: tk.ct, ten: 'Máy chủ tịch', nen_tang: 'android' },
-    { id: tb.cc, tai_khoan: tk.cc, ten: 'Máy công chức', nen_tang: 'android' },
-  ],
 });
 kiem(tao.status === 201, `khởi tạo đơn vị giả ${dv}`);
-const seq0 = tao.j.trang_thai.seq;
 
-const lenh = async (thietBi, ...lo) => (await goi('/thu/lenh', { v: 1, thiet_bi: thietBi, lenh: lo.map((l) => ({ khoa: uuid7(), du_lieu: {}, ...l })) })).j.ket_qua;
+// ---------- TT2: kích hoạt + phiên như app thật ----------
+const b64u = (b) => Buffer.from(b).toString('base64url');
+async function guiCong(duong, than, phien) {
+  const r = await fetch(`${GOC}${duong}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(phien ? { authorization: `Bearer ${phien}` } : {}) },
+    body: JSON.stringify(than),
+  });
+  return { status: r.status, j: await r.json() };
+}
+async function kichHoat(taiKhoan, ten) {
+  const ma = (await goi('/thu/ma-kich-hoat', { v: 1, don_vi: dv, tai_khoan: taiKhoan })).j.ma;
+  const khoa = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+  const spki = b64u(await webcrypto.subtle.exportKey('spki', khoa.publicKey));
+  const r = await guiCong('/v1/thiet-bi/kich-hoat', { v: 1, ma: ma.ma, khoa_cong_khai: spki, ten_thiet_bi: ten, nen_tang: 'windows' });
+  return { id: r.j.thiet_bi, status: r.status, ma: ma.ma, khoa };
+}
+async function dangNhap(t) {
+  const tt = (await guiCong('/v1/phien/thach-thuc', { v: 1, thiet_bi: t.id })).j.thach_thuc;
+  const ky = await webcrypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, t.khoa.privateKey, new TextEncoder().encode(`tmylink-phien-v1\n${t.id}\n${tt}\napi-thu-tmylink.tsumind.com`));
+  const r = await guiCong('/v1/phien', { v: 1, thiet_bi: t.id, thach_thuc: tt, chu_ky: b64u(ky) });
+  t.phien = r.j.phien;
+  return r;
+}
+const tb = { vt: await kichHoat(tk.vt, 'Máy văn thư'), ct: await kichHoat(tk.ct, 'Máy chủ tịch'), cc: await kichHoat(tk.cc, 'Máy công chức') };
+kiem(Object.values(tb).every((t) => t.status === 201), 'kích hoạt 3 thiết bị bằng mã một lần + khoá P-256');
+kiem((await guiCong('/v1/thiet-bi/kich-hoat', { v: 1, ma: tb.vt.ma, khoa_cong_khai: 'AAAA', ten_thiet_bi: 'x', nen_tang: 'windows' })).status === 401, 'mã đã dùng ⇒ 401');
+const p0 = await dangNhap(tb.vt);
+kiem(p0.status === 200 && p0.j.vai_tro === 'van_thu', 'ký thách thức ⇒ phiên 10 phút');
+await dangNhap(tb.ct);
+await dangNhap(tb.cc);
+kiem((await guiCong('/v1/lenh', { v: 1, lenh: [] })).status === 401, 'lệnh không phiên ⇒ 401');
+const seq0 = (await goi(`/thu/don-vi/${dv}`)).j.trang_thai.seq;
+
+const lenh = async (t, ...lo) => (await guiCong('/v1/lenh', { v: 1, lenh: lo.map((l) => ({ khoa: uuid7(), du_lieu: {}, ...l })) }, t.phien)).j.ket_qua;
 const id = uuid7();
 const khoa = uuid7();
 const [a] = await lenh(tb.vt, { khoa, loai: 'tao_van_ban', id, du_lieu: { chieu: 'den', so_ky_hieu: '1/THU', trich_yeu: 'Văn bản giả nghiệm thu', do_khan: 0 } });
@@ -84,11 +112,17 @@ kiem(e?.ma_loi === 'khong_du_quyen', 'công chức tạo ⇒ khong_du_quyen');
 const [f] = await lenh(tb.vt, { khoa, loai: 'tao_van_ban', id, du_lieu: { chieu: 'den', trich_yeu: 'Văn bản giả nghiệm thu' } });
 kiem(f?.ket_qua === 'trung' && f.seq === a.seq, 'gửi lại cùng khoá ⇒ trung, không áp lần hai');
 
-const tt = (await goi(`/thu/don-vi/${dv}`)).j.trang_thai;
-kiem(tt.seq === seq0 + 3, `seq cuối ${tt.seq} = ${seq0 + 3}`);
+const ttTruoc = (await goi(`/thu/don-vi/${dv}`)).j.trang_thai;
+kiem(ttTruoc.seq === seq0 + 3, `seq sau lệnh ${ttTruoc.seq} = ${seq0 + 3}`);
 const nk = (await goi(`/thu/don-vi/${dv}/nhat-ky?tu=0`)).j.dong;
-const cuaLenh = nk.filter((x) => x.nguoi !== 'he_thong');
+const cuaLenh = nk.filter((x) => ['tao_van_ban', 'sua_thong_tin_so'].includes(x.hanh_dong));
 kiem(cuaLenh.length === 5 && cuaLenh.every((x) => x.thiet_bi && x.hanh_dong && x.ket_qua && x.bam_chuoi), `kiểm toán ghi đủ 5 lệnh (kể cả bị từ chối): ${cuaLenh.map((x) => x.ket_qua).join(', ')}`);
+kiem(nk.some((x) => x.hanh_dong === 'kich_hoat') && nk.some((x) => x.hanh_dong === 'dang_nhap'), 'kiểm toán ghi kích hoạt + đăng nhập');
+kiem(!JSON.stringify(nk).includes(tb.vt.ma), 'mã kích hoạt rõ không nằm trong kiểm toán');
+// Thu hồi bằng trang quản trị nghiệm thu ở mốc B (giao diện); ở đây kiểm thiết bị lạ.
+const la = await guiCong('/v1/phien/thach-thuc', { v: 1, thiet_bi: uuid7() });
+kiem(la.status === 401 && la.j.xoa_ban_dem === true, 'thiết bị lạ ⇒ 401 thu_hoi + xoa_ban_dem');
+const tt = (await goi(`/thu/don-vi/${dv}`)).j.trang_thai;
 kiem(tt.chuoi_toan_ven === true, 'chuỗi băm kiểm toán toàn vẹn');
 
 const sl = (await goi('/thu/sao-luu', { v: 1, don_vi: dv })).j.ket_qua[0];
@@ -110,5 +144,5 @@ try {
   rmSync(tam, { recursive: true, force: true });
 }
 
-console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 (staging): ĐẠT' : `\nNGHIỆM THU TT1 (staging): ${soLoi} mục TRƯỢT`);
+console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 (staging): ${soLoi} mục TRƯỢT`);
 process.exit(soLoi === 0 ? 0 : 1);
