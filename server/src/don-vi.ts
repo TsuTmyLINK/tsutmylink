@@ -76,6 +76,7 @@ export type KetQuaQuanTri =
       ma?: { ma: string; bam: string; het_han: number };
       thiet_bi_thu_hoi: string[];
       thiet_bi_huy_phien: string[];
+      thiet_bi_mo_lai?: string[];
       ma_huy: string[];
     }
   | { ok: false; ma_loi: MaLoi };
@@ -416,6 +417,10 @@ export class DonVi extends DurableObject<Env> {
       lanh_dao_chi_dao: chuoiHoacNull(gt['lanh_dao_chi_dao']),
     };
     if (!duocXem('van_ban', nguoi, { van_ban: vbMoi })) throw new LoiLenh('khong_du_quyen');
+    // quyen.json ghi chú tao_van_ban: lãnh đạo phụ trách giao bộ phận chủ trì thì bộ phận đó phải trong phạm vi (tự chỉ đạo không đủ để giao
+    // việc cho bộ phận ngoài phạm vi - rà độc lập PR #137).
+    if (nguoi.vai_tro === 'lanh_dao' && nguoi.phu_trach.length > 0 && vbMoi.bo_phan_chu_tri !== null && !nguoi.phu_trach.includes(vbMoi.bo_phan_chu_tri))
+      throw new LoiLenh('khong_du_quyen');
     if (mat) throw new LoiLenh('nghi_van_ban_mat');
     this.kiemGiao(gt, null);
     if (this.docVanBan(l.id) !== null) throw new LoiLenh('du_lieu_sai');
@@ -666,10 +671,12 @@ export class DonVi extends DurableObject<Env> {
         if (truoc === null) throw new LoiLenh('khong_tim_thay');
         this.choPhepQT('khoa_tai_khoan', nl, { dich: { id: l.id, vai_tro: truoc['vai_tro'] as VaiTro } });
         const sau = this.suaBanGhi('tai_khoan', truoc, { trang_thai: l.khoa ? 'khoa' : 'hoat_dong' }, nl.ma, 'khoa_tai_khoan');
-        if (!l.khoa) return ok({ ban_ghi: dongRa(sau) });
         const tb = this.thietBiHoatDong(l.id);
+        // Mở khoá ⇒ thiết bị còn hoạt động của tài khoản dùng lại được (D1 bỏ cờ thu hồi). Khoá ⇒ D1 đánh dấu thu hồi các thiết bị nhưng GIỮ
+        // phiên: yêu cầu kế trả `401 thu_hoi` + `xoa_ban_dem` (dong-bo.md mục 2.6), giống thu hồi thiết bị (rà độc lập PR #137).
+        if (!l.khoa) return ok({ ban_ghi: dongRa(sau), thiet_bi_mo_lai: tb });
         this.dongKetNoi(tb, 4401);
-        return ok({ ban_ghi: dongRa(sau), thiet_bi_huy_phien: tb, ma_huy: this.huyMaCho(l.id) });
+        return ok({ ban_ghi: dongRa(sau), thiet_bi_thu_hoi: tb, ma_huy: this.huyMaCho(l.id) });
       }
       case 'cap_ma_kich_hoat': {
         const truoc = this.docDong('tai_khoan', l.id);
@@ -779,10 +786,44 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // Huỷ thiết bị vừa kích hoạt khi Worker không ghi được định tuyến D1 (giữ DO và D1 nhất quán).
-  huyKichHoat(thietBi: string): void {
+  // Mã được trả lại (bỏ `dung_luc`) để người dùng thử lại mà không phải xin mã mới (rà độc lập PR #137).
+  huyKichHoat(thietBi: string, bam: string): void {
     this.ctx.storage.transactionSync(() => {
       const truoc = this.docDong('thiet_bi', thietBi);
       if (truoc?.['trang_thai'] === 'hoat_dong') this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong', 'huy_kich_hoat');
+      this.sql.exec('UPDATE ma_kich_hoat SET dung_luc = NULL WHERE bam = ? AND huy_luc IS NULL', bam);
+    });
+  }
+
+  // ---------- khôi phục: giữ trạng thái an ninh HIỆN TẠI (rà độc lập PR #137) ----------
+
+  // Trạng thái tài khoản + thiết bị của DO đang chạy, để DO khôi phục áp lại: bản sao lưu cũ không được mở khoá lại tài khoản đã khoá, nâng
+  // lại quyền đã hạ, hay hồi sinh thiết bị đã thu hồi sau mốc sao lưu.
+  anNinh(): { tai_khoan: Record<string, SqlStorageValue>[]; thiet_bi_thu_hoi: string[] } {
+    return {
+      tai_khoan: this.sql.exec<Dong>('SELECT id, ho_ten, chuc_vu, bo_phan, vai_tro, phu_trach, trang_thai FROM tai_khoan').toArray(),
+      thiet_bi_thu_hoi: this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'thu_hoi'").toArray().map((r) => r.id),
+    };
+  }
+
+  // Áp trạng thái an ninh của DO cũ vào DO vừa nạp. Tài khoản chỉ có ở DO cũ (tạo sau mốc sao lưu) ⇒ trả về để người vận hành tạo lại.
+  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[] } {
+    return this.ctx.storage.transactionSync(() => {
+      const thieu: string[] = [];
+      for (const t of cu.tai_khoan) {
+        const truoc = this.docDong('tai_khoan', sv(t['id']));
+        if (truoc === null) {
+          thieu.push(sv(t['id']));
+          continue;
+        }
+        const doi = Object.fromEntries(Object.entries(t).filter(([k, v]) => k !== 'id' && truoc[k] !== v));
+        if (Object.keys(doi).length > 0) this.suaBanGhi('tai_khoan', truoc, doi, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
+      }
+      for (const id of cu.thiet_bi_thu_hoi) {
+        const truoc = this.docDong('thiet_bi', id);
+        if (truoc?.['trang_thai'] === 'hoat_dong') this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
+      }
+      return { tai_khoan_thieu: thieu };
     });
   }
 

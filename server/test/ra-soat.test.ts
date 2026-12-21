@@ -4,7 +4,8 @@ import { env } from 'cloudflare:workers';
 import { Decrypter } from 'age-encryption';
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/chuan-hoa';
-import { goi, lenh, taoDonViGia, uuid7 } from './tien-ich';
+import { lenhQuanTri } from '../src/quan-tri';
+import { goi, guiLo, lenh, taoDonViGia, uuid7 } from './tien-ich';
 
 const VB = { chieu: 'den', trich_yeu: 'Văn bản giả', do_khan: 0 };
 
@@ -123,5 +124,31 @@ describe('quyền và nhật ký', () => {
     const dv = await taoDonViGia();
     const r = await goi('/thu/don-vi', { v: 1, don_vi: { id: dv.don_vi, ten: 'THỬ Trùng' }, bo_phan: [], tai_khoan: [] });
     expect(r.status).toBe(409);
+  });
+});
+
+describe('khôi phục giữ trạng thái an ninh hiện tại (rà độc lập PR #137)', () => {
+  it('khoá tài khoản, thu hồi thiết bị, hạ quyền SAU mốc sao lưu vẫn giữ sau khi khôi phục; tài khoản tạo sau mốc được báo để tạo lại', async () => {
+    const dv = await taoDonViGia();
+    const b = await banSaoLuu(dv.don_vi);
+    const CHU = { loai: 'he_thong', id: 'chu-test' } as const;
+    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'khoa_tai_khoan', id: dv.tk.cong_chuc_a, khoa: true });
+    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'thu_hoi_thiet_bi', id: dv.tb.van_thu });
+    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'sua_tai_khoan', id: dv.tk.chu_tich, thay: { phu_trach: [dv.bp.a] } });
+    const moi = uuid7();
+    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'tao_tai_khoan', id: moi, ho_ten: 'Mới', chuc_vu: '', bo_phan: dv.bp.a, vai_tro: 'cong_chuc', phu_trach: [] });
+    const r = await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: b, chuyen: true });
+    expect(r.status).toBe(200);
+    const kp = await r.json<{ do_ten: string; tai_khoan_thieu: string[]; trang_thai: { chuoi_toan_ven: boolean } }>();
+    expect(kp.tai_khoan_thieu).toEqual([moi]);
+    expect(kp.trang_thai.chuoi_toan_ven).toBe(true);
+    await runInDurableObject(env.DON_VI.get(env.DON_VI.idFromName(kp.do_ten)), (_o, st) => {
+      const sql = st.storage.sql;
+      expect(sql.exec<{ t: string }>('SELECT trang_thai AS t FROM tai_khoan WHERE id = ?', dv.tk.cong_chuc_a).one().t).toBe('khoa');
+      expect(sql.exec<{ t: string }>('SELECT trang_thai AS t FROM thiet_bi WHERE id = ?', dv.tb.van_thu).one().t).toBe('thu_hoi');
+      expect(sql.exec<{ p: string }>('SELECT phu_trach AS p FROM tai_khoan WHERE id = ?', dv.tk.chu_tich).one().p).toBe(JSON.stringify([dv.bp.a]));
+    });
+    const kq = await guiLo(dv.tb.cong_chuc_a, { v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: VB }] });
+    expect(kq.status).toBe(401);
   });
 });

@@ -202,11 +202,11 @@ describe('thu hồi và khoá có hiệu lực ngay', () => {
     expect((await lenh(tb2.id, { loai: 'tao_van_ban', id: uuid7(), du_lieu: VB }))[0]?.ket_qua).toBe('ap');
   });
 
-  it('khoá tài khoản ⇒ mọi phiên bị huỷ, đăng nhập lại ⇒ thu_hoi; mở khoá ⇒ đăng nhập lại được', async () => {
+  it('khoá tài khoản ⇒ phiên đang có trả 401 thu_hoi + xoa_ban_dem, đăng nhập lại ⇒ thu_hoi; mở khoá ⇒ đăng nhập lại được', async () => {
     const dv = await taoDonViGia();
     await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'khoa_tai_khoan', id: dv.tk.cong_chuc_a, khoa: true });
-    const n = await env.DB.prepare('SELECT count(*) AS n FROM phien WHERE thiet_bi = ?').bind(dv.tb.cong_chuc_a).first<{ n: number }>();
-    expect(n?.n).toBe(0);
+    const cu = await guiLo(dv.tb.cong_chuc_a, { v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: VB }] });
+    expect(await cu.json()).toEqual({ v: 1, loi: 'thu_hoi', xoa_ban_dem: true });
     const tb = thietBiGia(dv.tb.cong_chuc_a);
     const r = await dangNhap(tb);
     expect(r.status).toBe(401);

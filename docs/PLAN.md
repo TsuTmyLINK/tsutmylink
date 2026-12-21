@@ -836,6 +836,10 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > quyết, kiểm lại mọi lệnh); thu hồi thiết bị GIỮ dòng phiên để phiên cũ trả `401 thu_hoi` + `xoa_ban_dem` (không phải `chua_dang_nhap`);
 > "5 lần sai mỗi mã" áp cho mã ĐÚNG gửi khoá hỏng (mã sai không gắn được với mã nào - chặn bằng 60 bit + 10 lần/15 phút/IP); không chuyển bảng
 > sang `STRICT` (phải dựng lại bảng có trigger, CHECK đã chặn kiểu ở cột quan trọng; xét lại khi có migration lớn).
+> Rà độc lập opus PR #137 (ĐẠT CÓ GÓP Ý) đã xử lý: khôi phục áp lại trạng thái an ninh của DO cũ; khoá tài khoản ⇒ `thu_hoi` như thu hồi thiết
+> bị; bộ phận chủ trì của lãnh đạo phụ trách phải trong phạm vi; huỷ kích hoạt trả lại mã; đặc tả đếm sai mã. Chuyển đi: 👤 quản trị đơn vị tự
+> cấp danh tính để đọc văn bản (T64 rủi ro còn lại - chọn báo thiết bị mới và/hoặc vai trò thấy rộng do chủ hệ thống duyệt); đối chiếu neo D1
+> với chuỗi trong DO (lúc nạp sao lưu + giám sát) ⇒ TT8.
 
 - [ ] Trang quản trị (sau Access): đơn vị, bộ phận, tài khoản, vai trò, phụ trách bộ phận; cấp mã kích hoạt (QR + 12 ký tự, 24 giờ, băm);
   danh sách thiết bị, thu hồi; khoá tài khoản (21/12 mốc A: máy chủ xong - `server/src/quan-tri.ts` (`QuanTriApi`: `danhSachDonVi`, `taoDonVi`,

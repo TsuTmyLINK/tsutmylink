@@ -302,8 +302,11 @@ describe('lãnh đạo phụ trách tạo văn bản (phát hiện TT1)', () => 
     expect(await tao({ bo_phan_chu_tri: m.bp.b })).toBe('khong_du_quyen');
     expect(await tao({ lanh_dao_chi_dao: m.tk.ct })).toBe('khong_du_quyen');
     expect(await tao({ bo_phan_chu_tri: m.bp.a })).toBe('ap');
-    expect(await tao({ bo_phan_chu_tri: m.bp.b, bo_phan_phoi_hop: [m.bp.a] })).toBe('ap');
-    expect(await tao({ bo_phan_chu_tri: m.bp.b, lanh_dao_chi_dao: m.tk.pa })).toBe('ap');
+    expect(await tao({ bo_phan_phoi_hop: [m.bp.a] })).toBe('ap');
+    expect(await tao({ lanh_dao_chi_dao: m.tk.pa })).toBe('ap');
+    // Bộ phận chủ trì ngoài phạm vi ⇒ từ chối, kể cả khi tự chỉ đạo hoặc có bộ phận phối hợp trong phạm vi (quyen.json ghi chú tao_van_ban).
+    expect(await tao({ bo_phan_chu_tri: m.bp.b, bo_phan_phoi_hop: [m.bp.a] })).toBe('khong_du_quyen');
+    expect(await tao({ bo_phan_chu_tri: m.bp.b, lanh_dao_chi_dao: m.tk.pa })).toBe('khong_du_quyen');
     // Chủ tịch (không phụ trách) tạo không cần gì thêm.
     expect((await lenh(m.tb.ct, { loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Việc' } }))[0]?.ket_qua).toBe('ap');
   });

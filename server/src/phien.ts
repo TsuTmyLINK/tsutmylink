@@ -66,7 +66,11 @@ export async function kichHoat(req: Request, env: Env): Promise<Response> {
       env.DB.prepare('DELETE FROM ma_kich_hoat WHERE bam = ?').bind(bam),
     ]);
   } catch (e) {
-    await stub.huyKichHoat(id);
+    try {
+      await stub.huyKichHoat(id, bam);
+    } catch {
+      console.error(JSON.stringify({ su_kien: 'huy_kich_hoat_loi', don_vi: dinhTuyen.don_vi }));
+    }
     throw e;
   }
   return json({ v: V, thiet_bi: id, tai_khoan: kq.tai_khoan, don_vi: kq.don_vi }, 201);

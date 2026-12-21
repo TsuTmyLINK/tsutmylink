@@ -123,6 +123,7 @@ export async function lenhQuanTri(env: Env, tn: TacNhan, donVi: unknown, x: unkn
   // đang mở biết phải xoá bản đệm ngay ở yêu cầu kế.
   for (const t of kq.thiet_bi_thu_hoi) lo.push(env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 1 WHERE id = ?').bind(t));
   for (const t of kq.thiet_bi_huy_phien) lo.push(env.DB.prepare('DELETE FROM phien WHERE thiet_bi = ?').bind(t));
+  for (const t of kq.thiet_bi_mo_lai ?? []) lo.push(env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 0 WHERE id = ?').bind(t));
   if (lo.length > 0) await env.DB.batch(lo);
   const ra: KetQuaLenhQT = {};
   if (kq.ban_ghi !== undefined) ra.ban_ghi = kq.ban_ghi;
@@ -133,9 +134,14 @@ export async function lenhQuanTri(env: Env, tn: TacNhan, donVi: unknown, x: unkn
 
 // Khôi phục đơn vị từ bản sao lưu ĐÃ GIẢI MÃ (giải mã ở máy người vận hành; khoá riêng age không lên máy chủ) vào một DO MỚI; `chuyen` ⇒ đổi
 // định tuyến sang DO mới (DO cũ giữ nguyên để đối chiếu). Nguồn gốc (T63): băm của bản nạp phải khớp một lượt sao lưu ĐẠT của chính đơn vị.
-export async function khoiPhucDonVi(env: Env, donVi: unknown, ban: unknown, chuyen: boolean): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai }> {
+export async function khoiPhucDonVi(
+  env: Env,
+  donVi: unknown,
+  ban: unknown,
+  chuyen: boolean,
+): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[] }> {
   if (!laUuidV7(donVi) || !laDoiTuong(ban) || ban['don_vi'] !== donVi) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không thuộc đơn vị này.');
-  await doTen(env, donVi);
+  const doCu = await doTen(env, donVi);
   const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, ban['bam']).first();
   if (nguon === null) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không khớp lượt sao lưu nào của máy chủ.');
   const doMoi = `${donVi}~kp-${String(Date.now())}`;
@@ -148,9 +154,17 @@ export async function khoiPhucDonVi(env: Env, donVi: unknown, ban: unknown, chuy
     if (m === null) throw e;
     throw new LoiApi('du_lieu_sai', (m[1] ?? '').slice(0, 200));
   }
+  // Trước khi chuyển: áp trạng thái an ninh HIỆN TẠI của DO cũ (khoá, vai trò, phụ trách, thiết bị thu hồi) vào DO mới - bản sao lưu cũ không
+  // được mở lại quyền đã thu. Không đọc được DO cũ ⇒ không chuyển (đóng an toàn). Tài khoản tạo sau mốc sao lưu ⇒ trả về để tạo lại.
+  let thieu: string[] = [];
+  if (chuyen) {
+    const moi = stubDonVi(env, doMoi);
+    thieu = (await moi.apAnNinh(await stubDonVi(env, doCu).anNinh())).tai_khoan_thieu;
+    trangThai = await moi.trangThai();
+    await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(doMoi, donVi).run();
+  }
   // Thiết bị + phiên giữ nguyên (định tuyến theo đơn vị, không theo tên DO); DO mới có cùng bảng thiết bị.
-  if (chuyen) await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(doMoi, donVi).run();
-  return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai };
+  return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu };
 }
 
 async function boc<T>(f: () => Promise<T>): Promise<TraVe<T>> {
