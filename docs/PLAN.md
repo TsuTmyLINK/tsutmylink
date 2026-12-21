@@ -17,8 +17,10 @@
    có/không dấu. Thay cho sổ Google Sheets công khai.
 4. **Gói cấu hình đơn vị**: lãnh đạo/văn thư ký và phát hành bộ danh bạ chuẩn của đơn vị. Cán bộ nhận cập nhật có kiểm
    chữ ký, nên một nơi kiểm soát được thông tin trên mọi máy.
-5. **Đồng bộ thiết bị**: máy tính ↔ điện thoại của cùng một cán bộ, ghép đôi bằng mã QR, truyền thẳng qua Wi-Fi nội bộ
-   (TsuLink, mTLS). Không máy chủ, không đám mây.
+5. **Hệ thống tập trung theo đơn vị** (chủ dự án 21/12/2026, ADR-0022): tài khoản do đơn vị cấp, kích hoạt thiết bị bằng QR, phân quyền
+   Lãnh đạo / Trưởng bộ phận / Văn thư / Công chức tính ở máy chủ; sổ văn bản, giao việc, tiến độ, tệp đính kèm đồng bộ **thời gian thực**
+   giữa mọi máy của đơn vị; lãnh đạo theo dõi trễ hạn và **đôn đốc** tới máy người xử lý ngay lập tức; công chức chỉ thấy việc của mình.
+   Thay đồng bộ TsuLink qua mạng nội bộ (ADR-0008 repo). Chế độ "Trên máy" giữ cho người chưa có tài khoản đơn vị.
 
 Chạy được trên Windows và Android (GĐ1), Linux (GĐ2), macOS và iOS (GĐ3). Giao diện phản hồi tức thì, dữ liệu nằm trên
 thiết bị, chi phí 0 đồng.
@@ -33,6 +35,7 @@ thiết bị, chi phí 0 đồng.
 | Q4 | **Độc lập hoàn toàn với dự án UBND** (chủ dự án chốt lại 16/12/2026, ADR-0019): không dùng tài khoản, đăng nhập, API hay hạ tầng của `ubnd`; hệ thống điều hành xã chỉ là một mục trong danh bạ, không sửa repo đó. |
 | Q5 | Chi phí 0 đồng (`FREE_TIER_STACK.md`). Chủ dự án cấp token qua `~/.config/tsumind/*.env` theo ADR-0003 bộ quy ước, thu hồi sau. |
 | Q6 | Ngôn ngữ trao đổi và tài liệu: tiếng Việt. Giao diện i18n từ đầu: `vi` (mặc định), `en`. |
+| Q7 | **Hệ thống tập trung** (chủ dự án 21/12/2026, ADR-0022): tài khoản do đơn vị cấp, phân quyền theo vai trò ở máy chủ, đồng bộ thời gian thực, đôn đốc tới máy người xử lý; agent chọn phương án. Văn bản mật vẫn chặn theo luật. Cần bộ quy ước sửa ADR-0008/ADR-0037 trước bản phát hành có đăng nhập. |
 
 ## 3. Kiến trúc tóm tắt (chi tiết ADR-0001)
 
@@ -41,7 +44,7 @@ thiết bị, chi phí 0 đồng.
 | Lõi nghiệp vụ | **Rust** (`crates/tmylink-core`) | Mô hình dữ liệu, SQLite + **SQLCipher**, migration, HLC + bia mộ (đồng bộ LWW), FTS5 tiếng Việt, giám sát truy cập (`reqwest` + rustls), gói cấu hình ký Ed25519. `#![forbid(unsafe_code)]`, fuzz `cargo-fuzz`. |
 | Công cụ dòng lệnh | Rust (`crates/tmylink-cli`) | Ký/kiểm gói cấu hình đơn vị, nhập/xuất sổ văn bản, chẩn đoán. |
 | App (mọi nền tảng) | **Flutter/Dart** (`apps/tmylink`) + `flutter_rust_bridge` 2.x | Một mã giao diện cho Windows, Android, Linux, macOS, iOS. Dùng `tsumind_ui` (giao diện chung, màn "Đồng bộ thiết bị") và `tsulink_dart` (đồng bộ). i18n bằng ARB + `gen-l10n`. |
-| Đồng bộ | **TsuLink** (`tsumind-org/tsulink`) | Ghép đôi QR/so mã số, mTLS ghim vân tay, Wi-Fi nội bộ; `.tsubak` để sao lưu (`LOCAL_SYNC.md`). |
+| Máy chủ dữ liệu đơn vị (ADR-0022) | **TypeScript strict**, Cloudflare Workers + Durable Object mỗi đơn vị (SQLite) + R2 mã hoá lớp ứng dụng + D1 định tuyến | Tài khoản, kích hoạt thiết bị, quyền tính ở máy chủ, đồng bộ thời gian thực qua WebSocket, lịch nhắc + đôn đốc, kiểm toán. Lõi giao thức phía app: crate Rust `tmylink-sync`. TsuLink (cũ) gỡ ở TT7. |
 | Website | **Astro + TypeScript strict**, Cloudflare Workers static assets | `tmylink.tsumind.com`: giới thiệu, ảnh chụp màn hình, video demo, tải về, hướng dẫn, chính sách quyền riêng tư, gói cấu hình mẫu đã ký. |
 | Kho mã | `TsuTmyLINK/tsutmylink` (ADR-0003 mục 2c), monorepo hình trạng B | `apps/`, `crates/`, `site/`, `packs/`, `docs/`, `legacy/` (trang link cũ). |
 
@@ -63,12 +66,13 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 
 ## 5. Ngoài phạm vi (có chủ đích)
 
-- **Văn bản mật** (theo Luật Bảo vệ bí mật nhà nước 2018): app và tài liệu ghi rõ KHÔNG nhập nội dung/tệp văn bản mật.
-  Sổ văn bản chỉ lưu thông tin quản lý (số, ngày, trích yếu do người dùng tự nhập, hạn, trạng thái).
+- **Văn bản mật, tối mật, tuyệt mật** (Luật Bảo vệ bí mật nhà nước 2018, Điều 5): KHÔNG nhập nội dung, tệp hay dòng theo dõi lên hệ thống;
+  app và máy chủ cùng chặn (ADR-0022 mục 2.7). Chủ dự án đề nghị bỏ chặn 21/12/2026 - không làm vì trái luật. Độ khẩn Thường / Khẩn / Hoả tốc
+  dùng đầy đủ.
 - Đăng nhập thay, lưu mật khẩu, tự động điền, cào dữ liệu hay điều khiển các hệ thống của Bộ/tỉnh (ADR-0002).
-- Máy chủ lưu dữ liệu người dùng, đồng bộ đám mây, relay internet (`LOCAL_SYNC.md` L1).
-- Đồng bộ giữa **các cán bộ khác nhau** (chia sẻ sổ của đơn vị): chỉ xem xét sau v1.0 bằng ADR riêng; v1 chỉ đồng bộ các
-  thiết bị của cùng một người. Đơn vị kiểm soát danh bạ bằng gói cấu hình ký (mục 1.4).
+- ~~Máy chủ lưu dữ liệu người dùng; đồng bộ giữa các cán bộ khác nhau~~ - **đưa VÀO phạm vi 21/12/2026** (ADR-0022, nhóm Phase TT), chờ bộ
+  quy ước sửa ADR-0008/ADR-0037 trước bản phát hành có đăng nhập.
+- Đôn đốc qua SMS, email, Zalo; đăng nhập SSO tỉnh/VNeID (ADR-0022 mục 4).
 - Quảng cáo, theo dõi hành vi, phân tích bên thứ ba.
 
 ## 6. Việc chờ chủ dự án 👤
@@ -80,6 +84,9 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 | O3 | Token Cloudflare: tầng 1 Pages đã có trên máy; chủ dự án tạo token CI tầng 0 theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md`; DNS do phiên điều phối. | P10 |
 | O4 | Chứng thư ký mã Windows (hoặc chấp nhận ký Sigstore + SmartScreen tạo uy tín dần) và tài khoản Google Play Console (đã có của hệ). | P8, P9 |
 | O5 | Duyệt câu chữ chính sách quyền riêng tư + điều khoản (P11) trước khi phát hành. | P12 |
+| O6 | Hệ thống tập trung (ADR-0022 mục 2.9): xác minh quy định nơi lưu dữ liệu cho đơn vị dùng (trong nước hay được dùng Cloudflare); duyệt mẫu thoả thuận xử lý dữ liệu + hồ sơ đánh giá tác động (NĐ 13/2023); đơn vị lập hồ sơ cấp độ HTTT (NĐ 85/2016). | TT8 |
+| O7 | Tạo dự án Firebase chỉ dùng FCM cho kênh Android (không Analytics, không Crashlytics), cấp tài khoản dịch vụ quyền gửi FCM vào kho bí mật (`tsu-kv`). | TT5 |
+| O8 | Chọn đơn vị thí điểm + người làm Quản trị đơn vị; quyết khi vượt hạn mức miễn phí Cloudflare (Q5). | TT8 |
 
 ## 7. Lộ trình Phase
 
@@ -184,6 +191,9 @@ pin/dữ liệu di động. **Mô hình**: Sonnet
 - [x] Lịch giám sát nền + cài đặt + thông báo sập/chậm/chứng thư sắp hết hạn - 03/12/2026 (lõi theo ADR-0007 mục 2-4; FFI `api/monitor.rs`; Windows hẹn giờ khi app mở, Android WorkManager; Cài đặt, menu ⋮ Kiểm ngay, ô chọn ở màn đối chiếu gói; ghi chú ADR-0007 mục 9)
 
 ### Phase P7 - Đồng bộ thiết bị + sao lưu (TsuLink)
+
+> **Thay thế 21/12/2026 (ADR-0022)**: đồng bộ dữ liệu công việc chuyển sang máy chủ theo đơn vị (nhóm Phase TT). Mã TsuLink giữ tới TT7
+> (chuyển dữ liệu) rồi gỡ; `.tsubak` chỉ còn cho chế độ Trên máy.
 
 **Nghiệm thu**: màn "Đồng bộ thiết bị" của `tsumind_ui`; ghép đôi QR + so mã số; đồng bộ delta theo HLC giữa Windows ↔
 Android trên cùng Wi-Fi; cổng chỉ mở khi màn đang mở (L4); khác `schema_version` thì từ chối; xuất/nhập `.tsubak` mã hoá
@@ -587,12 +597,16 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 **Nghiệm thu**: `cargo test`, `cargo clippy -D warnings`, `flutter analyze`, `flutter test` xanh. **Mô hình**: Opus
 
-### Phase DK2 - Tệp đính kèm trong sao lưu + đồng bộ
+### Phase DK2 - Tệp đính kèm trong sao lưu + đồng bộ - ⏸ DỪNG 21/12/2026 (thay bởi TT6, ADR-0022)
 
-- [ ] ADR bổ sung: `.tsubak` kèm tệp (trần cỡ mới), truyền tệp qua TsuLink theo khúc, kiểm SHA-256; tệp nhận từ khôi phục/đồng bộ
+> Mã đã làm nằm ở nhánh `dk2/dinh-kem-sao-luu-dong-bo` (commit `27b7463`, KHÔNG gộp): đồng bộ tệp qua TsuLink không còn cần. Phần dùng lại ở
+> TT6: kênh Android chọn tệp theo luồng (`FileBridge.kt`, `FileRules.kt` + test), kẹp giấy ở bảng văn bản, dung lượng tệp ở Cài đặt.
+> Các mục dưới đây không làm tiếp.
+
+- (dừng) ADR bổ sung: `.tsubak` kèm tệp (trần cỡ mới), truyền tệp qua TsuLink theo khúc, kiểm SHA-256; tệp nhận từ khôi phục/đồng bộ
   đi lại qua cùng bộ kiểm ADR-0017 (`classify`) - không tin máy gửi
-- [ ] Thực thi + test; Cài đặt hiện dung lượng tệp; bảng văn bản có biểu tượng kẹp giấy; bỏ câu "chỉ lưu trên máy này"
-- [ ] Android: chọn tệp đính kèm qua kênh riêng trả URI, đọc cỡ (`OpenableColumns.SIZE`) trước khi đọc nội dung (rà độc lập DK1 mục 3)
+- (dừng) Thực thi + test; Cài đặt hiện dung lượng tệp; bảng văn bản có biểu tượng kẹp giấy; bỏ câu "chỉ lưu trên máy này"
+- (dừng) Android: chọn tệp đính kèm qua kênh riêng trả URI, đọc cỡ (`OpenableColumns.SIZE`) trước khi đọc nội dung (rà độc lập DK1 mục 3)
 
 **Nghiệm thu**: khôi phục và đồng bộ hai máy giữ nguyên tệp. **Mô hình**: Opus
 
@@ -757,9 +771,9 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 
 **Nghiệm thu**: diễn tập "tài khoản biên tập bị chiếm" từ phát hiện tới khôi phục danh bạ đúng, có biên bản. **Mô hình**: Opus → Sonnet
 
-### Phase QT6 - Đăng nhập trong app cho người dùng - ✖ KHÔNG LÀM (chốt 16/12/2026, ADR-0019 mục 2.5)
+### Phase QT6 - Đăng nhập trong app cho người dùng - ↪ THAY bởi TT2 + TT4 (chủ dự án 21/12/2026, ADR-0022)
 
-Danh bạ là dữ liệu công khai, xem không cần đăng nhập. Muốn mở lại: chủ dự án yêu cầu và sửa ADR-0037 ở bộ quy ước trước.
+Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (vẫn công khai, không định danh) mà cho dữ liệu công việc của đơn vị.
 
 ### Phase QT7 - Gia cố, pháp lý, ra mắt
 
@@ -770,6 +784,118 @@ Danh bạ là dữ liệu công khai, xem không cần đăng nhập. Muốn m�
 - [ ] Phiếu `WEB` cho website chính
 
 **Nghiệm thu**: quản trị viên thật sửa một link trên production và người dùng thật thấy thay đổi, không cần ai hỗ trợ kỹ thuật. **Mô hình**: Opus → Sonnet
+
+## Hệ thống tập trung: tài khoản phân quyền, đồng bộ thời gian thực, đôn đốc (chủ dự án 21/12/2026, ADR-0022) - làm theo thứ tự TT0 → TT8
+
+> Mục tiêu: mọi máy của một đơn vị thấy cùng dữ liệu công việc ngay khi có thay đổi, theo đúng quyền của từng tài khoản; lãnh đạo theo dõi
+> trễ hạn và đôn đốc tới máy người xử lý tức thì. Kiến trúc: Worker API + mỗi đơn vị một Durable Object (SQLite) + R2 mã hoá lớp ứng dụng
+> (ADR-0022 mục 2.2). **Cổng ngoài**: bộ quy ước sửa ADR-0008/ADR-0037 (phiếu `XD`) trước bản phát hành app có đăng nhập; tới lúc đó TT1-TT6
+> chạy staging với dữ liệu giả. Phase VB1-VB3 làm SAU TT4 và trên dữ liệu máy chủ (thùng rác, lịch sử sửa lấy từ nhật ký lệnh).
+> Văn bản mật: giữ chặn ở app VÀ máy chủ (ADR-0022 mục 2.7).
+
+### Phase TT0 - Cổng kiến trúc, bảo mật, pháp lý (trước mọi mã)
+
+- [x] ADR-0022 (21/12/2026): dữ liệu lên máy chủ, kiến trúc, tài khoản + kích hoạt thiết bị, ma trận quyền, giao thức đồng bộ, đôn đốc, văn
+  bản mật, tệp, pháp lý, phân phối, phương án đã loại
+- [x] `THREAT_MODEL.md` T52-T61 (leo quyền ngang, chiếm thiết bị, mã kích hoạt, lộ dữ liệu tập trung, bản đệm sau thu hồi, đôn đốc giả/spam,
+  lộ qua thông báo đẩy, từ chối dịch vụ, văn bản mật, phát lại lệnh)
+- [x] Phiếu `XD-0088` gửi bộ quy ước xin sửa ADR-0008 + ADR-0037 mục 2 điểm 2; báo repo tsulink phiếu `XD-0087` không còn cần cho tsutmylink
+- [ ] Đặc tả `docs/api/`: OpenAPI các điểm cuối, đặc tả đồng bộ (thông điệp có `v`, lệnh, sự kiện, thu hồi, mã lỗi), ma trận quyền dạng bảng
+  máy đọc được (`docs/api/quyen.json`) - nguồn sinh test cho TT2
+- [ ] Sơ đồ dữ liệu (`docs/DATA_MAP.md`): trường nào, ở đâu, ai thấy, giữ bao lâu, xoá thế nào - đầu vào cho hồ sơ NĐ 13/2023 (O6)
+
+**Nghiệm thu**: đặc tả + ma trận quyền đủ để viết test trước mã; phiếu `XD` đã gửi. **Mô hình**: Opus
+
+### Phase TT1 - Nền máy chủ API (staging)
+
+- [ ] `server/` (TypeScript `strict`, Workers): Worker `tsutmylink-api` + Durable Object `DonVi` (lưu trữ SQLite, `locationHint: "apac"`),
+  lược đồ + migration trong DO, bảng `thay_doi` (`seq`), nhật ký kiểm toán chỉ thêm; D1 định tuyến thiết bị ⇒ đơn vị
+- [ ] Môi trường staging `api-thu-tmylink` tách hẳn production; giới hạn tần suất (thiết bị, tài khoản, đơn vị); trần thân yêu cầu; tiêu đề
+  bảo mật; lỗi không lộ chi tiết
+- [ ] CI: typecheck, lint, test (`vitest` + pool Workers), deploy staging khi gộp `main`, production chỉ qua `environment: production`;
+  action ghim SHA; `network-egress.json` khai miền API (để `paused` tới khi bộ quy ước chấp nhận)
+- [ ] Sao lưu DO hằng ngày mã hoá `age` lên R2 riêng + kịch bản khôi phục (dựa QT5)
+
+**Nghiệm thu**: lệnh giả tạo/sửa văn bản qua staging, `seq` tăng đúng, kiểm toán ghi đủ, khôi phục từ bản sao lưu ra đúng dữ liệu. **Mô hình**: Opus → Sonnet
+
+### Phase TT2 - Tài khoản, kích hoạt thiết bị, phân quyền
+
+- [ ] Trang quản trị (sau Access): đơn vị, bộ phận, tài khoản, vai trò, phụ trách bộ phận; cấp mã kích hoạt (QR + 12 ký tự, 24 giờ, băm);
+  danh sách thiết bị, thu hồi; khoá tài khoản
+- [ ] Kích hoạt + đăng nhập bằng khoá thiết bị (ký thách thức, phiên 10 phút ràng buộc thiết bị); tối đa 3 thiết bị; thu hồi đóng WebSocket
+  ngay
+- [ ] Bộ kiểm quyền duy nhất ở DO (từng bản ghi, từng trường, mặc định từ chối) sinh từ `docs/api/quyen.json`
+- [ ] Test sinh tự động MỌI tổ hợp vai trò × hành động × phạm vi (cùng bộ phận / khác bộ phận / khác đơn vị / không liên quan): sai quyền ⇒
+  `403`, không lộ tồn tại; test thu hồi; test không tự nâng quyền
+
+**Nghiệm thu**: ma trận quyền xanh 100 %; công chức A không đọc được bất kỳ trường nào của văn bản chỉ giao cho B qua mọi điểm cuối (kể cả
+`thay-doi`, `ws`, `tep`). Rà độc lập opus. **Mô hình**: Opus
+
+### Phase TT3 - Giao thức đồng bộ thời gian thực
+
+- [ ] Máy chủ: `POST /v1/lenh` (idempotency, `base_version`, trộn theo trường, `409` khi cùng trường), `GET /v1/thay-doi` lọc quyền theo
+  trang, ảnh chụp khi con trỏ quá cũ, WebSocket Hibernation đẩy sự kiện đã chiếu theo quyền từng phiên, sự kiện thu hồi
+- [ ] Lõi app: crate `tmylink-sync` (Rust) - thông điệp có phiên bản, hàng đợi lệnh bền, áp thay đổi vào bản đệm SQLCipher, thu hồi, kết nối
+  lại có lùi dần; fuzz bộ đọc thông điệp; FFI qua `flutter_rust_bridge`
+- [ ] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa
+  chừng xoá bản đệm; đo độ trễ p95
+
+**Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
+
+### Phase TT4 - App: chế độ Đơn vị
+
+- [ ] Màn kích hoạt (quét QR / gõ mã), khoá app bắt buộc, App Link `tmylink.tsumind.com/kich-hoat` (`assetlinks.json`)
+- [ ] Sổ văn bản đọc/ghi qua `tmylink-sync`; giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
+  ký đến/đi; Công chức: "Việc của tôi"); trạng thái kết nối + "Chưa gửi"; giao việc, gia hạn (đề nghị/duyệt), hoàn thành
+- [ ] Chế độ Trên máy giữ nguyên cho người chưa có tài khoản; chuyển qua lại không lẫn dữ liệu hai chế độ
+- [ ] Widget test + golden mọi cỡ màn cho các màn mới; test tích hợp với máy chủ local
+
+**Nghiệm thu**: luồng thật trên staging với 4 vai trò, 2 máy Windows + 1 Android: văn thư nhập ⇒ lãnh đạo giao ⇒ công chức thấy ngay, cập
+nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus rà)
+
+### Phase TT5 - Đôn đốc + nhắc việc thời gian thực
+
+- [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
+  việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo
+- [ ] Đôn đốc thủ công (một/nhiều văn bản, lời nhắn tuỳ chọn), biên nhận đã tới/đã xem/đã phản hồi, giới hạn 1 lần/văn bản/người/giờ, mục
+  "Chưa nhận" sau 2 giờ
+- [ ] Kênh giao: WebSocket; FCM chỉ mã đánh thức (O7) + thông báo cục bộ ẩn nội dung trên màn khoá; WorkManager 15 phút khi không có dịch vụ
+  Google; Windows chạy nền ở khay; lịch nhắc cục bộ dự phòng khử trùng lặp theo mã nhắc
+- [ ] Test: mốc nhắc theo giờ VN quanh nửa đêm/ngày nghỉ, không nhắc lặp khi đã tới, đôn đốc vượt quyền ⇒ `403`
+
+**Nghiệm thu**: lãnh đạo bấm Đôn đốc ⇒ điện thoại Android đang đóng app hiện thông báo trong < 10 giây (trên staging), trạng thái "đã tới" về
+máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonnet
+
+### Phase TT6 - Tệp đính kèm trên máy chủ
+
+- [ ] Dựng `attachment::validate` (Rust) sang WebAssembly cho Worker; tải lên theo luồng qua Worker, kiểm ADR-0017 ở máy chủ, mã hoá
+  AES-256-GCM với DEK đơn vị bọc bởi KEK; trần đơn vị 5 GiB
+- [ ] Tải xuống kiểm quyền mỗi lần, giải mã theo luồng; bản đệm tệp trong kho mã hoá của app; mở bằng bản tạm như ADR-0016
+- [ ] Đưa từ nhánh DK2: `FileBridge.kt`/`FileRules.kt` + test (chọn tệp theo luồng, đọc cỡ trước), kẹp giấy ở bảng văn bản, dung lượng tệp
+- [ ] Máy chủ kiểm lại dấu hiệu độ mật ở trường và tên tệp (ADR-0022 mục 2.7)
+
+**Nghiệm thu**: tệp tải lên ở máy A mở được ở máy B có quyền, máy C không quyền nhận `403`; tệp sai loại bị máy chủ từ chối dù app bị sửa.
+**Mô hình**: Opus
+
+### Phase TT7 - Chuyển dữ liệu cũ + gỡ TsuLink
+
+- [ ] "Đưa dữ liệu lên đơn vị": chọn văn bản ở chế độ Trên máy ⇒ lệnh tạo thường (kiểm quyền, khử trùng lặp theo số ký hiệu + ngày)
+- [ ] Gỡ màn ghép đôi QR, crate `tmylink-link` phần `Node`, quyền mạng nội bộ Android, `local_network` trong `network-egress.json`; `.tsubak`
+  chỉ còn cho chế độ Trên máy; báo người dùng bản cũ trong ghi chú phát hành
+
+**Nghiệm thu**: máy đang có dữ liệu TsuLink chuyển lên đơn vị không mất văn bản; app không còn mở cổng mạng nội bộ. **Mô hình**: Sonnet
+
+### Phase TT8 - Gia cố, pháp lý, ra mắt hệ thống tập trung
+
+- [ ] Rà độc lập opus toàn hệ (API, DO, quyền, giao thức, app, FCM); kiểm thử xâm nhập ma trận quyền bằng công cụ tự viết; sửa hết mức cao
+- [ ] Tải thử: 1 đơn vị 50 tài khoản, 20.000 văn bản; đo p95 đồng bộ, thời gian kích hoạt, hạn mức Cloudflare
+- [ ] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (sổ tay sự cố mở rộng từ QT5)
+- [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
+- [ ] Website: trang `/kich-hoat/` (cài APK, bật cài từ nguồn này, quét QR), cập nhật `/tai-ve/`, giới thiệu, hướng dẫn cho Quản trị đơn vị;
+  phiếu `WEB` cho website chính
+- [ ] Bộ quy ước đã chấp nhận phiếu `XD` ⇒ bật `network-egress.json`, phát hành app có chế độ Đơn vị; thí điểm một đơn vị (O8)
+
+**Nghiệm thu**: đơn vị thí điểm dùng một tuần, lãnh đạo đôn đốc và công chức nhận đúng việc của mình, không sự cố quyền. **Mô hình**: Opus
 
 ### Phase VB1 - Sổ văn bản: thùng rác + chọn nhiều (chủ dự án ủy quyền 10/12/2026) - sau bản phát hành có MAU-0002
 

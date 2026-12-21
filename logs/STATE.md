@@ -22,6 +22,13 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **21/12 - ĐỔI HƯỚNG (chủ dự án): hệ thống tập trung**, ADR-0022 + PLAN nhóm Phase **TT0 → TT8** + THREAT_MODEL T52-T61 (nhánh
+  `kt/adr-0022-he-thong-tap-trung`). Tài khoản do đơn vị cấp, kích hoạt thiết bị bằng QR (khoá thiết bị + khoá app), quyền tính ở máy chủ
+  (Lãnh đạo / Trưởng bộ phận / Văn thư / Công chức), mỗi đơn vị một Durable Object, đồng bộ thời gian thực qua WebSocket, nhắc + đôn đốc ở máy
+  chủ (FCM chỉ mã đánh thức). Văn bản mật GIỮ CHẶN (luật BVBMNN 2018) dù chủ dự án đề nghị bỏ. **Chặn phát hành**: phiếu `XD-0088` gửi bộ quy
+  ước sửa ADR-0008/ADR-0037 (chưa có phản hồi) - TT1-TT6 chạy staging dữ liệu giả. DK2 ⏸ DỪNG (nhánh `dk2/dinh-kem-sao-luu-dong-bo` giữ, không
+  gộp; FileBridge dùng lại ở TT6). `XD-0087` (tsulink) hạ ưu tiên. **Bước kế: TT0** (đặc tả `docs/api/` + `quyen.json`, `DATA_MAP.md`), rồi TT1.
+  👤 mới: O6 (pháp lý nơi lưu dữ liệu, NĐ 13/2023, hồ sơ cấp độ), O7 (dự án Firebase chỉ FCM), O8 (đơn vị thí điểm, hạn mức).
 - **17/12 - QT3 PR3c (staging) XONG mã + hạ tầng** (nhánh `qt3c/worker-ky-staging`, phiếu `BG-0020`): Worker ký `tsutmylink-danhba-ky-thu` + Worker
   quản trị staging đã deploy với binding `DB`/`KHO`/`KY`, bucket `tsutmylink-danhba-thu` gắn `danhba-tmylink-thu.tsumind.com` (r2.dev tắt), khoá THỬ
   mới (công khai `NY3TPfGTGQewu8KlR5X4DSbYHPlfUGgzuBPrWqLxr_I`), runbook `docs/runbooks/KHOA-KY-DANH-BA.md`, `admin/scripts/kiem-ban-phat.mjs`.
