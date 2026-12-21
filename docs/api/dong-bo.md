@@ -57,6 +57,7 @@ app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, t
 - **Xung đột**: `base_version` khác `version` hiện tại ⇒ máy chủ so các trường lệnh ghi với các trường đã đổi từ `base_version` (lấy từ
   `thay_doi`): không giao nhau ⇒ áp (trộn theo trường); giao nhau ⇒ `409 xung_dot` kèm bản ghi mới nhất đã chiếu theo quyền. Thiếu dấu vết
   (đã nén) ⇒ coi là xung đột. `base_version` lớn hơn `version` ⇒ `du_lieu_sai`. Lệnh sửa không đổi giá trị nào ⇒ `ap`, không tăng `version`/`seq`.
+- Lỗi máy chủ bất ngờ giữa lô ⇒ `500` cho cả yêu cầu; các lệnh trước đó đã áp - app gửi lại cả lô cùng `khoa`, lệnh đã áp trả `trung`.
 - Chỉ lệnh `ap` được nhớ cho idempotency; lệnh bị từ chối gửi lại sẽ được xét lại (không bao giờ áp hai lần vì lần trước không áp).
 - Kiểm theo thứ tự: phiên ⇒ lược đồ ⇒ bản ghi có trong phạm vi XEM (không ⇒ `404 khong_tim_thay`, giống hệt bản ghi không tồn tại) ⇒ quyền hành
   động (⇒ `403 khong_du_quyen`) ⇒ ràng buộc nghiệp vụ (⇒ `422 <ma>`) ⇒ giới hạn tần suất (⇒ `429`).

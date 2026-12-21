@@ -51,6 +51,7 @@ export async function xuLyThu(req: Request, env: Env, url: URL): Promise<Respons
       throw e;
     }
     const luc = Date.now();
+    if ((await env.DB.prepare('SELECT 1 AS co FROM don_vi WHERE id = ?').bind(k.don_vi.id).first()) !== null) throw new LoiApi('xung_dot', 'Đơn vị đã có.');
     await env.DB.batch([
       env.DB.prepare('INSERT INTO don_vi (id, ten, do_ten, thu, tao_luc) VALUES (?, ?, ?, 1, ?)').bind(k.don_vi.id, k.don_vi.ten, k.don_vi.id, luc),
       ...k.thiet_bi.map((d) => env.DB.prepare('INSERT INTO thiet_bi (id, don_vi, tai_khoan, tao_luc) VALUES (?, ?, ?, ?)').bind(d.id, k.don_vi.id, d.tai_khoan, luc)),
@@ -107,12 +108,19 @@ export async function xuLyThu(req: Request, env: Env, url: URL): Promise<Respons
     const ban = than['ban_sao_luu'];
     if (!laUuidV7(dv) || !laDoiTuong(ban) || ban['don_vi'] !== dv) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không thuộc đơn vị này.');
     await doTenCua(env, dv);
+    // Nguồn gốc (T63): băm của bản nạp phải khớp một lượt sao lưu ĐẠT của chính đơn vị này do máy chủ ghi. Băm tự tính lại trên bản rõ đã
+    // sửa sẽ không khớp lượt nào ⇒ từ chối trước khi chạm DO.
+    const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(dv, ban['bam']).first();
+    if (nguon === null) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không khớp lượt sao lưu nào của máy chủ.');
     const doMoi = `${dv}~kp-${String(Date.now())}`;
     let trangThai;
     try {
       trangThai = await stubDonVi(env, doMoi).nhapSaoLuu(ban, doMoi);
     } catch (e) {
-      throw new LoiApi('du_lieu_sai', e instanceof Error ? e.message.slice(0, 200) : 'Bản sao lưu không nạp được.');
+      // Chỉ lỗi có chủ đích (tiền tố NAP:) mới thành 400 kèm lý do; lỗi khác (hạ tầng, SQLite) ⇒ 500 không chi tiết.
+      const m = e instanceof Error ? /NAP: (.*)$/s.exec(e.message) : null;
+      if (m === null) throw e;
+      throw new LoiApi('du_lieu_sai', (m[1] ?? '').slice(0, 200));
     }
     if (than['chuyen'] === true) await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(doMoi, dv).run();
     return json({ v: V, do_ten: doMoi, da_chuyen: than['chuyen'] === true, trang_thai: trangThai });

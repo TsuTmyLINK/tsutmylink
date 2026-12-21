@@ -106,8 +106,9 @@ jobs:
 
   deploy-production:
     name: Deploy production
-    needs: kiem
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.API_DEPLOY_ENABLED == 'true'
+    # Chờ staging (nếu staging bật thì phải xanh trước; staging bị bỏ qua thì vẫn chạy được) - migration production không áp trước staging.
+    needs: [kiem, deploy-staging]
+    if: ${{ !failure() && !cancelled() && needs.kiem.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.API_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
@@ -146,3 +147,5 @@ jobs:
         run: |
           npx wrangler d1 migrations apply DB --remote
           npx wrangler deploy
+      - name: Kiểm sức khoẻ sau deploy
+        run: curl -fsS --retry 5 --retry-delay 3 https://api-tmylink.tsumind.com/v1/suc-khoe | grep -q '"moi_truong":"production"'

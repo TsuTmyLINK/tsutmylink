@@ -64,7 +64,14 @@ const V1: readonly string[] = [
   `CREATE INDEX lenh_da_ap_luc ON lenh_da_ap (luc)`,
 ];
 
-export const LUOC_DO: readonly (readonly string[])[] = [V1];
+// V2 (TT1, rà độc lập): `INSERT OR REPLACE` không kích hoạt trigger DELETE ⇒ bắt buộc dòng nhật ký mới có seq liền sau dòng cuối.
+const V2: readonly string[] = [
+  `CREATE TRIGGER nhat_ky_seq_lien_tiep BEFORE INSERT ON nhat_ky
+     WHEN NEW.seq IS NOT (SELECT coalesce(max(seq), 0) + 1 FROM nhat_ky)
+     BEGIN SELECT RAISE(ABORT, 'nhat_ky seq phai lien tiep'); END`,
+];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2];
 
 // Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
 export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [

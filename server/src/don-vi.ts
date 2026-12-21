@@ -98,7 +98,8 @@ export class DonVi extends DurableObject<Env> {
     this.sql = ctx.storage.sql;
     void ctx.blockConcurrencyWhile(async () => {
       ctx.storage.transactionSync(() => apLuocDo(this.sql));
-      if (this.idDonVi() !== null) await this.datLichSaoLuu();
+      // DO đã bị bỏ (khôi phục sang DO khác, diễn tập) đánh dấu `thoi_sao_luu` ⇒ đánh thức lạnh không đặt lịch lại.
+      if (this.idDonVi() !== null && this.tenDo() !== null && !this.daThoiSaoLuu()) await this.datLichSaoLuu();
     });
   }
 
@@ -114,6 +115,10 @@ export class DonVi extends DurableObject<Env> {
     return this.sql.exec<{ gia_tri: string }>("SELECT gia_tri FROM _meta WHERE khoa = 'do_ten'").toArray()[0]?.gia_tri ?? null;
   }
 
+  private daThoiSaoLuu(): boolean {
+    return this.sql.exec("SELECT 1 FROM _meta WHERE khoa = 'thoi_sao_luu'").toArray().length > 0;
+  }
+
   private async datLichSaoLuu(): Promise<void> {
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(lanSaoLuuKe(Date.now()));
   }
@@ -124,11 +129,15 @@ export class DonVi extends DurableObject<Env> {
   async saoLuu(luc: number): Promise<KetQuaSaoLuu> {
     const dv = this.idDonVi();
     if (dv === null) return { don_vi: '', khoa_r2: null, seq: null, bam: null, ket_qua: 'bo_qua' };
-    const dinhTuyen = await this.env.DB.prepare('SELECT do_ten FROM don_vi WHERE id = ?').bind(dv).first<{ do_ten: string }>();
-    if (dinhTuyen === null || dinhTuyen.do_ten !== this.tenDo()) return { don_vi: dv, khoa_r2: null, seq: null, bam: null, ket_qua: 'bo_qua' };
     const ngay = ngayVietNam(luc);
-    const ghi = this.env.DB.prepare('INSERT OR REPLACE INTO sao_luu (don_vi, ngay, khoa_r2, seq, bam, ket_qua, luc) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    // Mỗi lượt một dòng (khoá chính don_vi + luc): lượt lỗi không ghi đè lượt đạt cùng ngày.
+    const ghi = this.env.DB.prepare('INSERT INTO sao_luu (don_vi, ngay, khoa_r2, seq, bam, ket_qua, luc) VALUES (?, ?, ?, ?, ?, ?, ?)');
     try {
+      const dinhTuyen = await this.env.DB.prepare('SELECT do_ten FROM don_vi WHERE id = ?').bind(dv).first<{ do_ten: string }>();
+      if (dinhTuyen === null || dinhTuyen.do_ten !== this.tenDo()) {
+        this.sql.exec("INSERT OR IGNORE INTO _meta (khoa, gia_tri) VALUES ('thoi_sao_luu', ?)", String(luc));
+        return { don_vi: dv, khoa_r2: null, seq: null, bam: null, ket_qua: 'bo_qua' };
+      }
       const ban = this.xuatSaoLuu();
       const bi = await maHoa(this.env.SAO_LUU_NGUOI_NHAN, JSON.stringify(ban));
       const khoa = `${dv}/${ngay}/${String(luc)}.json.age`;
@@ -138,14 +147,24 @@ export class DonVi extends DurableObject<Env> {
     } catch (e) {
       // Không ghi thông điệp lỗi (có thể chứa dữ liệu), chỉ tên lỗi.
       console.error(JSON.stringify({ su_kien: 'sao_luu_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
-      await ghi.bind(dv, ngay, null, null, null, 'loi', luc).run();
+      try {
+        await ghi.bind(dv, ngay, null, null, null, 'loi', luc).run();
+      } catch {
+        // D1 cũng lỗi: vẫn trả `loi` để Alarm đặt lịch kế (log Worker giữ dấu vết).
+      }
       return { don_vi: dv, khoa_r2: null, seq: null, bam: null, ket_qua: 'loi' };
     }
   }
 
+  // Đặt lịch kế trong `finally`: lỗi bất ngờ không làm đơn vị mất sao lưu vĩnh viễn. DO bị bỏ ⇒ xoá hẳn Alarm (kể cả Alarm constructor vừa đặt).
   override async alarm(): Promise<void> {
-    const kq = await this.saoLuu(Date.now());
-    if (kq.ket_qua !== 'bo_qua') await this.ctx.storage.setAlarm(lanSaoLuuKe(Date.now()));
+    let boQua = false;
+    try {
+      boQua = (await this.saoLuu(Date.now())).ket_qua === 'bo_qua';
+    } finally {
+      if (boQua) await this.ctx.storage.deleteAlarm();
+      else await this.ctx.storage.setAlarm(lanSaoLuuKe(Date.now()));
+    }
   }
 
   // ---------- tiện ích ghi ----------
@@ -265,6 +284,9 @@ export class DonVi extends DurableObject<Env> {
     const { gt, mat } = kiemTruongSo(l.du_lieu, Object.keys(TRUONG_SO));
     if (gt['chieu'] === undefined || gt['trich_yeu'] === undefined) throw new LoiLenh('du_lieu_sai');
     if (!duocLam('tao_van_ban', nguoi, null)) throw new LoiLenh('khong_du_quyen');
+    // quyen.json: lãnh đạo phụ trách tạo văn bản thì bộ phận chủ trì phải trong phạm vi. TT1 chưa nhận trường giao việc ⇒ văn bản sẽ nằm
+    // ngoài phạm vi xem của chính họ ⇒ tạm từ chối tới TT2 (mở kèm bo_phan_chu_tri được kiểm).
+    if (nguoi.vai_tro === 'lanh_dao' && nguoi.phu_trach.length > 0) throw new LoiLenh('khong_du_quyen');
     if (mat) throw new LoiLenh('nghi_van_ban_mat');
     if (this.docVanBan(l.id) !== null) throw new LoiLenh('du_lieu_sai');
     const seq = this.seqKe();
@@ -424,23 +446,31 @@ export class DonVi extends DurableObject<Env> {
   // Nạp bản sao lưu vào DO RỖNG (không bao giờ ghi đè dữ liệu đang có). Kiểm băm trước và sau khi nạp; lệch ⇒ huỷ cả giao dịch.
   async nhapSaoLuu(tho: Record<string, unknown>, doTen: string): Promise<TrangThai> {
     const b = kiemBanSaoLuu(tho);
-    if (b.luoc_do !== LUOC_DO.length) throw new Error(`bản sao lưu lược đồ ${String(b.luoc_do)}, máy chủ lược đồ ${String(LUOC_DO.length)}`);
-    if (this.bamDuLieu(b.luoc_do, b.bang) !== b.bam) throw new Error('băm bản sao lưu không khớp nội dung');
+    if (b.luoc_do !== LUOC_DO.length) throw new Error(`NAP: bản sao lưu lược đồ ${String(b.luoc_do)}, máy chủ lược đồ ${String(LUOC_DO.length)}`);
+    if (this.bamDuLieu(b.luoc_do, b.bang) !== b.bam) throw new Error('NAP: băm bản sao lưu không khớp nội dung');
     this.ctx.storage.transactionSync(() => {
-      if (this.seqHienTai() !== 0 || this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n > 0) throw new Error('DO đích không rỗng');
+      if (this.seqHienTai() !== 0 || this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n > 0) throw new Error('NAP: DO đích không rỗng');
       this.sql.exec('DELETE FROM bo_dem');
       for (const [ten] of BANG_SAO_LUU) {
         const phan = b.bang[ten];
-        if (phan === undefined) throw new Error(`thiếu bảng ${ten}`);
+        if (phan === undefined) throw new Error(`NAP: thiếu bảng ${ten}`);
         const cotDich = this.sql.exec(`SELECT * FROM ${ten} LIMIT 0`).columnNames;
-        if (JSON.stringify(cotDich) !== JSON.stringify(phan.cot)) throw new Error(`cột bảng ${ten} lệch`);
+        if (JSON.stringify(cotDich) !== JSON.stringify(phan.cot)) throw new Error(`NAP: cột bảng ${ten} lệch`);
         const cau = `INSERT INTO ${ten} (${phan.cot.join(', ')}) VALUES (${phan.cot.map(() => '?').join(', ')})`;
         for (const d of phan.dong) {
-          if (d.length !== phan.cot.length) throw new Error(`dòng bảng ${ten} sai số cột`);
+          if (d.length !== phan.cot.length) throw new Error(`NAP: dòng bảng ${ten} sai số cột`);
           this.sql.exec(cau, ...d);
         }
       }
-      if (this.bamDuLieu(LUOC_DO.length, this.xuatBang()) !== b.bam) throw new Error('dữ liệu sau khi nạp lệch băm');
+      if (this.bamDuLieu(LUOC_DO.length, this.xuatBang()) !== b.bam) throw new Error('NAP: dữ liệu sau khi nạp lệch băm');
+      // Băm chỉ chống hỏng ngẫu nhiên (ai sửa bản rõ cũng tính lại được); nguồn gốc kiểm ở Worker (băm phải khớp một lượt sao lưu ĐẠT trong D1).
+      // Ở đây kiểm nhất quán nội tại để bản nạp không làm hỏng DO: đúng một đơn vị đúng mã, bộ đếm seq khớp, chuỗi kiểm toán toàn vẹn.
+      const dvs = this.sql.exec<{ id: string }>('SELECT id FROM don_vi').toArray();
+      if (dvs.length !== 1 || dvs[0]?.id !== b.don_vi) throw new Error('NAP: bảng don_vi phải có đúng một dòng của đơn vị này');
+      const seqDem = this.sql.exec<{ gia_tri: number }>("SELECT gia_tri FROM bo_dem WHERE ten = 'seq'").toArray()[0]?.gia_tri;
+      const seqMax = this.sql.exec<{ m: number | null }>('SELECT max(seq) AS m FROM thay_doi').one().m ?? 0;
+      if (seqDem !== b.seq || seqDem !== seqMax) throw new Error('NAP: bộ đếm seq lệch nhật ký thay đổi');
+      if (!this.chuoiToanVen()) throw new Error('NAP: chuỗi băm kiểm toán không toàn vẹn');
       this.ganTen(doTen);
     });
     await this.datLichSaoLuu();
@@ -450,17 +480,17 @@ export class DonVi extends DurableObject<Env> {
 
 // Bản sao lưu đến từ ngoài (đã giải mã ở máy người vận hành): kiểm khuôn trước khi tin. Giá trị ô chỉ nhận số, chuỗi, null.
 function kiemBanSaoLuu(x: Record<string, unknown>): BanSaoLuu {
-  if (x['v'] !== 1 || x['dinh_dang'] !== 'tsutmylink-don-vi') throw new Error('bản sao lưu sai định dạng');
+  if (x['v'] !== 1 || x['dinh_dang'] !== 'tsutmylink-don-vi') throw new Error('NAP: bản sao lưu sai định dạng');
   const { luoc_do: luocDo, seq, bam, bang, don_vi: dv, luc } = x;
-  if (typeof luocDo !== 'number' || typeof seq !== 'number' || typeof bam !== 'string' || typeof luc !== 'number') throw new Error('bản sao lưu thiếu trường');
-  if (dv !== null && typeof dv !== 'string') throw new Error('bản sao lưu sai don_vi');
-  if (typeof bang !== 'object' || bang === null) throw new Error('bản sao lưu thiếu bảng');
+  if (typeof luocDo !== 'number' || typeof seq !== 'number' || typeof bam !== 'string' || typeof luc !== 'number') throw new Error('NAP: bản sao lưu thiếu trường');
+  if (dv !== null && typeof dv !== 'string') throw new Error('NAP: bản sao lưu sai don_vi');
+  if (typeof bang !== 'object' || bang === null) throw new Error('NAP: bản sao lưu thiếu bảng');
   const ra: BanSaoLuu['bang'] = {};
   for (const [ten, phan] of Object.entries(bang as Record<string, unknown>)) {
     const p = phan as { cot?: unknown; dong?: unknown };
-    if (!Array.isArray(p.cot) || !p.cot.every((c) => typeof c === 'string' && /^[a-z_0-9]+$/.test(c))) throw new Error(`bảng ${ten}: cột sai`);
+    if (!Array.isArray(p.cot) || !p.cot.every((c) => typeof c === 'string' && /^[a-z_0-9]+$/.test(c))) throw new Error(`NAP: bảng ${ten}: cột sai`);
     if (!Array.isArray(p.dong) || !p.dong.every((d) => Array.isArray(d) && d.every((o) => o === null || typeof o === 'string' || typeof o === 'number')))
-      throw new Error(`bảng ${ten}: dòng sai`);
+      throw new Error(`NAP: bảng ${ten}: dòng sai`);
     ra[ten] = { cot: p.cot as string[], dong: p.dong as SqlStorageValue[][] };
   }
   return { v: 1, dinh_dang: 'tsutmylink-don-vi', don_vi: dv, luc, luoc_do: luocDo, seq, bang: ra, bam };

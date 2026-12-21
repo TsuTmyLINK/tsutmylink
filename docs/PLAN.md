@@ -837,6 +837,9 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
   đọc thẳng tệp cho văn bản - mở rộng mọi đối tượng + điều kiện `nguoi_nhan`, `nguoi_tai_len`, `thap_hon`, `ban_than`)
 - [ ] Lãnh đạo CÓ phụ trách tạo văn bản: bắt buộc bộ phận chủ trì trong phạm vi hoặc tự đặt `lanh_dao_chi_dao` (nếu không, văn bản vừa tạo
   nằm ngoài phạm vi xem của chính họ - phát hiện ở TT1)
+- [ ] Từ rà độc lập PR #130: một hàm chiếu trường theo quyền dùng chung cho `ban_ghi` của `ap`, `xung_dot` VÀ `trung` (bản lưu trong
+  `lenh_da_ap` phải chiếu lại theo quyền HIỆN TẠI, không trả bản chụp cũ); neo băm đầu chuỗi kiểm toán (lưu ở D1 mỗi ngày) trước khi xoá dòng
+  > 12 tháng - nếu không `chuoi_toan_ven` báo sai và bản sao lưu sau khi xoá không nạp được (trigger `seq` liền sau); cân nhắc bảng `STRICT`
 - [ ] Rà lại đường `/thu/*` của staging (T62) khi kích hoạt + phiên thật chạy (gỡ phần gửi lệnh thay thiết bị); nối khôi phục production vào trang quản trị (RPC qua service binding,
   ứng dụng Access nhạy - T63)
 - [ ] Test sinh tự động MỌI tổ hợp vai trò × hành động × phạm vi (cùng bộ phận / khác bộ phận / khác đơn vị / không liên quan): sai quyền ⇒
