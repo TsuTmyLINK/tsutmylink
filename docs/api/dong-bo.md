@@ -1,0 +1,129 @@
+# Đặc tả API đơn vị và giao thức đồng bộ - phiên bản `v1`
+
+- **Quyết định**: ADR-0022. **Quyền**: `quyen.json` (nguồn duy nhất). **Điểm cuối**: `openapi.yaml`. **Mối đe doạ**: THREAT_MODEL T52-T61.
+- Miền: `api-tmylink.tsumind.com` (production), `api-thu-tmylink.tsumind.com` (staging, chỉ dữ liệu giả).
+- Mọi thông điệp là JSON UTF-8, có trường `v` (số nguyên, hiện là `1`). Máy chủ nhận `v` nó biết; lạ ⇒ `400 phien_ban_la`. Trường lạ trong
+  thông điệp gửi lên ⇒ `400 truong_la` (lược đồ chặt, không bỏ qua im lặng). Trần thân yêu cầu 256 KiB (trừ tệp); trần một lô 100 lệnh.
+
+## 1. Mô hình dữ liệu (trong Durable Object của đơn vị)
+
+Mã định danh: UUIDv7 dạng chuỗi do bên tạo sinh (app với lệnh tạo, máy chủ với bản ghi máy chủ tạo). Ngày là `YYYY-MM-DD` theo giờ Việt Nam;
+thời điểm là mili-giây Unix UTC. Mọi bản ghi có `version` (số nguyên tăng mỗi lần đổi) và `seq` của lần đổi cuối.
+
+| Bản ghi | Trường chính | Ghi chú |
+| --- | --- | --- |
+| `don_vi` | `id`, `ten`, `cau_hinh_nhac` | Một mỗi DO |
+| `bo_phan` | `id`, `ten`, `thu_tu`, `da_xoa` | Cơ cấu |
+| `tai_khoan` | `id`, `ho_ten`, `chuc_vu`, `bo_phan`, `vai_tro`, `phu_trach[]`, `trang_thai` (`hoat_dong`/`khoa`) | Không email, SĐT, CCCD |
+| `thiet_bi` | `id`, `tai_khoan`, `ten`, `nen_tang`, `khoa_cong_khai` (SPKI P-256), `danh_thuc` (mã FCM, mã hoá), `trang_thai` | Tối đa 3 hoạt động mỗi tài khoản |
+| `van_ban` | `chieu` (`den`/`di`), `so_ky_hieu`, `ngay_ban_hanh`, `ngay_den`, `co_quan_ban_hanh`, `trich_yeu`, `do_khan` (0 thường, 1 khẩn, 2 hoả tốc), `ghi_chu_so`; giao việc: `bo_phan_chu_tri`, `nguoi_chu_tri`, `bo_phan_phoi_hop[]`, `nguoi_phoi_hop[]`, `lanh_dao_chi_dao`, `y_kien_chi_dao`, `han_xu_ly`, `ket_qua_du_kien`, `chia_se[]`; tiến độ: `trang_thai` (`moi`/`dang_xu_ly`/`hoan_thanh`/`huy`), `tien_do_phan_tram`, `ghi_chu_tien_do`, `ngay_hoan_thanh`, `ket_qua`; `xoa_luc` (thùng rác) | Không có trường độ mật (ADR-0022 mục 2.7) |
+| `gia_han` | `id`, `van_ban`, `nguoi_de_nghi`, `han_de_nghi`, `ly_do`, `trang_thai` (`cho`/`dong_y`/`tu_choi`), `nguoi_duyet` | |
+| `nhac` | `id`, `van_ban`, `nguoi_nhan`, `moc` (`truoc_3`/`truoc_1`/`dung_han`/`qua_han`/`tong_hop`), `ngay`, `da_toi`, `da_xem` | Máy chủ tạo |
+| `don_doc` | `id`, `van_ban`, `nguoi_gui`, `nguoi_nhan`, `loi_nhan` (≤ 500 ký tự), `gui_luc`, `toi_luc`, `xem_luc`, `phan_hoi` (≤ 500), `phan_hoi_luc` | |
+| `tep` | `id`, `van_ban`, `ten`, `mime`, `co`, `sha256`, `nguoi_tai_len`, `tai_len_luc`, `da_xoa` | Nội dung ở R2, mã hoá (mục 6) |
+| `thay_doi` | `seq`, `loai_ban_ghi`, `id`, `version`, `luc`, `nguoi`, `lenh` | Nhật ký đồng bộ, nén sau 30 ngày |
+| `nhat_ky` | `seq`, `luc`, `nguoi`, `thiet_bi`, `hanh_dong`, `doi_tuong`, `ket_qua`, `bam_truoc`, `bam_sau` | Chỉ thêm, giữ 12 tháng |
+
+Ràng buộc máy chủ kiểm ở mọi lệnh: người được chọn thuộc đơn vị và đang `hoat_dong`; `nguoi_chu_tri` thuộc `bo_phan_chu_tri`; `han_xu_ly` ≥
+ngày nhận; chuỗi đã chuẩn hoá NFC, cắt khoảng trắng, độ dài trong trần (trích yếu ≤ 2 000, ghi chú ≤ 4 000); bộ lọc dấu hiệu độ mật (giống
+app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, tên tệp ⇒ `422 nghi_van_ban_mat`.
+
+## 2. Kích hoạt và phiên
+
+1. Quản trị cấp mã kích hoạt cho tài khoản (trang quản trị): 12 ký tự bảng chữ Crockford Base32, hạn 24 giờ, máy chủ lưu `SHA-256(mã)`. QR
+   chứa `https://tmylink.tsumind.com/kich-hoat#<mã>`.
+2. App tạo cặp khoá **ECDSA P-256** (ES256 - có ở Android Keystore mọi máy và Windows TPM; Ed25519 không có trên TPM) trong kho khoá phần cứng,
+   không xuất được. Android: `setUserAuthenticationRequired(true)` với thời hạn 5 phút, StrongBox khi có.
+3. `POST /v1/thiet-bi/kich-hoat` `{v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang}` ⇒ `{v, thiet_bi, tai_khoan, don_vi}`. Mã dùng một lần;
+   sai ⇒ `401 ma_khong_hop_le` (không phân biệt sai, hết hạn hay đã dùng); 5 lần sai mỗi mã ⇒ mã bị huỷ; giới hạn theo IP.
+4. `POST /v1/phien/thach-thuc` `{v, thiet_bi}` ⇒ `{v, thach_thuc (32 byte base64url), het_han (60 giây)}`.
+5. `POST /v1/phien` `{v, thiet_bi, thach_thuc, chu_ky}`; chữ ký ES256 trên chuỗi
+   `"tmylink-phien-v1\n" + thiet_bi + "\n" + thach_thuc + "\n" + "api-tmylink.tsumind.com"` (miền đúng môi trường) ⇒
+   `{v, phien, het_han (10 phút), tai_khoan, vai_tro, seq_hien_tai}`. Thách thức dùng một lần. Phiên là 32 byte ngẫu nhiên, máy chủ lưu băm,
+   ràng buộc `thiet_bi`; gửi bằng `Authorization: Bearer <phien>`.
+6. Thiết bị hoặc tài khoản bị thu hồi/khoá ⇒ mọi phiên bị huỷ, WebSocket đóng mã `4401`, mọi yêu cầu ⇒ `401 thu_hoi` kèm `xoa_ban_dem: true`
+   ⇒ app xoá kho đệm của chế độ Đơn vị.
+
+## 3. Ghi: lệnh
+
+`POST /v1/lenh` `{v, lenh: [ {khoa, loai, id?, base_version?, du_lieu} ]}`.
+
+- `khoa`: UUIDv7 do app tạo khi người dùng thao tác (KHÔNG tạo lại khi gửi lại). Máy chủ nhớ `(thiet_bi, khoa)` 7 ngày: trùng ⇒ trả lại đúng kết
+  quả lần đầu, không áp lần hai.
+- `loai`: tên hành động trong `quyen.json` (`hanh_dong`). Không có ⇒ `400 lenh_la`.
+- `base_version`: bắt buộc với lệnh sửa bản ghi đã có.
+- Áp **lần lượt**, mỗi lệnh một giao dịch; kết quả từng lệnh: `{khoa, ket_qua: "ap"|"trung"|"tu_choi", ma_loi?, ban_ghi?, seq?}`. Lệnh lỗi không
+  chặn lệnh sau, trừ khi lệnh sau phụ thuộc bản ghi do lệnh lỗi tạo (⇒ `424 phu_thuoc_loi`).
+- **Xung đột**: `base_version` khác `version` hiện tại ⇒ máy chủ so các trường lệnh ghi với các trường đã đổi từ `base_version` (lấy từ
+  `thay_doi`): không giao nhau ⇒ áp (trộn theo trường); giao nhau ⇒ `409 xung_dot` kèm bản ghi mới nhất đã chiếu theo quyền.
+- Kiểm theo thứ tự: phiên ⇒ lược đồ ⇒ bản ghi có trong phạm vi XEM (không ⇒ `404 khong_tim_thay`, giống hệt bản ghi không tồn tại) ⇒ quyền hành
+  động (⇒ `403 khong_du_quyen`) ⇒ ràng buộc nghiệp vụ (⇒ `422 <ma>`) ⇒ giới hạn tần suất (⇒ `429`).
+
+## 4. Đọc: thay đổi, ảnh chụp, WebSocket
+
+- `GET /v1/thay-doi?tu=<seq>&gioi_han=<≤500>` ⇒ `{v, thay_doi: [...], den: <seq>, con_nua: bool}`. Mỗi phần tử là MỘT trong:
+  - `{loai: "ban_ghi", kieu, id, version, seq, du_lieu}` - bản ghi người hỏi được thấy, đã chiếu trường theo quyền;
+  - `{loai: "thu_hoi", kieu, id, seq}` - người hỏi KHÔNG còn được thấy (bị gỡ khỏi việc, văn bản vào thùng rác, đổi bộ phận) ⇒ app xoá bản ghi
+    và tệp của nó khỏi bản đệm;
+  - `{loai: "xoa", kieu, id, seq}` - bản ghi bị xoá hẳn.
+  Thay đổi người hỏi không được thấy và chưa từng thấy thì không xuất hiện; `den` vẫn tiến qua chúng (không lộ có thay đổi hay không qua khoảng
+  trống - `seq` là số của đơn vị, nhảy cóc là bình thường).
+- `tu` cũ hơn điểm nén ⇒ `410 can_tai_lai` ⇒ `GET /v1/anh-chup?trang=<con_tro>` trả mọi bản ghi người hỏi thấy theo trang + `seq` của ảnh; app
+  thay bản đệm bằng ảnh chụp rồi kéo `thay-doi` từ `seq` đó.
+- **Đổi quyền của chính người hỏi** (đổi vai trò, bộ phận, phụ trách) ⇒ máy chủ đóng WebSocket mã `4409` và trả `410 can_tai_lai` ở lần kéo kế.
+- **WebSocket** `GET /v1/ws` (Upgrade). Thông điệp đầu tiên của app trong 10 giây: `{v, loai: "xac_thuc", phien, tu: <seq>}`; sai ⇒ đóng `4401`.
+  Sau đó máy chủ đẩy các phần tử giống `thay-doi` (đã chiếu quyền theo TỪNG phiên) và `{loai: "nhac"|"don_doc", id}` để app hiện thông báo;
+  app trả `{loai: "da_toi", id}` cho nhắc/đôn đốc. Máy chủ gửi `ping` mỗi 30 giây (Hibernation tự trả). Phiên hết hạn ⇒ đóng `4401`, app lấy
+  phiên mới và nối lại với `tu` cuối. Lệnh KHÔNG gửi qua WebSocket (luôn `POST /v1/lenh`, có mã trạng thái HTTP rõ).
+- Mục tiêu: p95 < 1 giây từ lúc lệnh trả `ap` tới lúc máy khác nhận sự kiện (cả hai trực tuyến, cùng khu vực).
+
+## 5. Nhắc việc và đôn đốc
+
+- Mỗi DO đặt Alarm cho mốc kế tiếp (giờ Việt Nam, `UTC+7`, không giờ mùa hè). Mặc định `cau_hinh_nhac`:
+  `{"truoc_ngay": [3, 1], "gio": "07:30", "qua_han": "moi_ngay_lam_viec", "ngay_nghi": [6, 7], "tong_hop_lanh_dao": true}` (thứ 7 = 6,
+  chủ nhật = 7). Ngày lễ: danh sách đơn vị tự nhập.
+- Đến mốc: tạo `nhac` cho người chủ trì (mọi mốc), người phối hợp (`dung_han`), trưởng bộ phận chủ trì (`qua_han`), lãnh đạo chỉ đạo + lãnh đạo
+  không phụ trách (một `tong_hop` mỗi sáng). Khoá duy nhất `(van_ban, nguoi_nhan, moc, ngay)` ⇒ chạy lại Alarm không nhắc lặp.
+- Giao: đẩy WebSocket tới mọi phiên của người nhận; người nhận không có phiên mở ⇒ gửi FCM tới từng thiết bị đã `dang_ky_danh_thuc`, thân chỉ
+  `{"t": "<mã ngẫu nhiên>"}` (không liên kết được với bản ghi). App thức dậy ⇒ lấy phiên ⇒ kéo `thay-doi` ⇒ hiện thông báo cục bộ (`private` trên
+  màn khoá) ⇒ gửi `da_toi`.
+- Đôn đốc: lệnh `don_doc` `{van_ban, nguoi_nhan[], loi_nhan?}`; mỗi người nhận một bản ghi; giới hạn trong `quyen.json`. `toi_luc` đặt khi
+  thiết bị đầu tiên báo `da_toi`; `xem_luc` qua lệnh `xac_nhan_da_xem`. Sau 2 giờ `toi_luc` trống ⇒ sự kiện `chua_nhan` tới người gửi.
+
+## 6. Tệp
+
+- `PUT /v1/tep/{id}` thân là nội dung tệp (luồng), tiêu đề `X-Van-Ban`, `X-Ten-Tep` (UTF-8 mã hoá phần trăm), `Content-Length`, `X-Sha256`.
+  Máy chủ: kiểm quyền `them_tep` ⇒ kiểm cỡ theo đuôi TRƯỚC khi đọc ⇒ đọc vào bộ nhớ Worker (≤ 30 MiB) ⇒ băm khớp ⇒ `attachment::validate`
+  (WebAssembly, ADR-0017) ⇒ trần văn bản (20 tệp, 100 MiB) + trần đơn vị (5 GiB) ⇒ mã hoá AES-256-GCM khoá DEK đơn vị, nonce 96 bit ngẫu nhiên,
+  dữ liệu liên kết `don_vi|id|sha256` ⇒ ghi R2 `<don_vi>/<id>` ⇒ tạo bản ghi `tep` (một giao dịch DO; R2 ghi trước, lỗi DO ⇒ xoá đối tượng R2).
+- `GET /v1/tep/{id}` kiểm quyền xem văn bản ⇒ giải mã ⇒ trả kèm `X-Sha256`; app kiểm băm trước khi lưu vào bản đệm.
+- Không cấp URL ký trực tiếp tới R2.
+
+## 7. Mã lỗi
+
+| HTTP | `loi` | Ý nghĩa |
+| --- | --- | --- |
+| 400 | `phien_ban_la`, `truong_la`, `lenh_la`, `du_lieu_sai` | Thông điệp sai lược đồ |
+| 401 | `chua_dang_nhap`, `phien_het_han`, `thu_hoi`, `ma_khong_hop_le`, `chu_ky_sai` | Danh tính |
+| 403 | `khong_du_quyen` | Thấy bản ghi nhưng không được làm hành động |
+| 404 | `khong_tim_thay` | Không tồn tại HOẶC không được thấy (cố ý không phân biệt) |
+| 409 | `xung_dot` | Cùng trường đã bị sửa từ `base_version` |
+| 410 | `can_tai_lai` | Con trỏ quá cũ hoặc quyền đổi |
+| 413 | `qua_lon` | Vượt trần thân yêu cầu/tệp |
+| 422 | `nghi_van_ban_mat`, `nguoi_khong_hop_le`, `han_sai`, `tep_bi_tu_choi`, `vuot_tran_tep`, `trang_thai_sai` | Ràng buộc nghiệp vụ |
+| 424 | `phu_thuoc_loi` | Lệnh phụ thuộc lệnh lỗi cùng lô |
+| 429 | `qua_nhieu` | Giới hạn tần suất; kèm `Retry-After` |
+| 503 | `tam_ngung` | Đóng băng khẩn cấp hoặc bảo trì; app giữ hàng đợi |
+
+Thân lỗi: `{v, loi, chi_tiet?}`; `chi_tiet` là câu tiếng Việt cho người dùng, không chứa dữ liệu của bản ghi người hỏi không được thấy.
+
+## 8. Giới hạn tần suất (mặc định, cấu hình được)
+
+| Đối tượng | Giới hạn |
+| --- | --- |
+| Kích hoạt, theo IP | 10 / 15 phút |
+| Thách thức + phiên, theo thiết bị | 30 / 10 phút |
+| Lệnh, theo thiết bị | 120 / phút |
+| Kéo thay đổi, theo thiết bị | 60 / phút |
+| Tải lên tệp, theo tài khoản | 60 / giờ |
+| Kết nối WebSocket đồng thời, theo thiết bị | 2 |

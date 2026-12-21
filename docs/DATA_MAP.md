@@ -1,0 +1,46 @@
+# Sơ đồ dữ liệu - hệ thống tập trung theo đơn vị (ADR-0022)
+
+Đầu vào cho: hồ sơ đánh giá tác động xử lý dữ liệu cá nhân (Nghị định 13/2023), `/privacy`, `PRIVACY.md`, khai An toàn dữ liệu trên Play,
+tài liệu kỹ thuật cho hồ sơ cấp độ an toàn hệ thống thông tin của đơn vị. Bên kiểm soát dữ liệu là **đơn vị sử dụng**; TsuMIND vận hành máy chủ
+là **bên xử lý**. Sửa tệp này cùng lúc với mọi thay đổi lược đồ ở `docs/api/dong-bo.md`.
+
+## 1. Dữ liệu trên máy chủ
+
+| Dữ liệu | Trường | Dữ liệu cá nhân? | Nơi lưu | Ai thấy (`quyen.json`) | Mục đích | Thời hạn giữ | Xoá |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Đơn vị, bộ phận | tên, thứ tự, cấu hình nhắc | Không | DO đơn vị; tên đơn vị ở D1 | Mọi tài khoản của đơn vị | Cơ cấu, phân quyền | Khi đơn vị còn dùng | Đơn vị ngừng dùng ⇒ xoá DO + R2 sau 90 ngày |
+| Tài khoản | họ tên, chức vụ, bộ phận, vai trò, phụ trách, trạng thái | **Có** (cơ bản) | DO đơn vị | Mọi tài khoản của đơn vị (để giao việc); trạng thái khoá, thiết bị: chỉ quản trị | Danh tính, giao việc | Tới khi xoá tài khoản | Khoá ⇒ ẩn khỏi danh sách giao việc; xoá ⇒ thay họ tên bằng "Tài khoản đã xoá" trong lịch sử, xoá bản ghi sau 12 tháng |
+| Thiết bị | tên do người dùng đặt, nền tảng, khoá công khai P-256, lần đăng nhập cuối | **Có** (định danh thiết bị) | DO đơn vị; mã thiết bị ⇒ đơn vị ở D1 | Chủ tài khoản, quản trị | Đăng nhập, thu hồi | Tới khi thu hồi + 90 ngày | Tự động sau 90 ngày kể từ thu hồi |
+| Mã đánh thức FCM | mã do Google cấp cho cài đặt app | **Có** (định danh) | DO đơn vị, mã hoá AES-GCM | Không ai (chỉ máy chủ dùng) | Đánh thức app khi có nhắc/đôn đốc | Tới khi thu hồi thiết bị hoặc app báo mã mới | Thu hồi thiết bị ⇒ xoá ngay |
+| Mã kích hoạt | băm SHA-256, hạn | Không (một lần) | DO đơn vị | Không ai | Gắn thiết bị | 24 giờ | Dùng hoặc hết hạn ⇒ xoá |
+| Phiên | băm, thiết bị, hạn | Không | DO đơn vị (bộ nhớ + lưu trữ) | Không ai | Xác thực yêu cầu | 10 phút | Hết hạn ⇒ xoá |
+| Văn bản + giao việc + tiến độ | các trường `van_ban` (dong-bo.md mục 1) | **Có thể** - trích yếu, ý kiến chỉ đạo có thể chứa tên công dân | DO đơn vị | Theo `quyen.json` `xem.van_ban` | Theo dõi, đôn đốc xử lý văn bản | Do đơn vị quyết (mặc định: tới khi xoá) | Thùng rác 30 ngày ⇒ xoá hẳn (VB1) |
+| Gia hạn, nhắc, đôn đốc, biên nhận | các trường tương ứng | Có (ai nhắc ai, lúc nào) | DO đơn vị | Theo `quyen.json` | Đôn đốc, chứng minh đã nhắc | Theo văn bản; nhắc đã tới: 12 tháng | Cùng văn bản; nhắc cũ tự xoá sau 12 tháng |
+| Tệp đính kèm | tên, cỡ, SHA-256, người tải; nội dung | Có thể (nội dung tệp) | Siêu dữ liệu: DO; nội dung: R2, mã hoá AES-256-GCM khoá đơn vị | Theo văn bản | Hồ sơ văn bản | Theo văn bản | Xoá tệp ⇒ xoá đối tượng R2 ngay |
+| Nhật ký đồng bộ `thay_doi` | seq, bản ghi, người, lệnh | Có (ai đổi gì) | DO đơn vị | Không ai trực tiếp (máy chủ dùng để đồng bộ) | Đồng bộ, trộn xung đột | 30 ngày | Nén tự động |
+| Nhật ký kiểm toán | lúc, người, thiết bị, hành động, đối tượng, kết quả, băm trước/sau | **Có** | DO đơn vị | Quản trị, lãnh đạo; công chức: dòng của chính mình | An ninh, truy vết sự cố, chứng cứ | 12 tháng | Tự động sau 12 tháng |
+| Định tuyến | mã thiết bị ⇒ mã đơn vị, cờ thu hồi | Không trực tiếp | D1 | Không ai | Gửi yêu cầu tới đúng DO | Như thiết bị | Như thiết bị |
+| Sao lưu | bản xuất DO, mã hoá `age` | Như nguồn | R2 riêng (khoá riêng giải mã KHÔNG nằm trên máy chủ) | Chỉ chủ hệ thống khi khôi phục | Khôi phục sau sự cố | 30 ngày xoay vòng | Tự động |
+| Nhật ký hạ tầng Cloudflare | IP, thời điểm, đường dẫn | Có (IP) | Cloudflare | Chủ hệ thống | Vận hành | Theo Cloudflare; KHÔNG bật Logpush, không lưu thêm | - |
+
+**Không thu**: email (tài khoản app), số điện thoại, CCCD, ngày sinh, địa chỉ, ảnh, vị trí, danh bạ điện thoại, định danh quảng cáo, nội
+dung bàn phím, dữ liệu sử dụng/telemetry, báo lỗi tự động. Văn bản mật, tối mật, tuyệt mật: không nhận (ADR-0022 mục 2.7).
+
+## 2. Dữ liệu trên thiết bị (chế độ Đơn vị)
+
+| Dữ liệu | Nơi | Bảo vệ | Xoá |
+| --- | --- | --- | --- |
+| Khoá thiết bị P-256 | Android Keystore (StrongBox/TEE) / Windows CNG + TPM | Không xuất được; Android cần xác thực người dùng | Đăng xuất, thu hồi, gỡ app |
+| Bản đệm dữ liệu đơn vị (bản ghi người dùng được thấy, tệp đã mở) | Kho SQLCipher riêng của chế độ Đơn vị | Khoá kho trong kho khoá hệ điều hành + khoá app | Sự kiện thu hồi (theo bản ghi), `xoa_ban_dem` (cả kho), đăng xuất |
+| Hàng đợi lệnh chưa gửi | Cùng kho | Như trên | Gửi xong ⇒ xoá; đăng xuất ⇒ hỏi trước khi bỏ |
+| Phiên hiện tại | Bộ nhớ | Không ghi đĩa | Hết 10 phút |
+
+Chế độ Trên máy (không tài khoản) giữ nguyên như trước ADR-0022: dữ liệu chỉ ở máy, `.tsubak` do người dùng tự xuất.
+
+## 3. Bên thứ ba nhận dữ liệu
+
+| Bên | Nhận gì | Vì sao | Ghi chú |
+| --- | --- | --- | --- |
+| Cloudflare (Workers, Durable Objects, R2, D1) | Mọi dữ liệu mục 1 (nội dung tệp đã mã hoá lớp ứng dụng) | Hạ tầng máy chủ | Ngoài Việt Nam - việc 👤 O6 trước khi ra mắt |
+| Google (FCM) | Mã đánh thức FCM + thân `{"t": "<ngẫu nhiên>"}` | Đánh thức app Android đang đóng | Không tên, không nội dung, không mã bản ghi |
+| GitHub | Không dữ liệu người dùng | Phát hành bộ cài | E1/E2 như cũ |

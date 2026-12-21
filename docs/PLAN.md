@@ -793,16 +793,16 @@ Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (
 > chạy staging với dữ liệu giả. Phase VB1-VB3 làm SAU TT4 và trên dữ liệu máy chủ (thùng rác, lịch sử sửa lấy từ nhật ký lệnh).
 > Văn bản mật: giữ chặn ở app VÀ máy chủ (ADR-0022 mục 2.7).
 
-### Phase TT0 - Cổng kiến trúc, bảo mật, pháp lý (trước mọi mã)
+### Phase TT0 - Cổng kiến trúc, bảo mật, pháp lý (trước mọi mã) - ✅ XONG 21/12/2026 (phần trong repo; bộ quy ước chưa trả lời `XD-0088`)
 
 - [x] ADR-0022 (21/12/2026): dữ liệu lên máy chủ, kiến trúc, tài khoản + kích hoạt thiết bị, ma trận quyền, giao thức đồng bộ, đôn đốc, văn
   bản mật, tệp, pháp lý, phân phối, phương án đã loại
 - [x] `THREAT_MODEL.md` T52-T61 (leo quyền ngang, chiếm thiết bị, mã kích hoạt, lộ dữ liệu tập trung, bản đệm sau thu hồi, đôn đốc giả/spam,
   lộ qua thông báo đẩy, từ chối dịch vụ, văn bản mật, phát lại lệnh)
 - [x] Phiếu `XD-0088` gửi bộ quy ước xin sửa ADR-0008 + ADR-0037 mục 2 điểm 2; báo repo tsulink phiếu `XD-0087` không còn cần cho tsutmylink
-- [ ] Đặc tả `docs/api/`: OpenAPI các điểm cuối, đặc tả đồng bộ (thông điệp có `v`, lệnh, sự kiện, thu hồi, mã lỗi), ma trận quyền dạng bảng
+- [x] Đặc tả `docs/api/` (21/12): OpenAPI các điểm cuối, đặc tả đồng bộ (thông điệp có `v`, lệnh, sự kiện, thu hồi, mã lỗi), ma trận quyền dạng bảng
   máy đọc được (`docs/api/quyen.json`) - nguồn sinh test cho TT2
-- [ ] Sơ đồ dữ liệu (`docs/DATA_MAP.md`): trường nào, ở đâu, ai thấy, giữ bao lâu, xoá thế nào - đầu vào cho hồ sơ NĐ 13/2023 (O6)
+- [x] Sơ đồ dữ liệu (`docs/DATA_MAP.md`, 21/12): trường nào, ở đâu, ai thấy, giữ bao lâu, xoá thế nào - đầu vào cho hồ sơ NĐ 13/2023 (O6)
 
 **Nghiệm thu**: đặc tả + ma trận quyền đủ để viết test trước mã; phiếu `XD` đã gửi. **Mô hình**: Opus
 
