@@ -85,7 +85,7 @@ cd site && npm ci --ignore-scripts && npm run check && npm run build # website (
 | Tìm kiếm tách theo âm tiết, chưa tách từ theo nghĩa (`SEARCH_AND_FILTER.md` 3.3) | Chưa có bộ tách từ tiếng Việt Rust ngoại tuyến đủ nhẹ; khớp mọi âm tiết theo tiền tố đủ cho số ký hiệu, tên, trích yếu | ADR-0004 mục 5; xem lại ở P11 |
 | `third_party/libsqlite3-sys` là bản vá của crate ngoài | SQLite3MC thay amalgamation SQLite để mã hoá không cần OpenSSL | ADR-0004 mục 2; nâng cấp theo `TMYLINK.md` |
 | Build Windows chỉ kiểm trên CI | Máy agent (WSL) không có bộ dựng Windows | Job `windows` trong `.github/workflows/flutter.yml` |
-| 53 dòng `// ignore: deprecated_member_use` (import `material.dart`/`cupertino.dart`, `GlobalMaterialLocalizations`) từ Flutter 3.50 (HD-0241) | `material_ui`/`cupertino_ui` là bản sao khác kiểu; `tsumind_ui` còn trả kiểu của `flutter/material` (phiếu MUI1 ở tsumind-ui-flutter, AKB `LES-20261125-0658-de67`) | Khi `tsumind_ui` chuyển: `dart fix --apply --code=migrate_design_widgets`, gỡ các dòng `ignore`. Mã mới: chèn `ignore` đúng dòng, không `ignore_for_file` |
+| 53 dòng `// ignore: deprecated_member_use` (51 import `material.dart`, `GlobalMaterialLocalizations` + `GlobalCupertinoLocalizations` ở `app.dart`) từ Flutter 3.50 (HD-0241) | `material_ui`/`cupertino_ui` là bản sao khác kiểu; `tsumind_ui` còn trả kiểu của `flutter/material` (phiếu MUI1 ở tsumind-ui-flutter, AKB `LES-20261125-0658-de67`) | Khi `tsumind_ui` chuyển: `dart fix --apply --code=migrate_design_widgets`, gỡ các dòng `ignore`. Mã mới: chèn `ignore` đúng dòng, không `ignore_for_file` |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa
 

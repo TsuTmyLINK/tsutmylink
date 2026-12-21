@@ -477,4 +477,3 @@
 - 02/12/2026 - Repo công khai gốc chứa link trang tính "Sổ văn bản đi năm 2026" mở cho bất kỳ ai có link (HTTP 200 không đăng nhập).
   Chưa đọc nội dung. Đã báo chủ dự án (O2). Biện pháp chính: chủ trang tính hạn chế chia sẻ. Trạng thái: MỞ.
   Cập nhật 02/12: link đã gỡ khỏi trang công khai (PR #1); kiểm lại 20 giờ vẫn HTTP 200; quyết định không viết lại lịch sử (ADR-0003 mục 2b).
-
