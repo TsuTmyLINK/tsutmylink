@@ -17,6 +17,8 @@
 | A5 | Khoá ký phát hành (Windows, Android keystore, cập nhật) | Bí mật, chỉ ở GitHub Secrets |
 | A6 | Tính toàn vẹn danh bạ (URL hệ thống) | Toàn vẹn - URL sai có thể dẫn tới trang lừa đảo |
 | A7 | Khoá ký danh bạ (Ed25519, trực tuyến) + khoá dự phòng (ngoại tuyến) | Bí mật; khoá trực tuyến chỉ ở Worker ký |
+| A9 | Dữ liệu công việc của đơn vị trên máy chủ (ADR-0022): sổ văn bản, giao việc, tiến độ, tệp, đôn đốc, tài khoản cán bộ | D2 - dữ liệu cá nhân; cần bí mật theo quyền + toàn vẹn |
+| A10 | Khoá thiết bị (kho khoá phần cứng), phiên, mã kích hoạt; KEK/DEK mã hoá tệp; tài khoản dịch vụ FCM | Bí mật; khoá thiết bị không rời máy, KEK chỉ là bí mật Worker |
 | A8 | Tài khoản quản trị (tên hiển thị, email, khoá công khai passkey, phiên) + nhật ký kiểm toán | D2 - dữ liệu cá nhân; kiểm toán cần toàn vẹn |
 
 ## 2. Ranh giới tin cậy
@@ -28,6 +30,8 @@
 5. App ↔ trình duyệt hệ điều hành (mở URL).
 6. App ↔ máy chủ phát danh bạ `danhba-tmylink.tsumind.com` (chỉ GET, chỉ tin sau khi kiểm chữ ký) - từ QT4.
 7. Quản trị viên ↔ Cloudflare Access ↔ Worker quản trị ↔ D1; Worker quản trị ↔ Worker ký ↔ R2 - từ QT1. App không nằm trong ranh giới này.
+8. App ↔ API đơn vị `api-tmylink.tsumind.com` ↔ Durable Object đơn vị ↔ R2/D1 (ADR-0022, từ TT1): app không được tin - mọi quyền tính ở máy chủ.
+9. Máy chủ ↔ FCM ↔ Android (chỉ mã đánh thức, ADR-0022 mục 2.6).
 
 ## 3. Mối đe doạ và biện pháp
 
@@ -84,6 +88,16 @@
 | T49 | Từ chối dịch vụ / Toàn vẹn | Chặn việc khôi phục sau khi phát bản xấu (đốt trần tần suất, CDN giữ bản xấu); số phát hành trùng hoặc lùi do ghi đồng thời hay khôi phục D1; khôi phục D1 (sao lưu, Time Travel) làm sống lại tài khoản/vai trò đã khoá hoặc hạ | Bộ đếm khôi phục riêng + runbook rút bản không qua trần; tệp trỏ `max-age=60` + bước xoá đệm; số = max(D1, R2) + 1, `UNIQUE` + ghi R2 có điều kiện; runbook khôi phục D1 bắt buộc đối chiếu `tai_khoan` (trạng thái, vai trò) với nhật ký kiểm toán trước khi mở lại (bản 13: không còn phiên/passkey trong D1) | QT3, QT5 |
 | T50 | Giả mạo | Chuỗi cung ứng: phụ thuộc npm độc, hoặc token deploy CI bị lộ, thay mã Worker ký hay Worker quản trị | Deploy qua CI `environment: production` chỉ nhánh `main` có người duyệt, action ghim SHA, token riêng phạm vi hẹp có hạn, lockfile + quét phụ thuộc, Worker ký không phụ thuộc npm lúc chạy; khoá dự phòng ngoại tuyến để cứu | QT1, QT3 |
 | T51 | Leo quyền / Toàn vẹn | Vòng qua luật hai người bằng trạng thái cũ: đưa lại bản vừa rút, tự phát lại nội dung bị rút, dùng đề nghị gỡ đóng băng cũ; hoặc sổ D1 lệch bản thật trên R2 | Khôi phục một mình chỉ khi đang phục vụ bản phát hành mới; bản bị rút hoặc bị đánh dấu hỏng luôn cần hai người mới khôi phục; nạp lại dấu người sửa khi rút bản; đề nghị gỡ gắn mốc đóng băng; Worker ký đòi vết kiểm toán, xét lại điều kiện trong câu giữ chỗ số, đối soát R2 trước mỗi lượt. Còn lại: bản xấu đã thay mà không ai đánh dấu hỏng, kẻ chiếm một tài khoản đánh dấu hỏng bản tốt để chặn rút một mình (runbook rút bản), Worker quản trị bị thay mã, khe D1/R2 lúc đóng băng (ADR-0019 mục 2.4) | QT3, QT7 |
+| T52 | Leo quyền ngang / Tiết lộ | Công chức đọc văn bản, tệp, đôn đốc của người khác bằng cách đổi mã trong yêu cầu, qua `thay-doi`, WebSocket hay tải tệp; app bị sửa gửi lệnh vượt vai trò | Quyền tính ở DO cho từng bản ghi và từng trường, mặc định từ chối, lọc tại nguồn (không lọc ở app); một bộ kiểm duy nhất sinh từ `docs/api/quyen.json`; test sinh mọi tổ hợp vai trò × hành động × phạm vi, sai ⇒ `403` không lộ tồn tại; rà độc lập + kiểm thử xâm nhập ma trận quyền (ADR-0022 mục 2.4) | TT2, TT8 |
+| T53 | Giả mạo | Chiếm thiết bị hoặc phiên: đánh cắp token, sao chép khoá, dùng máy bị mất | Khoá thiết bị trong kho khoá phần cứng không xuất được, Android đòi xác thực người dùng; khoá app bắt buộc; phiên 10 phút ràng buộc thiết bị, máy chủ giữ băm; không token làm mới sống lâu; thu hồi đóng WebSocket ngay + lệnh xoá bản đệm | TT2 |
+| T54 | Giả mạo | Lộ hoặc đoán mã kích hoạt (chụp QR, gửi nhầm) để gắn thiết bị lạ vào tài khoản | Một lần, hạn 24 giờ, máy chủ lưu băm, giới hạn số lần thử theo IP + tài khoản; mã sau `#` không tới máy chủ website; quản trị thấy thiết bị mới + thu hồi; tối đa 3 thiết bị | TT2 |
+| T55 | Tiết lộ | Dữ liệu tập trung bị lộ do lỗi máy chủ, lộ bí mật Worker, nhân viên nhà cung cấp, hay lỗi cách ly giữa đơn vị | Mỗi đơn vị một DO, không truy vấn chéo; tệp mã hoá AES-256-GCM, DEK đơn vị bọc KEK; không thu dữ liệu thừa (ADR-0022 mục 2.1); kiểm toán chỉ thêm; sao lưu mã hoá `age` khoá riêng ngoài máy chủ. **Tồn đọng**: Cloudflare đọc được trường văn bản trong DO (không mã hoá đầu cuối - máy chủ cần đọc để kiểm quyền và tính hạn); dữ liệu ngoài Việt Nam (O6) | TT1, TT6, TT8 |
+| T56 | Tiết lộ | Bản đệm trên máy còn văn bản sau khi người dùng mất quyền, bị khoá tài khoản hay mất máy | Sự kiện thu hồi xoá văn bản + tệp khỏi bản đệm; khoá tài khoản ⇒ lệnh xoá cả bản đệm ở lần kết nối kế; bản đệm SQLCipher + khoá app. **Tồn đọng**: máy không bao giờ kết nối lại giữ bản đệm (vẫn mã hoá) | TT3 |
+| T57 | Giả mạo / Từ chối dịch vụ | Đôn đốc giả, đôn đốc dồn dập để quấy rối, hoặc nhắc sai giờ làm lỡ hạn | Chỉ vai trò có quyền trên văn bản đó; giới hạn 1 lần/văn bản/người/giờ; nhật ký; giờ tính ở máy chủ theo múi giờ Việt Nam, test quanh nửa đêm và ngày nghỉ | TT5 |
+| T58 | Tiết lộ | Nội dung lộ qua thông báo đẩy (máy chủ Google) hoặc màn hình khoá | FCM chỉ mang mã đánh thức, không tiêu đề, số, trích yếu, tên; nội dung kéo qua kênh của app; thông báo `private` ẩn trên màn khoá; không Analytics/Crashlytics | TT5 |
+| T59 | Từ chối dịch vụ | Làm đầy hạn mức miễn phí (lệnh, WebSocket, tệp) khiến cả đơn vị không dùng được | Giới hạn tần suất theo thiết bị, tài khoản, đơn vị; trần thân yêu cầu; trần tệp đơn vị 5 GiB; cảnh báo hạn mức (QT5); app vẫn đọc bản đệm và xếp hàng lệnh khi máy chủ không sẵn sàng | TT1, TT8 |
+| T60 | Tiết lộ (pháp lý) | Người dùng đưa văn bản mật, tối mật, tuyệt mật lên hệ thống tập trung (trái Luật Bảo vệ bí mật nhà nước 2018) | Giữ hộp cảnh báo + bộ lọc dấu hiệu độ mật ở app VÀ máy chủ (trường + tên tệp); không có độ mật trong mô hình dữ liệu; điều khoản và hướng dẫn nêu rõ. **Tồn đọng**: không phát hiện được nội dung bên trong tệp | TT4, TT6 |
+| T61 | Giả mạo / Toàn vẹn | Phát lại hoặc sửa lệnh trên đường truyền; gửi lệnh hai lần khi mạng chập chờn; ghi đè thay đổi của người khác | TLS; phiên ràng buộc thiết bị; `idempotency_key` (trả kết quả cũ, không áp lại); `base_version` + `409` khi cùng trường; kiểm quyền lại mỗi lệnh, không dựa quyền lúc lệnh được tạo | TT3 |
 
 ## 4. Rủi ro tồn đọng đã biết (03/12/2026, bổ sung 08/12/2026)
 
