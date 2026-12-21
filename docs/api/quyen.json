@@ -86,7 +86,7 @@
       "doi_tuong": "van_ban",
       "truong": ["nguoi_chu_tri", "nguoi_phoi_hop"],
       "cho_phep": { "truong_bo_phan": ["bo_phan"] },
-      "ghi_chu": "Người được chọn phải thuộc bộ phận của trưởng bộ phận; không đổi hạn, không đổi bộ phận."
+      "ghi_chu": "Chỉ thêm, bớt, chọn người thuộc bộ phận của trưởng bộ phận (người của bộ phận khác trong nguoi_phoi_hop giữ nguyên); nguoi_chu_tri chỉ đổi khi bộ phận của trưởng bộ phận là bo_phan_chu_tri; không đổi hạn, không đổi bộ phận."
     },
     "chia_se": {
       "doi_tuong": "van_ban",
