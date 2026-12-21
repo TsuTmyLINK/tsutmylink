@@ -1,7 +1,7 @@
 // Biên HTTP: tiêu đề an toàn, mã lỗi, trần thân, lược đồ chặt, cổng /thu, giới hạn tần suất.
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { GOC, chay, goi, taoDonViGia, uuid7 } from './tien-ich';
+import { GOC, chay, goi, guiLo, phienCua, taoDonViGia, uuid7 } from './tien-ich';
 
 describe('biên HTTP', () => {
   it('mọi phản hồi có tiêu đề an toàn, JSON, không đệm', async () => {
@@ -14,11 +14,13 @@ describe('biên HTTP', () => {
     }
   });
 
-  it('điểm cuối cần phiên trả 401 chua_dang_nhap (chưa có phiên ở TT1), đường lạ 404', async () => {
+  it('điểm cuối cần phiên: thiếu/sai Bearer ⇒ 401 chua_dang_nhap (kể cả điểm cuối chưa mở), đường lạ 404', async () => {
     for (const p of ['/v1/lenh', '/v1/thay-doi', '/v1/anh-chup', '/v1/ws', `/v1/tep/${uuid7()}`]) {
-      const r = await goi(p, { v: 1, lenh: [] }, { khoa: null });
-      expect(r.status).toBe(401);
-      expect(await r.json()).toEqual({ v: 1, loi: 'chua_dang_nhap' });
+      for (const khoa of [null, 'khong-dung-khuon', 'A'.repeat(43)]) {
+        const r = await goi(p, { v: 1, lenh: [] }, { khoa });
+        expect(r.status).toBe(401);
+        expect(await r.json()).toEqual({ v: 1, loi: 'chua_dang_nhap' });
+      }
     }
     const r = await goi('/v1/khong-co', undefined, { khoa: null });
     expect(r.status).toBe(404);
@@ -47,29 +49,32 @@ describe('biên HTTP', () => {
     const dv = await taoDonViGia();
     const lenh = [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: {} }];
     const tests: [unknown, number, string][] = [
-      [{ v: 2, thiet_bi: dv.tb.van_thu, lenh }, 400, 'phien_ban_la'],
-      [{ v: 1, thiet_bi: dv.tb.van_thu, lenh, la: 1 }, 400, 'truong_la'],
-      [{ v: 1, thiet_bi: dv.tb.van_thu, lenh: [{ ...lenh[0], la: 1 }] }, 400, 'truong_la'],
-      [{ v: 1, thiet_bi: dv.tb.van_thu, lenh: [{ ...lenh[0], khoa: 'khong-phai-uuid' }] }, 400, 'du_lieu_sai'],
-      [{ v: 1, thiet_bi: dv.tb.van_thu, lenh: [] }, 400, 'du_lieu_sai'],
-      [{ v: 1, thiet_bi: dv.tb.van_thu, lenh: [{ ...lenh[0], base_version: 0 }] }, 400, 'du_lieu_sai'],
+      [{ v: 2, lenh }, 400, 'phien_ban_la'],
+      [{ v: 1, lenh, la: 1 }, 400, 'truong_la'],
+      // Thiết bị lấy từ phiên, không nhận từ thân.
+      [{ v: 1, thiet_bi: dv.tb.van_thu, lenh }, 400, 'truong_la'],
+      [{ v: 1, lenh: [{ ...lenh[0], la: 1 }] }, 400, 'truong_la'],
+      [{ v: 1, lenh: [{ ...lenh[0], khoa: 'khong-phai-uuid' }] }, 400, 'du_lieu_sai'],
+      [{ v: 1, lenh: [] }, 400, 'du_lieu_sai'],
+      [{ v: 1, lenh: [{ ...lenh[0], base_version: 0 }] }, 400, 'du_lieu_sai'],
       ['{"v":1,', 400, 'du_lieu_sai'],
     ];
     for (const [than, ma, loi] of tests) {
-      const r = await goi('/thu/lenh', than);
+      const r = await guiLo(dv.tb.van_thu, than);
       expect(r.status, JSON.stringify(than)).toBe(ma);
       expect((await r.json<{ loi: string }>()).loi).toBe(loi);
     }
-    const sai = await chay(new Request(`${GOC}/thu/lenh`, { method: 'POST', headers: { authorization: 'Bearer test-token-not-real-0123456789abcdef', 'content-type': 'text/plain' }, body: '{}' }));
+    const phien = await phienCua(dv.tb.van_thu);
+    const sai = await chay(new Request(`${GOC}/v1/lenh`, { method: 'POST', headers: { authorization: `Bearer ${phien}`, 'content-type': 'text/plain' }, body: '{}' }));
     expect(sai.status).toBe(400);
   });
 
   it('lô quá 100 lệnh ⇒ 413; thân quá 256 KiB ⇒ 413 (cả khi không khai Content-Length)', async () => {
     const dv = await taoDonViGia();
     const lo = Array.from({ length: 101 }, () => ({ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: {} }));
-    expect((await goi('/thu/lenh', { v: 1, thiet_bi: dv.tb.van_thu, lenh: lo })).status).toBe(413);
-    const lon = JSON.stringify({ v: 1, thiet_bi: dv.tb.van_thu, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { trich_yeu: 'x'.repeat(300 * 1024) } }] });
-    expect((await goi('/thu/lenh', lon)).status).toBe(413);
+    expect((await guiLo(dv.tb.van_thu, { v: 1, lenh: lo })).status).toBe(413);
+    const lon = JSON.stringify({ v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { trich_yeu: 'x'.repeat(300 * 1024) } }] });
+    expect((await guiLo(dv.tb.van_thu, lon)).status).toBe(413);
     const luong = new ReadableStream<Uint8Array>({
       start(c) {
         c.enqueue(new TextEncoder().encode(lon));
@@ -77,23 +82,26 @@ describe('biên HTTP', () => {
       },
     });
     const r = await chay(
-      new Request(`${GOC}/thu/lenh`, {
+      new Request(`${GOC}/v1/lenh`, {
         method: 'POST',
-        headers: { authorization: 'Bearer test-token-not-real-0123456789abcdef', 'content-type': 'application/json' },
+        headers: { authorization: `Bearer ${await phienCua(dv.tb.van_thu)}`, 'content-type': 'application/json' },
         body: luong,
       }),
     );
     expect(r.status).toBe(413);
   });
 
-  it('thiết bị không có hoặc bị thu hồi ở bảng định tuyến ⇒ 401 thu_hoi', async () => {
+  it('thiết bị bị thu hồi ở bảng định tuyến ⇒ 401 thu_hoi kèm xoa_ban_dem, kể cả phiên còn hạn', async () => {
     const dv = await taoDonViGia();
     const lo = [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'a' } }];
-    const r1 = await goi('/thu/lenh', { v: 1, thiet_bi: uuid7(), lenh: lo });
-    expect(r1.status).toBe(401);
-    expect(await r1.json()).toEqual({ v: 1, loi: 'thu_hoi' });
+    await phienCua(dv.tb.van_thu);
     await env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 1 WHERE id = ?').bind(dv.tb.van_thu).run();
-    expect((await goi('/thu/lenh', { v: 1, thiet_bi: dv.tb.van_thu, lenh: lo })).status).toBe(401);
+    const r = await guiLo(dv.tb.van_thu, { v: 1, lenh: lo });
+    expect(r.status).toBe(401);
+    expect(await r.json()).toEqual({ v: 1, loi: 'thu_hoi', xoa_ban_dem: true });
+    const t = await goi('/v1/phien/thach-thuc', { v: 1, thiet_bi: uuid7() }, { khoa: null });
+    expect(t.status).toBe(401);
+    expect(await t.json()).toEqual({ v: 1, loi: 'thu_hoi', xoa_ban_dem: true });
   });
 
   it('giới hạn tần suất theo IP cho yêu cầu chưa danh tính ⇒ 429 kèm Retry-After', async () => {
@@ -104,7 +112,7 @@ describe('biên HTTP', () => {
   });
 
   it('khởi tạo thử: tên đơn vị phải bắt đầu "THỬ ", khuôn chặt', async () => {
-    const r = await goi('/thu/don-vi', { v: 1, don_vi: { id: uuid7(), ten: 'Xã Thật' }, bo_phan: [], tai_khoan: [], thiet_bi: [] });
+    const r = await goi('/thu/don-vi', { v: 1, don_vi: { id: uuid7(), ten: 'Xã Thật' }, bo_phan: [], tai_khoan: [] });
     expect(r.status).toBe(400);
   });
 });

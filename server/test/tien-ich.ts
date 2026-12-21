@@ -26,7 +26,8 @@ export function goi(duong: string, than?: unknown, tuyChon: { khoa?: string | nu
   const h: Record<string, string> = {};
   if (tuyChon.khoa !== null) h['authorization'] = `Bearer ${tuyChon.khoa ?? KHOA_THU}`;
   if (than !== undefined) h['content-type'] = 'application/json';
-  h['cf-connecting-ip'] = tuyChon.ip ?? '203.0.113.7';
+  // Mỗi lời gọi một "IP" riêng (trừ khi test chỉ định) để giới hạn theo IP không làm đỏ test khác.
+  h['cf-connecting-ip'] = tuyChon.ip ?? uuid7();
   return chay(
     new Request(`${GOC}${duong}`, {
       method: tuyChon.phuongThuc ?? (than === undefined ? 'GET' : 'POST'),
@@ -43,11 +44,89 @@ export interface DonViGia {
   tb: { van_thu: string; chu_tich: string; pho_ct_b: string; cong_chuc_a: string; truong_a: string };
 }
 
-export async function taoDonViGia(): Promise<DonViGia> {
+// Thiết bị giả như app thật: cặp khoá ECDSA P-256 (WebCrypto ký ra dạng r||s - đúng dạng JWS máy chủ nhận), phiên Bearer lấy bằng ký thách thức.
+export interface ThietBiGia {
+  id: string;
+  khoa: CryptoKeyPair;
+  phien?: string;
+}
+
+const THIET_BI = new Map<string, ThietBiGia>();
+
+export function b64u(b: ArrayBuffer | Uint8Array): string {
+  const u = b instanceof Uint8Array ? b : new Uint8Array(b);
+  let s = '';
+  for (const x of u) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export async function taoCapKhoa(): Promise<CryptoKeyPair> {
+  return (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify'])) as CryptoKeyPair;
+}
+
+export async function spki(k: CryptoKeyPair): Promise<string> {
+  return b64u((await crypto.subtle.exportKey('spki', k.publicKey)) as ArrayBuffer);
+}
+
+export async function capMa(donVi: string, taiKhoan: string): Promise<string> {
+  const r = await goi('/thu/ma-kich-hoat', { v: 1, don_vi: donVi, tai_khoan: taiKhoan });
+  if (r.status !== 201) throw new Error(`cấp mã: ${String(r.status)} ${await r.text()}`);
+  return (await r.json<{ ma: { ma: string } }>()).ma.ma;
+}
+
+export function kichHoatTho(ma: string, khoaCongKhai: string, tuyChon: { ip?: string; ten?: string } = {}): Promise<Response> {
+  return goi('/v1/thiet-bi/kich-hoat', { v: 1, ma, khoa_cong_khai: khoaCongKhai, ten_thiet_bi: tuyChon.ten ?? 'Máy thử', nen_tang: 'windows' }, { khoa: null, ip: tuyChon.ip ?? uuid7() });
+}
+
+export async function kichHoat(donVi: string, taiKhoan: string): Promise<ThietBiGia> {
+  const khoa = await taoCapKhoa();
+  const r = await kichHoatTho(await capMa(donVi, taiKhoan), await spki(khoa));
+  if (r.status !== 201) throw new Error(`kích hoạt: ${String(r.status)} ${await r.text()}`);
+  const tb: ThietBiGia = { id: (await r.json<{ thiet_bi: string }>()).thiet_bi, khoa };
+  THIET_BI.set(tb.id, tb);
+  return tb;
+}
+
+export async function kySo(k: CryptoKey, duLieu: string): Promise<string> {
+  return b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, new TextEncoder().encode(duLieu)));
+}
+
+// Thách thức ⇒ ký ⇒ phiên. Trả Response của bước phiên (để test lỗi); thành công thì lưu phiên vào thiết bị.
+export async function dangNhap(tb: ThietBiGia, mien = 'api-thu-tmylink.tsumind.com'): Promise<Response> {
+  const t = await goi('/v1/phien/thach-thuc', { v: 1, thiet_bi: tb.id }, { khoa: null });
+  if (t.status !== 200) return t;
+  const { thach_thuc: tt } = await t.json<{ thach_thuc: string }>();
+  const chuKy = await kySo(tb.khoa.privateKey, `tmylink-phien-v1\n${tb.id}\n${tt}\n${mien}`);
+  const r = await goi('/v1/phien', { v: 1, thiet_bi: tb.id, thach_thuc: tt, chu_ky: chuKy }, { khoa: null });
+  if (r.status === 200) tb.phien = (await r.clone().json<{ phien: string }>()).phien;
+  return r;
+}
+
+export async function phienCua(thietBi: string): Promise<string> {
+  const tb = THIET_BI.get(thietBi);
+  if (tb === undefined) throw new Error('thiết bị giả chưa kích hoạt');
+  if (tb.phien === undefined) {
+    const r = await dangNhap(tb);
+    if (r.status !== 200) throw new Error(`đăng nhập: ${String(r.status)} ${await r.text()}`);
+  }
+  return tb.phien ?? '';
+}
+
+export function thietBiGia(id: string): ThietBiGia {
+  const tb = THIET_BI.get(id);
+  if (tb === undefined) throw new Error('thiết bị giả chưa kích hoạt');
+  return tb;
+}
+
+// Gửi lô lệnh thô bằng phiên của thiết bị.
+export async function guiLo(thietBi: string, than: unknown): Promise<Response> {
+  return goi('/v1/lenh', than, { khoa: await phienCua(thietBi) });
+}
+
+export async function taoDonViTho(): Promise<{ don_vi: string; bp: DonViGia['bp']; tk: DonViGia['tk'] }> {
   const dv = uuid7();
   const bp = { a: uuid7(), b: uuid7() };
   const tk = { van_thu: uuid7(), chu_tich: uuid7(), pho_ct_b: uuid7(), cong_chuc_a: uuid7(), truong_a: uuid7() };
-  const tb = { van_thu: uuid7(), chu_tich: uuid7(), pho_ct_b: uuid7(), cong_chuc_a: uuid7(), truong_a: uuid7() };
   const r = await goi('/thu/don-vi', {
     v: 1,
     don_vi: { id: dv, ten: 'THỬ Xã Giả Lập' },
@@ -62,9 +141,17 @@ export async function taoDonViGia(): Promise<DonViGia> {
       { id: tk.cong_chuc_a, ho_ten: 'Công chức Giả', vai_tro: 'cong_chuc', bo_phan: bp.a },
       { id: tk.truong_a, ho_ten: 'Trưởng Giả', vai_tro: 'truong_bo_phan', bo_phan: bp.a },
     ],
-    thiet_bi: (Object.keys(tk) as (keyof typeof tk)[]).map((k) => ({ id: tb[k], tai_khoan: tk[k], ten: `Máy ${k}`, nen_tang: 'windows' })),
   });
   if (r.status !== 201) throw new Error(`khởi tạo đơn vị giả: ${String(r.status)} ${await r.text()}`);
+  return { don_vi: dv, bp, tk };
+}
+
+export async function taoDonViGia(): Promise<DonViGia> {
+  const { don_vi: dv, bp, tk } = await taoDonViTho();
+  const tb = {} as DonViGia['tb'];
+  for (const k of Object.keys(tk) as (keyof typeof tk)[]) tb[k] = (await kichHoat(dv, tk[k])).id;
+  // Đăng nhập sẵn: dòng kiểm toán `dang_nhap` không xen vào giữa các lệnh test đếm nhật ký.
+  for (const id of Object.values(tb)) await phienCua(id);
   return { don_vi: dv, bp, tk, tb };
 }
 
@@ -77,7 +164,7 @@ export interface KetQua {
 }
 
 export async function lenh(thietBi: string, ...lo: Record<string, unknown>[]): Promise<KetQua[]> {
-  const r = await goi('/thu/lenh', { v: 1, thiet_bi: thietBi, lenh: lo.map((l) => ({ khoa: uuid7(), du_lieu: {}, ...l })) });
+  const r = await guiLo(thietBi, { v: 1, lenh: lo.map((l) => ({ khoa: uuid7(), du_lieu: {}, ...l })) });
   if (r.status !== 200) throw new Error(`lệnh: ${String(r.status)} ${await r.text()}`);
   return (await r.json<{ ket_qua: KetQua[] }>()).ket_qua;
 }
