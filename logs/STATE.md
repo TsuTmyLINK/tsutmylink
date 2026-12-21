@@ -27,7 +27,8 @@
   (Lãnh đạo / Trưởng bộ phận / Văn thư / Công chức), mỗi đơn vị một Durable Object, đồng bộ thời gian thực qua WebSocket, nhắc + đôn đốc ở máy
   chủ (FCM chỉ mã đánh thức). Văn bản mật GIỮ CHẶN (luật BVBMNN 2018) dù chủ dự án đề nghị bỏ. **Chặn phát hành**: phiếu `XD-0088` gửi bộ quy
   ước sửa ADR-0008/ADR-0037 (chưa có phản hồi) - TT1-TT6 chạy staging dữ liệu giả. DK2 ⏸ DỪNG (nhánh `dk2/dinh-kem-sao-luu-dong-bo` giữ, không
-  gộp; FileBridge dùng lại ở TT6). `XD-0087` (tsulink) hạ ưu tiên. **Bước kế: TT0** (đặc tả `docs/api/` + `quyen.json`, `DATA_MAP.md`), rồi TT1.
+  gộp; FileBridge dùng lại ở TT6). `XD-0087` (tsulink) hạ ưu tiên. **TT0 XONG 21/12** (`docs/api/dong-bo.md`, `openapi.yaml`, `quyen.json`, `docs/DATA_MAP.md`; khoá thiết bị chọn ECDSA P-256 vì TPM không có
+  Ed25519). **Bước kế: TT1** (nền máy chủ `server/` trên staging).
   👤 mới: O6 (pháp lý nơi lưu dữ liệu, NĐ 13/2023, hồ sơ cấp độ), O7 (dự án Firebase chỉ FCM), O8 (đơn vị thí điểm, hạn mức).
 - **17/12 - QT3 PR3c (staging) XONG mã + hạ tầng** (nhánh `qt3c/worker-ky-staging`, phiếu `BG-0020`): Worker ký `tsutmylink-danhba-ky-thu` + Worker
   quản trị staging đã deploy với binding `DB`/`KHO`/`KY`, bucket `tsutmylink-danhba-thu` gắn `danhba-tmylink-thu.tsumind.com` (r2.dev tắt), khoá THỬ

@@ -1,0 +1,290 @@
+openapi: 3.1.0
+info:
+  title: Tsu Tmy LINK - API đơn vị
+  version: "1"
+  description: >-
+    API của hệ thống tập trung theo đơn vị (ADR-0022). Ngữ nghĩa đầy đủ (lệnh, xung đột, thu hồi, nhắc, mã lỗi) ở docs/api/dong-bo.md;
+    quyền ở docs/api/quyen.json. Mọi thân JSON có trường v = 1 và lược đồ chặt (additionalProperties false).
+servers:
+  - url: https://api-tmylink.tsumind.com
+    description: Production
+  - url: https://api-thu-tmylink.tsumind.com
+    description: Staging (chỉ dữ liệu giả)
+security:
+  - phien: []
+paths:
+  /v1/thiet-bi/kich-hoat:
+    post:
+      summary: Kích hoạt thiết bị bằng mã một lần
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/KichHoat" }
+      responses:
+        "200":
+          description: Đã gắn thiết bị vào tài khoản
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KichHoatKetQua" }
+        "401": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
+  /v1/phien/thach-thuc:
+    post:
+      summary: Lấy thách thức đăng nhập (60 giây, dùng một lần)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [v, thiet_bi]
+              properties:
+                v: { const: 1 }
+                thiet_bi: { $ref: "#/components/schemas/Id" }
+      responses:
+        "200":
+          description: Thách thức
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [v, thach_thuc, het_han]
+                properties:
+                  v: { const: 1 }
+                  thach_thuc: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+                  het_han: { $ref: "#/components/schemas/ThoiDiem" }
+        "401": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
+  /v1/phien:
+    post:
+      summary: Đăng nhập bằng chữ ký ES256 của khoá thiết bị
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [v, thiet_bi, thach_thuc, chu_ky]
+              properties:
+                v: { const: 1 }
+                thiet_bi: { $ref: "#/components/schemas/Id" }
+                thach_thuc: { type: string }
+                chu_ky: { type: string, description: "Chữ ký ES256 (P1363, 64 byte) base64url trên chuỗi ở dong-bo.md mục 2" }
+      responses:
+        "200":
+          description: Phiên 10 phút ràng buộc thiết bị
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Phien" }
+        "401": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
+    delete:
+      summary: Đăng xuất (huỷ phiên hiện tại)
+      responses:
+        "204": { description: Đã huỷ }
+  /v1/lenh:
+    post:
+      summary: Gửi lô lệnh nghiệp vụ (≤ 100), áp lần lượt, có idempotency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [v, lenh]
+              properties:
+                v: { const: 1 }
+                lenh:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: "#/components/schemas/Lenh" }
+      responses:
+        "200":
+          description: Kết quả từng lệnh (lệnh bị từ chối nằm trong kết quả, không làm hỏng cả lô)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [v, ket_qua]
+                properties:
+                  v: { const: 1 }
+                  ket_qua:
+                    type: array
+                    items: { $ref: "#/components/schemas/KetQuaLenh" }
+        "400": { $ref: "#/components/responses/Loi" }
+        "401": { $ref: "#/components/responses/Loi" }
+        "413": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
+        "503": { $ref: "#/components/responses/Loi" }
+  /v1/thay-doi:
+    get:
+      summary: Kéo thay đổi kể từ seq, đã lọc và chiếu theo quyền
+      parameters:
+        - { name: tu, in: query, required: true, schema: { type: integer, minimum: 0 } }
+        - { name: gioi_han, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+      responses:
+        "200":
+          description: Trang thay đổi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrangThayDoi" }
+        "401": { $ref: "#/components/responses/Loi" }
+        "410": { $ref: "#/components/responses/Loi" }
+  /v1/anh-chup:
+    get:
+      summary: Ảnh chụp mọi bản ghi người hỏi thấy, theo trang
+      parameters:
+        - { name: trang, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Một trang ảnh chụp
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [v, seq, ban_ghi]
+                properties:
+                  v: { const: 1 }
+                  seq: { type: integer }
+                  ban_ghi:
+                    type: array
+                    items: { $ref: "#/components/schemas/ThayDoi" }
+                  trang_ke: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Loi" }
+  /v1/ws:
+    get:
+      summary: WebSocket đẩy thay đổi (xác thực bằng thông điệp đầu tiên, xem dong-bo.md mục 4)
+      security: []
+      responses:
+        "101": { description: Nâng cấp WebSocket }
+  /v1/tep/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { $ref: "#/components/schemas/Id" } }
+    put:
+      summary: Tải lên tệp đính kèm (luồng, ≤ 30 MiB, bộ kiểm ADR-0017 ở máy chủ)
+      parameters:
+        - { name: X-Van-Ban, in: header, required: true, schema: { $ref: "#/components/schemas/Id" } }
+        - { name: X-Ten-Tep, in: header, required: true, schema: { type: string, maxLength: 600 } }
+        - { name: X-Sha256, in: header, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201": { description: Đã nhận }
+        "403": { $ref: "#/components/responses/Loi" }
+        "404": { $ref: "#/components/responses/Loi" }
+        "413": { $ref: "#/components/responses/Loi" }
+        "422": { $ref: "#/components/responses/Loi" }
+    get:
+      summary: Tải xuống tệp (kiểm quyền mỗi lần, kèm X-Sha256)
+      responses:
+        "200":
+          description: Nội dung tệp
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Loi" }
+components:
+  securitySchemes:
+    phien:
+      type: http
+      scheme: bearer
+      description: Phiên 10 phút từ POST /v1/phien, ràng buộc thiết bị
+  responses:
+    Loi:
+      description: Lỗi (mã ở dong-bo.md mục 7)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [v, loi]
+            properties:
+              v: { const: 1 }
+              loi: { type: string }
+              chi_tiet: { type: string }
+              xoa_ban_dem: { type: boolean }
+  schemas:
+    Id:
+      type: string
+      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      description: UUIDv7
+    ThoiDiem:
+      type: integer
+      description: Mili-giây Unix UTC
+    KichHoat:
+      type: object
+      additionalProperties: false
+      required: [v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang]
+      properties:
+        v: { const: 1 }
+        ma: { type: string, pattern: "^[0-9A-HJKMNP-TV-Z]{12}$" }
+        khoa_cong_khai: { type: string, description: "SPKI DER của khoá P-256, base64url" }
+        ten_thiet_bi: { type: string, maxLength: 80 }
+        nen_tang: { enum: [android, windows] }
+    KichHoatKetQua:
+      type: object
+      required: [v, thiet_bi, tai_khoan, don_vi]
+      properties:
+        v: { const: 1 }
+        thiet_bi: { $ref: "#/components/schemas/Id" }
+        tai_khoan: { $ref: "#/components/schemas/Id" }
+        don_vi: { type: object, properties: { id: { type: string }, ten: { type: string } } }
+    Phien:
+      type: object
+      required: [v, phien, het_han, tai_khoan, vai_tro, seq_hien_tai]
+      properties:
+        v: { const: 1 }
+        phien: { type: string }
+        het_han: { $ref: "#/components/schemas/ThoiDiem" }
+        tai_khoan: { $ref: "#/components/schemas/Id" }
+        vai_tro: { enum: [quan_tri, lanh_dao, truong_bo_phan, van_thu, cong_chuc] }
+        seq_hien_tai: { type: integer }
+    Lenh:
+      type: object
+      additionalProperties: false
+      required: [khoa, loai, du_lieu]
+      properties:
+        khoa: { $ref: "#/components/schemas/Id" }
+        loai: { type: string, description: "Tên hành động trong quyen.json" }
+        id: { $ref: "#/components/schemas/Id" }
+        base_version: { type: integer, minimum: 1 }
+        du_lieu: { type: object }
+    KetQuaLenh:
+      type: object
+      required: [khoa, ket_qua]
+      properties:
+        khoa: { $ref: "#/components/schemas/Id" }
+        ket_qua: { enum: [ap, trung, tu_choi] }
+        ma_loi: { type: string }
+        seq: { type: integer }
+        ban_ghi: { type: object }
+    ThayDoi:
+      type: object
+      required: [loai, kieu, id, seq]
+      properties:
+        loai: { enum: [ban_ghi, thu_hoi, xoa] }
+        kieu: { enum: [don_vi, bo_phan, tai_khoan, thiet_bi, van_ban, gia_han, nhac, don_doc, tep] }
+        id: { type: string }
+        version: { type: integer }
+        seq: { type: integer }
+        du_lieu: { type: object }
+    TrangThayDoi:
+      type: object
+      required: [v, thay_doi, den, con_nua]
+      properties:
+        v: { const: 1 }
+        thay_doi:
+          type: array
+          items: { $ref: "#/components/schemas/ThayDoi" }
+        den: { type: integer }
+        con_nua: { type: boolean }

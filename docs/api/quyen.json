@@ -1,0 +1,210 @@
+{
+  "v": 1,
+  "nguon": "ADR-0022 mục 2.4. Nguồn DUY NHẤT của quyền: bộ kiểm quyền ở Durable Object và bộ test tổ hợp (TT2) đều sinh từ tệp này. Mặc định từ chối: hành động không có ở đây, hoặc vai trò không có dòng cho phép, đều bị từ chối.",
+  "vai_tro": {
+    "quan_tri": { "ten": "Quản trị đơn vị", "bac": 40 },
+    "lanh_dao": { "ten": "Lãnh đạo", "bac": 30 },
+    "truong_bo_phan": { "ten": "Trưởng bộ phận", "bac": 20 },
+    "van_thu": { "ten": "Văn thư", "bac": 20 },
+    "cong_chuc": { "ten": "Công chức", "bac": 10 }
+  },
+  "dieu_kien": {
+    "moi": "Mọi bản ghi cùng đơn vị (đơn vị luôn khớp: mỗi đơn vị một Durable Object, không có truy vấn chéo).",
+    "lanh_dao_pham_vi": "Lãnh đạo không gán phụ trách (Chủ tịch) ⇒ mọi văn bản của đơn vị; có danh sách bộ phận phụ trách ⇒ văn bản có bo_phan_chu_tri hoặc một bo_phan_phoi_hop thuộc danh sách, hoặc lanh_dao_chi_dao là chính người hỏi.",
+    "bo_phan": "bo_phan_chu_tri là bộ phận của người hỏi, hoặc bộ phận của người hỏi nằm trong bo_phan_phoi_hop.",
+    "lien_quan": "Người hỏi là nguoi_chu_tri, thuộc nguoi_phoi_hop, hoặc thuộc chia_se của văn bản.",
+    "chu_tri": "Người hỏi là nguoi_chu_tri của văn bản.",
+    "nguoi_nhan": "Người hỏi là người nhận của bản ghi nhắc/đôn đốc đó.",
+    "nguoi_tai_len": "Người hỏi đã tải tệp lên và tệp được tải lên trong 24 giờ qua.",
+    "thap_hon": "Tài khoản đích có bậc vai trò THẤP HƠN người hỏi và không phải chính người hỏi; vai trò mới cũng thấp hơn người hỏi.",
+    "ban_than": "Bản ghi là của chính người hỏi."
+  },
+  "xem": {
+    "van_ban": {
+      "quan_tri": [],
+      "lanh_dao": ["lanh_dao_pham_vi"],
+      "truong_bo_phan": ["bo_phan", "lien_quan"],
+      "van_thu": ["moi"],
+      "cong_chuc": ["lien_quan"]
+    },
+    "tep": "Theo văn bản chứa tệp: thấy văn bản ⇒ thấy và tải được tệp.",
+    "tien_do": "Theo văn bản.",
+    "gia_han": "Theo văn bản.",
+    "nhac": {
+      "quan_tri": [],
+      "lanh_dao": ["nguoi_nhan"],
+      "truong_bo_phan": ["nguoi_nhan"],
+      "van_thu": ["nguoi_nhan"],
+      "cong_chuc": ["nguoi_nhan"]
+    },
+    "don_doc": {
+      "quan_tri": [],
+      "lanh_dao": ["lanh_dao_pham_vi", "nguoi_nhan"],
+      "truong_bo_phan": ["bo_phan", "nguoi_nhan"],
+      "van_thu": ["nguoi_nhan"],
+      "cong_chuc": ["nguoi_nhan"]
+    },
+    "tai_khoan": {
+      "quan_tri": ["moi"],
+      "lanh_dao": ["moi"],
+      "truong_bo_phan": ["moi"],
+      "van_thu": ["moi"],
+      "cong_chuc": ["moi"],
+      "truong_chi_quan_tri": ["thiet_bi", "trang_thai_khoa", "lan_dang_nhap_cuoi"]
+    },
+    "nhat_ky": {
+      "quan_tri": ["moi"],
+      "lanh_dao": ["moi"],
+      "truong_bo_phan": [],
+      "van_thu": [],
+      "cong_chuc": ["ban_than"]
+    }
+  },
+  "hanh_dong": {
+    "tao_van_ban": {
+      "doi_tuong": "van_ban",
+      "cho_phep": { "van_thu": ["moi"], "lanh_dao": ["moi"] },
+      "ghi_chu": "Lãnh đạo phụ trách tạo văn bản thì bộ phận chủ trì phải trong phạm vi của mình."
+    },
+    "sua_thong_tin_so": {
+      "doi_tuong": "van_ban",
+      "truong": ["chieu", "so_ky_hieu", "ngay_ban_hanh", "ngay_den", "co_quan_ban_hanh", "trich_yeu", "do_khan", "ghi_chu_so"],
+      "cho_phep": { "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] }
+    },
+    "giao_viec": {
+      "doi_tuong": "van_ban",
+      "truong": ["bo_phan_chu_tri", "nguoi_chu_tri", "bo_phan_phoi_hop", "nguoi_phoi_hop", "lanh_dao_chi_dao", "y_kien_chi_dao", "han_xu_ly", "ket_qua_du_kien"],
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] }
+    },
+    "phan_phoi": {
+      "doi_tuong": "van_ban",
+      "truong": ["bo_phan_chu_tri", "bo_phan_phoi_hop", "lanh_dao_chi_dao", "y_kien_chi_dao"],
+      "cho_phep": { "van_thu": ["moi"] },
+      "ghi_chu": "Văn thư ghi theo ý kiến chỉ đạo của lãnh đạo; không đặt hạn, không chọn người cụ thể. Kiểm toán ghi rõ người nhập."
+    },
+    "phan_cong_trong_bo_phan": {
+      "doi_tuong": "van_ban",
+      "truong": ["nguoi_chu_tri", "nguoi_phoi_hop"],
+      "cho_phep": { "truong_bo_phan": ["bo_phan"] },
+      "ghi_chu": "Người được chọn phải thuộc bộ phận của trưởng bộ phận; không đổi hạn, không đổi bộ phận."
+    },
+    "chia_se": {
+      "doi_tuong": "van_ban",
+      "truong": ["chia_se"],
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] }
+    },
+    "cap_nhat_tien_do": {
+      "doi_tuong": "van_ban",
+      "truong": ["tien_do_phan_tram", "trang_thai", "ghi_chu_tien_do"],
+      "cho_phep": { "cong_chuc": ["lien_quan"], "truong_bo_phan": ["bo_phan"], "lanh_dao": ["lanh_dao_pham_vi"] },
+      "ghi_chu": "trang_thai chỉ nhận moi ⇒ dang_xu_ly; hoàn thành và huỷ có lệnh riêng."
+    },
+    "hoan_thanh": {
+      "doi_tuong": "van_ban",
+      "truong": ["trang_thai", "ngay_hoan_thanh", "ket_qua"],
+      "cho_phep": { "cong_chuc": ["chu_tri"], "truong_bo_phan": ["bo_phan"], "lanh_dao": ["lanh_dao_pham_vi"] }
+    },
+    "mo_lai": {
+      "doi_tuong": "van_ban",
+      "truong": ["trang_thai", "ngay_hoan_thanh"],
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"], "truong_bo_phan": ["bo_phan"] }
+    },
+    "huy_viec": {
+      "doi_tuong": "van_ban",
+      "truong": ["trang_thai"],
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] }
+    },
+    "doi_han": {
+      "doi_tuong": "van_ban",
+      "truong": ["han_xu_ly"],
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] }
+    },
+    "de_nghi_gia_han": {
+      "doi_tuong": "gia_han",
+      "cho_phep": { "cong_chuc": ["chu_tri"], "truong_bo_phan": ["bo_phan"] }
+    },
+    "duyet_gia_han": {
+      "doi_tuong": "gia_han",
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] },
+      "ghi_chu": "Duyệt ⇒ máy chủ đổi han_xu_ly trong cùng giao dịch; từ chối ⇒ giữ hạn."
+    },
+    "don_doc": {
+      "doi_tuong": "don_doc",
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"], "truong_bo_phan": ["bo_phan"] },
+      "gioi_han": "1 lần / văn bản / người nhận / 60 phút",
+      "ghi_chu": "Người nhận chỉ là người chủ trì hoặc phối hợp của văn bản (trưởng bộ phận: chỉ người trong bộ phận mình)."
+    },
+    "xac_nhan_da_xem": {
+      "doi_tuong": "don_doc",
+      "cho_phep": { "lanh_dao": ["nguoi_nhan"], "truong_bo_phan": ["nguoi_nhan"], "van_thu": ["nguoi_nhan"], "cong_chuc": ["nguoi_nhan"] }
+    },
+    "phan_hoi_don_doc": {
+      "doi_tuong": "don_doc",
+      "cho_phep": { "lanh_dao": ["nguoi_nhan"], "truong_bo_phan": ["nguoi_nhan"], "van_thu": ["nguoi_nhan"], "cong_chuc": ["nguoi_nhan"] }
+    },
+    "them_tep": {
+      "doi_tuong": "tep",
+      "cho_phep": { "cong_chuc": ["lien_quan"], "truong_bo_phan": ["bo_phan"], "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] }
+    },
+    "xoa_tep": {
+      "doi_tuong": "tep",
+      "cho_phep": { "cong_chuc": ["nguoi_tai_len"], "truong_bo_phan": ["nguoi_tai_len"], "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] }
+    },
+    "xoa_van_ban": {
+      "doi_tuong": "van_ban",
+      "cho_phep": { "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] },
+      "ghi_chu": "Vào thùng rác 30 ngày (VB1), khôi phục được bằng lệnh khoi_phuc_van_ban cùng quyền."
+    },
+    "khoi_phuc_van_ban": {
+      "doi_tuong": "van_ban",
+      "cho_phep": { "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] }
+    },
+    "dang_ky_danh_thuc": {
+      "doi_tuong": "thiet_bi",
+      "cho_phep": { "lanh_dao": ["ban_than"], "truong_bo_phan": ["ban_than"], "van_thu": ["ban_than"], "cong_chuc": ["ban_than"], "quan_tri": ["ban_than"] },
+      "ghi_chu": "Thiết bị gửi mã FCM của chính nó."
+    },
+    "tao_tai_khoan": {
+      "doi_tuong": "tai_khoan",
+      "kenh": "quan_tri_web",
+      "cho_phep": { "quan_tri": ["thap_hon"] }
+    },
+    "sua_tai_khoan": {
+      "doi_tuong": "tai_khoan",
+      "kenh": "quan_tri_web",
+      "truong": ["ho_ten", "chuc_vu", "bo_phan", "vai_tro", "phu_trach"],
+      "cho_phep": { "quan_tri": ["thap_hon"] }
+    },
+    "khoa_tai_khoan": {
+      "doi_tuong": "tai_khoan",
+      "kenh": "quan_tri_web",
+      "cho_phep": { "quan_tri": ["thap_hon"] }
+    },
+    "cap_ma_kich_hoat": {
+      "doi_tuong": "tai_khoan",
+      "kenh": "quan_tri_web",
+      "cho_phep": { "quan_tri": ["thap_hon"] }
+    },
+    "thu_hoi_thiet_bi": {
+      "doi_tuong": "thiet_bi",
+      "kenh": "quan_tri_web",
+      "cho_phep": { "quan_tri": ["thap_hon"] },
+      "ghi_chu": "Người dùng tự thu hồi thiết bị của mình qua lệnh thu_hoi_thiet_bi_cua_minh."
+    },
+    "thu_hoi_thiet_bi_cua_minh": {
+      "doi_tuong": "thiet_bi",
+      "cho_phep": { "lanh_dao": ["ban_than"], "truong_bo_phan": ["ban_than"], "van_thu": ["ban_than"], "cong_chuc": ["ban_than"], "quan_tri": ["ban_than"] }
+    },
+    "sua_co_cau": {
+      "doi_tuong": "bo_phan",
+      "kenh": "quan_tri_web",
+      "cho_phep": { "quan_tri": ["moi"] }
+    },
+    "cau_hinh_nhac": {
+      "doi_tuong": "don_vi",
+      "kenh": "quan_tri_web",
+      "cho_phep": { "quan_tri": ["moi"] }
+    }
+  },
+  "ghi_chu_bac": "Quản trị đơn vị có bậc cao nhất để quản lý tài khoản nhưng KHÔNG thấy văn bản (xem.van_ban.quan_tri rỗng). Tài khoản quản trị của Chủ tịch thường là tài khoản riêng; một người cần cả hai thì có hai tài khoản. Chỉ chủ hệ thống (trang quản trị, ADR-0019/0020) tạo được tài khoản quan_tri của đơn vị."
+}
