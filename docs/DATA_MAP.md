@@ -19,8 +19,9 @@ là **bên xử lý**. Sửa tệp này cùng lúc với mọi thay đổi lư�
 | Tệp đính kèm | tên, cỡ, SHA-256, người tải; nội dung | Có thể (nội dung tệp) | Siêu dữ liệu: DO; nội dung: R2, mã hoá AES-256-GCM khoá đơn vị | Theo văn bản | Hồ sơ văn bản | Theo văn bản | Xoá tệp ⇒ xoá đối tượng R2 ngay |
 | Nhật ký đồng bộ `thay_doi` | seq, bản ghi, người, lệnh | Có (ai đổi gì) | DO đơn vị | Không ai trực tiếp (máy chủ dùng để đồng bộ) | Đồng bộ, trộn xung đột | 30 ngày | Nén tự động |
 | Nhật ký kiểm toán | lúc, người, thiết bị, hành động, đối tượng, kết quả, băm trước/sau | **Có** | DO đơn vị | Quản trị, lãnh đạo; công chức: dòng của chính mình | An ninh, truy vết sự cố, chứng cứ | 12 tháng | Tự động sau 12 tháng |
-| Định tuyến | mã thiết bị ⇒ mã đơn vị, cờ thu hồi | Không trực tiếp | D1 | Không ai | Gửi yêu cầu tới đúng DO | Như thiết bị | Như thiết bị |
-| Sao lưu | bản xuất DO, mã hoá `age` | Như nguồn | R2 riêng (khoá riêng giải mã KHÔNG nằm trên máy chủ) | Chỉ chủ hệ thống khi khôi phục | Khôi phục sau sự cố | 30 ngày xoay vòng | Tự động |
+| Định tuyến | mã thiết bị ⇒ mã đơn vị + mã tài khoản (UUID mờ, không họ tên), cờ thu hồi; mã đơn vị ⇒ tên DO | Không trực tiếp | D1 | Không ai | Gửi yêu cầu tới đúng DO, giới hạn tần suất theo tài khoản trước khi chạm DO | Như thiết bị | Như thiết bị |
+| Nhật ký lượt sao lưu | mã đơn vị, ngày, khoá đối tượng R2, `seq`, băm, đạt/lỗi | Không | D1 | Chủ hệ thống | Cảnh báo đơn vị không sao lưu được | 12 tháng | Tự động |
+| Sao lưu | bản xuất DO (mọi bảng nghiệp vụ + `thay_doi` + `nhat_ky`), mã hoá `age`; mỗi DO tự sao lưu lúc 02:30 giờ VN bằng Alarm | Như nguồn | R2 riêng (khoá riêng giải mã KHÔNG nằm trên máy chủ) | Chỉ chủ hệ thống khi khôi phục | Khôi phục sau sự cố | 30 ngày xoay vòng (staging 14 ngày) | Quy tắc vòng đời R2 tự xoá |
 | Nhật ký hạ tầng Cloudflare | IP, thời điểm, đường dẫn | Có (IP) | Cloudflare | Chủ hệ thống | Vận hành | Theo Cloudflare; KHÔNG bật Logpush, không lưu thêm | - |
 
 **Không thu**: email (tài khoản app), số điện thoại, CCCD, ngày sinh, địa chỉ, ảnh, vị trí, danh bạ điện thoại, định danh quảng cáo, nội

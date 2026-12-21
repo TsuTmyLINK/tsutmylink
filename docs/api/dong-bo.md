@@ -21,8 +21,8 @@ thời điểm là mili-giây Unix UTC. Mọi bản ghi có `version` (số nguy
 | `nhac` | `id`, `van_ban`, `nguoi_nhan`, `moc` (`truoc_3`/`truoc_1`/`dung_han`/`qua_han`/`tong_hop`), `ngay`, `da_toi`, `da_xem` | Máy chủ tạo |
 | `don_doc` | `id`, `van_ban`, `nguoi_gui`, `nguoi_nhan`, `loi_nhan` (≤ 500 ký tự), `gui_luc`, `toi_luc`, `xem_luc`, `phan_hoi` (≤ 500), `phan_hoi_luc` | |
 | `tep` | `id`, `van_ban`, `ten`, `mime`, `co`, `sha256`, `nguoi_tai_len`, `tai_len_luc`, `da_xoa` | Nội dung ở R2, mã hoá (mục 6) |
-| `thay_doi` | `seq`, `loai_ban_ghi`, `id`, `version`, `luc`, `nguoi`, `lenh` | Nhật ký đồng bộ, nén sau 30 ngày |
-| `nhat_ky` | `seq`, `luc`, `nguoi`, `thiet_bi`, `hanh_dong`, `doi_tuong`, `ket_qua`, `bam_truoc`, `bam_sau` | Chỉ thêm, giữ 12 tháng |
+| `thay_doi` | `seq`, `loai_ban_ghi`, `id`, `version`, `luc`, `nguoi`, `lenh`, `truong` (JSON các trường đã đổi - để trộn theo trường) | Nhật ký đồng bộ, nén sau 30 ngày |
+| `nhat_ky` | `seq`, `luc`, `nguoi`, `thiet_bi`, `hanh_dong`, `doi_tuong`, `ket_qua` (`ap`, `ap_khong_doi`, `tu_choi:<mã>`), `bam_truoc`, `bam_sau` (SHA-256 bản ghi), `bam_chuoi` (SHA-256 nối chuỗi) | Chỉ thêm (trigger chặn sửa/xoá dưới 12 tháng), giữ 12 tháng; lệnh bị từ chối cũng ghi |
 
 Ràng buộc máy chủ kiểm ở mọi lệnh: người được chọn thuộc đơn vị và đang `hoat_dong`; `nguoi_chu_tri` thuộc `bo_phan_chu_tri`; `han_xu_ly` ≥
 ngày nhận; chuỗi đã chuẩn hoá NFC, cắt khoảng trắng, độ dài trong trần (trích yếu ≤ 2 000, ghi chú ≤ 4 000); bộ lọc dấu hiệu độ mật (giống
@@ -55,7 +55,10 @@ app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, t
 - Áp **lần lượt**, mỗi lệnh một giao dịch; kết quả từng lệnh: `{khoa, ket_qua: "ap"|"trung"|"tu_choi", ma_loi?, ban_ghi?, seq?}`. Lệnh lỗi không
   chặn lệnh sau, trừ khi lệnh sau phụ thuộc bản ghi do lệnh lỗi tạo (⇒ `424 phu_thuoc_loi`).
 - **Xung đột**: `base_version` khác `version` hiện tại ⇒ máy chủ so các trường lệnh ghi với các trường đã đổi từ `base_version` (lấy từ
-  `thay_doi`): không giao nhau ⇒ áp (trộn theo trường); giao nhau ⇒ `409 xung_dot` kèm bản ghi mới nhất đã chiếu theo quyền.
+  `thay_doi`): không giao nhau ⇒ áp (trộn theo trường); giao nhau ⇒ `409 xung_dot` kèm bản ghi mới nhất đã chiếu theo quyền. Thiếu dấu vết
+  (đã nén) ⇒ coi là xung đột. `base_version` lớn hơn `version` ⇒ `du_lieu_sai`. Lệnh sửa không đổi giá trị nào ⇒ `ap`, không tăng `version`/`seq`.
+- Lỗi máy chủ bất ngờ giữa lô ⇒ `500` cho cả yêu cầu; các lệnh trước đó đã áp - app gửi lại cả lô cùng `khoa`, lệnh đã áp trả `trung`.
+- Chỉ lệnh `ap` được nhớ cho idempotency; lệnh bị từ chối gửi lại sẽ được xét lại (không bao giờ áp hai lần vì lần trước không áp).
 - Kiểm theo thứ tự: phiên ⇒ lược đồ ⇒ bản ghi có trong phạm vi XEM (không ⇒ `404 khong_tim_thay`, giống hệt bản ghi không tồn tại) ⇒ quyền hành
   động (⇒ `403 khong_du_quyen`) ⇒ ràng buộc nghiệp vụ (⇒ `422 <ma>`) ⇒ giới hạn tần suất (⇒ `429`).
 

@@ -1,0 +1,113 @@
+// Lược đồ SQLite trong Durable Object của một đơn vị (dong-bo.md mục 1). Mỗi phần tử của LUOC_DO là MỘT bước nâng, áp đúng một lần, trong
+// giao dịch, theo thứ tự; chỉ THÊM bước mới ở cuối - không sửa bước đã phát hành (bản sao lưu ghi số bước để khôi phục đúng lược đồ).
+// Mảng (phối hợp, chia sẻ, phụ trách) lưu JSON. Không có trường độ mật (ADR-0022 mục 2.7).
+
+const TRANG_THAI_VB = "('moi', 'dang_xu_ly', 'hoan_thanh', 'huy')";
+
+const V1: readonly string[] = [
+  `CREATE TABLE bo_dem (ten TEXT PRIMARY KEY, gia_tri INTEGER NOT NULL)`,
+  `INSERT INTO bo_dem (ten, gia_tri) VALUES ('seq', 0)`,
+  `CREATE TABLE don_vi (id TEXT PRIMARY KEY, ten TEXT NOT NULL, cau_hinh_nhac TEXT NOT NULL, version INTEGER NOT NULL, seq INTEGER NOT NULL)`,
+  `CREATE TABLE bo_phan (id TEXT PRIMARY KEY, ten TEXT NOT NULL, thu_tu INTEGER NOT NULL DEFAULT 0,
+     da_xoa INTEGER NOT NULL DEFAULT 0 CHECK (da_xoa IN (0, 1)), version INTEGER NOT NULL, seq INTEGER NOT NULL)`,
+  `CREATE TABLE tai_khoan (id TEXT PRIMARY KEY, ho_ten TEXT NOT NULL, chuc_vu TEXT NOT NULL DEFAULT '', bo_phan TEXT,
+     vai_tro TEXT NOT NULL CHECK (vai_tro IN ('quan_tri', 'lanh_dao', 'truong_bo_phan', 'van_thu', 'cong_chuc')),
+     phu_trach TEXT NOT NULL DEFAULT '[]', trang_thai TEXT NOT NULL CHECK (trang_thai IN ('hoat_dong', 'khoa')),
+     version INTEGER NOT NULL, seq INTEGER NOT NULL)`,
+  `CREATE TABLE thiet_bi (id TEXT PRIMARY KEY, tai_khoan TEXT NOT NULL, ten TEXT NOT NULL,
+     nen_tang TEXT NOT NULL CHECK (nen_tang IN ('windows', 'android')), khoa_cong_khai TEXT NOT NULL, danh_thuc TEXT,
+     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('hoat_dong', 'thu_hoi')), tao_luc INTEGER NOT NULL,
+     version INTEGER NOT NULL, seq INTEGER NOT NULL)`,
+  `CREATE INDEX thiet_bi_tai_khoan ON thiet_bi (tai_khoan)`,
+  `CREATE TABLE van_ban (id TEXT PRIMARY KEY,
+     chieu TEXT NOT NULL CHECK (chieu IN ('den', 'di')), so_ky_hieu TEXT NOT NULL DEFAULT '', ngay_ban_hanh TEXT, ngay_den TEXT,
+     co_quan_ban_hanh TEXT NOT NULL DEFAULT '', trich_yeu TEXT NOT NULL, do_khan INTEGER NOT NULL DEFAULT 0 CHECK (do_khan IN (0, 1, 2)),
+     ghi_chu_so TEXT NOT NULL DEFAULT '',
+     bo_phan_chu_tri TEXT, nguoi_chu_tri TEXT, bo_phan_phoi_hop TEXT NOT NULL DEFAULT '[]', nguoi_phoi_hop TEXT NOT NULL DEFAULT '[]',
+     lanh_dao_chi_dao TEXT, y_kien_chi_dao TEXT NOT NULL DEFAULT '', han_xu_ly TEXT, ket_qua_du_kien TEXT NOT NULL DEFAULT '',
+     chia_se TEXT NOT NULL DEFAULT '[]',
+     trang_thai TEXT NOT NULL DEFAULT 'moi' CHECK (trang_thai IN ${TRANG_THAI_VB}),
+     tien_do_phan_tram INTEGER NOT NULL DEFAULT 0 CHECK (tien_do_phan_tram BETWEEN 0 AND 100), ghi_chu_tien_do TEXT NOT NULL DEFAULT '',
+     ngay_hoan_thanh TEXT, ket_qua TEXT NOT NULL DEFAULT '', xoa_luc INTEGER,
+     tao_luc INTEGER NOT NULL, nguoi_tao TEXT NOT NULL, version INTEGER NOT NULL, seq INTEGER NOT NULL)`,
+  `CREATE INDEX van_ban_han ON van_ban (han_xu_ly) WHERE xoa_luc IS NULL`,
+  `CREATE TABLE gia_han (id TEXT PRIMARY KEY, van_ban TEXT NOT NULL, nguoi_de_nghi TEXT NOT NULL, han_de_nghi TEXT NOT NULL,
+     ly_do TEXT NOT NULL DEFAULT '', trang_thai TEXT NOT NULL CHECK (trang_thai IN ('cho', 'dong_y', 'tu_choi')), nguoi_duyet TEXT,
+     version INTEGER NOT NULL, seq INTEGER NOT NULL)`,
+  `CREATE INDEX gia_han_van_ban ON gia_han (van_ban)`,
+  `CREATE TABLE nhac (id TEXT PRIMARY KEY, van_ban TEXT NOT NULL, nguoi_nhan TEXT NOT NULL,
+     moc TEXT NOT NULL CHECK (moc IN ('truoc_3', 'truoc_1', 'dung_han', 'qua_han', 'tong_hop')), ngay TEXT NOT NULL,
+     da_toi INTEGER, da_xem INTEGER, version INTEGER NOT NULL, seq INTEGER NOT NULL, UNIQUE (van_ban, nguoi_nhan, moc, ngay))`,
+  `CREATE TABLE don_doc (id TEXT PRIMARY KEY, van_ban TEXT NOT NULL, nguoi_gui TEXT NOT NULL, nguoi_nhan TEXT NOT NULL,
+     loi_nhan TEXT NOT NULL DEFAULT '' CHECK (length(loi_nhan) <= 500), gui_luc INTEGER NOT NULL, toi_luc INTEGER, xem_luc INTEGER,
+     phan_hoi TEXT CHECK (phan_hoi IS NULL OR length(phan_hoi) <= 500), phan_hoi_luc INTEGER, version INTEGER NOT NULL, seq INTEGER NOT NULL)`,
+  `CREATE INDEX don_doc_van_ban ON don_doc (van_ban, nguoi_nhan)`,
+  `CREATE TABLE tep (id TEXT PRIMARY KEY, van_ban TEXT NOT NULL, ten TEXT NOT NULL, mime TEXT NOT NULL, co INTEGER NOT NULL,
+     sha256 TEXT NOT NULL, nguoi_tai_len TEXT NOT NULL, tai_len_luc INTEGER NOT NULL, da_xoa INTEGER NOT NULL DEFAULT 0 CHECK (da_xoa IN (0, 1)),
+     version INTEGER NOT NULL, seq INTEGER NOT NULL)`,
+  `CREATE INDEX tep_van_ban ON tep (van_ban)`,
+  // Nhật ký đồng bộ. `truong`: JSON các trường lệnh đã đổi - để trộn theo trường khi `base_version` cũ (dong-bo.md mục 3).
+  `CREATE TABLE thay_doi (seq INTEGER PRIMARY KEY, loai_ban_ghi TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL,
+     luc INTEGER NOT NULL, nguoi TEXT NOT NULL, lenh TEXT NOT NULL, truong TEXT NOT NULL)`,
+  `CREATE INDEX thay_doi_ban_ghi ON thay_doi (loai_ban_ghi, id, version)`,
+  // Nhật ký kiểm toán chỉ thêm, nối chuỗi băm (`bam_chuoi` = SHA-256 của chuỗi trước + dòng này). Trigger chặn sửa, chặn xoá dòng trẻ hơn
+  // 12 tháng (ADR-0022 mục 2.9) - kể cả lỗi lập trình trong chính Worker này.
+  `CREATE TABLE nhat_ky (seq INTEGER PRIMARY KEY, luc INTEGER NOT NULL, nguoi TEXT NOT NULL, thiet_bi TEXT, hanh_dong TEXT NOT NULL,
+     doi_tuong TEXT NOT NULL, ket_qua TEXT NOT NULL, bam_truoc TEXT, bam_sau TEXT, bam_chuoi TEXT NOT NULL)`,
+  `CREATE TRIGGER nhat_ky_khong_sua BEFORE UPDATE ON nhat_ky BEGIN SELECT RAISE(ABORT, 'nhat_ky chi them'); END`,
+  `CREATE TRIGGER nhat_ky_giu_12_thang BEFORE DELETE ON nhat_ky
+     WHEN OLD.luc > (CAST(strftime('%s', 'now') AS INTEGER) - 31622400) * 1000
+     BEGIN SELECT RAISE(ABORT, 'nhat_ky giu 12 thang'); END`,
+  // Idempotency: (thiết bị, khoá lệnh) ⇒ kết quả lần áp đầu, giữ 7 ngày.
+  `CREATE TABLE lenh_da_ap (thiet_bi TEXT NOT NULL, khoa TEXT NOT NULL, ket_qua TEXT NOT NULL, luc INTEGER NOT NULL,
+     PRIMARY KEY (thiet_bi, khoa)) WITHOUT ROWID`,
+  `CREATE INDEX lenh_da_ap_luc ON lenh_da_ap (luc)`,
+];
+
+// V2 (TT1, rà độc lập): `INSERT OR REPLACE` không kích hoạt trigger DELETE ⇒ bắt buộc dòng nhật ký mới có seq liền sau dòng cuối.
+const V2: readonly string[] = [
+  `CREATE TRIGGER nhat_ky_seq_lien_tiep BEFORE INSERT ON nhat_ky
+     WHEN NEW.seq IS NOT (SELECT coalesce(max(seq), 0) + 1 FROM nhat_ky)
+     BEGIN SELECT RAISE(ABORT, 'nhat_ky seq phai lien tiep'); END`,
+];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2];
+
+// Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
+export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [
+  ['bo_dem', 'ten'],
+  ['don_vi', 'id'],
+  ['bo_phan', 'id'],
+  ['tai_khoan', 'id'],
+  ['thiet_bi', 'id'],
+  ['van_ban', 'id'],
+  ['gia_han', 'id'],
+  ['nhac', 'id'],
+  ['don_doc', 'id'],
+  ['tep', 'id'],
+  ['thay_doi', 'seq'],
+  ['nhat_ky', 'seq'],
+  ['lenh_da_ap', 'thiet_bi, khoa'],
+];
+
+export function phienBanLuocDo(sql: SqlStorage): number {
+  sql.exec('CREATE TABLE IF NOT EXISTS _luoc_do (phien_ban INTEGER NOT NULL)');
+  const r = sql.exec<{ phien_ban: number }>('SELECT phien_ban FROM _luoc_do').toArray();
+  if (r.length === 0) {
+    sql.exec('INSERT INTO _luoc_do (phien_ban) VALUES (0)');
+    return 0;
+  }
+  return r[0]?.phien_ban ?? 0;
+}
+
+// Gọi trong `transactionSync`: lỗi giữa chừng ⇒ không bước nào được ghi.
+export function apLuocDo(sql: SqlStorage): number {
+  // Siêu dữ liệu riêng của bản DO (vd. tên DO để biết mình còn được định tuyến không). KHÔNG nằm trong bản sao lưu.
+  sql.exec('CREATE TABLE IF NOT EXISTS _meta (khoa TEXT PRIMARY KEY, gia_tri TEXT NOT NULL)');
+  const hien = phienBanLuocDo(sql);
+  for (let i = hien; i < LUOC_DO.length; i++) {
+    for (const cau of LUOC_DO[i] ?? []) sql.exec(cau);
+    sql.exec('UPDATE _luoc_do SET phien_ban = ?', i + 1);
+  }
+  return LUOC_DO.length;
+}

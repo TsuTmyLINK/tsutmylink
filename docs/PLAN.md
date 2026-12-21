@@ -806,17 +806,26 @@ Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (
 
 **Nghiệm thu**: đặc tả + ma trận quyền đủ để viết test trước mã; phiếu `XD` đã gửi. **Mô hình**: Opus
 
-### Phase TT1 - Nền máy chủ API (staging)
+### Phase TT1 - Nền máy chủ API (staging) - ✅ XONG 21/12/2026 (nghiệm thu staging ĐẠT; 👤 token CI staging để bật deploy tự động)
 
-- [ ] `server/` (TypeScript `strict`, Workers): Worker `tsutmylink-api` + Durable Object `DonVi` (lưu trữ SQLite, `locationHint: "apac"`),
-  lược đồ + migration trong DO, bảng `thay_doi` (`seq`), nhật ký kiểm toán chỉ thêm; D1 định tuyến thiết bị ⇒ đơn vị
-- [ ] Môi trường staging `api-thu-tmylink` tách hẳn production; giới hạn tần suất (thiết bị, tài khoản, đơn vị); trần thân yêu cầu; tiêu đề
-  bảo mật; lỗi không lộ chi tiết
-- [ ] CI: typecheck, lint, test (`vitest` + pool Workers), deploy staging khi gộp `main`, production chỉ qua `environment: production`;
-  action ghim SHA; `network-egress.json` khai miền API (để `paused` tới khi bộ quy ước chấp nhận)
-- [ ] Sao lưu DO hằng ngày mã hoá `age` lên R2 riêng + kịch bản khôi phục (dựa QT5)
+- [x] `server/` (TypeScript `strict`, Workers): Worker `tsutmylink-api` + Durable Object `DonVi` (lưu trữ SQLite, `locationHint: "apac"`),
+  lược đồ + migration trong DO, bảng `thay_doi` (`seq`), nhật ký kiểm toán chỉ thêm; D1 định tuyến thiết bị ⇒ đơn vị (21/12: lược đồ v1 đủ
+  mọi bảng của `dong-bo.md`; lệnh `tao_van_ban`, `sua_thong_tin_so` với quyền đọc thẳng `quyen.json`, trộn theo trường, idempotency, phụ thuộc
+  lỗi trong lô; kiểm toán nối chuỗi băm, trigger chặn sửa/xoá; 51 test trong runtime Workers)
+- [x] Môi trường staging `api-thu-tmylink` tách hẳn production; giới hạn tần suất (thiết bị, tài khoản, đơn vị); trần thân yêu cầu; tiêu đề
+  bảo mật; lỗi không lộ chi tiết (21/12: Worker/DO/D1/R2/namespace riêng; đường `/thu/*` chỉ staging + secret, T62; production chưa dựng)
+- [x] CI: typecheck, lint, test (`vitest` + pool Workers), deploy staging khi gộp `main`, production chỉ qua `environment: production`;
+  action ghim SHA (21/12: `.github/workflows/api.yml`; deploy staging bật bằng `API_STAGING_DEPLOY_ENABLED` sau khi 👤 cấp token CI vào
+  Environment `staging` - runbook `API-HA-TANG.md` mục 2 bước 8; tới lúc đó deploy staging chạy tay từ máy, tầng 1).
+  `network-egress.json` khai miền API ⇒ **dời sang TT4** (lúc app gọi API lần đầu): cổng `check-network-egress.sh` chưa có khoá cho API trung
+  tâm, chờ bộ quy ước trả lời `XD-0088`; TT1 không có mã app nào gọi mạng mới.
+- [x] Sao lưu DO hằng ngày mã hoá `age` lên R2 riêng + kịch bản khôi phục (dựa QT5) (21/12: Alarm của từng DO lúc 02:30 giờ VN thay Cron -
+  gói Free hết 5 cron; nạp vào DO mới + so băm; T63; production khôi phục qua trang quản trị ở TT2)
 
 **Nghiệm thu**: lệnh giả tạo/sửa văn bản qua staging, `seq` tăng đúng, kiểm toán ghi đủ, khôi phục từ bản sao lưu ra đúng dữ liệu. **Mô hình**: Opus → Sonnet
+
+**Kết quả 21/12/2026**: `server/scripts/nghiem-thu-thu.mjs` trên `api-thu-tmylink.tsumind.com` ĐẠT 16/16 mục (tạo, sửa, trộn, `409`, quyền,
+idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ chối, chuỗi băm toàn vẹn, sao lưu + giải mã ở máy + khôi phục cùng băm, bản bị sửa bị từ chối).
 
 ### Phase TT2 - Tài khoản, kích hoạt thiết bị, phân quyền
 
@@ -824,7 +833,15 @@ Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (
   danh sách thiết bị, thu hồi; khoá tài khoản
 - [ ] Kích hoạt + đăng nhập bằng khoá thiết bị (ký thách thức, phiên 10 phút ràng buộc thiết bị); tối đa 3 thiết bị; thu hồi đóng WebSocket
   ngay
-- [ ] Bộ kiểm quyền duy nhất ở DO (từng bản ghi, từng trường, mặc định từ chối) sinh từ `docs/api/quyen.json`
+- [ ] Bộ kiểm quyền duy nhất ở DO (từng bản ghi, từng trường, mặc định từ chối) sinh từ `docs/api/quyen.json` (TT1 đã có `server/src/quyen.ts`
+  đọc thẳng tệp cho văn bản - mở rộng mọi đối tượng + điều kiện `nguoi_nhan`, `nguoi_tai_len`, `thap_hon`, `ban_than`)
+- [ ] Lãnh đạo CÓ phụ trách tạo văn bản: bắt buộc bộ phận chủ trì trong phạm vi hoặc tự đặt `lanh_dao_chi_dao` (nếu không, văn bản vừa tạo
+  nằm ngoài phạm vi xem của chính họ - phát hiện ở TT1)
+- [ ] Từ rà độc lập PR #130: một hàm chiếu trường theo quyền dùng chung cho `ban_ghi` của `ap`, `xung_dot` VÀ `trung` (bản lưu trong
+  `lenh_da_ap` phải chiếu lại theo quyền HIỆN TẠI, không trả bản chụp cũ); neo băm đầu chuỗi kiểm toán (lưu ở D1 mỗi ngày) trước khi xoá dòng
+  > 12 tháng - nếu không `chuoi_toan_ven` báo sai và bản sao lưu sau khi xoá không nạp được (trigger `seq` liền sau); cân nhắc bảng `STRICT`
+- [ ] Rà lại đường `/thu/*` của staging (T62) khi kích hoạt + phiên thật chạy (gỡ phần gửi lệnh thay thiết bị); nối khôi phục production vào trang quản trị (RPC qua service binding,
+  ứng dụng Access nhạy - T63)
 - [ ] Test sinh tự động MỌI tổ hợp vai trò × hành động × phạm vi (cùng bộ phận / khác bộ phận / khác đơn vị / không liên quan): sai quyền ⇒
   `403`, không lộ tồn tại; test thu hồi; test không tự nâng quyền
 
