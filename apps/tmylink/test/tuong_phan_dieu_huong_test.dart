@@ -4,6 +4,7 @@
 // nhãn đang chọn trên nền thanh (>= 4.5:1). Màu có độ trong suốt được trộn lên nền phía sau trước khi đo.
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/ui/theme/app_theme.dart';

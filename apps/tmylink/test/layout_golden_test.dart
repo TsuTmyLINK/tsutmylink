@@ -1,6 +1,7 @@
 // Golden bố cục ở 4 khổ chuẩn (360/768/1366/1920) + kiểm không tràn ở 320 và 3840 (PLAN P4).
 // Golden PHẢI sinh bằng Flutter ghim của CI (~/tools/flutter-3.47.8): `flutter test --update-goldens`.
 // Dữ liệu trong ảnh là dữ liệu giả (miền .example) - không dùng dữ liệu thật.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

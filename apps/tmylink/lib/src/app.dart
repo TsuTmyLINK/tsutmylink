@@ -1,5 +1,6 @@
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -176,8 +177,10 @@ class _TmyAppState extends State<TmyApp> {
         supportedLocales: SettingsStore.supportedLocales,
         localizationsDelegates: const [
           AppLocalizations.delegate,
+          // ignore: deprecated_member_use
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
+          // ignore: deprecated_member_use
           GlobalCupertinoLocalizations.delegate,
         ],
         // Chỉ tiếng Việt (ADR-0021): hệ điều hành đặt ngôn ngữ nào cũng ra vi.

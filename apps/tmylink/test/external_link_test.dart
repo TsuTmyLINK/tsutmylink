@@ -1,5 +1,6 @@
 // Modal xác nhận trước mọi lối ra ngoài app + danh sách trắng URL ghim (bộ quy ước `PRODUCT_POLICY.md` v7.0.0 mục 3.9,
 // ADR-0030; mẫu `UNG_HO_VA_MO_NGOAI_APP.md` mục 3 điểm 9) và liên kết danh bạ (ADR-0014).
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

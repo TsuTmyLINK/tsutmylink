@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Tên biểu tượng trong gói cấu hình (`docs/GOI_CAU_HINH.md`) ⇒ biểu tượng Material. Tên lạ ⇒ thư mục.

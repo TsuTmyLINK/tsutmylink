@@ -1,4 +1,5 @@
 // Nhắc việc (P5): lập lịch thuần, bộ lập lịch với sổ giả, màn Cài đặt + bấm thông báo. Dữ liệu GIẢ.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/l10n/app_localizations.dart';

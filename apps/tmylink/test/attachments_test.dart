@@ -2,6 +2,7 @@
 // bản mật trước khi chọn tệp; lỗi lõi hiện bằng tiếng Việt. Loại tệp theo chữ ký đầu tệp do test Rust phủ.
 import 'dart:typed_data';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/data/directory_repository.dart' show ApiError;
