@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/directory_repository.dart' show ApiError;
+import 'table_files.dart' show deleteQuietly, pickStreamed;
 
 const _mib = 1024 * 1024;
 
@@ -88,8 +89,15 @@ final class SystemAttachmentFiles implements AttachmentFiles {
   /// Thư mục con của thư mục tạm (Android: `cache/`, trùng đường dẫn khai ở `res/xml/file_paths.xml`).
   static const tempFolder = 'tmylink-xem';
 
+  /// Kênh tệp theo luồng (`FileBridge.kt`): Android đọc cỡ bằng `OpenableColumns.SIZE` TRƯỚC khi đọc nội dung (ADR-0021
+  /// mục 2.4) - `file_selector` trên Android đọc cả tệp ở phía native rồi mới trả về.
+  static const _stream = MethodChannel('com.tsumind.tmylink/tep');
+
+  static const _tooLarge = ApiError(code: 'attachment.too_large', detail: 'tệp vượt trần của loại tệp');
+
   @override
   Future<List<PickedAttachment>> pick({required String typeLabel}) async {
+    if (Platform.isAndroid) return _pickAndroid();
     final List<XFile> files;
     try {
       files = await openFiles(
@@ -107,6 +115,33 @@ final class SystemAttachmentFiles implements AttachmentFiles {
         rethrow;
       } on Object {
         throw const ApiError(code: 'file.unreadable', detail: 'không đọc được tệp');
+      }
+    }
+    return out;
+  }
+
+  Future<List<PickedAttachment>> _pickAndroid() async {
+    final got = await pickStreamed(
+      _stream,
+      mimes: _mimeTypes,
+      max: maxAttachmentBytes,
+      maxByExt: attachmentMaxBytesByExt,
+      multiple: true,
+      tooLarge: (_) => _tooLarge,
+    );
+    final out = <PickedAttachment>[];
+    try {
+      for (final f in got) {
+        checkAttachmentBeforeRead(f.name, f.size);
+        out.add(PickedAttachment(f.name, await File(f.path).readAsBytes()));
+      }
+    } on ApiError {
+      rethrow;
+    } on Object {
+      throw const ApiError(code: 'file.unreadable', detail: 'không đọc được tệp');
+    } finally {
+      for (final f in got) {
+        await deleteQuietly(f.path);
       }
     }
     return out;

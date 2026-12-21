@@ -77,6 +77,9 @@ class _TmyAppState extends State<TmyApp> {
       _lifecycle;
       // Bản tạm giải mã của tệp đính kèm (ADR-0016): dọn khi mở app và mỗi lần app khoá.
       unawaited(widget.platform.attachmentFiles.purge());
+      // Bản chép/bản tạm của sao lưu và tệp vừa chọn (ADR-0021): chỉ dọn khi mở app - KHÔNG dọn khi khoá, vì hộp chọn nơi
+      // lưu của hệ thống đưa app xuống nền (có thể khoá) giữa lúc bản tạm đang chờ chép.
+      unawaited(widget.platform.tableFiles.purgeTransfers());
       lock.addListener(() {
         if (lock.locked) unawaited(widget.platform.attachmentFiles.purge());
       });

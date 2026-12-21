@@ -88,6 +88,7 @@ final class MemoryDocumentRepository implements DocumentRepository {
       mime: ext == 'pdf' ? 'application/pdf' : 'application/octet-stream',
       size: BigInt.from(data.length),
       sha256: '',
+      hasContent: true,
       createdMs: _seq,
     );
     files.add(AttachmentContent(meta: meta, data: data));
@@ -102,6 +103,18 @@ final class MemoryDocumentRepository implements DocumentRepository {
 
   @override
   Future<void> deleteAttachment(String id) async => files.removeWhere((f) => f.meta.id == id);
+
+  @override
+  Future<Map<String, int>> attachmentCounts(List<String> documentIds) async {
+    final out = <String, int>{};
+    for (final f in files) {
+      if (documentIds.contains(f.meta.documentId)) out[f.meta.documentId] = (out[f.meta.documentId] ?? 0) + 1;
+    }
+    return out;
+  }
+
+  @override
+  Future<(int, int)> attachmentUsage() async => (files.length, files.fold<int>(0, (n, f) => n + f.meta.size.toInt()));
 
   @override
   Future<DocumentPage> query(DocumentQuery q) async {

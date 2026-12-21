@@ -48,13 +48,18 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Số tệp của các văn bản (chỉ văn bản có tệp) - biểu tượng kẹp giấy ở bảng.
   Future<List<AttachmentCount>> attachmentCounts({required List<String> documentIds});
 
-  /// Tạo bản sao lưu. `password` = `None` ⇒ không mã hoá (giao diện chỉ cho khi người dùng chủ động tắt, có cảnh
-  /// báo). Mật khẩu < 10 ký tự ⇒ `backup.weak_password`. Argon2id mất vài giây - Dart hiện vòng chờ.
-  Future<BackupFile> backupExport({String? password});
+  /// Số tệp và tổng dung lượng tệp đính kèm trong kho.
+  Future<AttachmentUsage> attachmentUsage();
 
-  /// Khôi phục: hợp mọi bản ghi theo LWW trong MỘT giao dịch - lỗi ⇒ kho không đổi. Bản ghi được ghi lại sẽ tới
-  /// các thiết bị đã ghép đôi ở lần đồng bộ kế.
-  Future<RestoreResult> backupRestore({required List<int> bytes, String? password});
+  /// Tạo bản sao lưu và ghi theo luồng ra `path` (ghi nguyên tử, lỗi ⇒ không để lại tệp dở; app đặt `path` trong thư
+  /// mục tạm riêng rồi chép tới nơi người dùng chọn). `password` = `None` ⇒ không mã hoá (giao diện chỉ cho khi người
+  /// dùng chủ động tắt, có cảnh báo). Mật khẩu < 10 ký tự ⇒ `backup.weak_password`. Argon2id mất vài giây.
+  Future<BackupFile> backupExport({required String path, String? password});
+
+  /// Khôi phục từ tệp `path`, đọc theo luồng: kiểm toàn tệp rồi hợp mọi bản ghi theo LWW trong MỘT giao dịch (lỗi ⇒ kho
+  /// không đổi); sau đó nhận nội dung tệp đính kèm, mỗi tệp một giao dịch (ADR-0021 mục 2.3). Bản ghi được ghi lại sẽ
+  /// tới các thiết bị đã ghép đôi ở lần đồng bộ kế.
+  Future<RestoreResult> backupRestore({required String path, String? password});
 
   /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. `sheets`: chỉ số trang tính được nhập (rỗng ⇒ mọi trang); trần
   /// [`tabular::MAX_ROWS`] tính trên trang được chọn. Lỗi: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch|

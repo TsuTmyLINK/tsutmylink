@@ -358,7 +358,7 @@
   "quickExtend": "Gia hạn",
   "quickExtendTitle": "Chọn hạn xử lý mới",
   "docsDeleted": "Đã xoá văn bản.",
-  "docsSecretWarning": "Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá và chỉ lưu trên máy này.",
+  "docsSecretWarning": "Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá trong kho của app.",
   "docsNoNumber": "(chưa có số)",
   "docsRowActions": "Thao tác cho văn bản {name}",
   "@docsRowActions": {
@@ -1115,7 +1115,7 @@
   "syncResetPairingsBody": "Máy này sẽ quên mọi thiết bị đã ghép đôi; bạn cần ghép đôi lại từng thiết bị. Danh bạ, sổ văn bản và dữ liệu khác trên máy giữ nguyên.",
   "backupTitle": "Sao lưu dữ liệu",
   "backupExport": "Xuất bản sao lưu",
-  "backupExportHelp": "Lưu toàn bộ danh bạ, sổ văn bản, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.",
+  "backupExportHelp": "Lưu toàn bộ danh bạ, sổ văn bản, tệp đính kèm, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.",
   "backupRestore": "Khôi phục từ bản sao lưu",
   "backupRestoreHelp": "Gộp dữ liệu trong tệp .tsubak vào máy này - bản ghi trên máy mới hơn được giữ nguyên.",
   "backupEncrypt": "Mã hoá bằng mật khẩu (khuyên dùng)",
@@ -1140,6 +1140,34 @@
   "backupRestoreTitle": "Khôi phục dữ liệu?",
   "backupRestoreBody": "Bản ghi trong tệp sẽ được gộp vào máy này. Bản nào trên máy mới hơn được giữ nguyên; bản ghi đã xoá không sống lại. Thiết bị đã ghép đôi nhận các thay đổi ở lần đồng bộ kế.",
   "backupRestoreAction": "Khôi phục",
+  "backupFilesStored": "Đã nhận {count} tệp đính kèm.",
+  "@backupFilesStored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupFilesSkipped": "{count} tệp đính kèm trong bản sao lưu không khớp hoặc không đạt kiểm tra nên không được nhận.",
+  "@backupFilesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attachmentNoContent": "Chưa nhận nội dung - đồng bộ lại với máy có tệp",
+  "settingsAttachmentUsage": "Tệp đính kèm: {count} tệp, {size}",
+  "@settingsAttachmentUsage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "backupRestored": "Đã khôi phục {applied} bản ghi, giữ nguyên {skipped} bản ghi trên máy.",
   "@backupRestored": {
     "placeholders": {
@@ -1256,8 +1284,16 @@
   "externalCancel": "Huỷ",
   "externalTargetDownload": "trang tải về",
   "externalTargetStore": "trang cửa hàng",
+  "docsAttachmentCount": "{count} tệp đính kèm",
+  "@docsAttachmentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "attachmentsTitle": "Tệp đính kèm",
-  "attachmentsHint": "Mã hoá, chỉ lưu trên máy này. Nhận PDF (tối đa 30 MB), Word/Excel .docx/.xlsx (20 MB), .doc/.xls (10 MB), ảnh JPG/PNG (10 MB); không nhận tệp có macro.",
+  "attachmentsHint": "Mã hoá, đi cùng bản sao lưu và đồng bộ thiết bị. Nhận PDF (tối đa 30 MB), Word/Excel .docx/.xlsx (20 MB), .doc/.xls (10 MB), ảnh JPG/PNG (10 MB); không nhận tệp có macro.",
   "attachmentsUpload": "Tải tệp lên",
   "attachmentsEmpty": "Chưa có tệp nào.",
   "attachmentsPending": "Tệp được lưu cùng văn bản khi bấm Lưu.",
@@ -1274,9 +1310,9 @@
     }
   },
   "attachmentWarnTitle": "Trước khi đính kèm",
-  "attachmentWarnBody": "Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được mã hoá trong kho của app và chỉ lưu trên máy này: không đồng bộ sang thiết bị khác, chưa có trong bản sao lưu .tsubak.",
+  "attachmentWarnBody": "Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được mã hoá trong kho của app, đi cùng bản sao lưu .tsubak và đồng bộ sang thiết bị đã ghép đôi.",
   "attachmentWarnContinue": "Chọn tệp",
-  "docsDeleteAttachments": "{count} tệp đính kèm của văn bản cũng bị xoá vĩnh viễn (chưa có trong bản sao lưu).",
+  "docsDeleteAttachments": "{count} tệp đính kèm của văn bản cũng bị xoá, trên máy này và trên các thiết bị đã ghép đôi.",
   "@docsDeleteAttachments": {
     "placeholders": {
       "count": {

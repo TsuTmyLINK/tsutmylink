@@ -589,10 +589,15 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
 
 ### Phase DK2 - Tệp đính kèm trong sao lưu + đồng bộ
 
-- [ ] ADR bổ sung: `.tsubak` kèm tệp (trần cỡ mới), truyền tệp qua TsuLink theo khúc, kiểm SHA-256; tệp nhận từ khôi phục/đồng bộ
-  đi lại qua cùng bộ kiểm ADR-0017 (`classify`) - không tin máy gửi
-- [ ] Thực thi + test; Cài đặt hiện dung lượng tệp; bảng văn bản có biểu tượng kẹp giấy; bỏ câu "chỉ lưu trên máy này"
-- [ ] Android: chọn tệp đính kèm qua kênh riêng trả URI, đọc cỡ (`OpenableColumns.SIZE`) trước khi đọc nội dung (rà độc lập DK1 mục 3)
+- [x] ADR bổ sung: `.tsubak` kèm tệp (trần cỡ mới), truyền tệp qua TsuLink theo khúc, kiểm SHA-256; tệp nhận từ khôi phục/đồng bộ
+  đi lại qua cùng bộ kiểm ADR-0017 (`classify`) - không tin máy gửi - **ADR-0021** (21/12/2026)
+- [x] Lược đồ v8: bản ghi tệp là bảng đồng bộ (`Entity::Attachment`, migration 0008), xoá văn bản xoá hẳn tệp ở mọi máy; `.tsubak` lược đồ 8
+  mang `dinh-kem/<sha256>`, xuất/khôi phục theo luồng qua đường dẫn tệp (không qua bộ nhớ Dart), nội dung nhận về qua bộ kiểm ADR-0017
+- [x] Cài đặt hiện dung lượng tệp; bảng văn bản có biểu tượng kẹp giấy; bỏ câu "chỉ lưu trên máy này"; tệp chưa có nội dung khoá mở/lưu
+- [x] Android: kênh `com.tsumind.tmylink/tep` (`FileBridge.kt`) chọn tệp đọc cỡ (`OpenableColumns.SIZE`) trước khi đọc nội dung, chép theo
+  luồng có đếm byte; dùng cho tệp đính kèm và `.tsubak` (chọn + lưu)
+- [ ] Truyền NỘI DUNG tệp qua TsuLink (lớp tệp, khối 1 MiB, nối lại) - **chờ tsulink `XD-0087`** (`Node::file_import_bytes`/`file_read`/
+  `file_remove`, không ghi tệp rõ); sau đó: xin tệp thiếu sau phần bảng, phục vụ tệp theo BLAKE3, test hai máy
 
 **Nghiệm thu**: khôi phục và đồng bộ hai máy giữ nguyên tệp. **Mô hình**: Opus
 

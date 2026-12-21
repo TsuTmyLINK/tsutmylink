@@ -60,6 +60,11 @@ const MIGRATIONS: &[Migration] = &[
         name: "0007_danh_ba_he_thong",
         sql: include_str!("../migrations/0007_danh_ba_he_thong.sql"),
     },
+    Migration {
+        version: 8,
+        name: "0008_dinh_kem_dong_bo",
+        sql: include_str!("../migrations/0008_dinh_kem_dong_bo.sql"),
+    },
 ];
 
 /// Khoá cài đặt (đồng bộ) giữ tên đơn vị.
@@ -68,7 +73,7 @@ const UNIT_NAME: &str = "don_vi.ten";
 pub const UNIT_NAME_MAX: usize = 200;
 
 /// Phiên bản lược đồ cao nhất bản này hiểu.
-pub const SCHEMA_VERSION: i64 = 7;
+pub const SCHEMA_VERSION: i64 = 8;
 
 /// Thao tác ghi trong nhật ký.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,10 +158,12 @@ impl Store {
         let last = meta_get(&conn, "hlc")?
             .map(|s| s.parse::<Timestamp>())
             .transpose()?;
-        Ok(Self {
+        let mut store = Self {
             conn,
             hlc: Hlc::new(clock, node, last),
-        })
+        };
+        store.backfill_attachments()?;
+        Ok(store)
     }
 
     /// Phiên bản lược đồ của tệp.
@@ -191,7 +198,7 @@ impl Store {
         self.delete_entity(T::ENTITY, id)
     }
 
-    fn delete_entity(&mut self, entity: Entity, id: &str) -> Result<()> {
+    pub(crate) fn delete_entity(&mut self, entity: Entity, id: &str) -> Result<()> {
         if !self.exists(entity, id)? {
             return Err(not_found(entity, id));
         }
@@ -368,10 +375,23 @@ impl Store {
     }
 
     fn write_values(&mut self, entity: Entity, id: &str, values: &[SqlValue], action: Action) -> Result<()> {
+        self.write_values_with(entity, id, values, action, |_| Ok(()))
+    }
+
+    /// [`Self::write_values`] kèm bước ghi thêm trong CÙNG giao dịch (vd. nội dung tệp đính kèm); `extra` lỗi ⇒ không ghi gì.
+    pub(crate) fn write_values_with(
+        &mut self,
+        entity: Entity,
+        id: &str,
+        values: &[SqlValue],
+        action: Action,
+        extra: impl FnOnce(&Transaction<'_>) -> Result<()>,
+    ) -> Result<()> {
         let ts = self.hlc.tick();
         let now = self.now_ms();
         let tx = self.conn.transaction()?;
         upsert(&tx, entity, id, &ts.to_string(), Some(values), now, now)?;
+        extra(&tx)?;
         audit(&tx, &ts, entity, id, action, now)?;
         meta_set(&tx, "hlc", &ts.to_string())?;
         tx.commit()?;

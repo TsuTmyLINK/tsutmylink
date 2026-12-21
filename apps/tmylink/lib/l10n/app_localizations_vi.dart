@@ -621,7 +621,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get docsSecretWarning =>
-      'Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá và chỉ lưu trên máy này.';
+      'Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá trong kho của app.';
 
   @override
   String get docsNoNumber => '(chưa có số)';
@@ -1467,7 +1467,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get backupExportHelp =>
-      'Lưu toàn bộ danh bạ, sổ văn bản, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.';
+      'Lưu toàn bộ danh bạ, sổ văn bản, tệp đính kèm, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.';
 
   @override
   String get backupRestore => 'Khôi phục từ bản sao lưu';
@@ -1531,6 +1531,24 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get backupRestoreAction => 'Khôi phục';
+
+  @override
+  String backupFilesStored(int count) {
+    return 'Đã nhận $count tệp đính kèm.';
+  }
+
+  @override
+  String backupFilesSkipped(int count) {
+    return '$count tệp đính kèm trong bản sao lưu không khớp hoặc không đạt kiểm tra nên không được nhận.';
+  }
+
+  @override
+  String get attachmentNoContent => 'Chưa nhận nội dung - đồng bộ lại với máy có tệp';
+
+  @override
+  String settingsAttachmentUsage(int count, String size) {
+    return 'Tệp đính kèm: $count tệp, $size';
+  }
 
   @override
   String backupRestored(int applied, int skipped) {
@@ -1697,11 +1715,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get externalTargetStore => 'trang cửa hàng';
 
   @override
+  String docsAttachmentCount(int count) {
+    return '$count tệp đính kèm';
+  }
+
+  @override
   String get attachmentsTitle => 'Tệp đính kèm';
 
   @override
   String get attachmentsHint =>
-      'Mã hoá, chỉ lưu trên máy này. Nhận PDF (tối đa 30 MB), Word/Excel .docx/.xlsx (20 MB), .doc/.xls (10 MB), ảnh JPG/PNG (10 MB); không nhận tệp có macro.';
+      'Mã hoá, đi cùng bản sao lưu và đồng bộ thiết bị. Nhận PDF (tối đa 30 MB), Word/Excel .docx/.xlsx (20 MB), .doc/.xls (10 MB), ảnh JPG/PNG (10 MB); không nhận tệp có macro.';
 
   @override
   String get attachmentsUpload => 'Tải tệp lên';
@@ -1734,14 +1757,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get attachmentWarnBody =>
-      'Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được mã hoá trong kho của app và chỉ lưu trên máy này: không đồng bộ sang thiết bị khác, chưa có trong bản sao lưu .tsubak.';
+      'Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được mã hoá trong kho của app, đi cùng bản sao lưu .tsubak và đồng bộ sang thiết bị đã ghép đôi.';
 
   @override
   String get attachmentWarnContinue => 'Chọn tệp';
 
   @override
   String docsDeleteAttachments(int count) {
-    return '$count tệp đính kèm của văn bản cũng bị xoá vĩnh viễn (chưa có trong bản sao lưu).';
+    return '$count tệp đính kèm của văn bản cũng bị xoá, trên máy này và trên các thiết bị đã ghép đôi.';
   }
 
   @override

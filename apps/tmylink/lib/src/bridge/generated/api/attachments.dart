@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Hạn mức và loại tệp được phép.
 AttachmentLimits attachmentLimits() => RustLib.instance.api.crateApiAttachmentsAttachmentLimits();
@@ -77,6 +77,9 @@ class AttachmentDto {
   /// Thời điểm thêm (ms Unix).
   final PlatformInt64 createdMs;
 
+  /// Máy này đã có nội dung - bản ghi đến từ máy khác có thể chưa (ADR-0021): giao diện khoá mở/lưu.
+  final bool hasContent;
+
   const AttachmentDto({
     required this.id,
     required this.documentId,
@@ -85,6 +88,7 @@ class AttachmentDto {
     required this.size,
     required this.sha256,
     required this.createdMs,
+    required this.hasContent,
   });
 
   @override
@@ -95,7 +99,8 @@ class AttachmentDto {
       mime.hashCode ^
       size.hashCode ^
       sha256.hashCode ^
-      createdMs.hashCode;
+      createdMs.hashCode ^
+      hasContent.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -108,7 +113,8 @@ class AttachmentDto {
           mime == other.mime &&
           size == other.size &&
           sha256 == other.sha256 &&
-          createdMs == other.createdMs;
+          createdMs == other.createdMs &&
+          hasContent == other.hasContent;
 }
 
 /// Trần cỡ của một loại tệp.
@@ -180,4 +186,23 @@ class AttachmentLimits {
           maxDocumentBytes == other.maxDocumentBytes &&
           extensions == other.extensions &&
           kinds == other.kinds;
+}
+
+/// Dung lượng tệp đính kèm của kho (Cài đặt, ADR-0021).
+class AttachmentUsage {
+  /// Số tệp (kể cả tệp chưa nhận nội dung).
+  final BigInt count;
+
+  /// Tổng cỡ (byte).
+  final BigInt bytes;
+
+  const AttachmentUsage({required this.count, required this.bytes});
+
+  @override
+  int get hashCode => count.hashCode ^ bytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AttachmentUsage && runtimeType == other.runtimeType && count == other.count && bytes == other.bytes;
 }

@@ -18,6 +18,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var multicast: WifiManager.MulticastLock? = null
     private val update by lazy { UpdateBridge(this) }
     private val guard by lazy { GuardBridge(this) }
+    private val files by lazy { FileBridge(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +72,9 @@ class MainActivity : FlutterFragmentActivity() {
         // Chống chụp màn hình + tự kiểm bản chính thức (P11).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/guard")
             .setMethodCallHandler { call, result -> guard.handle(call, result) }
+        // Tệp theo luồng (ADR-0021 mục 2.4): chọn tệp đọc cỡ trước khi đọc nội dung, lưu bản sao lưu lớn không qua bộ nhớ Dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/tep")
+            .setMethodCallHandler { call, result -> files.handle(call, result) }
         // Xuất sổ văn bản (P5): người dùng chọn nơi lưu qua Storage Access Framework; không cần quyền bộ nhớ.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/save_file")
             .setMethodCallHandler { call, result ->
@@ -105,6 +109,7 @@ class MainActivity : FlutterFragmentActivity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (update.onActivityResult(requestCode, resultCode)) return
+        if (files.onActivityResult(requestCode, resultCode, data)) return
         if (requestCode != SAVE_REQUEST) return
         val result = pending ?: return
         val bytes = pendingBytes

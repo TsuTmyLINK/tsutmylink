@@ -11,15 +11,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `check_size`, `n32`, `now_secs`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`
 
-/// Xem tệp trước khi khôi phục: đúng app, có cần mật khẩu. Tệp không mã hoá khác phiên bản dữ liệu ⇒ báo ngay.
-Future<BackupInfo> backupInspect({required List<int> bytes}) =>
-    RustLib.instance.api.crateApiBackupBackupInspect(bytes: bytes);
+/// Xem tệp trước khi khôi phục: đúng app, có cần mật khẩu. Tệp không mã hoá khác phiên bản dữ liệu ⇒ báo ngay. Chỉ đọc
+/// phần đầu tệp.
+Future<BackupInfo> backupInspect({required String path}) =>
+    RustLib.instance.api.crateApiBackupBackupInspect(path: path);
 
-/// Bản sao lưu vừa tạo.
+/// Bản sao lưu vừa tạo (đã ghi ra tệp do app chỉ định).
 class BackupFile {
-  /// Nội dung tệp `.tsubak`.
-  final Uint8List bytes;
-
   /// Có mã hoá không.
   final bool encrypted;
 
@@ -29,20 +27,23 @@ class BackupFile {
   /// Dòng nhật ký thao tác.
   final int audit;
 
-  const BackupFile({required this.bytes, required this.encrypted, required this.records, required this.audit});
+  /// Nội dung tệp đính kèm trong bản sao lưu.
+  final int files;
+
+  const BackupFile({required this.encrypted, required this.records, required this.audit, required this.files});
 
   @override
-  int get hashCode => bytes.hashCode ^ encrypted.hashCode ^ records.hashCode ^ audit.hashCode;
+  int get hashCode => encrypted.hashCode ^ records.hashCode ^ audit.hashCode ^ files.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is BackupFile &&
           runtimeType == other.runtimeType &&
-          bytes == other.bytes &&
           encrypted == other.encrypted &&
           records == other.records &&
-          audit == other.audit;
+          audit == other.audit &&
+          files == other.files;
 }
 
 /// Thông tin đọc được trước khi hỏi mật khẩu.
@@ -68,10 +69,21 @@ class RestoreResult {
   /// Bản ghi giữ nguyên (máy đang có bản mới hơn hoặc trùng).
   final int skipped;
 
-  const RestoreResult({required this.applied, required this.skipped});
+  /// Nội dung tệp đính kèm đã nhận.
+  final int filesStored;
+
+  /// Nội dung tệp bị bỏ qua (không khớp bản ghi, sai loại, vượt trần).
+  final int filesSkipped;
+
+  const RestoreResult({
+    required this.applied,
+    required this.skipped,
+    required this.filesStored,
+    required this.filesSkipped,
+  });
 
   @override
-  int get hashCode => applied.hashCode ^ skipped.hashCode;
+  int get hashCode => applied.hashCode ^ skipped.hashCode ^ filesStored.hashCode ^ filesSkipped.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -79,5 +91,7 @@ class RestoreResult {
       other is RestoreResult &&
           runtimeType == other.runtimeType &&
           applied == other.applied &&
-          skipped == other.skipped;
+          skipped == other.skipped &&
+          filesStored == other.filesStored &&
+          filesSkipped == other.filesSkipped;
 }

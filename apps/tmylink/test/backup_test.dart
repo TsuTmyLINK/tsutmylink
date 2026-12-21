@@ -1,10 +1,9 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/l10n/app_localizations.dart';
 import 'package:tmylink/src/bridge/generated/api/error.dart';
 import 'package:tmylink/src/services/data_backup.dart';
+import 'package:tmylink/src/services/table_files.dart' show PickedPath;
 import 'package:tmylink/src/ui/widgets/feedback.dart';
 
 import 'support.dart';
@@ -12,24 +11,27 @@ import 'support.dart';
 /// Sao lưu giả: mật mã + khuôn `.tsubak` thật được test trong crate Rust (`tmylink-link/tests/backup.rs`).
 final class FakeDataBackup implements DataBackup {
   String? exportedWith = 'chưa gọi';
-  final restored = <(Uint8List, String?)>[];
+  String? exportedTo;
+  final restored = <(String, String?)>[];
   bool encrypted = true;
   Object? restoreError;
+  RestoreResult result = const RestoreResult(applied: 7, skipped: 2, filesStored: 0, filesSkipped: 0);
 
   @override
-  Future<BackupFile> export({String? password}) async {
+  Future<BackupFile> export({required String path, String? password}) async {
     exportedWith = password;
-    return BackupFile(bytes: Uint8List.fromList([1, 2, 3]), encrypted: password != null, records: 12, audit: 30);
+    exportedTo = path;
+    return BackupFile(encrypted: password != null, records: 12, audit: 30, files: 3);
   }
 
   @override
-  Future<bool> needsPassword(Uint8List bytes) async => encrypted;
+  Future<bool> needsPassword(String path) async => encrypted;
 
   @override
-  Future<RestoreResult> restore(Uint8List bytes, {String? password}) async {
+  Future<RestoreResult> restore(String path, {String? password}) async {
     if (restoreError != null) throw restoreError!;
-    restored.add((bytes, password));
-    return const RestoreResult(applied: 7, skipped: 2);
+    restored.add((path, password));
+    return result;
   }
 }
 
@@ -74,10 +76,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('backup-create')));
     await tester.pumpAndSettle();
     expect(b.exportedWith, 'mat-khau-gia-test');
-    final (name, mime, bytes) = p.tableFiles.saved.single;
+    final (name, mime, path) = p.tableFiles.savedFiles.single;
     expect(name, matches(RegExp(r'^tmylink-\d{8}-\d{4}\.tsubak$')));
     expect(mime, 'application/octet-stream');
-    expect(bytes, [1, 2, 3]);
+    // Lõi ghi thẳng vào tệp tạm, rồi tệp tạm đó được chép tới nơi người dùng chọn (ADR-0021).
+    expect(path, '/tam/$name');
+    expect(b.exportedTo, path);
     expect(find.text('Đã lưu bản sao lưu (12 bản ghi).'), findsOneWidget);
   });
 
@@ -95,7 +99,8 @@ void main() {
 
   testWidgets('khôi phục: chọn tệp → mật khẩu → xác nhận → báo kết quả', (tester) async {
     final (p, b) = await openSettings(tester);
-    p.tableFiles.nextBackup = Uint8List.fromList([9, 9]);
+    p.tableFiles.nextBackup = const PickedPath('/chon/a.tsubak', temporary: false);
+    b.result = const RestoreResult(applied: 7, skipped: 2, filesStored: 3, filesSkipped: 1);
     await tester.tap(find.byKey(const ValueKey('backup-restore')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('backup-unlock')), 'mat-khau-gia-test');
@@ -104,14 +109,20 @@ void main() {
     expect(find.text('Khôi phục dữ liệu?'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Khôi phục'));
     await tester.pumpAndSettle();
-    expect(b.restored.single.$2, 'mat-khau-gia-test');
-    expect(find.text('Đã khôi phục 7 bản ghi, giữ nguyên 2 bản ghi trên máy.'), findsOneWidget);
+    expect(b.restored.single, ('/chon/a.tsubak', 'mat-khau-gia-test'));
+    expect(
+      find.text(
+        'Đã khôi phục 7 bản ghi, giữ nguyên 2 bản ghi trên máy. Đã nhận 3 tệp đính kèm. '
+        '1 tệp đính kèm trong bản sao lưu không khớp hoặc không đạt kiểm tra nên không được nhận.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('khôi phục: huỷ xác nhận thì không ghi; lỗi sai mật khẩu báo rõ', (tester) async {
     final (p, b) = await openSettings(tester);
     b.encrypted = false;
-    p.tableFiles.nextBackup = Uint8List.fromList([9]);
+    p.tableFiles.nextBackup = const PickedPath('/chon/b.tsubak', temporary: false);
     await tester.tap(find.byKey(const ValueKey('backup-restore')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Huỷ').last);

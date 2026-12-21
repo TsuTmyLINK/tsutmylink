@@ -14,9 +14,9 @@ use tsulink::tsubak::Fault;
 use super::directory::DirectoryHandle;
 use super::error::{ApiError, ApiResult};
 
-/// Cỡ tệp `.tsubak` lớn nhất app nhận khi khôi phục (Dart kiểm trước khi đọc vào bộ nhớ): 256 MiB - dư nhiều lần cho
-/// sổ văn bản dạng chữ.
-pub const MAX_BACKUP_BYTES: u64 = 256 * 1024 * 1024;
+/// Cỡ tệp `.tsubak` lớn nhất app nhận khi khôi phục (Dart/kênh Android kiểm trước khi chép): 3 GiB - trên trần 2 GiB
+/// bản rõ của `tsubak` cộng phần mã hoá + tiêu đề zip (ADR-0021 mục 2.3). Tệp được đọc theo luồng, không nạp vào bộ nhớ.
+pub const MAX_BACKUP_BYTES: u64 = 3 * 1024 * 1024 * 1024;
 
 impl From<BackupError> for ApiError {
     fn from(e: BackupError) -> Self {
@@ -46,17 +46,17 @@ impl From<BackupError> for ApiError {
     }
 }
 
-/// Bản sao lưu vừa tạo.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Bản sao lưu vừa tạo (đã ghi ra tệp do app chỉ định).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BackupFile {
-    /// Nội dung tệp `.tsubak`.
-    pub bytes: Vec<u8>,
     /// Có mã hoá không.
     pub encrypted: bool,
     /// Bản ghi còn sống.
     pub records: u32,
     /// Dòng nhật ký thao tác.
     pub audit: u32,
+    /// Nội dung tệp đính kèm trong bản sao lưu.
+    pub files: u32,
 }
 
 /// Thông tin đọc được trước khi hỏi mật khẩu.
@@ -73,6 +73,10 @@ pub struct RestoreResult {
     pub applied: u32,
     /// Bản ghi giữ nguyên (máy đang có bản mới hơn hoặc trùng).
     pub skipped: u32,
+    /// Nội dung tệp đính kèm đã nhận.
+    pub files_stored: u32,
+    /// Nội dung tệp bị bỏ qua (không khớp bản ghi, sai loại, vượt trần).
+    pub files_skipped: u32,
 }
 
 fn n32(n: usize) -> u32 {
@@ -85,53 +89,68 @@ fn now_secs() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// Xem tệp trước khi khôi phục: đúng app, có cần mật khẩu. Tệp không mã hoá khác phiên bản dữ liệu ⇒ báo ngay.
-pub fn backup_inspect(bytes: Vec<u8>) -> ApiResult<BackupInfo> {
-    check_size(&bytes)?;
-    let info = backup::inspect_backup(&bytes)?;
+/// Xem tệp trước khi khôi phục: đúng app, có cần mật khẩu. Tệp không mã hoá khác phiên bản dữ liệu ⇒ báo ngay. Chỉ đọc
+/// phần đầu tệp.
+pub fn backup_inspect(path: String) -> ApiResult<BackupInfo> {
+    let path = std::path::PathBuf::from(path);
+    check_size(&path)?;
+    let info = backup::inspect_backup_file(&path)?;
     Ok(BackupInfo {
         encrypted: info.encrypted,
     })
 }
 
-fn check_size(bytes: &[u8]) -> ApiResult<()> {
-    if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > MAX_BACKUP_BYTES {
+fn check_size(path: &std::path::Path) -> ApiResult<()> {
+    let len = std::fs::metadata(path)
+        .map_err(|_| ApiError::new("file.unreadable", "không đọc được tệp"))?
+        .len();
+    if len > MAX_BACKUP_BYTES {
         return Err(ApiError::new("backup.too_large", "bản sao lưu quá lớn"));
     }
     Ok(())
 }
 
 impl DirectoryHandle {
-    /// Tạo bản sao lưu. `password` = `None` ⇒ không mã hoá (giao diện chỉ cho khi người dùng chủ động tắt, có cảnh
-    /// báo). Mật khẩu < 10 ký tự ⇒ `backup.weak_password`. Argon2id mất vài giây - Dart hiện vòng chờ.
-    pub fn backup_export(&self, password: Option<String>) -> ApiResult<BackupFile> {
+    /// Tạo bản sao lưu và ghi theo luồng ra `path` (ghi nguyên tử, lỗi ⇒ không để lại tệp dở; app đặt `path` trong thư
+    /// mục tạm riêng rồi chép tới nơi người dùng chọn). `password` = `None` ⇒ không mã hoá (giao diện chỉ cho khi người
+    /// dùng chủ động tắt, có cảnh báo). Mật khẩu < 10 ký tự ⇒ `backup.weak_password`. Argon2id mất vài giây.
+    pub fn backup_export(&self, path: String, password: Option<String>) -> ApiResult<BackupFile> {
         let password = password.map(Zeroizing::new);
         let store = self.lock()?;
-        let (bytes, sum) =
-            backup::export_backup(&store, password.as_deref().map(String::as_str), now_secs())?;
+        let sum = backup::export_backup_file(
+            &store,
+            std::path::Path::new(&path),
+            password.as_deref().map(String::as_str),
+            now_secs(),
+            &mut tsulink::tsubak::Control::default(),
+        )?;
         Ok(BackupFile {
-            bytes,
             encrypted: password.is_some(),
             records: n32(sum.records),
             audit: n32(sum.audit),
+            files: n32(sum.files),
         })
     }
 
-    /// Khôi phục: hợp mọi bản ghi theo LWW trong MỘT giao dịch - lỗi ⇒ kho không đổi. Bản ghi được ghi lại sẽ tới
-    /// các thiết bị đã ghép đôi ở lần đồng bộ kế.
-    pub fn backup_restore(&self, bytes: Vec<u8>, password: Option<String>) -> ApiResult<RestoreResult> {
-        check_size(&bytes)?;
+    /// Khôi phục từ tệp `path`, đọc theo luồng: kiểm toàn tệp rồi hợp mọi bản ghi theo LWW trong MỘT giao dịch (lỗi ⇒ kho
+    /// không đổi); sau đó nhận nội dung tệp đính kèm, mỗi tệp một giao dịch (ADR-0021 mục 2.3). Bản ghi được ghi lại sẽ
+    /// tới các thiết bị đã ghép đôi ở lần đồng bộ kế.
+    pub fn backup_restore(&self, path: String, password: Option<String>) -> ApiResult<RestoreResult> {
+        let path = std::path::PathBuf::from(path);
+        check_size(&path)?;
         let password = password.map(Zeroizing::new);
-        // Giải mã + kiểm khuôn TRƯỚC khi khoá kho: Argon2id vài giây không chặn màn khác đọc kho.
-        let parsed = backup::parse_backup(&bytes, password.as_deref().map(String::as_str))?;
-        drop(bytes);
-        let (r, _) = self
-            .lock()?
-            .restore(&parsed.changes, &parsed.audit)
-            .map_err(BackupError::Core)?;
+        let mut store = self.lock()?;
+        let r = backup::restore_backup_file(
+            &mut store,
+            &path,
+            password.as_deref().map(String::as_str),
+            &mut tsulink::tsubak::Control::default(),
+        )?;
         Ok(RestoreResult {
             applied: n32(r.applied),
             skipped: n32(r.skipped),
+            files_stored: n32(r.files_stored),
+            files_skipped: n32(r.files_skipped),
         })
     }
 }
@@ -151,36 +170,51 @@ mod tests {
 
     #[test]
     fn khu_hoi_qua_cau_va_ma_loi() {
-        let (_d1, a) = open();
+        let (d1, a) = open();
         a.lock().unwrap().set_setting("ui.theme", "dark").unwrap();
-        let file = a.backup_export(Some("mat-khau-gia-test".into())).unwrap();
+        let out = d1.path().join("sao-luu.tsubak").to_string_lossy().into_owned();
+        let file = a
+            .backup_export(out.clone(), Some("mat-khau-gia-test".into()))
+            .unwrap();
         assert!(file.encrypted);
-        assert_eq!(file.records, 1);
-        assert!(backup_inspect(file.bytes.clone()).unwrap().encrypted);
+        assert_eq!((file.records, file.files), (1, 0));
+        assert!(backup_inspect(out.clone()).unwrap().encrypted);
 
         let (_d2, b) = open();
         assert_eq!(
-            b.backup_restore(file.bytes.clone(), Some("sai-mat-khau-gia".into()))
+            b.backup_restore(out.clone(), Some("sai-mat-khau-gia".into()))
                 .unwrap_err()
                 .code,
             "backup.wrong_password"
         );
-        let r = b
-            .backup_restore(file.bytes, Some("mat-khau-gia-test".into()))
-            .unwrap();
+        let r = b.backup_restore(out, Some("mat-khau-gia-test".into())).unwrap();
         assert_eq!((r.applied, r.skipped), (1, 0));
         assert_eq!(
             b.lock().unwrap().setting("ui.theme").unwrap().as_deref(),
             Some("dark")
         );
 
+        let ngan = d1.path().join("ngan.tsubak").to_string_lossy().into_owned();
         assert_eq!(
-            a.backup_export(Some("ngan".into())).unwrap_err().code,
+            a.backup_export(ngan.clone(), Some("ngan".into()))
+                .unwrap_err()
+                .code,
             "backup.weak_password"
         );
+        assert!(!std::path::Path::new(&ngan).exists(), "lỗi không để lại tệp dở");
+        let rac = d1.path().join("rac.tsubak");
+        std::fs::write(&rac, b"khong phai zip").unwrap();
         assert_eq!(
-            backup_inspect(b"khong phai zip".to_vec()).unwrap_err().code,
+            backup_inspect(rac.to_string_lossy().into_owned())
+                .unwrap_err()
+                .code,
             "backup.not_tsubak"
+        );
+        assert_eq!(
+            backup_inspect(d1.path().join("khong-co").to_string_lossy().into_owned())
+                .unwrap_err()
+                .code,
+            "file.unreadable"
         );
     }
 }

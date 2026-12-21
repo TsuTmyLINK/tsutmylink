@@ -211,6 +211,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AttachmentLimits dco_decode_attachment_limits(dynamic raw);
 
   @protected
+  AttachmentUsage dco_decode_attachment_usage(dynamic raw);
+
+  @protected
   BackupFile dco_decode_backup_file(dynamic raw);
 
   @protected
@@ -711,6 +714,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AttachmentLimits sse_decode_attachment_limits(SseDeserializer deserializer);
+
+  @protected
+  AttachmentUsage sse_decode_attachment_usage(SseDeserializer deserializer);
 
   @protected
   BackupFile sse_decode_backup_file(SseDeserializer deserializer);
@@ -1242,6 +1248,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_attachment_limits(AttachmentLimits self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_attachment_usage(AttachmentUsage self, SseSerializer serializer);
 
   @protected
   void sse_encode_backup_file(BackupFile self, SseSerializer serializer);

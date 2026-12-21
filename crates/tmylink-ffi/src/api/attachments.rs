@@ -23,6 +23,8 @@ pub struct AttachmentDto {
     pub sha256: String,
     /// Thời điểm thêm (ms Unix).
     pub created_ms: i64,
+    /// Máy này đã có nội dung - bản ghi đến từ máy khác có thể chưa (ADR-0021): giao diện khoá mở/lưu.
+    pub has_content: bool,
 }
 
 /// Nội dung một tệp kèm siêu dữ liệu.
@@ -69,6 +71,15 @@ pub struct AttachmentCount {
     pub count: u32,
 }
 
+/// Dung lượng tệp đính kèm của kho (Cài đặt, ADR-0021).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttachmentUsage {
+    /// Số tệp (kể cả tệp chưa nhận nội dung).
+    pub count: u64,
+    /// Tổng cỡ (byte).
+    pub bytes: u64,
+}
+
 fn dto(a: Attachment) -> AttachmentDto {
     AttachmentDto {
         id: a.id,
@@ -77,6 +88,7 @@ fn dto(a: Attachment) -> AttachmentDto {
         mime: a.mime.to_owned(),
         size: a.size,
         sha256: a.sha256,
+        has_content: a.has_content,
         created_ms: a.created_ms,
     }
 }
@@ -148,6 +160,12 @@ impl DirectoryHandle {
     /// Xoá một tệp đính kèm.
     pub fn delete_attachment(&self, id: String) -> ApiResult<()> {
         Ok(self.lock()?.delete_attachment(&id)?)
+    }
+
+    /// Số tệp và tổng dung lượng tệp đính kèm trong kho.
+    pub fn attachment_usage(&self) -> ApiResult<AttachmentUsage> {
+        let (count, bytes) = self.lock()?.attachment_usage()?;
+        Ok(AttachmentUsage { count, bytes })
     }
 }
 

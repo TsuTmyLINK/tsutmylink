@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -9,6 +7,7 @@ import '../../services/data_backup.dart';
 import '../../services/table_files.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../documents/document_attachments.dart' show formatBytes;
 
 /// Mục "Sao lưu dữ liệu" ở Cài đặt (P7, ADR-0010): xuất `.tsubak` (mã hoá mặc định BẬT) và khôi phục (gộp theo bản
 /// mới hơn). Tệp đi qua hộp thoại lưu/mở của hệ điều hành - không gửi đi đâu.
@@ -23,6 +22,15 @@ class BackupSection extends StatefulWidget {
 
 class _BackupSectionState extends State<BackupSection> {
   bool _busy = false;
+
+  /// Số tệp + dung lượng tệp đính kèm (ADR-0021) - đọc lại sau khôi phục.
+  Future<(int, int)>? _usage;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _usage ??= AppScope.of(context).documents.attachmentUsage();
+  }
 
   Future<void> _run(Future<void> Function() job) async {
     if (_busy) return;
@@ -50,15 +58,27 @@ class _BackupSectionState extends State<BackupSection> {
   Future<void> _restore() async {
     final l = AppLocalizations.of(context);
     final scope = AppScope.of(context);
-    Uint8List? bytes;
+    PickedPath? picked;
     var locked = false;
     await _run(() async {
-      final picked = await scope.platform.tableFiles.pickBackup(typeLabel: l.backupFileType);
-      if (picked == null) return;
-      locked = await widget.backup.needsPassword(picked);
-      bytes = picked;
+      final got = await scope.platform.tableFiles.pickBackup(typeLabel: l.backupFileType);
+      if (got == null) return;
+      picked = got;
+      locked = await widget.backup.needsPassword(got.path);
     });
-    if (bytes == null || !mounted) return;
+    final file = picked;
+    if (file == null) return;
+    try {
+      await _restoreFrom(file.path, locked);
+    } finally {
+      if (file.temporary) await deleteQuietly(file.path);
+    }
+  }
+
+  Future<void> _restoreFrom(String path, bool locked) async {
+    final l = AppLocalizations.of(context);
+    final scope = AppScope.of(context);
+    if (!mounted) return;
     String? password;
     if (locked) {
       password = await showDialog<String>(context: context, builder: (_) => const BackupUnlockDialog());
@@ -72,10 +92,19 @@ class _BackupSectionState extends State<BackupSection> {
     );
     if (!ok || !mounted) return;
     await _run(() async {
-      final r = await widget.backup.restore(bytes!, password: password);
+      final r = await widget.backup.restore(path, password: password);
       scope.documentChanges.bump();
       await scope.directoryReplaced();
-      if (mounted) showInfo(context, l.backupRestored(r.applied, r.skipped));
+      if (!mounted) return;
+      setState(() => _usage = scope.documents.attachmentUsage());
+      showInfo(
+        context,
+        [
+          l.backupRestored(r.applied, r.skipped),
+          if (r.filesStored > 0) l.backupFilesStored(r.filesStored),
+          if (r.filesSkipped > 0) l.backupFilesSkipped(r.filesSkipped),
+        ].join(' '),
+      );
     });
   }
 
@@ -100,6 +129,17 @@ class _BackupSectionState extends State<BackupSection> {
           title: Text(l.backupRestore),
           subtitle: Text(l.backupRestoreHelp),
           onTap: _restore,
+        ),
+        FutureBuilder<(int, int)>(
+          future: _usage,
+          builder: (context, snap) => switch (snap.data) {
+            (final n, final bytes) => ListTile(
+              key: const ValueKey('attachment-usage'),
+              leading: const Icon(Icons.attach_file),
+              title: Text(l.settingsAttachmentUsage(n, formatBytes(bytes))),
+            ),
+            null => const SizedBox.shrink(),
+          },
         ),
         if (_busy)
           Padding(
@@ -133,12 +173,19 @@ Future<BackupExportChoice?> askBackupExport(BuildContext context) =>
 /// Xuất toàn bộ dữ liệu rồi lưu qua hộp thoại của hệ điều hành; trả số bản ghi khi đã lưu, `null` khi người dùng huỷ
 /// hộp thoại lưu. Dùng ở Cài đặt và ở modal khoá cập nhật (`APP_INTEGRITY.md` mục 2.2, nút **Xuất dữ liệu**).
 Future<int?> writeBackupFile(DataBackup backup, PlatformBindings platform, BackupExportChoice choice) async {
-  final file = await backup.export(password: choice.password);
   final now = platform.now();
   String two(int n) => n.toString().padLeft(2, '0');
   final name = 'tmylink-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.tsubak';
-  final saved = await platform.tableFiles.save(suggestedName: name, mimeType: backupMime, bytes: file.bytes);
-  return saved ? file.records : null;
+  // Ghi theo luồng vào thư mục tạm riêng của app (kho lớn không qua bộ nhớ Dart - ADR-0021), rồi chép tới nơi người dùng
+  // chọn; bản tạm bị xoá ở mọi nhánh.
+  final tmp = await platform.tableFiles.backupTempPath(name);
+  try {
+    final file = await backup.export(path: tmp, password: choice.password);
+    final saved = await platform.tableFiles.saveFile(suggestedName: name, mimeType: backupMime, path: tmp);
+    return saved ? file.records : null;
+  } finally {
+    await deleteQuietly(tmp);
+  }
 }
 
 /// Hộp thoại xuất: mã hoá mặc định BẬT, mật khẩu nhập hai lần (≥ 10 ký tự); tắt mã hoá hiện cảnh báo.

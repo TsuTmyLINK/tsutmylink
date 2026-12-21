@@ -49,7 +49,8 @@
 | --- | --- | --- | --- |
 | Gói cấu hình đơn vị | `.tmypack` (JSON ký Ed25519) | 1 MiB | Chữ ký trước khi phân tích, lược đồ JSON (P3) |
 | Nhập sổ văn bản / danh bạ | `.csv`, `.xlsx` | 16 MiB; XLSX giải nén ≤ 128 MiB; số dòng có trần | Dò bom zip trước khi đọc, chặn công thức khi xuất (T32) |
-| Khôi phục sao lưu | `.tsubak` | 256 MiB | Mã hoá xác thực, phiên bản lược đồ (ADR-0010) |
+| Khôi phục sao lưu | `.tsubak` | 3 GiB tệp, 2 GiB bản rõ (ADR-0021, đọc theo luồng) | Mã hoá xác thực, phiên bản lược đồ (ADR-0010); nội dung tệp đính kèm khớp bản ghi + bộ kiểm mục 2.1 |
+| Bản ghi + nội dung tệp đính kèm từ máy khác | Bảng `attachments` (TsuLink), nội dung qua lớp tệp (chờ XD-0087) | 30 MiB/tệp, 2 GiB/kho | Bản ghi tự khớp (`AttachmentRecord::check`); nội dung khớp cỡ + SHA-256 + BLAKE3, qua lại bộ kiểm mục 2.1 (ADR-0021) |
 | Bản kê/mô tả cập nhật | JSON ký | 4 KiB | Chữ ký Ed25519, danh sách trắng URL (T8/T30) |
 | Gói cập nhật | `.exe`/`.apk` | 512 MiB | SHA-256 trong mô tả đã ký |
 | Nháp biểu mẫu | JSON nội bộ | 64 KiB | Phiên bản nháp |

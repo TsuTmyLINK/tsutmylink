@@ -43,6 +43,10 @@
   `kiem-nhat-ky.mjs`, `--go-dong-bang`, sổ tay `SU-CO-QUAN-TRI.md`, biên bản `DIEN-TAP-QT5.md` lượt 1 (trên máy). 👤 Còn: tạo khoá `age` sao lưu, diễn tập lượt 2 trên
   staging, duyệt thời hạn giữ dữ liệu quản trị 12 tháng (sổ tay mục 7).
 - 20/12: rà định kỳ báo `tsuguard` 4 phát hiện = AUD ứng dụng Cloudflare Access trong `admin/wrangler.jsonc` (định danh công khai) ⇒ loại trừ theo vân tay.
+- **21/12 - DK2 XONG mã phần sao lưu + bản ghi đồng bộ** (nhánh `dk2/dinh-kem-sao-luu-dong-bo`, ADR-0021): lược đồ v8 (tệp là bảng đồng bộ, xoá văn bản xoá
+  hẳn tệp), `.tsubak` lược đồ 8 kèm `dinh-kem/<sha256>` xuất/khôi phục theo luồng qua đường dẫn, nội dung nhận về qua bộ kiểm ADR-0017, kênh Android
+  `com.tsumind.tmylink/tep` (đọc cỡ trước khi đọc), kẹp giấy ở bảng, dung lượng tệp ở Cài đặt. **Chặn**: truyền NỘI DUNG tệp qua TsuLink chờ tsulink
+  `XD-0087` (`Node::file_import_bytes`/`file_read`/`file_remove`; phiếu ở `~/projects/tsulink/logs/handover/`, chưa có phiên tsulink để nhắn).
 - **Phiếu tới `HD-0017.tsutmylink` MỞ** (đồng bộ bộ quy ước >= 13.107.0, `fetch-depth: 0` + `GH_TOKEN` cho `check-standards.sh`, quét dấu vết AI):
   hạn 16/01/2027, làm ở PR riêng; tệp phiếu chưa commit ở `logs/handover/`.
 

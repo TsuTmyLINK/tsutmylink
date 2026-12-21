@@ -570,17 +570,183 @@ fn migration_v6_maps_priority_by_label() {
             .execute_batch(
                 "DROP VIEW directory_systems; DROP VIEW danhba_hidden; DROP TABLE danhba_merged; DROP TABLE danhba_seen; DROP TABLE danhba_fts;
                  DROP TABLE danhba_systems; DROP TABLE danhba_groups;
-                 DROP TRIGGER documents_attachments_ad; DROP TABLE attachments; DROP TABLE attachment_blobs;
-                 PRAGMA user_version = 5;",
+                 DROP TRIGGER documents_attachments_ad; DROP TRIGGER attachments_blob_ad; DROP TRIGGER attachments_sync_ai;
+                 DROP TRIGGER attachments_sync_au; DROP TABLE attachments; DROP TABLE attachment_blobs;
+                 DELETE FROM sync_log WHERE tbl = 'attachments'; PRAGMA user_version = 5;",
             )
             .unwrap();
         ids
     };
     let s = Store::open(&path, &keys, false).unwrap();
-    assert_eq!(s.schema_version().unwrap(), 7);
+    assert_eq!(s.schema_version().unwrap(), 8);
     let got: Vec<i64> = ids
         .iter()
         .map(|id| s.get::<Document>(id).unwrap().unwrap().data.priority)
         .collect();
     assert_eq!(got, vec![0, 1, 1]);
+}
+
+/// Hai máy (ADR-0021): bản ghi tệp đi qua nhật ký đồng bộ, nội dung thì không; máy B xin nội dung theo BLAKE3 và nhận qua bộ
+/// kiểm; xoá tệp ở A lan sang B và xoá nội dung ở B.
+#[test]
+fn ban_ghi_tep_dong_bo_noi_dung_nhan_qua_bo_kiem() {
+    let (mut a, _da) = store();
+    let (mut b, _db) = store();
+    let d = doc(&mut a);
+    let f = a.add_attachment(&d, "Công văn.pdf", PDF).unwrap();
+    assert!(f.has_content);
+    assert_eq!(f.blake3, blake3_hex(PDF));
+    let changes = a.changes_since(None, 1000).unwrap();
+    assert!(
+        changes
+            .iter()
+            .any(|c| c.entity == Entity::Attachment && c.id == f.id)
+    );
+    b.apply_changes(&changes).unwrap();
+    let got = b.attachments(&d).unwrap();
+    assert_eq!(got.len(), 1);
+    assert!(!got[0].has_content);
+    assert_eq!(b.missing_attachment_content().unwrap(), vec![f.blake3.clone()]);
+    assert!(matches!(b.attachment_data(&f.id), Err(Error::AttachmentNotFound)));
+    // Máy khác gửi nội dung không khớp bản ghi nào ⇒ bỏ qua, không ghi.
+    assert_eq!(b.receive_attachment_content(PNG).unwrap(), Received::Unknown);
+    assert_eq!(a.attachment_by_blake3(&f.blake3).unwrap().as_deref(), Some(PDF));
+    assert_eq!(b.receive_attachment_content(PDF).unwrap(), Received::Stored);
+    assert_eq!(b.receive_attachment_content(PDF).unwrap(), Received::AlreadyHad);
+    assert_eq!(b.missing_attachment_content().unwrap(), Vec::<String>::new());
+    assert_eq!(b.attachment_data(&f.id).unwrap().1, PDF);
+    let since = a.changes_since(None, 1000).unwrap().last().unwrap().hlc.clone();
+    a.delete_attachment(&f.id).unwrap();
+    b.apply_changes(&a.changes_since(Some(&since), 1000).unwrap())
+        .unwrap();
+    assert_eq!(b.attachments(&d).unwrap().len(), 0);
+    let blobs: i64 = b
+        .conn
+        .query_row("SELECT count(*) FROM attachment_blobs", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(blobs, 0);
+}
+
+/// Bản ghi tệp mang nội dung sai loại so với tên (máy gửi gian lận): nội dung bị từ chối, không ghi.
+#[test]
+fn noi_dung_nhan_ve_sai_loai_bi_tu_choi() {
+    let (mut a, _da) = store();
+    let (mut b, _db) = store();
+    let d = doc(&mut a);
+    a.add_attachment(&d, "anh.png", PNG).unwrap();
+    let mut changes = a.changes_since(None, 1000).unwrap();
+    let rec = changes
+        .iter_mut()
+        .find(|c| c.entity == Entity::Attachment)
+        .unwrap();
+    // Đổi bản ghi thành mô tả một tệp PDF giả mạo: tên .pdf nhưng mã băm của nội dung khác loại.
+    rec.fields.insert("name".into(), "gia.pdf".into());
+    rec.fields.insert("mime".into(), "application/pdf".into());
+    b.apply_changes(&changes).unwrap();
+    assert!(matches!(
+        b.receive_attachment_content(PNG),
+        Err(Error::Attachment(_))
+    ));
+    let blobs: i64 = b
+        .conn
+        .query_row("SELECT count(*) FROM attachment_blobs", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(blobs, 0);
+}
+
+/// Bản ghi tệp có tên mang dấu hiệu mật hoặc mã băm sai khuôn bị từ chối ngay khi gộp.
+#[test]
+fn ban_ghi_tep_sai_khuon_bi_tu_choi_khi_gop() {
+    let (mut a, _da) = store();
+    let (mut b, _db) = store();
+    let d = doc(&mut a);
+    a.add_attachment(&d, "Công văn.pdf", PDF).unwrap();
+    for (k, v) in [
+        ("name", "Tài liệu MẬT.pdf"),
+        ("blake3", "xyz"),
+        ("mime", "text/html"),
+    ] {
+        let mut changes = a.changes_since(None, 1000).unwrap();
+        let rec = changes
+            .iter_mut()
+            .find(|c| c.entity == Entity::Attachment)
+            .unwrap();
+        rec.fields.insert(k.into(), v.into());
+        assert!(b.apply_changes(&changes).is_err(), "{k}");
+    }
+}
+
+/// Văn bản bị xoá ở máy A: máy B nhận bia mộ văn bản thì xoá hẳn tệp của nó; bản ghi tệp đến sau cho văn bản đó bị bỏ.
+#[test]
+fn xoa_van_ban_xoa_tep_va_bo_ban_ghi_den_sau() {
+    let (mut a, _da) = store();
+    let (mut b, _db) = store();
+    let d = doc(&mut a);
+    a.add_attachment(&d, "Công văn.pdf", PDF).unwrap();
+    let all = a.changes_since(None, 1000).unwrap();
+    let (docs, files): (Vec<_>, Vec<_>) = all.into_iter().partition(|c| c.entity != Entity::Attachment);
+    b.apply_changes(&docs).unwrap();
+    b.delete::<Document>(&d).unwrap();
+    let r = b.apply_changes(&files).unwrap();
+    assert_eq!(r.applied, 0);
+    let n: i64 = b
+        .conn
+        .query_row("SELECT count(*) FROM attachments", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(n, 0);
+    // Ngược lại: B có tệp, A xoá văn bản ⇒ B xoá hẳn tệp + nội dung.
+    let (mut c, _dc) = store();
+    c.apply_changes(&a.changes_since(None, 1000).unwrap()).unwrap();
+    c.receive_attachment_content(PDF).unwrap();
+    let since = a.changes_since(None, 1000).unwrap().last().unwrap().hlc.clone();
+    a.delete::<Document>(&d).unwrap();
+    c.apply_changes(&a.changes_since(Some(&since), 1000).unwrap())
+        .unwrap();
+    let (n, blobs): (i64, i64) = c
+        .conn
+        .query_row(
+            "SELECT (SELECT count(*) FROM attachments), (SELECT count(*) FROM attachment_blobs)",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((n, blobs), (0, 0));
+}
+
+/// Kho v7 (tệp chưa đồng bộ) nâng lên v8: tệp giữ nguyên, nhận HLC + BLAKE3, vào nhật ký đồng bộ.
+#[test]
+fn migration_v8_dien_hlc_va_blake3() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("kho.tmydb");
+    let keys = MemoryKeyProvider::random().unwrap();
+    let (d, id) = {
+        let mut s = Store::open(&path, &keys, true).unwrap();
+        let d = doc(&mut s);
+        let f = s.add_attachment(&d, "Công văn.pdf", PDF).unwrap();
+        // Đưa về khuôn v7 (bảng không đồng bộ của 0006), giữ dữ liệu.
+        s.conn
+            .execute_batch(
+                "DROP TRIGGER documents_attachments_ad; DROP TRIGGER attachments_blob_ad; DROP TRIGGER attachments_sync_ai;
+                 DROP TRIGGER attachments_sync_au; DROP INDEX attachments_document;
+                 CREATE TABLE att7 AS SELECT id, document_id, name, mime, size, sha256, created_ms FROM attachments;
+                 DROP TABLE attachments; ALTER TABLE att7 RENAME TO attachments;
+                 CREATE INDEX attachments_document ON attachments (document_id, created_ms);
+                 CREATE TRIGGER documents_attachments_ad AFTER UPDATE OF deleted ON documents WHEN NEW.deleted = 1 BEGIN
+                   DELETE FROM attachments WHERE document_id = NEW.id; END;
+                 DELETE FROM sync_log WHERE tbl = 'attachments'; PRAGMA user_version = 7;",
+            )
+            .unwrap();
+        (d, f.id)
+    };
+    let s = Store::open(&path, &keys, false).unwrap();
+    assert_eq!(s.schema_version().unwrap(), 8);
+    let got = s.attachments(&d).unwrap();
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].id, id);
+    assert_eq!(got[0].blake3, blake3_hex(PDF));
+    assert!(got[0].has_content);
+    let ch = s.changes_since(None, 1000).unwrap();
+    let rec = ch.iter().find(|c| c.entity == Entity::Attachment).unwrap();
+    assert_ne!(rec.hlc, "");
+    assert!(s.row_seq("attachments", &id).unwrap().is_some());
 }

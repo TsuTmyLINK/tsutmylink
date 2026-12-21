@@ -190,12 +190,18 @@ class _DocumentAttachmentsState extends State<DocumentAttachments> {
           key: ValueKey('attachment-${a.id}'),
           name: a.name,
           size: a.size.toInt(),
+          // Bản ghi đến từ máy khác chưa kèm nội dung (ADR-0021): khoá mở/lưu, nói cách lấy nội dung.
+          note: a.hasContent ? null : l.attachmentNoContent,
           actions: [
-            IconButton(tooltip: l.attachmentOpen, icon: const Icon(Icons.open_in_new), onPressed: () => _open(a)),
+            IconButton(
+              tooltip: l.attachmentOpen,
+              icon: const Icon(Icons.open_in_new),
+              onPressed: a.hasContent ? () => _open(a) : null,
+            ),
             IconButton(
               tooltip: l.attachmentSaveAs,
               icon: const Icon(Icons.download_outlined),
-              onPressed: () => _saveAs(a),
+              onPressed: a.hasContent ? () => _saveAs(a) : null,
             ),
             IconButton(
               tooltip: l.attachmentDelete,
@@ -262,10 +268,13 @@ class _DocumentAttachmentsState extends State<DocumentAttachments> {
 }
 
 class _AttachmentRow extends StatelessWidget {
-  const _AttachmentRow({super.key, required this.name, required this.size, required this.actions});
+  const _AttachmentRow({super.key, required this.name, required this.size, required this.actions, this.note});
   final String name;
   final int size;
   final List<Widget> actions;
+
+  /// Dòng phụ thay cho cỡ tệp (vd. chưa nhận nội dung).
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -274,7 +283,7 @@ class _AttachmentRow extends StatelessWidget {
       dense: true,
       leading: Icon(attachmentIcon(name), color: p.accent),
       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(formatBytes(size)),
+      subtitle: Text(note == null ? formatBytes(size) : '${formatBytes(size)} · $note'),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: actions),
     );
   }

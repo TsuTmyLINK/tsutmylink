@@ -6,7 +6,8 @@
   (Thường/Cao/Khẩn) thành **"Độ khẩn" (Thường/Khẩn/Hoả tốc)** giống hệ thống quản lý văn bản điều hành của tỉnh (màn "Thông tin văn
   bản đi" - trường `Độ khẩn(*)`: Thường, Khẩn, Hoả tốc; "File đính kèm: Tải tệp tin").
 - **Liên quan**: ADR-0004 (kho SQLCipher, HLC, bia mộ), ADR-0008 (TsuLink), ADR-0010 (`.tsubak`), ADR-0015 (lược đồ v5); THREAT_MODEL
-  T12 (văn bản mật), T37 (mới).
+  T12 (văn bản mật), T37 (mới). **Bổ sung bởi ADR-0021** (DK2, 21/12/2026): tệp vào `.tsubak` và đồng bộ - mục 4 "DK1: tệp chỉ ở máy
+  này" chỉ còn đúng cho bản trước lược đồ v8.
 
 ## 1. Bối cảnh
 

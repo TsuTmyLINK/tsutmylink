@@ -81,6 +81,12 @@ abstract interface class DocumentRepository {
   /// Nội dung đã kiểm SHA-256; hỏng ⇒ `attachment.corrupt`.
   Future<AttachmentContent> readAttachment(String id);
   Future<void> deleteAttachment(String id);
+
+  /// Số tệp đính kèm theo văn bản (chỉ văn bản có tệp) - biểu tượng kẹp giấy ở bảng văn bản.
+  Future<Map<String, int>> attachmentCounts(List<String> documentIds);
+
+  /// Số tệp + tổng dung lượng tệp đính kèm (Cài đặt).
+  Future<(int, int)> attachmentUsage();
 }
 
 final class RustDocumentRepository implements DocumentRepository {
@@ -123,6 +129,17 @@ final class RustDocumentRepository implements DocumentRepository {
   Future<AttachmentContent> readAttachment(String id) => _h.readAttachment(id: id);
   @override
   Future<void> deleteAttachment(String id) => _h.deleteAttachment(id: id);
+
+  @override
+  Future<Map<String, int>> attachmentCounts(List<String> documentIds) async => {
+    for (final c in await _h.attachmentCounts(documentIds: documentIds)) c.documentId: c.count,
+  };
+
+  @override
+  Future<(int, int)> attachmentUsage() async {
+    final u = await _h.attachmentUsage();
+    return (u.count.toInt(), u.bytes.toInt());
+  }
 }
 
 final class _RustImport implements DocumentImport {

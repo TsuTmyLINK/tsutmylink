@@ -269,19 +269,21 @@ void main() {
           remark: '',
         ),
       );
-      final file = await RustDataBackup(a).export(password: 'mat-khau-gia-test');
+      final out = '${tmp.path}/sao-luu.tsubak';
+      final file = await RustDataBackup(a).export(path: out, password: 'mat-khau-gia-test');
       expect(file.encrypted, isTrue);
       expect(file.records, greaterThan(0));
 
       final b = RustDataBackup(
         await DirectoryHandle.open(path: '${tmp.path}/sao-b.db', dbKey: await generateDbKey(), create: true),
       );
-      expect(await b.needsPassword(file.bytes), isTrue);
-      expect((await apiError(b.restore(file.bytes, password: 'sai-mat-khau-gia'))).code, 'backup.wrong_password');
-      final r = await b.restore(file.bytes, password: 'mat-khau-gia-test');
+      expect(await b.needsPassword(out), isTrue);
+      expect((await apiError(b.restore(out, password: 'sai-mat-khau-gia'))).code, 'backup.wrong_password');
+      final r = await b.restore(out, password: 'mat-khau-gia-test');
       expect(r.applied, file.records);
-      expect((await b.restore(file.bytes, password: 'mat-khau-gia-test')).applied, 0);
-      expect((await apiError(b.needsPassword(Uint8List.fromList([1, 2, 3])))).code, 'backup.not_tsubak');
+      expect((await b.restore(out, password: 'mat-khau-gia-test')).applied, 0);
+      final rac = File('${tmp.path}/rac.tsubak')..writeAsBytesSync([1, 2, 3]);
+      expect((await apiError(b.needsPassword(rac.path))).code, 'backup.not_tsubak');
     },
     skip: skip,
   );

@@ -6,7 +6,8 @@ use tmylink_core::store::SCHEMA_VERSION;
 use tmylink_core::{Document, Entity, MemoryKeyProvider, Note, Store, Unit};
 use tmylink_link::APP_ID;
 use tmylink_link::backup::{
-    AUDIT_PATH, BackupError, entity_path, export_backup, inspect_backup, parse_backup, restore_backup,
+    ATTACHMENT_DIR, AUDIT_PATH, BackupError, entity_path, export_backup, export_backup_file, inspect_backup,
+    inspect_backup_file, parse_backup, restore_backup, restore_backup_file,
 };
 use tsulink::tsubak::{self, Entry, Fault};
 
@@ -287,9 +288,15 @@ fn hat_giong_fuzz_hop_le() {
     assert_eq!((p.changes.len(), p.audit.len()), (0, 0));
 }
 
+/// Bộ bản ghi như bản sao lưu lược đồ 4-7: chưa có bảng tệp đính kèm (ADR-0021).
+fn du_bang_cu(a: &Store) -> Vec<Entry> {
+    let path = entity_path(Entity::Attachment);
+    du_bang(a).into_iter().filter(|e| e.path != path).collect()
+}
+
 /// Bộ bản ghi như bản sao lưu lược đồ v4 thật: văn bản KHÔNG có 4 trường v5 (ADR-0015).
 fn du_bang_v4(a: &Store) -> Vec<Entry> {
-    let mut v = du_bang(a);
+    let mut v = du_bang_cu(a);
     let path = entity_path(Entity::Document);
     let e = v.iter_mut().find(|e| e.path == path).unwrap();
     let mut rows: Vec<tmylink_core::Change> = serde_json::from_slice(&e.data).unwrap();
@@ -303,10 +310,10 @@ fn du_bang_v4(a: &Store) -> Vec<Entry> {
 }
 
 #[test]
-fn khoi_phuc_ban_sao_luu_v4_vao_v7() {
+fn khoi_phuc_ban_sao_luu_v4_vao_v8() {
     assert_eq!(
-        SCHEMA_VERSION, 7,
-        "đường nâng chỉ viết cho v4/v5/v6 ⇒ v7; lên v8 phải viết lại"
+        SCHEMA_VERSION, 8,
+        "đường nâng chỉ viết cho v4-v7 ⇒ v8; lên v9 phải viết lại"
     );
     let (a, id, gone) = kho_mau();
     let v4 = dong(4, &du_bang_v4(&a.store));
@@ -323,7 +330,7 @@ fn khoi_phuc_ban_sao_luu_v4_vao_v7() {
     );
 
     // Bản ghi đã mang trường v5 mà khai lược đồ v4 ⇒ không phải bản v4 thật ⇒ từ chối, kho không đổi.
-    let gia = dong(4, &du_bang(&a.store));
+    let gia = dong(4, &du_bang_cu(&a.store));
     let mut c = kho();
     let truoc = snapshot(&c.store);
     assert!(matches!(
@@ -356,9 +363,10 @@ fn khoi_phuc_doi_do_uu_tien_cu_thanh_do_khan() {
     let (a, id, _) = kho_mau();
     for (schema, mut entries, want) in [
         (4, du_bang_v4(&a.store), 1),
-        (5, du_bang(&a.store), 1),
-        (6, du_bang(&a.store), 2),
-        (7, du_bang(&a.store), 2),
+        (5, du_bang_cu(&a.store), 1),
+        (6, du_bang_cu(&a.store), 2),
+        (7, du_bang_cu(&a.store), 2),
+        (8, du_bang(&a.store), 2),
     ] {
         dat_do_khan(&mut entries, 2);
         let mut b = kho();
@@ -366,4 +374,117 @@ fn khoi_phuc_doi_do_uu_tien_cu_thanh_do_khan() {
         let d = b.store.get::<Document>(&id).unwrap().unwrap().data;
         assert_eq!(d.priority, want, "lược đồ {schema}");
     }
+}
+
+const PDF: &[u8] = b"%PDF-1.7\n%\xe2\xe3\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n%%EOF\n";
+const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x01";
+
+/// Kho mẫu có hai văn bản cùng đính kèm một PDF (nội dung chỉ vào bản sao lưu MỘT lần) và một ảnh.
+fn kho_co_tep() -> (Kho, String) {
+    let (mut k, id, _) = kho_mau();
+    let d2 = k.store.insert(&doc("Công văn giả số 2")).unwrap();
+    k.store.add_attachment(&id, "Công văn.pdf", PDF).unwrap();
+    k.store.add_attachment(&d2.id, "Bản sao.pdf", PDF).unwrap();
+    k.store.add_attachment(&id, "anh.png", PNG).unwrap();
+    (k, id)
+}
+
+fn noi_dung(s: &Store) -> Vec<(String, Vec<u8>)> {
+    let mut v: Vec<_> = s
+        .all_attachments()
+        .unwrap()
+        .into_iter()
+        .map(|a| (a.name.clone(), s.attachment_data(&a.id).unwrap().1))
+        .collect();
+    v.sort();
+    v
+}
+
+/// ADR-0021 mục 2.3: bản sao lưu mang nội dung tệp (không lặp), khôi phục vào kho trống giữ nguyên tệp - cả đường mảng byte
+/// lẫn đường tệp theo luồng; khôi phục lặp lại vô hại.
+#[test]
+fn sao_luu_va_khoi_phuc_giu_tep_dinh_kem() {
+    let (a, _) = kho_co_tep();
+    let (bytes, sum) = export_backup(&a.store, Some(PW), NOW).unwrap();
+    assert_eq!(sum.files, 2);
+    let mut b = kho();
+    let r = restore_backup(&mut b.store, &bytes, Some(PW)).unwrap();
+    assert_eq!((r.files_stored, r.files_skipped), (2, 0));
+    assert_eq!(noi_dung(&b.store), noi_dung(&a.store));
+
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("sao-luu.tsubak");
+    let sum = export_backup_file(&a.store, &out, Some(PW), NOW, &mut tsubak::Control::default()).unwrap();
+    assert_eq!(sum.files, 2);
+    assert!(inspect_backup_file(&out).unwrap().encrypted);
+    let mut c = kho();
+    let r = restore_backup_file(&mut c.store, &out, Some(PW), &mut tsubak::Control::default()).unwrap();
+    assert_eq!((r.files_stored, r.files_skipped), (2, 0));
+    assert_eq!(noi_dung(&c.store), noi_dung(&a.store));
+    let again = restore_backup_file(&mut c.store, &out, Some(PW), &mut tsubak::Control::default()).unwrap();
+    assert_eq!((again.applied, again.files_stored), (0, 0));
+    assert!(matches!(
+        restore_backup_file(
+            &mut c.store,
+            &out,
+            Some("sai-mat-khau-gia"),
+            &mut tsubak::Control::default()
+        ),
+        Err(BackupError::Link(_))
+    ));
+}
+
+/// Mục nội dung không khớp bản ghi (tên mục sai mã băm, nội dung lạ, sai loại so với bản ghi) ⇒ bỏ qua và đếm, bản ghi vẫn
+/// khôi phục; tệp thiếu nội dung hiện là "chưa có nội dung".
+#[test]
+fn noi_dung_la_trong_ban_sao_luu_bi_bo_qua() {
+    let (a, id) = kho_co_tep();
+    let mut v = du_bang(&a.store);
+    let sha_png = a
+        .store
+        .all_attachments()
+        .unwrap()
+        .into_iter()
+        .find(|f| f.name == "anh.png")
+        .unwrap()
+        .sha256;
+    // PDF đặt dưới tên mục của ảnh (tên mục ≠ SHA-256 nội dung); một tệp lạ đúng khuôn tên.
+    v.push(Entry {
+        path: format!("{ATTACHMENT_DIR}{sha_png}"),
+        data: PDF.to_vec(),
+    });
+    v.push(Entry {
+        path: format!("{ATTACHMENT_DIR}{}", "0".repeat(64)),
+        data: b"MZ khong phai tep".to_vec(),
+    });
+    let mut b = kho();
+    let r = restore_backup(&mut b.store, &dong(8, &v), None).unwrap();
+    assert_eq!((r.files_stored, r.files_skipped), (0, 2));
+    let files = b.store.attachments(&id).unwrap();
+    assert_eq!(files.len(), 2);
+    assert!(files.iter().all(|f| !f.has_content));
+    // Bản lược đồ 8 mà có mục lạ ngoài `data/` và `dinh-kem/` ⇒ từ chối cả bản.
+    let mut w = du_bang(&a.store);
+    w.push(Entry {
+        path: "khac/x".into(),
+        data: b"x".to_vec(),
+    });
+    assert!(matches!(
+        restore_backup(&mut kho().store, &dong(8, &w), None),
+        Err(BackupError::Format(_))
+    ));
+}
+
+/// Bản lược đồ 7 (chưa có bảng tệp) vẫn khôi phục được; bản lược đồ 7 mang bảng tệp ⇒ không phải bản thật ⇒ từ chối.
+#[test]
+fn ban_sao_luu_v7_khong_co_tep() {
+    let (a, id) = kho_co_tep();
+    let mut b = kho();
+    restore_backup(&mut b.store, &dong(7, &du_bang_cu(&a.store)), None).unwrap();
+    assert!(b.store.get::<Document>(&id).unwrap().is_some());
+    assert_eq!(b.store.all_attachments().unwrap().len(), 0);
+    assert!(matches!(
+        restore_backup(&mut kho().store, &dong(7, &du_bang(&a.store)), None),
+        Err(BackupError::Format(_))
+    ));
 }

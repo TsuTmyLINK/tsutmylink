@@ -1198,7 +1198,7 @@ abstract class AppLocalizations {
   /// No description provided for @docsSecretWarning.
   ///
   /// In vi, this message translates to:
-  /// **'Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá và chỉ lưu trên máy này.'**
+  /// **'Không nhập, không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp đính kèm được mã hoá trong kho của app.'**
   String get docsSecretWarning;
 
   /// No description provided for @docsNoNumber.
@@ -2554,7 +2554,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupExportHelp.
   ///
   /// In vi, this message translates to:
-  /// **'Lưu toàn bộ danh bạ, sổ văn bản, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.'**
+  /// **'Lưu toàn bộ danh bạ, sổ văn bản, tệp đính kèm, nhắc việc, ghi chú vào một tệp .tsubak ở nơi bạn chọn. Tệp không được gửi đi đâu.'**
   String get backupExportHelp;
 
   /// No description provided for @backupRestore.
@@ -2658,6 +2658,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Khôi phục'**
   String get backupRestoreAction;
+
+  /// No description provided for @backupFilesStored.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhận {count} tệp đính kèm.'**
+  String backupFilesStored(int count);
+
+  /// No description provided for @backupFilesSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp đính kèm trong bản sao lưu không khớp hoặc không đạt kiểm tra nên không được nhận.'**
+  String backupFilesSkipped(int count);
+
+  /// No description provided for @attachmentNoContent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhận nội dung - đồng bộ lại với máy có tệp'**
+  String get attachmentNoContent;
+
+  /// No description provided for @settingsAttachmentUsage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp đính kèm: {count} tệp, {size}'**
+  String settingsAttachmentUsage(int count, String size);
 
   /// No description provided for @backupRestored.
   ///
@@ -2947,6 +2971,12 @@ abstract class AppLocalizations {
   /// **'trang cửa hàng'**
   String get externalTargetStore;
 
+  /// No description provided for @docsAttachmentCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp đính kèm'**
+  String docsAttachmentCount(int count);
+
   /// No description provided for @attachmentsTitle.
   ///
   /// In vi, this message translates to:
@@ -2956,7 +2986,7 @@ abstract class AppLocalizations {
   /// No description provided for @attachmentsHint.
   ///
   /// In vi, this message translates to:
-  /// **'Mã hoá, chỉ lưu trên máy này. Nhận PDF (tối đa 30 MB), Word/Excel .docx/.xlsx (20 MB), .doc/.xls (10 MB), ảnh JPG/PNG (10 MB); không nhận tệp có macro.'**
+  /// **'Mã hoá, đi cùng bản sao lưu và đồng bộ thiết bị. Nhận PDF (tối đa 30 MB), Word/Excel .docx/.xlsx (20 MB), .doc/.xls (10 MB), ảnh JPG/PNG (10 MB); không nhận tệp có macro.'**
   String get attachmentsHint;
 
   /// No description provided for @attachmentsUpload.
@@ -3016,7 +3046,7 @@ abstract class AppLocalizations {
   /// No description provided for @attachmentWarnBody.
   ///
   /// In vi, this message translates to:
-  /// **'Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được mã hoá trong kho của app và chỉ lưu trên máy này: không đồng bộ sang thiết bị khác, chưa có trong bản sao lưu .tsubak.'**
+  /// **'Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được mã hoá trong kho của app, đi cùng bản sao lưu .tsubak và đồng bộ sang thiết bị đã ghép đôi.'**
   String get attachmentWarnBody;
 
   /// No description provided for @attachmentWarnContinue.
@@ -3028,7 +3058,7 @@ abstract class AppLocalizations {
   /// No description provided for @docsDeleteAttachments.
   ///
   /// In vi, this message translates to:
-  /// **'{count} tệp đính kèm của văn bản cũng bị xoá vĩnh viễn (chưa có trong bản sao lưu).'**
+  /// **'{count} tệp đính kèm của văn bản cũng bị xoá, trên máy này và trên các thiết bị đã ghép đôi.'**
   String docsDeleteAttachments(int count);
 
   /// No description provided for @attachmentsSomeFailed.

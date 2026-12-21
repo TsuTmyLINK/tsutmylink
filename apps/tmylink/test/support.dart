@@ -110,13 +110,30 @@ final class FakeTableFiles implements TableFiles {
   }
 
   /// Tệp `.tsubak` trả về ở lần chọn kế.
-  Uint8List? nextBackup;
+  PickedPath? nextBackup;
 
   @override
-  Future<Uint8List?> pickBackup({required String typeLabel}) async {
+  Future<PickedPath?> pickBackup({required String typeLabel}) async {
     if (error != null) throw error!;
     return nextBackup;
   }
+
+  /// Tệp đã lưu qua [saveFile]: (tên gợi ý, MIME, đường dẫn tạm).
+  final savedFiles = <(String, String, String)>[];
+  int purged = 0;
+
+  @override
+  Future<String> backupTempPath(String name) async => '/tam/$name';
+
+  @override
+  Future<bool> saveFile({required String suggestedName, required String mimeType, required String path}) async {
+    if (cancelSave) return false;
+    savedFiles.add((suggestedName, mimeType, path));
+    return true;
+  }
+
+  @override
+  Future<void> purgeTransfers() async => purged++;
 
   @override
   Future<bool> save({required String suggestedName, required String mimeType, required Uint8List bytes}) async {

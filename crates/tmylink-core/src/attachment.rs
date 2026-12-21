@@ -1,18 +1,19 @@
 //! Tệp đính kèm của văn bản (ADR-0016, THREAT_MODEL T37): nội dung nằm TRONG kho SQLCipher (bảng `attachment_blobs`),
-//! không có bản rõ trên đĩa. DK1: chỉ trên máy này - không đồng bộ TsuLink, không vào `.tsubak`, không ghi nhật ký thao
-//! tác (nhật ký đi sang máy khác).
+//! không có bản rõ trên đĩa. DK2 (ADR-0021): bản ghi `attachments` là bảng đồng bộ (TsuLink, `.tsubak`, nhật ký thao tác);
+//! nội dung nhận từ máy khác/bản sao lưu đi lại qua cùng bộ kiểm ([`Store::receive_attachment_content`]).
 //!
 //! Lõi tự kiểm mọi thứ, không tin giao diện (ADR-0017): danh sách trắng 7 loại tệp với trần cỡ riêng, nội dung khớp đuôi
 //! (chữ ký + cấu trúc ZIP/OLE, không giải nén), từ chối macro/ActiveX/JavaScript PDF, số tệp và tổng dung lượng, tên tệp,
 //! dấu hiệu văn bản mật ở tên.
 
 use rusqlite::{OptionalExtension, params};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use unicode_normalization::UnicodeNormalization;
 
-use crate::error::{Error, Result};
-use crate::model::Entity;
-use crate::store::{Store, not_found};
+use crate::error::{Error, Invalid, Result};
+use crate::model::{Content, Entity};
+use crate::store::{Action, Store, not_found};
 
 /// Cỡ tối đa một tệp của loại lớn nhất (PDF) - trần riêng từng loại ở [`kinds`] (ADR-0017).
 pub const MAX_FILE_BYTES: usize = 30 * MIB;
@@ -99,8 +100,12 @@ pub struct Attachment {
     pub size: u64,
     /// SHA-256 (hex thường) của nội dung.
     pub sha256: String,
+    /// BLAKE3 (hex thường) của nội dung - định danh khi truyền qua TsuLink.
+    pub blake3: String,
     /// Thời điểm thêm (ms Unix).
     pub created_ms: i64,
+    /// Máy này đã có nội dung (bản ghi đến từ máy khác có thể chưa).
+    pub has_content: bool,
 }
 
 /// Một loại tệp được phép (ADR-0017 mục 2.1): đuôi, MIME, trần cỡ, cách kiểm nội dung.
@@ -589,6 +594,72 @@ fn mime_of(s: &str) -> &'static str {
         .map_or("application/octet-stream", |k| k.mime)
 }
 
+/// BLAKE3 dạng hex thường (định danh tệp của lớp tệp TsuLink, ADR-0021).
+#[must_use]
+pub fn blake3_hex(data: &[u8]) -> String {
+    blake3::hash(data).to_hex().to_string()
+}
+
+fn is_hex64(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// Bản ghi đồng bộ của một tệp đính kèm (bảng `attachments`, ADR-0021). Chỉ siêu dữ liệu; nội dung đi riêng.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AttachmentRecord {
+    /// Văn bản chứa tệp.
+    pub document_id: String,
+    /// Tên đã làm sạch.
+    pub name: String,
+    /// Kiểu MIME của loại tệp.
+    pub mime: String,
+    /// Cỡ (byte).
+    pub size: i64,
+    /// SHA-256 (hex thường).
+    pub sha256: String,
+    /// BLAKE3 (hex thường).
+    pub blake3: String,
+}
+
+impl Content for AttachmentRecord {
+    const ENTITY: Entity = Entity::Attachment;
+
+    /// Siêu dữ liệu phải tự khớp (cả khi đến từ máy khác hoặc từ bản sao lưu): tên đã sạch và không có dấu hiệu mật, đuôi
+    /// thuộc 7 loại, MIME đúng loại, cỡ trong trần của loại, hai mã băm đúng khuôn.
+    fn check(&self) -> Result<()> {
+        let bad = |f: &'static str, r: Invalid| Err(Error::invalid(f, r));
+        match sanitize_name(&self.name) {
+            Ok(n) if n == self.name && !looks_confidential(&n) => {}
+            _ => return bad("name", Invalid::Format),
+        }
+        let Some(kind) = split_ext(&self.name)
+            .map(|(_, e)| e.to_ascii_lowercase())
+            .and_then(|e| KINDS.iter().find(|k| k.ext == e))
+        else {
+            return bad("name", Invalid::Format);
+        };
+        if kind.mime != self.mime {
+            return bad("mime", Invalid::Format);
+        }
+        if self.size <= 0 || u64::try_from(self.size).unwrap_or(u64::MAX) > kind.max_bytes as u64 {
+            return bad("size", Invalid::OutOfRange);
+        }
+        if !is_hex64(&self.sha256) {
+            return bad("sha256", Invalid::Format);
+        }
+        if !is_hex64(&self.blake3) {
+            return bad("blake3", Invalid::Format);
+        }
+        Ok(())
+    }
+
+    fn references(&self) -> Vec<(&'static str, Entity, &str)> {
+        vec![("document_id", Entity::Document, &self.document_id)]
+    }
+}
+
 fn read_meta(r: &rusqlite::Row<'_>) -> rusqlite::Result<Attachment> {
     let mime: String = r.get(3)?;
     Ok(Attachment {
@@ -598,28 +669,80 @@ fn read_meta(r: &rusqlite::Row<'_>) -> rusqlite::Result<Attachment> {
         mime: mime_of(&mime),
         size: u64::try_from(r.get::<_, i64>(4)?).unwrap_or(0),
         sha256: r.get(5)?,
-        created_ms: r.get(6)?,
+        blake3: r.get(6)?,
+        created_ms: r.get(7)?,
+        has_content: r.get(8)?,
     })
 }
 
-const META_COLS: &str = "id, document_id, name, mime, size, sha256, created_ms";
+const META_COLS: &str = "a.id, a.document_id, a.name, a.mime, a.size, a.sha256, a.blake3, a.created_ms, \
+     EXISTS (SELECT 1 FROM attachment_blobs b WHERE b.id = a.id)";
+
+/// Tệp sống của văn bản còn sống (tệp mồ côi - văn bản chưa tới hoặc đã xoá - không hiện, không tính vào hạn mức văn bản).
+const LIVE: &str =
+    "a.deleted = 0 AND EXISTS (SELECT 1 FROM documents d WHERE d.id = a.document_id AND d.deleted = 0)";
+
+/// Kết quả nhận nội dung một tệp từ máy khác/bản sao lưu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Received {
+    /// Đã ghi nội dung.
+    Stored,
+    /// Máy này đã có nội dung (bỏ qua).
+    AlreadyHad,
+    /// Không có bản ghi sống khớp mã băm (tệp đã xoá, hoặc tệp lạ) - bỏ qua.
+    Unknown,
+}
 
 impl Store {
-    /// Đính kèm tệp vào văn bản còn sống. Kiểm loại/tên/cỡ/hạn mức rồi ghi siêu dữ liệu + nội dung trong MỘT giao dịch.
+    /// Điền HLC + BLAKE3 cho dòng có từ lược đồ v6/v7 (migration 0008 để trống). Chạy khi mở kho; thường không có dòng nào.
+    pub(crate) fn backfill_attachments(&mut self) -> Result<()> {
+        let ids: Vec<String> = {
+            let mut st = self
+                .conn
+                .prepare("SELECT id FROM attachments WHERE hlc = '' ORDER BY created_ms, id")?;
+            st.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?
+        };
+        for id in ids {
+            let data: Option<Vec<u8>> = self
+                .conn
+                .query_row("SELECT data FROM attachment_blobs WHERE id = ?1", [&id], |r| {
+                    r.get(0)
+                })
+                .optional()?;
+            let ts = self.hlc.tick().to_string();
+            let tx = self.conn.transaction()?;
+            match data {
+                Some(d) => {
+                    tx.execute(
+                        "UPDATE attachments SET hlc = ?2, blake3 = ?3 WHERE id = ?1",
+                        params![id, ts, blake3_hex(&d)],
+                    )?;
+                }
+                // Không thể xảy ra ở v6/v7 (siêu dữ liệu + nội dung luôn cùng giao dịch); có thì bỏ dòng hỏng.
+                None => {
+                    tx.execute("DELETE FROM attachments WHERE id = ?1", [&id])?;
+                }
+            }
+            crate::store::meta_set(&tx, "hlc", &ts)?;
+            tx.commit()?;
+        }
+        Ok(())
+    }
+
+    /// Đính kèm tệp vào văn bản còn sống. Kiểm loại/tên/cỡ/hạn mức rồi ghi bản ghi đồng bộ + nội dung + nhật ký thao tác
+    /// trong MỘT giao dịch.
     pub fn add_attachment(&mut self, document_id: &str, name: &str, data: &[u8]) -> Result<Attachment> {
         let (name, kind) = classify(name, data).map_err(Error::Attachment)?;
         if !self.exists(Entity::Document, document_id)? {
             return Err(not_found(Entity::Document, document_id));
         }
         let size = data.len() as u64;
-        let id = uuid::Uuid::now_v7().to_string();
-        let sha256 = sha256_hex(data);
-        let now = self.now_ms();
-        let tx = self.conn.transaction()?;
-        let (count, doc_bytes, total): (i64, i64, i64) = tx.query_row(
-            "SELECT (SELECT count(*) FROM attachments WHERE document_id = ?1), \
-                    (SELECT coalesce(sum(size), 0) FROM attachments WHERE document_id = ?1), \
-                    (SELECT coalesce(sum(size), 0) FROM attachments)",
+        let (count, doc_bytes, total): (i64, i64, i64) = self.conn.query_row(
+            &format!(
+                "SELECT (SELECT count(*) FROM attachments a WHERE a.document_id = ?1 AND {LIVE}), \
+                        (SELECT coalesce(sum(a.size), 0) FROM attachments a WHERE a.document_id = ?1 AND {LIVE}), \
+                        (SELECT coalesce(sum(a.size), 0) FROM attachments a WHERE a.deleted = 0)"
+            ),
             [document_id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
@@ -630,40 +753,60 @@ impl Store {
             size,
         )
         .map_err(Error::Attachment)?;
-        tx.execute(
-            "INSERT INTO attachments (id, document_id, name, mime, size, sha256, created_ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![id, document_id, name, kind.mime, i64::try_from(size).unwrap_or(i64::MAX), sha256, now],
-        )?;
-        tx.execute(
-            "INSERT INTO attachment_blobs (id, data) VALUES (?1, ?2)",
-            params![id, data],
-        )?;
-        tx.commit()?;
-        Ok(Attachment {
-            id,
+        let record = AttachmentRecord {
             document_id: document_id.to_owned(),
             name,
-            mime: kind.mime,
-            size,
-            sha256,
-            created_ms: now,
-        })
+            mime: kind.mime.to_owned(),
+            size: i64::try_from(size).unwrap_or(i64::MAX),
+            sha256: sha256_hex(data),
+            blake3: blake3_hex(data),
+        };
+        let values = self.prepare(&record, None)?;
+        let id = uuid::Uuid::now_v7().to_string();
+        self.write_values_with(Entity::Attachment, &id, &values, Action::Create, |tx| {
+            tx.execute(
+                "INSERT INTO attachment_blobs (id, data) VALUES (?1, ?2)",
+                params![id, data],
+            )?;
+            Ok(())
+        })?;
+        self.attachment_meta(&id)?.ok_or(Error::AttachmentNotFound)
+    }
+
+    fn attachment_meta(&self, id: &str) -> Result<Option<Attachment>> {
+        Ok(self
+            .conn
+            .query_row(
+                &format!("SELECT {META_COLS} FROM attachments a WHERE a.id = ?1 AND {LIVE}"),
+                [id],
+                read_meta,
+            )
+            .optional()?)
     }
 
     /// Tệp đính kèm của một văn bản, cũ trước.
     pub fn attachments(&self, document_id: &str) -> Result<Vec<Attachment>> {
         let mut st = self.conn.prepare(&format!(
-            "SELECT {META_COLS} FROM attachments WHERE document_id = ?1 ORDER BY created_ms, id"
+            "SELECT {META_COLS} FROM attachments a WHERE a.document_id = ?1 AND {LIVE} ORDER BY a.created_ms, a.id"
         ))?;
         let rows = st.query_map([document_id], read_meta)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// Mọi tệp sống (cho sao lưu và đồng bộ), cũ trước.
+    pub fn all_attachments(&self) -> Result<Vec<Attachment>> {
+        let mut st = self.conn.prepare(&format!(
+            "SELECT {META_COLS} FROM attachments a WHERE {LIVE} ORDER BY a.created_ms, a.id"
+        ))?;
+        let rows = st.query_map([], read_meta)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// Số tệp đính kèm theo văn bản (cho cột/biểu tượng ở danh sách) - chỉ văn bản có tệp.
     pub fn attachment_counts(&self, document_ids: &[String]) -> Result<Vec<(String, u32)>> {
-        let mut st = self
-            .conn
-            .prepare("SELECT count(*) FROM attachments WHERE document_id = ?1")?;
+        let mut st = self.conn.prepare(&format!(
+            "SELECT count(*) FROM attachments a WHERE a.document_id = ?1 AND {LIVE}"
+        ))?;
         let mut out = Vec::new();
         for id in document_ids {
             let n: i64 = st.query_row([id], |r| r.get(0))?;
@@ -674,17 +817,9 @@ impl Store {
         Ok(out)
     }
 
-    /// Siêu dữ liệu + nội dung một tệp; kiểm lại SHA-256 (hỏng ⇒ `Corrupt`).
+    /// Siêu dữ liệu + nội dung một tệp; kiểm lại SHA-256 (hỏng ⇒ `Corrupt`). Chưa nhận nội dung ⇒ `NotFound`.
     pub fn attachment_data(&self, id: &str) -> Result<(Attachment, Vec<u8>)> {
-        let meta = self
-            .conn
-            .query_row(
-                &format!("SELECT {META_COLS} FROM attachments WHERE id = ?1"),
-                [id],
-                read_meta,
-            )
-            .optional()?
-            .ok_or(Error::AttachmentNotFound)?;
+        let meta = self.attachment_meta(id)?.ok_or(Error::AttachmentNotFound)?;
         let data: Vec<u8> = self
             .conn
             .query_row("SELECT data FROM attachment_blobs WHERE id = ?1", [id], |r| {
@@ -692,29 +827,105 @@ impl Store {
             })
             .optional()?
             .ok_or(Error::AttachmentNotFound)?;
-        let sha = sha256_hex(&data);
-        if sha != meta.sha256 || data.len() as u64 != meta.size {
+        if sha256_hex(&data) != meta.sha256 || data.len() as u64 != meta.size {
             return Err(Error::AttachmentCorrupt);
         }
         Ok((meta, data))
     }
 
-    /// Xoá một tệp đính kèm (siêu dữ liệu + nội dung, một giao dịch; `secure_delete` ghi đè trang).
-    pub fn delete_attachment(&mut self, id: &str) -> Result<()> {
-        let tx = self.conn.transaction()?;
-        let n = tx.execute("DELETE FROM attachments WHERE id = ?1", [id])?;
-        tx.execute("DELETE FROM attachment_blobs WHERE id = ?1", [id])?;
-        if n == 0 {
-            return Err(Error::AttachmentNotFound);
+    /// Nội dung theo BLAKE3 (phục vụ máy khác qua TsuLink): chỉ tệp sống có nội dung, đã kiểm lại cả hai mã băm.
+    pub fn attachment_by_blake3(&self, hash: &str) -> Result<Option<Vec<u8>>> {
+        let id: Option<String> = self
+            .conn
+            .query_row(
+                &format!(
+                    "SELECT a.id FROM attachments a JOIN attachment_blobs b ON b.id = a.id \
+                     WHERE a.blake3 = ?1 AND {LIVE} LIMIT 1"
+                ),
+                [hash],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(id) = id else { return Ok(None) };
+        let (meta, data) = self.attachment_data(&id)?;
+        if blake3_hex(&data) != meta.blake3 {
+            return Err(Error::AttachmentCorrupt);
         }
-        tx.commit()?;
-        Ok(())
+        Ok(Some(data))
     }
 
-    /// Tổng số tệp và byte đang dùng.
+    /// BLAKE3 của các tệp sống chưa có nội dung trên máy này (cần xin máy khác), không lặp.
+    pub fn missing_attachment_content(&self) -> Result<Vec<String>> {
+        let mut st = self.conn.prepare(&format!(
+            "SELECT DISTINCT a.blake3 FROM attachments a WHERE {LIVE} \
+             AND NOT EXISTS (SELECT 1 FROM attachment_blobs b WHERE b.id = a.id) ORDER BY a.blake3"
+        ))?;
+        let rows = st.query_map([], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Nhận nội dung từ máy khác hoặc bản sao lưu (ADR-0021 mục 2.2): KHÔNG tin nguồn - nội dung phải khớp cỡ, SHA-256,
+    /// BLAKE3 của bản ghi sống, qua lại đúng bộ kiểm ADR-0017 ([`validate`]) với tên + loại của bản ghi, và tổng dung lượng
+    /// kho không vượt [`MAX_TOTAL_BYTES`]. Ghi cho MỌI bản ghi sống cùng nội dung còn thiếu, một giao dịch.
+    pub fn receive_attachment_content(&mut self, data: &[u8]) -> Result<Received> {
+        let sha = sha256_hex(data);
+        let b3 = blake3_hex(data);
+        let size = i64::try_from(data.len()).unwrap_or(i64::MAX);
+        let targets: Vec<(String, String, String, bool)> = {
+            let mut st = self.conn.prepare(&format!(
+                "SELECT a.id, a.name, a.mime, EXISTS (SELECT 1 FROM attachment_blobs b WHERE b.id = a.id) \
+                 FROM attachments a WHERE a.sha256 = ?1 AND a.blake3 = ?2 AND a.size = ?3 AND {LIVE}"
+            ))?;
+            st.query_map(params![sha, b3, size], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            })?
+            .collect::<rusqlite::Result<_>>()?
+        };
+        if targets.is_empty() {
+            return Ok(Received::Unknown);
+        }
+        let todo: Vec<_> = targets.into_iter().filter(|t| !t.3).collect();
+        if todo.is_empty() {
+            return Ok(Received::AlreadyHad);
+        }
+        for (_, name, mime, _) in &todo {
+            let (clean, kind) = classify(name, data).map_err(Error::Attachment)?;
+            if &clean != name || kind.mime != mime {
+                return Err(Error::Attachment(AttachmentError::BadType));
+            }
+        }
+        let stored: i64 = self.conn.query_row(
+            "SELECT coalesce(sum(a.size), 0) FROM attachments a JOIN attachment_blobs b ON b.id = a.id WHERE a.deleted = 0",
+            [],
+            |r| r.get(0),
+        )?;
+        let adding = (data.len() as u64).saturating_mul(todo.len() as u64);
+        if u64::try_from(stored).unwrap_or(u64::MAX).saturating_add(adding) > MAX_TOTAL_BYTES {
+            return Err(Error::Attachment(AttachmentError::QuotaExceeded));
+        }
+        let tx = self.conn.transaction()?;
+        for (id, ..) in &todo {
+            tx.execute(
+                "INSERT INTO attachment_blobs (id, data) VALUES (?1, ?2)",
+                params![id, data],
+            )?;
+        }
+        tx.commit()?;
+        Ok(Received::Stored)
+    }
+
+    /// Xoá một tệp đính kèm: bia mộ đồng bộ (lan sang máy khác) + nội dung xoá ngay (trigger, `secure_delete`).
+    pub fn delete_attachment(&mut self, id: &str) -> Result<()> {
+        if self.attachment_meta(id)?.is_none() {
+            return Err(Error::AttachmentNotFound);
+        }
+        self.delete_entity(Entity::Attachment, id)
+    }
+
+    /// Tổng số tệp và byte (theo bản ghi, kể cả tệp chưa nhận nội dung).
     pub fn attachment_usage(&self) -> Result<(u64, u64)> {
         let (n, b): (i64, i64) = self.conn.query_row(
-            "SELECT count(*), coalesce(sum(size), 0) FROM attachments",
+            &format!("SELECT count(*), coalesce(sum(a.size), 0) FROM attachments a WHERE {LIVE}"),
             [],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )?;

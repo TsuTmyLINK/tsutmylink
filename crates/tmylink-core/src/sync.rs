@@ -294,6 +294,10 @@ fn write_changes(tx: &rusqlite::Transaction<'_>, prepared: &[Prepared<'_>]) -> R
             report.skipped += 1;
             continue;
         }
+        if c.entity == Entity::Attachment && !attachment_applicable(tx, c, local.is_some())? {
+            report.skipped += 1;
+            continue;
+        }
         upsert(
             tx,
             c.entity,
@@ -306,6 +310,34 @@ fn write_changes(tx: &rusqlite::Transaction<'_>, prepared: &[Prepared<'_>]) -> R
         report.applied += 1;
     }
     Ok(report)
+}
+
+/// Bản ghi tệp đính kèm nhận về (ADR-0021 mục 2.1): văn bản chứa nó đã là bia mộ trên máy này ⇒ bỏ (trigger đã xoá hẳn tệp
+/// của văn bản đó; nhận lại sẽ hồi sinh tệp mồ côi). Văn bản chưa tới thì vẫn nhận (lô có thể tới trước văn bản). Bản ghi
+/// đang có mà đổi mã băm ⇒ nội dung cũ không còn đúng, xoá để xin lại.
+fn attachment_applicable(tx: &rusqlite::Transaction<'_>, c: &Change, had: bool) -> Result<bool> {
+    if c.deleted {
+        return Ok(true);
+    }
+    let doc = c
+        .fields
+        .get("document_id")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let dead: Option<i64> = tx
+        .query_row("SELECT deleted FROM documents WHERE id = ?1", [doc], |r| r.get(0))
+        .optional()?;
+    if dead == Some(1) {
+        return Ok(false);
+    }
+    if had {
+        let sha = c.fields.get("sha256").and_then(Value::as_str).unwrap_or_default();
+        tx.execute(
+            "DELETE FROM attachment_blobs WHERE id = ?1 AND (SELECT sha256 FROM attachments WHERE id = ?1) <> ?2",
+            params![c.id, sha],
+        )?;
+    }
+    Ok(true)
 }
 
 /// Kiểm dòng nhật ký: HLC, loại bản ghi, mã, thiết bị trùng nút trong HLC, hành động.
@@ -369,6 +401,7 @@ fn check_content(entity: Entity, fields: &Map<String, Value>) -> Result<()> {
         Entity::Document => check_typed::<Document>(fields),
         Entity::Reminder => check_typed::<Reminder>(fields),
         Entity::Note => check_typed::<Note>(fields),
+        Entity::Attachment => check_typed::<crate::attachment::AttachmentRecord>(fields),
         Entity::Setting => match fields.get("value") {
             Some(Value::String(_)) => Ok(()),
             _ => Err(Error::InvalidChange("fields")),

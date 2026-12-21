@@ -27,6 +27,8 @@ pub enum Entity {
     Note,
     /// Cài đặt đồng bộ (khoá = `id`).
     Setting,
+    /// Siêu dữ liệu tệp đính kèm (ADR-0021); nội dung đi lớp tệp TsuLink / `dinh-kem/` của `.tsubak`.
+    Attachment,
 }
 
 /// Kiểu cột nội dung.
@@ -66,10 +68,11 @@ const ID: usize = 36;
 const DATE: usize = 10;
 /// 8 máy chủ x 253 ký tự + dấu cách.
 const MONITOR_HOSTS: usize = 2100;
+const HASH: usize = 64;
 
 impl Entity {
     /// Mọi loại, theo thứ tự áp dụng khi đồng bộ (cha trước con).
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Unit,
         Self::Group,
         Self::System,
@@ -77,6 +80,7 @@ impl Entity {
         Self::Reminder,
         Self::Note,
         Self::Setting,
+        Self::Attachment,
     ];
 
     /// Tên bảng SQLite.
@@ -90,6 +94,7 @@ impl Entity {
             Self::Reminder => "reminders",
             Self::Note => "notes",
             Self::Setting => "settings",
+            Self::Attachment => "attachments",
         }
     }
 
@@ -176,6 +181,18 @@ impl Entity {
                 }
             }
             Self::Setting => const { &[col("value", Text, LONG)] },
+            Self::Attachment => {
+                const {
+                    &[
+                        col("document_id", RequiredText, ID),
+                        col("name", RequiredText, NAME),
+                        col("mime", RequiredText, SHORT),
+                        col("size", Int, 0),
+                        col("sha256", RequiredText, HASH),
+                        col("blake3", RequiredText, HASH),
+                    ]
+                }
+            }
         }
     }
 
