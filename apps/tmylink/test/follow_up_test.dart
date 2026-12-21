@@ -1,4 +1,5 @@
 // Bảng đôn đốc (GV2, ADR-0015): lựa chọn "Đôn đốc" ở Sổ văn bản, nhóm việc, lọc người, xuất bảng theo dõi đúng mẫu. Dữ liệu GIẢ.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/data/document_repository.dart';

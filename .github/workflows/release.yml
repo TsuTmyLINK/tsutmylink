@@ -28,8 +28,8 @@ concurrency:
   cancel-in-progress: false
 env:
   # Cùng bản ghim với flutter.yml - đổi cả hai cùng lúc.
-  FLUTTER_VERSION: '3.47.8'
-  FLUTTER_COMMIT: '737ba8f885dc774b53b442759999a312c9461e4e'
+  FLUTTER_VERSION: '3.50.3'
+  FLUTTER_COMMIT: '493b58a7f990b9f69491a0116208c713946ece77'
 
 jobs:
   version:
@@ -72,7 +72,7 @@ jobs:
   cong-ci:
     name: Cổng - quy ước + gitleaks
     needs: version
-    permissions: { contents: read }
+    permissions: { contents: read, pull-requests: read }
     uses: ./.github/workflows/ci.yml
   cong-rust:
     name: Cổng - lõi Rust

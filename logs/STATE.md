@@ -42,6 +42,9 @@
 - **20/12 - QT5 XONG mã** (nhánh `qt5/giam-sat-van-hanh`): nhật ký lọc/xuất CSV + JSON, thẻ cảnh báo 7 ngày, ghi truy cập bị từ chối, `sao-luu-d1.mjs`,
   `kiem-nhat-ky.mjs`, `--go-dong-bang`, sổ tay `SU-CO-QUAN-TRI.md`, biên bản `DIEN-TAP-QT5.md` lượt 1 (trên máy). 👤 Còn: tạo khoá `age` sao lưu, diễn tập lượt 2 trên
   staging, duyệt thời hạn giữ dữ liệu quản trị 12 tháng (sổ tay mục 7).
+- **21/12 - HD-0241 + HD-0017 XONG mã** (nhánh `hd/0241-0017-cong-cu`): bộ quy ước `v13.114.1`, Flutter 3.50.3 (`~/tools/flutter-3.50.3`), Node 26.15.0, tổng kiểm
+  Gradle, quyền `pull-requests: read` cho cổng dấu vết AI. 53 dòng `ignore: deprecated_member_use` chờ `tsumind_ui` chuyển `material_ui` (AGENTS.md B.4).
+  QT5 đã gộp (PR #126) và deploy; PR #112 đóng (thay bằng #119). **Bước kế: DK2**, rồi VB1-VB3, QT7, P12.
 - 20/12: rà định kỳ báo `tsuguard` 4 phát hiện = AUD ứng dụng Cloudflare Access trong `admin/wrangler.jsonc` (định danh công khai) ⇒ loại trừ theo vân tay.
 - **Phiếu tới `HD-0017.tsutmylink` MỞ** (đồng bộ bộ quy ước >= 13.107.0, `fetch-depth: 0` + `GH_TOKEN` cho `check-standards.sh`, quét dấu vết AI):
   hạn 16/01/2027, làm ở PR riêng; tệp phiếu chưa commit ở `logs/handover/`.

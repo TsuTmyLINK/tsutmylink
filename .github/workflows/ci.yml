@@ -19,6 +19,8 @@ jobs:
   standards:
     name: Quy ước
     runs-on: ubuntu-latest
+    # Đọc mô tả PR để quét dấu vết AI (HD-0017); release.yml gọi lại phải cấp đúng hai quyền này.
+    permissions: { contents: read, pull-requests: read }
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

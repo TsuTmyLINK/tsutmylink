@@ -1,4 +1,5 @@
 // Trang Tổng quan (P6): ô số liệu, biểu đồ trạng thái/hạn, tình trạng hệ thống 7 ngày - dữ liệu giả, chỉ đọc kho.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/app_scope.dart';

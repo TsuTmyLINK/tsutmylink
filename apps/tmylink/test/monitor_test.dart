@@ -1,5 +1,6 @@
 // Giám sát truy cập (P6, ADR-0007): nội dung thông báo, lịch (máy tính/Android), Cài đặt, thẻ hệ thống, màn nạp gói.
 // KHÔNG có mạng: kho giả trả kết quả dựng sẵn.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/l10n/app_localizations.dart';

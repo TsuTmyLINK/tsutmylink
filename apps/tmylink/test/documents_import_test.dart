@@ -2,6 +2,7 @@
 // Dữ liệu GIẢ; bộ đọc thật (lõi Rust) có test riêng ở crates/tmylink-core + fuzz.
 import 'dart:typed_data';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/data/directory_repository.dart' show ApiError;

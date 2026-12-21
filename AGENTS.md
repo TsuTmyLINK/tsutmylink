@@ -59,7 +59,7 @@ xuất tại repo `tsumind-standards` theo `.standards/docs/SYNC.md` mục 1.
 ./scripts/check-standards.sh                      # cổng bộ quy ước (từ P0)
 cargo test --workspace && cargo clippy --workspace -- -D warnings   # lõi Rust (từ P2)
 cargo build -p tmylink_ffi                                          # thư viện cho test cầu nối thật
-cd apps/tmylink && ~/tools/flutter-3.47.8/bin/flutter test           # app (từ P4; golden: --update-goldens)
+cd apps/tmylink && ~/tools/flutter-3.50.3/bin/flutter test           # app (từ P4; golden: --update-goldens)
 ./scripts/gen-bridge.sh                                             # sinh lại cầu nối sau khi sửa crates/tmylink-ffi/src/api
 cd site && npm ci --ignore-scripts && npm run check && npm run build # website (từ P10)
 ```
@@ -85,6 +85,7 @@ cd site && npm ci --ignore-scripts && npm run check && npm run build # website (
 | Tìm kiếm tách theo âm tiết, chưa tách từ theo nghĩa (`SEARCH_AND_FILTER.md` 3.3) | Chưa có bộ tách từ tiếng Việt Rust ngoại tuyến đủ nhẹ; khớp mọi âm tiết theo tiền tố đủ cho số ký hiệu, tên, trích yếu | ADR-0004 mục 5; xem lại ở P11 |
 | `third_party/libsqlite3-sys` là bản vá của crate ngoài | SQLite3MC thay amalgamation SQLite để mã hoá không cần OpenSSL | ADR-0004 mục 2; nâng cấp theo `TMYLINK.md` |
 | Build Windows chỉ kiểm trên CI | Máy agent (WSL) không có bộ dựng Windows | Job `windows` trong `.github/workflows/flutter.yml` |
+| 53 dòng `// ignore: deprecated_member_use` (51 import `material.dart`, `GlobalMaterialLocalizations` + `GlobalCupertinoLocalizations` ở `app.dart`) từ Flutter 3.50 (HD-0241) | `material_ui`/`cupertino_ui` là bản sao khác kiểu; `tsumind_ui` còn trả kiểu của `flutter/material` (phiếu MUI1 ở tsumind-ui-flutter, AKB `LES-20261125-0658-de67`) | Khi `tsumind_ui` chuyển: `dart fix --apply --code=migrate_design_widgets`, gỡ các dòng `ignore`. Mã mới: chèn `ignore` đúng dòng, không `ignore_for_file` |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa
 
@@ -92,6 +93,6 @@ cd site && npm ci --ignore-scripts && npm run check && npm run build # website (
 - **Không văn bản mật**; dữ liệu mẫu, ảnh chụp, video chỉ dùng dữ liệu giả rõ ràng.
 - Không thêm CNAME trỏ `xanuicam.vn`/miền con; không sửa repo UBND (`xanuicam/*`, `dieuhanhcongviecxanuicam/*`).
 - Đọc `docs/THREAT_MODEL.md` trước khi viết mã đụng dữ liệu, mạng, mật mã; cập nhật nó cùng PR.
-- Flutter ghim `~/tools/flutter-3.47.8` (golden chỉ khớp bản ghim); frb 2.13.0 như `tsulink`.
+- Flutter ghim `~/tools/flutter-3.50.3` (golden chỉ khớp bản ghim); frb 2.13.0 như `tsulink`.
 - Không văn bản "do AI thực hiện" trong README/giao diện/commit/PR (quy tắc máy chủ dự án).
 - Token: chỉ nạp `set -a; . ~/.config/tsumind/<tệp>.env; set +a`, không in giá trị.

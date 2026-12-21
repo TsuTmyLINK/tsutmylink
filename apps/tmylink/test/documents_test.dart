@@ -1,4 +1,5 @@
 // Sổ văn bản (P5): bảng theo DATA_TABLE.md, biểu mẫu có kiểm hợp lệ, trạng thái + hạn. Dữ liệu GIẢ.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

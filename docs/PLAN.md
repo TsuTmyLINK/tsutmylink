@@ -55,7 +55,7 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 | Phản hồi giao diện | Thao tác cục bộ (mở, lưu, lọc, tìm) < 100 ms ở 10.000 văn bản; khởi động nguội < 1,5 s (Windows), < 2 s (Android tầm trung); 60 fps khi cuộn |
 | Tìm kiếm | `Ctrl+K` gõ tới đâu ra tới đó, < 50 ms ở 10.000 bản ghi; có/không dấu như nhau (`SEARCH_AND_FILTER.md`) |
 | Bảo mật mã | `cargo clippy -D warnings`, `cargo deny`, `cargo audit`, `flutter analyze --fatal-infos`, gitleaks (binary ghim sha256), CodeQL, Dependabot; action ghim SHA |
-| Kiểm thử | Lõi Rust bao phủ >= 85 % dòng; fuzz bộ đọc gói cấu hình + CSV/XLSX >= 10 phút/target ở CI theo lịch; widget test + golden (Flutter ghim 3.47.8); integration test trên Windows + Android |
+| Kiểm thử | Lõi Rust bao phủ >= 85 % dòng; fuzz bộ đọc gói cấu hình + CSV/XLSX >= 10 phút/target ở CI theo lịch; widget test + golden (Flutter ghim 3.50.3); integration test trên Windows + Android |
 | Truy cập | WCAG 2.1 AA: tương phản, cỡ chữ động, đọc màn hình (Semantics), dùng được hoàn toàn bằng bàn phím trên máy tính |
 | Bố cục | Không chồng lấn/che khuất ở 320, 360, 768, 1024, 1366, 1920 px và TV 3840 px; golden test từng cỡ |
 | Website | Lighthouse di động: Performance >= 95, Accessibility/Best Practices/SEO = 100; LCP < 2,0 s; CLS < 0,05; CSP không `unsafe-inline`; Observatory A+ |

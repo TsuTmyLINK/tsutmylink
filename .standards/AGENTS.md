@@ -44,7 +44,7 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | Nhánh, commit, PR, phát hành | [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) |
 | **Repo đặt ở đâu trên máy, tên chuẩn `<org>/<kind>-<slug>`, `CLAUDE.md`/`AGENTS.md` tầng nào** | [`docs/PROJECTS_LAYOUT.md`](docs/PROJECTS_LAYOUT.md) (ADR-0010), kế hoạch [`docs/PROJECTS_MIGRATION.md`](docs/PROJECTS_MIGRATION.md) |
 | Hạ tầng 0 đồng | [`docs/FREE_TIER_STACK.md`](docs/FREE_TIER_STACK.md) |
-| Chọn ngôn ngữ, framework | [`docs/LANGUAGE_SELECTION.md`](docs/LANGUAGE_SELECTION.md) |
+| Chọn ngôn ngữ, framework; **mức chuẩn công cụ chung** (Flutter, Rust, Node, JDK ghim đúng `docs/toolchains.json`, ADR-0041) | [`docs/LANGUAGE_SELECTION.md`](docs/LANGUAGE_SELECTION.md) mục 7.1, [`docs/toolchains.json`](docs/toolchains.json) |
 | **Đăng nhập, đăng ký, xác minh tài khoản** | [`docs/AUTH_AND_ACCOUNT.md`](docs/AUTH_AND_ACCOUNT.md) |
 | **Đăng nhập bằng mã QR (chéo thiết bị)** | [`docs/CROSS_DEVICE_LOGIN.md`](docs/CROSS_DEVICE_LOGIN.md) |
 | Giao diện, token, component | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) |
@@ -129,12 +129,19 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
   stdin, token con hẹp nhất có hạn, không leo thang. Token gốc hết hạn/thiếu quyền ⇒ báo chủ dự án + phiếu `XD`. Khoá ký/updater vẫn chỉ
   chủ dự án. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 6.7, `docs/API_ACCESS.md` mục 8.
 
+- **Sao lưu sang laptop LM + nhắc khi vắng** (chủ dự án 18/12/2026, từ `v13.112.0`, [ADR-0040](docs/adr/0040-sao-luu-lm-mot-chieu-phan-tang-va-nhac-bat-lm.md)): sao lưu một chiều bất biến,
+  ba tầng nóng/ấm/lạnh, không đồng bộ hai chiều. Đầu mỗi phiên `MUST` chạy `scripts/trang-thai-sao-luu.sh --ngan`; quá 26 giờ không có lượt ĐẠT ⇒ báo chủ dự án bật LM, cắm sạc, nối
+  cáp/mạng (quá 72 giờ: kèm nhắc `git push`). Chi tiết: `docs/AGENT_PROTOCOL.md` mục 7.4, `docs/DISK_AND_WSL_SAFETY.md` mục 7.
+
 - **Bị chặn ⇒ phiếu** (chủ dự án 04/12/2026, từ `v13.34.0`): việc mình cần mà không tự làm được (repo, quyền, phiên khác) ⇒ ngay trong
   phiên tạo phiếu `XD` ở repo làm được + tin nhắn; ghi chú trong tệp của mình không thay được phiếu. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 7.2 điểm 8.
 
 - **Dọn bản build và tệp lỗi thời** (chủ dự án 04/12/2026, từ `v13.32.0`): mọi lập trình viên/agent `MUST` xoá worktree, bản build, tệp và thư
   mục không còn phục vụ dự án đang làm, sau khi gộp, sau phát hành và cuối mỗi Phase, để ổ đĩa máy không đầy. `MUST NOT` dùng
   `git clean -fdx` (xoá cả bí mật). Xoá gì, giữ gì: [`docs/DISK_AND_WSL_SAFETY.md`](docs/DISK_AND_WSL_SAFETY.md) mục 6.
+  **Từ `v13.111.0` (HD-0237): dọn build là điều kiện ĐÓNG Phase** - chạy `scripts/don-ban-build.sh --kiem` (rồi `--ap-dung --yes`), ghi một dòng STATE
+  `Dọn build: ~<X> GB` trước khi đánh `[x]` và báo `✅ Phase xong`; ổ C trống dưới 15% ⇒ không build lớn mới. Xoá trong WSL không trả dung lượng
+  về ổ C: chủ dự án nén VHDX theo chu kỳ (mục 6.6).
 
 - **ƯU TIÊN: tên TsuMIND + tên miền `https://tsumind.com`** (chủ dự án 04/12/2026, từ `v13.27.0`): mọi lập trình viên/agent `MUST` dùng
   TsuMIND và `tsumind.com` cho mọi nội dung, liên kết, siêu dữ liệu; gặp `TsuDEV`/`tsudev.com` trong phần đang làm thì đổi ngay. Repo còn tên
