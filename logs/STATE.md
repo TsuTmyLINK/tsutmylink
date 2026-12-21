@@ -27,9 +27,10 @@
   `api-thu-tmylink.tsumind.com` đã dựng từ máy (token tầng 1 workers), nghiệm thu `server/scripts/nghiem-thu-thu.mjs` ĐẠT 16/16. Sao lưu dùng
   **Alarm của DO** thay Cron (tài khoản gói Free đã hết 5 cron - AKB `LES-20261221-1352-c062`). Bí mật mới: `~/.config/tsumind/tsutmylink-api-thu.env`
   (`KHOA_THU`, `AGE_DANH_TINH_THU` - CHỈ staging, 600). `network-egress.json` dời sang TT4 (chờ `XD-0088`). **Bước kế: TT2.**
-  Dọn build: ~0.5 GB (site; giữ `server/node_modules` + `target` cho TT2). 👤 mới: (a) token Cloudflare CI cho Environment GitHub `staging` (Workers Scripts Edit + D1 Edit + Workers Routes Edit zone tsumind.com, ≤ 30
-  ngày) rồi bật biến `API_STAGING_DEPLOY_ENABLED=true` (runbook mục 2 bước 8); (b) khoá age production tự sinh khi dựng production (sau `XD-0088`).
-  ⚠ Token `cloudflare-tsumind-workers.env` hết hạn 01/01/2027 - cần tạo lại trước hạn (TT2 deploy staging dùng nó).
+  Dọn build: ~0.5 GB (site; giữ `server/node_modules` + `target` cho TT2). PR #130 đã gộp. 21/12: Environment GitHub `staging` (chỉ `main`) có
+  `CLOUDFLARE_API_TOKEN` (`ci-tsutmylink-api-staging`, hết 20/01/2027) + biến `API_STAGING_DEPLOY_ENABLED=true` - `api.yml` deploy staging qua CI ĐẠT.
+  Token máy `cloudflare-tsumind-workers.env` đã thay bằng `tsumind-workers-deploy-20261221` (hết 20/01/2027, deploy thử ĐẠT); bản cũ `.cu-20261202` (600)
+  xoá sau khi 👤 thu hồi token `tsumind-workers-deploy-20261202` trên dashboard. 👤 còn: khoá age production tự sinh khi dựng production (sau `XD-0088`).
 
 - **21/12 - ĐỔI HƯỚNG (chủ dự án): hệ thống tập trung**, ADR-0022 + PLAN nhóm Phase **TT0 → TT8** + THREAT_MODEL T52-T61 (nhánh
   `kt/adr-0022-he-thong-tap-trung`). Tài khoản do đơn vị cấp, kích hoạt thiết bị bằng QR (khoá thiết bị + khoá app), quyền tính ở máy chủ
