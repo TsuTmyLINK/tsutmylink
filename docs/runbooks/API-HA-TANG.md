@@ -1,0 +1,67 @@
+# API-HA-TANG.md - Dựng, nghiệm thu, sao lưu và khôi phục API đơn vị (ADR-0022, Phase TT1)
+
+Phạm vi: Worker `tsutmylink-api` (+ bản thử `tsutmylink-api-thu`), Durable Object `DonVi` (mỗi đơn vị một DO, SQLite), D1 định tuyến, R2 sao lưu.
+Mã ở `server/`; đặc tả ở `docs/api/`; mối đe doạ T52-T63 ở `docs/THREAT_MODEL.md`. Tài khoản Cloudflare ghim: TsuMIND
+(`9541f44e84433a32b013ec31bae14848`).
+
+## 1. Hiện trạng (21/12/2026)
+
+| Môi trường | Worker | Tên miền | D1 | R2 (sao lưu) | Trạng thái |
+| --- | --- | --- | --- | --- | --- |
+| staging | `tsutmylink-api-thu` | `api-thu-tmylink.tsumind.com` | `tsutmylink-api-thu` (`066ac46b-…`) | `tsutmylink-api-saoluu-thu`, hết hạn 14 ngày | Đã dựng, nghiệm thu TT1 ĐẠT 21/12 |
+| production | `tsutmylink-api` | `api-tmylink.tsumind.com` | chưa tạo | chưa tạo | Chờ bộ quy ước trả lời `XD-0088` + 👤 khoá age production |
+
+Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Worker (đã hết). Sao lưu hằng ngày do Alarm của từng DO đặt lúc 02:30 giờ VN.
+
+## 2. Dựng một môi trường (thứ tự)
+
+1. `cd server && set -a; . ~/.config/tsumind/cloudflare-tsumind-workers.env; set +a`
+2. D1: `npx wrangler d1 create tsutmylink-api[-thu]` ⇒ điền `database_id` vào `server/wrangler.jsonc` (PR).
+3. R2: `npx wrangler r2 bucket create tsutmylink-api-saoluu[-thu]`; vòng đời
+   `npx wrangler r2 bucket lifecycle add <bucket> het-han-<n>-ngay --expire-days <30 production | 14 staging> --force`. Không bật URL công khai.
+4. Khoá age: production - **chủ dự án** tự sinh trên máy của mình (`age-keygen`), khoá riêng cất ngoại tuyến + kho bí mật, chỉ đưa khoá CÔNG KHAI
+   (`age1…`) vào `vars.SAO_LUU_NGUOI_NHAN`. Staging - khoá riêng của staging ở `~/.config/tsumind/tsutmylink-api-thu.env` (`AGE_DANH_TINH_THU`, 600).
+5. `node scripts/kiem-cau-hinh.mjs --deploy <production|staging>` phải ĐẠT.
+6. `npx wrangler d1 migrations apply DB --remote [--env staging]` rồi `npx wrangler deploy [--env staging]`.
+7. Chỉ staging: `printf '%s' "$KHOA_THU" | npx wrangler secret put KHOA_THU --env staging` (giá trị từ tệp env, không in). **Production không
+   bao giờ có `KHOA_THU`** (T62).
+8. CI tầng 0: Environment GitHub `staging` (chỉ nhánh `main`) chứa `CLOUDFLARE_API_TOKEN` (token CI riêng: Workers Scripts Edit, D1 Edit, Workers
+   Routes Edit trên zone `tsumind.com`, hạn ≤ 30 ngày) + `CLOUDFLARE_ACCOUNT_ID`; bật biến repo `API_STAGING_DEPLOY_ENABLED=true`. Production:
+   Environment `production` + `API_DEPLOY_ENABLED=true` chỉ sau bước 1-6 của production.
+
+## 3. Nghiệm thu staging (TT1)
+
+```sh
+cd server
+set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; . ~/.config/tsumind/cloudflare-tsumind-workers.env; set +a
+node scripts/nghiem-thu-thu.mjs
+```
+
+Kịch bản tạo một đơn vị giả (tên bắt đầu `THỬ `), gửi lệnh tạo/sửa văn bản qua `/thu/lenh`, kiểm `seq`, trộn theo trường, `409`, quyền, idempotency,
+nhật ký kiểm toán + chuỗi băm, sao lưu, tải bản mã về thư mục tạm, giải mã bằng `age -d -i -` (khoá qua stdin), khôi phục vào DO mới và so băm,
+thử bản sao lưu bị sửa. Mỗi lần chạy để lại một đơn vị giả trên staging - chấp nhận được (chỉ dữ liệu giả, bản sao lưu tự hết hạn).
+
+## 4. Sao lưu
+
+- Mỗi DO đặt Alarm 02:30 giờ VN; tới giờ: xuất mọi bảng nghiệp vụ + `thay_doi` + `nhat_ky` + `lenh_da_ap` + bộ đếm `seq`, băm SHA-256 toàn bộ, mã
+  hoá `age` bằng `SAO_LUU_NGUOI_NHAN`, ghi `<don_vi>/<YYYY-MM-DD>/<luc>.json.age` (không ghi đè), ghi một dòng D1 `sao_luu` (đạt/lỗi, `seq`, băm).
+- Chỉ DO đang được định tuyến (D1 `don_vi.do_ten`) mới sao lưu; DO cũ sau khôi phục và DO diễn tập tự thôi đặt lịch.
+- Kiểm hằng tuần (tới khi TT8 có cảnh báo tự động):
+  `npx wrangler d1 execute DB --remote [--env staging] --command "SELECT ngay, ket_qua, count(*) FROM sao_luu GROUP BY 1, 2 ORDER BY 1 DESC LIMIT 14"`.
+
+## 5. Khôi phục
+
+Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO MỚI, kiểm băm trước và sau, đổi định tuyến là bước riêng; DO cũ giữ để đối chiếu.
+
+- **Staging / diễn tập**: như `nghiem-thu-thu.mjs` - tải bản `.json.age`, giải mã ở máy, `POST /thu/khoi-phuc {v, don_vi, ban_sao_luu, chuyen}`
+  (`chuyen: true` đổi định tuyến sang DO mới).
+- **Production**: CHƯA có đường khôi phục (không có `/thu`). TT2 nối điểm cuối khôi phục vào trang quản trị (sau Cloudflare Access, ứng dụng
+  nhạy 15 phút) gọi RPC của Worker API qua service binding; diễn tập khôi phục production là tiêu chí TT8 trước khi ra mắt.
+
+## 6. Sự cố thường gặp
+
+| Hiện tượng | Nguyên nhân | Xử lý |
+| --- | --- | --- |
+| Deploy báo `reached the Workers Free limit of 5 cron triggers` | Thêm lại `triggers.crons` | Bỏ cron (cổng cấu hình chặn); sao lưu dùng Alarm |
+| `/thu/*` trả 404 trên staging | Thiếu secret `KHOA_THU` hoặc ngắn hơn 32 ký tự | Đặt lại secret (mục 2 bước 7) |
+| Dòng `sao_luu` = `loi` | `SAO_LUU_NGUOI_NHAN` sai khuôn, R2/D1 lỗi | Xem log Worker (`su_kien: sao_luu_loi`, chỉ tên lỗi); sửa rồi chờ lượt kế hoặc gọi `/thu/sao-luu` (staging) |

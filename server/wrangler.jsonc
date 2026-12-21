@@ -1,0 +1,50 @@
+// Worker API đơn vị `tsutmylink-api` (ADR-0022 mục 2.2): mỗi đơn vị một Durable Object `DonVi` (SQLite), D1 chỉ định tuyến, R2 riêng cho bản
+// sao lưu mã hoá `age`. KHÔNG dùng Cron Trigger: sao lưu hằng ngày do Alarm của từng DO (gói Free chỉ có 5 cron cho cả tài khoản). Tài khoản ghim: tài khoản TsuMIND chứa zone tsumind.com.
+// Điều KHÔNG được đổi (scripts/kiem-cau-hinh.mjs kiểm): workers_dev/preview_urls = false (không đường vòng ngoài tên miền), production
+// không có biến/route thử, staging và production KHÔNG dùng chung D1/R2/namespace giới hạn tần suất.
+// `database_id` production để trống tới khi dựng hạ tầng production (sau khi bộ quy ước trả lời XD-0088): trống thì deploy bị từ chối.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tsutmylink-api",
+  "account_id": "9541f44e84433a32b013ec31bae14848",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
+  "routes": [{ "pattern": "api-tmylink.tsumind.com", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "DON_VI", "class_name": "DonVi" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DonVi"] }],
+  "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-api", "database_id": "", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "SAO_LUU", "bucket_name": "tsutmylink-api-saoluu" }],
+  // `SAO_LUU_NGUOI_NHAN`: khoá CÔNG KHAI age (age1...). Khoá riêng KHÔNG ở máy chủ (ADR-0022 mục 2.9). Trống ⇒ deploy bị từ chối.
+  "vars": { "MOI_TRUONG": "production", "TEN_MIEN": "api-tmylink.tsumind.com", "SAO_LUU_NGUOI_NHAN": "" },
+  // Giới hạn tần suất (dong-bo.md mục 8). Binding chỉ có cửa sổ 10/60 giây; cửa sổ dài (kích hoạt theo IP 15 phút) đếm ở D1 (TT2).
+  "ratelimits": [
+    { "name": "RL_IP", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_LENH", "namespace_id": "4202", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_TAI_KHOAN", "namespace_id": "4203", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RL_DON_VI", "namespace_id": "4204", "simple": { "limit": 3000, "period": 60 } }
+  ],
+  "env": {
+    // Staging: Worker, DO, D1, R2, namespace giới hạn RIÊNG; chỉ dữ liệu giả. Đường `/thu/*` chỉ mở ở đây và cần secret `KHOA_THU`.
+    "staging": {
+      "name": "tsutmylink-api-thu",
+      "workers_dev": false,
+      "preview_urls": false,
+      "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
+      "routes": [{ "pattern": "api-thu-tmylink.tsumind.com", "custom_domain": true }],
+      "durable_objects": { "bindings": [{ "name": "DON_VI", "class_name": "DonVi" }] },
+      "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-api-thu", "database_id": "066ac46b-b045-430c-a400-30757f330767", "migrations_dir": "migrations" }],
+      "r2_buckets": [{ "binding": "SAO_LUU", "bucket_name": "tsutmylink-api-saoluu-thu" }],
+      // Khoá age CÔNG KHAI riêng của staging; khoá riêng ở máy vận hành (~/.config/tsumind/tsutmylink-api-thu.env). Bucket hết hạn 14 ngày.
+      "vars": { "MOI_TRUONG": "staging", "TEN_MIEN": "api-thu-tmylink.tsumind.com", "SAO_LUU_NGUOI_NHAN": "age15fak4updz8d4qc8kmkjs4r23n8kvpvvx4glmlt92t978hw9n4cwskfx3ld" },
+      "ratelimits": [
+        { "name": "RL_IP", "namespace_id": "4211", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_LENH", "namespace_id": "4212", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_TAI_KHOAN", "namespace_id": "4213", "simple": { "limit": 300, "period": 60 } },
+        { "name": "RL_DON_VI", "namespace_id": "4214", "simple": { "limit": 3000, "period": 60 } }
+      ]
+    }
+  }
+}
