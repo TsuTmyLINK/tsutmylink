@@ -3,7 +3,7 @@
 //! KHÔNG BAO GIỜ xoá - lần nâng sau thêm tệp mới, giữ tệp cũ.
 //!
 //! Sinh tệp mẫu (chạy TRƯỚC khi đổi bản `sqlite3mc-src`):
-//! `TMYLINK_MAU_SQLITE3MC=crates/tmylink-core/tests/mau/sqlite3mc/kho-sqlite3mc-<bản>.tmydb \
+//! `TMYLINK_MAU_SQLITE3MC=$PWD/crates/tmylink-core/tests/mau/sqlite3mc/kho-sqlite3mc-<bản>.tmydb \
 //!  cargo test -p tmylink-core --test sqlite3mc_compat -- --ignored`.
 #![allow(missing_docs, clippy::unwrap_used, clippy::expect_used)]
 
@@ -20,7 +20,7 @@ const SO_VAN_BAN: u64 = 200;
 const SO_HO_TRO: u64 = SO_VAN_BAN / 10;
 
 /// Tệp mẫu do các bản SQLite3MC cũ ghi.
-const MAU: &[&str] = &["kho-sqlite3mc-2.6.1.tmydb"];
+const MAU: &[&str] = &["kho-sqlite3mc-2.6.1.tmydb", "kho-sqlite3mc-2.7.1.tmydb"];
 
 fn keys() -> MemoryKeyProvider {
     MemoryKeyProvider::new(DbKey::from_bytes(KHOA_GIA))

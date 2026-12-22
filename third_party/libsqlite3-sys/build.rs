@@ -225,6 +225,8 @@ mod build_bundled {
             .flag("-DHAVE_CIPHER_RC4=0")
             .flag("-DHAVE_CIPHER_ASCON128=0")
             .flag("-DHAVE_CIPHER_AEGIS=0")
+            // tmylink: SQLite3MC 2.8.0 thêm aes256gcm, mặc định BẬT - tắt để giữ chỉ SQLCipher v4.
+            .flag("-DHAVE_CIPHER_AES256GCM=0")
             .flag("-DSQLITE_TEMP_STORE=3")
             .flag("-DSQLITE_SECURE_DELETE=1")
             .flag("-DSQLITE_OMIT_LOAD_EXTENSION=1")
