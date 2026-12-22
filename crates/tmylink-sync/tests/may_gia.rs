@@ -509,22 +509,48 @@ async fn moc_keo_ben_chua_co_hoac_tuong_lai_thi_keo_ngay() {
     }
 }
 
-/// Lượt kéo định kỳ hỏng vì mạng ⇒ KHÔNG ghi mốc ⇒ lượt nối kế kéo lại (không hoãn thêm trọn chu kỳ).
+/// Lượt kéo định kỳ hỏng (mạng, 5xx) ⇒ VẪN nối WebSocket (kéo hỏng không chặn đồng bộ) nhưng KHÔNG ghi mốc ⇒ lượt nối kế
+/// kéo lại (không hoãn thêm trọn chu kỳ).
 #[tokio::test(start_paused = true)]
-async fn keo_hong_vi_mang_khong_hoan_chu_ky() {
+async fn keo_hong_van_noi_ws_va_keo_lai_luot_sau() {
     let mut lan = 0;
     let xu_ly: XuLy = Box::new(move |duong, _| {
         if duong != "/v1/thay-doi?tu=5" {
             return None;
         }
         lan += 1;
-        // Lần đầu: không có kịch bản ⇒ máy giả báo lỗi mạng.
-        (lan > 1).then(|| phan_hoi(200, &json!({"v": 1, "den": 7, "con_nua": false, "thay_doi": []})))
+        match lan {
+            // Không có kịch bản ⇒ máy giả báo lỗi mạng.
+            1 => None,
+            2 => Some(loi(503, "ban")),
+            _ => Some(phan_hoi(
+                200,
+                &json!({"v": 1, "den": 7, "con_nua": false, "thay_doi": []}),
+            )),
+        }
     });
-    let mut t = dung_voi(&[], xu_ly, vec![Ok(vec![])], None, |b| b);
-    t.cho(truc_tuyen).await;
-    assert_eq!(t.may.dem("/v1/thay-doi"), 2, "{:?}", t.may.nhat_ky());
-    assert_eq!(t.con_tro(), Some(7));
+    let mut t = dung_voi(&[], xu_ly, vec![Ok(vec![]), Ok(vec![]), Ok(vec![])], None, |b| b);
+    for _ in 0..3 {
+        t.cho(truc_tuyen).await;
+    }
+    let nk: Vec<String> = t
+        .may
+        .nhat_ky()
+        .into_iter()
+        .filter(|d| d.starts_with("WS ") || d.starts_with("/v1/thay-doi"))
+        .collect();
+    assert_eq!(
+        nk,
+        [
+            "/v1/thay-doi?tu=5",
+            "WS /v1/ws?tu=5",
+            "/v1/thay-doi?tu=5",
+            "WS /v1/ws?tu=5",
+            "/v1/thay-doi?tu=5",
+            "WS /v1/ws?tu=7"
+        ]
+    );
+    assert!(t.dk.voi_ban_dem(|b| b.keo_cuoi_ms()).unwrap().is_some());
     assert!(t.dung_va_cho().await.is_ok());
 }
 

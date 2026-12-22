@@ -258,7 +258,11 @@ final class UnitRepository extends ChangeNotifier {
   Future<void> _start() async {
     if (_engine != null || _disposed) return;
     final profile = await activator.current();
-    if (profile == null) return _set(const UnitStatus(UnitPhase.inactive));
+    if (profile == null) {
+      // Vừa bị thu hồi: giữ `revoked` để giao diện báo người dùng, không đè bằng `inactive`.
+      if (_status.phase != UnitPhase.revoked) _set(const UnitStatus(UnitPhase.inactive));
+      return;
+    }
     if (!profile.confirmed) return _set(const UnitStatus(UnitPhase.unconfirmed));
     final stored = await storage.read(UnitSecretKeys.dbKey);
     if (stored == null) return _set(const UnitStatus(UnitPhase.failed, code: 'unit.db_key_missing'));

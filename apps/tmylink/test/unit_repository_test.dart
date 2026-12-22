@@ -371,9 +371,9 @@ void main() {
     expect(h.activator.calls, ['leave']);
     expect(h.repo.status.phase, UnitPhase.revoked);
     expect(h.storage.values.keys, [SecretKeys.dbKey]);
-    // Mở lại app sau thu hồi: không còn hồ sơ ⇒ inactive (chế độ Trên máy).
+    // Gọi start lại sau thu hồi: không còn hồ sơ ⇒ không mở gì, vẫn báo revoked (lần mở app sau là inactive).
     await h.repo.start();
-    expect(h.repo.status.phase, UnitPhase.inactive);
+    expect(h.repo.status.phase, UnitPhase.revoked);
     expect(h.opens, hasLength(1));
   });
 
@@ -496,7 +496,7 @@ void main() {
     h.activator.gate!.complete();
     await starting;
     expect(h.opens, hasLength(1));
-    expect(h.repo.status.phase, UnitPhase.inactive);
+    expect(h.repo.status.phase, UnitPhase.revoked, reason: 'không đè thông báo thu hồi');
   });
 
   test('thu hồi mà xoá hỏng một bước ⇒ vẫn revoked, không ném ra ngoài', () async {

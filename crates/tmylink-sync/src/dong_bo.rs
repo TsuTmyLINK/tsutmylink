@@ -369,7 +369,13 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             self.anh_chup(&phien).await?;
             self.danh_dau_keo()?;
         } else if self.toi_han_keo()? {
-            self.keo_http(&phien).await?;
+            match self.keo_http(&phien).await {
+                // Kéo định kỳ chỉ để dời con trỏ: đường `thay-doi` hỏng kéo dài (mạng, 5xx, trang đọc không được) không được
+                // chặn WebSocket - vẫn nối, mốc không ghi nên lượt nối kế kéo lại. `410`/`401`... vẫn đi đường lỗi thường.
+                Err(Loi::Mang(_) | Loi::ThongDiep(_)) => {}
+                Err(Loi::MayChu { trang_thai, .. }) if trang_thai >= 500 => {}
+                r => r?,
+            }
         }
         self.gui_het_lenh(&phien).await?;
         let Some(tu) = self.bd()?.con_tro()? else {

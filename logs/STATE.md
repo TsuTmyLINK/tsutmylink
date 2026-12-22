@@ -22,6 +22,13 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **23/12 - TT4 mốc C XONG mã** (nhánh `tt4/moc-c-du-lieu-don-vi`, PR mới): `UnitRepository` (lớp dữ liệu chế độ Đơn vị bọc `UnitSync`,
+  phủ "Chưa gửi"/lệnh bị từ chối, xác thực lại khoá Android, thu hồi ⇒ xoá phần đơn vị, kho Trên máy không đụng), `UnitSyncActivator`,
+  Android `device_key.authenticate` (BiometricPrompt mạnh API 30+, Keyguard 26-29), kéo HTTP 6 giờ (mốc bền trong bản đệm). Rà opus lượt 1
+  ĐẠT CÓ GÓP Ý (8 mục) ⇒ sửa ở `6b26d5d`; lượt 2 ĐẠT CÓ GÓP Ý (3 mục thấp) ⇒ sửa 2 (kéo hỏng không chặn WebSocket, không đè `revoked`), mục 3 chuyển mốc D: giao diện cho `authRequired`/`reauthenticate`, chuỗi riêng cho `device_key.auth_weak` (dùng mật khẩu/PIN màn khoá hoặc sinh trắc mạnh), `keyLost`, `revoked` (báo rồi về Trên máy), `replaced`. Toàn bộ test app + `cargo test -p tmylink-sync` + clippy ĐẠT ở máy. Kotlin chỉ kiểm được trên CI;
+  👤 nghiệm thu hộp xác thực trên Android thật (máy chỉ có mở khoá khuôn mặt lớp 2 ⇒ phải hiện lựa chọn PIN). **Bước kế: TT4 mốc D**
+  (phác bố cục giao diện theo vai trò để 👤 chọn TRƯỚC khi viết).
+
 - **23/12 - TT4 mốc B ĐÃ GỘP (PR #148)**: khoá thiết bị Windows (crate `tmylink-khoa`, CNG TPM ⇒ KSP, `unsafe` chỉ `cng.rs`, job CI
   `khoa-windows` chạy CNG thật) + Android (`DeviceKey.kt`, Keystore/StrongBox ⇒ TEE, màn khoá bắt buộc, xác thực hạn 4 giờ); FFI
   `device_key.rs`, `unit_activation_code`, `unit_qr_scan_luma`; App Link `.UnitActivationLink` bật theo `TMY_UNIT`, `assetlinks.json`;
