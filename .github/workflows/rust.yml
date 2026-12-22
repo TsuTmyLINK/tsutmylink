@@ -72,8 +72,11 @@ jobs:
       - name: Bản vá libsqlite3-sys (SQLite3MultipleCiphers) được dùng
         run: |
           for d in . fuzz; do
-            out="$(cd "$d" && cargo tree -i libsqlite3-sys --locked --depth 0 --target all 2>&1)" || { echo "$out"; exit 1; }
+            # Chỉ xét stdout (stderr có dòng tải gói); `[patch]` không dùng ⇒ stdout là bản crates.io không có đường dẫn.
+            err="$RUNNER_TEMP/cargo-tree-err.txt"
+            out="$(cd "$d" && cargo tree -i libsqlite3-sys --locked --depth 0 --target all 2>"$err")" || { cat "$err"; exit 1; }
             echo "$d: $out"
+            grep -i 'patch.*not used' "$err" && { echo "::error::$d: [patch] không được dùng"; exit 1; }
             if [ "$(printf '%s\n' "$out" | wc -l)" -ne 1 ] || ! printf '%s\n' "$out" | grep -q '/third_party/libsqlite3-sys)$'; then
               echo "::error::$d dùng libsqlite3-sys không phải bản vá third_party - làm theo third_party/libsqlite3-sys/TMYLINK.md"
               exit 1
