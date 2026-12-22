@@ -2824,6 +2824,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tmylink-khoa"
+version = "0.1.0"
+dependencies = [
+ "sha2",
+ "thiserror",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "tmylink-link"
 version = "0.1.0"
 dependencies = [
@@ -2886,6 +2895,7 @@ dependencies = [
  "subtle",
  "tempfile",
  "tmylink-core",
+ "tmylink-khoa",
  "tmylink-link",
  "tmylink-sync",
  "tokio",

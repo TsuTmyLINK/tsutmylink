@@ -12,6 +12,21 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `KyDart`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `ky`
 
+/// Rút mã kích hoạt từ chữ người dùng gõ/dán (mã trần hoặc liên kết kích hoạt) hoặc nội dung QR, chuẩn hoá như máy chủ
+/// (`chuanHoaMa`: bỏ khoảng trắng/gạch, viết hoa, I/L ⇒ 1, O ⇒ 0). Sai khuôn hoặc liên kết khác ⇒ `None`.
+String? unitActivationCode({required String input}) =>
+    RustLib.instance.api.crateApiUnitSyncUnitActivationCode(input: input);
+
+/// Tìm liên kết kích hoạt trong ảnh xám (kênh Y của khung camera) ⇒ mã đã chuẩn hoá. Không thấy ⇒ `None`. Giải mã bằng
+/// Rust thuần như ghép đôi (không SDK nhận dạng có mạng).
+Future<String?> unitQrScanLuma({
+  required int width,
+  required int height,
+  required int rowStride,
+  required List<int> luma,
+}) =>
+    RustLib.instance.api.crateApiUnitSyncUnitQrScanLuma(width: width, height: height, rowStride: rowStride, luma: luma);
+
 /// Kích hoạt thiết bị bằng `code` quản trị cấp (QR hoặc gõ tay). Tạo bản đệm mới ở `cache_path` (phải chưa kích hoạt) và
 /// ghi danh tính. `public_key_spki` = SPKI DER của khoá P-256 vừa sinh trong kho khoá nền tảng; `platform` =
 /// `android` | `windows`. Lỗi: `unit.may_chu` (chi tiết có mã máy chủ, vd. `ma_sai`, `ma_het_han`), `unit.mang`,
