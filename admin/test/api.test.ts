@@ -15,6 +15,7 @@ import { kiemChuoi, type DongDaGhi } from '../worker/kiem-toan-bam';
 import { MA_TRAN, type HanhDong } from '../worker/quyen';
 import { BAM_GOC, kiemDauVao, taoSql } from '../scripts/tao-chu-dau-tien.mjs';
 import { taoD1 } from './d1-gia';
+import { apiGia, DV_THU } from './api-gia';
 import { R2Gia } from './r2-gia';
 import kyWorker, { DUONG_BAN, duongLichSu, type EnvKy } from '../ky/index';
 import { docSoDaKy, kyBanPhat, nhapKhoaKy } from '../ky/dinh-dang';
@@ -159,6 +160,7 @@ beforeEach(() => {
     TEN_MIEN: MIEN,
     RL_DOC: { limit: (o: { key: string }) => { rl.khoa.push(o.key); return Promise.resolve({ success: rl.doc }); } },
     RL_GHI: { limit: (o: { key: string }) => { rl.khoa.push(o.key); return Promise.resolve({ success: rl.ghi }); } },
+    API: apiGia().cong,
   };
 });
 
@@ -430,9 +432,11 @@ describe('bảng định tuyến: cờ nhạy', () => {
   const ID16 = 'AAAAAAAAAAAAAAAA';
   const coNhay = (d: (typeof DUONG_PHIEN)[number]) => d[3] === 'nhay';
 
-  it('mọi đường POST đều có cờ nhạy, trừ đổi tên tài khoản và các đường soạn nháp Danh bạ (DUONG_DANH_BA)', () => {
+  it('mọi đường POST đều có cờ nhạy, trừ đổi tên tài khoản, soạn nháp Danh bạ (DUONG_DANH_BA) và sửa cơ cấu đơn vị', () => {
     const khongNhay = DUONG_PHIEN.filter((d) => d[0] === 'POST' && !coNhay(d));
-    const ngoaiDanhBa = khongNhay.filter((d) => !DUONG_DANH_BA.includes(d));
+    const coCau = khongNhay.filter((d) => d[1].test('/api/don-vi/0193f000-0000-7000-8000-000000000d01/co-cau'));
+    expect(coCau).toHaveLength(1);
+    const ngoaiDanhBa = khongNhay.filter((d) => !DUONG_DANH_BA.includes(d) && !coCau.includes(d));
     expect(ngoaiDanhBa).toHaveLength(1);
     const suaTen = can(ngoaiDanhBa[0])[1];
     expect(suaTen.test(`/api/tai-khoan/${ID16}`)).toBe(true);
@@ -504,12 +508,24 @@ describe('ma trận vai trò × hành động (L4 + phân cấp)', () => {
     { hd: 'danh_ba.dong_bang', m: 'POST', duong: () => '/api/danh-ba/dong-bang', than: {}, coDich: false, nhay: true },
     { hd: 'danh_ba.xem', m: 'GET', duong: () => '/api/danh-ba', coDich: false, nhay: false },
     { hd: 'danh_ba.sua', m: 'POST', duong: () => '/api/danh-ba/nhom', than: { ten: 'N', bieu_tuong: '' }, coDich: false, nhay: false },
+    // Đơn vị (TT2 mốc B): quan_tri được ⇔ có dòng gắn (dungBan gắn cả hai quan_tri với DV_THU).
+    { hd: 'don_vi.xem', m: 'GET', duong: () => '/api/don-vi', coDich: false, nhay: false },
+    { hd: 'don_vi.xem', m: 'GET', duong: () => `/api/don-vi/${DV_THU}`, coDich: false, nhay: false },
+    { hd: 'don_vi.sua', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/co-cau`, than: {}, coDich: false, nhay: false },
+    { hd: 'don_vi.sua', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/lenh`, than: {}, coDich: false, nhay: true },
+    { hd: 'don_vi.tao', m: 'POST', duong: () => '/api/don-vi', than: {}, coDich: false, nhay: true },
+    { hd: 'don_vi.gan', m: 'GET', duong: () => '/api/gan-don-vi', coDich: false, nhay: false },
+    { hd: 'don_vi.gan', m: 'POST', duong: () => '/api/gan-don-vi', than: {}, coDich: false, nhay: true },
+    { hd: 'don_vi.khoi_phuc', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/khoi-phuc`, than: {}, coDich: false, nhay: true },
   ];
 
   function dungBan(): Record<string, Ban> {
     const ban: Record<string, Ban> = { chu: seedChu() };
     for (const [k, vai] of [['quan_tri', 'quan_tri'], ['quan_tri_2', 'quan_tri'], ['bien_tap', 'bien_tap'], ['bien_tap_2', 'bien_tap'], ['giam_sat', 'giam_sat'], ['giam_sat_2', 'giam_sat']] as const) {
       ban[k] = seedTk(`${k.replace('_', '-')}@example.com`, vai);
+    }
+    for (const [k, tkdv] of [['quan_tri', '0193f000-0000-7000-8000-00000000a001'], ['quan_tri_2', '0193f000-0000-7000-8000-00000000a002']] as const) {
+      sqlite.prepare('INSERT INTO gan_don_vi (tai_khoan, don_vi, tai_khoan_don_vi, tao_luc, tao_boi) VALUES (?, ?, ?, ?, ?)').run(can(ban[k]).id, DV_THU, tkdv, 'x', 'thu');
     }
     return ban;
   }
@@ -1372,7 +1388,7 @@ describe('hợp đồng openapi.yaml ⇄ bộ định tuyến', () => {
     const khongTuoi = ['api-404', 'csrf', 'can-xac-thuc-lai', 'chua-duoc-cap-vai-tro', 'tai-khoan-khoa'];
     let soNhay = 0;
     for (const [pt, d] of cap) {
-      const that = d.replace('{so}', '1').replace('{id}', 'AAAAAAAAAAAAAAAA');
+      const that = d.replace('{so}', '1').replace('{id}', 'AAAAAAAAAAAAAAAA').replace('{dv}', DV_THU);
       const nhay = that.startsWith('/nhay/');
       if (nhay) soNhay++;
       const dung = await goi(chu, pt, that, pt === 'POST' ? {} : undefined);

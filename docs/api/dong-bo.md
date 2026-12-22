@@ -35,13 +35,15 @@ app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, t
 2. App tạo cặp khoá **ECDSA P-256** (ES256 - có ở Android Keystore mọi máy và Windows TPM; Ed25519 không có trên TPM) trong kho khoá phần cứng,
    không xuất được. Android: `setUserAuthenticationRequired(true)` với thời hạn 5 phút, StrongBox khi có.
 3. `POST /v1/thiet-bi/kich-hoat` `{v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang}` ⇒ `{v, thiet_bi, tai_khoan, don_vi}`. Mã dùng một lần;
-   sai ⇒ `401 ma_khong_hop_le` (không phân biệt sai, hết hạn hay đã dùng); 5 lần sai mỗi mã ⇒ mã bị huỷ; giới hạn theo IP.
+   sai ⇒ `401 ma_khong_hop_le` (không phân biệt sai, hết hạn, đã dùng hay đã huỷ); mã đúng gửi kèm khoá công khai hỏng ⇒ `400` và đếm vào mã,
+   5 lần ⇒ mã bị huỷ (mã sai không gắn được với mã nào: chống đoán bằng 60 bit + 10 lần / 15 phút / IP); tài khoản đã có 3 thiết bị ⇒
+   `403 khong_du_quyen`, mã không bị tiêu. Thành công ⇒ `201`.
 4. `POST /v1/phien/thach-thuc` `{v, thiet_bi}` ⇒ `{v, thach_thuc (32 byte base64url), het_han (60 giây)}`.
 5. `POST /v1/phien` `{v, thiet_bi, thach_thuc, chu_ky}`; chữ ký ES256 trên chuỗi
    `"tmylink-phien-v1\n" + thiet_bi + "\n" + thach_thuc + "\n" + "api-tmylink.tsumind.com"` (miền đúng môi trường) ⇒
    `{v, phien, het_han (10 phút), tai_khoan, vai_tro, seq_hien_tai}`. Thách thức dùng một lần. Phiên là 32 byte ngẫu nhiên, máy chủ lưu băm,
    ràng buộc `thiet_bi`; gửi bằng `Authorization: Bearer <phien>`.
-6. Thiết bị hoặc tài khoản bị thu hồi/khoá ⇒ mọi phiên bị huỷ, WebSocket đóng mã `4401`, mọi yêu cầu ⇒ `401 thu_hoi` kèm `xoa_ban_dem: true`
+6. Thiết bị hoặc tài khoản bị thu hồi/khoá ⇒ mọi phiên bị vô hiệu (dòng phiên giữ tới hết hạn để trả đúng mã), WebSocket đóng mã `4401`, mọi yêu cầu ⇒ `401 thu_hoi` kèm `xoa_ban_dem: true`
    ⇒ app xoá kho đệm của chế độ Đơn vị.
 
 ## 3. Ghi: lệnh

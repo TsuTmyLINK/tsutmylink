@@ -23,12 +23,15 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/KichHoat" }
       responses:
-        "200":
+        "201":
           description: Đã gắn thiết bị vào tài khoản
           content:
             application/json:
               schema: { $ref: "#/components/schemas/KichHoatKetQua" }
+        "400": { $ref: "#/components/responses/Loi" }
         "401": { $ref: "#/components/responses/Loi" }
+        # 403 khong_du_quyen: tài khoản đã có 3 thiết bị hoạt động; mã KHÔNG bị tiêu.
+        "403": { $ref: "#/components/responses/Loi" }
         "429": { $ref: "#/components/responses/Loi" }
   /v1/phien/thach-thuc:
     post:

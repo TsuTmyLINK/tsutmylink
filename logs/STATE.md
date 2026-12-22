@@ -24,18 +24,43 @@
 
 - **22/12 - PR #141 thay Dependabot #133** (nhánh `deps/rusqlite-0.44-sqlite3mc-208`): rusqlite 0.44 kéo libsqlite3-sys 0.41.0 ⇒ `[patch]`
   0.40.0 bị bỏ qua, kho dựng SQLite gốc không mã hoá (Store::open từ chối mở ⇒ CI đỏ, không lộ dữ liệu). Bản vá `third_party` lên 0.41.0,
-  giữ bindings SQLite 3.54.1 (TMYLINK.md điểm 4), bước CI chặn `[patch]` không dùng, test khớp bindings, vet/deny ĐẠT. AKB
-  `LES-20261222-1805-07fa`. Gộp xong ⇒ đóng #133; #134 (sqlite3mc-src 208 chỉ ở fuzz) làm riêng theo quy trình nâng sqlite3mc (tệp mẫu
-  trước, cả gốc + fuzz cùng lúc).
+  giữ bindings SQLite 3.54.1 (TMYLINK.md điểm 4), bước CI chặn `[patch]` không dùng, test khớp bindings, vet/deny ĐẠT. Rà opus ĐẠT CÓ GÓP Ý
+  (đã xử lý). AKB `LES-20261222-1805-07fa`; phiếu `KN-0070` gửi bộ quy ước + tsuscan (tsuscan dùng cùng bản vá, rusqlite 0.43). Gộp xong ⇒
+  đóng #133; #134 (sqlite3mc-src 208 chỉ ở fuzz) làm riêng theo quy trình nâng sqlite3mc (tệp mẫu trước, cả gốc + fuzz cùng lúc).
+
+- **22/12 - TT2 mốc B XONG mã** (nhánh `tt2/moc-b-quan-tri-don-vi`, PR #139, phiếu `BG-0024`): `admin/worker/don-vi.ts` 10 đường gọi `QuanTriApi`
+  qua binding `API` (chỉ staging), ánh xạ `chu` ⇒ hệ thống / `quan_tri` ⇒ tài khoản quản trị đơn vị qua `gan_don_vi` (D1 `0006`), trần thân 8 MiB
+  chỉ cho khôi phục, tab "Đơn vị" + QR (`uqr@0.1.3`), THREAT_MODEL T63 + T65. Admin 249 test + typecheck + lint + build ĐẠT. Lệch phiếu: kiểm
+  toán sau RPC không rào `TK_CON` (lý do trong `don-vi.ts`). Máy mới: đã thêm target `wasm32-unknown-unknown` (test admin chạy được).
+  Rà opus độc lập ĐẠT CÓ GÓP Ý, đã xử lý ở `9b629ba` (trần 8 MiB chỉ khi email là `chu` + phiên nhạy, kiểm TRƯỚC khi đọc thân; hạ vai trò rời
+  `quan_tri`/xoá tài khoản gỡ dòng gắn cùng lô; kiểm toán hỏng sau RPC ⇒ 200 + `kiem_toan: false`; hiện mã trước khi tải lại). 252 test.
+  **ĐÃ GỘP PR #139 (`fbbe758`)**; staging deploy từ máy (D1 `0006` đã áp, phiên bản `0f07930e`); CI production đã áp `0006` + deploy (không `API`).
+  **Bước kế 👤**: nghiệm thu trên `quantri-tmylink-thu.tsumind.com` - tạo đơn vị thử, cấp mã, kích hoạt (`server/scripts/nghiem-thu-thu.mjs`),
+  gắn quản trị viên, thử khôi phục - và duyệt bố cục tab Đơn vị. Sau đó đánh `[x]` mục đầu Phase TT2, rà lại `/thu/*` (T62), dọn build.
+
+- **22/12 - Rà soát sau cài lại máy (SSD hỏng 21/12)**: không mất việc. 9 tệp chưa theo dõi trên `main` là bản cũ của nhánh TT2 (đã dời ra
+  thư mục tạm); nhánh `cuu/20261222-wip-tsutmylink` nằm gọn trong commit TT2 `b864572` (xoá được). Máy mới thiếu bộ công cụ ⇒ đã cài Node
+  26.15.0 (`~/tools/node-v26.15.0-linux-x64`, kiểm SHA-256) + Rust 1.99.1 (rustup đã kiểm tổng); **Flutter 3.50.3 chưa cài** (cần trước TT4).
+  Chạy lại test máy chủ trên máy mới: 100/100 + typecheck + lint ĐẠT. Đã gộp: **#137 (TT2 mốc A)**, #131 (wrangler), #135 (pub), #132
+  (actions; rà opus ĐẠT). Còn #133 + #134 (cargo/sqlite3mc MAJOR, CI đỏ) ⇒ PR nâng cấp riêng. **Bước kế: TT2 mốc B theo phiếu `BG-0024`**
+  (thiết kế đã chốt). Migration gỡ bảng passkey dời từ 0006 sang 0007 (0006 = `gan_don_vi`).
+
+- **21/12 - TT2 mốc A (máy chủ) XONG** (nhánh `tt2/tai-khoan-kich-hoat-quyen`): bộ kiểm quyền mọi đối tượng (`quyen.ts`), kích hoạt thiết bị + phiên
+  ES256 (`phien.ts`, `khoa-thiet-bi.ts`, D1 `0003`, DO lược đồ V3), cổng RPC `QuanTriApi` (`quan-tri.ts`) cho trang quản trị, `/thu/lenh` GỠ (T62),
+  neo chuỗi kiểm toán + dọn 12 tháng, hàm chiếu chung cho ap/xung_dot/trung, lãnh đạo phụ trách tạo văn bản có giao việc. 99 test (ma trận quyền
+  sinh từ quyen.json × bảng chân trị viết tay). Staging đã deploy từ máy (migration 0003 đã áp) + nghiệm thu ĐẠT 23/23. THREAT_MODEL T53/T54/T62/T63
+  cập nhật, thêm T64. **Bước kế: TT2 mốc B** (giao diện trang quản trị + service binding `API` + gắn tài khoản quản trị ⇒ `quan_tri` đơn vị + nút
+  khôi phục sau `/nhay/*`) - xem ghi chú đầu Phase TT2 trong PLAN. Dọn build: chưa (giữ `server/node_modules` cho mốc B).
 
 - **21/12 - TT1 XONG** (nhánh `tt1/nen-may-chu-api`): `server/` (Worker `tsutmylink-api` + DO `DonVi` SQLite, D1 định tuyến, R2 sao lưu `age`),
   51 test trong runtime Workers, CI `.github/workflows/api.yml`, runbook `docs/runbooks/API-HA-TANG.md`, THREAT_MODEL T62-T63. Staging
   `api-thu-tmylink.tsumind.com` đã dựng từ máy (token tầng 1 workers), nghiệm thu `server/scripts/nghiem-thu-thu.mjs` ĐẠT 16/16. Sao lưu dùng
   **Alarm của DO** thay Cron (tài khoản gói Free đã hết 5 cron - AKB `LES-20261221-1352-c062`). Bí mật mới: `~/.config/tsumind/tsutmylink-api-thu.env`
   (`KHOA_THU`, `AGE_DANH_TINH_THU` - CHỈ staging, 600). `network-egress.json` dời sang TT4 (chờ `XD-0088`). **Bước kế: TT2.**
-  Dọn build: ~0.5 GB (site; giữ `server/node_modules` + `target` cho TT2). 👤 mới: (a) token Cloudflare CI cho Environment GitHub `staging` (Workers Scripts Edit + D1 Edit + Workers Routes Edit zone tsumind.com, ≤ 30
-  ngày) rồi bật biến `API_STAGING_DEPLOY_ENABLED=true` (runbook mục 2 bước 8); (b) khoá age production tự sinh khi dựng production (sau `XD-0088`).
-  ⚠ Token `cloudflare-tsumind-workers.env` hết hạn 01/01/2027 - cần tạo lại trước hạn (TT2 deploy staging dùng nó).
+  Dọn build: ~0.5 GB (site; giữ `server/node_modules` + `target` cho TT2). PR #130 đã gộp. 21/12: Environment GitHub `staging` (chỉ `main`) có
+  `CLOUDFLARE_API_TOKEN` (`ci-tsutmylink-api-staging`, hết 20/01/2027) + biến `API_STAGING_DEPLOY_ENABLED=true` - `api.yml` deploy staging qua CI ĐẠT.
+  Token máy `cloudflare-tsumind-workers.env` đã thay bằng `tsumind-workers-deploy-20261221` (hết 20/01/2027, deploy thử ĐẠT); bản cũ `.cu-20261202` (600)
+  xoá sau khi 👤 thu hồi token `tsumind-workers-deploy-20261202` trên dashboard. 👤 còn: khoá age production tự sinh khi dựng production (sau `XD-0088`).
 
 - **21/12 - ĐỔI HƯỚNG (chủ dự án): hệ thống tập trung**, ADR-0022 + PLAN nhóm Phase **TT0 → TT8** + THREAT_MODEL T52-T61 (nhánh
   `kt/adr-0022-he-thong-tap-trung`). Tài khoản do đơn vị cấp, kích hoạt thiết bị bằng QR (khoá thiết bị + khoá app), quyền tính ở máy chủ

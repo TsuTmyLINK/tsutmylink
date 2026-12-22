@@ -71,7 +71,26 @@ const V2: readonly string[] = [
      BEGIN SELECT RAISE(ABORT, 'nhat_ky seq phai lien tiep'); END`,
 ];
 
-export const LUOC_DO: readonly (readonly string[])[] = [V1, V2];
+// V3 (TT2): mã kích hoạt (chỉ băm), lần đăng nhập cuối của thiết bị, neo đầu chuỗi kiểm toán để xoá được dòng > 12 tháng mà chuỗi vẫn
+// kiểm được và bản sao lưu sau khi xoá vẫn nạp được (trigger seq liền sau tính từ neo khi bảng rỗng).
+const V3: readonly string[] = [
+  `CREATE TABLE ma_kich_hoat (bam TEXT PRIMARY KEY, tai_khoan TEXT NOT NULL, het_han INTEGER NOT NULL, so_sai INTEGER NOT NULL DEFAULT 0,
+     tao_luc INTEGER NOT NULL, tao_boi TEXT NOT NULL, dung_luc INTEGER, huy_luc INTEGER)`,
+  `CREATE INDEX ma_kich_hoat_tai_khoan ON ma_kich_hoat (tai_khoan)`,
+  `ALTER TABLE thiet_bi ADD COLUMN dang_nhap_luc INTEGER`,
+  // Một dòng: seq + bam_chuoi của dòng nhật ký CUỐI đã xoá (0, '' khi chưa xoá dòng nào).
+  `CREATE TABLE neo_kiem_toan (id INTEGER PRIMARY KEY CHECK (id = 1), seq INTEGER NOT NULL, bam_chuoi TEXT NOT NULL, luc INTEGER NOT NULL)`,
+  `INSERT INTO neo_kiem_toan (id, seq, bam_chuoi, luc) VALUES (1, 0, '', 0)`,
+  `DROP TRIGGER nhat_ky_seq_lien_tiep`,
+  `CREATE TRIGGER nhat_ky_seq_lien_tiep BEFORE INSERT ON nhat_ky
+     WHEN NEW.seq IS NOT (SELECT coalesce((SELECT max(seq) FROM nhat_ky), (SELECT seq FROM neo_kiem_toan WHERE id = 1), 0) + 1)
+     BEGIN SELECT RAISE(ABORT, 'nhat_ky seq phai lien tiep'); END`,
+  // Neo chỉ tiến (không lùi, không đổi băm của neo cũ trừ khi tiến).
+  `CREATE TRIGGER neo_kiem_toan_chi_tien BEFORE UPDATE ON neo_kiem_toan WHEN NEW.seq <= OLD.seq
+     BEGIN SELECT RAISE(ABORT, 'neo chi tien'); END`,
+];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3];
 
 // Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
 export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [
@@ -86,6 +105,8 @@ export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [
   ['don_doc', 'id'],
   ['tep', 'id'],
   ['thay_doi', 'seq'],
+  // Neo nạp TRƯỚC nhật ký (trigger seq liền sau đọc neo khi nhật ký rỗng).
+  ['neo_kiem_toan', 'id'],
   ['nhat_ky', 'seq'],
   ['lenh_da_ap', 'thiet_bi, khoa'],
 ];

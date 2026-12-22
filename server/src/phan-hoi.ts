@@ -81,7 +81,11 @@ export function json(than: unknown, trangThai = 200, them: Record<string, string
 }
 
 export function loi(ma: MaLoi, chiTiet?: string, them: Record<string, string> = {}): Response {
-  return json(chiTiet === undefined ? { v: V, loi: ma } : { v: V, loi: ma, chi_tiet: chiTiet }, maHttp(ma), them);
+  const than: Record<string, unknown> = { v: V, loi: ma };
+  if (chiTiet !== undefined) than['chi_tiet'] = chiTiet;
+  // Thiết bị/tài khoản bị thu hồi hoặc khoá ⇒ app xoá kho đệm của chế độ Đơn vị (dong-bo.md mục 2 điểm 6).
+  if (ma === 'thu_hoi') than['xoa_ban_dem'] = true;
+  return json(than, maHttp(ma), them);
 }
 
 // Lỗi có chủ đích trong luồng xử lý: bắt ở biên rồi đổi thành phản hồi. Mọi lỗi khác ⇒ 500 không chi tiết.
