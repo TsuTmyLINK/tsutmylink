@@ -38,6 +38,11 @@ pub const TUOI_PHIEN: Duration = Duration::from_mins(8);
 pub const NHIP_PING: Duration = Duration::from_secs(30);
 /// Không nhận gì (kể cả `pong`) trong chừng này ⇒ coi kết nối đã chết, nối lại.
 pub const IM_LANG_TOI_DA: Duration = Duration::from_secs(75);
+/// Kéo `GET /v1/thay-doi` qua HTTP ít nhất một lần mỗi chừng này (TT4, việc TT3 chuyển sang): máy chủ chỉ đẩy qua WebSocket
+/// thay đổi thiết bị THẤY, nên thiết bị ít việc có con trỏ đứng yên tới khi tụt dưới điểm nén (`4409`/`410` ⇒ chụp lại cả
+/// bản đệm). Lượt kéo dời con trỏ qua cả thay đổi không thấy (`den`). Kiểm ở đầu mỗi lượt nối (đổi phiên mỗi
+/// [`TUOI_PHIEN`] nên lượt nối chạy ít nhất từng ấy một lần).
+pub const CHU_KY_KEO: Duration = Duration::from_hours(6);
 
 /// Trạng thái kết nối cho giao diện.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,6 +144,10 @@ pub struct DongBo<M: Mang, K: KyThietBi> {
     phien: Option<PhienDung>,
     lui: LuiDan,
     gioi_han_lo: usize,
+    chu_ky_keo: Duration,
+    /// Lần kéo HTTP (hoặc ảnh chụp) cuối; `None` ⇒ chưa có trong lần chạy này (lượt nối đầu không kéo: WebSocket nối
+    /// từ con trỏ, máy chủ tự đóng `4408` khi quá chậm).
+    keo_cuoi: Option<Instant>,
 }
 
 /// Một lượt kết nối kết thúc thế nào.
@@ -177,6 +186,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             phien: None,
             lui: LuiDan::mac_dinh(),
             gioi_han_lo: TRAN_LO,
+            chu_ky_keo: CHU_KY_KEO,
+            keo_cuoi: None,
         };
         (s, dk, nhan)
     }
@@ -186,6 +197,23 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
     pub fn voi_lui_dan(mut self, lui: LuiDan) -> Self {
         self.lui = lui;
         self
+    }
+
+    /// Đổi chu kỳ kéo HTTP định kỳ (test).
+    #[must_use]
+    pub fn voi_chu_ky_keo(mut self, chu_ky: Duration) -> Self {
+        self.chu_ky_keo = chu_ky;
+        self
+    }
+
+    /// Tới hạn kéo định kỳ ([`CHU_KY_KEO`]); lượt đầu chỉ đánh dấu mốc.
+    fn toi_han_keo(&mut self) -> bool {
+        if let Some(t) = self.keo_cuoi {
+            t.elapsed() >= self.chu_ky_keo
+        } else {
+            self.keo_cuoi = Some(Instant::now());
+            false
+        }
     }
 
     fn phat(&self, s: SuKien) {
@@ -316,6 +344,9 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         let phien = self.phien().await?;
         if self.bd()?.con_tro()?.is_none() {
             self.anh_chup(&phien).await?;
+            self.keo_cuoi = Some(Instant::now());
+        } else if self.toi_han_keo() {
+            self.keo_http(&phien).await?;
         }
         self.gui_het_lenh(&phien).await?;
         let Some(tu) = self.bd()?.con_tro()? else {
@@ -458,6 +489,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
     }
 
     async fn keo_http(&mut self, phien: &str) -> KetQua<()> {
+        // Đánh dấu cả khi lượt kéo hỏng: lỗi ⇒ lùi dần như mọi lỗi mạng, không kéo dồn mỗi lần nối lại.
+        self.keo_cuoi = Some(Instant::now());
         loop {
             let Some(tu) = self.bd()?.con_tro()? else {
                 return Ok(());

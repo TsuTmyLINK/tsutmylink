@@ -1,6 +1,7 @@
 package com.tsumind.tmylink
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.net.wifi.WifiManager
@@ -15,6 +16,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private var pending: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
+    // Hộp xác nhận màn khoá đang mở (khoá thiết bị hết hạn xác thực - `device_key.auth_required`).
+    private var pendingAuth: MethodChannel.Result? = null
     private var multicast: WifiManager.MulticastLock? = null
     private val update by lazy { UpdateBridge(this) }
     private val guard by lazy { GuardBridge(this) }
@@ -92,7 +95,13 @@ class MainActivity : FlutterFragmentActivity() {
             .setMethodCallHandler { call, result -> guard.handle(call, result) }
         // Khoá thiết bị chế độ Đơn vị (TT4, THREAT_MODEL T53): Android Keystore, khoá riêng không rời kho.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/device_key")
-            .setMethodCallHandler { call, result -> deviceKey.handle(call, result) }
+            .setMethodCallHandler { call, result ->
+                if (call.method == "authenticate") {
+                    confirmCredential(call.argument<String>("title"), call.argument<String>("reason"), result)
+                } else {
+                    deviceKey.handle(call, result)
+                }
+            }
         unitLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/unit_link").apply {
             setMethodCallHandler { call, result ->
                 if (call.method == "take") {
@@ -137,6 +146,12 @@ class MainActivity : FlutterFragmentActivity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (update.onActivityResult(requestCode, resultCode)) return
+        if (requestCode == AUTH_REQUEST) {
+            val auth = pendingAuth ?: return
+            pendingAuth = null
+            auth.success(resultCode == Activity.RESULT_OK)
+            return
+        }
         if (requestCode != SAVE_REQUEST) return
         val result = pending ?: return
         val bytes = pendingBytes
@@ -177,6 +192,25 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    // Xác nhận mật khẩu/PIN/hình vẽ màn khoá (TT4): làm mới hạn xác thực của khoá thiết bị (`DeviceKeyRules.AUTH_SECONDS`)
+    // ở mọi API 26+. Màn khoá của hệ điều hành nhận mật khẩu - app không thấy, không giữ. `true` ⇒ đã xác nhận.
+    private fun confirmCredential(title: String?, reason: String?, result: MethodChannel.Result) {
+        if (pendingAuth != null) {
+            result.error("device_key.busy", "đang hỏi xác thực", null)
+            return
+        }
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        @Suppress("DEPRECATION")
+        val intent = keyguard.createConfirmDeviceCredentialIntent(title, reason)
+        if (intent == null) {
+            result.error("device_key.no_lock_screen", "máy chưa đặt màn khoá", null)
+            return
+        }
+        pendingAuth = result
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, AUTH_REQUEST)
+    }
+
     private fun releaseMulticast() {
         multicast?.let { if (it.isHeld) it.release() }
         multicast = null
@@ -189,5 +223,6 @@ class MainActivity : FlutterFragmentActivity() {
 
     private companion object {
         const val SAVE_REQUEST = 4127
+        const val AUTH_REQUEST = 4130 // 4128 (github) và 4129 (play) thuộc UpdateBridge
     }
 }

@@ -1,0 +1,565 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import '../bridge/generated/api/error.dart';
+import '../bridge/generated/api/unit_sync.dart' as rust;
+import 'device_key.dart';
+import 'key_storage.dart';
+import 'unit_mode.dart';
+
+/// Bộ máy đồng bộ một bản đệm (`rust.UnitSync`); test thay bằng bản giả.
+abstract interface class UnitEngine {
+  /// Bắt đầu đồng bộ; luồng sự kiện tới khi bộ máy dừng (`stopped`).
+  Stream<rust.UnitEvent> events();
+
+  /// Dừng (đóng WebSocket); sau đó luồng phát `stopped`.
+  void stop();
+
+  Future<List<rust.UnitRecord>> records(String kind);
+  Future<rust.UnitRecord?> record(String kind, String id);
+  Future<String> enqueue({required String action, String? id, int? baseVersion, required String dataJson});
+  Future<bool> mergePending(String key, String dataJson);
+  Future<List<rust.UnitCommand>> pending();
+  Future<List<rust.UnitFailedCommand>> failed();
+  Future<bool> retryFailed(String key, int? baseVersion);
+  Future<bool> dropFailed(String key);
+
+  /// Nhả đối tượng lõi (sau `stopped`).
+  void dispose();
+}
+
+/// Mở bộ máy trên bản đệm đã kích hoạt. Lỗi: `ApiError` (`unit.*`).
+typedef UnitEngineOpener = Future<UnitEngine> Function({
+  required rust.UnitEnv env,
+  required String cachePath,
+  required List<int> dbKey,
+  required Future<Uint8List> Function(Uint8List data) sign,
+});
+
+final class RustUnitEngine implements UnitEngine {
+  RustUnitEngine._(this._s);
+
+  final rust.UnitSync _s;
+
+  static Future<UnitEngine> open({
+    required rust.UnitEnv env,
+    required String cachePath,
+    required List<int> dbKey,
+    required Future<Uint8List> Function(Uint8List data) sign,
+  }) async => RustUnitEngine._(await rust.UnitSync.open(env: env, cachePath: cachePath, dbKey: dbKey, sign: sign));
+
+  @override
+  Stream<rust.UnitEvent> events() => _s.events();
+  @override
+  void stop() => _s.stop();
+  @override
+  Future<List<rust.UnitRecord>> records(String kind) => _s.records(kind: kind);
+  @override
+  Future<rust.UnitRecord?> record(String kind, String id) => _s.record(kind: kind, id: id);
+  @override
+  Future<String> enqueue({required String action, String? id, int? baseVersion, required String dataJson}) =>
+      _s.enqueue(action: action, id: id, baseVersion: baseVersion, dataJson: dataJson);
+  @override
+  Future<bool> mergePending(String key, String dataJson) => _s.mergePending(key: key, dataJson: dataJson);
+  @override
+  Future<List<rust.UnitCommand>> pending() => _s.pending();
+  @override
+  Future<List<rust.UnitFailedCommand>> failed() => _s.failed();
+  @override
+  Future<bool> retryFailed(String key, int? baseVersion) => _s.retryFailed(key: key, baseVersion: baseVersion);
+  @override
+  Future<bool> dropFailed(String key) => _s.dropFailed(key: key);
+  @override
+  void dispose() => _s.dispose();
+}
+
+/// Trạng thái chế độ Đơn vị trên máy này.
+enum UnitPhase {
+  /// Chưa kích hoạt hoặc chưa bắt đầu / đã dừng theo yêu cầu.
+  inactive,
+
+  /// Đã kích hoạt nhưng người dùng CHƯA xác nhận họ tên + đơn vị: không đồng bộ (`dong-bo.md` mục 2.3).
+  unconfirmed,
+
+  /// Đang lấy phiên / ảnh chụp / nối.
+  connecting,
+
+  /// Trực tuyến: thay đổi tới ngay.
+  online,
+
+  /// Mất kết nối, tự thử lại sau [UnitStatus.retryIn]; lệnh mới nằm trong "Chưa gửi".
+  offline,
+
+  /// Khoá thiết bị hết hạn xác thực (Android, `device_key.auth_required`): đã dừng đồng bộ; gọi
+  /// [UnitRepository.reauthenticate].
+  authRequired,
+
+  /// Khoá thiết bị mất hoặc vô hiệu (đổi màn khoá ⇒ `device_key.invalidated`): không ký được nữa; rời đơn vị rồi kích hoạt
+  /// lại bằng mã mới.
+  keyLost,
+
+  /// Cùng thiết bị mở kết nối mới ở nơi khác (`4000`): không tự nối lại; [UnitRepository.reconnect].
+  replaced,
+
+  /// Thiết bị/tài khoản bị thu hồi: dữ liệu đơn vị trên máy ĐÃ xoá (bản đệm, khoá, hồ sơ); app về chế độ Trên máy.
+  revoked,
+
+  /// Lỗi không tự khắc phục ([UnitStatus.code]): bản đệm hỏng, mất khoá bản đệm, app lệch phiên bản giao thức.
+  failed,
+}
+
+@immutable
+final class UnitStatus {
+  const UnitStatus(this.phase, {this.code, this.retryIn});
+
+  final UnitPhase phase;
+
+  /// Mã lỗi (`offline`: lỗi cuối; `failed`: nguyên nhân).
+  final String? code;
+
+  /// `offline`: thời gian tới lần thử kế.
+  final Duration? retryIn;
+
+  @override
+  bool operator ==(Object other) =>
+      other is UnitStatus && other.phase == phase && other.code == code && other.retryIn == retryIn;
+
+  @override
+  int get hashCode => Object.hash(phase, code, retryIn);
+
+  @override
+  String toString() => 'UnitStatus($phase, $code, $retryIn)';
+}
+
+/// Một bản ghi đơn vị cho giao diện: bản đệm (đã chiếu theo quyền ở máy chủ) PHỦ thêm lệnh của máy này chưa được máy chủ
+/// nhận ("Chưa gửi") và lệnh bị từ chối.
+@immutable
+final class UnitItem {
+  const UnitItem({
+    required this.kind,
+    required this.id,
+    required this.version,
+    required this.data,
+    this.pendingActions = const [],
+    this.rejected = const [],
+  });
+
+  /// `don_vi` | `bo_phan` | `tai_khoan` | `van_ban`.
+  final String kind;
+  final String id;
+
+  /// Phiên bản ở máy chủ (gửi làm `base_version` khi sửa); `0` ⇒ bản ghi mới tạo ở máy này, máy chủ chưa nhận.
+  final int version;
+
+  /// Trường của bản ghi; bản ghi mới chưa gửi ⇒ dữ liệu của lệnh tạo.
+  final Map<String, Object?> data;
+
+  /// Hành động đang chờ gửi trên bản ghi này, theo thứ tự xếp.
+  final List<String> pendingActions;
+
+  /// Lệnh trên bản ghi này bị máy chủ từ chối, mới nhất trước.
+  final List<UnitRejection> rejected;
+
+  /// Có thay đổi của máy này máy chủ chưa nhận.
+  bool get unsent => pendingActions.isNotEmpty;
+
+  /// Chỉ có ở máy này (lệnh tạo chưa gửi).
+  bool get localOnly => version == 0;
+}
+
+/// Lệnh bị máy chủ từ chối.
+@immutable
+final class UnitRejection {
+  const UnitRejection({required this.key, required this.action, required this.code, required this.at});
+
+  final String key;
+  final String action;
+
+  /// `xung_dot` | `khong_du_quyen` | `khong_tim_thay` | `du_lieu_sai` | ...
+  final String code;
+  final DateTime at;
+}
+
+/// Chữ trên hộp xác nhận màn khoá (giao diện truyền vào, đã dịch).
+typedef UnitAuthText = ({String title, String reason});
+
+/// Dữ liệu chế độ Đơn vị (ADR-0022, TT4 mốc C): bọc bộ máy đồng bộ `tmylink-sync`, ký thách thức phiên bằng khoá thiết bị
+/// ([DeviceKeyStore], khoá riêng không vào Dart), phủ "Chưa gửi"/lệnh bị từ chối lên bản đệm, xử lý thu hồi.
+///
+/// Hai chế độ không lẫn dữ liệu: bản đệm đơn vị là tệp riêng ([unitCachePath]) với khoá riêng ([UnitSecretKeys]); lớp này
+/// KHÔNG đụng kho chế độ Trên máy. Thu hồi chỉ xoá phần đơn vị.
+///
+/// Giao diện nghe [ChangeNotifier]: [status] đổi hoặc [revision] tăng (bản đệm/hàng đợi đổi ⇒ đọc lại [items]).
+final class UnitRepository extends ChangeNotifier {
+  UnitRepository({
+    required this.env,
+    required this.activator,
+    required this.keys,
+    required this.storage,
+    required this.cachePath,
+    UnitEngineOpener? open,
+    this.stopTimeout = const Duration(seconds: 15),
+  }) : _open = open ?? RustUnitEngine.open;
+
+  final rust.UnitEnv env;
+  final UnitActivator activator;
+  final DeviceKeyStore keys;
+  final KeyStorage storage;
+  final String cachePath;
+  final UnitEngineOpener _open;
+
+  /// Chờ bộ máy báo `stopped` tối đa chừng này khi dừng (rồi vẫn nhả đối tượng).
+  final Duration stopTimeout;
+
+  UnitStatus _status = const UnitStatus(UnitPhase.inactive);
+  int _revision = 0;
+  UnitEngine? _engine;
+  StreamSubscription<rust.UnitEvent>? _sub;
+  Completer<void>? _stopped;
+
+  /// Lý do dừng đã biết (thu hồi, cần xác thực...): giữ tới khi bộ máy dừng, không để `offline` đè lên.
+  UnitStatus? _halt;
+  bool _disposed = false;
+  Future<void>? _starting;
+
+  UnitStatus get status => _status;
+
+  /// Tăng mỗi khi bản đệm hoặc hàng đợi lệnh đổi.
+  int get revision => _revision;
+
+  /// Bộ máy đang chạy (kể cả đang mất mạng).
+  bool get running => _engine != null;
+
+  void _set(UnitStatus s) {
+    if (_disposed || s == _status) return;
+    _status = s;
+    notifyListeners();
+  }
+
+  void _bump() {
+    if (_disposed) return;
+    _revision++;
+    notifyListeners();
+  }
+
+  /// Bắt đầu đồng bộ nếu máy đã kích hoạt VÀ đã xác nhận. Gọi lại khi đang chạy ⇒ không làm gì.
+  Future<void> start() => _starting ??= _start().whenComplete(() => _starting = null);
+
+  Future<void> _start() async {
+    if (_engine != null || _disposed) return;
+    final profile = await activator.current();
+    if (profile == null) return _set(const UnitStatus(UnitPhase.inactive));
+    if (!profile.confirmed) return _set(const UnitStatus(UnitPhase.unconfirmed));
+    final stored = await storage.read(UnitSecretKeys.dbKey);
+    if (stored == null) return _set(const UnitStatus(UnitPhase.failed, code: 'unit.db_key_missing'));
+    final List<int> dbKey;
+    try {
+      dbKey = base64Decode(stored);
+    } on FormatException {
+      return _set(const UnitStatus(UnitPhase.failed, code: 'unit.db_key_missing'));
+    }
+    _halt = null;
+    _set(const UnitStatus(UnitPhase.connecting));
+    final UnitEngine engine;
+    try {
+      engine = await _open(env: env, cachePath: cachePath, dbKey: dbKey, sign: _sign);
+    } on ApiError catch (e) {
+      return _set(UnitStatus(UnitPhase.failed, code: e.code));
+    }
+    if (_disposed) {
+      engine.dispose();
+      return;
+    }
+    _engine = engine;
+    _stopped = Completer<void>();
+    _sub = engine.events().listen(
+      _onEvent,
+      // Luồng hỏng/đóng mà chưa báo `stopped` (cầu nối hoảng): coi như đã dừng để không treo.
+      onError: (Object _) => unawaited(_onStopped()),
+      onDone: () => unawaited(_onStopped()),
+    );
+    _bump();
+  }
+
+  /// Ký thách thức phiên. Lõi Rust chờ hàm này; thất bại PHẢI trả rỗng, không ném.
+  Future<Uint8List> _sign(Uint8List data) async {
+    try {
+      return await keys.sign(data);
+    } on DeviceKeyException catch (e) {
+      switch (e.code) {
+        case 'device_key.auth_required':
+          _haltWith(const UnitStatus(UnitPhase.authRequired));
+        case 'device_key.invalidated' || 'device_key.missing':
+          _haltWith(UnitStatus(UnitPhase.keyLost, code: e.code));
+        default:
+        // Lỗi tạm của kho khoá ⇒ lõi lùi dần rồi thử lại.
+      }
+      return Uint8List(0);
+    } on Object {
+      return Uint8List(0);
+    }
+  }
+
+  /// Dừng bộ máy với lý do `s` (không tự thử lại vô ích: ký sẽ hỏng tới khi người dùng làm gì đó).
+  void _haltWith(UnitStatus s) {
+    if (_halt != null) return;
+    _halt = s;
+    _set(s);
+    _engine?.stop();
+  }
+
+  void _onEvent(rust.UnitEvent e) {
+    switch (e.kind) {
+      case rust.UnitEventKind.connecting:
+        if (_halt == null) _set(const UnitStatus(UnitPhase.connecting));
+      case rust.UnitEventKind.online:
+        if (_halt == null) _set(const UnitStatus(UnitPhase.online));
+      case rust.UnitEventKind.offline:
+        if (_halt == null) {
+          final ms = e.retryMs;
+          _set(
+            UnitStatus(
+              UnitPhase.offline,
+              code: e.code,
+              retryIn: ms == null ? null : Duration(milliseconds: ms.toInt()),
+            ),
+          );
+        }
+      case rust.UnitEventKind.dataChanged || rust.UnitEventKind.commandRejected:
+        _bump();
+      case rust.UnitEventKind.revoked:
+        _halt = const UnitStatus(UnitPhase.revoked);
+      case rust.UnitEventKind.replaced:
+        _halt ??= const UnitStatus(UnitPhase.replaced);
+      case rust.UnitEventKind.error:
+        // Lệch phiên bản giao thức (`cau_hinh`) hay bản đệm hỏng: thu hồi/xác thực (nếu đã biết) vẫn được ưu tiên.
+        _halt ??= UnitStatus(UnitPhase.failed, code: e.code);
+      case rust.UnitEventKind.stopped:
+        unawaited(_onStopped());
+    }
+  }
+
+  /// Bộ máy đã nhả bản đệm: nhả đối tượng, rồi (khi thu hồi) xoá tệp + khoá + hồ sơ.
+  Future<void> _onStopped() async {
+    final engine = _engine;
+    final done = _stopped;
+    if (engine == null || done == null) return;
+    _engine = null;
+    _stopped = null;
+    final sub = _sub;
+    _sub = null;
+    unawaited(sub?.cancel());
+    engine.dispose();
+    final halt = _halt ?? const UnitStatus(UnitPhase.inactive);
+    if (halt.phase == UnitPhase.revoked) {
+      try {
+        await activator.leave();
+      } on Object {
+        // Hồ sơ đã xoá trước (bước đầu của `leave`); phần còn lại thử lại ở lần mở app kế (`hasLocalData`).
+      }
+    }
+    _set(halt);
+    _bump();
+    done.complete();
+  }
+
+  /// Dừng đồng bộ (hàng đợi lệnh giữ nguyên trong bản đệm).
+  Future<void> stop() async {
+    await _starting;
+    final engine = _engine;
+    final done = _stopped;
+    if (engine == null || done == null) return;
+    _halt ??= const UnitStatus(UnitPhase.inactive);
+    engine.stop();
+    await done.future.timeout(stopTimeout, onTimeout: _onStopped);
+  }
+
+  /// Nối lại sau [UnitPhase.replaced] hoặc khi người dùng bấm "Thử lại".
+  Future<void> reconnect() async {
+    await stop();
+    await start();
+  }
+
+  /// Hỏi xác nhận màn khoá rồi đồng bộ lại (sau [UnitPhase.authRequired]). `false` ⇒ người dùng huỷ.
+  Future<bool> reauthenticate(UnitAuthText text) async {
+    if (_status.phase != UnitPhase.authRequired) return false;
+    final bool ok;
+    try {
+      ok = await keys.authenticate(title: text.title, reason: text.reason);
+    } on DeviceKeyException catch (e) {
+      if (e.code == 'device_key.no_lock_screen') _set(UnitStatus(UnitPhase.keyLost, code: e.code));
+      return false;
+    }
+    if (!ok) return false;
+    await stop();
+    await start();
+    return true;
+  }
+
+  /// Người dùng xác nhận họ tên + đơn vị ⇒ bắt đầu đồng bộ.
+  Future<void> confirm() async {
+    await activator.confirm();
+    await start();
+  }
+
+  /// Rời đơn vị trên máy này: dừng, xoá bản đệm + khoá + hồ sơ. Máy chủ giữ thiết bị tới khi quản trị thu hồi.
+  Future<void> leave() async {
+    await stop();
+    await activator.leave();
+    _halt = null;
+    _set(const UnitStatus(UnitPhase.inactive));
+    _bump();
+  }
+
+  UnitEngine _need() => _engine ?? (throw StateError('chế độ Đơn vị chưa chạy'));
+
+  /// Mọi bản ghi loại `kind`, phủ lệnh chờ gửi + lệnh bị từ chối; bản ghi mới tạo ở máy (`tao_<kind>` chưa gửi) đứng đầu.
+  Future<List<UnitItem>> items(String kind) async {
+    final e = _need();
+    final records = await e.records(kind);
+    final pending = await e.pending();
+    final failed = await e.failed();
+    final byId = <String, List<String>>{};
+    final created = <rust.UnitCommand>[];
+    final known = {for (final r in records) r.id};
+    for (final c in pending) {
+      final id = c.id;
+      if (id == null) continue;
+      if (!known.contains(id) && c.action == 'tao_$kind') {
+        created.add(c);
+      } else {
+        (byId[id] ??= []).add(c.action);
+      }
+    }
+    final rejectedById = <String, List<UnitRejection>>{};
+    for (final f in failed) {
+      final id = f.command.id;
+      if (id == null) continue;
+      (rejectedById[id] ??= []).add(_rejection(f));
+    }
+    return [
+      for (final c in created)
+        UnitItem(
+          kind: kind,
+          id: c.id!,
+          version: 0,
+          data: _object(c.dataJson),
+          pendingActions: [c.action, ...?byId[c.id]],
+          rejected: rejectedById[c.id] ?? const [],
+        ),
+      for (final r in records)
+        UnitItem(
+          kind: kind,
+          id: r.id,
+          version: r.version,
+          data: _object(r.dataJson),
+          pendingActions: byId[r.id] ?? const [],
+          rejected: rejectedById[r.id] ?? const [],
+        ),
+    ];
+  }
+
+  /// Một bản ghi (chưa phủ lệnh chờ).
+  Future<UnitItem?> item(String kind, String id) async {
+    final r = await _need().record(kind, id);
+    if (r == null) return null;
+    return UnitItem(kind: kind, id: r.id, version: r.version, data: _object(r.dataJson));
+  }
+
+  /// Xếp lệnh người dùng vừa thao tác (gửi ngay nếu trực tuyến; không thì nằm "Chưa gửi"). Trả khoá lệnh.
+  Future<String> send(String action, {String? id, int? baseVersion, Map<String, Object?> data = const {}}) async {
+    final k = await _need().enqueue(action: action, id: id, baseVersion: baseVersion, dataJson: jsonEncode(data));
+    _bump();
+    return k;
+  }
+
+  /// Gộp thêm trường vào lệnh chưa gửi `key` (sửa tiếp khi đang ngoại tuyến); `false` ⇒ lệnh đã rời máy, gọi [send].
+  Future<bool> amend(String key, Map<String, Object?> data) async {
+    final ok = await _need().mergePending(key, jsonEncode(data));
+    if (ok) _bump();
+    return ok;
+  }
+
+  /// Lệnh bị từ chối, mới nhất trước.
+  Future<List<UnitRejection>> rejections() async => [for (final f in await _need().failed()) _rejection(f)];
+
+  /// Số lệnh chờ gửi.
+  Future<int> unsentCount() async => (await _need().pending()).length;
+
+  /// Gửi lại lệnh bị từ chối (vd. sau `xung_dot`, với `baseVersion` mới người dùng đã xem).
+  Future<bool> retry(String key, {int? baseVersion}) async {
+    final ok = await _need().retryFailed(key, baseVersion);
+    if (ok) _bump();
+    return ok;
+  }
+
+  /// Bỏ hẳn lệnh bị từ chối.
+  Future<bool> discard(String key) async {
+    final ok = await _need().dropFailed(key);
+    if (ok) _bump();
+    return ok;
+  }
+
+  static UnitRejection _rejection(rust.UnitFailedCommand f) => UnitRejection(
+    key: f.command.key,
+    action: f.command.action,
+    code: f.code,
+    at: DateTime.fromMillisecondsSinceEpoch(f.atMs, isUtc: true),
+  );
+
+  static Map<String, Object?> _object(String json) {
+    try {
+      final v = jsonDecode(json);
+      if (v is Map<String, Object?>) return v;
+    } on FormatException {
+      // Lõi chỉ lưu đối tượng JSON; hỏng ⇒ bản ghi rỗng thay vì làm sập cả danh sách.
+    }
+    return const {};
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    final engine = _engine;
+    _engine = null;
+    unawaited(_sub?.cancel());
+    if (engine != null) {
+      engine.stop();
+      engine.dispose();
+    }
+    super.dispose();
+  }
+}
+
+/// Bộ kích hoạt cho giao diện: như `inner` nhưng xác nhận ⇒ bắt đầu đồng bộ, rời đơn vị ⇒ DỪNG đồng bộ trước rồi mới xoá
+/// (Windows không xoá được bản đệm đang mở).
+final class UnitSyncActivator implements UnitActivator {
+  const UnitSyncActivator(this.inner, this.data);
+
+  final UnitActivator inner;
+  final UnitRepository data;
+
+  @override
+  String? parseCode(String input) => inner.parseCode(input);
+
+  @override
+  Future<UnitProfile?> current() => inner.current();
+
+  @override
+  Future<bool> hasLocalData() => inner.hasLocalData();
+
+  @override
+  Future<UnitProfile> activate(String code) => inner.activate(code);
+
+  @override
+  Future<UnitProfile> confirm() async {
+    final p = await inner.confirm();
+    await data.start();
+    return p;
+  }
+
+  @override
+  Future<void> leave() => data.leave();
+}

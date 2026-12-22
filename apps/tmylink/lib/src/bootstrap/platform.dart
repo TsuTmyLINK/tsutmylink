@@ -15,6 +15,7 @@ import '../services/system_badge.dart';
 import '../services/system_directory.dart';
 import '../services/table_files.dart';
 import '../services/unit_mode.dart';
+import '../services/unit_repository.dart';
 import '../services/update_gate.dart';
 import '../services/url_opener.dart';
 
@@ -96,6 +97,9 @@ abstract interface class PlatformBindings {
 
   /// Kích hoạt chế độ Đơn vị (TT4); `null` khi bản dựng không bật (`TMY_UNIT`) hoặc nền tảng không có kho khoá thiết bị.
   UnitActivator? get unit;
+
+  /// Dữ liệu + đồng bộ chế độ Đơn vị (TT4 mốc C); `null` khi [unit] là `null`.
+  UnitRepository? get unitData;
 
   /// Liên kết kích hoạt mở app từ ngoài (Android App Link); nơi khác bản rỗng.
   UnitLinkSource get unitLinks;

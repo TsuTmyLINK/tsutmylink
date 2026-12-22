@@ -163,6 +163,16 @@ fn phan_tu(b: &BanGhi) -> Value {
 
 /// Bản đệm đã kích hoạt, có ảnh chụp ở `seq` 5 chứa `san` bản ghi; máy giả chạy `xu_ly` + kịch bản `ws`.
 fn dung(san: &[BanGhi], xu_ly: XuLy, ws: Vec<KetQua<Vec<SuKienWs>>>) -> Thu {
+    dung_voi(san, xu_ly, ws, |b| b)
+}
+
+/// Như [`dung`], `chinh` đổi cấu hình bộ máy (chu kỳ kéo...).
+fn dung_voi(
+    san: &[BanGhi],
+    xu_ly: XuLy,
+    ws: Vec<KetQua<Vec<SuKienWs>>>,
+    chinh: impl FnOnce(DongBo<MangGia, KyGia>) -> DongBo<MangGia, KyGia>,
+) -> Thu {
     let d = tempfile::tempdir().unwrap();
     let mut bd = BanDem::mo(
         &d.path().join("dv.db"),
@@ -198,7 +208,7 @@ fn dung(san: &[BanGhi], xu_ly: XuLy, ws: Vec<KetQua<Vec<SuKienWs>>>) -> Thu {
         cho_phep_http_cuc_bo: false,
     };
     let (bo_may, dk, su_kien) = DongBo::moi(MangGia(may.clone()), KyGia, &ch, bd);
-    let bo_may = bo_may.voi_lui_dan(LuiDan::moi(Duration::from_millis(100), Duration::from_secs(2)));
+    let bo_may = chinh(bo_may.voi_lui_dan(LuiDan::moi(Duration::from_millis(100), Duration::from_secs(2))));
     Thu {
         may,
         dk,
@@ -426,6 +436,46 @@ async fn dong_4409_chup_lai_va_4408_keo_http() {
         .filter(|d| d.starts_with("WS "))
         .collect();
     assert_eq!(ws, ["WS /v1/ws?tu=5", "WS /v1/ws?tu=12", "WS /v1/ws?tu=14"]);
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// Thiết bị ít việc (WebSocket không đẩy gì): tới chu kỳ kéo ⇒ lượt nối kế kéo `thay-doi` qua HTTP, con trỏ tiến qua thay
+/// đổi không thấy (`den`) dù không có bản ghi mới; lượt nối đầu KHÔNG kéo.
+#[tokio::test(start_paused = true)]
+async fn keo_http_dinh_ky_doi_con_tro_khi_it_viec() {
+    let xu_ly: XuLy = Box::new(move |duong, _| match duong {
+        "/v1/thay-doi?tu=5" => Some(phan_hoi(
+            200,
+            &json!({"v": 1, "den": 40, "con_nua": false, "thay_doi": []}),
+        )),
+        _ => None,
+    });
+    // Mỗi WebSocket im lặng ⇒ đóng sau `IM_LANG_TOI_DA` (75 giây ảo, quá chu kỳ 60 giây) ⇒ nối lại.
+    let mut t = dung_voi(&[], xu_ly, vec![Ok(vec![]), Ok(vec![])], |b| {
+        b.voi_chu_ky_keo(Duration::from_secs(60))
+    });
+    for _ in 0..2 {
+        t.cho(truc_tuyen).await;
+    }
+    let nk: Vec<String> = t
+        .may
+        .nhat_ky()
+        .into_iter()
+        .filter(|d| d.starts_with("WS ") || d.starts_with("/v1/thay-doi"))
+        .collect();
+    assert_eq!(nk, ["WS /v1/ws?tu=5", "/v1/thay-doi?tu=5", "WS /v1/ws?tu=40"]);
+    assert_eq!(t.con_tro(), Some(40));
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// Chưa tới chu kỳ kéo (mặc định 6 giờ) ⇒ nối lại không kéo HTTP.
+#[tokio::test(start_paused = true)]
+async fn chua_toi_chu_ky_khong_keo() {
+    let mut t = dung(&[], Box::new(khong_co), vec![Ok(vec![]), Ok(vec![])]);
+    for _ in 0..2 {
+        t.cho(truc_tuyen).await;
+    }
+    assert_eq!(t.may.dem("/v1/thay-doi"), 0, "{:?}", t.may.nhat_ky());
     assert!(t.dung_va_cho().await.is_ok());
 }
 

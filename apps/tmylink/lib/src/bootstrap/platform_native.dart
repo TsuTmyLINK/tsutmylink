@@ -32,6 +32,7 @@ import '../services/system_badge.dart';
 import '../services/system_directory.dart';
 import '../services/table_files.dart';
 import '../services/unit_mode.dart';
+import '../services/unit_repository.dart';
 import '../services/update_gate.dart';
 import '../services/url_opener.dart';
 import 'platform.dart';
@@ -107,15 +108,24 @@ final class _NativeBindings implements PlatformBindings {
   @override
   final AppWindow window = Platform.isAndroid ? const ChannelAppWindow() : const NoAppWindow();
   @override
-  late final UnitActivator? unit = _unit();
+  late final UnitActivator? unit = switch ((_unitActivator, unitData)) {
+    (final a?, final d?) => UnitSyncActivator(a, d),
+    _ => null,
+  };
+  @override
+  late final UnitRepository? unitData = _unitData();
   @override
   final UnitLinkSource unitLinks = Platform.isAndroid && unitBuildEnv() != null
       ? ChannelUnitLinkSource()
       : const NoUnitLinks();
 
-  UnitActivator? _unit() {
+  late final DeviceKeyStore? _unitKeys = unitBuildEnv() == null ? null : platformDeviceKeyStore();
+
+  late final RustUnitActivator? _unitActivator = _activator();
+
+  RustUnitActivator? _activator() {
     final env = unitBuildEnv();
-    final keys = platformDeviceKeyStore();
+    final keys = _unitKeys;
     if (env == null || keys == null) return null;
     return RustUnitActivator(
       env: env,
@@ -124,6 +134,13 @@ final class _NativeBindings implements PlatformBindings {
       cachePath: unitCachePath(_path),
       lockEnabled: () => AppLockController.readEnabled(storage),
     );
+  }
+
+  UnitRepository? _unitData() {
+    final a = _unitActivator;
+    final keys = _unitKeys;
+    if (a == null || keys == null) return null;
+    return UnitRepository(env: a.env, activator: a, keys: keys, storage: storage, cachePath: a.cachePath);
   }
 
   @override

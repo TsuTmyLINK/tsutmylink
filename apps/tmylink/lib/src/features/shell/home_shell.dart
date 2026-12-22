@@ -52,6 +52,8 @@ class _HomeShellState extends State<HomeShell> {
         AppScope.of(context).platform.unitLinks.listen(() => unawaited(_openUnitLink()));
         WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_openUnitLink()));
       }
+      // Đồng bộ chế độ Đơn vị (TT4 mốc C): chỉ chạy khi máy đã kích hoạt VÀ đã xác nhận; chưa thì không làm gì.
+      unawaited(AppScope.of(context).platform.unitData?.start());
     }
     // Bấm thông báo nhắc việc ⇒ sang Sổ văn bản (màn khoá app, nếu bật, vẫn che phía trên).
     final next = AppScope.of(context).reminders.openDocuments;
