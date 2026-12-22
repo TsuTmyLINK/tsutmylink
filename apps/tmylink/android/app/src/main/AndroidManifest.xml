@@ -54,6 +54,22 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- App Link kích hoạt chế độ Đơn vị (TT4): `https://tmylink.tsumind.com/kich-hoat#<MÃ>` mở thẳng app (xác minh bằng
+             site/public/.well-known/assetlinks.json). Bí danh chỉ bật ở bản dựng TMY_UNIT=staging (`unitLinkEnabled`, build.gradle.kts).
+             Mã nằm sau `#` nên không tới máy chủ website; app đọc liên kết qua kênh `com.tsumind.tmylink/unit_link`. -->
+        <activity-alias
+            android:name=".UnitActivationLink"
+            android:targetActivity=".MainActivity"
+            android:enabled="${unitLinkEnabled}"
+            android:exported="true">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="tmylink.tsumind.com" android:path="/kich-hoat" />
+                <data android:scheme="https" android:host="tmylink.tsumind.com" android:path="/kich-hoat/" />
+            </intent-filter>
+        </activity-alias>
         <!-- flutter_local_notifications: hiện thông báo đã hẹn giờ + khôi phục lịch sau khởi động / cập nhật app. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
@@ -69,6 +85,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Liên kết kích hoạt có bộ xử lý riêng (kênh unit_link): tắt định tuyến deep link mặc định của Flutter. -->
+        <meta-data
+            android:name="flutter_deeplinking_enabled"
+            android:value="false" />
         <!-- Mở tệp đính kèm bằng app khác (ADR-0016): không export, chỉ cấp quyền đọc tạm theo từng Intent. -->
         <provider
             android:name="androidx.core.content.FileProvider"
