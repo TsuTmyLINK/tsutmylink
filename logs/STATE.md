@@ -22,6 +22,14 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **22/12 - TT2 mốc B XONG mã** (nhánh `tt2/moc-b-quan-tri-don-vi`, PR #139, phiếu `BG-0024`): `admin/worker/don-vi.ts` 10 đường gọi `QuanTriApi`
+  qua binding `API` (chỉ staging), ánh xạ `chu` ⇒ hệ thống / `quan_tri` ⇒ tài khoản quản trị đơn vị qua `gan_don_vi` (D1 `0006`), trần thân 8 MiB
+  chỉ cho khôi phục, tab "Đơn vị" + QR (`uqr@0.1.3`), THREAT_MODEL T63 + T65. Admin 249 test + typecheck + lint + build ĐẠT. Lệch phiếu: kiểm
+  toán sau RPC không rào `TK_CON` (lý do trong `don-vi.ts`). Máy mới: đã thêm target `wasm32-unknown-unknown` (test admin chạy được).
+  **Bước kế**: rà opus độc lập ⇒ `duyet-pr.py --gop` ⇒ deploy staging từ máy (`wrangler d1 migrations apply DB --remote --env staging` + deploy)
+  ⇒ 👤 nghiệm thu trên `quantri-tmylink-thu.tsumind.com` (tạo đơn vị thử, cấp mã, kích hoạt bằng `server/scripts/nghiem-thu-thu.mjs`) + duyệt
+  bố cục tab Đơn vị. CI production sẽ áp 0006 lên D1 production (chỉ thêm bảng; Worker production không có `API` ⇒ 503).
+
 - **22/12 - Rà soát sau cài lại máy (SSD hỏng 21/12)**: không mất việc. 9 tệp chưa theo dõi trên `main` là bản cũ của nhánh TT2 (đã dời ra
   thư mục tạm); nhánh `cuu/20261222-wip-tsutmylink` nằm gọn trong commit TT2 `b864572` (xoá được). Máy mới thiếu bộ công cụ ⇒ đã cài Node
   26.15.0 (`~/tools/node-v26.15.0-linux-x64`, kiểm SHA-256) + Rust 1.99.1 (rustup đã kiểm tổng); **Flutter 3.50.3 chưa cài** (cần trước TT4).

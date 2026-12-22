@@ -65,7 +65,13 @@
 
 ## Kết quả
 
-(phiên nhận điền)
+- 22/12 (`agent-tsutmylink`): làm đủ mục 2.1-2.10 trên nhánh `tt2/moc-b-quan-tri-don-vi`, PR #139. Admin: 249 test (20 test mới ở
+  `admin/test/don-vi.test.ts`, `API` giả ở `admin/test/api-gia.ts`, ma trận quyền phủ 5 quyền `don_vi.*`) + typecheck + lint + build ĐẠT.
+- Lệch thiết kế (có lý do): (a) kiểm toán sau RPC KHÔNG rào `TK_CON` - thay đổi đã nằm ở DO, rào chỉ làm mất dấu vết; (b) thêm `UNIQUE (don_vi,
+  tai_khoan_don_vi)` để một tài khoản đơn vị không gắn cho hai người; (c) `tao_don_vi` băm `{ten, bo_phan: JSON mảng tên, ho_ten, chuc_vu}`,
+  gắn băm `{tai_khoan, tai_khoan_don_vi}`, gỡ băm `don_vi.go_gan` + `{tai_khoan}`; (d) phần thuần dùng chung đặt ở `admin/worker/lenh-don-vi.ts`
+  (giao diện import thẳng).
+- Còn mục 2.11: gộp, deploy staging, nghiệm thu thật, 👤 duyệt bố cục. Xem STATE.
 
 ## Bài học rút ra
 
