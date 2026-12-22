@@ -695,7 +695,7 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 - [x] Mã: danh tính từ JWT (`worker/danh-tinh.ts`), CSRF header `x-tmy-yeu-cau` + Origin + `Sec-Fetch-Site`, đường nhạy `/nhay/api/` (`aud` riêng + `iat` ≤ 15 phút, 403), băm hành động mọi thao tác nhạy, gỡ passkey/mời/phiên/thử thách, người phát hành không còn đòi passkey, tăng tập người phát hành cũng cần duyệt khi hai người bật, chống trùng email Gmail
 - [x] Giao diện: thêm người = email + vai trò; bỏ màn đăng nhập/kích hoạt/passkey; cột "Vào gần nhất (phiên Access)"; chuyển trang `/nhay/xac-nhan` khi phiên nhạy hết hạn
 - [x] Migration `0005` chỉ thêm cột `thay_luc` (không phá huỷ - CI áp migration trước deploy); `tao-chu-dau-tien.mjs` ghi thẳng chủ hoạt động, khẩn cấp có `--email-cu`
-- [ ] Migration `0006` gỡ bảng passkey/lời mời/phiên/thử thách - PR sau, khi production chạy ổn ≥ 7 ngày + sao lưu D1 (runbook mục 6)
+- [ ] Migration `0007` (0006 đã dùng cho `gan_don_vi`, TT2 mốc B) gỡ bảng passkey/lời mời/phiên/thử thách - PR sau, khi production chạy ổn ≥ 7 ngày + sao lưu D1 (runbook mục 6)
 - [x] `kiem-cau-hinh.mjs` (ACCESS_AUD_NHAY bắt buộc khi deploy, không giao/trùng AUD) + runbook mục 3a, 4, 5, 6
 - [x] Test (215): ma trận vai trò × hành động, CSRF, đường nhạy sai `aud`/`iat`, open redirect, email lạ, khoá, luật hai người tăng/giảm, đề nghị gắn vân tay đích; rà opus độc lập trên diff 2 lượt (CHƯA ĐẠT ⇒ sửa C1 ⇒ ĐẠT CÓ GÓP Ý, góp ý đã làm)
 - [x] ADR-0019 L3/L6 trỏ ADR-0020, THREAT_MODEL bản 13, bỏ "2 passkey" ở QT7; `huong-dan.astro` không nói về trang quản trị (không cần sửa)
@@ -844,7 +844,10 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 - [ ] Trang quản trị (sau Access): đơn vị, bộ phận, tài khoản, vai trò, phụ trách bộ phận; cấp mã kích hoạt (QR + 12 ký tự, 24 giờ, băm);
   danh sách thiết bị, thu hồi; khoá tài khoản (21/12 mốc A: máy chủ xong - `server/src/quan-tri.ts` (`QuanTriApi`: `danhSachDonVi`, `taoDonVi`,
   `tongQuan`, `lenh` [sua_co_cau, tao/sua/khoa_tai_khoan, cap_ma_kich_hoat, thu_hoi_thiet_bi], `nhatKy`, `khoiPhuc`), 11 test; **còn mốc B**:
-  giao diện + service binding `API` ở `admin/wrangler.jsonc` + bảng gắn tài khoản trang quản trị ⇒ `quan_tri` đơn vị)
+  giao diện + service binding `API` ở `admin/wrangler.jsonc` + bảng gắn tài khoản trang quản trị ⇒ `quan_tri` đơn vị) (22/12 mốc B: mã XONG -
+  nhánh `tt2/moc-b-quan-tri-don-vi`: `admin/worker/don-vi.ts` 10 đường, `lenh-don-vi.ts` dùng chung băm, D1 `0006_gan_don_vi`, tab "Đơn vị"
+  `admin/web/don-vi.ts` + QR `uqr@0.1.3`, 20 test mới; **còn**: gộp PR, deploy staging từ máy (áp 0006), nghiệm thu thật trên staging,
+  👤 duyệt bố cục tab Đơn vị. Việc gỡ bảng passkey ghi ở 0005 dời sang migration **0007**)
 - [x] Kích hoạt + đăng nhập bằng khoá thiết bị (ký thách thức, phiên 10 phút ràng buộc thiết bị); tối đa 3 thiết bị; thu hồi đóng WebSocket
   ngay (21/12: `server/src/phien.ts`, `khoa-thiet-bi.ts`, migration D1 `0003`, lược đồ DO V3; 14 test; `dongKetNoi` đóng 4401/4409 theo nhãn
   thiết bị - WebSocket chấp nhận + gắn nhãn ở TT3)
@@ -861,7 +864,8 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
   3 test; STRICT: không - xem ghi chú đầu Phase)
 - [ ] Rà lại đường `/thu/*` của staging (T62) khi kích hoạt + phiên thật chạy (gỡ phần gửi lệnh thay thiết bị); nối khôi phục production vào trang quản trị (RPC qua service binding,
   ứng dụng Access nhạy - T63) (21/12: `/thu/lenh` đã gỡ, thêm `/thu/ma-kich-hoat`; `QuanTriApi.khoiPhuc` chỉ chủ hệ thống; **còn mốc B**: nút
-  trang quản trị sau `/nhay/*`)
+  trang quản trị sau `/nhay/*`) (22/12 mốc B: nút khôi phục `POST /nhay/api/don-vi/{dv}/khoi-phuc` xong mã, T63/T65; còn nghiệm thu staging;
+  rà lại `/thu/*` sau khi trang quản trị cấp mã thật được)
 - [x] Test sinh tự động MỌI tổ hợp vai trò × hành động × phạm vi (cùng bộ phận / khác bộ phận / khác đơn vị / không liên quan): sai quyền ⇒
   `403`, không lộ tồn tại; test thu hồi; test không tự nâng quyền (21/12: `test/ma-tran-quyen.test.ts` - bảng chân trị viết tay × quyen.json,
   12 người × 16 phạm vi × mọi hành động + mọi đối tượng xem; đầu-cuối qua `/v1/lenh`: không thấy ⇒ câu trả lời GIỐNG HỆT bản ghi không tồn

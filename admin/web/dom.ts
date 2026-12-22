@@ -60,6 +60,23 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'can-nguoi-thu-hai': 'Việc này cần một người phát hành thứ hai.',
   'dieu-kien-da-doi': 'Điều kiện phát hành vừa thay đổi giữa chừng. Tải lại rồi thử lại.',
   'r2-doi': 'Có bản khác vừa lên trong lúc ký. Xem lịch sử rồi thử lại.',
+  'chua-noi-api': 'Môi trường này chưa nối máy chủ đơn vị.',
+  'loi-may-chu': 'Máy chủ đơn vị đang lỗi. Thử lại sau.',
+  'du-lieu-sai': 'Dữ liệu chưa hợp lệ, xem lại các trường đã nhập.',
+  'truong-la': 'Dữ liệu có trường không được phép.',
+  'khong-tim-thay': 'Không tìm thấy (có thể vừa bị xoá). Tải lại.',
+  'trang-thai-sai': 'Trạng thái hiện tại không cho phép việc này (vd. bộ phận còn người, tài khoản đang khoá). Tải lại rồi xem lại.',
+  'nguoi-khong-hop-le': 'Người hoặc bộ phận đã chọn không hợp lệ.',
+  'qua-nhieu': 'Thao tác quá nhanh, đợi một lát rồi thử lại.',
+  'bo-phan': 'Danh sách bộ phận không hợp lệ (tên 1-200 ký tự, không trùng, tối đa 200).',
+  'ho-ten': 'Họ tên không hợp lệ (1-200 ký tự).',
+  'chuc-vu': 'Chức vụ tối đa 200 ký tự.',
+  'lenh': 'Lệnh không hợp lệ.',
+  'ban': 'Tệp sao lưu không hợp lệ.',
+  'tai-khoan': 'Tài khoản trang phải là Quản trị viên đang hoạt động.',
+  'tai-khoan-don-vi': 'Tài khoản đơn vị phải là Quản trị đơn vị đang hoạt động.',
+  'da-gan': 'Đã gắn rồi (hoặc tài khoản đơn vị này đã gắn với người khác).',
+  'qua-lon': 'Dữ liệu gửi lên quá lớn.',
 };
 
 // Hộp thoại nhập lý do (thao tác nhạy luôn kèm lý do bằng chữ - L6).
