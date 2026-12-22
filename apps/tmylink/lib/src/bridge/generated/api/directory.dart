@@ -15,7 +15,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'table_io.dart';
 
-// These functions are ignored because they are not marked as `pub`: `found`, `group_dto`, `installed_dto`, `key_from`, `lock`, `preview`, `system_dto`, `to_i64`, `to_u32`, `utf16_ranges`
+// These functions are ignored because they are not marked as `pub`: `found`, `group_dto`, `installed_dto`, `key_from`, `lock`, `once_key`, `preview`, `system_dto`, `to_i64`, `to_u32`, `utf16_ranges`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `OnceKey`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `load_or_create`
 

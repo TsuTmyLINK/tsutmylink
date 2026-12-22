@@ -27,7 +27,7 @@ use crate::loi::{KetQua, Loi};
 use crate::lui_dan::LuiDan;
 use crate::mang::{CauHinh, KenhWs, Mang, SuKienWs};
 use crate::thong_diep::{
-    LoaiKetQua, TRAN_LO, ThongDiepWs, chuoi_ky_phien, doc_ket_qua_lenh, doc_kich_hoat, doc_phien,
+    KichHoat, LoaiKetQua, TRAN_LO, ThongDiepWs, chuoi_ky_phien, doc_ket_qua_lenh, doc_kich_hoat, doc_phien,
     doc_thach_thuc, doc_trang_anh_chup, doc_trang_thay_doi, doc_ws, dung_kich_hoat, dung_lo, dung_phien,
     dung_thach_thuc,
 };
@@ -525,7 +525,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
 }
 
 /// Kích hoạt thiết bị bằng mã quản trị cấp (dong-bo.md mục 2.3) và ghi danh tính vào bản đệm (phải trống).
-/// `khoa_cong_khai_spki` là SPKI DER của khoá P-256 vừa sinh trong kho khoá phần cứng.
+/// `khoa_cong_khai_spki` là SPKI DER của khoá P-256 vừa sinh trong kho khoá phần cứng. Trả trọn kết quả máy chủ (kèm họ
+/// tên + tên đơn vị để màn kích hoạt xác nhận "đúng người, đúng đơn vị").
 pub async fn kich_hoat<M: Mang>(
     mang: &M,
     ban_dem: &mut BanDem,
@@ -533,7 +534,7 @@ pub async fn kich_hoat<M: Mang>(
     khoa_cong_khai_spki: &[u8],
     ten_thiet_bi: &str,
     nen_tang: &str,
-) -> KetQua<DanhTinh> {
+) -> KetQua<KichHoat> {
     if !(1..=64).contains(&ma.len()) || !ma.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-') {
         return Err(Loi::LenhSai("mã kích hoạt"));
     }
@@ -551,11 +552,10 @@ pub async fn kich_hoat<M: Mang>(
         return Err(r.thanh_loi());
     }
     let k = doc_kich_hoat(&r.than)?;
-    let dt = DanhTinh {
-        thiet_bi: k.thiet_bi,
-        tai_khoan: k.tai_khoan,
-        don_vi: k.don_vi,
-    };
-    ban_dem.dat_danh_tinh(&dt)?;
-    Ok(dt)
+    ban_dem.dat_danh_tinh(&DanhTinh {
+        thiet_bi: k.thiet_bi.clone(),
+        tai_khoan: k.tai_khoan.clone(),
+        don_vi: k.don_vi.clone(),
+    })?;
+    Ok(k)
 }

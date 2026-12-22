@@ -903,8 +903,13 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
     ghi/lệnh lỗi/danh tính/con trỏ và không thử lại; `410` khi nâng cấp WS + 4409 ⇒ ảnh chụp nhiều trang thay trọn; 4408 ⇒ kéo HTTP; `400`
     trên lô ⇒ tách tới khi cô lập lệnh hỏng (thứ tự lô 3,1,2,1,1); 4000 ⇒ dừng không nối lại; `401` thường ⇒ phiên mới, gửi lại cùng `khoa`.
     6/6 ĐẠT; thử ngược (làm hỏng 4 nhánh bộ máy) ⇒ 4 test đỏ.
-    **CÒN**: FFI `flutter_rust_bridge` (cần cài
-    Flutter 3.50.3 + codegen 2.13.0 trước); THREAT_MODEL (bộ đọc, bản đệm, thu hồi) + ARCHITECTURE + dong-bo.md (luật dời base_version,
+    22/12 (phiên 2): FFI `crates/tmylink-ffi/src/api/unit_sync.rs` - `unit_activate` (trả họ tên + tên đơn vị để xác nhận; `kich_hoat`
+    giờ trả trọn `KichHoat`), `UnitSync.open` + `events()` (luồng sự kiện, runtime tokio riêng 2 luồng), đọc bản ghi, xếp/gộp lệnh, lệnh
+    lỗi thử lại/bỏ, `unit_wipe_cache`; ký qua callback Dart (khoá riêng không qua cầu; Dart trả rỗng khi thất bại, future chạy trong tác
+    vụ riêng + hạn 2 phút ⇒ ngoại lệ lọt qua chỉ thành `Loi::Ky`); máy chủ chỉ chọn trong `UnitEnv` (production/staging). 5 test FFI;
+    Dart sinh lại, `flutter analyze` sạch; deny/vet ĐẠT (không crate mới). Máy đã có Flutter 3.50.3 (`~/tools/flutter-3.50.3`, commit
+    khớp ghim CI) + codegen 2.13.0.
+    **CÒN**: THREAT_MODEL (bộ đọc, bản đệm, thu hồi) + ARCHITECTURE + dong-bo.md (luật dời base_version,
     giao diện phủ lệnh chờ, khuôn kích hoạt trả đối tượng); PR + rà opus làn C (workflow đổi).
 - [ ] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa
   chừng xoá bản đệm; đo độ trễ p95

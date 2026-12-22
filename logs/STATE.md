@@ -24,7 +24,8 @@
 
 - **22/12 - TT3 mốc B ĐANG LÀM** (nhánh `tt3/moc-b-tmylink-sync`, ĐÃ ĐẨY): crate `tmylink-sync` xong lõi (thông điệp, bản đệm SQLCipher + hàng
   đợi bền, phiên ES256, WebSocket, lùi dần, thu hồi) - 20 test đơn vị + test hai thiết bị với máy chủ local ĐẠT (chi tiết + mục CÒN trong PLAN
-  Phase TT3). Test bộ máy với máy chủ giả `tests/may_gia.rs` XONG (6 kịch bản, thử ngược đỏ). **Bước kế**: cài Flutter 3.50.3 + `flutter_rust_bridge_codegen` 2.13.0 ⇒ FFI ⇒ chạy test trên staging
+  Phase TT3). Test bộ máy với máy chủ giả `tests/may_gia.rs` XONG (6 kịch bản, thử ngược đỏ). FFI `api/unit_sync.rs` XONG (Flutter 3.50.3
+  + codegen 2.13.0 đã cài ở `~/tools`). **Bước kế**: tài liệu (THREAT_MODEL, ARCHITECTURE, dong-bo.md) ⇒ chạy test trên staging
   (`set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; set +a`, `TMYLINK_API_GOC=https://api-thu-tmylink.tsumind.com`) ⇒ tài liệu ⇒ PR (làn C).
   Máy mới thiếu nightly + cargo-fuzz (fuzz `sync_message` chưa chạy cục bộ - CI chạy). Phiếu `20261222_XD-day-github` ĐÓNG.
 
