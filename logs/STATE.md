@@ -22,13 +22,11 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- **22/12 - TT3 mốc B ĐANG LÀM** (nhánh `tt3/moc-b-tmylink-sync`, ĐÃ ĐẨY): crate `tmylink-sync` xong lõi (thông điệp, bản đệm SQLCipher + hàng
-  đợi bền, phiên ES256, WebSocket, lùi dần, thu hồi) - 20 test đơn vị + test hai thiết bị với máy chủ local ĐẠT (chi tiết + mục CÒN trong PLAN
-  Phase TT3). Test bộ máy với máy chủ giả `tests/may_gia.rs` XONG (6 kịch bản, thử ngược đỏ). FFI `api/unit_sync.rs` XONG (Flutter 3.50.3
-  + codegen 2.13.0 đã cài ở `~/tools`). Tài liệu XONG (THREAT_MODEL T56/T61/T66, ARCHITECTURE, dong-bo.md, openapi kích hoạt). **Bước kế** (ngữ cảnh mới): mở PR
-  nhánh này ⇒ rà opus độc lập làn C (rust.yml đổi) ⇒ chạy `hai_thiet_bi` trên staging
-  (`set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; set +a`, `TMYLINK_API_GOC=https://api-thu-tmylink.tsumind.com`) ⇒ job CI chạy `hai_thiet_bi` với máy chủ local.
-  Máy mới thiếu nightly + cargo-fuzz (fuzz `sync_message` chưa chạy cục bộ - CI chạy). Phiếu `20261222_XD-day-github` ĐÓNG.
+- **22/12 - TT3 XONG (mốc B gộp qua PR #146)** (nhánh `tt3/moc-b-tmylink-sync`): crate `tmylink-sync` + FFI `unit_sync.rs` + fuzz
+  `sync_message` (CI ĐẠT) + workflow mới `dong-bo.yml` (hai thiết bị với máy chủ local mỗi PR, ĐẠT). **Nghiệm thu staging: p95 223 ms**
+  (30 mẫu), ngoại tuyến + mạng chập chờn áp đúng một lần. Rà opus độc lập ĐẠT CÓ GÓP Ý ⇒ sửa ở `620027e` (race gộp lệnh, thu hồi, thứ tự
+  `Stopped`, hạn đọc, `phien_ban_la`, DER 64 byte) ⇒ rà lại ĐẠT. Chuyển TT4: kéo HTTP định kỳ để dời con trỏ khi ít việc. Máy mới vẫn
+  thiếu nightly + cargo-fuzz (fuzz chạy trên CI). **Bước kế: Phase TT4** (app chế độ Đơn vị - Sonnet, Opus rà).
 
 - **22/12 - TT3 mốc A (máy chủ) XONG mã + nghiệm thu staging** (nhánh `tt3/dong-bo-may-chu`): `GET /v1/thay-doi` (lọc quyền, `thu_hoi` chỉ tới
   người từng thấy qua `thay_doi.pham_vi`, `den` tiến qua thay đổi không thấy), `GET /v1/anh-chup` (con trỏ mờ, `seq` cố định), `GET /v1/ws`

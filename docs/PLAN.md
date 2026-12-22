@@ -874,7 +874,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 **Nghiệm thu**: ma trận quyền xanh 100 %; công chức A không đọc được bất kỳ trường nào của văn bản chỉ giao cho B qua mọi điểm cuối (kể cả
 `thay-doi`, `ws`, `tep`). Rà độc lập opus. **Mô hình**: Opus
 
-### Phase TT3 - Giao thức đồng bộ thời gian thực - 🟡 mốc A (máy chủ) XONG 22/12, còn mốc B (`tmylink-sync` + test hai thiết bị)
+### Phase TT3 - Giao thức đồng bộ thời gian thực - ✅ XONG 22/12 (mốc A PR #144, mốc B PR #146)
 
 > Mốc A (nhánh `tt3/dong-bo-may-chu`): lược đồ DO V4 (`thay_doi.pham_vi`, `tai_khoan.quyen_seq`, `diem_nen`); "từng thấy" tính từ phạm vi sau mỗi
 > lần đổi (không lưu tập đã gửi theo thiết bị - không ghi khi đọc); WebSocket xác thực bằng Bearer trên yêu cầu nâng cấp (đổi đặc tả: bỏ thông
@@ -891,7 +891,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
   hỏi đổi, WebSocket tối đa 2/thiết bị, mã đóng 4000/4400/4401/4408/4409, `RL_KEO` 60/phút; 19 test mới + ma trận đầu-cuối qua `thay-doi`/
   `anh-chup` - 119 test; staging `d41cded6`: `server/scripts/do-tre-thu.mjs` ĐẠT, **p95 135 ms từ lúc gửi lệnh tới máy kia** (50 mẫu),
   `nghiem-thu-thu.mjs` TT1+TT2 vẫn ĐẠT)
-- [ ] Lõi app: crate `tmylink-sync` (Rust) - thông điệp có phiên bản, hàng đợi lệnh bền, áp thay đổi vào bản đệm SQLCipher, thu hồi, kết nối
+- [x] Lõi app: crate `tmylink-sync` (Rust) - thông điệp có phiên bản, hàng đợi lệnh bền, áp thay đổi vào bản đệm SQLCipher, thu hồi, kết nối
   lại có lùi dần; fuzz bộ đọc thông điệp; FFI qua `flutter_rust_bridge`
   - 22/12 tiến độ (nhánh `tt3/moc-b-tmylink-sync`, đã đẩy): XONG `thong_diep` (bộ đọc chặt + dựng), `ban_dem` (tệp SQLCipher RIÊNG qua
     `tmylink_core::store::open_encrypted`, hàng đợi bền, `da_gui` chặn gộp lệnh đã rời máy, mỗi lô một lệnh/bản ghi, dời `base_version` CHỈ khi
@@ -912,7 +912,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
     22/12 (phiên 2): tài liệu XONG - THREAT_MODEL T56/T61 (phía app) + T66 mới (bộ đọc, TLS, máy chủ cố định, ký qua callback),
     ARCHITECTURE (mô-đun `tmylink-sync` + cầu), dong-bo.md (khuôn kích hoạt trả đối tượng, luật phía app: không gộp lệnh đã gửi, dời
     `base_version`, tách lô, phủ lệnh chờ). **CÒN**: PR + rà opus làn C (workflow đổi).
-- [ ] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa
+- [x] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa
   chừng xoá bản đệm; đo độ trễ p95
   - 22/12: `crates/tmylink-sync/tests/hai_thiet_bi.rs` + `server/scripts/chay-cuc-bo.sh` (wrangler dev local, KHOA_THU giả) - ĐẠT 5 kịch bản
     với mã máy chủ thật: tới máy kia, p95 ~21-25 ms (local), xung đột cùng trường (một áp, một `xung_dot`, hội tụ) + trộn khác trường, 12 sửa
