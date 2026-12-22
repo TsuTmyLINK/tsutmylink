@@ -918,7 +918,9 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
     với mã máy chủ thật: tới máy kia, p95 ~21-25 ms (local), xung đột cùng trường (một áp, một `xung_dot`, hội tụ) + trộn khác trường, 12 sửa
     + 6 tạo ngoại tuyến qua mạng chập chờn (mất 13 trước/6 sau máy chủ, rớt WS 11) áp ĐÚNG một lần, giao lại việc ⇒ rời bản đệm. Không đặt
     `TMYLINK_API_GOC` ⇒ bỏ qua. Lưu ý: RL_IP 60/phút chung IP ⇒ chạy lại trong cùng phút bị 429 chờ 60 giây (lượt đó mất ~10 phút).
-    **CÒN**: chạy trên staging (nghiệm thu p95 < 1 giây), job CI chạy test này với máy chủ local.
+    22/12 (phiên 3): staging `api-thu-tmylink.tsumind.com` ĐẠT cả 5 kịch bản - **p95 223 ms** (p50 187 ms, tối đa 236 ms, 30 mẫu, từ lúc
+    xếp lệnh tới bản đệm máy kia); ngoại tuyến + chập chờn (mất 10 trước/6 sau máy chủ, rớt WS 5) áp đúng một lần. Workflow mới
+    `.github/workflows/dong-bo.yml` chạy test này với máy chủ local mỗi PR chạm `tmylink-sync`/`tmylink-core`/`server/`.
 
 **Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
 
