@@ -211,7 +211,10 @@ impl MangThat {
             .no_proxy()
             .user_agent(concat!("TsuTmyLINK-sync/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(10))
-            .timeout(Duration::from_secs(30))
+            // Hạn theo lần đọc (mạng im 30 giây ⇒ lỗi), không theo cả yêu cầu: trang ảnh chụp vài MiB trên 3G yếu phải tải
+            // xong được. Trần tổng 5 phút chặn máy chủ nhỏ giọt vô hạn.
+            .read_timeout(Duration::from_secs(30))
+            .timeout(Duration::from_mins(5))
             .build()
             .map_err(|_| Loi::CauHinh("http"))?;
         Ok(Self {

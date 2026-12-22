@@ -466,6 +466,16 @@ impl BanDem {
         Ok(ra)
     }
 
+    /// [`Self::lay_lo`] rồi [`Self::danh_dau_da_gui`] trong một lần mượn `&mut self` (bộ máy giữ một khoá cho cả hai bước) -
+    /// không lệnh nào trong lô gộp thêm được sau khi đã đọc.
+    pub fn lay_lo_de_gui(&mut self, gioi_han: usize) -> KetQua<Vec<Lenh>> {
+        let lo = self.lay_lo(gioi_han)?;
+        if !lo.is_empty() {
+            self.danh_dau_da_gui(&lo)?;
+        }
+        Ok(lo)
+    }
+
     /// Đánh dấu lệnh sắp rời máy - gọi TRƯỚC khi gửi (bền trước khi mạng có thể đã nhận).
     pub fn danh_dau_da_gui(&mut self, lo: &[Lenh]) -> KetQua<()> {
         let tx = self.conn.transaction()?;
@@ -789,13 +799,12 @@ mod tests {
                 obj(r#"{"ghi_chu_so":"2"}"#),
             )
             .unwrap();
-        let lo = b.lay_lo(100).unwrap();
+        let lo = b.lay_lo_de_gui(100).unwrap();
         assert_eq!(
             lo.iter().map(|l| l.khoa.as_str()).collect::<Vec<_>>(),
             [k1.as_str(), k2.as_str()],
             "lệnh thứ hai cho x chờ lô sau"
         );
-        b.danh_dau_da_gui(&lo).unwrap();
         assert!(
             !b.gop_lenh(&k1, obj(r#"{"a":1}"#)).unwrap(),
             "đã rời máy ⇒ không gộp"

@@ -7,8 +7,9 @@
 //!    họ tên + tên đơn vị.
 //! 2. [`UnitSync::open`] với hàm ký (Dart gọi kho khoá nền tảng; khoá riêng KHÔNG BAO GIỜ qua cầu) ⇒ [`UnitSync::events`]
 //!    bắt đầu đồng bộ và trả luồng [`UnitEvent`].
-//! 3. Sự kiện `Revoked`: bản đệm ĐÃ xoá sạch ⇒ `dispose()` đối tượng ⇒ [`unit_wipe_cache`] ⇒ xoá khoá bản đệm + khoá
-//!    thiết bị trong kho khoá nền tảng ⇒ về màn kích hoạt.
+//! 3. Sự kiện `Revoked`: bị thu hồi (bản đệm đã xoá trong tệp - kể cả khi bước đó hỏng, app vẫn làm tiếp) ⇒ CHỜ `Stopped`
+//!    (bộ máy đã nhả tệp) ⇒ `dispose()` đối tượng ⇒ [`unit_wipe_cache`] ⇒ xoá khoá bản đệm + khoá thiết bị trong kho khoá
+//!    nền tảng ⇒ về màn kích hoạt. Xoá tệp trước `Stopped` trên Windows hỏng (`unit.wipe`, tệp còn mở).
 //!
 //! Máy chủ chỉ chọn được trong [`UnitEnv`] (production / staging): app không có đường trỏ tới máy chủ tuỳ ý.
 
@@ -209,13 +210,13 @@ pub enum UnitEventKind {
     Online,
     /// Mất kết nối; thử lại sau `retry_ms`; `code` là mã lỗi cuối.
     Offline,
-    /// Bộ máy đã dừng.
+    /// Bộ máy đã dừng VÀ đã nhả bản đệm (sau `Revoked`: lúc này mới `dispose()` + xoá tệp).
     Stopped,
     /// Bản đệm đổi (`updated` thêm/thay, `removed` rời): vẽ lại danh sách.
     DataChanged,
     /// Lệnh `key` bị từ chối với `code` (nằm trong [`UnitSync::failed`]).
     CommandRejected,
-    /// Thiết bị/tài khoản bị thu hồi: bản đệm ĐÃ xoá sạch - xem đầu module.
+    /// Thiết bị/tài khoản bị thu hồi - luôn theo sau bởi `Stopped`; xem đầu module.
     Revoked,
     /// Thiết bị mở kết nối mới ở nơi khác: dừng, không tự nối lại.
     Replaced,

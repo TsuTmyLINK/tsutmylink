@@ -318,6 +318,8 @@ async fn thu_hoi_giua_phien_xoa_sach_ban_dem() {
         da.iter()
             .any(|s| matches!(s, SuKien::LenhBiTuChoi { ma_loi, .. } if ma_loi == "khong_du_quyen"))
     );
+    // `ThuHoi` luôn theo sau bởi `DaDung` (app chờ sự kiện này rồi mới đóng + xoá tệp).
+    t.cho(|s| *s == SuKien::KetNoi(TrangThai::DaDung)).await;
     assert!(matches!(t.ket_thuc().await, Err(Loi::ThuHoi)));
 
     t.dk.voi_ban_dem(|bd| {
@@ -489,6 +491,27 @@ async fn lo_400_co_lap_lenh_hong() {
         ]
     );
     assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// `400 phien_ban_la` (app lệch phiên bản giao thức với máy chủ) ⇒ lỗi của cả app: KHÔNG tách lô, KHÔNG đẩy lệnh nào
+/// sang `lenh_loi`; báo `cau_hinh_sai`, dừng, hàng đợi giữ nguyên chờ bản app mới.
+#[tokio::test(start_paused = true)]
+async fn lo_400_phien_ban_la_dung_giu_hang_doi() {
+    let xu_ly: XuLy = Box::new(|duong, _| (duong == "/v1/lenh").then(|| loi(400, "phien_ban_la")));
+    let mut t = dung(&[], xu_ly, vec![Ok(vec![])]);
+    for _ in 0..3 {
+        t.dk.voi_ban_dem(|b| b.them_lenh("tao_van_ban", Some(&uuid_moi()), None, Map::new()))
+            .unwrap();
+    }
+    t.cho(|s| *s == SuKien::Loi("cau_hinh_sai")).await;
+    assert!(matches!(t.ket_thuc().await, Err(Loi::CauHinh("phien_ban_la"))));
+    t.dk.voi_ban_dem(|b| {
+        assert_eq!(b.so_lenh_cho()?, 3);
+        assert_eq!(b.lenh_loi()?.len(), 0);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(t.may.dem("/v1/lenh"), 1, "{:?}", t.may.nhat_ky());
 }
 
 /// Đóng 4000 (thiết bị mở kết nối thứ ba ở nơi khác) ⇒ `BiThayThe`, dừng, KHÔNG tự nối lại; bản đệm giữ nguyên.

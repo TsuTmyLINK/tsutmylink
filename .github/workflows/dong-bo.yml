@@ -23,6 +23,8 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: '0'
+      # wrangler không gửi số liệu dùng ra ngoài từ máy chạy CI.
+      WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -53,12 +55,13 @@ jobs:
           server/scripts/chay-cuc-bo.sh 8787 >"$log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
+          len() { curl -fsS http://127.0.0.1:8787/v1/suc-khoe 2>/dev/null | grep -q '"moi_truong":"staging"'; }
           for _ in $(seq 1 90); do
-            if curl -fsS http://127.0.0.1:8787/v1/suc-khoe 2>/dev/null | grep -q '"moi_truong":"staging"'; then break; fi
+            len && break
             kill -0 "$pid" 2>/dev/null || { echo "::error::máy chủ local dừng sớm"; tail -50 "$log"; exit 1; }
             sleep 2
           done
-          curl -fsS http://127.0.0.1:8787/v1/suc-khoe >/dev/null || { echo "::error::máy chủ local không lên sau 180 giây"; tail -50 "$log"; exit 1; }
+          len || { echo "::error::máy chủ local không lên (đúng môi trường staging) sau 180 giây"; tail -50 "$log"; exit 1; }
           if ! TMYLINK_API_GOC=http://127.0.0.1:8787 cargo test -p tmylink-sync --test hai_thiet_bi --locked -- --nocapture --test-threads=1; then
             echo "::group::Nhật ký máy chủ local"; tail -200 "$log"; echo "::endgroup::"
             exit 1

@@ -67,7 +67,9 @@ app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, t
   bản ghi trả về đúng `base_version + 1` (chỉ lệnh này đổi nó) ⇒ dời `base_version` của các lệnh SAU cho cùng bản ghi lên phiên bản mới
   (lần sửa thứ hai của chính người dùng không thành xung đột với lần thứ nhất); nhảy hơn 1 (người khác sửa chen) ⇒ KHÔNG dời, để máy chủ
   trộn theo trường hoặc trả `xung_dot`. `400`/`413`/`422` cho cả lô ⇒ app tách lô tới khi cô lập lệnh hỏng, chuyển nó sang danh sách lệnh
-  lỗi, lệnh khác vẫn đi. Giao diện hiển thị bản ghi đã áp + phủ lệnh chờ của chính máy (nhãn "Chưa gửi"); lệnh bị từ chối hiện ở mục
+  lỗi, lệnh khác vẫn đi - TRỪ `400 phien_ban_la` (app lệch phiên bản giao thức): dừng, giữ hàng đợi, báo cần cập nhật app. Lấy lô và
+  đánh dấu `da_gui` trong cùng một khoá bản đệm (giao diện không gộp chen được vào lệnh đã đọc). Thu hồi: luôn báo `Revoked` (kể cả khi
+  xoá trong tệp hỏng) rồi `Stopped` sau khi bộ máy nhả tệp ⇒ app mới đóng + xoá tệp và khoá. Giao diện hiển thị bản ghi đã áp + phủ lệnh chờ của chính máy (nhãn "Chưa gửi"); lệnh bị từ chối hiện ở mục
   riêng với **Thử lại** (kèm `base_version` mới người dùng đã xem) / **Bỏ**.
 - Kiểm theo thứ tự: phiên ⇒ lược đồ ⇒ bản ghi có trong phạm vi XEM (không ⇒ `404 khong_tim_thay`, giống hệt bản ghi không tồn tại) ⇒ quyền hành
   động (⇒ `403 khong_du_quyen`) ⇒ ràng buộc nghiệp vụ (⇒ `422 <ma>`) ⇒ giới hạn tần suất (⇒ `429`).

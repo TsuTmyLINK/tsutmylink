@@ -224,7 +224,7 @@ enum UnitEventKind {
   /// Mất kết nối; thử lại sau `retry_ms`; `code` là mã lỗi cuối.
   offline,
 
-  /// Bộ máy đã dừng.
+  /// Bộ máy đã dừng VÀ đã nhả bản đệm (sau `Revoked`: lúc này mới `dispose()` + xoá tệp).
   stopped,
 
   /// Bản đệm đổi (`updated` thêm/thay, `removed` rời): vẽ lại danh sách.
@@ -233,7 +233,7 @@ enum UnitEventKind {
   /// Lệnh `key` bị từ chối với `code` (nằm trong [`UnitSync::failed`]).
   commandRejected,
 
-  /// Thiết bị/tài khoản bị thu hồi: bản đệm ĐÃ xoá sạch - xem đầu module.
+  /// Thiết bị/tài khoản bị thu hồi - luôn theo sau bởi `Stopped`; xem đầu module.
   revoked,
 
   /// Thiết bị mở kết nối mới ở nơi khác: dừng, không tự nối lại.

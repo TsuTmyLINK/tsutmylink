@@ -14,11 +14,15 @@ pub trait KyThietBi: Send + Sync {
 }
 
 /// Đổi chữ ký ES256 (DER hoặc thô) về dạng thô `r || s` 64 byte. DER phải đúng khuôn tối giản (một SEQUENCE hai INTEGER
-/// dương, không byte thừa).
+/// dương, không byte thừa). 64 byte có thể là DER (r, s ngắn: SEQUENCE dài 62) ⇒ thử DER trước, không khớp mới coi là thô.
 pub fn chu_ky_tho(ky: &[u8]) -> KetQua<[u8; 64]> {
     if let Ok(tho) = <[u8; 64]>::try_from(ky) {
-        return Ok(tho);
+        return Ok(tu_der(ky).unwrap_or(tho));
     }
+    tu_der(ky)
+}
+
+fn tu_der(ky: &[u8]) -> KetQua<[u8; 64]> {
     let sai = || Loi::Ky;
     let (&the, sau) = ky.split_first().ok_or_else(sai)?;
     let (&dai, than) = sau.split_first().ok_or_else(sai)?;
@@ -69,6 +73,17 @@ mod tests {
         let t2 = chu_ky_tho(&der2).unwrap();
         assert_eq!((t2[31], t2[63], t2[0]), (5, 7, 0));
         assert_eq!(chu_ky_tho(&[9u8; 64]).unwrap(), [9u8; 64]);
+        // DER dài ĐÚNG 64 byte (r 30 byte, s 28 byte) vẫn đọc là DER, không phải thô.
+        let mut der64 = vec![0x30, 62, 0x02, 30];
+        der64.extend_from_slice(&[0x12u8; 30]);
+        der64.extend_from_slice(&[0x02, 28]);
+        der64.extend_from_slice(&[0x34u8; 28]);
+        assert_eq!(der64.len(), 64);
+        let t3 = chu_ky_tho(&der64).unwrap();
+        assert_eq!(
+            (t3[0], t3[1], t3[2], t3[32], t3[35], t3[36]),
+            (0, 0, 0x12, 0, 0, 0x34)
+        );
     }
 
     #[test]

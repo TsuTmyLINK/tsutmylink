@@ -921,6 +921,13 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
     22/12 (phiên 3): staging `api-thu-tmylink.tsumind.com` ĐẠT cả 5 kịch bản - **p95 223 ms** (p50 187 ms, tối đa 236 ms, 30 mẫu, từ lúc
     xếp lệnh tới bản đệm máy kia); ngoại tuyến + chập chờn (mất 10 trước/6 sau máy chủ, rớt WS 5) áp đúng một lần. Workflow mới
     `.github/workflows/dong-bo.yml` chạy test này với máy chủ local mỗi PR chạm `tmylink-sync`/`tmylink-core`/`server/`.
+    PR #146: CI xanh (job mới `Hai thiết bị + máy chủ local` ĐẠT, fuzz `sync_message` ĐẠT trên CI). Rà opus độc lập ĐẠT CÓ GÓP Ý, đã sửa:
+    race lấy lô/đánh dấu `da_gui` (cùng một khoá - `lay_lo_de_gui`), thu hồi luôn phát `ThuHoi` kể cả khi xoá trong tệp hỏng, `DaDung`
+    phát SAU khi bộ máy nhả bản đệm (FFI: chờ `Stopped` rồi mới dispose + xoá tệp), hạn mạng theo lần đọc 30 giây + trần tổng 5 phút
+    (trang ảnh chụp lớn trên 3G), `400 phien_ban_la` ⇒ dừng giữ hàng đợi (test mới, thử ngược đỏ), chữ ký DER dài đúng 64 byte, vòng chờ
+    máy chủ trong `dong-bo.yml`. **Chuyển TT4**: thiết bị ít việc không nhận đẩy WS nên con trỏ không tiến ⇒ có thể 4409/410 + chụp lại
+    toàn bộ khi điểm nén vượt con trỏ - kéo HTTP định kỳ (vd. mỗi 6 giờ) để dời con trỏ; `DuLieuDoi` sau ảnh chụp chỉ đếm trang cuối
+    (chỉ hiển thị).
 
 **Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
 

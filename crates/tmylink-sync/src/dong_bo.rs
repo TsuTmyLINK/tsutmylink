@@ -200,10 +200,13 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         *self.dung.borrow()
     }
 
-    /// Chạy tới khi dừng, bị thay thế hoặc bị thu hồi. `Err(Loi::ThuHoi)` = đã xoá bản đệm.
+    /// Chạy tới khi dừng, bị thay thế hoặc bị thu hồi. `Err(Loi::ThuHoi)` = bị thu hồi (bản đệm đã xoá, hoặc xoá trong
+    /// tệp hỏng - app vẫn xoá tệp). `DaDung` phát SAU khi bộ máy đã nhả bản đệm: nhận `DaDung` rồi mới đóng/xoá tệp.
     pub async fn chay(mut self) -> KetQua<()> {
         let ket = self.chay_trong().await;
-        self.phat(SuKien::KetNoi(TrangThai::DaDung));
+        let bao = self.bao.clone();
+        drop(self);
+        let _ = bao.send(SuKien::KetNoi(TrangThai::DaDung));
         ket
     }
 
@@ -224,7 +227,9 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             };
             match loi {
                 Loi::ThuHoi => {
-                    self.bd()?.xoa_sach()?;
+                    // Xoá trong tệp hỏng (đĩa đầy, I/O) vẫn phải báo thu hồi: app xoá cả tệp + khoá bản đệm, dữ liệu của
+                    // người đã mất quyền không được ở lại máy chỉ vì bước xoá trong tệp thất bại.
+                    let _ = self.bd().and_then(|mut b| b.xoa_sach());
                     self.phat(SuKien::ThuHoi);
                     return Err(Loi::ThuHoi);
                 }
@@ -479,11 +484,12 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
 
     async fn gui_het_lenh(&mut self, phien: &str) -> KetQua<()> {
         loop {
-            let lo = self.bd()?.lay_lo(self.gioi_han_lo)?;
+            // Lấy lô + đánh dấu `da_gui` dưới CÙNG một khoá bản đệm: giữa hai bước, `gop_lenh` của giao diện sẽ gộp vào lệnh
+            // mà bản `lo` đã đọc không có ⇒ phần gộp mất im lặng khi máy chủ trả `ap`.
+            let lo = self.bd()?.lay_lo_de_gui(self.gioi_han_lo)?;
             if lo.is_empty() {
                 return Ok(());
             }
-            self.bd()?.danh_dau_da_gui(&lo)?;
             let r = self.mang.gui("/v1/lenh", Some(phien), Some(dung_lo(&lo))).await?;
             match r.trang_thai {
                 200 => {
@@ -503,6 +509,11 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                         // Máy chủ không trả kết quả cho lệnh nào (không xảy ra với máy chủ đúng) ⇒ không quay nóng.
                         return Err(Loi::ThongDiep(crate::loi::SaiThongDiep::Truong("ket_qua")));
                     }
+                }
+                // Lệch phiên bản giao thức với máy chủ: lỗi của cả app chứ không của lệnh nào - không đẩy từng lệnh sang
+                // `lenh_loi`; dừng, báo `cau_hinh_sai` (giao diện: cần cập nhật app), hàng đợi giữ nguyên.
+                400 if matches!(r.thanh_loi(), Loi::MayChu { ref loi, .. } if loi == "phien_ban_la") => {
+                    return Err(Loi::CauHinh("phien_ban_la"));
                 }
                 // Cả yêu cầu bị từ chối vì khuôn/cỡ: tách lô tới khi cô lập được lệnh hỏng, rồi chuyển lệnh đó sang
                 // `lenh_loi` - một lệnh hỏng không chặn cả hàng đợi.
