@@ -796,7 +796,7 @@ export class DonVi extends DurableObject<Env> {
   // 2 kết nối mỗi thiết bị (đóng kết nối cũ nhất), gắn nhãn thiết bị để thu hồi đóng được ngay, rồi đẩy phần còn thiếu từ `tu`.
   override fetch(req: Request): Response {
     const url = new URL(req.url);
-    if (url.pathname !== '/ws' || req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return loi('khong_tim_thay');
+    if (url.pathname !== '/v1/ws' || req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return loi('khong_tim_thay');
     const tb = req.headers.get('x-thiet-bi') ?? '';
     const het = Number(req.headers.get('x-het-han'));
     const tu = Number(url.searchParams.get('tu'));

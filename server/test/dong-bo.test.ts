@@ -370,7 +370,7 @@ describe('WebSocket /v1/ws', () => {
     expect((await hetGio(x.dong))).toMatchObject({ code: 4409 });
     // Phiên hết hạn: gọi thẳng DO với hạn đã qua (Worker chặn phiên hết hạn ở D1 - đây là lớp thứ hai của DO).
     const r = await stub(dv).fetch(
-      new Request(`https://don-vi.noi-bo/ws?tu=${String(seq)}`, { headers: { upgrade: 'websocket', 'x-thiet-bi': dv.tb.van_thu, 'x-het-han': '1' } }),
+      new Request(`${GOC}/v1/ws?tu=${String(seq)}`, { headers: { upgrade: 'websocket', 'x-thiet-bi': dv.tb.van_thu, 'x-het-han': '1' } }),
     );
     const ws = r.webSocket;
     if (ws === null) throw new Error('không nâng cấp');

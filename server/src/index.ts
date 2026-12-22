@@ -64,10 +64,11 @@ async function moWs(req: Request, env: Env, url: URL): Promise<Response> {
   const tu = soTruyVan(ts['tu'] ?? null, Number.MAX_SAFE_INTEGER);
   if (tu === null) throw new LoiApi('du_lieu_sai');
   await gioiHan(env.RL_KEO, dt.thiet_bi);
+  // URL dựng từ chính yêu cầu (không có máy chủ cố định trong mã - cổng egress); DO chỉ đọc đường dẫn + `tu`, danh tính đi bằng tiêu đề.
+  const toi = new URL(url.pathname, url.origin);
+  toi.searchParams.set('tu', String(tu));
   return stubDonVi(env, dt.do_ten).fetch(
-    new Request(`https://don-vi.noi-bo/ws?tu=${String(tu)}`, {
-      headers: { upgrade: 'websocket', 'x-thiet-bi': dt.thiet_bi, 'x-het-han': String(dt.het_han) },
-    }),
+    new Request(toi, { headers: { upgrade: 'websocket', 'x-thiet-bi': dt.thiet_bi, 'x-het-han': String(dt.het_han) } }),
   );
 }
 
