@@ -909,8 +909,9 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
     vụ riêng + hạn 2 phút ⇒ ngoại lệ lọt qua chỉ thành `Loi::Ky`); máy chủ chỉ chọn trong `UnitEnv` (production/staging). 5 test FFI;
     Dart sinh lại, `flutter analyze` sạch; deny/vet ĐẠT (không crate mới). Máy đã có Flutter 3.50.3 (`~/tools/flutter-3.50.3`, commit
     khớp ghim CI) + codegen 2.13.0.
-    **CÒN**: THREAT_MODEL (bộ đọc, bản đệm, thu hồi) + ARCHITECTURE + dong-bo.md (luật dời base_version,
-    giao diện phủ lệnh chờ, khuôn kích hoạt trả đối tượng); PR + rà opus làn C (workflow đổi).
+    22/12 (phiên 2): tài liệu XONG - THREAT_MODEL T56/T61 (phía app) + T66 mới (bộ đọc, TLS, máy chủ cố định, ký qua callback),
+    ARCHITECTURE (mô-đun `tmylink-sync` + cầu), dong-bo.md (khuôn kích hoạt trả đối tượng, luật phía app: không gộp lệnh đã gửi, dời
+    `base_version`, tách lô, phủ lệnh chờ). **CÒN**: PR + rà opus làn C (workflow đổi).
 - [ ] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa
   chừng xoá bản đệm; đo độ trễ p95
   - 22/12: `crates/tmylink-sync/tests/hai_thiet_bi.rs` + `server/scripts/chay-cuc-bo.sh` (wrangler dev local, KHOA_THU giả) - ĐẠT 5 kịch bản
