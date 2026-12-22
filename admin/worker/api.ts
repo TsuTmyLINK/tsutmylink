@@ -10,6 +10,7 @@ import { kiemChuoi, type DongDaGhi } from './kiem-toan-bam';
 import { chu, docThan, ghi, loi, LoiApi, raoChan, type DuongPhien, type KetQua, type Ngu, type NguPhien } from './chung';
 import { DUONG_DANH_BA } from './danh-ba/duong';
 import { DUONG_PHAT_HANH } from './danh-ba/phat-hanh';
+import { DUONG_DON_VI, RE_KHOI_PHUC, THAN_KHOI_PHUC_TOI_DA } from './don-vi';
 import { docNguoiDung, kiemCsrf } from './danh-tinh';
 import { canHaiNguoi, SQL_HAI_NGUOI, SQL_NGUOI_PHAT_HANH } from '../ky/luat';
 import { json } from './phan-hoi';
@@ -36,7 +37,7 @@ export const LA_NGUOI_PHAT_HANH = `? IN (${SQL_NGUOI_PHAT_HANH})`;
 // ---------- Đọc đầu vào ----------
 
 // Đọc thân theo luồng, dừng ngay khi vượt trần (thân kiểu chunked không có content-length).
-async function docChuThan(req: Request): Promise<string> {
+async function docChuThan(req: Request, tran: number): Promise<string> {
   if (!req.body) return '';
   const doc = (req.body as ReadableStream<Uint8Array>).getReader();
   const giaiMa = new TextDecoder();
@@ -46,7 +47,7 @@ async function docChuThan(req: Request): Promise<string> {
     const { done, value } = await doc.read();
     if (done) return s + giaiMa.decode();
     tong += value.byteLength;
-    if (tong > THAN_TOI_DA) {
+    if (tong > tran) {
       await doc.cancel();
       return loi(413, 'qua-lon');
     }
@@ -743,6 +744,7 @@ export const DUONG_PHIEN: readonly DuongPhien[] = [
   ['POST', /^\/api\/he-thong\/dong-bang\/go$/, (n) => goDongBang(n), 'nhay'],
   ...DUONG_DANH_BA,
   ...DUONG_PHAT_HANH,
+  ...DUONG_DON_VI,
 ];
 
 // Số cặp (phương thức, đường) bộ định tuyến phục vụ - test đối chiếu với openapi.yaml.
@@ -759,7 +761,9 @@ async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<Ke
   if (!ghiYeuCau && req.method !== 'GET') return { res: json({ loi: 'phuong-thuc' }, 405), ma: 'phuong-thuc' };
   if (ghiYeuCau && !kiemCsrf(req, `https://${env.TEN_MIEN}`)) return { res: json({ loi: 'csrf' }, 403), ma: 'csrf' };
   // Đọc xong thân TRƯỚC, rồi mới lấy giờ (giữ thân lại không kéo dài được cửa sổ 15 phút).
-  const than = ghiYeuCau ? await docChuThan(req) : '';
+  // Trần thân theo đường: chỉ khôi phục đơn vị (đường nhạy, chỉ `chu`) nhận bản sao lưu lớn; mọi đường khác giữ 16 KiB.
+  const tran = laNhay && RE_KHOI_PHUC.test(duong) ? THAN_KHOI_PHUC_TOI_DA : THAN_TOI_DA;
+  const than = ghiYeuCau ? await docChuThan(req, tran) : '';
   const bay = Date.now();
   // Đường nhạy: JWT của ứng dụng Access thứ hai, `iat` ≤ 15 phút; cấu hình thiếu/lẫn ⇒ đóng (access-jwt.ts `nhayConHan`).
   const nhay = laNhay && nhayConHan(dt, tachDs(env.ACCESS_AUD_NHAY), tachDs(env.ACCESS_AUD), Math.floor(bay / 1000));
@@ -798,11 +802,13 @@ export async function xuLyApi(req: Request, env: Env, dt: DanhTinhAccess): Promi
   try {
     return await dinhTuyen(req, env, dt);
   } catch (e) {
-    if (e instanceof LoiApi) return { res: json({ loi: e.ma }, e.status), ma: e.ma };
+    if (e instanceof LoiApi) return { res: json(e.chiTiet === undefined ? { loi: e.ma } : { loi: e.ma, chi_tiet: e.chiTiet }, e.status), ma: e.ma };
     // Rào chắn trong lô bị vi phạm: trạng thái đã đổi giữa lúc đọc và lúc ghi ⇒ không ghi gì, bên gọi tải lại rồi thử lại.
     if (/rao_chan/.test(String(e))) return { res: json({ loi: 'xung-dot' }, 409), ma: 'xung-dot' };
     // Hai lượt thêm/đổi email song song cùng một email: lượt thua vi phạm UNIQUE(tai_khoan.email) ⇒ 409 như khi kiểm trước thấy trùng.
     if (/UNIQUE.*tai_khoan\.email/i.test(String(e))) return { res: json({ loi: 'email-da-co' }, 409), ma: 'email-da-co' };
+    // Hai lượt gắn song song cùng tài khoản/đơn vị: lượt thua vi phạm khoá của gan_don_vi.
+    if (/UNIQUE.*gan_don_vi/i.test(String(e))) return { res: json({ loi: 'da-gan' }, 409), ma: 'da-gan' };
     throw e;
   }
 }

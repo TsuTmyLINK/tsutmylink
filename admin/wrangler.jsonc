@@ -36,7 +36,11 @@
         { "name": "RL_GHI", "namespace_id": "4112", "simple": { "limit": 60, "period": 60 } }
       ],
       // Worker ký thử (PR3c). Deploy Worker ký TRƯỚC Worker này (runbook KHOA-KY-DANH-BA.md).
-      "services": [{ "binding": "KY", "service": "tsutmylink-danhba-ky-thu" }]
+      // API: cổng RPC `QuanTriApi` của máy chủ đơn vị thử (TT2 mốc B). Production CHƯA khai (chờ XD-0088) ⇒ đường đơn vị trả 503 chua-noi-api.
+      "services": [
+        { "binding": "KY", "service": "tsutmylink-danhba-ky-thu" },
+        { "binding": "API", "service": "tsutmylink-api-thu", "entrypoint": "QuanTriApi" }
+      ]
     }
   }
 }

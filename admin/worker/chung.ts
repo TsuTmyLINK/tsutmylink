@@ -31,13 +31,15 @@ export class LoiApi extends Error {
   constructor(
     readonly status: number,
     readonly ma: string,
+    // Chi tiết ngắn (≤ 200 ký tự) chuyển tiếp từ máy chủ đơn vị (tên trường sai, lý do bản sao lưu bị từ chối) - không bao giờ dữ liệu bản ghi.
+    readonly chiTiet?: string,
   ) {
     super(ma);
   }
 }
 
-export const loi = (status: number, ma: string): never => {
-  throw new LoiApi(status, ma);
+export const loi = (status: number, ma: string, chiTiet?: string): never => {
+  throw chiTiet === undefined ? new LoiApi(status, ma) : new LoiApi(status, ma, chiTiet);
 };
 
 // Rào chắn: câu lệnh đặt ĐẦU lô, làm cả lô thất bại (⇒ 409 `xung-dot`) nếu điều kiện SQL sai lúc ghi.

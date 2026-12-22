@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Quản trị Tsu Tmy LINK
-  version: 0.5.0
+  version: 0.6.0
 servers:
   - url: https://quantri-tmylink.tsumind.com
 security:
@@ -30,6 +30,7 @@ components:
       name: Cf-Access-Jwt-Assertion
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{16}$' } }
+    dv: { name: dv, in: path, required: true, schema: { type: string, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' }, description: "Mã đơn vị (UUIDv7)" }
   responses:
     Ok: { description: Đã làm, content: { application/json: { schema: { type: object, properties: { ok: { const: true } } } } } }
     Loi: { description: "Lỗi (400 đầu vào, 403 không đủ quyền / chưa có vai trò / CSRF / cần xác thực lại, 404, 409 xung đột trạng thái, 429 vượt trần)", content: { application/json: { schema: { $ref: '#/components/schemas/Loi' } } } }
@@ -45,7 +46,9 @@ components:
             bam-hanh-dong, hanh-dong-da-doi, ly-do, ten, email, noi-dung, kieu-noi-dung, qua-lon, than-khong-hop-le, email-da-co, da-khoa,
             chua-khoa, da-xoa, chua-xoa, khong-doi, chua-bat, trang-thai, chua-du-24-gio, de-nghi-het-han, nguoi-duyet-het-hieu-luc, da-bat,
             chua-du-hai-nguoi, de-nghi-da-co, xung-dot, url-cu-phap, url-noi-bo, url-bi-mat, mo-ta, tu-khoa, bieu-tuong, du-lieu, vi-tri,
-            nhom-khong-co, nhom-con-muc, nhom-da-xoa, qua-nhieu-muc, khong-phai-nguoi-phat-hanh, dich-da-doi, de-nghi-cu]
+            nhom-khong-co, nhom-con-muc, nhom-da-xoa, qua-nhieu-muc, khong-phai-nguoi-phat-hanh, dich-da-doi, de-nghi-cu,
+            chua-noi-api, loi-may-chu, tham-so, bo-phan, quan-tri, ho-ten, chuc-vu, id, thao-tac, lenh, ban, chuyen, tai-khoan, don-vi,
+            tai-khoan-don-vi, da-gan, du-lieu-sai, truong-la, khong-tim-thay, trang-thai-sai, nguoi-khong-hop-le, qua-nhieu]
     BamHanhDong: { type: string, pattern: '^[0-9a-f]{64}$', description: "Băm hành động (xem securitySchemes.nhay)" }
     LyDo: { type: string, minLength: 3, maxLength: 500, description: Lý do bằng chữ, ghi vào kiểm toán (L6) }
     PhienBan: { type: integer, minimum: 1, description: "Phiên bản dòng đã đọc; khác phiên bản đang lưu ⇒ 409 xung-dot (không ghi đè sửa của người khác)" }
@@ -209,3 +212,43 @@ paths:
     post: { summary: "Huỷ yêu cầu khôi phục đang chờ {ly_do} - băm (danh_ba.huy_yeu_cau, <id>, {so_goc}); người yêu cầu hoặc người phát hành", security: [{ nhay: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "403": { $ref: '#/components/responses/Loi' }, "404": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
   /nhay/api/danh-ba/dong-bang:
     post: { summary: "Đóng băng khẩn cấp {ly_do } - băm (danh_ba.dong_bang, he-thong, {}); không cần duyệt; chặn phát hành nội dung mới (phiên Access thu hồi ở bảng điều khiển, runbook)", security: [{ nhay: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+
+  # ----- TT2 mốc B: đơn vị (ADR-0022, phiếu BG-0024). Worker gọi cổng RPC `QuanTriApi` của máy chủ đơn vị qua service binding `API`; chưa khai ⇒
+  # 503 chua-noi-api. `chu` thao tác mọi đơn vị (tư cách hệ thống); `quan_tri` CHỈ đơn vị có dòng gan_don_vi (tư cách tài khoản quản trị của
+  # đơn vị), đơn vị khác ⇒ 403 khong-du-quyen (cùng một câu, không lộ đơn vị có tồn tại). Lỗi của máy chủ đơn vị: khong_du_quyen 403,
+  # khong_tim_thay 404, xung_dot/trang_thai_sai 409, qua_nhieu 429, loi_may_chu 502, còn lại 400; mã đổi `_` thành `-`, kèm `chi_tiet` ≤ 200 ký tự. -----
+  /api/don-vi:
+    get: { summary: "Danh sách đơn vị: chu = mọi đơn vị {id, ten, tao_luc}; quan_tri = đơn vị đã gắn {id, ten|null}", security: [{ phien: [] }], responses: { "200": { description: "{don_vi}" }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
+  /api/don-vi/{dv}:
+    parameters: [{ $ref: '#/components/parameters/dv' }]
+    get: { summary: "Tổng quan: don_vi, bo_phan, tai_khoan [{tai_khoan, thiet_bi, ma_cho}]; chu thêm `gan` (tài khoản trang đã gắn)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
+  /api/don-vi/{dv}/nhat-ky:
+    parameters: [{ $ref: '#/components/parameters/dv' }]
+    get: { summary: "Nhật ký của đơn vị: `tu` (seq, mặc định 0), `gioi_han` (mặc định 100, trần 500); sai ⇒ 400 tham-so", security: [{ phien: [] }], responses: { "200": { description: "{nhat_ky}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' } } }
+  /api/don-vi/{dv}/co-cau:
+    parameters: [{ $ref: '#/components/parameters/dv' }]
+    post: { summary: "Sửa cơ cấu (không nhạy) {thao_tac: them|doi_ten|xoa, id? (UUIDv7, doi_ten/xoa), ten? (them/doi_ten)}; máy chủ từ chối xoá bộ phận còn người", security: [{ phien: [] }], responses: { "200": { description: "{id, ban_ghi}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/gan-don-vi:
+    get: { summary: "Mọi dòng gắn tài khoản trang ⇒ tài khoản quản trị đơn vị (chu)", security: [{ phien: [] }], responses: { "200": { description: "{gan}" }, "403": { $ref: '#/components/responses/Loi' } } }
+
+  /nhay/api/don-vi:
+    post:
+      summary: "Tạo đơn vị (chu) {ten, bo_phan: [ten], quan_tri: {ho_ten, chuc_vu}, ly_do} - băm (don_vi.tao, moi, {ten, bo_phan: JSON mảng tên, ho_ten, chuc_vu}); Worker sinh mọi id (UUIDv7)"
+      security: [{ nhay: [] }]
+      responses: { "201": { description: "{id, quan_tri}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } }
+  /nhay/api/don-vi/{dv}/lenh:
+    parameters: [{ $ref: '#/components/parameters/dv' }]
+    post:
+      summary: "Lệnh nhạy {lenh, ly_do}: lenh.loai ∈ tao_tai_khoan (KHÔNG gửi id), sua_tai_khoan, khoa_tai_khoan, cap_ma_kich_hoat, thu_hoi_thiet_bi - băm (don_vi.lenh, <dv>, {lenh: JSON khoá sắp xếp mọi cấp của lenh đúng như gửi}). Cấp mã ⇒ `ma` {ma, het_han, lien_ket} CHỈ trong phản hồi này"
+      security: [{ nhay: [] }]
+      responses: { "200": { description: "{id, ban_ghi, ma?}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } }
+  /nhay/api/don-vi/{dv}/khoi-phuc:
+    parameters: [{ $ref: '#/components/parameters/dv' }]
+    post:
+      summary: "Khôi phục từ bản sao lưu ĐÃ GIẢI MÃ (chu, thân ≤ 8 MiB - đường duy nhất vượt 16 KiB) {ban, chuyen: boolean, ly_do} - băm (don_vi.khoi_phuc, <dv>, {bam: ban.bam, chuyen: '1'|'0'}); máy chủ đòi ban.bam khớp một lượt sao lưu ĐẠT (T63)"
+      security: [{ nhay: [] }]
+      responses: { "200": { description: "{do_ten, da_chuyen, tai_khoan_thieu}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "413": { $ref: '#/components/responses/Loi' } }
+  /nhay/api/gan-don-vi:
+    post: { summary: "Gắn (chu) {tai_khoan (trang, quan_tri đang hoạt động), don_vi, tai_khoan_don_vi (quan_tri đang hoạt động của đơn vị), ly_do} - băm (don_vi.gan, <don_vi>, {tai_khoan, tai_khoan_don_vi}); trùng ⇒ 409 da-gan", security: [{ nhay: [] }], responses: { "201": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /nhay/api/gan-don-vi/go:
+    post: { summary: "Gỡ gắn (chu) {tai_khoan, don_vi, ly_do} - băm (don_vi.go_gan, <don_vi>, {tai_khoan})", security: [{ nhay: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "403": { $ref: '#/components/responses/Loi' }, "404": { $ref: '#/components/responses/Loi' } } }

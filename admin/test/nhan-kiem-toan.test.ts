@@ -29,9 +29,9 @@ describe('nhãn nhật ký kiểm toán', () => {
         .filter((f) => /\.(ts|mjs)$/.test(f))
         .map((f) => `${d}/${f}`),
     );
-    const ma = new Set(tep.flatMap((t) => readFileSync(t, 'utf8').match(/(?<=')(?:tai_khoan|danh_ba|de_nghi|he_thong|cua_khan_cap|tan_suat|truy_cap)\.[a-z_.]+(?=')/g) ?? []));
+    const ma = new Set(tep.flatMap((t) => readFileSync(t, 'utf8').match(/(?<=')(?:tai_khoan|danh_ba|de_nghi|he_thong|cua_khan_cap|tan_suat|truy_cap|don_vi)\.[a-z_.]+(?=')/g) ?? []));
     // Tên QUYỀN hoặc loại băm thao tác, không bao giờ ghi vào nhật ký.
-    for (const quyen of ['tai_khoan.xem', 'danh_ba.xem', 'danh_ba.sua', 'de_nghi.xem', 'danh_ba.duyet', 'danh_ba.huy_yeu_cau']) ma.delete(quyen);
+    for (const quyen of ['tai_khoan.xem', 'danh_ba.xem', 'danh_ba.sua', 'de_nghi.xem', 'danh_ba.duyet', 'danh_ba.huy_yeu_cau', 'don_vi.xem', 'don_vi.sua', 'don_vi.lenh']) ma.delete(quyen);
     expect(ma.size).toBeGreaterThan(30);
     expect(Array.from(ma).filter((m) => !Object.hasOwn(NHAN_HANH_DONG, m))).toEqual([]);
   });
