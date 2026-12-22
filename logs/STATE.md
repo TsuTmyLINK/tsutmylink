@@ -22,10 +22,23 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- **22/12 - TT4 mốc A (máy chủ) XONG mã + nghiệm thu staging** (nhánh `tt4/moc-a-lenh-tien-do`): lệnh `cap_nhat_tien_do`, `hoan_thanh`,
-  `mo_lai`, `huy_viec`, `doi_han`, `phan_cong_trong_bo_phan`, `de_nghi_gia_han`, `duyet_gia_han` (gia hạn nhúng trong `van_ban.gia_han[]`).
-  130 test + typecheck + lint ĐẠT; staging `546086b2` nghiệm thu ĐẠT; PR #147, rà opus ĐẠT CÓ GÓP Ý (đã sửa, điều kiện `xu_ly` mới). Kế hoạch TT4 4 mốc ghi đầu Phase TT4 trong PLAN. **Bước kế**: PR + rà
-  opus ⇒ gộp ⇒ mốc B (khoá thiết bị + kích hoạt).
+- **22/12 - TT4 mốc A ĐÃ GỘP (PR #147, `c143d35`)**: lệnh `cap_nhat_tien_do`, `hoan_thanh`, `mo_lai`, `huy_viec`, `doi_han`,
+  `phan_cong_trong_bo_phan`, `de_nghi_gia_han`, `duyet_gia_han` (gia hạn nhúng `van_ban.gia_han[]`); điều kiện quyền mới `xu_ly` (chủ trì/phối hợp,
+  KHÔNG chia_se). 130 test ĐẠT; rà opus 2 lượt ĐẠT CÓ GÓP Ý, đã sửa hết; staging `bb947733` nghiệm thu ĐẠT. AKB `LES-20261222-2229-49a7`
+  (nghiệm thu chạy > 3 lần/15 phút ⇒ 429 kích hoạt). Production API chưa dựng (không đổi).
+  **Bước kế: TT4 mốc B** (nhánh `tt4/moc-b-khoa-thiet-bi` đã tạo từ main). Thiết kế đã khảo sát:
+  - Chế độ Đơn vị CHỈ bật ở bản dựng có `--dart-define=TMY_UNIT=staging` (phiếu bộ quy ước `XD-0088` còn MỞ); bản phát hành tắt.
+  - Windows: crate Rust mới (vd. `crates/tmylink-khoa`, chỉ `cfg(windows)`) bọc CNG qua `windows-sys` 0.61.2 (đã có trong Cargo.lock, chỉ thêm
+    feature `Win32_Security_Cryptography`): `NCryptCreatePersistedKey` P-256 ở `MS_PLATFORM_CRYPTO_PROVIDER` (TPM) ⇒ lùi `MS_KEY_STORAGE_PROVIDER`;
+    xuất `BCRYPT_ECCPUBLIC_BLOB` ⇒ dựng SPKI DER; `NCryptSignHash` trên SHA-256 ⇒ r||s 64 byte; `NCryptDeleteKey` khi thu hồi. `unsafe` gói
+    trong một mô-đun (crate `tmylink-ffi/src/api` cấm unsafe). Không có máy Windows ở đây ⇒ `cargo check --target x86_64-pc-windows-msvc` + CI Windows.
+  - Android: `DeviceKey.kt` + MethodChannel `com.tsumind.tmylink/device_key`: Keystore EC secp256r1 `SHA256withECDSA`, StrongBox nếu có, bắt buộc
+    màn khoá an toàn, `setUserAuthenticationParameters(<thời hạn>, DEVICE_CREDENTIAL|BIOMETRIC_STRONG)` (API 30+; cũ hơn dùng ValidityDuration) +
+    `setUnlockedDeviceRequired` - đồng bộ ký mỗi ~8 phút nên không đòi xác thực mỗi lần ký; ghi lựa chọn vào THREAT_MODEL T53.
+  - Màn kích hoạt: dùng lại `ScanQrPage` (quét QR Rust thuần `qrScanLuma`); liên kết QR `https://tmylink.tsumind.com/kich-hoat#<MÃ>` (mã 12 ký tự
+    Crockford, chuẩn hoá như `server/src/khoa-thiet-bi.ts` `chuanHoaMa`); màn xác nhận họ tên + tên đơn vị (`unitActivate`); bắt buộc khoá app (PIN
+    sẵn có `features/lock`). App Link + `site/.well-known/assetlinks.json`. `network-egress.json`: khai miền API khi `XD-0088` trả lời (ghi rõ trong PR).
+  - Mốc D (giao diện theo vai trò) cần 👤 chọn bố cục trước khi viết.
 
 - **22/12 - TT3 XONG (mốc B gộp qua PR #146)** (nhánh `tt3/moc-b-tmylink-sync`): crate `tmylink-sync` + FFI `unit_sync.rs` + fuzz
   `sync_message` (CI ĐẠT) + workflow mới `dong-bo.yml` (hai thiết bị với máy chủ local mỗi PR, ĐẠT). **Nghiệm thu staging: p95 223 ms**
