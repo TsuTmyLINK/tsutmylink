@@ -899,7 +899,11 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
     `mang` (reqwest + tokio-tungstenite trên tokio-rustls, kho gốc Mozilla mọi nền tảng, trần 16 MiB), `dong_bo` (phiên đổi sau 8 phút theo
     đồng hồ đơn điệu, 4000/4401/4408/4409, 400/413 tách lô cô lập lệnh hỏng, `kich_hoat`); fuzz `sync_message` (biên dịch ĐẠT, CHƯA chạy -
     máy mới thiếu nightly + cargo-fuzz; đã thêm vào ma trận rust.yml); cargo vet: miễn trừ tungstenite/tokio-tungstenite/sha1 có ghi chú.
-    **CÒN**: test bộ máy với mạng giả (thu hồi xoá sạch, 410/4409 ⇒ ảnh chụp, 400 cô lập, 4000 dừng); FFI `flutter_rust_bridge` (cần cài
+    22/12 (phiên 2): `tests/may_gia.rs` - máy chủ giả theo kịch bản, thời gian ảo: thu hồi giữa phiên (4401 ⇒ `401 thu_hoi`) xoá sạch bản
+    ghi/lệnh lỗi/danh tính/con trỏ và không thử lại; `410` khi nâng cấp WS + 4409 ⇒ ảnh chụp nhiều trang thay trọn; 4408 ⇒ kéo HTTP; `400`
+    trên lô ⇒ tách tới khi cô lập lệnh hỏng (thứ tự lô 3,1,2,1,1); 4000 ⇒ dừng không nối lại; `401` thường ⇒ phiên mới, gửi lại cùng `khoa`.
+    6/6 ĐẠT; thử ngược (làm hỏng 4 nhánh bộ máy) ⇒ 4 test đỏ.
+    **CÒN**: FFI `flutter_rust_bridge` (cần cài
     Flutter 3.50.3 + codegen 2.13.0 trước); THREAT_MODEL (bộ đọc, bản đệm, thu hồi) + ARCHITECTURE + dong-bo.md (luật dời base_version,
     giao diện phủ lệnh chờ, khuôn kích hoạt trả đối tượng); PR + rà opus làn C (workflow đổi).
 - [ ] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa

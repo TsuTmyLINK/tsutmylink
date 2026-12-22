@@ -1,0 +1,550 @@
+//! Test bộ máy đồng bộ với MÁY CHỦ GIẢ theo kịch bản (TT3 mốc B): các nhánh khó dựng với máy chủ thật - thu hồi giữa
+//! phiên xoá sạch bản đệm, `410`/`4409` ⇒ chụp lại, `4408` ⇒ kéo HTTP, `400` trên lô ⇒ tách lô cô lập lệnh hỏng, `4000`
+//! ⇒ dừng không nối lại, `401` thường ⇒ lấy phiên mới. Thời gian ảo (`start_paused`) - lùi dần không làm chậm test.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, missing_docs)]
+#![allow(
+    clippy::too_many_lines,
+    clippy::type_complexity,
+    clippy::unused_async_trait_impl
+)]
+
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use serde_json::{Map, Value, json};
+use tmylink_core::MemoryKeyProvider;
+use tmylink_sync::dong_bo::{DieuKhien, DongBo, SuKien, TrangThai};
+use tmylink_sync::ky::KyThietBi;
+use tmylink_sync::lui_dan::LuiDan;
+use tmylink_sync::mang::{CauHinh, KenhWs, Mang, PhanHoi, SuKienWs};
+use tmylink_sync::thong_diep::{BanGhi, Kieu, TrangAnhChup, uuid_moi};
+use tmylink_sync::{BanDem, DanhTinh, KetQua, Loi};
+use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::task::JoinHandle;
+use tokio::time::timeout;
+
+// ---------------------------------------------------------------- máy chủ giả
+
+type XuLy = Box<dyn FnMut(&str, Option<Value>) -> Option<PhanHoi> + Send>;
+
+struct MayGia {
+    /// Trả `None` ⇒ dùng phản hồi mặc định (thách thức, phiên) hoặc lỗi mạng.
+    xu_ly: Mutex<XuLy>,
+    /// Mỗi lần `mo_ws` lấy một mục: sự kiện kết nối sẽ nhận (hết ⇒ treo như kết nối im) hoặc lỗi nâng cấp.
+    ws: Mutex<VecDeque<KetQua<Vec<SuKienWs>>>>,
+    nhat_ky: Mutex<Vec<String>>,
+    tai_khoan: String,
+}
+
+#[derive(Clone)]
+struct MangGia(Arc<MayGia>);
+
+struct WsGia(VecDeque<SuKienWs>);
+
+impl KenhWs for WsGia {
+    async fn nhan(&mut self) -> KetQua<SuKienWs> {
+        match self.0.pop_front() {
+            Some(s) => Ok(s),
+            None => std::future::pending().await,
+        }
+    }
+    async fn gui(&mut self, _van_ban: &str) -> KetQua<()> {
+        Ok(())
+    }
+    async fn dong(&mut self) {}
+}
+
+fn phan_hoi(trang_thai: u16, than: &Value) -> PhanHoi {
+    PhanHoi {
+        trang_thai,
+        than: than.to_string().into_bytes(),
+        cho_giay: None,
+    }
+}
+
+fn loi(trang_thai: u16, ma: &str) -> PhanHoi {
+    phan_hoi(trang_thai, &json!({"v": 1, "loi": ma}))
+}
+
+impl MayGia {
+    fn mac_dinh(&self, duong: &str) -> Option<PhanHoi> {
+        match duong {
+            "/v1/phien/thach-thuc" => Some(phan_hoi(
+                200,
+                &json!({"v": 1, "thach_thuc": "dGhhY2gtdGh1Yy1naWEtMzItYnl0ZS0wMDAwMDAwMA"}),
+            )),
+            "/v1/phien" => Some(phan_hoi(
+                201,
+                &json!({"v": 1, "phien": "cGhpZW4tZ2lh", "het_han": 1, "tai_khoan": self.tai_khoan,
+                        "vai_tro": "cong_chuc", "seq_hien_tai": 5}),
+            )),
+            _ => None,
+        }
+    }
+
+    fn ghi(&self, s: String) {
+        self.nhat_ky.lock().unwrap().push(s);
+    }
+
+    fn nhat_ky(&self) -> Vec<String> {
+        self.nhat_ky.lock().unwrap().clone()
+    }
+
+    fn dem(&self, tien_to: &str) -> usize {
+        self.nhat_ky().iter().filter(|d| d.starts_with(tien_to)).count()
+    }
+}
+
+impl Mang for MangGia {
+    type Ws = WsGia;
+
+    async fn gui(&self, duong: &str, _phien: Option<&str>, than: Option<Vec<u8>>) -> KetQua<PhanHoi> {
+        let than: Option<Value> = than.map(|t| serde_json::from_slice(&t).unwrap());
+        let so_lenh = than
+            .as_ref()
+            .and_then(|t| t.get("lenh"))
+            .and_then(Value::as_array)
+            .map(Vec::len);
+        self.0.ghi(match so_lenh {
+            Some(n) => format!("{duong} [{n}]"),
+            None => duong.to_owned(),
+        });
+        let r = (self.0.xu_ly.lock().unwrap())(duong, than);
+        r.or_else(|| self.0.mac_dinh(duong))
+            .ok_or_else(|| Loi::Mang("may_gia_khong_co_kich_ban".into()))
+    }
+
+    async fn mo_ws(&self, duong: &str, _phien: &str) -> KetQua<WsGia> {
+        self.0.ghi(format!("WS {duong}"));
+        match self.0.ws.lock().unwrap().pop_front() {
+            Some(Ok(s)) => Ok(WsGia(s.into())),
+            Some(Err(e)) => Err(e),
+            None => Err(Loi::Mang("may_gia_het_ws".into())),
+        }
+    }
+}
+
+struct KyGia;
+
+impl KyThietBi for KyGia {
+    fn ky(&self, _du_lieu: Vec<u8>) -> impl std::future::Future<Output = KetQua<Vec<u8>>> + Send {
+        std::future::ready(Ok(vec![7u8; 64]))
+    }
+}
+
+// ---------------------------------------------------------------- dựng thiết bị
+
+struct Thu {
+    may: Arc<MayGia>,
+    dk: DieuKhien,
+    su_kien: UnboundedReceiver<SuKien>,
+    tac_vu: Option<JoinHandle<KetQua<()>>>,
+    _thu_muc: tempfile::TempDir,
+}
+
+fn ban_ghi(id: &str, version: i64, seq: i64, ten: &str) -> BanGhi {
+    let mut du_lieu = Map::new();
+    du_lieu.insert("ten".into(), Value::from(ten));
+    BanGhi {
+        kieu: Kieu::VanBan,
+        id: id.to_owned(),
+        version,
+        seq,
+        du_lieu,
+    }
+}
+
+fn phan_tu(b: &BanGhi) -> Value {
+    json!({"kieu": "van_ban", "id": b.id, "loai": "ban_ghi", "version": b.version, "seq": b.seq,
+           "du_lieu": b.du_lieu})
+}
+
+/// Bản đệm đã kích hoạt, có ảnh chụp ở `seq` 5 chứa `san` bản ghi; máy giả chạy `xu_ly` + kịch bản `ws`.
+fn dung(san: &[BanGhi], xu_ly: XuLy, ws: Vec<KetQua<Vec<SuKienWs>>>) -> Thu {
+    let d = tempfile::tempdir().unwrap();
+    let mut bd = BanDem::mo(
+        &d.path().join("dv.db"),
+        &MemoryKeyProvider::random().unwrap(),
+        true,
+    )
+    .unwrap();
+    let tai_khoan = uuid_moi();
+    bd.dat_danh_tinh(&DanhTinh {
+        thiet_bi: uuid_moi(),
+        tai_khoan: tai_khoan.clone(),
+        don_vi: uuid_moi(),
+    })
+    .unwrap();
+    bd.ap_trang_anh(
+        true,
+        &TrangAnhChup {
+            ban_ghi: san.to_vec(),
+            seq: 5,
+            trang_tiep: None,
+        },
+    )
+    .unwrap();
+    let may = Arc::new(MayGia {
+        xu_ly: Mutex::new(xu_ly),
+        ws: Mutex::new(ws.into()),
+        nhat_ky: Mutex::new(Vec::new()),
+        tai_khoan,
+    });
+    let ch = CauHinh {
+        goc: "https://api-gia.invalid".into(),
+        mien: "api-gia.invalid".into(),
+        cho_phep_http_cuc_bo: false,
+    };
+    let (bo_may, dk, su_kien) = DongBo::moi(MangGia(may.clone()), KyGia, &ch, bd);
+    let bo_may = bo_may.voi_lui_dan(LuiDan::moi(Duration::from_millis(100), Duration::from_secs(2)));
+    Thu {
+        may,
+        dk,
+        su_kien,
+        tac_vu: Some(tokio::spawn(bo_may.chay())),
+        _thu_muc: d,
+    }
+}
+
+impl Thu {
+    /// Chờ (thời gian ảo) sự kiện thoả `dieu_kien`; trả mọi sự kiện đã nhận tới đó.
+    async fn cho(&mut self, dieu_kien: impl Fn(&SuKien) -> bool) -> Vec<SuKien> {
+        let mut da = Vec::new();
+        let r = timeout(Duration::from_secs(600), async {
+            while let Some(s) = self.su_kien.recv().await {
+                let xong = dieu_kien(&s);
+                da.push(s);
+                if xong {
+                    return true;
+                }
+            }
+            false
+        })
+        .await;
+        assert_eq!(
+            r,
+            Ok(true),
+            "không thấy sự kiện mong đợi; đã nhận {da:?}; nhật ký {:?}",
+            self.may.nhat_ky()
+        );
+        da
+    }
+
+    async fn dung_va_cho(&mut self) -> KetQua<()> {
+        self.dk.dung();
+        self.tac_vu.take().unwrap().await.unwrap()
+    }
+
+    async fn ket_thuc(&mut self) -> KetQua<()> {
+        timeout(Duration::from_secs(600), self.tac_vu.take().unwrap())
+            .await
+            .expect("bộ máy không tự dừng")
+            .unwrap()
+    }
+
+    fn ids(&self) -> Vec<String> {
+        let mut v: Vec<String> = self
+            .dk
+            .voi_ban_dem(|b| b.danh_sach(Kieu::VanBan))
+            .unwrap()
+            .into_iter()
+            .map(|b| b.id)
+            .collect();
+        v.sort();
+        v
+    }
+
+    fn con_tro(&self) -> Option<i64> {
+        self.dk.voi_ban_dem(|b| b.con_tro()).unwrap()
+    }
+}
+
+fn truc_tuyen(s: &SuKien) -> bool {
+    *s == SuKien::KetNoi(TrangThai::TrucTuyen)
+}
+
+fn khong_co(_: &str, _: Option<Value>) -> Option<PhanHoi> {
+    None
+}
+
+/// Mọi lệnh trong lô ⇒ `ap`.
+fn ap_het(than: &Value) -> PhanHoi {
+    let kq: Vec<Value> = than["lenh"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| json!({"khoa": l["khoa"], "ket_qua": "ap", "seq": 6}))
+        .collect();
+    phan_hoi(200, &json!({"v": 1, "ket_qua": kq}))
+}
+
+// ---------------------------------------------------------------- kịch bản
+
+/// WebSocket đóng 4401 ⇒ lấy phiên mới ⇒ máy chủ trả `401 thu_hoi` ⇒ XOÁ SẠCH bản đệm (bản ghi, lệnh chờ, lệnh lỗi,
+/// danh tính, con trỏ), phát `ThuHoi`, dừng hẳn (không thử lại).
+#[tokio::test(start_paused = true)]
+async fn thu_hoi_giua_phien_xoa_sach_ban_dem() {
+    let a = ban_ghi(&uuid_moi(), 1, 3, "A");
+    let mut lan_phien = 0;
+    let xu_ly: XuLy = Box::new(move |duong, than| match duong {
+        "/v1/phien" => {
+            lan_phien += 1;
+            (lan_phien > 1).then(|| phan_hoi(401, &json!({"v": 1, "loi": "thu_hoi", "xoa_ban_dem": true})))
+        }
+        // Lệnh đầu bị từ chối (nằm trong lenh_loi lúc thu hồi).
+        "/v1/lenh" => {
+            let l = &than.unwrap()["lenh"][0];
+            Some(phan_hoi(
+                200,
+                &json!({"v": 1, "ket_qua": [{"khoa": l["khoa"], "ket_qua": "tu_choi", "ma_loi": "khong_du_quyen"}]}),
+            ))
+        }
+        _ => None,
+    });
+    let b = ban_ghi(&uuid_moi(), 1, 6, "B");
+    let thay_doi = json!({"v": 1, "loai": "thay_doi", "den": 6, "thay_doi": [phan_tu(&b)]}).to_string();
+    let mut t = dung(
+        std::slice::from_ref(&a),
+        xu_ly,
+        vec![Ok(vec![SuKienWs::VanBan(thay_doi), SuKienWs::Dong(Some(4401))])],
+    );
+    t.dk.voi_ban_dem(|bd| bd.them_lenh("cap_nhat_van_ban", Some(&a.id), Some(1), Map::new()))
+        .unwrap();
+
+    let da = t.cho(|s| *s == SuKien::ThuHoi).await;
+    assert!(
+        da.iter()
+            .any(|s| matches!(s, SuKien::LenhBiTuChoi { ma_loi, .. } if ma_loi == "khong_du_quyen"))
+    );
+    assert!(matches!(t.ket_thuc().await, Err(Loi::ThuHoi)));
+
+    t.dk.voi_ban_dem(|bd| {
+        assert_eq!(bd.danh_tinh()?, None);
+        assert_eq!(bd.con_tro()?, None);
+        assert_eq!(bd.dem(Kieu::VanBan)?, 0);
+        assert_eq!(bd.so_lenh_cho()?, 0);
+        assert_eq!(bd.lenh_loi()?.len(), 0);
+        Ok(())
+    })
+    .unwrap();
+    // Đúng hai lần lấy phiên, một lần mở WebSocket: thu hồi không bị thử lại.
+    assert_eq!(t.may.dem("/v1/phien"), 4, "{:?}", t.may.nhat_ky()); // 2 × (thách thức + phiên)
+    assert_eq!(t.may.dem("WS "), 1);
+}
+
+/// Nâng cấp WebSocket bị `410 can_tai_lai` ⇒ bỏ con trỏ ⇒ lượt sau tải ảnh chụp (nhiều trang) thay TRỌN bản đệm rồi nối
+/// WebSocket từ `seq` của ảnh chụp.
+#[tokio::test(start_paused = true)]
+async fn ws_410_tai_lai_anh_chup() {
+    let cu = ban_ghi(&uuid_moi(), 1, 3, "cũ");
+    let (m1, m2) = (
+        ban_ghi(&uuid_moi(), 2, 8, "mới 1"),
+        ban_ghi(&uuid_moi(), 1, 9, "mới 2"),
+    );
+    let (p1, p2) = (phan_tu(&m1), phan_tu(&m2));
+    let xu_ly: XuLy = Box::new(move |duong, _| match duong {
+        "/v1/anh-chup" => Some(phan_hoi(
+            200,
+            &json!({"v": 1, "seq": 9, "ban_ghi": [p1], "trang_tiep": "dHJhbmctMg"}),
+        )),
+        "/v1/anh-chup?trang=dHJhbmctMg" => Some(phan_hoi(
+            200,
+            &json!({"v": 1, "seq": 9, "ban_ghi": [p2], "trang_tiep": null}),
+        )),
+        _ => None,
+    });
+    let mut t = dung(
+        &[cu],
+        xu_ly,
+        vec![
+            Err(Loi::MayChu {
+                trang_thai: 410,
+                loi: "can_tai_lai".into(),
+                cho_giay: None,
+            }),
+            Ok(vec![]),
+        ],
+    );
+    t.cho(truc_tuyen).await;
+    let mut mong = vec![m1.id.clone(), m2.id.clone()];
+    mong.sort();
+    assert_eq!(t.ids(), mong, "bản ghi cũ phải rời bản đệm");
+    assert_eq!(t.con_tro(), Some(9));
+    let ws: Vec<String> = t
+        .may
+        .nhat_ky()
+        .into_iter()
+        .filter(|d| d.starts_with("WS "))
+        .collect();
+    assert_eq!(ws, ["WS /v1/ws?tu=5", "WS /v1/ws?tu=9"]);
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// Đóng 4409 (con trỏ quá cũ/quyền đổi) ⇒ chụp lại; đóng 4408 (chậm) ⇒ kéo `thay-doi` qua HTTP rồi nối từ con trỏ mới.
+#[tokio::test(start_paused = true)]
+async fn dong_4409_chup_lai_va_4408_keo_http() {
+    let cu = ban_ghi(&uuid_moi(), 1, 3, "cũ");
+    let moi = ban_ghi(&uuid_moi(), 1, 12, "chụp");
+    let keo = ban_ghi(&uuid_moi(), 1, 14, "kéo");
+    let (pm, pk) = (phan_tu(&moi), phan_tu(&keo));
+    let xu_ly: XuLy = Box::new(move |duong, _| match duong {
+        "/v1/anh-chup" => Some(phan_hoi(
+            200,
+            &json!({"v": 1, "seq": 12, "ban_ghi": [pm], "trang_tiep": null}),
+        )),
+        "/v1/thay-doi?tu=12" => Some(phan_hoi(
+            200,
+            &json!({"v": 1, "den": 14, "con_nua": false, "thay_doi": [pk]}),
+        )),
+        _ => None,
+    });
+    let mut t = dung(
+        &[cu],
+        xu_ly,
+        vec![
+            Ok(vec![SuKienWs::Dong(Some(4409))]),
+            Ok(vec![SuKienWs::Dong(Some(4408))]),
+            Ok(vec![]),
+        ],
+    );
+    // Ba lần trực tuyến: tu=5 ⇒ 4409; tu=12 (sau ảnh chụp) ⇒ 4408; tu=14 (sau kéo).
+    for _ in 0..3 {
+        t.cho(truc_tuyen).await;
+    }
+    let mut mong = vec![moi.id.clone(), keo.id.clone()];
+    mong.sort();
+    assert_eq!(t.ids(), mong);
+    assert_eq!(t.con_tro(), Some(14));
+    let ws: Vec<String> = t
+        .may
+        .nhat_ky()
+        .into_iter()
+        .filter(|d| d.starts_with("WS "))
+        .collect();
+    assert_eq!(ws, ["WS /v1/ws?tu=5", "WS /v1/ws?tu=12", "WS /v1/ws?tu=14"]);
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// Lô bị `400` cả yêu cầu ⇒ tách tới khi cô lập lệnh hỏng: lệnh đó sang `lenh_loi` (mã của máy chủ), các lệnh khác vẫn
+/// áp; một lệnh hỏng không chặn hàng đợi.
+#[tokio::test(start_paused = true)]
+async fn lo_400_co_lap_lenh_hong() {
+    let xu_ly: XuLy = Box::new(|duong, than| {
+        if duong != "/v1/lenh" {
+            return None;
+        }
+        let than = than.unwrap();
+        let lenh = than["lenh"].as_array().unwrap();
+        let hong = lenh.iter().any(|l| l["du_lieu"]["hong"] == json!(true));
+        Some(match (hong, lenh.len()) {
+            (true, 1) => loi(400, "truong_sai"),
+            (true, _) => loi(400, "du_lieu_sai"),
+            _ => ap_het(&than),
+        })
+    });
+    let mut t = dung(&[], xu_ly, vec![Ok(vec![])]);
+    let mut hong = Map::new();
+    hong.insert("hong".into(), Value::Bool(true));
+    let khoa: Vec<String> = [Map::new(), hong, Map::new()]
+        .into_iter()
+        .map(|d| {
+            t.dk.voi_ban_dem(|b| b.them_lenh("tao_van_ban", Some(&uuid_moi()), None, d))
+                .unwrap()
+        })
+        .collect();
+
+    let da = t.cho(truc_tuyen).await;
+    assert!(da.contains(&SuKien::LenhBiTuChoi {
+        khoa: khoa[1].clone(),
+        ma_loi: "truong_sai".into(),
+    }));
+    t.dk.voi_ban_dem(|b| {
+        assert_eq!(b.so_lenh_cho()?, 0);
+        let l = b.lenh_loi()?;
+        assert_eq!(l.len(), 1);
+        assert_eq!(
+            (l[0].lenh.khoa.as_str(), l[0].ma_loi.as_str()),
+            (khoa[1].as_str(), "truong_sai")
+        );
+        Ok(())
+    })
+    .unwrap();
+    // 3 ⇒ 400 ⇒ từng lệnh: [1] áp, trần lô về mặc định ⇒ [2] ⇒ 400 ⇒ [1] hỏng ⇒ lenh_loi ⇒ [1] áp.
+    let lo: Vec<String> = t
+        .may
+        .nhat_ky()
+        .into_iter()
+        .filter(|d| d.starts_with("/v1/lenh"))
+        .collect();
+    assert_eq!(
+        lo,
+        [
+            "/v1/lenh [3]",
+            "/v1/lenh [1]",
+            "/v1/lenh [2]",
+            "/v1/lenh [1]",
+            "/v1/lenh [1]"
+        ]
+    );
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// Đóng 4000 (thiết bị mở kết nối thứ ba ở nơi khác) ⇒ `BiThayThe`, dừng, KHÔNG tự nối lại; bản đệm giữ nguyên.
+#[tokio::test(start_paused = true)]
+async fn dong_4000_dung_khong_noi_lai() {
+    let a = ban_ghi(&uuid_moi(), 1, 3, "A");
+    let mut t = dung(
+        std::slice::from_ref(&a),
+        Box::new(khong_co),
+        vec![Ok(vec![SuKienWs::Dong(Some(4000))]), Ok(vec![])],
+    );
+    t.cho(|s| *s == SuKien::BiThayThe).await;
+    assert!(t.ket_thuc().await.is_ok());
+    assert_eq!(t.may.dem("WS "), 1);
+    assert_eq!(t.ids(), [a.id]);
+    assert_eq!(t.con_tro(), Some(5));
+}
+
+/// `401` thường (phiên hết hạn, không phải thu hồi) khi gửi lệnh ⇒ bỏ phiên, lùi dần, lấy phiên mới, gửi lại CÙNG `khoa`;
+/// bản đệm không bị xoá.
+#[tokio::test(start_paused = true)]
+async fn het_phien_lay_phien_moi_gui_lai_cung_khoa() {
+    let khoa_da_thay = Arc::new(Mutex::new(Vec::<String>::new()));
+    let ghi = khoa_da_thay.clone();
+    let mut lan = 0;
+    let xu_ly: XuLy = Box::new(move |duong, than| {
+        if duong != "/v1/lenh" {
+            return None;
+        }
+        let than = than.unwrap();
+        ghi.lock()
+            .unwrap()
+            .push(than["lenh"][0]["khoa"].as_str().unwrap().to_owned());
+        lan += 1;
+        Some(if lan == 1 {
+            loi(401, "phien_het_han")
+        } else {
+            ap_het(&than)
+        })
+    });
+    let mut t = dung(&[], xu_ly, vec![Ok(vec![])]);
+    let k =
+        t.dk.voi_ban_dem(|b| b.them_lenh("tao_van_ban", Some(&uuid_moi()), None, Map::new()))
+            .unwrap();
+    let da = t.cho(truc_tuyen).await;
+    assert!(
+        da.iter()
+            .any(|s| matches!(s, SuKien::KetNoi(TrangThai::NgoaiTuyen { ma: "may_chu", .. })))
+    );
+    assert_eq!(*khoa_da_thay.lock().unwrap(), [k.clone(), k]);
+    assert_eq!(t.may.dem("/v1/phien/thach-thuc"), 2, "{:?}", t.may.nhat_ky());
+    t.dk.voi_ban_dem(|b| {
+        assert!(b.danh_tinh()?.is_some());
+        assert_eq!(b.so_lenh_cho()?, 0);
+        Ok(())
+    })
+    .unwrap();
+    assert!(t.dung_va_cho().await.is_ok());
+}
