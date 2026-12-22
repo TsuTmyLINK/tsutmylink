@@ -1,0 +1,210 @@
+// Cổng quản trị đơn vị: CHỈ tới được qua service binding từ Worker trang quản trị (sau Cloudflare Access, ADR-0020/0037) - không có đường HTTP
+// công khai. Trang quản trị xác thực người dùng rồi truyền `TacNhan`; cổng kiểm khuôn mọi đối số (không tin bên gọi về khuôn), Durable Object
+// kiểm quyền theo quyen.json. Lỗi trả dạng giá trị `{ok: false, loi}` (lớp lỗi không đi qua RPC).
+import { WorkerEntrypoint } from 'cloudflare:workers';
+import { chuoi, laUuidV7 } from './chuan-hoa';
+import type { TongQuanDonVi, TrangThai } from './don-vi';
+import type { Env } from './env';
+import { type LenhQuanTri, type TacNhan, kiemLenhQuanTri, kiemTacNhan } from './quan-tri-kieu';
+import { LoiApi, type MaLoi } from './phan-hoi';
+import type { BanGhi } from './quyen';
+import { stubDonVi } from './sao-luu';
+import { laDoiTuong } from './than';
+import { LoiTruong } from './van-ban';
+
+export type TraVe<T> = { ok: true; gia_tri: T } | { ok: false; loi: MaLoi; chi_tiet?: string };
+
+export interface MaCap {
+  ma: string;
+  het_han: number;
+  lien_ket: string;
+}
+
+export interface KhoiTaoDonVi {
+  id: string;
+  ten: string;
+  bo_phan: { id: string; ten: string }[];
+  quan_tri: { id: string; ho_ten: string; chuc_vu: string };
+}
+
+function kiemKhoiTao(x: unknown): KhoiTaoDonVi {
+  const sai = (m: string): never => {
+    throw new LoiApi('du_lieu_sai', m);
+  };
+  if (!laDoiTuong(x)) return sai('du_lieu');
+  const ten = chuoi(x['ten'], 200);
+  if (!laUuidV7(x['id']) || ten === null || ten === '') return sai('ten');
+  const bp = x['bo_phan'];
+  if (!Array.isArray(bp) || bp.length > 200) return sai('bo_phan');
+  const boPhan = bp.map((b: unknown) => {
+    if (!laDoiTuong(b)) return sai('bo_phan');
+    const t = chuoi(b['ten'], 200);
+    if (!laUuidV7(b['id']) || t === null || t === '') return sai('bo_phan');
+    return { id: b['id'], ten: t };
+  });
+  const qt = x['quan_tri'];
+  if (!laDoiTuong(qt)) return sai('quan_tri');
+  const hoTen = chuoi(qt['ho_ten'], 200);
+  const chucVu = chuoi(qt['chuc_vu'] ?? '', 200);
+  if (!laUuidV7(qt['id']) || hoTen === null || hoTen === '' || chucVu === null) return sai('quan_tri');
+  const tatCa = [x['id'], qt['id'], ...boPhan.map((b) => b.id)];
+  if (new Set(tatCa).size !== tatCa.length) sai('id trùng');
+  return { id: x['id'], ten, bo_phan: boPhan, quan_tri: { id: qt['id'], ho_ten: hoTen, chuc_vu: chucVu } };
+}
+
+async function doTen(env: Env, donVi: unknown): Promise<string> {
+  if (!laUuidV7(donVi)) throw new LoiApi('du_lieu_sai');
+  const r = await env.DB.prepare('SELECT do_ten FROM don_vi WHERE id = ?').bind(donVi).first<{ do_ten: string }>();
+  if (r === null) throw new LoiApi('khong_tim_thay');
+  return r.do_ten;
+}
+
+function chiHeThong(tn: TacNhan): void {
+  if (tn.loai !== 'he_thong') throw new LoiApi('khong_du_quyen');
+}
+
+// Chủ hệ thống tạo đơn vị: cơ cấu ban đầu + tài khoản quản trị đầu tiên của đơn vị (chỉ chủ hệ thống cấp vai trò quan_tri - quyen.json).
+export async function taoDonVi(env: Env, tn: TacNhan, x: unknown): Promise<TrangThai> {
+  chiHeThong(tn);
+  const k = kiemKhoiTao(x);
+  if ((await env.DB.prepare('SELECT 1 AS co FROM don_vi WHERE id = ?').bind(k.id).first()) !== null) throw new LoiApi('xung_dot', 'Đơn vị đã có.');
+  await env.DB.prepare('INSERT INTO don_vi (id, ten, do_ten, thu, tao_luc) VALUES (?, ?, ?, 0, ?)').bind(k.id, k.ten, k.id, Date.now()).run();
+  return stubDonVi(env, k.id).khoiTao(
+    {
+      don_vi: { id: k.id, ten: k.ten },
+      bo_phan: k.bo_phan,
+      tai_khoan: [{ ...k.quan_tri, bo_phan: null, vai_tro: 'quan_tri', phu_trach: [] }],
+    },
+    k.id,
+    `he_thong:${tn.loai === 'he_thong' ? tn.id : ''}`,
+  );
+}
+
+export async function danhSachDonVi(env: Env, tn: TacNhan): Promise<{ id: string; ten: string; thu: number; tao_luc: number }[]> {
+  chiHeThong(tn);
+  return (await env.DB.prepare('SELECT id, ten, thu, tao_luc FROM don_vi ORDER BY tao_luc').all<{ id: string; ten: string; thu: number; tao_luc: number }>()).results;
+}
+
+export async function tongQuanDonVi(env: Env, tn: TacNhan, donVi: unknown): Promise<TongQuanDonVi> {
+  const r = await stubDonVi(env, await doTen(env, donVi)).tongQuan(tn);
+  if (r === null) throw new LoiApi('khong_du_quyen');
+  return r;
+}
+
+export async function nhatKyDonVi(env: Env, tn: TacNhan, donVi: unknown, tu: unknown, gioiHan: unknown): Promise<Record<string, SqlStorageValue>[]> {
+  if (!Number.isSafeInteger(tu) || (tu as number) < 0 || !Number.isSafeInteger(gioiHan)) throw new LoiApi('du_lieu_sai');
+  const r = await stubDonVi(env, await doTen(env, donVi)).nhatKyQuanTri(tn, tu as number, gioiHan as number);
+  if (r === null) throw new LoiApi('khong_du_quyen');
+  return r;
+}
+
+// Áp một lệnh quản trị, rồi làm phần D1: định tuyến mã kích hoạt, đánh dấu thiết bị thu hồi, huỷ phiên. DO đã ghi trước và luôn tự kiểm
+// thu hồi/khoá ở mọi lệnh ⇒ D1 lỗi giữa chừng không mở lại quyền nào (chỉ làm mã mới chưa dùng được - cấp lại).
+export interface KetQuaLenhQT {
+  ban_ghi?: BanGhi;
+  ma?: MaCap;
+}
+
+export async function lenhQuanTri(env: Env, tn: TacNhan, donVi: unknown, x: unknown): Promise<KetQuaLenhQT> {
+  let l: LenhQuanTri;
+  try {
+    l = kiemLenhQuanTri(x);
+  } catch (e) {
+    if (e instanceof LoiTruong) throw new LoiApi(e.ma, e.truong);
+    throw e;
+  }
+  const dv = donVi as string;
+  const kq = await stubDonVi(env, await doTen(env, donVi)).quanTri(tn, l);
+  if (!kq.ok) throw new LoiApi(kq.ma_loi);
+  const lo: D1PreparedStatement[] = [];
+  for (const b of kq.ma_huy) lo.push(env.DB.prepare('DELETE FROM ma_kich_hoat WHERE bam = ?').bind(b));
+  if (kq.ma !== undefined) lo.push(env.DB.prepare('INSERT INTO ma_kich_hoat (bam, don_vi, het_han) VALUES (?, ?, ?)').bind(kq.ma.bam, dv, kq.ma.het_han));
+  // Thiết bị thu hồi: GIỮ dòng phiên (hết hạn sau ≤ 10 phút) - phiên đó giờ trả `401 thu_hoi` + `xoa_ban_dem` thay vì `chua_dang_nhap`, để app
+  // đang mở biết phải xoá bản đệm ngay ở yêu cầu kế.
+  for (const t of kq.thiet_bi_thu_hoi) lo.push(env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 1 WHERE id = ?').bind(t));
+  for (const t of kq.thiet_bi_huy_phien) lo.push(env.DB.prepare('DELETE FROM phien WHERE thiet_bi = ?').bind(t));
+  for (const t of kq.thiet_bi_mo_lai ?? []) lo.push(env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 0 WHERE id = ?').bind(t));
+  if (lo.length > 0) await env.DB.batch(lo);
+  const ra: KetQuaLenhQT = {};
+  if (kq.ban_ghi !== undefined) ra.ban_ghi = kq.ban_ghi;
+  // Mã rõ chỉ trả MỘT lần cho người cấp; QR chứa liên kết có mã sau `#` (không bao giờ tới máy chủ website).
+  if (kq.ma !== undefined) ra.ma = { ma: kq.ma.ma, het_han: kq.ma.het_han, lien_ket: `https://tmylink.tsumind.com/kich-hoat#${kq.ma.ma}` };
+  return ra;
+}
+
+// Khôi phục đơn vị từ bản sao lưu ĐÃ GIẢI MÃ (giải mã ở máy người vận hành; khoá riêng age không lên máy chủ) vào một DO MỚI; `chuyen` ⇒ đổi
+// định tuyến sang DO mới (DO cũ giữ nguyên để đối chiếu). Nguồn gốc (T63): băm của bản nạp phải khớp một lượt sao lưu ĐẠT của chính đơn vị.
+export async function khoiPhucDonVi(
+  env: Env,
+  donVi: unknown,
+  ban: unknown,
+  chuyen: boolean,
+): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[] }> {
+  if (!laUuidV7(donVi) || !laDoiTuong(ban) || ban['don_vi'] !== donVi) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không thuộc đơn vị này.');
+  const doCu = await doTen(env, donVi);
+  const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, ban['bam']).first();
+  if (nguon === null) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không khớp lượt sao lưu nào của máy chủ.');
+  const doMoi = `${donVi}~kp-${String(Date.now())}`;
+  let trangThai: TrangThai;
+  try {
+    trangThai = await stubDonVi(env, doMoi).nhapSaoLuu(ban, doMoi);
+  } catch (e) {
+    // Chỉ lỗi có chủ đích (tiền tố NAP:) mới thành 400 kèm lý do; lỗi khác (hạ tầng, SQLite) ⇒ 500 không chi tiết.
+    const m = e instanceof Error ? /NAP: (.*)$/s.exec(e.message) : null;
+    if (m === null) throw e;
+    throw new LoiApi('du_lieu_sai', (m[1] ?? '').slice(0, 200));
+  }
+  // Trước khi chuyển: áp trạng thái an ninh HIỆN TẠI của DO cũ (khoá, vai trò, phụ trách, thiết bị thu hồi) vào DO mới - bản sao lưu cũ không
+  // được mở lại quyền đã thu. Không đọc được DO cũ ⇒ không chuyển (đóng an toàn). Tài khoản tạo sau mốc sao lưu ⇒ trả về để tạo lại.
+  let thieu: string[] = [];
+  if (chuyen) {
+    const moi = stubDonVi(env, doMoi);
+    thieu = (await moi.apAnNinh(await stubDonVi(env, doCu).anNinh())).tai_khoan_thieu;
+    trangThai = await moi.trangThai();
+    await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(doMoi, donVi).run();
+  }
+  // Thiết bị + phiên giữ nguyên (định tuyến theo đơn vị, không theo tên DO); DO mới có cùng bảng thiết bị.
+  return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu };
+}
+
+async function boc<T>(f: () => Promise<T>): Promise<TraVe<T>> {
+  try {
+    return { ok: true, gia_tri: await f() };
+  } catch (e) {
+    if (e instanceof LoiApi) return e.chiTiet === undefined ? { ok: false, loi: e.ma } : { ok: false, loi: e.ma, chi_tiet: e.chiTiet };
+    if (e instanceof LoiTruong) return { ok: false, loi: e.ma, chi_tiet: e.truong };
+    console.error(JSON.stringify({ su_kien: 'quan_tri_loi', ten: e instanceof Error ? e.name : 'khac' }));
+    return { ok: false, loi: 'loi_may_chu' };
+  }
+}
+
+// Cổng RPC (service binding `API` ở Worker trang quản trị). Mọi đối số là `unknown`: kiểm khuôn trước khi dùng.
+export class QuanTriApi extends WorkerEntrypoint<Env> {
+  danhSachDonVi(tn: unknown): Promise<TraVe<Awaited<ReturnType<typeof danhSachDonVi>>>> {
+    return boc(() => danhSachDonVi(this.env, kiemTacNhan(tn)));
+  }
+
+  taoDonVi(tn: unknown, du_lieu: unknown): Promise<TraVe<TrangThai>> {
+    return boc(() => taoDonVi(this.env, kiemTacNhan(tn), du_lieu));
+  }
+
+  tongQuan(tn: unknown, donVi: unknown): Promise<TraVe<TongQuanDonVi>> {
+    return boc(() => tongQuanDonVi(this.env, kiemTacNhan(tn), donVi));
+  }
+
+  lenh(tn: unknown, donVi: unknown, l: unknown): Promise<TraVe<KetQuaLenhQT>> {
+    return boc(() => lenhQuanTri(this.env, kiemTacNhan(tn), donVi, l));
+  }
+
+  nhatKy(tn: unknown, donVi: unknown, tu: unknown, gioiHan: unknown): Promise<TraVe<Record<string, SqlStorageValue>[]>> {
+    return boc(() => nhatKyDonVi(this.env, kiemTacNhan(tn), donVi, tu, gioiHan));
+  }
+
+  // Khôi phục production (T63): chỉ chủ hệ thống; trang quản trị đặt sau ứng dụng Access nhạy (/nhay/*) và xác thực lại passkey.
+  khoiPhuc(tn: unknown, donVi: unknown, ban: unknown, chuyen: unknown): Promise<TraVe<Awaited<ReturnType<typeof khoiPhucDonVi>>>> {
+    return boc(async () => {
+      chiHeThong(kiemTacNhan(tn));
+      return khoiPhucDonVi(this.env, donVi, ban, chuyen === true);
+    });
+  }
+}

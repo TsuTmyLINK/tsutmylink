@@ -827,23 +827,45 @@ Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (
 **Kết quả 21/12/2026**: `server/scripts/nghiem-thu-thu.mjs` trên `api-thu-tmylink.tsumind.com` ĐẠT 16/16 mục (tạo, sửa, trộn, `409`, quyền,
 idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ chối, chuỗi băm toàn vẹn, sao lưu + giải mã ở máy + khôi phục cùng băm, bản bị sửa bị từ chối).
 
-### Phase TT2 - Tài khoản, kích hoạt thiết bị, phân quyền
+### Phase TT2 - Tài khoản, kích hoạt thiết bị, phân quyền - 🟡 mốc A (máy chủ) XONG 21/12, còn mốc B (giao diện trang quản trị)
+
+> Chia hai mốc: **A - máy chủ** (nhánh `tt2/tai-khoan-kich-hoat-quyen`): bộ kiểm quyền, kích hoạt + phiên, cổng RPC `QuanTriApi`, neo kiểm toán,
+> test ma trận, nghiệm thu staging ĐẠT 23/23 (`server/scripts/nghiem-thu-thu.mjs`). **B - trang quản trị**: màn đơn vị/bộ phận/tài khoản/thiết
+> bị/mã QR gọi `QuanTriApi` qua service binding, gắn tài khoản trang quản trị ⇒ tài khoản `quan_tri` của đơn vị, nút khôi phục production sau
+> ứng dụng Access nhạy. Quyết định mốc A: phiên + thách thức + định tuyến mã ở D1 (Worker kiểm nhanh), khoá công khai + trạng thái ở DO (DO
+> quyết, kiểm lại mọi lệnh); thu hồi thiết bị GIỮ dòng phiên để phiên cũ trả `401 thu_hoi` + `xoa_ban_dem` (không phải `chua_dang_nhap`);
+> "5 lần sai mỗi mã" áp cho mã ĐÚNG gửi khoá hỏng (mã sai không gắn được với mã nào - chặn bằng 60 bit + 10 lần/15 phút/IP); không chuyển bảng
+> sang `STRICT` (phải dựng lại bảng có trigger, CHECK đã chặn kiểu ở cột quan trọng; xét lại khi có migration lớn).
+> Rà độc lập opus PR #137 (ĐẠT CÓ GÓP Ý) đã xử lý: khôi phục áp lại trạng thái an ninh của DO cũ; khoá tài khoản ⇒ `thu_hoi` như thu hồi thiết
+> bị; bộ phận chủ trì của lãnh đạo phụ trách phải trong phạm vi; huỷ kích hoạt trả lại mã; đặc tả đếm sai mã. Chuyển đi: 👤 quản trị đơn vị tự
+> cấp danh tính để đọc văn bản (T64 rủi ro còn lại - chọn báo thiết bị mới và/hoặc vai trò thấy rộng do chủ hệ thống duyệt); đối chiếu neo D1
+> với chuỗi trong DO (lúc nạp sao lưu + giám sát) ⇒ TT8.
 
 - [ ] Trang quản trị (sau Access): đơn vị, bộ phận, tài khoản, vai trò, phụ trách bộ phận; cấp mã kích hoạt (QR + 12 ký tự, 24 giờ, băm);
-  danh sách thiết bị, thu hồi; khoá tài khoản
-- [ ] Kích hoạt + đăng nhập bằng khoá thiết bị (ký thách thức, phiên 10 phút ràng buộc thiết bị); tối đa 3 thiết bị; thu hồi đóng WebSocket
-  ngay
-- [ ] Bộ kiểm quyền duy nhất ở DO (từng bản ghi, từng trường, mặc định từ chối) sinh từ `docs/api/quyen.json` (TT1 đã có `server/src/quyen.ts`
-  đọc thẳng tệp cho văn bản - mở rộng mọi đối tượng + điều kiện `nguoi_nhan`, `nguoi_tai_len`, `thap_hon`, `ban_than`)
-- [ ] Lãnh đạo CÓ phụ trách tạo văn bản: bắt buộc bộ phận chủ trì trong phạm vi hoặc tự đặt `lanh_dao_chi_dao` (nếu không, văn bản vừa tạo
-  nằm ngoài phạm vi xem của chính họ - phát hiện ở TT1)
-- [ ] Từ rà độc lập PR #130: một hàm chiếu trường theo quyền dùng chung cho `ban_ghi` của `ap`, `xung_dot` VÀ `trung` (bản lưu trong
+  danh sách thiết bị, thu hồi; khoá tài khoản (21/12 mốc A: máy chủ xong - `server/src/quan-tri.ts` (`QuanTriApi`: `danhSachDonVi`, `taoDonVi`,
+  `tongQuan`, `lenh` [sua_co_cau, tao/sua/khoa_tai_khoan, cap_ma_kich_hoat, thu_hoi_thiet_bi], `nhatKy`, `khoiPhuc`), 11 test; **còn mốc B**:
+  giao diện + service binding `API` ở `admin/wrangler.jsonc` + bảng gắn tài khoản trang quản trị ⇒ `quan_tri` đơn vị)
+- [x] Kích hoạt + đăng nhập bằng khoá thiết bị (ký thách thức, phiên 10 phút ràng buộc thiết bị); tối đa 3 thiết bị; thu hồi đóng WebSocket
+  ngay (21/12: `server/src/phien.ts`, `khoa-thiet-bi.ts`, migration D1 `0003`, lược đồ DO V3; 14 test; `dongKetNoi` đóng 4401/4409 theo nhãn
+  thiết bị - WebSocket chấp nhận + gắn nhãn ở TT3)
+- [x] Bộ kiểm quyền duy nhất ở DO (từng bản ghi, từng trường, mặc định từ chối) sinh từ `docs/api/quyen.json` (TT1 đã có `server/src/quyen.ts`
+  đọc thẳng tệp cho văn bản - mở rộng mọi đối tượng + điều kiện `nguoi_nhan`, `nguoi_tai_len`, `thap_hon`, `ban_than`) (21/12: mọi đối tượng
+  xem + hành động, điều kiện lạ/thiếu mô tả ⇒ nạp lỗi; `chieuTaiKhoan` ẩn trường chỉ quản trị)
+- [x] Lãnh đạo CÓ phụ trách tạo văn bản: bắt buộc bộ phận chủ trì trong phạm vi hoặc tự đặt `lanh_dao_chi_dao` (nếu không, văn bản vừa tạo
+  nằm ngoài phạm vi xem của chính họ - phát hiện ở TT1) (21/12: `tao_van_ban` nhận trường giao việc (lãnh đạo) / phân phối (văn thư) + ràng
+  buộc tham chiếu `kiemGiao`; người tạo phải thấy văn bản mình tạo)
+- [x] Từ rà độc lập PR #130: một hàm chiếu trường theo quyền dùng chung cho `ban_ghi` của `ap`, `xung_dot` VÀ `trung` (bản lưu trong
   `lenh_da_ap` phải chiếu lại theo quyền HIỆN TẠI, không trả bản chụp cũ); neo băm đầu chuỗi kiểm toán (lưu ở D1 mỗi ngày) trước khi xoá dòng
   > 12 tháng - nếu không `chuoi_toan_ven` báo sai và bản sao lưu sau khi xoá không nạp được (trigger `seq` liền sau); cân nhắc bảng `STRICT`
+  (21/12: `chieuVanBan`; `lenh_da_ap` chỉ nhớ khoá/seq/id; bảng `neo_kiem_toan` trong DO + sao lưu, `donNhatKy` trong Alarm, neo D1 hằng ngày;
+  3 test; STRICT: không - xem ghi chú đầu Phase)
 - [ ] Rà lại đường `/thu/*` của staging (T62) khi kích hoạt + phiên thật chạy (gỡ phần gửi lệnh thay thiết bị); nối khôi phục production vào trang quản trị (RPC qua service binding,
-  ứng dụng Access nhạy - T63)
-- [ ] Test sinh tự động MỌI tổ hợp vai trò × hành động × phạm vi (cùng bộ phận / khác bộ phận / khác đơn vị / không liên quan): sai quyền ⇒
-  `403`, không lộ tồn tại; test thu hồi; test không tự nâng quyền
+  ứng dụng Access nhạy - T63) (21/12: `/thu/lenh` đã gỡ, thêm `/thu/ma-kich-hoat`; `QuanTriApi.khoiPhuc` chỉ chủ hệ thống; **còn mốc B**: nút
+  trang quản trị sau `/nhay/*`)
+- [x] Test sinh tự động MỌI tổ hợp vai trò × hành động × phạm vi (cùng bộ phận / khác bộ phận / khác đơn vị / không liên quan): sai quyền ⇒
+  `403`, không lộ tồn tại; test thu hồi; test không tự nâng quyền (21/12: `test/ma-tran-quyen.test.ts` - bảng chân trị viết tay × quyen.json,
+  12 người × 16 phạm vi × mọi hành động + mọi đối tượng xem; đầu-cuối qua `/v1/lenh`: không thấy ⇒ câu trả lời GIỐNG HỆT bản ghi không tồn
+  tại, khác đơn vị ⇒ 404; `thay-doi`/`ws`/`tep` thêm vào bộ này ở TT3/TT6 khi điểm cuối mở - cùng hàm chiếu)
 
 **Nghiệm thu**: ma trận quyền xanh 100 %; công chức A không đọc được bất kỳ trường nào của văn bản chỉ giao cho B qua mọi điểm cuối (kể cả
 `thay-doi`, `ws`, `tep`). Rà độc lập opus. **Mô hình**: Opus

@@ -22,6 +22,13 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **21/12 - TT2 mốc A (máy chủ) XONG** (nhánh `tt2/tai-khoan-kich-hoat-quyen`): bộ kiểm quyền mọi đối tượng (`quyen.ts`), kích hoạt thiết bị + phiên
+  ES256 (`phien.ts`, `khoa-thiet-bi.ts`, D1 `0003`, DO lược đồ V3), cổng RPC `QuanTriApi` (`quan-tri.ts`) cho trang quản trị, `/thu/lenh` GỠ (T62),
+  neo chuỗi kiểm toán + dọn 12 tháng, hàm chiếu chung cho ap/xung_dot/trung, lãnh đạo phụ trách tạo văn bản có giao việc. 99 test (ma trận quyền
+  sinh từ quyen.json × bảng chân trị viết tay). Staging đã deploy từ máy (migration 0003 đã áp) + nghiệm thu ĐẠT 23/23. THREAT_MODEL T53/T54/T62/T63
+  cập nhật, thêm T64. **Bước kế: TT2 mốc B** (giao diện trang quản trị + service binding `API` + gắn tài khoản quản trị ⇒ `quan_tri` đơn vị + nút
+  khôi phục sau `/nhay/*`) - xem ghi chú đầu Phase TT2 trong PLAN. Dọn build: chưa (giữ `server/node_modules` cho mốc B).
+
 - **21/12 - TT1 XONG** (nhánh `tt1/nen-may-chu-api`): `server/` (Worker `tsutmylink-api` + DO `DonVi` SQLite, D1 định tuyến, R2 sao lưu `age`),
   51 test trong runtime Workers, CI `.github/workflows/api.yml`, runbook `docs/runbooks/API-HA-TANG.md`, THREAT_MODEL T62-T63. Staging
   `api-thu-tmylink.tsumind.com` đã dựng từ máy (token tầng 1 workers), nghiệm thu `server/scripts/nghiem-thu-thu.mjs` ĐẠT 16/16. Sao lưu dùng

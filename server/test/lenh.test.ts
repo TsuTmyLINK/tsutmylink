@@ -2,7 +2,7 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { docTho, goi, lenh, taoDonViGia, trangThai, uuid7 } from './tien-ich';
+import { docTho, guiLo, lenh, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
 const VB = { chieu: 'den', so_ky_hieu: '12/UBND', ngay_den: '2026-12-21', co_quan_ban_hanh: 'UBND huyện', trich_yeu: 'Về việc thử nghiệm', do_khan: 1 };
 
@@ -198,9 +198,9 @@ describe('danh tính trong DO và kiểm toán', () => {
     await runInDurableObject(stub, (_o, st) => {
       st.storage.sql.exec("UPDATE tai_khoan SET trang_thai = 'khoa' WHERE id = ?", dv.tk.van_thu);
     });
-    const r = await goi('/thu/lenh', { v: 1, thiet_bi: dv.tb.van_thu, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: VB }] });
+    const r = await guiLo(dv.tb.van_thu, { v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: VB }] });
     expect(r.status).toBe(401);
-    expect(await r.json()).toEqual({ v: 1, loi: 'thu_hoi' });
+    expect(await r.json()).toEqual({ v: 1, loi: 'thu_hoi', xoa_ban_dem: true });
   });
 
   it('nhật ký ghi đủ: người, thiết bị, hành động, đối tượng, kết quả, băm trước/sau; chuỗi băm toàn vẹn', async () => {
