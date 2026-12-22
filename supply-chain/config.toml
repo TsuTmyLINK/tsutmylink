@@ -803,6 +803,7 @@ criteria = "safe-to-run"
 [[exemptions.rustls]]
 version = "0.23.49"
 criteria = "safe-to-deploy"
+notes = "KN-0051 (10/12/2026): 0.23.46 -> 0.23.48 rời ring; rà diff: không thêm unsafe, FFI, IO tệp/mạng/tiến trình. 22/12/2026 (PR #141): 0.23.48 -> 0.23.49, diff src 1247 dòng (601 dòng thêm), lọc dòng thêm: không có unsafe, extern, std::fs/net/process."
 
 [[exemptions.rustls-native-certs]]
 version = "0.8.5"
