@@ -22,12 +22,18 @@ String unitErrorText(AppLocalizations l, Object e) {
       _ => l.unitErrKeyStore,
     };
   }
+  if (e is UnitLockRequired) return l.unitNeedLockBody;
+  if (e is UnitSavedOnServerOnly) return l.unitErrSavedServerOnly;
   if (e is ApiError) {
     if (e.code == 'unit.mang') return l.unitErrNetwork;
     if (e.code == 'unit.may_chu') {
-      if (e.detail.contains('ma_khong_hop_le') || e.detail.contains('du_lieu_sai')) return l.unitErrCode;
-      if (e.detail.contains('qua_nhieu_thiet_bi')) return l.unitErrTooManyDevices;
-      if (e.detail.contains(' 429 ')) return l.unitErrRateLimited;
+      // Chi tiết lõi: "máy chủ <trạng thái> <mã>" (`api/unit_sync.rs`); mã máy chủ: `server/src/phien.ts`, `index.ts`.
+      final d = '${e.detail} ';
+      if (d.contains(' 401 ma_khong_hop_le ')) return l.unitErrCode;
+      // Lúc kích hoạt, 403 chỉ xảy ra khi tài khoản đã đủ 3 thiết bị.
+      if (d.contains(' 403 khong_du_quyen ')) return l.unitErrTooManyDevices;
+      if (d.contains(' 429 ')) return l.unitErrRateLimited;
+      if (d.contains(' du_lieu_sai ')) return l.unitErrBadKey;
     }
     return l.unitErrGeneric(e.code);
   }
@@ -97,7 +103,14 @@ class _UnitActivationPageState extends State<UnitActivationPage> {
 
   Future<void> _load() async {
     final p = await widget.unit.current();
-    if (mounted) setState(() => _view = p == null ? const _Form() : _Active(p));
+    if (!mounted) return;
+    setState(
+      () => _view = switch (p) {
+        null => const _Form(),
+        UnitProfile(confirmed: false) => _Confirm(p),
+        _ => _Active(p),
+      },
+    );
   }
 
   Future<void> _setPin() async {
@@ -139,6 +152,24 @@ class _UnitActivationPageState extends State<UnitActivationPage> {
     }
   }
 
+  Future<void> _confirm() async {
+    final l = AppLocalizations.of(context);
+    try {
+      final p = await widget.unit.confirm();
+      if (!mounted) return;
+      showInfo(context, l.unitActivatedInfo);
+      setState(() => _view = _Active(p));
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  /// Rời màn ở bước xác nhận (Quay lại) = "Không phải tôi": không để máy ở trạng thái đã kích hoạt mà chưa ai xác nhận.
+  Future<void> _notMeAndPop() async {
+    await _notMe();
+    if (mounted && _view is _Form) Navigator.of(context).pop();
+  }
+
   Future<void> _notMe() async {
     final l = AppLocalizations.of(context);
     try {
@@ -173,6 +204,16 @@ class _UnitActivationPageState extends State<UnitActivationPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final narrow = MediaQuery.sizeOf(context).width < 600;
+    return PopScope(
+      canPop: _view is! _Confirm && _view is! _Busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _view is _Confirm) unawaited(_notMeAndPop());
+      },
+      child: _scaffold(context, l, narrow),
+    );
+  }
+
+  Widget _scaffold(BuildContext context, AppLocalizations l, bool narrow) {
     return Scaffold(
       appBar: AppBar(title: Text(l.unitActivateTitle)),
       body: ListView(
@@ -196,10 +237,7 @@ class _UnitActivationPageState extends State<UnitActivationPage> {
                     ),
                     FilledButton(
                       key: const ValueKey('unit-confirm'),
-                      onPressed: () {
-                        showInfo(context, l.unitActivatedInfo);
-                        setState(() => _view = _Active(profile));
-                      },
+                      onPressed: () => unawaited(_confirm()),
                       child: Text(l.unitConfirmYes),
                     ),
                   ],

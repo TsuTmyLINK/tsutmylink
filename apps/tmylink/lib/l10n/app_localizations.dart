@@ -3441,6 +3441,18 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đang dùng chế độ Đơn vị nên không tắt được khoá app. Rời đơn vị trên máy này trước nếu muốn tắt.'**
   String get unitLockRequired;
+
+  /// No description provided for @unitErrSavedServerOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy chủ đã nhận kích hoạt nhưng máy này không lưu được. Nhờ quản trị đơn vị thu hồi thiết bị này rồi cấp mã mới.'**
+  String get unitErrSavedServerOnly;
+
+  /// No description provided for @unitErrBadKey.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy chủ không nhận khoá thiết bị của máy này. Thử lại; vẫn lỗi thì báo quản trị đơn vị.'**
+  String get unitErrBadKey;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

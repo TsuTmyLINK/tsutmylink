@@ -117,7 +117,13 @@ final class _NativeBindings implements PlatformBindings {
     final env = unitBuildEnv();
     final keys = platformDeviceKeyStore();
     if (env == null || keys == null) return null;
-    return RustUnitActivator(env: env, keys: keys, storage: storage, cachePath: unitCachePath(_path));
+    return RustUnitActivator(
+      env: env,
+      keys: keys,
+      storage: storage,
+      cachePath: unitCachePath(_path),
+      lockEnabled: () => AppLockController.readEnabled(storage),
+    );
   }
 
   @override

@@ -34,7 +34,7 @@ tên tệp ⇒ `422 nghi_van_ban_mat`.
 1. Quản trị cấp mã kích hoạt cho tài khoản (trang quản trị): 12 ký tự bảng chữ Crockford Base32, hạn 24 giờ, máy chủ lưu `SHA-256(mã)`. QR
    chứa `https://tmylink.tsumind.com/kich-hoat#<mã>`.
 2. App tạo cặp khoá **ECDSA P-256** (ES256 - có ở Android Keystore mọi máy và Windows TPM; Ed25519 không có trên TPM) trong kho khoá phần cứng,
-   không xuất được. Android: `setUserAuthenticationRequired(true)` với thời hạn 5 phút, StrongBox khi có.
+   không xuất được. Android: `setUserAuthenticationRequired(true)` với thời hạn 4 giờ (mở khoá máy làm mới; TT4 mốc B - lý do ở THREAT_MODEL T53), `setUnlockedDeviceRequired` (API 28+), StrongBox khi có. Máy đang khoá ⇒ không ký được ⇒ đồng bộ nền chờ tới khi mở khoá.
 3. `POST /v1/thiet-bi/kich-hoat` `{v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang}` ⇒
    `{v, thiet_bi, tai_khoan: {id, ho_ten, ...}, don_vi: {id, ten, ...}}` (đối tượng - app hiện họ tên + tên đơn vị để người dùng xác nhận). Mã dùng một lần;
    sai ⇒ `401 ma_khong_hop_le` (không phân biệt sai, hết hạn, đã dùng hay đã huỷ); mã đúng gửi kèm khoá công khai hỏng ⇒ `400` và đếm vào mã,

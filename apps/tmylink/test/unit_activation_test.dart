@@ -53,17 +53,40 @@ const _activation = UnitActivation(
 );
 
 /// Bộ kích hoạt với lõi giả: ghi lại lời gọi, [error] ⇒ máy chủ từ chối.
-({RustUnitActivator unit, FakeDeviceKeys keys, MemoryKeyStorage storage, List<String> calls}) _activator({
+/// Kho bí mật ghi hồ sơ hỏng [failProfileWrites] lần.
+final class FlakyStorage implements KeyStorage {
+  final Map<String, String> values = {};
+  int failProfileWrites = 0;
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    if (key == UnitSecretKeys.profile && failProfileWrites > 0) {
+      failProfileWrites--;
+      throw StateError('ghi hỏng');
+    }
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
+
+({RustUnitActivator unit, FakeDeviceKeys keys, FlakyStorage storage, List<String> calls}) _activator({
   Object? error,
+  bool lock = true,
 }) {
   final keys = FakeDeviceKeys();
-  final storage = MemoryKeyStorage();
+  final storage = FlakyStorage();
   final calls = <String>[];
   final unit = RustUnitActivator(
     env: UnitEnv.staging,
     keys: keys,
     storage: storage,
     cachePath: '/gia/don-vi/ban-dem.db',
+    lockEnabled: () async => lock,
     newDbKey: () async => Uint8List(32),
     wipe: (p) async => calls.add('wipe:$p'),
     activateFn:
@@ -96,6 +119,12 @@ final class FakeUnit implements UnitActivator {
 
   @override
   Future<UnitProfile?> current() async => profile;
+
+  @override
+  Future<bool> hasLocalData() async => profile != null;
+
+  @override
+  Future<UnitProfile> confirm() async => profile = profile!.copyWith(confirmed: true);
 
   @override
   Future<UnitProfile> activate(String code) async {
@@ -162,6 +191,41 @@ void main() {
       expect(a.storage.values, isEmpty);
     });
 
+    test('chưa bật khoá app ⇒ từ chối trước khi tạo khoá (không chỉ chặn ở giao diện)', () async {
+      final a = _activator(lock: false);
+      await expectLater(a.unit.activate('ABCDEFGHJKMN'), throwsA(isA<UnitLockRequired>()));
+      expect(a.keys.exists, isFalse);
+      expect(a.calls.any((c) => c.startsWith('activate')), isFalse);
+    });
+
+    test('máy chủ đã nhận nhưng ghi hồ sơ hỏng: thử lại một lần', () async {
+      final a = _activator();
+      a.storage.failProfileWrites = 1;
+      expect((await a.unit.activate('ABCDEFGHJKMN')).fullName, 'Nguyễn Văn Giả');
+      final b = _activator();
+      b.storage.failProfileWrites = 2;
+      await expectLater(b.unit.activate('ABCDEFGHJKMN'), throwsA(isA<UnitSavedOnServerOnly>()));
+      expect(b.keys.exists, isFalse);
+      expect(b.storage.values, isEmpty);
+    });
+
+    test('xác nhận lưu bền; hồ sơ mới kích hoạt là CHƯA xác nhận', () async {
+      final a = _activator();
+      expect((await a.unit.activate('ABCDEFGHJKMN')).confirmed, isFalse);
+      expect((await a.unit.current())?.confirmed, isFalse);
+      await a.unit.confirm();
+      expect((await a.unit.current())?.confirmed, isTrue);
+    });
+
+    test('hồ sơ hỏng nhưng còn khoá bản đệm ⇒ vẫn coi là có dữ liệu (chặn tắt PIN, chặn kích hoạt chồng)', () async {
+      final a = _activator();
+      await a.unit.activate('ABCDEFGHJKMN');
+      a.storage.values[UnitSecretKeys.profile] = '{hong';
+      expect(await a.unit.current(), isNull);
+      expect(await a.unit.hasLocalData(), isTrue);
+      await expectLater(a.unit.activate('ABCDEFGHJKMN'), throwsStateError);
+    });
+
     test('rời đơn vị xoá hồ sơ, bản đệm, khoá bản đệm, khoá thiết bị', () async {
       final a = _activator();
       await a.unit.activate('ABCDEFGHJKMN');
@@ -191,8 +255,12 @@ void main() {
   test('câu báo lỗi kích hoạt theo mã', () {
     final l = AppLocalizationsVi();
     expect(unitErrorText(l, _serverError('máy chủ 401 ma_khong_hop_le')), l.unitErrCode);
-    expect(unitErrorText(l, _serverError('máy chủ 409 qua_nhieu_thiet_bi')), l.unitErrTooManyDevices);
-    expect(unitErrorText(l, _serverError('máy chủ 429 gioi_han')), l.unitErrRateLimited);
+    // Mã thật: server/src/phien.ts (403 khong_du_quyen khi đủ 3 thiết bị), index.ts (429 qua_nhieu), 400 du_lieu_sai.
+    expect(unitErrorText(l, _serverError('máy chủ 403 khong_du_quyen')), l.unitErrTooManyDevices);
+    expect(unitErrorText(l, _serverError('máy chủ 429 qua_nhieu')), l.unitErrRateLimited);
+    expect(unitErrorText(l, _serverError('máy chủ 400 du_lieu_sai')), l.unitErrBadKey);
+    expect(unitErrorText(l, const UnitSavedOnServerOnly()), l.unitErrSavedServerOnly);
+    expect(unitErrorText(l, const UnitLockRequired()), l.unitNeedLockBody);
     expect(unitErrorText(l, const ApiError(code: 'unit.mang', detail: 'mang')), l.unitErrNetwork);
     expect(unitErrorText(l, const DeviceKeyException('device_key.no_lock_screen')), l.unitErrNoLockScreen);
     expect(unitErrorText(l, const DeviceKeyException('device_key.os')), l.unitErrKeyStore);
@@ -250,6 +318,39 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('unit-confirm')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('unit-leave')), findsOneWidget);
+    });
+
+    testWidgets('Quay lại ở bước xác nhận ⇒ xoá kích hoạt (không để máy kích hoạt mà chưa xác nhận)', (tester) async {
+      final unit = await open(tester);
+      await tester.enterText(find.byKey(const ValueKey('unit-code')), 'ABCDEFGHJKMN');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('unit-activate')));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(unit.leaves, 1);
+      expect(find.byType(UnitActivationPage), findsNothing);
+    });
+
+    testWidgets('hồ sơ chưa xác nhận (app đóng giữa chừng) ⇒ mở lại đúng bước xác nhận', (tester) async {
+      final unit = FakeUnit();
+      unit.profile = await FakeUnit().activate('ABCDEFGHJKMN');
+      final p = FakePlatform()..unit = unit;
+      await pumpApp(tester, platform: p);
+      await AppScope.of(tester.element(find.byType(HomeShell))).lock.setPin('1234');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.settings_outlined).first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('unit-entry')));
+      await tester.pumpAndSettle();
+      // Chưa xác nhận ⇒ lối vào chưa hiện "Đã kích hoạt".
+      expect(find.textContaining('Đã kích hoạt'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('unit-entry')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('unit-confirm')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('unit-confirm')));
+      await tester.pumpAndSettle();
+      expect(unit.profile?.confirmed, isTrue);
     });
 
     testWidgets('"Không phải tôi" ⇒ xoá kích hoạt trên máy, về biểu mẫu', (tester) async {

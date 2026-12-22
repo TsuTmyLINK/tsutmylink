@@ -1371,5 +1371,7 @@
   "unitErrKeyStore": "Kho khoá của máy báo lỗi, chưa tạo được khoá thiết bị.",
   "unitErrGeneric": "Chưa kích hoạt được ({code}). Thử lại sau.",
   "@unitErrGeneric": {"placeholders": {"code": {"type": "String"}}},
-  "unitLockRequired": "Đang dùng chế độ Đơn vị nên không tắt được khoá app. Rời đơn vị trên máy này trước nếu muốn tắt."
+  "unitLockRequired": "Đang dùng chế độ Đơn vị nên không tắt được khoá app. Rời đơn vị trên máy này trước nếu muốn tắt.",
+  "unitErrSavedServerOnly": "Máy chủ đã nhận kích hoạt nhưng máy này không lưu được. Nhờ quản trị đơn vị thu hồi thiết bị này rồi cấp mã mới.",
+  "unitErrBadKey": "Máy chủ không nhận khoá thiết bị của máy này. Thử lại; vẫn lỗi thì báo quản trị đơn vị."
 }

@@ -532,7 +532,7 @@ class _LockSettingsState extends State<_LockSettings> {
     final scope = AppScope.of(context);
     final lock = scope.lock;
     // Chế độ Đơn vị bắt buộc khoá app (TT4): rời đơn vị trước rồi mới tắt được.
-    if (await scope.platform.unit?.current() != null) {
+    if (await scope.platform.unit?.hasLocalData() ?? false) {
       if (mounted) showInfo(context, l.unitLockRequired);
       return;
     }
@@ -854,7 +854,10 @@ class _UnitModeEntryState extends State<_UnitModeEntry> {
       builder: (context, snap) => ListTile(
         key: const ValueKey('unit-entry'),
         leading: const Icon(Icons.apartment),
-        title: Text(snap.data == null ? l.unitModeEntry : l.unitModeActiveEntry(snap.data!.unitName)),
+        title: Text(switch (snap.data) {
+          UnitProfile(confirmed: true, :final unitName) => l.unitModeActiveEntry(unitName),
+          _ => l.unitModeEntry,
+        }),
         subtitle: Text(l.unitModeEntryHelp),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => unawaited(_open()),

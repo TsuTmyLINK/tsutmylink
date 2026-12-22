@@ -18,9 +18,12 @@ import io.flutter.plugin.common.MethodChannel
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
+import java.security.KeyStoreException
 import java.security.PrivateKey
+import java.security.ProviderException
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
@@ -40,7 +43,6 @@ import java.util.concurrent.Executors
  */
 class DeviceKey(context: Context) {
     private val app = context.applicationContext
-    private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
@@ -108,12 +110,20 @@ class DeviceKey(context: Context) {
         )
     }
 
-    // Máy khai có StrongBox nhưng không sinh được khoá EC (vài đời máy) ⇒ lùi TEE.
+    // Máy khai có StrongBox nhưng không sinh được khoá EC (vài đời máy ném StrongBoxUnavailableException, có máy ném
+    // ProviderException/KeyStoreException) ⇒ xoá khoá dở rồi lùi TEE.
     @RequiresApi(Build.VERSION_CODES.P)
     private fun tryStrongBox(alias: String): Boolean = try {
         generate(alias, strongBox = true)
         true
     } catch (e: StrongBoxUnavailableException) {
+        keyStore().deleteEntry(alias)
+        false
+    } catch (e: ProviderException) {
+        keyStore().deleteEntry(alias)
+        false
+    } catch (e: KeyStoreException) {
+        keyStore().deleteEntry(alias)
         false
     }
 
@@ -169,5 +179,8 @@ class DeviceKey(context: Context) {
 
     private companion object {
         const val KEYSTORE = "AndroidKeyStore"
+
+        // Một luồng nền dùng chung cho mọi instance (activity tạo lại không sinh thêm luồng); thao tác kho khoá tuần tự.
+        val worker: ExecutorService = Executors.newSingleThreadExecutor()
     }
 }

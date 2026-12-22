@@ -1000,6 +1000,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [ ] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (sổ tay sự cố mở rộng từ QT5)
 - [ ] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (nâng khi nạp); khôi phục ⇒ "thế hệ" mới trong con trỏ/phiên để con trỏ cũ (≤ seq
   mới) bị `410` thay vì lặng lẽ bỏ sót lịch sử mới; xét lại `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT (kéo, ảnh chụp, nối lại WebSocket)
+- [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
 - [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
 - [ ] Website: trang `/kich-hoat/` (cài APK, bật cài từ nguồn này, quét QR), cập nhật `/tai-ve/`, giới thiệu, hướng dẫn cho Quản trị đơn vị;
   phiếu `WEB` cho website chính

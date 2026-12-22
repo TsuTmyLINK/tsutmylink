@@ -63,8 +63,9 @@ impl Kho {
         Ok(Some(Khoa(h)))
     }
 
-    /// Sinh khoá bền ECDSA P-256 không xuất được.
-    fn sinh(&self, ten: &[u16]) -> Result<Khoa, LoiKhoa> {
+    /// Sinh khoá bền ECDSA P-256 không xuất được. `phan_cung`: kho TPM - khoá TPM vốn không xuất được và Platform Crypto
+    /// Provider có thể từ chối thuộc tính chính sách xuất ⇒ chỉ đặt chính sách với kho phần mềm.
+    fn sinh(&self, ten: &[u16], phan_cung: bool) -> Result<Khoa, LoiKhoa> {
         let mut h: NCRYPT_KEY_HANDLE = 0;
         // SAFETY: như `mo_khoa`; thuật toán là hằng của windows-sys.
         ok(unsafe {
@@ -78,19 +79,21 @@ impl Kho {
             )
         })?;
         let k = Khoa(h);
-        // Chính sách xuất = 0 (không xuất được, kể cả dạng bọc). TPM vốn không cho xuất; KSP mặc định cũng 0 nhưng đặt
-        // tường minh để không phụ thuộc chính sách nhóm của máy.
-        let chinh_sach = 0u32.to_le_bytes();
-        // SAFETY: bộ đệm 4 byte sống suốt lời gọi, độ dài khớp.
-        ok(unsafe {
-            NCryptSetProperty(
-                k.0,
-                NCRYPT_EXPORT_POLICY_PROPERTY,
-                chinh_sach.as_ptr(),
-                4,
-                NCRYPT_PERSIST_FLAG,
-            )
-        })?;
+        if !phan_cung {
+            // KSP: chính sách xuất = 0 (không xuất được, kể cả dạng bọc). Mặc định cũng 0 nhưng đặt tường minh để không phụ
+            // thuộc chính sách nhóm của máy.
+            let chinh_sach = 0u32.to_le_bytes();
+            // SAFETY: bộ đệm 4 byte sống suốt lời gọi, độ dài khớp.
+            ok(unsafe {
+                NCryptSetProperty(
+                    k.0,
+                    NCRYPT_EXPORT_POLICY_PROPERTY,
+                    chinh_sach.as_ptr(),
+                    4,
+                    NCRYPT_PERSIST_FLAG,
+                )
+            })?;
+        }
         // SAFETY: handle khoá hợp lệ chưa hoàn tất.
         ok(unsafe { NCryptFinalizeKey(k.0, NCRYPT_SILENT_FLAG) })?;
         Ok(k)
@@ -156,11 +159,21 @@ impl Khoa {
     }
 }
 
-/// Tìm khoá ở các kho theo thứ tự; kho không mở được (máy không có TPM) bị bỏ qua.
+/// Mở khoá ở một kho. Kho TPM không mở được kho hoặc lỗi khi mở khoá (TPM bị khoá do thử sai, chưa sẵn sàng, `TPM_E_*`)
+/// ⇒ coi như không có ở kho này để còn đi tiếp sang kho phần mềm; lỗi của kho phần mềm thì báo.
+fn mo_o(kho: PCWSTR, phan_cung: bool, ten: &[u16]) -> Result<Option<Khoa>, LoiKhoa> {
+    match Kho::mo(kho).and_then(|k| k.mo_khoa(ten)) {
+        Ok(khoa) => Ok(khoa),
+        Err(_) if phan_cung => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// Tìm khoá ở các kho theo thứ tự TPM ⇒ phần mềm. Giới hạn đã biết: khoá cũ trong TPM lúc TPM tạm lỗi không xoá được (xem
+/// [`xoa`]) mà sau đó TPM hồi lại ⇒ tìm ra khoá cũ, máy chủ từ chối chữ ký ⇒ kích hoạt lại là hết (không phải lỗ hổng).
 fn tim(ten: &[u16]) -> Result<Option<(Khoa, bool)>, LoiKhoa> {
     for (kho, phan_cung) in KHO {
-        let Ok(k) = Kho::mo(kho) else { continue };
-        if let Some(khoa) = k.mo_khoa(ten)? {
+        if let Some(khoa) = mo_o(kho, phan_cung, ten)? {
             return Ok(Some((khoa, phan_cung)));
         }
     }
@@ -172,14 +185,12 @@ pub(crate) fn tao(ten: &str) -> Result<KhoaMoi, LoiKhoa> {
     let w = utf16(ten);
     let mut loi = LoiKhoa::KhongCo;
     for (kho, phan_cung) in KHO {
-        let sinh = Kho::mo(kho).and_then(|k| k.sinh(&w));
+        let sinh = Kho::mo(kho).and_then(|k| k.sinh(&w, phan_cung));
         match sinh.and_then(|khoa| khoa.spki().map(|s| (khoa, s))) {
             Ok((_, spki)) => return Ok(KhoaMoi { spki, phan_cung }),
             // TPM hỏng giữa chừng (đã hoàn tất nhưng không xuất được khoá công khai) ⇒ xoá dở rồi thử kho kế.
             Err(e) => {
-                if let Ok(k) = Kho::mo(kho)
-                    && let Ok(Some(khoa)) = k.mo_khoa(&w)
-                {
+                if let Ok(Some(khoa)) = mo_o(kho, phan_cung, &w) {
                     let _ = khoa.xoa();
                 }
                 loi = e;
@@ -198,11 +209,12 @@ pub(crate) fn khoa_cong_khai(ten: &str) -> Result<Option<Vec<u8>>, LoiKhoa> {
     tim(&utf16(ten))?.map(|(k, _)| k.spki()).transpose()
 }
 
+/// Xoá ở mọi kho. Khoá TÌM THẤY mà xoá hỏng ⇒ báo lỗi (để `tao` không sinh khoá mới bên cạnh khoá cũ còn sống); kho TPM
+/// không mở được ⇒ bỏ qua như [`mo_o`].
 pub(crate) fn xoa(ten: &str) -> Result<(), LoiKhoa> {
     let w = utf16(ten);
-    for (kho, _) in KHO {
-        let Ok(k) = Kho::mo(kho) else { continue };
-        if let Some(khoa) = k.mo_khoa(&w)? {
+    for (kho, phan_cung) in KHO {
+        if let Some(khoa) = mo_o(kho, phan_cung, &w)? {
             khoa.xoa()?;
         }
     }

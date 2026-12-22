@@ -430,8 +430,6 @@ class _JoinSasDialogState extends State<JoinSasDialog> {
   }
 }
 
-/// Quét mã QR ghép đôi bằng camera sau (Android). Chỉ đọc kênh độ sáng của khung hình trong bộ nhớ, giải mã bằng
-/// Rust; không ghi âm, không lưu ảnh. Trả nội dung `tsulink:...`.
 /// Giải mã một khung ảnh xám ⇒ nội dung QR được nhận, `null` khi không thấy.
 typedef QrLumaScanner = Future<String?> Function({
   required int width,
@@ -440,7 +438,8 @@ typedef QrLumaScanner = Future<String?> Function({
   required List<int> luma,
 });
 
-/// Màn camera quét QR, trả nội dung đầu tiên [scan] nhận. Mặc định: mã ghép đôi TsuLink; chế độ Đơn vị truyền
+/// Quét mã QR bằng camera sau (Android). Chỉ đọc kênh độ sáng của khung hình trong bộ nhớ, giải mã bằng Rust; không ghi
+/// âm, không lưu ảnh. Trả nội dung đầu tiên [scan] nhận. Mặc định: mã ghép đôi TsuLink; chế độ Đơn vị truyền
 /// `unitQrScanLuma` + chữ riêng.
 class ScanQrPage extends StatefulWidget {
   const ScanQrPage({super.key, this.scan = qrScanLuma, this.title, this.help});

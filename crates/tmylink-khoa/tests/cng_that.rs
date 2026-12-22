@@ -17,8 +17,16 @@ fn tao_ky_kiem_xoa_that() {
     let chu_ky = ky(&ten, du_lieu).unwrap();
     // Điểm không nén `04 || X || Y` nằm cuối SPKI.
     let diem = &moi.spki[DO_DAI_SPKI - 65..];
-    assert!(UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, diem).verify(du_lieu, &chu_ky).is_ok());
-    assert!(UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, diem).verify(b"khac", &chu_ky).is_err());
+    assert!(
+        UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, diem)
+            .verify(du_lieu, &chu_ky)
+            .is_ok()
+    );
+    assert!(
+        UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, diem)
+            .verify(b"khac", &chu_ky)
+            .is_err()
+    );
 
     // Tạo lại cùng tên ⇒ khoá MỚI (khoá cũ bị xoá).
     let moi2 = tao(&ten).unwrap();

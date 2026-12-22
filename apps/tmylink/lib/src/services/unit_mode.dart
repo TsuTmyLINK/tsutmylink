@@ -31,6 +31,7 @@ final class UnitProfile {
     required this.fullName,
     required this.unitName,
     required this.hardwareKey,
+    this.confirmed = false,
   });
 
   final String device;
@@ -42,6 +43,20 @@ final class UnitProfile {
   /// Khoá thiết bị nằm trong phần cứng bảo mật.
   final bool hardwareKey;
 
+  /// Người dùng đã xác nhận họ tên + đơn vị đúng là mình (`docs/api/dong-bo.md` mục 2.3). Chưa xác nhận ⇒ chưa dùng chế độ
+  /// Đơn vị; giao diện mở lại màn xác nhận.
+  final bool confirmed;
+
+  UnitProfile copyWith({bool? confirmed}) => UnitProfile(
+    device: device,
+    account: account,
+    unit: unit,
+    fullName: fullName,
+    unitName: unitName,
+    hardwareKey: hardwareKey,
+    confirmed: confirmed ?? this.confirmed,
+  );
+
   Map<String, Object> toJson() => {
     'v': 1,
     'device': device,
@@ -50,6 +65,7 @@ final class UnitProfile {
     'fullName': fullName,
     'unitName': unitName,
     'hardwareKey': hardwareKey,
+    'confirmed': confirmed,
   };
 
   static UnitProfile? fromJson(Object? j) {
@@ -63,8 +79,20 @@ final class UnitProfile {
       fullName: s[3]! as String,
       unitName: s[4]! as String,
       hardwareKey: j['hardwareKey'] == true,
+      confirmed: j['confirmed'] == true,
     );
   }
+}
+
+/// Máy chủ ĐÃ kích hoạt (mã đã dùng, thiết bị đã ghi) nhưng máy này không lưu được hồ sơ ⇒ đã dọn ở máy; thiết bị trên máy
+/// chủ cần quản trị thu hồi rồi cấp mã mới.
+final class UnitSavedOnServerOnly implements Exception {
+  const UnitSavedOnServerOnly();
+}
+
+/// Chưa bật khoá app (PIN) - chế độ Đơn vị bắt buộc (T53).
+final class UnitLockRequired implements Exception {
+  const UnitLockRequired();
 }
 
 /// Gọi `unit_activate` của lõi (test thay bằng bản giả).
@@ -83,11 +111,18 @@ abstract interface class UnitActivator {
   /// Rút mã kích hoạt đã chuẩn hoá từ chữ gõ/dán hoặc liên kết kích hoạt; `null` khi sai khuôn.
   String? parseCode(String input);
 
-  /// Hồ sơ đã kích hoạt; `null` khi chưa.
+  /// Hồ sơ đã kích hoạt (kể cả chưa xác nhận - xem [UnitProfile.confirmed]); `null` khi chưa.
   Future<UnitProfile?> current();
 
+  /// Máy còn dữ liệu chế độ Đơn vị (hồ sơ HOẶC khoá bản đệm) - kể cả khi hồ sơ hỏng. Dùng để chặn tắt khoá app.
+  Future<bool> hasLocalData();
+
+  /// Người dùng xác nhận họ tên + đơn vị.
+  Future<UnitProfile> confirm();
+
   /// Kích hoạt bằng mã đã chuẩn hoá (`unitActivationCode`). Lỗi: `ApiError` (`unit.*`) hoặc [DeviceKeyException]; khi lỗi
-  /// mọi thứ vừa tạo (khoá thiết bị, khoá bản đệm, tệp bản đệm) đã được dọn.
+  /// mọi thứ vừa tạo (khoá thiết bị, khoá bản đệm, tệp bản đệm) đã được dọn. Chưa bật khoá app ⇒ [UnitLockRequired]; máy chủ
+  /// đã nhận mà máy không lưu được ⇒ [UnitSavedOnServerOnly].
   Future<UnitProfile> activate(String code);
 
   /// Xoá dữ liệu đơn vị trên máy này (bản đệm, khoá bản đệm, khoá thiết bị, hồ sơ). Máy chủ vẫn giữ thiết bị tới khi
@@ -101,6 +136,7 @@ final class RustUnitActivator implements UnitActivator {
     required this.keys,
     required this.storage,
     required this.cachePath,
+    required this.lockEnabled,
     UnitActivateFn? activateFn,
     Future<Uint8List> Function()? newDbKey,
     Future<void> Function(String path)? wipe,
@@ -114,6 +150,9 @@ final class RustUnitActivator implements UnitActivator {
 
   /// Tệp bản đệm SQLCipher của chế độ Đơn vị (khác tệp kho chế độ Trên máy).
   final String cachePath;
+
+  /// Khoá app (PIN) đang bật - kiểm lại ở đây, không chỉ ở giao diện.
+  final Future<bool> Function() lockEnabled;
   final UnitActivateFn _activate;
   final Future<Uint8List> Function() _newDbKey;
   final Future<void> Function(String path) _wipe;
@@ -138,8 +177,22 @@ final class RustUnitActivator implements UnitActivator {
   }
 
   @override
+  Future<bool> hasLocalData() async =>
+      await storage.read(UnitSecretKeys.profile) != null || await storage.read(UnitSecretKeys.dbKey) != null;
+
+  @override
+  Future<UnitProfile> confirm() async {
+    final p = await current();
+    if (p == null) throw StateError('chưa kích hoạt');
+    final c = p.copyWith(confirmed: true);
+    await storage.write(UnitSecretKeys.profile, jsonEncode(c.toJson()));
+    return c;
+  }
+
+  @override
   Future<UnitProfile> activate(String code) async {
-    if (await current() != null) throw StateError('đã kích hoạt');
+    if (await hasLocalData()) throw StateError('đã kích hoạt');
+    if (!await lockEnabled()) throw const UnitLockRequired();
     try {
       // Bản đệm cũ dở dang (lần kích hoạt trước hỏng giữa chừng) ⇒ xoá trước: lõi chỉ kích hoạt bản đệm MỚI.
       await _wipe(cachePath);
@@ -163,7 +216,17 @@ final class RustUnitActivator implements UnitActivator {
         unitName: r.unitName,
         hardwareKey: key.hardware,
       );
-      await storage.write(UnitSecretKeys.profile, jsonEncode(p.toJson()));
+      // Từ đây máy chủ ĐÃ kích hoạt: ghi hỏng thì thử lại một lần, vẫn hỏng ⇒ dọn ở máy + báo lỗi riêng.
+      final json = jsonEncode(p.toJson());
+      try {
+        await storage.write(UnitSecretKeys.profile, json);
+      } on Object {
+        try {
+          await storage.write(UnitSecretKeys.profile, json);
+        } on Object {
+          throw const UnitSavedOnServerOnly();
+        }
+      }
       return p;
     } on Object {
       await _cleanup();
