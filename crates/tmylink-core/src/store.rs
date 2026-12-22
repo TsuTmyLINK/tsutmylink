@@ -130,7 +130,12 @@ impl Store {
                 _ => e.into(),
             });
         }
-        let cipher: String = conn.query_row("PRAGMA cipher", [], |r| r.get(0))?;
+        // SQLite gốc (bản vá `third_party/libsqlite3-sys` không được nạp, vd. rusqlite kéo libsqlite3-sys mới hơn) không biết
+        // `PRAGMA cipher` nên trả 0 dòng: báo rõ thay vì `QueryReturnedNoRows` - và KHÔNG bao giờ mở kho không mã hoá.
+        let cipher: String = conn
+            .query_row("PRAGMA cipher", [], |r| r.get(0))
+            .optional()?
+            .unwrap_or_else(|| "không có (SQLite không hỗ trợ mã hoá)".to_owned());
         if cipher != CIPHER {
             return Err(Error::WrongCipher(cipher));
         }
