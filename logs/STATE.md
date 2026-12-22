@@ -26,9 +26,11 @@
   qua binding `API` (chỉ staging), ánh xạ `chu` ⇒ hệ thống / `quan_tri` ⇒ tài khoản quản trị đơn vị qua `gan_don_vi` (D1 `0006`), trần thân 8 MiB
   chỉ cho khôi phục, tab "Đơn vị" + QR (`uqr@0.1.3`), THREAT_MODEL T63 + T65. Admin 249 test + typecheck + lint + build ĐẠT. Lệch phiếu: kiểm
   toán sau RPC không rào `TK_CON` (lý do trong `don-vi.ts`). Máy mới: đã thêm target `wasm32-unknown-unknown` (test admin chạy được).
-  **Bước kế**: rà opus độc lập ⇒ `duyet-pr.py --gop` ⇒ deploy staging từ máy (`wrangler d1 migrations apply DB --remote --env staging` + deploy)
-  ⇒ 👤 nghiệm thu trên `quantri-tmylink-thu.tsumind.com` (tạo đơn vị thử, cấp mã, kích hoạt bằng `server/scripts/nghiem-thu-thu.mjs`) + duyệt
-  bố cục tab Đơn vị. CI production sẽ áp 0006 lên D1 production (chỉ thêm bảng; Worker production không có `API` ⇒ 503).
+  Rà opus độc lập ĐẠT CÓ GÓP Ý, đã xử lý ở `9b629ba` (trần 8 MiB chỉ khi email là `chu` + phiên nhạy, kiểm TRƯỚC khi đọc thân; hạ vai trò rời
+  `quan_tri`/xoá tài khoản gỡ dòng gắn cùng lô; kiểm toán hỏng sau RPC ⇒ 200 + `kiem_toan: false`; hiện mã trước khi tải lại). 252 test.
+  **ĐÃ GỘP PR #139 (`fbbe758`)**; staging deploy từ máy (D1 `0006` đã áp, phiên bản `0f07930e`); CI production đã áp `0006` + deploy (không `API`).
+  **Bước kế 👤**: nghiệm thu trên `quantri-tmylink-thu.tsumind.com` - tạo đơn vị thử, cấp mã, kích hoạt (`server/scripts/nghiem-thu-thu.mjs`),
+  gắn quản trị viên, thử khôi phục - và duyệt bố cục tab Đơn vị. Sau đó đánh `[x]` mục đầu Phase TT2, rà lại `/thu/*` (T62), dọn build.
 
 - **22/12 - Rà soát sau cài lại máy (SSD hỏng 21/12)**: không mất việc. 9 tệp chưa theo dõi trên `main` là bản cũ của nhánh TT2 (đã dời ra
   thư mục tạm); nhánh `cuu/20261222-wip-tsutmylink` nằm gọn trong commit TT2 `b864572` (xoá được). Máy mới thiếu bộ công cụ ⇒ đã cài Node
