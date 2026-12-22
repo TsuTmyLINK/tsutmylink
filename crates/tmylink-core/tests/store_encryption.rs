@@ -210,8 +210,10 @@ fn ffi_bindings_match_linked_sqlite() {
     assert_eq!(rusqlite::version_number(), rusqlite::ffi::SQLITE_VERSION_NUMBER);
 }
 
-/// Bản dựng chỉ có lược đồ SQLCipher v4 (`third_party/libsqlite3-sys/TMYLINK.md` điểm 2): mọi thuật toán khác của SQLite3MC,
-/// kể cả `aes256gcm` thêm ở 2.8.0 với mặc định bật, phải không chọn được.
+/// Bản dựng chỉ có lược đồ SQLCipher v4 (`third_party/libsqlite3-sys/TMYLINK.md` điểm 2): mọi lược đồ khác của SQLite3MC,
+/// kể cả `aes256gcm` thêm ở 2.8.0 với mặc định bật, phải không chọn được. Workspace `forbid(unsafe_code)` nên không gọi được
+/// `sqlite3mc_cipher_count()`: lược đồ TÊN MỚI ở bản sau được bắt bằng bước so `#ifndef HAVE_CIPHER_*` khi nâng (TMYLINK.md) rồi
+/// thêm tên vào danh sách này.
 #[test]
 fn only_sqlcipher_scheme_is_compiled_in() {
     let dir = tempfile::tempdir().unwrap();
