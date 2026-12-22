@@ -200,7 +200,7 @@ export class QuanTriApi extends WorkerEntrypoint<Env> {
     return boc(() => nhatKyDonVi(this.env, kiemTacNhan(tn), donVi, tu, gioiHan));
   }
 
-  // Khôi phục production (T63): chỉ chủ hệ thống; trang quản trị đặt sau ứng dụng Access nhạy (/nhay/*) và xác thực lại passkey.
+  // Khôi phục production (T63): chỉ chủ hệ thống; trang quản trị đặt sau ứng dụng Access nhạy (/nhay/*, phiên ≤ 15 phút; passkey đã bỏ từ QT2b).
   khoiPhuc(tn: unknown, donVi: unknown, ban: unknown, chuyen: unknown): Promise<TraVe<Awaited<ReturnType<typeof khoiPhucDonVi>>>> {
     return boc(async () => {
       chiHeThong(kiemTacNhan(tn));

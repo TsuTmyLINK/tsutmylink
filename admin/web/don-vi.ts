@@ -102,10 +102,21 @@ function hienMa(ten: string, ma: { ma: string; het_han: number; lien_ket: string
 
 // ---------- Lệnh ----------
 
+// Thao tác đã làm ở máy chủ đơn vị nhưng dòng kiểm toán của trang chưa ghi được: báo rõ, KHÔNG bấm lại (sẽ tạo trùng).
+function kiemKiemToan(j: O): void {
+  if (j['kiem_toan'] !== false) return;
+  const h = hop('Đã làm nhưng chưa ghi nhật ký', el('p', { role: 'alert' }, 'Thao tác ĐÃ thực hiện nhưng nhật ký kiểm toán của trang chưa ghi được. Đừng bấm lại. Ghi lại việc vừa làm và báo người vận hành (nhật ký của đơn vị vẫn có dòng này).'));
+  them(h, nut('Đã hiểu', () => {
+    h.close();
+    return Promise.resolve();
+  }));
+}
+
 async function lenh(dv: string, l: Record<string, unknown>, tieuDe: string): Promise<O | null> {
   const ly = await hoiLyDoNhay(tieuDe);
   if (!ly) return null;
   const r = await goiNhay(`/api/don-vi/${dv}/lenh`, { lenh: l, ly_do: ly }, { loai: 'don_vi.lenh', doi_tuong: dv, noi_dung: noiDungLenh(l) });
+  kiemKiemToan(r.j);
   return r.j;
 }
 
@@ -181,7 +192,7 @@ function bieuMauTk(tq: TongQuan, bc: BoiCanh, hienTai: O | null): HTMLDialogElem
 function phanBoPhan(tq: TongQuan, bc: BoiCanh): HTMLElement {
   const dv = tq.don_vi.id;
   const coCau = async (than: O, xong: string) => {
-    await goi('POST', `/api/don-vi/${dv}/co-cau`, than);
+    kiemKiemToan((await goi('POST', `/api/don-vi/${dv}/co-cau`, than)).j);
     await bc.taiLai(xong);
   };
   const ten = el('input', { maxlength: '200', 'aria-label': 'Tên bộ phận mới' });
@@ -265,9 +276,10 @@ function phanTaiKhoan(tq: TongQuan, bc: BoiCanh): HTMLElement {
               nut('Cấp mã', async () => {
                 const r = await lenh(dv, { loai: 'cap_ma_kich_hoat', id }, `Cấp mã kích hoạt thiết bị cho ${ten} (mã cũ chưa dùng bị huỷ)`);
                 if (r === null) return;
-                await bc.taiLai('Đã cấp mã.');
+                // Hiện mã TRƯỚC khi tải lại: tải lại lỗi (mạng, hết phiên) không được làm mất mã chỉ hiện một lần.
                 const ma = r['ma'] as { ma: string; het_han: number; lien_ket: string } | undefined;
                 if (ma) hienMa(ten, ma);
+                await bc.taiLai('Đã cấp mã.');
               }),
             ]),
         nut('Sửa', () => {
@@ -390,6 +402,7 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
         const ly = await hoiLyDoNhay(`Khôi phục ${tq.don_vi.ten} từ bản ${bam.slice(0, 12)}…${c ? ' VÀ chuyển đơn vị sang bản này' : ' (chưa chuyển)'}`);
         if (!ly) return;
         const r = await goiNhay(`/api/don-vi/${dv}/khoi-phuc`, { ban, chuyen: c, ly_do: ly }, { loai: 'don_vi.khoi_phuc', doi_tuong: dv, noi_dung: noiDungKhoiPhuc(bam, c) });
+        kiemKiemToan(r.j);
         const thieu = (r.j['tai_khoan_thieu'] as string[] | undefined) ?? [];
         await bc.taiLai(`Đã khôi phục vào ${chu(r.j['do_ten'])}${r.j['da_chuyen'] ? ', đã chuyển' : ''}.${thieu.length ? ` ${String(thieu.length)} tài khoản tạo sau mốc sao lưu cần tạo lại.` : ''}`);
       },
@@ -459,6 +472,7 @@ function phanTaoDonVi(bc: BoiCanh): HTMLElement {
       const ly = await hoiLyDoNhay(`Tạo đơn vị ${k.ten} (${String(k.bo_phan.length)} bộ phận, quản trị: ${k.quan_tri.ho_ten})`);
       if (!ly) return;
       const r = await goiNhay('/api/don-vi', { ...k, ly_do: ly }, { loai: 'don_vi.tao', doi_tuong: 'moi', noi_dung: noiDungTao(k) });
+      kiemKiemToan(r.j);
       dvChon = chu(r.j['id']);
       await bc.taiLai('Đã tạo đơn vị. Cấp mã kích hoạt cho tài khoản quản trị đơn vị ở bảng Tài khoản.');
     }),

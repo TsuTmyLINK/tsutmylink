@@ -68,7 +68,7 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'trang-thai-sai': 'Trạng thái hiện tại không cho phép việc này (vd. bộ phận còn người, tài khoản đang khoá). Tải lại rồi xem lại.',
   'nguoi-khong-hop-le': 'Người hoặc bộ phận đã chọn không hợp lệ.',
   'qua-nhieu': 'Thao tác quá nhanh, đợi một lát rồi thử lại.',
-  'bo-phan': 'Danh sách bộ phận không hợp lệ (tên 1-200 ký tự, không trùng, tối đa 200).',
+  'bo-phan': 'Danh sách bộ phận không hợp lệ (tên 1-200 ký tự, không trùng, tối đa 100; tổng dữ liệu tối đa 16 KiB).',
   'ho-ten': 'Họ tên không hợp lệ (1-200 ký tự).',
   'chuc-vu': 'Chức vụ tối đa 200 ký tự.',
   'lenh': 'Lệnh không hợp lệ.',

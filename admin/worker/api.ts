@@ -34,6 +34,8 @@ const VAN_TAY = `${VAN_TAY_TK} || '|' || IFNULL((SELECT gia_tri FROM co_he_thong
 const TK_CON = `EXISTS (SELECT 1 FROM tai_khoan t WHERE t.id = ? AND t.trang_thai = 'hoat_dong' AND t.xoa_luc IS NULL AND t.vai_tro = ? AND t.email = ?)`;
 export const LA_NGUOI_PHAT_HANH = `? IN (${SQL_NGUOI_PHAT_HANH})`;
 
+const goGanCua = (db: D1Database, id: string) => db.prepare('DELETE FROM gan_don_vi WHERE tai_khoan = ?').bind(id);
+
 // ---------- Đọc đầu vào ----------
 
 // Đọc thân theo luồng, dừng ngay khi vượt trần (thân kiểu chunked không có content-length).
@@ -243,7 +245,8 @@ async function apDung(n: NguPhien, hd: HanhDongDuyet, doiTuong: string, nd: Reco
       return { ok: true };
     case 'tai_khoan.xoa':
       if (tk.xoa_luc) return loi(409, 'da-xoa');
-      await ghi(n, n.ai, hd, dt, them.concat([db.prepare('UPDATE tai_khoan SET xoa_luc = ?, sua_luc = ? WHERE id = ?').bind(luc, luc, tk.id)]), {
+      // Xoá ⇒ gỡ luôn mọi dòng gắn đơn vị: khôi phục tài khoản sau này KHÔNG tự có lại quyền đơn vị (chu phải gắn lại, có kiểm toán).
+      await ghi(n, n.ai, hd, dt, them.concat([db.prepare('UPDATE tai_khoan SET xoa_luc = ?, sua_luc = ? WHERE id = ?').bind(luc, luc, tk.id), goGanCua(db, tk.id)]), {
         lyDo: ly,
         truoc: { xoa_luc: null },
         sau: { xoa_luc: luc },
@@ -260,7 +263,9 @@ async function apDung(n: NguPhien, hd: HanhDongDuyet, doiTuong: string, nd: Reco
     case 'tai_khoan.doi_vai_tro': {
       const vai = nd['vai_tro'] ?? '';
       if (tk.vai_tro === vai) return loi(409, 'khong-doi');
-      await ghi(n, n.ai, hd, dt, them.concat([db.prepare('UPDATE tai_khoan SET vai_tro = ?, sua_luc = ? WHERE id = ?').bind(vai, luc, tk.id)]), {
+      // Rời vai trò quan_tri ⇒ gỡ dòng gắn đơn vị (nâng lại sau này không tự có lại quyền đơn vị).
+      const go = tk.vai_tro === 'quan_tri' ? [goGanCua(db, tk.id)] : [];
+      await ghi(n, n.ai, hd, dt, them.concat([db.prepare('UPDATE tai_khoan SET vai_tro = ?, sua_luc = ? WHERE id = ?').bind(vai, luc, tk.id), ...go]), {
         lyDo: ly,
         truoc: { vai_tro: tk.vai_tro },
         sau: { vai_tro: vai },
@@ -752,6 +757,12 @@ export const SO_DUONG_API = DUONG_PHIEN.length;
 
 export const TIEN_TO_NHAY = '/nhay';
 
+async function coTheKhoiPhuc(env: Env, dt: DanhTinhAccess): Promise<boolean> {
+  if (!dt.email || !nhayConHan(dt, tachDs(env.ACCESS_AUD_NHAY), tachDs(env.ACCESS_AUD), Math.floor(Date.now() / 1000))) return false;
+  const r = await env.DB.prepare("SELECT 1 AS co FROM tai_khoan WHERE email = ? AND vai_tro = 'chu' AND trang_thai = 'hoat_dong' AND xoa_luc IS NULL").bind(dt.email).first();
+  return r !== null;
+}
+
 async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<KetQua> {
   if (!dt.email || !env.TEN_MIEN) return { res: json({ loi: 'khong-du-quyen' }, 403), ma: 'api-403' };
   const url = new URL(req.url);
@@ -762,7 +773,9 @@ async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<Ke
   if (ghiYeuCau && !kiemCsrf(req, `https://${env.TEN_MIEN}`)) return { res: json({ loi: 'csrf' }, 403), ma: 'csrf' };
   // Đọc xong thân TRƯỚC, rồi mới lấy giờ (giữ thân lại không kéo dài được cửa sổ 15 phút).
   // Trần thân theo đường: chỉ khôi phục đơn vị (đường nhạy, chỉ `chu`) nhận bản sao lưu lớn; mọi đường khác giữ 16 KiB.
-  const tran = laNhay && RE_KHOI_PHUC.test(duong) ? THAN_KHOI_PHUC_TOI_DA : THAN_TOI_DA;
+  // Chỉ nâng trần SAU khi biết người gửi có thể là `chu` còn phiên nhạy (không để mọi vai trò đẩy 8 MiB vào isolate trước bước danh tính/tần suất);
+  // sau khi đọc vẫn kiểm lại đầy đủ như mọi đường (nhayConHan theo `bay`, docNguoiDung, chiChu).
+  const tran = laNhay && RE_KHOI_PHUC.test(duong) && (await coTheKhoiPhuc(env, dt)) ? THAN_KHOI_PHUC_TOI_DA : THAN_TOI_DA;
   const than = ghiYeuCau ? await docChuThan(req, tran) : '';
   const bay = Date.now();
   // Đường nhạy: JWT của ứng dụng Access thứ hai, `iat` ≤ 15 phút; cấu hình thiếu/lẫn ⇒ đóng (access-jwt.ts `nhayConHan`).

@@ -8,6 +8,7 @@ import { ghiLo, tomTat } from './kiem-toan';
 import { LENH_NHAY, MAU_UUID_V7, laLenhNhay, laUuidV7, noiDungKhoiPhuc, noiDungLenh, noiDungTao, uuidV7, type KhoiTaoGui } from './lenh-don-vi';
 import { json } from './phan-hoi';
 import { duoc, type HanhDong } from './quyen';
+import { ghiLog } from './log';
 import { isoLuc } from './tien-ich';
 // Vòng import có chủ đích: api.ts gắn DUONG_DON_VI vào bảng định tuyến; các hàm dưới chỉ dùng lúc chạy.
 import { kiemHanhDong, lyDo } from './api';
@@ -72,8 +73,16 @@ async function rpc<T>(f: () => Promise<TraVe<T>>): Promise<T> {
 // Dòng kiểm toán SAU khi RPC đã làm xong (thay đổi nằm ở Durable Object, không ở D1). KHÔNG đặt rào `TK_CON` ở đây (lệch phiếu BG-0024 mục
 // 2.8, có chủ đích): rào chỉ có nghĩa khi chặn được chính thay đổi; ở đây nó chỉ làm MẤT dấu vết của một thao tác đã xảy ra nếu tài khoản vừa
 // bị khoá giữa chừng. Quyền đã xét trên dữ liệu đọc ở đầu yêu cầu, và Durable Object tự ghi nhật ký của nó.
-async function ghiSauRpc(n: NguPhien, hanhDong: string, doiTuong: string, p: { lyDo?: string | null; sau?: Record<string, unknown> | null }): Promise<void> {
-  await ghiLo(n.db, [], { luc: isoLuc(n.bay), ai: n.ai, hanh_dong: hanhDong, doi_tuong: doiTuong, ly_do: p.lyDo ?? null, truoc: null, sau: tomTat(p.sau ?? null) });
+// Ghi lỗi (D1 tạm hỏng) KHÔNG biến thành 500: thay đổi đã xảy ra, bấm lại sẽ tạo trùng / mất mã. Trả `false` để phản hồi mang `kiem_toan: false`
+// (giao diện báo), log lỗi không kèm dữ liệu.
+async function ghiSauRpc(n: NguPhien, hanhDong: string, doiTuong: string, p: { lyDo?: string | null; sau?: Record<string, unknown> | null }): Promise<boolean> {
+  try {
+    await ghiLo(n.db, [], { luc: isoLuc(n.bay), ai: n.ai, hanh_dong: hanhDong, doi_tuong: doiTuong, ly_do: p.lyDo ?? null, truoc: null, sau: tomTat(p.sau ?? null) });
+    return true;
+  } catch {
+    ghiLog('error', { su_kien: 'kiem_toan_sau_rpc_loi', hanh_dong: hanhDong, moi_truong: n.env.MOI_TRUONG });
+    return false;
+  }
 }
 
 const ok = (than: unknown, status = 200): KetQua => ({ res: json(than, status), ma: 'ok' });
@@ -151,7 +160,8 @@ async function taoDonVi(n: NguPhien): Promise<KetQua> {
   const api = cong(n);
   const t = docThan(n);
   const bp = t['bo_phan'];
-  if (!Array.isArray(bp) || bp.length > 200) return loi(400, 'bo-phan');
+  // Trần thực tế còn bị chặn bởi thân 16 KiB (413 qua-lon); 100 mục là mức khai báo khớp với thông báo giao diện.
+  if (!Array.isArray(bp) || bp.length > 100) return loi(400, 'bo-phan');
   const qt = t['quan_tri'];
   if (typeof qt !== 'object' || qt === null || Array.isArray(qt)) return loi(400, 'quan-tri');
   const q = qt as Record<string, unknown>;
@@ -168,8 +178,8 @@ async function taoDonVi(n: NguPhien): Promise<KetQua> {
   await rpc(() =>
     api.taoDonVi(tn, { id, ten: k.ten, bo_phan: k.bo_phan.map((ten) => ({ id: uuidV7(n.bay), ten })), quan_tri: { id: idQt, ...k.quan_tri } }),
   );
-  await ghiSauRpc(n, 'don_vi.tao', `don_vi:${id}`, { lyDo: ly, sau: { ten: k.ten, so_bo_phan: k.bo_phan.length, quan_tri: idQt } });
-  return ok({ id, quan_tri: idQt }, 201);
+  const kt = await ghiSauRpc(n, 'don_vi.tao', `don_vi:${id}`, { lyDo: ly, sau: { ten: k.ten, so_bo_phan: k.bo_phan.length, quan_tri: idQt } });
+  return ok({ id, quan_tri: idQt, kiem_toan: kt }, 201);
 }
 
 async function suaCoCau(n: NguPhien, dv: string): Promise<KetQua> {
@@ -184,8 +194,8 @@ async function suaCoCau(n: NguPhien, dv: string): Promise<KetQua> {
     lenh = tt === 'xoa' ? { loai: 'sua_co_cau', thao_tac: 'xoa', id: t['id'] } : { loai: 'sua_co_cau', thao_tac: 'doi_ten', id: t['id'], ten: tenNgan(t['ten'], 'ten') };
   } else return loi(400, 'thao-tac');
   const kq = await rpc(() => api.lenh(tn, dv, lenh));
-  await ghiSauRpc(n, 'don_vi.co_cau', `don_vi:${dv}`, { sau: lenh });
-  return ok({ id: lenh['id'], ban_ghi: kq.ban_ghi ?? null });
+  const kt = await ghiSauRpc(n, 'don_vi.co_cau', `don_vi:${dv}`, { sau: lenh });
+  return ok({ id: lenh['id'], ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt });
 }
 
 // Trường được ghi vào kiểm toán cho từng lệnh (không bao giờ mã kích hoạt, liên kết hay khoá).
@@ -211,9 +221,9 @@ async function lenhNhay(n: NguPhien, dv: string): Promise<KetQua> {
   const kq = await rpc(() => api.lenh(tn, dv, lenh));
   const sau: Record<string, unknown> = tomTatLenh(lenh);
   if (kq.ma) sau['het_han'] = kq.ma.het_han;
-  await ghiSauRpc(n, LENH_NHAY[loai], `don_vi:${dv}`, { lyDo: ly, sau });
+  const kt = await ghiSauRpc(n, LENH_NHAY[loai], `don_vi:${dv}`, { lyDo: ly, sau });
   // Mã rõ + liên kết CHỈ trong phản hồi cho người bấm (một lần); không vào kiểm toán, không vào log.
-  return ok({ id: lenh['id'], ban_ghi: kq.ban_ghi ?? null, ...(kq.ma ? { ma: kq.ma } : {}) });
+  return ok({ id: lenh['id'], ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt, ...(kq.ma ? { ma: kq.ma } : {}) });
 }
 
 async function khoiPhuc(n: NguPhien, dv: string): Promise<KetQua> {
@@ -229,11 +239,11 @@ async function khoiPhuc(n: NguPhien, dv: string): Promise<KetQua> {
   const ly = lyDo(t['ly_do']);
   await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.khoi_phuc', dv, noiDungKhoiPhuc(bam, chuyen));
   const kq = await rpc(() => api.khoiPhuc(tn, dv, ban, chuyen));
-  await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, {
+  const kt = await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, {
     lyDo: ly,
     sau: { bam, chuyen, do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, so_tai_khoan_thieu: kq.tai_khoan_thieu.length },
   });
-  return ok({ do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, tai_khoan_thieu: kq.tai_khoan_thieu });
+  return ok({ do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, tai_khoan_thieu: kq.tai_khoan_thieu, kiem_toan: kt });
 }
 
 // ---------- Gắn tài khoản trang ⇒ quản trị đơn vị (chỉ `chu`) ----------

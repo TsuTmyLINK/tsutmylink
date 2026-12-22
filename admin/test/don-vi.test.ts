@@ -225,6 +225,39 @@ describe('trần thân theo đường', () => {
   });
 });
 
+describe('rà độc lập PR #139', () => {
+  it('thân lớn tới /khoi-phuc chỉ được đọc tới 8 MiB khi người gửi là chu còn phiên nhạy; vai trò khác bị cắt ở 16 KiB (413) trước bước danh tính', async () => {
+    const lon = JSON.stringify({ ban: { bam: BAM_BAN, dem: 'x'.repeat(64 * 1024) }, chuyen: false, ly_do: 'thu nghiem' });
+    for (const vai of ['quan_tri', 'giam_sat']) {
+      const b = seedTk(`${vai}-lon@example.com`, vai);
+      expect((await goiTho(b, 'POST', `/nhay/api/don-vi/${DV_THU}/khoi-phuc`, lon)).status, vai).toBe(413);
+    }
+    // chu: qua trần, tới bước băm (thiếu bam_hanh_dong ⇒ 400).
+    expect((await goiTho(chu, 'POST', `/nhay/api/don-vi/${DV_THU}/khoi-phuc`, lon)).j['loi']).toBe('bam-hanh-dong');
+  });
+
+  it('hạ vai trò khỏi quan_tri / xoá tài khoản ⇒ dòng gắn bị gỡ cùng lô (nâng lại không tự có lại quyền đơn vị)', async () => {
+    // Luật hai người đã tắt (không thì đổi vai trò người phát hành thành đề nghị 202 - phần đó test ở api.test.ts).
+    sqlite.prepare("INSERT INTO co_he_thong (khoa, gia_tri, sua_luc) VALUES ('hai_nguoi', '0', 'x')").run();
+    gan(qt, DV_THU, TKDV_QT);
+    const r = await nhay(chu, `/api/tai-khoan/${qt.id}/vai-tro`, { vai_tro: 'giam_sat', ly_do: 'ha vai tro' }, ['tai_khoan.doi_vai_tro', qt.id, { vai_tro: 'giam_sat' }]);
+    expect(r.status, JSON.stringify(r.j)).toBe(200);
+    expect(sqlite.prepare('SELECT COUNT(*) AS c FROM gan_don_vi').get()).toEqual({ c: 0 });
+    await nhay(chu, `/api/tai-khoan/${qt.id}/vai-tro`, { vai_tro: 'quan_tri', ly_do: 'nang lai' }, ['tai_khoan.doi_vai_tro', qt.id, { vai_tro: 'quan_tri' }]);
+    expect((await goi(qt, 'GET', `/api/don-vi/${DV_THU}`)).status).toBe(403);
+    gan(qt, DV_THU, TKDV_QT);
+    const x = await nhay(chu, `/api/tai-khoan/${qt.id}/xoa`, { ly_do: 'xoa tai khoan' }, ['tai_khoan.xoa', qt.id, {}]);
+    expect(x.status, JSON.stringify(x.j)).toBe(200);
+    expect(sqlite.prepare('SELECT COUNT(*) AS c FROM gan_don_vi').get()).toEqual({ c: 0 });
+  });
+
+  it('ghi kiểm toán hỏng sau khi RPC đã làm ⇒ vẫn 200 kèm kiem_toan: false (không 500 để người bấm làm lại thành trùng)', async () => {
+    sqlite.exec("CREATE TRIGGER chan_kt BEFORE INSERT ON kiem_toan BEGIN SELECT RAISE(ABORT, 'thu loi'); END");
+    const r = await lenhNhay(chu, DV_THU, { loai: 'cap_ma_kich_hoat', id: TKDV_QT });
+    expect(r).toMatchObject({ status: 200, j: { kiem_toan: false, ma: { ma: 'ABCD-EFGH-JKLM' } } });
+  });
+});
+
 describe('kiểm toán + lỗi RPC + dữ liệu trả ra', () => {
   it('cấp mã: mã rõ + liên kết chỉ trong phản hồi, KHÔNG có trong kiem_toan; chuỗi băm vẫn đúng', async () => {
     const r = await lenhNhay(chu, DV_THU, { loai: 'cap_ma_kich_hoat', id: TKDV_QT });
