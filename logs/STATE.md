@@ -22,6 +22,11 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **22/12 - TT4 mốc A (máy chủ) XONG mã + nghiệm thu staging** (nhánh `tt4/moc-a-lenh-tien-do`): lệnh `cap_nhat_tien_do`, `hoan_thanh`,
+  `mo_lai`, `huy_viec`, `doi_han`, `phan_cong_trong_bo_phan`, `de_nghi_gia_han`, `duyet_gia_han` (gia hạn nhúng trong `van_ban.gia_han[]`).
+  130 test + typecheck + lint ĐẠT; staging `546086b2` nghiệm thu ĐẠT; PR #147, rà opus ĐẠT CÓ GÓP Ý (đã sửa, điều kiện `xu_ly` mới). Kế hoạch TT4 4 mốc ghi đầu Phase TT4 trong PLAN. **Bước kế**: PR + rà
+  opus ⇒ gộp ⇒ mốc B (khoá thiết bị + kích hoạt).
+
 - **22/12 - TT3 XONG (mốc B gộp qua PR #146)** (nhánh `tt3/moc-b-tmylink-sync`): crate `tmylink-sync` + FFI `unit_sync.rs` + fuzz
   `sync_message` (CI ĐẠT) + workflow mới `dong-bo.yml` (hai thiết bị với máy chủ local mỗi PR, ĐẠT). **Nghiệm thu staging: p95 223 ms**
   (30 mẫu), ngoại tuyến + mạng chập chờn áp đúng một lần. Rà opus độc lập ĐẠT CÓ GÓP Ý ⇒ sửa ở `620027e` (race gộp lệnh, thu hồi, thứ tự

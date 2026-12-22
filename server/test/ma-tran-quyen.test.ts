@@ -85,6 +85,7 @@ function chanTri(ma: Ma, pv: PhamVi): Set<string> {
     if (n.bo_phan !== null && (vb.bo_phan_chu_tri === n.bo_phan || vb.bo_phan_phoi_hop.includes(n.bo_phan))) dung.add('bo_phan');
     if (vb.nguoi_chu_tri === n.id || vb.nguoi_phoi_hop.includes(n.id) || vb.chia_se.includes(n.id)) dung.add('lien_quan');
     if (vb.nguoi_chu_tri === n.id) dung.add('chu_tri');
+    if (vb.nguoi_chu_tri === n.id || vb.nguoi_phoi_hop.includes(n.id)) dung.add('xu_ly');
   }
   if (c.nguoi_nhan === n.id) dung.add('nguoi_nhan');
   if (c.tep?.nguoi_tai_len === n.id && (c.luc ?? 0) - c.tep.tai_len_luc <= 24 * GIO) dung.add('nguoi_tai_len');

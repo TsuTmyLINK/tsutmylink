@@ -1,4 +1,4 @@
-// Nghiệm thu TT1 + TT2 trên STAGING (chỉ dữ liệu giả): cấp mã ⇒ kích hoạt thiết bị bằng khoá P-256 ⇒ ký thách thức lấy phiên ⇒ lệnh qua
+// Nghiệm thu TT1 + TT2 + TT4 mốc A trên STAGING (chỉ dữ liệu giả): cấp mã ⇒ kích hoạt thiết bị bằng khoá P-256 ⇒ ký thách thức lấy phiên ⇒ lệnh qua
 // `POST /v1/lenh` (tạo/sửa văn bản, seq, trộn, xung đột, quyền, idempotency) ⇒ thu hồi có hiệu lực ngay ⇒ kiểm toán ⇒ sao lưu age ⇒ khôi phục.
 // Cần: biến KHOA_THU (secret staging) và AGE_DANH_TINH_THU (khoá riêng age CỦA STAGING) nạp từ tệp env, KHÔNG in;
 //       CLOUDFLARE_API_TOKEN đọc được R2 (wrangler r2 object get).
@@ -144,5 +144,26 @@ try {
   rmSync(tam, { recursive: true, force: true });
 }
 
-console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 (staging): ${soLoi} mục TRƯỢT`);
+// ---------- TT4 mốc A: tiến độ, gia hạn, hoàn thành, mở lại ----------
+const vb4 = uuid7();
+const [g4] = await lenh(tb.ct, { loai: 'tao_van_ban', id: vb4, du_lieu: { chieu: 'den', trich_yeu: 'Việc giả TT4', bo_phan_chu_tri: bp, nguoi_chu_tri: tk.cc, han_xu_ly: '2099-01-01' } });
+kiem(g4?.ket_qua === 'ap', 'chủ tịch tạo văn bản giao công chức chủ trì');
+const [h4] = await lenh(tb.cc, { loai: 'cap_nhat_tien_do', id: vb4, base_version: 1, du_lieu: { tien_do_phan_tram: 40, trang_thai: 'dang_xu_ly' } });
+kiem(h4?.ket_qua === 'ap' && h4.ban_ghi?.trang_thai === 'dang_xu_ly' && h4.ban_ghi?.tien_do_phan_tram === 40, 'công chức cập nhật tiến độ 40 %, trạng thái đang xử lý');
+const gh4 = uuid7();
+const [i4] = await lenh(tb.cc, { loai: 'de_nghi_gia_han', id: gh4, du_lieu: { van_ban: vb4, han_de_nghi: '2099-02-01', ly_do: 'Chờ số liệu giả' } });
+kiem(i4?.ket_qua === 'ap' && i4.ban_ghi?.gia_han?.[0]?.trang_thai === 'cho', 'đề nghị gia hạn nhúng trong văn bản (trạng thái chờ)');
+const [j4] = await lenh(tb.vt, { loai: 'duyet_gia_han', id: gh4, base_version: 1, du_lieu: { dong_y: true } });
+kiem(j4?.ma_loi === 'khong_du_quyen', 'văn thư duyệt gia hạn ⇒ khong_du_quyen');
+const [k4] = await lenh(tb.ct, { loai: 'duyet_gia_han', id: gh4, base_version: 1, du_lieu: { dong_y: true } });
+kiem(k4?.ket_qua === 'ap' && k4.ban_ghi?.han_xu_ly === '2099-02-01' && k4.ban_ghi?.gia_han?.[0]?.trang_thai === 'dong_y', 'chủ tịch duyệt ⇒ hạn đổi trong cùng giao dịch');
+const homNay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+const [l4] = await lenh(tb.cc, { loai: 'hoan_thanh', id: vb4, base_version: k4?.ban_ghi?.version, du_lieu: { trang_thai: 'hoan_thanh', ngay_hoan_thanh: homNay, ket_qua: 'Đã xong (giả)' } });
+kiem(l4?.ket_qua === 'ap' && l4.ban_ghi?.trang_thai === 'hoan_thanh', 'công chức chủ trì hoàn thành');
+const [m4] = await lenh(tb.cc, { loai: 'cap_nhat_tien_do', id: vb4, base_version: l4?.ban_ghi?.version, du_lieu: { tien_do_phan_tram: 50 } });
+kiem(m4?.ma_loi === 'trang_thai_sai', 'việc đã xong ⇒ cập nhật tiến độ bị từ chối (trang_thai_sai)');
+const [n4] = await lenh(tb.ct, { loai: 'mo_lai', id: vb4, base_version: l4?.ban_ghi?.version, du_lieu: { trang_thai: 'dang_xu_ly', ngay_hoan_thanh: null } });
+kiem(n4?.ket_qua === 'ap' && n4.ban_ghi?.trang_thai === 'dang_xu_ly', 'lãnh đạo mở lại việc');
+
+console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 + TT4 mốc A (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 + TT4 mốc A (staging): ${soLoi} mục TRƯỢT`);
 process.exit(soLoi === 0 ? 0 : 1);
