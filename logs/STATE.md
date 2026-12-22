@@ -22,6 +22,16 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **22/12 - TT3 mốc A (máy chủ) XONG mã + nghiệm thu staging** (nhánh `tt3/dong-bo-may-chu`): `GET /v1/thay-doi` (lọc quyền, `thu_hoi` chỉ tới
+  người từng thấy qua `thay_doi.pham_vi`, `den` tiến qua thay đổi không thấy), `GET /v1/anh-chup` (con trỏ mờ, `seq` cố định), `GET /v1/ws`
+  Hibernation (Bearer trên yêu cầu nâng cấp - ĐỔI đặc tả, bỏ thông điệp `xac_thuc`; tối đa 2/thiết bị; đóng 4000/4400/4401/4408/4409), nén
+  `thay_doi` > 30 ngày, `410` khi quyền đổi (`quyen_seq`) hoặc con trỏ < điểm nén; mở lệnh `giao_viec`/`phan_phoi`/`chia_se`; `quyen.json` thêm
+  `xem.bo_phan` + `xem.don_vi`; `RL_KEO`. 119 test + typecheck + lint ĐẠT (sau góp ý rà opus PR #144). Staging `d41cded6` deploy từ máy: `do-tre-thu.mjs` ĐẠT, **p95 135 ms**
+  (gửi lệnh ⇒ máy kia nhận, 50 mẫu); `nghiem-thu-thu.mjs` vẫn ĐẠT. Hạn chế đã ghi PLAN: bản sao lưu V3 không nạp vào DO V4 (⇒ TT8).
+  **Bước kế**: PR + rà opus độc lập + gộp; rồi **TT3 mốc B** (crate `tmylink-sync` Rust: thông điệp có phiên bản, hàng đợi lệnh bền, áp vào
+  bản đệm SQLCipher, thu hồi, nối lại lùi dần, fuzz bộ đọc, FFI `flutter_rust_bridge`; test hai thiết bị + máy chủ local, mất mạng ngẫu nhiên).
+  TT2 mốc B vẫn chờ 👤 nghiệm thu trang quản trị (không chặn TT3).
+
 - **22/12 - PR #143 thay Dependabot #134** (nhánh `deps/sqlite3mc-2-8-0`): sqlite3mc-src 208 (SQLite3MC 2.8.0) gốc + fuzz; 2.8.0 thêm lược đồ
   `aes256gcm` mặc định BẬT ⇒ bản vá thêm `-DHAVE_CIPHER_AES256GCM=0` + test `only_sqlcipher_scheme_is_compiled_in` (thử ngược đỏ). Tệp mẫu
   `kho-sqlite3mc-2.7.1.tmydb` sinh trước khi nâng; kiểm chéo SQLCipher 4.12.0 ĐẠT; phiếu `docs/security/ra-soat-sqlite3mc-2-8-0.md`.

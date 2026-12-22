@@ -45,7 +45,7 @@ for (const [ten, c] of Object.entries(moiTruong)) {
   if (c.d1_databases?.length !== 1) loi.push(`${ten}: đúng một D1`);
   if (c.r2_buckets?.length !== 1 || c.r2_buckets[0].binding !== 'SAO_LUU') loi.push(`${ten}: đúng một R2 SAO_LUU`);
   const rl = (c.ratelimits ?? []).map((r) => r.name).sort().join(',');
-  if (rl !== 'RL_DON_VI,RL_IP,RL_LENH,RL_TAI_KHOAN') loi.push(`${ten}: ratelimits phải có RL_IP, RL_LENH, RL_TAI_KHOAN, RL_DON_VI`);
+  if (rl !== 'RL_DON_VI,RL_IP,RL_KEO,RL_LENH,RL_TAI_KHOAN') loi.push(`${ten}: ratelimits phải có RL_IP, RL_LENH, RL_TAI_KHOAN, RL_DON_VI, RL_KEO`);
   // Sao lưu dùng Alarm của DO; cron tốn hạn mức 5 cron/tài khoản của gói Free và làm deploy hỏng nửa chừng.
   if (c.triggers?.crons?.length) loi.push(`${ten}: không dùng triggers.crons (sao lưu bằng Alarm của DO)`);
   if (deploy === ten) {

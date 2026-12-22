@@ -66,20 +66,49 @@ app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, t
 
 ## 4. Đọc: thay đổi, ảnh chụp, WebSocket
 
-- `GET /v1/thay-doi?tu=<seq>&gioi_han=<≤500>` ⇒ `{v, thay_doi: [...], den: <seq>, con_nua: bool}`. Mỗi phần tử là MỘT trong:
-  - `{loai: "ban_ghi", kieu, id, version, seq, du_lieu}` - bản ghi người hỏi được thấy, đã chiếu trường theo quyền;
+Loại bản ghi đi qua đồng bộ (TT3): `don_vi`, `bo_phan`, `tai_khoan` (đã bỏ trường chỉ quản trị), `van_ban`. `gia_han`, `nhac`, `don_doc`, `tep`
+thêm vào ở Phase mở lệnh của chúng (TT4-TT6); `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG bao giờ đi qua đồng bộ. Mọi đường ra (kéo,
+ảnh chụp, WebSocket, và kết quả lệnh `ap`/`xung_dot`/`trung`) dùng MỘT hàm chiếu theo quyền HIỆN TẠI của người hỏi.
+
+- `GET /v1/thay-doi?tu=<seq>&gioi_han=<1..500, mặc định 500>` ⇒ `{v, thay_doi: [...], den: <seq>, con_nua: bool}`. Tham số lạ ⇒ `400 truong_la`;
+  số sai khuôn ⇒ `400 du_lieu_sai`; `tu` lớn hơn `seq` hiện tại (vd. đơn vị vừa khôi phục từ bản sao lưu cũ hơn) ⇒ `410 can_tai_lai`. `gioi_han` đếm DÒNG của nhật ký thay đổi; một bản ghi đổi nhiều lần trong trang
+  chỉ ra MỘT phần tử (trạng thái hiện tại, ở vị trí lần đổi cuối). Mỗi phần tử là MỘT trong:
+  - `{loai: "ban_ghi", kieu, id, version, seq, du_lieu}` - bản ghi người hỏi được thấy, trạng thái HIỆN TẠI đã chiếu trường theo quyền (có thể
+    mới hơn `den`; app áp khi `version` lớn hơn bản đang giữ);
   - `{loai: "thu_hoi", kieu, id, seq}` - người hỏi KHÔNG còn được thấy (bị gỡ khỏi việc, văn bản vào thùng rác, đổi bộ phận) ⇒ app xoá bản ghi
     và tệp của nó khỏi bản đệm;
   - `{loai: "xoa", kieu, id, seq}` - bản ghi bị xoá hẳn.
   Thay đổi người hỏi không được thấy và chưa từng thấy thì không xuất hiện; `den` vẫn tiến qua chúng (không lộ có thay đổi hay không qua khoảng
-  trống - `seq` là số của đơn vị, nhảy cóc là bình thường).
-- `tu` cũ hơn điểm nén ⇒ `410 can_tai_lai` ⇒ `GET /v1/anh-chup?trang=<con_tro>` trả mọi bản ghi người hỏi thấy theo trang + `seq` của ảnh; app
-  thay bản đệm bằng ảnh chụp rồi kéo `thay-doi` từ `seq` đó.
-- **Đổi quyền của chính người hỏi** (đổi vai trò, bộ phận, phụ trách) ⇒ máy chủ đóng WebSocket mã `4409` và trả `410 can_tai_lai` ở lần kéo kế.
-- **WebSocket** `GET /v1/ws` (Upgrade). Thông điệp đầu tiên của app trong 10 giây: `{v, loai: "xac_thuc", phien, tu: <seq>}`; sai ⇒ đóng `4401`.
-  Sau đó máy chủ đẩy các phần tử giống `thay-doi` (đã chiếu quyền theo TỪNG phiên) và `{loai: "nhac"|"don_doc", id}` để app hiện thông báo;
-  app trả `{loai: "da_toi", id}` cho nhắc/đôn đốc. Máy chủ gửi `ping` mỗi 30 giây (Hibernation tự trả). Phiên hết hạn ⇒ đóng `4401`, app lấy
-  phiên mới và nối lại với `tu` cuối. Lệnh KHÔNG gửi qua WebSocket (luôn `POST /v1/lenh`, có mã trạng thái HTTP rõ).
+  trống - `seq` là số của đơn vị, nhảy cóc là bình thường). "Từng thấy" = được thấy ở trạng thái tại con trỏ `tu` hoặc ở bất kỳ trạng thái nào
+  sau đó (máy chủ ghi phần quyết định quyền xem của văn bản sau mỗi lần đổi - `thay_doi.pham_vi`; dòng ghi trước lược đồ V4 được điền ở V5).
+  Tài khoản chỉ đổi cột chỉ quản trị (khoá/mở khoá) ⇒ vai trò khác không nhận phần tử nào.
+- **Nén**: dòng `thay_doi` cũ hơn 30 ngày bị bỏ nếu bản ghi đó còn dòng mới hơn; dòng cuối của mỗi bản ghi luôn giữ. `diem_nen` = `seq` lớn nhất
+  đã nén; `tu` nhỏ hơn `diem_nen` ⇒ `410 can_tai_lai`.
+- **Ảnh chụp**: `GET /v1/anh-chup` (tuỳ chọn `?trang=<con_tro>`) ⇒ `{v, ban_ghi, seq, trang_tiep}` - mọi bản ghi người hỏi thấy (phần tử
+  `ban_ghi`), theo loại (`don_vi`, `bo_phan`, `tai_khoan`, `van_ban`) rồi `id`, tối đa 500 bản ghi và quét tối đa 2 000 dòng mỗi trang (trang có
+  thể ít hoặc rỗng mà vẫn còn `trang_tiep`); `trang_tiep: null` = trang cuối. `seq` cố
+  định từ trang đầu (con trỏ mang theo); bản ghi đổi giữa các trang có thể mới hơn `seq` - vô hại vì sau đó app kéo `thay-doi` từ `seq`. Con trỏ
+  là chuỗi mờ (≤ 200 ký tự), hỏng ⇒ `400 du_lieu_sai`. App **khởi đầu bằng ảnh chụp** (lần đầu sau kích hoạt, sau `410`, sau `4409`): thay bản
+  đệm bằng ảnh chụp rồi kéo `thay-doi` từ `seq` đó.
+- **Đổi quyền của chính người hỏi** (đổi vai trò, bộ phận, phụ trách) ⇒ máy chủ ghi `tai_khoan.quyen_seq`; WebSocket đóng mã `4409`; kéo với
+  `tu < quyen_seq` hoặc ảnh chụp có `seq < quyen_seq` ⇒ `410 can_tai_lai`.
+- **WebSocket** `GET /v1/ws?tu=<seq>` (Upgrade) với `Authorization: Bearer <phien>` NGAY trên yêu cầu nâng cấp (app là ứng dụng gốc, gửi được
+  tiêu đề; kết nối chưa xác thực không bao giờ tới DO). Sai phiên ⇒ `401` trước khi nâng cấp; không phải Upgrade ⇒ `400 du_lieu_sai`. Tính vào
+  giới hạn "kéo thay đổi". Nối xong, máy chủ đẩy ngay phần còn thiếu từ `tu`, rồi sau mỗi lần ghi đẩy `{v, loai: "thay_doi", thay_doi, den}` -
+  cùng hàm kéo với HTTP, chiếu theo quyền của TỪNG kết nối. Lần ghi người đó không được thấy ⇒ KHÔNG gửi gì (không lộ nhịp thay đổi của bản
+  ghi khác); app lưu `den` làm con trỏ. App gửi `"ping"` (chữ thô) mỗi 30 giây, máy chủ trả `"pong"` mà không đánh thức DO (Hibernation).
+  Thông điệp khác từ app ⇒ đóng `4400` (TT5 mở `{v, loai: "da_toi", id}` cho nhắc/đôn đốc). Lệnh KHÔNG gửi qua WebSocket (luôn `POST /v1/lenh`,
+  có mã trạng thái HTTP rõ). Mã đóng:
+
+  | Mã | Lý do | App làm |
+  | --- | --- | --- |
+  | `4000` | `thay_the` - thiết bị mở kết nối thứ ba, máy chủ đóng kết nối cũ nhất (tối đa 2 mỗi thiết bị) | Không nối lại kết nối này |
+  | `4400` | `thong_diep_la` - app gửi thông điệp không nhận | Báo lỗi, nối lại |
+  | `4401` | `thu_hoi` / `phien_het_han` | Lấy phiên mới (`401 thu_hoi` ⇒ xoá bản đệm) rồi nối lại với `tu` cuối |
+  | `4408` | `keo_http` - phần thiếu quá 2 trang (1 000 dòng) | Kéo `thay-doi` qua HTTP tới hết rồi nối lại |
+  | `4409` | `can_tai_lai` - quyền đổi hoặc con trỏ quá cũ | Ảnh chụp rồi nối lại |
+
+  Phiên hết hạn (10 phút) ⇒ máy chủ đóng `4401` ở lần đẩy hoặc thông điệp kế; app nên lấy phiên mới và nối lại TRƯỚC khi hết hạn.
 - Mục tiêu: p95 < 1 giây từ lúc lệnh trả `ap` tới lúc máy khác nhận sự kiện (cả hai trực tuyến, cùng khu vực).
 
 ## 5. Nhắc việc và đôn đốc
@@ -129,6 +158,6 @@ Thân lỗi: `{v, loi, chi_tiet?}`; `chi_tiet` là câu tiếng Việt cho ngư�
 | Kích hoạt, theo IP | 10 / 15 phút |
 | Thách thức + phiên, theo thiết bị | 30 / 10 phút |
 | Lệnh, theo thiết bị | 120 / phút |
-| Kéo thay đổi, theo thiết bị | 60 / phút |
+| Kéo thay đổi + ảnh chụp + mở WebSocket, theo thiết bị | 60 / phút |
 | Tải lên tệp, theo tài khoản | 60 / giờ |
 | Kết nối WebSocket đồng thời, theo thiết bị | 2 |

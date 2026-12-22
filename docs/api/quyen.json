@@ -58,6 +58,20 @@
       "truong_bo_phan": [],
       "van_thu": [],
       "cong_chuc": ["ban_than"]
+    },
+    "bo_phan": {
+      "quan_tri": ["moi"],
+      "lanh_dao": ["moi"],
+      "truong_bo_phan": ["moi"],
+      "van_thu": ["moi"],
+      "cong_chuc": ["moi"]
+    },
+    "don_vi": {
+      "quan_tri": ["moi"],
+      "lanh_dao": ["moi"],
+      "truong_bo_phan": ["moi"],
+      "van_thu": ["moi"],
+      "cong_chuc": ["moi"]
     }
   },
   "hanh_dong": {

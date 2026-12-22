@@ -16,7 +16,7 @@ type DieuKien = (typeof DIEU_KIEN)[number];
 // Đối tượng có quyền xem "theo văn bản" (quyen.json `xem.<đối tượng>` là câu mô tả): thấy văn bản ⇒ thấy bản ghi này.
 const XEM_THEO_VAN_BAN = ['tep', 'tien_do', 'gia_han'] as const;
 // Đối tượng có bảng xem theo vai trò.
-const XEM_BANG = ['van_ban', 'nhac', 'don_doc', 'tai_khoan', 'nhat_ky'] as const;
+const XEM_BANG = ['van_ban', 'nhac', 'don_doc', 'tai_khoan', 'nhat_ky', 'bo_phan', 'don_vi'] as const;
 type XemBang = (typeof XEM_BANG)[number];
 
 export interface HanhDong {

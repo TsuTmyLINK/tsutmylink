@@ -13,8 +13,10 @@ import {
   type VaiTro,
   type VanBanQuyen,
   VAI_TRO,
+  chieuTaiKhoan,
   chieuVanBan,
   duocLam,
+  duocXemVanBan,
   duocXem,
   hanhDong,
   truongTaoVanBan,
@@ -22,6 +24,19 @@ import {
 import { type GiaTri, LoiTruong, TRUONG_SO, kiemTruongSo } from './van-ban';
 import { HAN_MA_MS, TOI_DA_SAI_MOI_MA, TOI_DA_THIET_BI, kiemChuKy, nhapKhoaCongKhai, taoMaKichHoat, bamMa } from './khoa-thiet-bi';
 import { type LenhQuanTri, type TacNhan } from './quan-tri-kieu';
+import {
+  type ConTroAnh,
+  DONG,
+  type KetQuaAnh,
+  type KetQuaKeo,
+  KIEU_DONG_BO,
+  type KieuDongBo,
+  type PhanTu,
+  TRANG_KEO,
+  docGan,
+  laKieuDongBo,
+} from './dong-bo';
+import { loi } from './phan-hoi';
 
 // Bản ghi như trả cho app (giá trị cột, mảng đã giải JSON). Kiểu cụ thể để RPC giữ được kiểu.
 export type BanGhiRa = BanGhi;
@@ -96,6 +111,21 @@ export const CAU_HINH_NHAC_MAC_DINH = {
 };
 
 const GIU_LENH_MS = 7 * 24 * 3600 * 1000;
+// `thay_doi` giữ đủ 30 ngày; cũ hơn chỉ giữ dòng mới nhất của mỗi bản ghi (dong-bo.md mục 1, 4).
+const GIU_THAY_DOI_MS = 30 * 24 * 3600 * 1000;
+// Trường tài khoản quyết định quyền xem của chính người đó: đổi ⇒ con trỏ cũ phải tải lại.
+const COT_QUYEN_TK = ['vai_tro', 'bo_phan', 'phu_trach'] as const;
+// Một lần đẩy WebSocket đọc tối đa ngần này trang; còn nữa ⇒ đóng 4408, app kéo qua HTTP rồi nối lại.
+// 2 trang: nối với con trỏ thấp không bắt DO chung của cả đơn vị quét hàng chục nghìn dòng (rà độc lập PR #144) - phần còn lại kéo qua HTTP.
+const TRANG_WS_TOI_DA = 2;
+// Ảnh chụp: trần số dòng QUÉT mỗi trang (người thấy ít trong đơn vị lớn không quét cả bảng trong một yêu cầu).
+const ANH_QUET_TOI_DA = 2000;
+// Trường giao việc mà lãnh đạo phụ trách chỉ được đặt khi bộ phận chủ trì trong phạm vi.
+const TRUONG_GIAO_PHAM_VI = ['bo_phan_chu_tri', 'nguoi_chu_tri', 'han_xu_ly', 'ket_qua_du_kien'];
+// Cột tài khoản đi qua đồng bộ (danh sách TRẮNG - cột thêm sau không tự lộ); cột chỉ quản trị còn bị chieuTaiKhoan bỏ với vai trò khác.
+const COT_TK_DONG_BO = ['id', 'ho_ten', 'chuc_vu', 'bo_phan', 'vai_tro', 'phu_trach', 'trang_thai', 'version', 'seq'];
+// Cột tài khoản chỉ quản trị thấy: lần đổi chỉ chạm các cột này không phát tới vai trò khác (không suy ra được khoá/mở khoá).
+const COT_TK_CHI_QT = ['trang_thai', 'dang_nhap_luc', 'quyen_seq'];
 const COT_MANG_VB = ['bo_phan_phoi_hop', 'nguoi_phoi_hop', 'chia_se'] as const;
 
 class LoiLenh extends Error {
@@ -143,6 +173,43 @@ function vanBanQuyen(d: Dong): VanBanQuyen {
   };
 }
 
+// Phần quyết định quyền xem SAU một lần đổi văn bản, ghi vào `thay_doi.pham_vi`.
+function phamViVanBan(d: Dong): string {
+  return JSON.stringify({ ...vanBanQuyen(d), xoa: d['xoa_luc'] !== null && d['xoa_luc'] !== undefined });
+}
+
+// `null` = dòng trước V4 hoặc hỏng ⇒ bên gọi coi như người kéo đã từng thấy (gửi thừa `thu_hoi` an toàn hơn để sót bản đệm).
+function docPhamVi(s: string | null): (VanBanQuyen & { xoa: boolean }) | null {
+  if (s === null) return null;
+  let x: unknown;
+  try {
+    x = JSON.parse(s);
+  } catch {
+    return null;
+  }
+  if (typeof x !== 'object' || x === null) return null;
+  const o = x as Record<string, unknown>;
+  const id = (k: string): string | null => (typeof o[k] === 'string' ? o[k] : null);
+  const ds = (k: string): string[] => (Array.isArray(o[k]) ? o[k].filter((v): v is string => typeof v === 'string') : []);
+  return {
+    bo_phan_chu_tri: id('bo_phan_chu_tri'),
+    bo_phan_phoi_hop: ds('bo_phan_phoi_hop'),
+    nguoi_chu_tri: id('nguoi_chu_tri'),
+    nguoi_phoi_hop: ds('nguoi_phoi_hop'),
+    chia_se: ds('chia_se'),
+    lanh_dao_chi_dao: id('lanh_dao_chi_dao'),
+    xoa: o['xoa'] === true,
+  };
+}
+
+function dongWs(ws: WebSocket, ma: number, lyDo: string): void {
+  try {
+    ws.close(ma, lyDo);
+  } catch {
+    // Đã đóng.
+  }
+}
+
 function dongRa(d: Dong): BanGhi {
   const o: BanGhi = {};
   for (const [k, v] of Object.entries(d)) o[k] = v instanceof ArrayBuffer ? null : v;
@@ -163,6 +230,8 @@ export class DonVi extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    // App gửi "ping" mỗi 30 giây; DO trả "pong" mà không thức dậy (WebSocket Hibernation).
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     void ctx.blockConcurrencyWhile(async () => {
       ctx.storage.transactionSync(() => apLuocDo(this.sql));
       // DO đã bị bỏ (khôi phục sang DO khác, diễn tập) đánh dấu `thoi_sao_luu` ⇒ đánh thức lạnh không đặt lịch lại.
@@ -242,6 +311,7 @@ export class DonVi extends DurableObject<Env> {
     if (dv === null) return;
     try {
       this.donNhatKy(luc);
+      this.ctx.storage.transactionSync(() => this.nenThayDoi(luc));
       this.sql.exec('DELETE FROM ma_kich_hoat WHERE het_han < ?', luc - 30 * 24 * 3600 * 1000);
       this.sql.exec('DELETE FROM lenh_da_ap WHERE luc < ?', luc - GIU_LENH_MS);
       const c = this.cuoiChuoi();
@@ -264,9 +334,18 @@ export class DonVi extends DurableObject<Env> {
     return this.sql.exec<{ gia_tri: number }>("SELECT gia_tri FROM bo_dem WHERE ten = 'seq'").one().gia_tri;
   }
 
-  private ghiThayDoi(loai: string, id: string, version: number, seq: number, nguoi: string, lenh: string, truong: readonly string[]): void {
+  private ghiThayDoi(
+    loai: string,
+    id: string,
+    version: number,
+    seq: number,
+    nguoi: string,
+    lenh: string,
+    truong: readonly string[],
+    phamVi: string | null = null,
+  ): void {
     this.sql.exec(
-      'INSERT INTO thay_doi (seq, loai_ban_ghi, id, version, luc, nguoi, lenh, truong) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO thay_doi (seq, loai_ban_ghi, id, version, luc, nguoi, lenh, truong, pham_vi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       seq,
       loai,
       id,
@@ -275,6 +354,7 @@ export class DonVi extends DurableObject<Env> {
       nguoi,
       lenh,
       JSON.stringify(truong),
+      phamVi,
     );
   }
 
@@ -334,7 +414,9 @@ export class DonVi extends DurableObject<Env> {
     if (nguoi === null) return { ok: false, loi: 'thu_hoi' };
     this.sql.exec('DELETE FROM lenh_da_ap WHERE luc < ?', Date.now() - GIU_LENH_MS);
     const taoLoi = new Set<string>();
-    return { ok: true, ket_qua: lo.map((l) => this.motLenh(thietBi, nguoi, l, taoLoi)) };
+    const ketQua = lo.map((l) => this.motLenh(thietBi, nguoi, l, taoLoi));
+    if (ketQua.some((k) => k.ket_qua === 'ap')) this.dayTatCa();
+    return { ok: true, ket_qua: ketQua };
   }
 
   private motLenh(thietBi: string, nguoi: Nguoi, l: Lenh, taoLoi: Set<string>): KetQuaLenh {
@@ -390,7 +472,10 @@ export class DonVi extends DurableObject<Env> {
       case 'tao_van_ban':
         return this.taoVanBan(thietBi, nguoi, l);
       case 'sua_thong_tin_so':
-        return this.suaThongTinSo(thietBi, nguoi, l, h.truong ?? []);
+      case 'giao_viec':
+      case 'phan_phoi':
+      case 'chia_se':
+        return this.suaVanBan(thietBi, nguoi, l, h.truong ?? []);
       default:
         throw new LoiLenh('lenh_la');
     }
@@ -434,9 +519,9 @@ export class DonVi extends DurableObject<Env> {
       nguoi.id,
       seq,
     );
-    this.ghiThayDoi('van_ban', l.id, 1, seq, nguoi.id, l.loai, cot);
     const sau = this.docVanBan(l.id);
     if (sau === null) throw new Error('van_ban vừa tạo không đọc lại được');
+    this.ghiThayDoi('van_ban', l.id, 1, seq, nguoi.id, l.loai, cot, phamViVanBan(sau));
     this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: l.loai, doi_tuong: `van_ban:${l.id}`, ket_qua: 'ap', bam_truoc: null, bam_sau: sha256Hex(JSON.stringify(sau)) });
     return this.ketQuaAp(l.khoa, seq, nguoi, sau);
   }
@@ -480,7 +565,8 @@ export class DonVi extends DurableObject<Env> {
     }
   }
 
-  private suaThongTinSo(thietBi: string, nguoi: Nguoi, l: Lenh, truongDuocSua: readonly string[]): KetQuaLenh {
+  // Sửa trường của văn bản đã có (sổ, giao việc, phân phối, chia sẻ): trường được ghi lấy từ `quyen.json` của hành động.
+  private suaVanBan(thietBi: string, nguoi: Nguoi, l: Lenh, truongDuocSua: readonly string[]): KetQuaLenh {
     if (l.id === undefined || l.base_version === undefined) throw new LoiLenh('du_lieu_sai');
     const { gt, mat } = kiemTruongSo(l.du_lieu, truongDuocSua);
     const cot = Object.keys(gt);
@@ -489,7 +575,17 @@ export class DonVi extends DurableObject<Env> {
     // Không tồn tại, trong thùng rác, hay không được thấy: cùng một câu trả lời (không lộ tồn tại).
     if (truoc === null || chieuVanBan(nguoi, vanBanRa(truoc), vanBanQuyen(truoc)) === null) throw new LoiLenh('khong_tim_thay');
     if (!duocLam(l.loai, nguoi, { van_ban: vanBanQuyen(truoc) })) throw new LoiLenh('khong_du_quyen');
+    // Như khi tạo: lãnh đạo phụ trách chỉ giao việc cho bộ phận chủ trì trong phạm vi (quyen.json ghi chú tao_van_ban). Xét trên giá trị SAU
+    // khi áp: chạm trường giao việc mà bộ phận chủ trì (mới hoặc giữ nguyên) ngoài phạm vi ⇒ từ chối; bỏ trống bộ phận chủ trì chỉ khi bộ phận
+    // cũ trong phạm vi (không gỡ được việc của bộ phận khác - rà độc lập PR #144).
+    if (nguoi.vai_tro === 'lanh_dao' && nguoi.phu_trach.length > 0 && TRUONG_GIAO_PHAM_VI.some((c) => Object.hasOwn(gt, c))) {
+      const cu = chuoiHoacNull(truoc['bo_phan_chu_tri']);
+      const sau = Object.hasOwn(gt, 'bo_phan_chu_tri') ? chuoiHoacNull(gt['bo_phan_chu_tri'] ?? null) : cu;
+      const trong = (b: string | null): boolean => b !== null && nguoi.phu_trach.includes(b);
+      if ((sau !== null && !trong(sau)) || (sau === null && cu !== null && !trong(cu))) throw new LoiLenh('khong_du_quyen');
+    }
     if (mat) throw new LoiLenh('nghi_van_ban_mat');
+    this.kiemGiao(gt, truoc);
     const version = Number(truoc['version']);
     if (l.base_version > version) throw new LoiLenh('du_lieu_sai');
     if (l.base_version < version) {
@@ -513,9 +609,9 @@ export class DonVi extends DurableObject<Env> {
       seq,
       l.id,
     );
-    this.ghiThayDoi('van_ban', l.id, version + 1, seq, nguoi.id, l.loai, doi);
     const sau = this.docVanBan(l.id);
     if (sau === null) throw new Error('van_ban vừa sửa không đọc lại được');
+    this.ghiThayDoi('van_ban', l.id, version + 1, seq, nguoi.id, l.loai, doi, phamViVanBan(sau));
     this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: l.loai, doi_tuong: `van_ban:${l.id}`, ket_qua: 'ap', bam_truoc: sha256Hex(JSON.stringify(truoc)), bam_sau: sha256Hex(JSON.stringify(sau)) });
     return this.ketQuaAp(l.khoa, seq, nguoi, sau);
   }
@@ -544,6 +640,8 @@ export class DonVi extends DurableObject<Env> {
     const seq = this.seqKe();
     const version = Number(truoc['version']) + 1;
     this.sql.exec(`UPDATE ${loai} SET ${cot.map((c) => `${c} = ?`).join(', ')}, version = ?, seq = ? WHERE id = ?`, ...cot.map((c) => doi[c] ?? null), version, seq, id);
+    // Quyền xem của chính tài khoản đổi ⇒ con trỏ cũ hơn seq này phải tải lại ảnh chụp (dong-bo.md mục 4).
+    if (loai === 'tai_khoan' && cot.some((c) => (COT_QUYEN_TK as readonly string[]).includes(c))) this.sql.exec('UPDATE tai_khoan SET quyen_seq = ? WHERE id = ?', seq, id);
     this.ghiThayDoi(loai, id, version, seq, nguoi, lenh, cot);
     const sau = this.sql.exec<Dong>(`SELECT * FROM ${loai} WHERE id = ?`, id).one();
     this.ghiNhatKy({ nguoi, thiet_bi: null, hanh_dong: lenh, doi_tuong: `${loai}:${id}`, ket_qua: 'ap', bam_truoc: bamTruoc, bam_sau: sha256Hex(JSON.stringify(sau)) });
@@ -571,6 +669,227 @@ export class DonVi extends DurableObject<Env> {
     }
   }
 
+  // ---------- đồng bộ (TT3, dong-bo.md mục 4) ----------
+
+  private diemNen(): number {
+    return this.sql.exec<{ gia_tri: number }>("SELECT gia_tri FROM bo_dem WHERE ten = 'diem_nen'").one().gia_tri;
+  }
+
+  private quyenSeq(taiKhoan: string): number {
+    return this.sql.exec<{ quyen_seq: number }>('SELECT quyen_seq FROM tai_khoan WHERE id = ?', taiKhoan).toArray()[0]?.quyen_seq ?? 0;
+  }
+
+  // Chiếu MỘT bản ghi cho người xem - cùng hàm cho kéo thay đổi, ảnh chụp và WebSocket (văn bản dùng chung `chieuVanBan` với ap/xung_dot/trung).
+  // `null` = không được thấy.
+  private chieuBanGhi(nguoi: Nguoi, kieu: KieuDongBo, d: Dong): BanGhi | null {
+    switch (kieu) {
+      case 'van_ban':
+        return chieuVanBan(nguoi, vanBanRa(d), vanBanQuyen(d));
+      case 'tai_khoan': {
+        const goc = dongRa(d);
+        const tk: BanGhi = Object.fromEntries(COT_TK_DONG_BO.filter((c) => Object.hasOwn(goc, c)).map((c) => [c, goc[c] ?? null]));
+        tk['phu_trach'] = mangChuoi(d['phu_trach']);
+        return chieuTaiKhoan(nguoi, tk);
+      }
+      case 'bo_phan':
+      case 'don_vi':
+        return duocXem(kieu, nguoi, {}) ? dongRa(d) : null;
+    }
+  }
+
+  // Người kéo có từng được thấy văn bản trong khoảng từ con trỏ `tu` tới nay không: trạng thái tại `tu` (dòng `thay_doi` cuối <= tu) hoặc
+  // bất kỳ trạng thái nào sau đó. Nén giữ dòng cuối của mỗi bản ghi tới điểm nén và `tu` >= điểm nén ⇒ dòng tại `tu` luôn còn.
+  private tungThay(nguoi: Nguoi, id: string, tu: number): boolean {
+    return this.sql
+      .exec<{ pham_vi: string | null }>(
+        `SELECT pham_vi FROM thay_doi WHERE loai_ban_ghi = 'van_ban' AND id = ?
+           AND seq >= coalesce((SELECT max(seq) FROM thay_doi WHERE loai_ban_ghi = 'van_ban' AND id = ? AND seq <= ?), 0)`,
+        id,
+        id,
+        tu,
+      )
+      .toArray()
+      .some((r) => {
+        const pv = docPhamVi(r.pham_vi);
+        return pv === null || (!pv.xoa && duocXemVanBan(nguoi, pv));
+      });
+  }
+
+  // Một bản ghi đã đổi ⇒ phần tử cho người kéo: trạng thái HIỆN TẠI đã chiếu; không còn thấy mà từng thấy ⇒ `thu_hoi`/`xoa`; chưa từng thấy ⇒
+  // không gửi gì (không lộ có thay đổi).
+  private phanTu(nguoi: Nguoi, kieu: KieuDongBo, id: string, seqDoi: number, tu: number): PhanTu | null {
+    const d = this.sql.exec<Dong>(`SELECT * FROM ${kieu} WHERE id = ?`, id).toArray()[0];
+    if (d !== undefined) {
+      const bg = this.chieuBanGhi(nguoi, kieu, d);
+      if (bg !== null) return { loai: 'ban_ghi', kieu, id, version: Number(d['version']), seq: Number(d['seq']), du_lieu: bg };
+    }
+    // Chỉ văn bản có thể ra khỏi phạm vi xem; các loại khác ai cũng thấy (`moi`) hoặc không đồng bộ.
+    if (kieu !== 'van_ban' || !this.tungThay(nguoi, id, tu)) return null;
+    return { loai: d === undefined ? 'xoa' : 'thu_hoi', kieu, id, seq: seqDoi };
+  }
+
+  private keo(nguoi: Nguoi, tu: number, gioiHan: number): KetQuaKeo {
+    const hien = this.seqHienTai();
+    // Con trỏ vượt seq hiện tại: hỏng, hoặc đơn vị vừa khôi phục từ sao lưu cũ hơn ⇒ tải lại (không `400` - app không tự thoát được).
+    if (tu > hien) return { ok: false, loi: 'can_tai_lai' };
+    if (tu < this.diemNen() || this.quyenSeq(nguoi.id) > tu) return { ok: false, loi: 'can_tai_lai' };
+    const dong = this.sql
+      .exec<{ seq: number; loai_ban_ghi: string; id: string; truong: string }>(
+        'SELECT seq, loai_ban_ghi, id, truong FROM thay_doi WHERE seq > ? ORDER BY seq LIMIT ?',
+        tu,
+        gioiHan + 1,
+      )
+      .toArray();
+    const conNua = dong.length > gioiHan;
+    const trang = conNua ? dong.slice(0, gioiHan) : dong;
+    // `den` tiến qua cả thay đổi người kéo không được thấy (seq nhảy cóc là bình thường).
+    const den = conNua ? (trang[trang.length - 1]?.seq ?? tu) : hien;
+    // Mỗi bản ghi một phần tử, theo thứ tự lần đổi CUỐI trong trang.
+    const cuoi = new Map<string, { kieu: KieuDongBo; id: string; seq: number; truong: Set<string> }>();
+    for (const r of trang) {
+      if (!laKieuDongBo(r.loai_ban_ghi)) continue;
+      const k = `${r.loai_ban_ghi}:${r.id}`;
+      const truong = cuoi.get(k)?.truong ?? new Set<string>();
+      for (const t of mangChuoi(r.truong)) truong.add(t);
+      cuoi.delete(k);
+      cuoi.set(k, { kieu: r.loai_ban_ghi, id: r.id, seq: r.seq, truong });
+    }
+    const ra: PhanTu[] = [];
+    for (const x of cuoi.values()) {
+      // Tài khoản chỉ đổi cột chỉ quản trị (khoá/mở khoá, lần đăng nhập) ⇒ vai trò khác không nhận gì.
+      if (x.kieu === 'tai_khoan' && nguoi.vai_tro !== 'quan_tri' && x.truong.size > 0 && Array.from(x.truong).every((t) => COT_TK_CHI_QT.includes(t))) continue;
+      const p = this.phanTu(nguoi, x.kieu, x.id, x.seq, tu);
+      if (p !== null) ra.push(p);
+    }
+    return { ok: true, thay_doi: ra, den, con_nua: conNua };
+  }
+
+  keoThayDoi(thietBi: string, tu: number, gioiHan: number): KetQuaKeo {
+    const nguoi = this.nguoiCuaThietBi(thietBi);
+    if (nguoi === null) return { ok: false, loi: 'thu_hoi' };
+    return this.keo(nguoi, tu, Math.min(Math.max(gioiHan, 1), TRANG_KEO));
+  }
+
+  // Ảnh chụp theo trang: mọi bản ghi người hỏi thấy, theo loại rồi id. `seq` cố định từ trang đầu; bản ghi đổi giữa các trang có thể mới hơn
+  // `seq` - vô hại vì app kéo `thay-doi` từ `seq` sau đó (áp theo `version`).
+  anhChup(thietBi: string, conTro: ConTroAnh | null, gioiHan: number): KetQuaAnh {
+    const nguoi = this.nguoiCuaThietBi(thietBi);
+    if (nguoi === null) return { ok: false, loi: 'thu_hoi' };
+    const seq = conTro?.s ?? this.seqHienTai();
+    if (seq > this.seqHienTai()) return { ok: false, loi: 'du_lieu_sai' };
+    // Quyền của chính người hỏi đổi giữa các trang ⇒ làm lại từ đầu.
+    if (this.quyenSeq(nguoi.id) > seq) return { ok: false, loi: 'can_tai_lai' };
+    const tran = Math.min(Math.max(gioiHan, 1), TRANG_KEO);
+    let k = conTro?.k ?? 0;
+    let sau = conTro?.i ?? '';
+    const ra: Extract<PhanTu, { loai: 'ban_ghi' }>[] = [];
+    let quet = 0;
+    while (k < KIEU_DONG_BO.length && ra.length < tran && quet < ANH_QUET_TOI_DA) {
+      const kieu = KIEU_DONG_BO[k] ?? 'van_ban';
+      const dong = this.sql.exec<Dong>(`SELECT * FROM ${kieu} WHERE id > ? ORDER BY id LIMIT 200`, sau).toArray();
+      if (dong.length === 0) {
+        k++;
+        sau = '';
+        continue;
+      }
+      for (const d of dong) {
+        sau = sv(d['id']);
+        quet++;
+        const bg = this.chieuBanGhi(nguoi, kieu, d);
+        if (bg !== null) ra.push({ loai: 'ban_ghi', kieu, id: sau, version: Number(d['version']), seq: Number(d['seq']), du_lieu: bg });
+        if (ra.length >= tran || quet >= ANH_QUET_TOI_DA) break;
+      }
+    }
+    return { ok: true, ban_ghi: ra, seq, tiep: k < KIEU_DONG_BO.length ? { s: seq, k, i: sau } : null };
+  }
+
+  // Nén `thay_doi`: dòng cũ hơn 30 ngày bị bỏ nếu bản ghi đó còn dòng mới hơn (cũng <= điểm nén); dòng cuối của mỗi bản ghi luôn giữ. Con
+  // trỏ < điểm nén ⇒ `410 can_tai_lai`; trộn theo trường thiếu dấu vết ⇒ xung đột (đã có ở suaVanBan). Trả số dòng đã xoá.
+  nenThayDoi(luc: number): number {
+    const moc = this.sql.exec<{ s: number | null }>('SELECT max(seq) AS s FROM thay_doi WHERE luc < ?', luc - GIU_THAY_DOI_MS).one().s;
+    if (moc === null || moc <= this.diemNen()) return 0;
+    const n = this.sql.exec(
+      `DELETE FROM thay_doi WHERE seq <= ?1 AND EXISTS (SELECT 1 FROM thay_doi m
+         WHERE m.loai_ban_ghi = thay_doi.loai_ban_ghi AND m.id = thay_doi.id AND m.seq > thay_doi.seq AND m.seq <= ?1)`,
+      moc,
+    ).rowsWritten;
+    this.sql.exec("UPDATE bo_dem SET gia_tri = ? WHERE ten = 'diem_nen'", moc);
+    return n;
+  }
+
+  // WebSocket `GET /v1/ws`: Worker đã kiểm phiên (D1) và chuyển tới đây kèm thiết bị + hạn phiên. DO kiểm lại thiết bị/tài khoản, giữ tối đa
+  // 2 kết nối mỗi thiết bị (đóng kết nối cũ nhất), gắn nhãn thiết bị để thu hồi đóng được ngay, rồi đẩy phần còn thiếu từ `tu`.
+  override fetch(req: Request): Response {
+    const url = new URL(req.url);
+    if (url.pathname !== '/v1/ws' || req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return loi('khong_tim_thay');
+    const tb = req.headers.get('x-thiet-bi') ?? '';
+    const het = Number(req.headers.get('x-het-han'));
+    const tu = Number(url.searchParams.get('tu'));
+    if (!Number.isSafeInteger(het) || !Number.isSafeInteger(tu) || tu < 0) return loi('du_lieu_sai');
+    if (this.nguoiCuaThietBi(tb) === null) return loi('thu_hoi');
+    const cu = this.ctx
+      .getWebSockets(tb)
+      .map((ws) => ({ ws, mo: docGan(ws.deserializeAttachment())?.mo ?? 0 }))
+      .sort((a, b) => a.mo - b.mo);
+    while (cu.length >= 2) {
+      const x = cu.shift();
+      if (x !== undefined) dongWs(x.ws, DONG.thayThe, 'thay_the');
+    }
+    const cap = new WebSocketPair();
+    const [app, may] = [cap[0], cap[1]];
+    this.ctx.acceptWebSocket(may, [tb]);
+    may.serializeAttachment({ tb, het, seq: tu, mo: Date.now() });
+    this.dayMot(may);
+    return new Response(null, { status: 101, webSocket: app });
+  }
+
+  // App chỉ gửi "ping" (DO tự trả, không tới đây). Thông điệp khác ⇒ đóng 4400 (`da_toi` mở ở TT5). Phiên hết hạn ⇒ 4401.
+  override webSocketMessage(ws: WebSocket): void {
+    const a = docGan(ws.deserializeAttachment());
+    if (a === null || a.het < Date.now()) dongWs(ws, DONG.thuHoi, 'phien_het_han');
+    else dongWs(ws, DONG.thongDiepLa, 'thong_diep_la');
+  }
+
+  // Đẩy tới MỘT kết nối mọi thay đổi từ con trỏ của nó, cùng hàm `keo` với HTTP (chiếu quyền theo người của TỪNG kết nối). Không có gì người
+  // đó được thấy ⇒ không gửi gì (không lộ nhịp thay đổi của bản ghi khác).
+  private dayMot(ws: WebSocket): void {
+    const a = docGan(ws.deserializeAttachment());
+    if (a === null) { dongWs(ws, DONG.thongDiepLa, 'gan_hong'); return; }
+    if (a.het < Date.now()) { dongWs(ws, DONG.thuHoi, 'phien_het_han'); return; }
+    const nguoi = this.nguoiCuaThietBi(a.tb);
+    if (nguoi === null) { dongWs(ws, DONG.thuHoi, 'thu_hoi'); return; }
+    let tu = a.seq;
+    try {
+      for (let i = 0; i < TRANG_WS_TOI_DA; i++) {
+        const kq = this.keo(nguoi, tu, TRANG_KEO);
+        if (!kq.ok) { dongWs(ws, kq.loi === 'can_tai_lai' ? DONG.taiLai : DONG.thongDiepLa, kq.loi); return; }
+        if (kq.thay_doi.length > 0) ws.send(JSON.stringify({ v: 1, loai: 'thay_doi', thay_doi: kq.thay_doi, den: kq.den }));
+        tu = kq.den;
+        if (!kq.con_nua) {
+          ws.serializeAttachment({ ...a, seq: tu });
+          return;
+        }
+      }
+      ws.serializeAttachment({ ...a, seq: tu });
+      dongWs(ws, DONG.keoHttp, 'keo_http');
+    } catch (e) {
+      // Kết nối đã đóng giữa chừng, hoặc lỗi lập trình: ghi tên lỗi (không ghi thông điệp - có thể chứa dữ liệu), đóng kết nối, app nối lại.
+      console.error(JSON.stringify({ su_kien: 'ws_day_loi', ten: e instanceof Error ? e.name : 'khac' }));
+      dongWs(ws, DONG.thongDiepLa, 'loi_gui');
+    }
+  }
+
+  private dayTatCa(): void {
+    // Lỗi đẩy KHÔNG được làm lệnh đã áp trông như lỗi (rà độc lập PR #144): chỉ ghi tên lỗi.
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        this.dayMot(ws);
+      } catch (e) {
+        console.error(JSON.stringify({ su_kien: 'ws_day_loi', ten: e instanceof Error ? e.name : 'khac' }));
+      }
+    }
+  }
+
   // ---------- quản trị đơn vị (kênh quan_tri_web) ----------
 
   // Người làm ⇒ mã ghi kiểm toán + người để xét quyền (`null` = chủ hệ thống: được mọi hành động kênh quản trị, ghi chú bậc trong quyen.json).
@@ -592,7 +911,9 @@ export class DonVi extends DurableObject<Env> {
     if (nl === null) return { ok: false, ma_loi: 'khong_du_quyen' };
     if (this.idDonVi() === null) return { ok: false, ma_loi: 'khong_tim_thay' };
     try {
-      return this.ctx.storage.transactionSync(() => this.xuLyQuanTri(nl, l));
+      const kq = this.ctx.storage.transactionSync(() => this.xuLyQuanTri(nl, l));
+      this.dayTatCa();
+      return kq;
     } catch (e) {
       const ma: MaLoi | null = e instanceof LoiLenh || e instanceof LoiTruong ? e.ma : null;
       if (ma === null) throw e;
@@ -989,6 +1310,9 @@ export class DonVi extends DurableObject<Env> {
       const seqDem = this.sql.exec<{ gia_tri: number }>("SELECT gia_tri FROM bo_dem WHERE ten = 'seq'").toArray()[0]?.gia_tri;
       const seqMax = this.sql.exec<{ m: number | null }>('SELECT max(seq) AS m FROM thay_doi').one().m ?? 0;
       if (seqDem !== b.seq || seqDem !== seqMax) throw new Error('NAP: bộ đếm seq lệch nhật ký thay đổi');
+      const nen = this.sql.exec<{ gia_tri: number }>("SELECT gia_tri FROM bo_dem WHERE ten = 'diem_nen'").toArray()[0]?.gia_tri;
+      if (this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM bo_dem').one().n !== 2 || nen === undefined || nen < 0 || nen > seqDem)
+        throw new Error('NAP: điểm nén lệch bộ đếm seq');
       if (!this.chuoiToanVen()) throw new Error('NAP: chuỗi băm kiểm toán không toàn vẹn');
       this.ganTen(doTen);
     });
