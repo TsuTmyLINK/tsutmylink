@@ -893,8 +893,22 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
   `nghiem-thu-thu.mjs` TT1+TT2 vẫn ĐẠT)
 - [ ] Lõi app: crate `tmylink-sync` (Rust) - thông điệp có phiên bản, hàng đợi lệnh bền, áp thay đổi vào bản đệm SQLCipher, thu hồi, kết nối
   lại có lùi dần; fuzz bộ đọc thông điệp; FFI qua `flutter_rust_bridge`
+  - 22/12 tiến độ (nhánh `tt3/moc-b-tmylink-sync`, đã đẩy): XONG `thong_diep` (bộ đọc chặt + dựng), `ban_dem` (tệp SQLCipher RIÊNG qua
+    `tmylink_core::store::open_encrypted`, hàng đợi bền, `da_gui` chặn gộp lệnh đã rời máy, mỗi lô một lệnh/bản ghi, dời `base_version` CHỈ khi
+    bản trả về đúng base+1, ảnh chụp thay trọn ở trang cuối, `xoa_sach`), `ky` (DER ⇒ thô 64 byte), `lui_dan` (jitter đầy đủ + Retry-After),
+    `mang` (reqwest + tokio-tungstenite trên tokio-rustls, kho gốc Mozilla mọi nền tảng, trần 16 MiB), `dong_bo` (phiên đổi sau 8 phút theo
+    đồng hồ đơn điệu, 4000/4401/4408/4409, 400/413 tách lô cô lập lệnh hỏng, `kich_hoat`); fuzz `sync_message` (biên dịch ĐẠT, CHƯA chạy -
+    máy mới thiếu nightly + cargo-fuzz; đã thêm vào ma trận rust.yml); cargo vet: miễn trừ tungstenite/tokio-tungstenite/sha1 có ghi chú.
+    **CÒN**: test bộ máy với mạng giả (thu hồi xoá sạch, 410/4409 ⇒ ảnh chụp, 400 cô lập, 4000 dừng); FFI `flutter_rust_bridge` (cần cài
+    Flutter 3.50.3 + codegen 2.13.0 trước); THREAT_MODEL (bộ đọc, bản đệm, thu hồi) + ARCHITECTURE + dong-bo.md (luật dời base_version,
+    giao diện phủ lệnh chờ, khuôn kích hoạt trả đối tượng); PR + rà opus làn C (workflow đổi).
 - [ ] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa
   chừng xoá bản đệm; đo độ trễ p95
+  - 22/12: `crates/tmylink-sync/tests/hai_thiet_bi.rs` + `server/scripts/chay-cuc-bo.sh` (wrangler dev local, KHOA_THU giả) - ĐẠT 5 kịch bản
+    với mã máy chủ thật: tới máy kia, p95 ~21-25 ms (local), xung đột cùng trường (một áp, một `xung_dot`, hội tụ) + trộn khác trường, 12 sửa
+    + 6 tạo ngoại tuyến qua mạng chập chờn (mất 13 trước/6 sau máy chủ, rớt WS 11) áp ĐÚNG một lần, giao lại việc ⇒ rời bản đệm. Không đặt
+    `TMYLINK_API_GOC` ⇒ bỏ qua. Lưu ý: RL_IP 60/phút chung IP ⇒ chạy lại trong cùng phút bị 429 chờ 60 giây (lượt đó mất ~10 phút).
+    **CÒN**: chạy trên staging (nghiệm thu p95 < 1 giây), job CI chạy test này với máy chủ local.
 
 **Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
 

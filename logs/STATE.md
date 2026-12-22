@@ -22,6 +22,12 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **22/12 - TT3 mốc B ĐANG LÀM** (nhánh `tt3/moc-b-tmylink-sync`, ĐÃ ĐẨY): crate `tmylink-sync` xong lõi (thông điệp, bản đệm SQLCipher + hàng
+  đợi bền, phiên ES256, WebSocket, lùi dần, thu hồi) - 20 test đơn vị + test hai thiết bị với máy chủ local ĐẠT (chi tiết + mục CÒN trong PLAN
+  Phase TT3). **Bước kế**: test bộ máy với mạng giả ⇒ cài Flutter 3.50.3 + `flutter_rust_bridge_codegen` 2.13.0 ⇒ FFI ⇒ chạy test trên staging
+  (`set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; set +a`, `TMYLINK_API_GOC=https://api-thu-tmylink.tsumind.com`) ⇒ tài liệu ⇒ PR (làn C).
+  Máy mới thiếu nightly + cargo-fuzz (fuzz `sync_message` chưa chạy cục bộ - CI chạy). Phiếu `20261222_XD-day-github` ĐÓNG.
+
 - **22/12 - TT3 mốc A (máy chủ) XONG mã + nghiệm thu staging** (nhánh `tt3/dong-bo-may-chu`): `GET /v1/thay-doi` (lọc quyền, `thu_hoi` chỉ tới
   người từng thấy qua `thay_doi.pham_vi`, `den` tiến qua thay đổi không thấy), `GET /v1/anh-chup` (con trỏ mờ, `seq` cố định), `GET /v1/ws`
   Hibernation (Bearer trên yêu cầu nâng cấp - ĐỔI đặc tả, bỏ thông điệp `xac_thuc`; tối đa 2/thiết bị; đóng 4000/4400/4401/4408/4409), nén

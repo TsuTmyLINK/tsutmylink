@@ -48,11 +48,13 @@ const SPKI_P256: [u8; 26] = [
 struct KyThu(EcdsaKeyPair);
 
 impl KyThietBi for KyThu {
-    async fn ky(&self, du_lieu: Vec<u8>) -> KetQua<Vec<u8>> {
-        self.0
-            .sign(&SystemRandom::new(), &du_lieu)
-            .map(|s| s.as_ref().to_vec())
-            .map_err(|_| Loi::Ky)
+    fn ky(&self, du_lieu: Vec<u8>) -> impl std::future::Future<Output = KetQua<Vec<u8>>> + Send {
+        std::future::ready(
+            self.0
+                .sign(&SystemRandom::new(), &du_lieu)
+                .map(|s| s.as_ref().to_vec())
+                .map_err(|_| Loi::Ky),
+        )
     }
 }
 
@@ -225,7 +227,7 @@ impl ThietBi {
             match ev {
                 Ok(Some(SuKien::KetNoi(TrangThai::TrucTuyen))) => return,
                 Ok(Some(SuKien::KetNoi(TrangThai::NgoaiTuyen { ma, .. }))) => {
-                    eprintln!("{}: ngoại tuyến ({ma}), thử lại", self.ten)
+                    eprintln!("{}: ngoại tuyến ({ma}), thử lại", self.ten);
                 }
                 Ok(Some(SuKien::Loi(m))) => panic!("{}: lỗi {m}", self.ten),
                 Ok(Some(_)) => {}
