@@ -22,6 +22,12 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **22/12 - PR #141 thay Dependabot #133** (nhánh `deps/rusqlite-0.44-sqlite3mc-208`): rusqlite 0.44 kéo libsqlite3-sys 0.41.0 ⇒ `[patch]`
+  0.40.0 bị bỏ qua, kho dựng SQLite gốc không mã hoá (Store::open từ chối mở ⇒ CI đỏ, không lộ dữ liệu). Bản vá `third_party` lên 0.41.0,
+  giữ bindings SQLite 3.54.1 (TMYLINK.md điểm 4), bước CI chặn `[patch]` không dùng, test khớp bindings, vet/deny ĐẠT. AKB
+  `LES-20261222-1805-07fa`. Gộp xong ⇒ đóng #133; #134 (sqlite3mc-src 208 chỉ ở fuzz) làm riêng theo quy trình nâng sqlite3mc (tệp mẫu
+  trước, cả gốc + fuzz cùng lúc).
+
 - **21/12 - TT1 XONG** (nhánh `tt1/nen-may-chu-api`): `server/` (Worker `tsutmylink-api` + DO `DonVi` SQLite, D1 định tuyến, R2 sao lưu `age`),
   51 test trong runtime Workers, CI `.github/workflows/api.yml`, runbook `docs/runbooks/API-HA-TANG.md`, THREAT_MODEL T62-T63. Staging
   `api-thu-tmylink.tsumind.com` đã dựng từ máy (token tầng 1 workers), nghiệm thu `server/scripts/nghiem-thu-thu.mjs` ĐẠT 16/16. Sao lưu dùng
