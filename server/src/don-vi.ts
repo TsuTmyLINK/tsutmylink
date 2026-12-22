@@ -771,13 +771,15 @@ export class DonVi extends DurableObject<Env> {
     if (sv(g['trang_thai']) !== 'cho') throw new LoiLenh('trang_thai_sai', this.chieu(nguoi, truoc));
     const doiHan: Record<string, GiaTri> = {};
     if (dong_y) {
-      if (!DANG_LAM.includes(sv(truoc['trang_thai']))) throw new LoiLenh('trang_thai_sai');
+      if (!DANG_LAM.includes(sv(truoc['trang_thai']))) throw new LoiLenh('trang_thai_sai', this.chieu(nguoi, truoc));
       // Hạn đã đổi sau khi đề nghị (doi_han, giao_viec) tới bằng/sau hạn đề nghị ⇒ đồng ý sẽ RÚT hạn về - từ chối, lãnh đạo xem lại.
       const hanNay = chuoiHoacNull(truoc['han_xu_ly']);
       if (hanNay !== null && sv(g['han_de_nghi']) <= hanNay) throw new LoiLenh('han_sai', this.chieu(nguoi, truoc));
+      // Hạn mới vẫn phải ≥ ngày nhận (ngay_den có thể đã đổi sau khi đề nghị). CHỈ kiểm điều này - không kiểm lại người/bộ phận đã giao
+      // (một người phối hợp bị khoá sau đó không chặn việc gia hạn - rà lại PR #147).
+      const nhan = chuoiHoacNull(truoc['ngay_den']) ?? ngayVietNam(Date.now());
+      if (sv(g['han_de_nghi']) < nhan) throw new LoiLenh('han_sai', this.chieu(nguoi, truoc));
       doiHan['han_xu_ly'] = sv(g['han_de_nghi']);
-      // Hạn mới vẫn phải ≥ ngày nhận (ngay_den có thể đã đổi sau khi đề nghị).
-      this.kiemGiao(doiHan, truoc);
     }
     const seq = this.seqKe();
     this.sql.exec('UPDATE gia_han SET trang_thai = ?, nguoi_duyet = ?, version = ?, seq = ? WHERE id = ?', dong_y ? 'dong_y' : 'tu_choi', nguoi.id, ver + 1, seq, l.id);
