@@ -209,7 +209,8 @@ export function truongTaoVanBan(n: Nguoi, truongSo: readonly string[]): string[]
 
 // ---------- chiếu trường theo quyền (MỘT hàm cho mọi đường trả bản ghi: ap, xung_dot, trung; TT3 dùng cho thay-doi, ws, ảnh chụp) ----------
 
-export type BanGhi = Record<string, string | number | null | string[]>;
+// `gia_han` của văn bản là mảng đối tượng (đề nghị gia hạn nhúng trong văn bản - dong-bo.md mục 4).
+export type BanGhi = Record<string, string | number | null | string[] | Record<string, string | number | null>[]>;
 
 // Văn bản: thấy ⇒ mọi trường; không thấy hoặc trong thùng rác ⇒ null (bên gọi coi như không tồn tại).
 export function chieuVanBan(n: Nguoi, vb: BanGhi, quyen: VanBanQuyen): BanGhi | null {

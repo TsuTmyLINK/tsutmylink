@@ -78,10 +78,38 @@ export const TRUONG_GIAO: Readonly<Record<string, KiemTruong>> = {
   chia_se: mangId('chia_se', 100),
 };
 
-const TRUONG_VB: Readonly<Record<string, KiemTruong>> = { ...TRUONG_SO, ...TRUONG_GIAO };
+export const TRANG_THAI_VB = ['moi', 'dang_xu_ly', 'hoan_thanh', 'huy'] as const;
+export type TrangThaiVb = (typeof TRANG_THAI_VB)[number];
+
+// Trường tiến độ (quyen.json `cap_nhat_tien_do`, `hoan_thanh`, `mo_lai`, `huy_viec` - TT4). Khuôn ở đây; trạng thái được chuyển từ đâu sang đâu
+// do Durable Object quyết theo từng lệnh (dong-bo.md mục 3a).
+export const TRUONG_TIEN_DO: Readonly<Record<string, KiemTruong>> = {
+  tien_do_phan_tram: (x) => {
+    if (typeof x !== 'number' || !Number.isInteger(x) || x < 0 || x > 100) throw new LoiTruong('du_lieu_sai', 'tien_do_phan_tram');
+    return x;
+  },
+  trang_thai: (x) => {
+    if (typeof x !== 'string' || !(TRANG_THAI_VB as readonly string[]).includes(x)) throw new LoiTruong('du_lieu_sai', 'trang_thai');
+    return x;
+  },
+  ghi_chu_tien_do: chuoiCoTran(4000)('ghi_chu_tien_do'),
+  ngay_hoan_thanh: ngayHoacRong('ngay_hoan_thanh'),
+  ket_qua: chuoiCoTran(4000)('ket_qua'),
+};
+
+const TRUONG_VB: Readonly<Record<string, KiemTruong>> = { ...TRUONG_SO, ...TRUONG_GIAO, ...TRUONG_TIEN_DO };
 
 // Trường chữ tự do phải qua bộ lọc dấu hiệu độ mật (ADR-0022 mục 2.7).
-export const TRUONG_LOC_MAT: readonly string[] = ['trich_yeu', 'ghi_chu_so', 'so_ky_hieu', 'co_quan_ban_hanh', 'y_kien_chi_dao', 'ket_qua_du_kien'];
+export const TRUONG_LOC_MAT: readonly string[] = [
+  'trich_yeu',
+  'ghi_chu_so',
+  'so_ky_hieu',
+  'co_quan_ban_hanh',
+  'y_kien_chi_dao',
+  'ket_qua_du_kien',
+  'ghi_chu_tien_do',
+  'ket_qua',
+];
 
 // Kiểm `du_lieu` của lệnh: chỉ các trường `duocPhep`, mỗi trường đúng khuôn. Lỗi khuôn ⇒ `truong_la`/`du_lieu_sai`; dấu hiệu mật ⇒
 // `nghi_van_ban_mat` (kiểm SAU quyền, theo thứ tự dong-bo.md mục 3 - nên trả riêng `mat` để bên gọi quyết thời điểm).
@@ -96,4 +124,24 @@ export function kiemTruongSo(duLieu: Record<string, unknown>, duocPhep: readonly
     gt[k] = v;
   }
   return { gt, mat };
+}
+
+// Đề nghị gia hạn (`de_nghi_gia_han`): `{van_ban, han_de_nghi, ly_do?}`. Lý do qua bộ lọc dấu hiệu mật như trường chữ tự do của văn bản.
+export function kiemDeNghiGiaHan(duLieu: Record<string, unknown>): { van_ban: string; han_de_nghi: string; ly_do: string; mat: boolean } {
+  for (const k of Object.keys(duLieu)) if (!['van_ban', 'han_de_nghi', 'ly_do'].includes(k)) throw new LoiTruong('truong_la', k.slice(0, 40));
+  const vb = duLieu['van_ban'];
+  if (!laUuidV7(vb)) throw new LoiTruong('du_lieu_sai', 'van_ban');
+  const han = duLieu['han_de_nghi'];
+  if (!laNgay(han)) throw new LoiTruong('du_lieu_sai', 'han_de_nghi');
+  const lyDo = duLieu['ly_do'] === undefined ? '' : chuoiCoTran(2000)('ly_do')(duLieu['ly_do']);
+  const s = typeof lyDo === 'string' ? lyDo : '';
+  return { van_ban: vb, han_de_nghi: han, ly_do: s, mat: coDauHieuMat(s) };
+}
+
+// Duyệt gia hạn (`duyet_gia_han`): `{dong_y: boolean}`.
+export function kiemDuyetGiaHan(duLieu: Record<string, unknown>): { dong_y: boolean } {
+  for (const k of Object.keys(duLieu)) if (k !== 'dong_y') throw new LoiTruong('truong_la', k.slice(0, 40));
+  const d = duLieu['dong_y'];
+  if (typeof d !== 'boolean') throw new LoiTruong('du_lieu_sai', 'dong_y');
+  return { dong_y: d };
 }

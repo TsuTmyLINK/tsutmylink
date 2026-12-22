@@ -17,7 +17,7 @@ thời điểm là mili-giây Unix UTC. Mọi bản ghi có `version` (số nguy
 | `tai_khoan` | `id`, `ho_ten`, `chuc_vu`, `bo_phan`, `vai_tro`, `phu_trach[]`, `trang_thai` (`hoat_dong`/`khoa`) | Không email, SĐT, CCCD |
 | `thiet_bi` | `id`, `tai_khoan`, `ten`, `nen_tang`, `khoa_cong_khai` (SPKI P-256), `danh_thuc` (mã FCM, mã hoá), `trang_thai` | Tối đa 3 hoạt động mỗi tài khoản |
 | `van_ban` | `chieu` (`den`/`di`), `so_ky_hieu`, `ngay_ban_hanh`, `ngay_den`, `co_quan_ban_hanh`, `trich_yeu`, `do_khan` (0 thường, 1 khẩn, 2 hoả tốc), `ghi_chu_so`; giao việc: `bo_phan_chu_tri`, `nguoi_chu_tri`, `bo_phan_phoi_hop[]`, `nguoi_phoi_hop[]`, `lanh_dao_chi_dao`, `y_kien_chi_dao`, `han_xu_ly`, `ket_qua_du_kien`, `chia_se[]`; tiến độ: `trang_thai` (`moi`/`dang_xu_ly`/`hoan_thanh`/`huy`), `tien_do_phan_tram`, `ghi_chu_tien_do`, `ngay_hoan_thanh`, `ket_qua`; `xoa_luc` (thùng rác) | Không có trường độ mật (ADR-0022 mục 2.7) |
-| `gia_han` | `id`, `van_ban`, `nguoi_de_nghi`, `han_de_nghi`, `ly_do`, `trang_thai` (`cho`/`dong_y`/`tu_choi`), `nguoi_duyet` | |
+| `gia_han` | `id`, `van_ban`, `nguoi_de_nghi`, `han_de_nghi`, `ly_do`, `trang_thai` (`cho`/`dong_y`/`tu_choi`), `nguoi_duyet` | Đi qua đồng bộ NHÚNG trong `van_ban.gia_han[]` (mục 4) |
 | `nhac` | `id`, `van_ban`, `nguoi_nhan`, `moc` (`truoc_3`/`truoc_1`/`dung_han`/`qua_han`/`tong_hop`), `ngay`, `da_toi`, `da_xem` | Máy chủ tạo |
 | `don_doc` | `id`, `van_ban`, `nguoi_gui`, `nguoi_nhan`, `loi_nhan` (≤ 500 ký tự), `gui_luc`, `toi_luc`, `xem_luc`, `phan_hoi` (≤ 500), `phan_hoi_luc` | |
 | `tep` | `id`, `van_ban`, `ten`, `mime`, `co`, `sha256`, `nguoi_tai_len`, `tai_len_luc`, `da_xoa` | Nội dung ở R2, mã hoá (mục 6) |
@@ -26,7 +26,8 @@ thời điểm là mili-giây Unix UTC. Mọi bản ghi có `version` (số nguy
 
 Ràng buộc máy chủ kiểm ở mọi lệnh: người được chọn thuộc đơn vị và đang `hoat_dong`; `nguoi_chu_tri` thuộc `bo_phan_chu_tri`; `han_xu_ly` ≥
 ngày nhận; chuỗi đã chuẩn hoá NFC, cắt khoảng trắng, độ dài trong trần (trích yếu ≤ 2 000, ghi chú ≤ 4 000); bộ lọc dấu hiệu độ mật (giống
-app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, tên tệp ⇒ `422 nghi_van_ban_mat`.
+app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, `ket_qua_du_kien`, `ghi_chu_tien_do`, `ket_qua`, lý do gia hạn,
+tên tệp ⇒ `422 nghi_van_ban_mat`.
 
 ## 2. Kích hoạt và phiên
 
@@ -74,10 +75,35 @@ app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, t
 - Kiểm theo thứ tự: phiên ⇒ lược đồ ⇒ bản ghi có trong phạm vi XEM (không ⇒ `404 khong_tim_thay`, giống hệt bản ghi không tồn tại) ⇒ quyền hành
   động (⇒ `403 khong_du_quyen`) ⇒ ràng buộc nghiệp vụ (⇒ `422 <ma>`) ⇒ giới hạn tần suất (⇒ `429`).
 
+## 3a. Lệnh tiến độ, đổi hạn, phân công, gia hạn (TT4)
+
+Quyền theo `quyen.json`; ràng buộc dưới đây kiểm SAU quyền (thứ tự mục 3). "Đang làm" = `trang_thai` là `moi` hoặc `dang_xu_ly`.
+
+- **Việc của cả văn bản** (`hoan_thanh`, `mo_lai`, `huy_viec`, `doi_han`, `de_nghi_gia_han`, `duyet_gia_han`): trưởng bộ phận chỉ khi bộ phận
+  mình là `bo_phan_chu_tri`; lãnh đạo có danh sách phụ trách chỉ khi `bo_phan_chu_tri` trong danh sách (như giao việc). Không ⇒ `403`.
+  Bộ phận phối hợp (và lãnh đạo phụ trách nó) chỉ cập nhật tiến độ và phân công người của mình.
+- `cap_nhat_tien_do` `{tien_do_phan_tram? (0-100), trang_thai? ("dang_xu_ly"), ghi_chu_tien_do?}`: chỉ khi đang làm; `trang_thai` khác
+  `dang_xu_ly` ⇒ `422 trang_thai_sai`.
+- `hoan_thanh` `{trang_thai: "hoan_thanh", ngay_hoan_thanh, ket_qua?}`: chỉ khi đang làm; thiếu ngày ⇒ `400 du_lieu_sai`; ngày sau hôm nay
+  (giờ VN) ⇒ `422 han_sai`.
+- `mo_lai` `{trang_thai: "dang_xu_ly", ngay_hoan_thanh: null}`: từ `hoan_thanh`; từ `huy` chỉ lãnh đạo (trưởng bộ phận không gỡ quyết định huỷ).
+- `huy_viec` `{trang_thai: "huy"}`: chỉ khi đang làm.
+- `doi_han` `{han_xu_ly}`: chỉ khi đang làm; bỏ trống hoặc trước ngày nhận ⇒ `422 han_sai`.
+- `phan_cong_trong_bo_phan` `{nguoi_chu_tri?, nguoi_phoi_hop?}`: chỉ khi đang làm; `nguoi_chu_tri` chỉ đổi khi bộ phận của trưởng bộ phận là
+  `bo_phan_chu_tri`; mọi người được thêm/bớt trong `nguoi_phoi_hop` phải thuộc bộ phận của trưởng bộ phận (người bộ phận khác giữ nguyên) - không ⇒ `403`.
+- `de_nghi_gia_han`: `id` = mã đề nghị mới (UUIDv7), không `base_version`, `du_lieu` `{van_ban, han_de_nghi, ly_do?}`. Văn bản phải đang làm,
+  có `han_xu_ly`, chưa có đề nghị `cho` (không ⇒ `422 trang_thai_sai`); `han_de_nghi` phải sau `han_xu_ly` (⇒ `422 han_sai`).
+- `duyet_gia_han`: `id` = mã đề nghị, `base_version` = `version` của đề nghị (trong `van_ban.gia_han[]`), `du_lieu` `{dong_y: bool}`. Đề nghị
+  không `cho` ⇒ `422 trang_thai_sai`; `base_version` cũ ⇒ `409 xung_dot`. Đồng ý ⇒ `han_xu_ly` = `han_de_nghi` trong cùng giao dịch.
+- Hai lệnh gia hạn tăng `version` của VĂN BẢN (trường `gia_han`, và `han_xu_ly` khi đồng ý) và trả văn bản đã chiếu làm `ban_ghi` (kể cả khi
+  gửi lại ⇒ `trung`). Lệnh đổi hạn soạn trên phiên bản trước khi duyệt ⇒ `409 xung_dot` (cùng trường `han_xu_ly`).
+
 ## 4. Đọc: thay đổi, ảnh chụp, WebSocket
 
-Loại bản ghi đi qua đồng bộ (TT3): `don_vi`, `bo_phan`, `tai_khoan` (đã bỏ trường chỉ quản trị), `van_ban`. `gia_han`, `nhac`, `don_doc`, `tep`
-thêm vào ở Phase mở lệnh của chúng (TT4-TT6); `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG bao giờ đi qua đồng bộ. Mọi đường ra (kéo,
+Loại bản ghi đi qua đồng bộ (TT3): `don_vi`, `bo_phan`, `tai_khoan` (đã bỏ trường chỉ quản trị), `van_ban`. `gia_han` (TT4) KHÔNG là loại
+riêng: văn bản mang `gia_han[]` = tối đa 10 đề nghị gần nhất `{id, nguoi_de_nghi, han_de_nghi, ly_do, trang_thai, nguoi_duyet, version}` (thấy
+theo văn bản - `quyen.json` `xem.gia_han`, nên thu hồi/chiếu/nén đi cùng văn bản). `nhac`, `don_doc`, `tep` thêm vào ở Phase mở lệnh của
+chúng (TT5-TT6); `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG bao giờ đi qua đồng bộ. Mọi đường ra (kéo,
 ảnh chụp, WebSocket, và kết quả lệnh `ap`/`xung_dot`/`trung`) dùng MỘT hàm chiếu theo quyền HIỆN TẠI của người hỏi.
 
 - `GET /v1/thay-doi?tu=<seq>&gioi_han=<1..500, mặc định 500>` ⇒ `{v, thay_doi: [...], den: <seq>, con_nua: bool}`. Tham số lạ ⇒ `400 truong_la`;

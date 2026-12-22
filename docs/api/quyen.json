@@ -116,31 +116,36 @@
     "hoan_thanh": {
       "doi_tuong": "van_ban",
       "truong": ["trang_thai", "ngay_hoan_thanh", "ket_qua"],
-      "cho_phep": { "cong_chuc": ["chu_tri"], "truong_bo_phan": ["bo_phan"], "lanh_dao": ["lanh_dao_pham_vi"] }
+      "cho_phep": { "cong_chuc": ["chu_tri"], "truong_bo_phan": ["bo_phan"], "lanh_dao": ["lanh_dao_pham_vi"] },
+      "ghi_chu": "Việc của cả văn bản: trưởng bộ phận chỉ khi bộ phận mình là bo_phan_chu_tri; lãnh đạo có phụ trách chỉ khi bo_phan_chu_tri trong phạm vi (áp cả mo_lai, huy_viec, doi_han, de_nghi_gia_han, duyet_gia_han - dong-bo.md mục 3a)."
     },
     "mo_lai": {
       "doi_tuong": "van_ban",
       "truong": ["trang_thai", "ngay_hoan_thanh"],
-      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"], "truong_bo_phan": ["bo_phan"] }
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"], "truong_bo_phan": ["bo_phan"] },
+      "ghi_chu": "Từ hoan_thanh; từ huy chỉ lãnh đạo. Ràng buộc việc của cả văn bản như hoan_thanh (dong-bo.md mục 3a)."
     },
     "huy_viec": {
       "doi_tuong": "van_ban",
       "truong": ["trang_thai"],
-      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] }
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] },
+      "ghi_chu": "Ràng buộc việc của cả văn bản như hoan_thanh (dong-bo.md mục 3a)."
     },
     "doi_han": {
       "doi_tuong": "van_ban",
       "truong": ["han_xu_ly"],
-      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] }
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] },
+      "ghi_chu": "Ràng buộc việc của cả văn bản như hoan_thanh (dong-bo.md mục 3a)."
     },
     "de_nghi_gia_han": {
       "doi_tuong": "gia_han",
-      "cho_phep": { "cong_chuc": ["chu_tri"], "truong_bo_phan": ["bo_phan"] }
+      "cho_phep": { "cong_chuc": ["chu_tri"], "truong_bo_phan": ["bo_phan"] },
+      "ghi_chu": "Ràng buộc việc của cả văn bản như hoan_thanh (dong-bo.md mục 3a). Gia hạn đi qua đồng bộ nhúng trong van_ban.gia_han[]."
     },
     "duyet_gia_han": {
       "doi_tuong": "gia_han",
       "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] },
-      "ghi_chu": "Duyệt ⇒ máy chủ đổi han_xu_ly trong cùng giao dịch; từ chối ⇒ giữ hạn."
+      "ghi_chu": "Duyệt ⇒ máy chủ đổi han_xu_ly trong cùng giao dịch; từ chối ⇒ giữ hạn. Ràng buộc việc của cả văn bản như hoan_thanh (dong-bo.md mục 3a)."
     },
     "don_doc": {
       "doi_tuong": "don_doc",

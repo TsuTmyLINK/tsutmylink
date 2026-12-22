@@ -931,7 +931,19 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 
 **Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
 
-### Phase TT4 - App: chế độ Đơn vị
+### Phase TT4 - App: chế độ Đơn vị - 🟡 mốc A (máy chủ) XONG 22/12
+
+> Chia 4 mốc (chủ dự án duyệt 22/12), mỗi mốc một nhánh/PR + rà opus độc lập: **A - lệnh còn thiếu ở máy chủ** (tiến độ, hoàn thành, mở lại,
+> huỷ, đổi hạn, phân công trong bộ phận, đề nghị + duyệt gia hạn); **B - khoá thiết bị + kích hoạt** (Android Keystore/StrongBox, Windows CNG
+> TPM ⇒ phần mềm KSP, khoá riêng không vào Dart; màn kích hoạt QR/mã; App Link; `network-egress.json`); **C - dữ liệu đơn vị trong app**
+> (`UnitRepository` bọc `UnitSync`, phủ "Chưa gửi", lệnh bị từ chối, kéo HTTP định kỳ 6 giờ - việc TT3 chuyển sang, thu hồi ⇒ về chế độ Trên
+> máy, hai chế độ hai tệp/khoá riêng); **D - giao diện theo vai trò** (phác bố cục để 👤 chọn trước khi viết; widget + golden + tích hợp).
+> Quyết định mốc A: đề nghị gia hạn đi qua đồng bộ NHÚNG trong `van_ban.gia_han[]` (10 gần nhất) thay vì loại bản ghi riêng - thấy theo văn
+> bản nên thu hồi/chiếu/nén đi cùng văn bản, không cần sửa `tmylink-sync`; việc của CẢ văn bản (hoàn thành, mở lại, huỷ, đổi hạn, gia hạn)
+> chỉ bộ phận chủ trì + lãnh đạo phụ trách nó (siết hơn quyen.json - ghi chú `hoan_thanh`); huỷ chỉ lãnh đạo mở lại.
+> Mốc A (nhánh `tt4/moc-a-lenh-tien-do`, 22/12): `server/src/don-vi.ts` (`kiemTienDo`, `deNghiGiaHan`, `duyetGiaHan`, `vanBanDu`), khuôn
+> trường ở `van-ban.ts`, `test/tien-do.test.ts` (5 test, thử ngược đỏ), 129 test + typecheck + lint ĐẠT; `dong-bo.md` mục 3a; T52; staging
+> `ea5b3c29`: `nghiem-thu-thu.mjs` ĐẠT (thêm 8 mục TT4).
 
 - [ ] Màn kích hoạt (quét QR / gõ mã), khoá app bắt buộc, App Link `tmylink.tsumind.com/kich-hoat` (`assetlinks.json`)
 - [ ] Sổ văn bản đọc/ghi qua `tmylink-sync`; giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
