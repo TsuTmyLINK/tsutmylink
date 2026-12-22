@@ -931,7 +931,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 
 **Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
 
-### Phase TT4 - App: chế độ Đơn vị - 🟡 mốc A (máy chủ) XONG 22/12, mốc B (khoá thiết bị + kích hoạt) mã xong 22/12
+### Phase TT4 - App: chế độ Đơn vị - 🟡 mốc A (máy chủ) XONG 22/12, mốc B (khoá thiết bị + kích hoạt) ĐÃ GỘP 23/12 (PR #148)
 
 > Chia 4 mốc (chủ dự án duyệt 22/12), mỗi mốc một nhánh/PR + rà opus độc lập: **A - lệnh còn thiếu ở máy chủ** (tiến độ, hoàn thành, mở lại,
 > huỷ, đổi hạn, phân công trong bộ phận, đề nghị + duyệt gia hạn); **B - khoá thiết bị + kích hoạt** (Android Keystore/StrongBox, Windows CNG
