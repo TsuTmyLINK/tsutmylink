@@ -15,6 +15,32 @@ export interface Env {
   RL_GHI: RateLimit;
   // Service binding tới Worker ký Danh bạ (ky/index.ts, không route). Chưa khai ⇒ mọi lượt phát hành/khôi phục bị từ chối (503).
   KY?: Fetcher;
+  // Service binding RPC tới cổng `QuanTriApi` của máy chủ đơn vị (server/src/quan-tri.ts). Chưa khai ⇒ mọi đường đơn vị trả 503 chua-noi-api.
+  API?: CongQuanTri;
   // Môi trường: `production` hoặc `staging`.
   MOI_TRUONG: string;
+}
+
+// Kết quả RPC của cổng quản trị: lỗi là GIÁ TRỊ (lớp lỗi không đi qua RPC). `loi` là mã của máy chủ đơn vị (gạch dưới).
+export type TraVe<T> = { ok: true; gia_tri: T } | { ok: false; loi: string; chi_tiet?: string };
+
+// Tác nhân gửi kèm mỗi lệnh: chủ hệ thống (`id` = tài khoản trang) hoặc tài khoản `quan_tri` của chính đơn vị (UUIDv7).
+export type TacNhan = { loai: 'he_thong'; id: string } | { loai: 'quan_tri'; tai_khoan: string };
+
+export type BanGhi = Record<string, string | number | null | string[]>;
+
+export interface TongQuanDonVi {
+  don_vi: { id: string; ten: string; cau_hinh_nhac: string };
+  bo_phan: { id: string; ten: string; thu_tu: number; da_xoa: number }[];
+  tai_khoan: { tai_khoan: BanGhi; thiet_bi: BanGhi[]; ma_cho: { het_han: number }[] }[];
+}
+
+// Khuôn cấu trúc của cổng (không import chéo từ server/): máy chủ đơn vị kiểm lại khuôn mọi đối số.
+export interface CongQuanTri {
+  danhSachDonVi(tn: TacNhan): Promise<TraVe<{ id: string; ten: string; thu: number; tao_luc: number }[]>>;
+  taoDonVi(tn: TacNhan, duLieu: unknown): Promise<TraVe<unknown>>;
+  tongQuan(tn: TacNhan, donVi: string): Promise<TraVe<TongQuanDonVi>>;
+  lenh(tn: TacNhan, donVi: string, l: unknown): Promise<TraVe<{ ban_ghi?: BanGhi; ma?: { ma: string; het_han: number; lien_ket: string } }>>;
+  nhatKy(tn: TacNhan, donVi: string, tu: number, gioiHan: number): Promise<TraVe<Record<string, unknown>[]>>;
+  khoiPhuc(tn: TacNhan, donVi: string, ban: unknown, chuyen: boolean): Promise<TraVe<{ do_ten: string; da_chuyen: boolean; trang_thai: unknown; tai_khoan_thieu: string[] }>>;
 }

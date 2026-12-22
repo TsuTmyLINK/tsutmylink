@@ -17,7 +17,7 @@ export async function ghiLo(db: D1Database, cauLenh: readonly D1PreparedStatemen
     } catch (e) {
       // Hai lô cùng nối vào một băm trước ⇒ ràng buộc UNIQUE(bam_truoc) loại một lô; đọc lại đuôi chuỗi rồi thử lại.
       // Trùng email tài khoản (hai lượt thêm/đổi email song song) không phải xung đột chuỗi: thử lại vô ích, ném ngay (api.ts trả 409).
-      if (lan >= SO_LAN_THU || !/UNIQUE/i.test(String(e)) || /tai_khoan\.email/.test(String(e))) throw e;
+      if (lan >= SO_LAN_THU || !/UNIQUE/i.test(String(e)) || /tai_khoan\.email|gan_don_vi/.test(String(e))) throw e;
     }
   }
 }

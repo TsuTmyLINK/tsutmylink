@@ -1,0 +1,337 @@
+// Đường quản trị đơn vị (TT2 mốc B, ADR-0022, phiếu BG-0024): trang quản trị gọi cổng `QuanTriApi` của máy chủ đơn vị qua service binding `API`.
+// Thứ tự ở mỗi đường (sau CSRF/Access/tài khoản/tần suất của api.ts): quyền từ CSDL (quyen.ts) ⇒ ánh xạ tác nhân (`chu` ⇒ hệ thống; `quan_tri`
+// ⇒ tài khoản quản trị của đơn vị qua `gan_don_vi`) ⇒ binding có chưa ⇒ đầu vào + băm hành động (đường nhạy) ⇒ RPC ⇒ dòng kiểm toán.
+// Durable Object kiểm quyền LẦN NỮA theo quyen.json của máy chủ (vd. `quan_tri` đơn vị không cấp được vai trò `quan_tri`).
+import { chu, docThan, ghi, loi, raoChan, type DuongPhien, type KetQua, type NguPhien } from './chung';
+import type { CongQuanTri, TacNhan, TraVe } from './env';
+import { ghiLo, tomTat } from './kiem-toan';
+import { LENH_NHAY, MAU_UUID_V7, laLenhNhay, laUuidV7, noiDungKhoiPhuc, noiDungLenh, noiDungTao, uuidV7, type KhoiTaoGui } from './lenh-don-vi';
+import { json } from './phan-hoi';
+import { duoc, type HanhDong } from './quyen';
+import { ghiLog } from './log';
+import { isoLuc } from './tien-ich';
+// Vòng import có chủ đích: api.ts gắn DUONG_DON_VI vào bảng định tuyến; các hàm dưới chỉ dùng lúc chạy.
+import { kiemHanhDong, lyDo } from './api';
+
+export const THAN_KHOI_PHUC_TOI_DA = 8 * 1024 * 1024;
+const NHAT_KY_MAC_DINH = 100;
+const NHAT_KY_TRAN = 500;
+
+// ---------- Tác nhân + binding ----------
+
+// Không đủ quyền và "đơn vị không gắn với bạn" trả CÙNG một câu: không dò được đơn vị nào tồn tại.
+const khongDuQuyen = (): never => loi(403, 'khong-du-quyen');
+
+function cong(n: NguPhien): CongQuanTri {
+  return n.env.API ?? loi(503, 'chua-noi-api');
+}
+
+async function tacNhan(n: NguPhien, dv: string, hd: HanhDong): Promise<TacNhan> {
+  if (!duoc(n.tk.vai_tro, hd)) return khongDuQuyen();
+  if (n.tk.vai_tro === 'chu') return { loai: 'he_thong', id: n.tk.tai_khoan_id };
+  if (n.tk.vai_tro !== 'quan_tri') return khongDuQuyen();
+  const r = await n.db
+    .prepare('SELECT tai_khoan_don_vi FROM gan_don_vi WHERE tai_khoan = ? AND don_vi = ?')
+    .bind(n.tk.tai_khoan_id, dv)
+    .first<{ tai_khoan_don_vi: string }>();
+  return r === null ? khongDuQuyen() : { loai: 'quan_tri', tai_khoan: r.tai_khoan_don_vi };
+}
+
+function chiChu(n: NguPhien, hd: HanhDong): TacNhan {
+  if (!duoc(n.tk.vai_tro, hd) || n.tk.vai_tro !== 'chu') return khongDuQuyen();
+  return { loai: 'he_thong', id: n.tk.tai_khoan_id };
+}
+
+// Mã lỗi máy chủ đơn vị ⇒ HTTP (phiếu BG-0024 mục 2.7); mã trả ra đổi `_` thành `-`, chi tiết cắt 200 ký tự.
+const HTTP_LOI: Readonly<Record<string, number>> = {
+  khong_du_quyen: 403,
+  khong_tim_thay: 404,
+  xung_dot: 409,
+  trang_thai_sai: 409,
+  qua_nhieu: 429,
+  loi_may_chu: 502,
+};
+
+export function maHttpRpc(ma: string): number {
+  return Object.hasOwn(HTTP_LOI, ma) ? (HTTP_LOI[ma] ?? 400) : 400;
+}
+
+async function rpc<T>(f: () => Promise<TraVe<T>>): Promise<T> {
+  let r: TraVe<T>;
+  try {
+    r = await f();
+  } catch {
+    // Lỗi hạ tầng của chính binding (không phải lỗi giá trị): không lộ thông điệp.
+    return loi(502, 'loi-may-chu');
+  }
+  if (r.ok) return r.gia_tri;
+  const ma = /^[a-z_]{1,40}$/.test(r.loi) ? r.loi : 'loi_may_chu';
+  const ct = typeof r.chi_tiet === 'string' ? r.chi_tiet.slice(0, 200) : undefined;
+  return loi(maHttpRpc(ma), ma.replace(/_/g, '-'), ct);
+}
+
+// Dòng kiểm toán SAU khi RPC đã làm xong (thay đổi nằm ở Durable Object, không ở D1). KHÔNG đặt rào `TK_CON` ở đây (lệch phiếu BG-0024 mục
+// 2.8, có chủ đích): rào chỉ có nghĩa khi chặn được chính thay đổi; ở đây nó chỉ làm MẤT dấu vết của một thao tác đã xảy ra nếu tài khoản vừa
+// bị khoá giữa chừng. Quyền đã xét trên dữ liệu đọc ở đầu yêu cầu, và Durable Object tự ghi nhật ký của nó.
+// Ghi lỗi (D1 tạm hỏng) KHÔNG biến thành 500: thay đổi đã xảy ra, bấm lại sẽ tạo trùng / mất mã. Trả `false` để phản hồi mang `kiem_toan: false`
+// (giao diện báo), log lỗi không kèm dữ liệu.
+async function ghiSauRpc(n: NguPhien, hanhDong: string, doiTuong: string, p: { lyDo?: string | null; sau?: Record<string, unknown> | null }): Promise<boolean> {
+  try {
+    await ghiLo(n.db, [], { luc: isoLuc(n.bay), ai: n.ai, hanh_dong: hanhDong, doi_tuong: doiTuong, ly_do: p.lyDo ?? null, truoc: null, sau: tomTat(p.sau ?? null) });
+    return true;
+  } catch {
+    ghiLog('error', { su_kien: 'kiem_toan_sau_rpc_loi', hanh_dong: hanhDong, moi_truong: n.env.MOI_TRUONG });
+    return false;
+  }
+}
+
+const ok = (than: unknown, status = 200): KetQua => ({ res: json(than, status), ma: 'ok' });
+
+// ---------- Đọc ----------
+
+async function dsDonVi(n: NguPhien): Promise<KetQua> {
+  if (!duoc(n.tk.vai_tro, 'don_vi.xem')) return khongDuQuyen();
+  const api = cong(n);
+  if (n.tk.vai_tro === 'chu') {
+    const ds = await rpc(() => api.danhSachDonVi({ loai: 'he_thong', id: n.tk.tai_khoan_id }));
+    return ok({ don_vi: ds.map((d) => ({ id: d.id, ten: d.ten, tao_luc: d.tao_luc })) });
+  }
+  if (n.tk.vai_tro !== 'quan_tri') return khongDuQuyen();
+  const gan = await n.db
+    .prepare('SELECT don_vi, tai_khoan_don_vi FROM gan_don_vi WHERE tai_khoan = ? ORDER BY tao_luc')
+    .bind(n.tk.tai_khoan_id)
+    .all<{ don_vi: string; tai_khoan_don_vi: string }>();
+  const ra: { id: string; ten: string | null }[] = [];
+  for (const g of gan.results) {
+    // Tên lấy bằng chính tư cách quản trị của đơn vị: tài khoản đơn vị đã khoá/xoá ⇒ không đọc được ⇒ tên rỗng (vẫn hiện đơn vị đã gắn).
+    const r = await api.tongQuan({ loai: 'quan_tri', tai_khoan: g.tai_khoan_don_vi }, g.don_vi).catch(() => null);
+    ra.push({ id: g.don_vi, ten: r?.ok ? r.gia_tri.don_vi.ten : null });
+  }
+  return ok({ don_vi: ra });
+}
+
+// Thiết bị: chỉ các cột trang cần (không khoá công khai, không mã đánh thức dù máy chủ có lỡ trả).
+const COT_THIET_BI = ['id', 'ten', 'nen_tang', 'trang_thai', 'tao_luc', 'dang_nhap_luc'] as const;
+
+async function chiTietDonVi(n: NguPhien, dv: string): Promise<KetQua> {
+  const tn = await tacNhan(n, dv, 'don_vi.xem');
+  const api = cong(n);
+  const tq = await rpc(() => api.tongQuan(tn, dv));
+  const than: Record<string, unknown> = {
+    don_vi: { id: tq.don_vi.id, ten: tq.don_vi.ten },
+    bo_phan: tq.bo_phan,
+    tai_khoan: tq.tai_khoan.map((t) => ({
+      tai_khoan: t.tai_khoan,
+      thiet_bi: t.thiet_bi.map((b) => Object.fromEntries(COT_THIET_BI.map((k) => [k, b[k] ?? null]))),
+      ma_cho: t.ma_cho,
+    })),
+  };
+  if (tn.loai === 'he_thong') {
+    const gan = await n.db
+      .prepare('SELECT g.tai_khoan, g.tai_khoan_don_vi, g.tao_luc, t.ten, t.email FROM gan_don_vi g JOIN tai_khoan t ON t.id = g.tai_khoan WHERE g.don_vi = ? ORDER BY g.tao_luc')
+      .bind(dv)
+      .all();
+    than['gan'] = gan.results;
+  }
+  return ok(than);
+}
+
+function soNguyen(v: string | null, macDinh: number, toiDa: number): number {
+  if (v === null || v === '') return macDinh;
+  if (!/^\d{1,15}$/.test(v)) return loi(400, 'tham-so');
+  const x = Number(v);
+  return x > toiDa ? loi(400, 'tham-so') : x;
+}
+
+async function nhatKy(n: NguPhien, dv: string, url: URL): Promise<KetQua> {
+  const tn = await tacNhan(n, dv, 'don_vi.xem');
+  const tu = soNguyen(url.searchParams.get('tu'), 0, Number.MAX_SAFE_INTEGER);
+  const gh = soNguyen(url.searchParams.get('gioi_han'), NHAT_KY_MAC_DINH, NHAT_KY_TRAN);
+  const api = cong(n);
+  return ok({ nhat_ky: await rpc(() => api.nhatKy(tn, dv, tu, Math.max(gh, 1))) });
+}
+
+// ---------- Ghi ----------
+
+const tenNgan = (v: unknown, ma: string) => chu(v, 1, 200, ma);
+
+async function taoDonVi(n: NguPhien): Promise<KetQua> {
+  const tn = chiChu(n, 'don_vi.tao');
+  const api = cong(n);
+  const t = docThan(n);
+  const bp = t['bo_phan'];
+  // Trần thực tế còn bị chặn bởi thân 16 KiB (413 qua-lon); 100 mục là mức khai báo khớp với thông báo giao diện.
+  if (!Array.isArray(bp) || bp.length > 100) return loi(400, 'bo-phan');
+  const qt = t['quan_tri'];
+  if (typeof qt !== 'object' || qt === null || Array.isArray(qt)) return loi(400, 'quan-tri');
+  const q = qt as Record<string, unknown>;
+  const k: KhoiTaoGui = {
+    ten: tenNgan(t['ten'], 'ten'),
+    bo_phan: bp.map((x) => tenNgan(x, 'bo-phan')),
+    quan_tri: { ho_ten: tenNgan(q['ho_ten'], 'ho-ten'), chuc_vu: chu(q['chuc_vu'] ?? '', 0, 200, 'chuc-vu') },
+  };
+  if (new Set(k.bo_phan).size !== k.bo_phan.length) return loi(400, 'bo-phan');
+  const ly = lyDo(t['ly_do']);
+  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.tao', 'moi', noiDungTao(k));
+  const id = uuidV7(n.bay);
+  const idQt = uuidV7(n.bay);
+  await rpc(() =>
+    api.taoDonVi(tn, { id, ten: k.ten, bo_phan: k.bo_phan.map((ten) => ({ id: uuidV7(n.bay), ten })), quan_tri: { id: idQt, ...k.quan_tri } }),
+  );
+  const kt = await ghiSauRpc(n, 'don_vi.tao', `don_vi:${id}`, { lyDo: ly, sau: { ten: k.ten, so_bo_phan: k.bo_phan.length, quan_tri: idQt } });
+  return ok({ id, quan_tri: idQt, kiem_toan: kt }, 201);
+}
+
+async function suaCoCau(n: NguPhien, dv: string): Promise<KetQua> {
+  const tn = await tacNhan(n, dv, 'don_vi.sua');
+  const api = cong(n);
+  const t = docThan(n);
+  const tt = t['thao_tac'];
+  let lenh: Record<string, unknown>;
+  if (tt === 'them') lenh = { loai: 'sua_co_cau', thao_tac: 'them', id: uuidV7(n.bay), ten: tenNgan(t['ten'], 'ten') };
+  else if (tt === 'doi_ten' || tt === 'xoa') {
+    if (!laUuidV7(t['id'])) return loi(400, 'id');
+    lenh = tt === 'xoa' ? { loai: 'sua_co_cau', thao_tac: 'xoa', id: t['id'] } : { loai: 'sua_co_cau', thao_tac: 'doi_ten', id: t['id'], ten: tenNgan(t['ten'], 'ten') };
+  } else return loi(400, 'thao-tac');
+  const kq = await rpc(() => api.lenh(tn, dv, lenh));
+  const kt = await ghiSauRpc(n, 'don_vi.co_cau', `don_vi:${dv}`, { sau: lenh });
+  return ok({ id: lenh['id'], ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt });
+}
+
+// Trường được ghi vào kiểm toán cho từng lệnh (không bao giờ mã kích hoạt, liên kết hay khoá).
+function tomTatLenh(lenh: Record<string, unknown>): Record<string, unknown> {
+  const giu = ['loai', 'id', 'ho_ten', 'chuc_vu', 'bo_phan', 'vai_tro', 'phu_trach', 'thay', 'khoa'];
+  return Object.fromEntries(Object.entries(lenh).filter(([k]) => giu.includes(k)));
+}
+
+async function lenhNhay(n: NguPhien, dv: string): Promise<KetQua> {
+  const tn = await tacNhan(n, dv, 'don_vi.sua');
+  const api = cong(n);
+  const t = docThan(n);
+  const l = t['lenh'];
+  if (typeof l !== 'object' || l === null || Array.isArray(l)) return loi(400, 'lenh');
+  const goc = l as Record<string, unknown>;
+  const loai = goc['loai'];
+  // Chỉ năm lệnh nhạy; `sua_co_cau` đi đường thường (không đi vòng qua đây để né trường hợp nào).
+  if (!laLenhNhay(loai)) return loi(400, 'lenh');
+  if (loai === 'tao_tai_khoan' && 'id' in goc) return loi(400, 'lenh');
+  const ly = lyDo(t['ly_do']);
+  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.lenh', dv, noiDungLenh(goc));
+  const lenh = loai === 'tao_tai_khoan' ? { ...goc, id: uuidV7(n.bay) } : goc;
+  const kq = await rpc(() => api.lenh(tn, dv, lenh));
+  const sau: Record<string, unknown> = tomTatLenh(lenh);
+  if (kq.ma) sau['het_han'] = kq.ma.het_han;
+  const kt = await ghiSauRpc(n, LENH_NHAY[loai], `don_vi:${dv}`, { lyDo: ly, sau });
+  // Mã rõ + liên kết CHỈ trong phản hồi cho người bấm (một lần); không vào kiểm toán, không vào log.
+  return ok({ id: lenh['id'], ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt, ...(kq.ma ? { ma: kq.ma } : {}) });
+}
+
+async function khoiPhuc(n: NguPhien, dv: string): Promise<KetQua> {
+  const tn = chiChu(n, 'don_vi.khoi_phuc');
+  const api = cong(n);
+  const t = docThan(n);
+  const ban = t['ban'];
+  if (typeof ban !== 'object' || ban === null || Array.isArray(ban)) return loi(400, 'ban');
+  const bam = (ban as Record<string, unknown>)['bam'];
+  if (typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) return loi(400, 'ban');
+  if (typeof t['chuyen'] !== 'boolean') return loi(400, 'chuyen');
+  const chuyen = t['chuyen'];
+  const ly = lyDo(t['ly_do']);
+  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.khoi_phuc', dv, noiDungKhoiPhuc(bam, chuyen));
+  const kq = await rpc(() => api.khoiPhuc(tn, dv, ban, chuyen));
+  const kt = await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, {
+    lyDo: ly,
+    sau: { bam, chuyen, do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, so_tai_khoan_thieu: kq.tai_khoan_thieu.length },
+  });
+  return ok({ do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, tai_khoan_thieu: kq.tai_khoan_thieu, kiem_toan: kt });
+}
+
+// ---------- Gắn tài khoản trang ⇒ quản trị đơn vị (chỉ `chu`) ----------
+
+const ID_TRANG = /^[A-Za-z0-9_-]{16}$/;
+// Tài khoản trang được gắn: vai trò quan_tri, đang hoạt động, chưa xoá (rào chắn lúc ghi).
+const TK_QT_CON = `EXISTS (SELECT 1 FROM tai_khoan WHERE id = ? AND vai_tro = 'quan_tri' AND trang_thai = 'hoat_dong' AND xoa_luc IS NULL)`;
+
+async function dsGan(n: NguPhien): Promise<KetQua> {
+  chiChu(n, 'don_vi.gan');
+  const r = await n.db
+    .prepare('SELECT g.tai_khoan, g.don_vi, g.tai_khoan_don_vi, g.tao_luc, t.ten, t.email FROM gan_don_vi g JOIN tai_khoan t ON t.id = g.tai_khoan ORDER BY g.tao_luc')
+    .all();
+  return ok({ gan: r.results });
+}
+
+async function ganDonVi(n: NguPhien): Promise<KetQua> {
+  const tn = chiChu(n, 'don_vi.gan');
+  const api = cong(n);
+  const t = docThan(n);
+  const tk = t['tai_khoan'];
+  const dv = t['don_vi'];
+  const tkdv = t['tai_khoan_don_vi'];
+  if (typeof tk !== 'string' || !ID_TRANG.test(tk)) return loi(400, 'tai-khoan');
+  if (!laUuidV7(dv)) return loi(400, 'don-vi');
+  if (!laUuidV7(tkdv)) return loi(400, 'tai-khoan-don-vi');
+  const ly = lyDo(t['ly_do']);
+  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.gan', dv, { tai_khoan: tk, tai_khoan_don_vi: tkdv });
+  const dich = await n.db
+    .prepare("SELECT 1 AS co FROM tai_khoan WHERE id = ? AND vai_tro = 'quan_tri' AND trang_thai = 'hoat_dong' AND xoa_luc IS NULL")
+    .bind(tk)
+    .first();
+  if (dich === null) return loi(400, 'tai-khoan');
+  const tq = await rpc(() => api.tongQuan(tn, dv));
+  const tkd = tq.tai_khoan.find((x) => x.tai_khoan['id'] === tkdv)?.tai_khoan;
+  if (tkd?.['vai_tro'] !== 'quan_tri' || tkd['trang_thai'] !== 'hoat_dong') return loi(400, 'tai-khoan-don-vi');
+  const da = await n.db.prepare('SELECT 1 AS co FROM gan_don_vi WHERE (tai_khoan = ? AND don_vi = ?) OR (don_vi = ? AND tai_khoan_don_vi = ?)').bind(tk, dv, dv, tkdv).first();
+  if (da !== null) return loi(409, 'da-gan');
+  await ghi(
+    n,
+    n.ai,
+    'don_vi.gan',
+    `tk:${tk}`,
+    [
+      ...raoChan(n.db, TK_QT_CON, tk),
+      n.db.prepare('INSERT INTO gan_don_vi (tai_khoan, don_vi, tai_khoan_don_vi, tao_luc, tao_boi) VALUES (?, ?, ?, ?, ?)').bind(tk, dv, tkdv, isoLuc(n.bay), n.ai),
+    ],
+    { lyDo: ly, sau: { don_vi: dv, tai_khoan_don_vi: tkdv } },
+  );
+  return ok({ ok: true }, 201);
+}
+
+async function goGan(n: NguPhien): Promise<KetQua> {
+  chiChu(n, 'don_vi.gan');
+  const t = docThan(n);
+  const tk = t['tai_khoan'];
+  const dv = t['don_vi'];
+  if (typeof tk !== 'string' || !ID_TRANG.test(tk)) return loi(400, 'tai-khoan');
+  if (!laUuidV7(dv)) return loi(400, 'don-vi');
+  const ly = lyDo(t['ly_do']);
+  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.go_gan', dv, { tai_khoan: tk });
+  const cu = await n.db.prepare('SELECT tai_khoan_don_vi FROM gan_don_vi WHERE tai_khoan = ? AND don_vi = ?').bind(tk, dv).first<{ tai_khoan_don_vi: string }>();
+  if (cu === null) return loi(404, 'khong-co');
+  await ghi(
+    n,
+    n.ai,
+    'don_vi.go_gan',
+    `tk:${tk}`,
+    [...raoChan(n.db, 'EXISTS (SELECT 1 FROM gan_don_vi WHERE tai_khoan = ? AND don_vi = ?)', tk, dv), n.db.prepare('DELETE FROM gan_don_vi WHERE tai_khoan = ? AND don_vi = ?').bind(tk, dv)],
+    { lyDo: ly, truoc: { don_vi: dv, tai_khoan_don_vi: cu.tai_khoan_don_vi } },
+  );
+  return ok({ ok: true });
+}
+
+// ---------- Bảng đường ----------
+
+const DV = `(${MAU_UUID_V7})`;
+export const RE_KHOI_PHUC = new RegExp(`^/api/don-vi/${DV}/khoi-phuc$`);
+
+export const DUONG_DON_VI: readonly DuongPhien[] = [
+  ['GET', /^\/api\/don-vi$/, (n) => dsDonVi(n)],
+  ['POST', /^\/api\/don-vi$/, (n) => taoDonVi(n), 'nhay'],
+  ['GET', new RegExp(`^/api/don-vi/${DV}$`), (n, m) => chiTietDonVi(n, m[1] ?? '')],
+  ['GET', new RegExp(`^/api/don-vi/${DV}/nhat-ky$`), (n, m, url) => nhatKy(n, m[1] ?? '', url)],
+  ['POST', new RegExp(`^/api/don-vi/${DV}/co-cau$`), (n, m) => suaCoCau(n, m[1] ?? '')],
+  ['POST', new RegExp(`^/api/don-vi/${DV}/lenh$`), (n, m) => lenhNhay(n, m[1] ?? ''), 'nhay'],
+  ['POST', RE_KHOI_PHUC, (n, m) => khoiPhuc(n, m[1] ?? ''), 'nhay'],
+  ['GET', /^\/api\/gan-don-vi$/, (n) => dsGan(n)],
+  ['POST', /^\/api\/gan-don-vi$/, (n) => ganDonVi(n), 'nhay'],
+  ['POST', /^\/api\/gan-don-vi\/go$/, (n) => goGan(n), 'nhay'],
+];

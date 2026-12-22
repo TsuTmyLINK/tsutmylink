@@ -3,6 +3,7 @@
 // Chỉ dựng DOM bằng API an toàn (textContent, không innerHTML); không tài nguyên ngoài (CSP script-src 'self').
 // Máy chủ là nơi quyết quyền (L4): ẩn nút ở đây chỉ để gọn giao diện, không phải lớp bảo vệ.
 import { phanDanhBa } from './danh-ba';
+import { phanDonVi } from './don-vi';
 import { phanPhatHanh } from './phat-hanh';
 import { bang, chu, ngay, baoLoi, baoXong, datKhiHetPhien, el, nut, them, type O } from './dom';
 import { goi, goiNhay, hoiLyDoNhay, LoiGoi } from './goi-api';
@@ -277,8 +278,8 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
   );
 }
 
-type Tab = 'tong-quan' | 'danh-ba' | 'phat-hanh' | 'tai-khoan' | 'nhat-ky';
-const BIEU_TUONG_TAB: Readonly<Record<Tab, string>> = { 'tong-quan': 'dashboard', 'danh-ba': 'contacts', 'phat-hanh': 'publish', 'tai-khoan': 'manage_accounts', 'nhat-ky': 'history' };
+type Tab = 'tong-quan' | 'don-vi' | 'danh-ba' | 'phat-hanh' | 'tai-khoan' | 'nhat-ky';
+const BIEU_TUONG_TAB: Readonly<Record<Tab, string>> = { 'tong-quan': 'dashboard', 'don-vi': 'apartment', 'danh-ba': 'contacts', 'phat-hanh': 'publish', 'tai-khoan': 'manage_accounts', 'nhat-ky': 'history' };
 let tabHienTai: Tab = 'tong-quan';
 
 function chonTab(t: Tab): void {
@@ -294,6 +295,16 @@ async function noiDungTab(tab: Tab, toi: Toi): Promise<HTMLElement[]> {
   switch (tab) {
     case 'tong-quan':
       return [await phanTongQuan({ xemDeNghi: vai === 'chu' || vai === 'quan_tri', xemNhatKy: vai !== 'bien_tap', moTab: chonTab })];
+    case 'don-vi':
+      return [
+        await phanDonVi({
+          laChu: vai === 'chu',
+          taiLai: async (thongBao) => {
+            await moTrang();
+            if (thongBao) baoXong(thongBao);
+          },
+        }),
+      ];
     case 'danh-ba':
       return [await phanDanhBa(vai !== 'giam_sat')];
     case 'phat-hanh':
@@ -348,6 +359,7 @@ async function moTrang(xoaThongBao = true): Promise<void> {
   }
   const ds: [Tab, string][] = [
     ['tong-quan', 'Tổng quan'],
+    ...(toi.tai_khoan.vai_tro === 'chu' || toi.tai_khoan.vai_tro === 'quan_tri' ? [['don-vi', 'Đơn vị'] as [Tab, string]] : []),
     ['danh-ba', 'Danh bạ'],
     ['phat-hanh', 'Phát hành'],
     ['tai-khoan', 'Tài khoản'],

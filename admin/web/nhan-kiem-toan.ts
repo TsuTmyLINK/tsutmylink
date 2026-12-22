@@ -42,6 +42,16 @@ export const NHAN_HANH_DONG: Readonly<Record<string, string>> = {
   'he_thong.go_dong_bang': 'Gỡ đóng băng danh bạ',
   'truy_cap.tu_choi': 'Từ chối truy cập',
   'tan_suat.vuot': 'Vượt giới hạn số lần thao tác',
+  'don_vi.tao': 'Tạo đơn vị',
+  'don_vi.co_cau': 'Sửa cơ cấu đơn vị',
+  'don_vi.lenh.tao_tai_khoan': 'Tạo tài khoản trong đơn vị',
+  'don_vi.lenh.sua_tai_khoan': 'Sửa tài khoản trong đơn vị',
+  'don_vi.lenh.khoa_tai_khoan': 'Khoá/mở khoá tài khoản trong đơn vị',
+  'don_vi.lenh.cap_ma_kich_hoat': 'Cấp mã kích hoạt thiết bị',
+  'don_vi.lenh.thu_hoi_thiet_bi': 'Thu hồi thiết bị',
+  'don_vi.khoi_phuc': 'Khôi phục đơn vị từ bản sao lưu',
+  'don_vi.gan': 'Gắn quản trị viên với đơn vị',
+  'don_vi.go_gan': 'Gỡ gắn quản trị viên khỏi đơn vị',
 };
 
 // Tên hiện tại theo mã đầy đủ (`tk:<id>`, `nhom:<id>`, `muc:<id>`), do máy chủ trả kèm nhật ký.
@@ -60,7 +70,7 @@ const CO_DINH: Readonly<Record<string, string>> = {
   'nhom:khoi_phuc': 'Lượt khôi phục',
 };
 
-const LOAI: Readonly<Record<string, string>> = { tk: 'Tài khoản', nhom: 'Nhóm', muc: 'Mục', de_nghi: 'Đề nghị', yeu_cau: 'Yêu cầu phát' };
+const LOAI: Readonly<Record<string, string>> = { don_vi: 'Đơn vị', tk: 'Tài khoản', nhom: 'Nhóm', muc: 'Mục', de_nghi: 'Đề nghị', yeu_cau: 'Yêu cầu phát' };
 
 const NHAN_LY_DO: Readonly<Record<string, string>> = { 'lenh-mot-lan': 'Chạy từ dòng lệnh', 'tu-bat': 'Tự bật khi đủ hai người phát hành', 'chua-duoc-cap-vai-tro': 'Chưa được cấp vai trò', 'tai-khoan-khoa': 'Tài khoản đang khoá' };
 

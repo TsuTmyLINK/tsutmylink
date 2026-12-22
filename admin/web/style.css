@@ -128,3 +128,9 @@ section section.khan-cap { border: 1px solid var(--danger); padding: 0.25rem 1re
 .the-tq .phu { margin: 0 0 0.25rem; opacity: 1; color: var(--text-secondary); }
 .the-tq button { margin: auto 0 0; }
 .the-tq .phu + button { margin-top: auto; }
+
+/* Mã kích hoạt (TT2 mốc B): chữ to, dễ đọc lại; QR nền trắng cố định (quét được ở cả chế độ tối). */
+.ma-kich-hoat { font-family: ui-monospace, monospace; font-size: 1.75rem; letter-spacing: 0.15em; font-weight: 600; margin: 0.5rem 0; overflow-wrap: anywhere; }
+.qr { display: inline-block; padding: 0.5rem; background: #fff; border-radius: var(--radius-lg); }
+.qr svg { display: block; max-width: 100%; height: auto; }
+fieldset label { display: inline-flex; gap: 0.25rem; margin-right: 0.75rem; }
