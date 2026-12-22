@@ -202,3 +202,10 @@ fn write_sample_for_external_sqlcipher() {
             || fs::metadata(out.with_extension("tmydb-wal")).unwrap().len() == 0
     );
 }
+
+/// Bindings FFI dựng sẵn của bản vá phải khớp thư viện C thật (sqlite3mc-src), không phải bản SQLite gói kèm libsqlite3-sys gốc
+/// (`third_party/libsqlite3-sys/TMYLINK.md` điểm 4).
+#[test]
+fn ffi_bindings_match_linked_sqlite() {
+    assert_eq!(rusqlite::version_number(), rusqlite::ffi::SQLITE_VERSION_NUMBER);
+}
