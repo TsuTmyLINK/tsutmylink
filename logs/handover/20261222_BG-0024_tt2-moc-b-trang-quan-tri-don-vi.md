@@ -1,7 +1,10 @@
-# BG-0024 - TT2 mốc B: trang quản trị đơn vị (thiết kế đã chốt, chưa viết mã)
+# PHIẾU BÀN GIAO - TT2 mốc B: trang quản trị đơn vị (thiết kế đã chốt, chưa viết mã)
 
-- Ngày: 22/12/2026 · Từ: `agent-tsutmylink` (phiên rà soát sau cài lại máy) · Tới: phiên kế của repo này
-- Trạng thái: MỞ · Mô hình: Opus (bảo mật, xác thực, quyền)
+- **Mã phiếu**: BG-0024
+- **Từ**: `agent-tsutmylink` (phiên rà soát sau cài lại máy) - **Đến**: phiên sau của `agent-tsutmylink`
+- **Thời điểm**: 22/12/2026
+- **Trạng thái**: MỞ
+- **Mô hình**: Opus (bảo mật, xác thực, quyền)
 
 ## 1. Bối cảnh
 
