@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 use tmylink_core::MemoryKeyProvider;
-use tmylink_sync::dong_bo::{DieuKhien, DongBo, SuKien, TrangThai};
+use tmylink_sync::dong_bo::{DieuKhien, DongBo, DongHo, SuKien, TrangThai};
 use tmylink_sync::ky::KyThietBi;
 use tmylink_sync::lui_dan::LuiDan;
 use tmylink_sync::mang::{CauHinh, KenhWs, Mang, PhanHoi, SuKienWs};
@@ -163,16 +163,25 @@ fn phan_tu(b: &BanGhi) -> Value {
 
 /// Bản đệm đã kích hoạt, có ảnh chụp ở `seq` 5 chứa `san` bản ghi; máy giả chạy `xu_ly` + kịch bản `ws`.
 fn dung(san: &[BanGhi], xu_ly: XuLy, ws: Vec<KetQua<Vec<SuKienWs>>>) -> Thu {
-    dung_voi(san, xu_ly, ws, |b| b)
+    dung_voi(san, xu_ly, ws, Some(0), |b| b)
 }
 
-/// Như [`dung`], `chinh` đổi cấu hình bộ máy (chu kỳ kéo...).
+/// Đồng hồ thực giả chạy theo thời gian ảo của tokio (mili-giây Unix).
+fn dong_ho_ao() -> DongHo {
+    let goc = tokio::time::Instant::now();
+    Arc::new(move || 1_766_000_000_000 + i64::try_from(goc.elapsed().as_millis()).unwrap())
+}
+
+/// Như [`dung`]; `moc_keo` = mốc kéo thành công cuối đã lưu, tính bằng mili-giây so với lúc dựng (`None` ⇒ chưa từng kéo);
+/// `chinh` đổi cấu hình bộ máy (chu kỳ kéo...).
 fn dung_voi(
     san: &[BanGhi],
     xu_ly: XuLy,
     ws: Vec<KetQua<Vec<SuKienWs>>>,
+    moc_keo: Option<i64>,
     chinh: impl FnOnce(DongBo<MangGia, KyGia>) -> DongBo<MangGia, KyGia>,
 ) -> Thu {
+    let dong_ho = dong_ho_ao();
     let d = tempfile::tempdir().unwrap();
     let mut bd = BanDem::mo(
         &d.path().join("dv.db"),
@@ -196,6 +205,9 @@ fn dung_voi(
         },
     )
     .unwrap();
+    if let Some(lech) = moc_keo {
+        bd.dat_keo_cuoi_ms(dong_ho() + lech).unwrap();
+    }
     let may = Arc::new(MayGia {
         xu_ly: Mutex::new(xu_ly),
         ws: Mutex::new(ws.into()),
@@ -208,7 +220,11 @@ fn dung_voi(
         cho_phep_http_cuc_bo: false,
     };
     let (bo_may, dk, su_kien) = DongBo::moi(MangGia(may.clone()), KyGia, &ch, bd);
-    let bo_may = chinh(bo_may.voi_lui_dan(LuiDan::moi(Duration::from_millis(100), Duration::from_secs(2))));
+    let bo_may = chinh(
+        bo_may
+            .voi_lui_dan(LuiDan::moi(Duration::from_millis(100), Duration::from_secs(2)))
+            .voi_dong_ho(dong_ho),
+    );
     Thu {
         may,
         dk,
@@ -451,7 +467,7 @@ async fn keo_http_dinh_ky_doi_con_tro_khi_it_viec() {
         _ => None,
     });
     // Mỗi WebSocket im lặng ⇒ đóng sau `IM_LANG_TOI_DA` (75 giây ảo, quá chu kỳ 60 giây) ⇒ nối lại.
-    let mut t = dung_voi(&[], xu_ly, vec![Ok(vec![]), Ok(vec![])], |b| {
+    let mut t = dung_voi(&[], xu_ly, vec![Ok(vec![]), Ok(vec![])], Some(0), |b| {
         b.voi_chu_ky_keo(Duration::from_secs(60))
     });
     for _ in 0..2 {
@@ -465,6 +481,77 @@ async fn keo_http_dinh_ky_doi_con_tro_khi_it_viec() {
         .collect();
     assert_eq!(nk, ["WS /v1/ws?tu=5", "/v1/thay-doi?tu=5", "WS /v1/ws?tu=40"]);
     assert_eq!(t.con_tro(), Some(40));
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// Mốc kéo lưu trong bản đệm (bền qua lần mở app): chưa từng kéo ⇒ kéo ngay ở lượt nối ĐẦU; mốc ở tương lai (đồng hồ bị
+/// chỉnh lùi) ⇒ cũng kéo, không để mốc sai chặn mãi; sau khi kéo, mốc được ghi.
+#[tokio::test(start_paused = true)]
+async fn moc_keo_ben_chua_co_hoac_tuong_lai_thi_keo_ngay() {
+    for moc in [None, Some(3_600_000)] {
+        let xu_ly: XuLy = Box::new(move |duong, _| match duong {
+            "/v1/thay-doi?tu=5" => Some(phan_hoi(
+                200,
+                &json!({"v": 1, "den": 9, "con_nua": false, "thay_doi": []}),
+            )),
+            _ => None,
+        });
+        let mut t = dung_voi(&[], xu_ly, vec![Ok(vec![])], moc, |b| b);
+        t.cho(truc_tuyen).await;
+        assert_eq!(t.may.dem("/v1/thay-doi"), 1, "{moc:?}: {:?}", t.may.nhat_ky());
+        assert_eq!(t.con_tro(), Some(9));
+        let ghi = t.dk.voi_ban_dem(|b| b.keo_cuoi_ms()).unwrap();
+        assert!(
+            ghi.is_some_and(|m| m < 1_766_000_000_000 + 3_600_000),
+            "{moc:?}: {ghi:?}"
+        );
+        assert!(t.dung_va_cho().await.is_ok());
+    }
+}
+
+/// Lượt kéo định kỳ hỏng vì mạng ⇒ KHÔNG ghi mốc ⇒ lượt nối kế kéo lại (không hoãn thêm trọn chu kỳ).
+#[tokio::test(start_paused = true)]
+async fn keo_hong_vi_mang_khong_hoan_chu_ky() {
+    let mut lan = 0;
+    let xu_ly: XuLy = Box::new(move |duong, _| {
+        if duong != "/v1/thay-doi?tu=5" {
+            return None;
+        }
+        lan += 1;
+        // Lần đầu: không có kịch bản ⇒ máy giả báo lỗi mạng.
+        (lan > 1).then(|| phan_hoi(200, &json!({"v": 1, "den": 7, "con_nua": false, "thay_doi": []})))
+    });
+    let mut t = dung_voi(&[], xu_ly, vec![Ok(vec![])], None, |b| b);
+    t.cho(truc_tuyen).await;
+    assert_eq!(t.may.dem("/v1/thay-doi"), 2, "{:?}", t.may.nhat_ky());
+    assert_eq!(t.con_tro(), Some(7));
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// Lượt kéo định kỳ gặp `410` ⇒ bỏ con trỏ, lượt sau chụp lại cả bản đệm rồi nối từ `seq` của ảnh chụp.
+#[tokio::test(start_paused = true)]
+async fn keo_dinh_ky_410_chup_lai() {
+    let moi = ban_ghi(&uuid_moi(), 1, 30, "chụp");
+    let pm = phan_tu(&moi);
+    let xu_ly: XuLy = Box::new(move |duong, _| match duong {
+        "/v1/thay-doi?tu=5" => Some(loi(410, "can_tai_lai")),
+        "/v1/anh-chup" => Some(phan_hoi(
+            200,
+            &json!({"v": 1, "seq": 30, "ban_ghi": [pm], "trang_tiep": null}),
+        )),
+        _ => None,
+    });
+    let mut t = dung_voi(&[], xu_ly, vec![Ok(vec![])], None, |b| b);
+    t.cho(truc_tuyen).await;
+    assert_eq!(t.ids(), std::slice::from_ref(&moi.id));
+    assert_eq!(t.con_tro(), Some(30));
+    let ws: Vec<String> = t
+        .may
+        .nhat_ky()
+        .into_iter()
+        .filter(|d| d.starts_with("WS "))
+        .collect();
+    assert_eq!(ws, ["WS /v1/ws?tu=30"]);
     assert!(t.dung_va_cho().await.is_ok());
 }
 

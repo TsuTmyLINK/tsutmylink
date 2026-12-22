@@ -224,6 +224,9 @@ final class UnitRepository extends ChangeNotifier {
   bool _disposed = false;
   Future<void>? _starting;
 
+  /// Đang dọn sau `stopped` (nhả đối tượng, xoá khi thu hồi): start/stop/leave chờ xong mới làm, không chen vào giữa.
+  Future<void>? _stopping;
+
   UnitStatus get status => _status;
 
   /// Tăng mỗi khi bản đệm hoặc hàng đợi lệnh đổi.
@@ -245,7 +248,12 @@ final class UnitRepository extends ChangeNotifier {
   }
 
   /// Bắt đầu đồng bộ nếu máy đã kích hoạt VÀ đã xác nhận. Gọi lại khi đang chạy ⇒ không làm gì.
-  Future<void> start() => _starting ??= _start().whenComplete(() => _starting = null);
+  Future<void> start() => _starting ??= _afterStopping(_start).whenComplete(() => _starting = null);
+
+  Future<void> _afterStopping(Future<void> Function() f) async {
+    if (_stopping case final s?) await s;
+    await f();
+  }
 
   Future<void> _start() async {
     if (_engine != null || _disposed) return;
@@ -341,13 +349,22 @@ final class UnitRepository extends ChangeNotifier {
     }
   }
 
-  /// Bộ máy đã nhả bản đệm: nhả đối tượng, rồi (khi thu hồi) xoá tệp + khoá + hồ sơ.
-  Future<void> _onStopped() async {
+  /// Bộ máy đã nhả bản đệm: nhả đối tượng, rồi (khi thu hồi) xoá tệp + khoá + hồ sơ. Gọi nhiều lần (sự kiện `stopped`,
+  /// luồng đóng, hết hạn chờ) ⇒ chỉ lần đầu dọn, các lần sau chờ cùng việc đó.
+  Future<void> _onStopped() {
     final engine = _engine;
     final done = _stopped;
-    if (engine == null || done == null) return;
+    if (engine == null || done == null) return _stopping ?? Future<void>.value();
     _engine = null;
     _stopped = null;
+    final f = _finishStop(engine, done);
+    _stopping = f;
+    return f.whenComplete(() {
+      if (identical(_stopping, f)) _stopping = null;
+    });
+  }
+
+  Future<void> _finishStop(UnitEngine engine, Completer<void> done) async {
     final sub = _sub;
     _sub = null;
     unawaited(sub?.cancel());
@@ -357,7 +374,9 @@ final class UnitRepository extends ChangeNotifier {
       try {
         await activator.leave();
       } on Object {
-        // Hồ sơ đã xoá trước (bước đầu của `leave`); phần còn lại thử lại ở lần mở app kế (`hasLocalData`).
+        // `leave` vẫn làm mọi bước dù một bước hỏng: hồ sơ, khoá bản đệm, khoá thiết bị đã xoá thì máy không còn dùng
+        // được dữ liệu đơn vị. Tệp bản đệm xoá hỏng (Windows: lõi chưa nhả tệp khi hết hạn chờ) chỉ còn bản mã không khoá;
+        // lần kích hoạt sau xoá tệp trước tiên (`RustUnitActivator.activate`).
       }
     }
     _set(halt);
@@ -370,10 +389,12 @@ final class UnitRepository extends ChangeNotifier {
     await _starting;
     final engine = _engine;
     final done = _stopped;
-    if (engine == null || done == null) return;
-    _halt ??= const UnitStatus(UnitPhase.inactive);
-    engine.stop();
-    await done.future.timeout(stopTimeout, onTimeout: _onStopped);
+    if (engine != null && done != null) {
+      _halt ??= const UnitStatus(UnitPhase.inactive);
+      engine.stop();
+      await done.future.timeout(stopTimeout, onTimeout: _onStopped);
+    }
+    if (_stopping case final s?) await s;
   }
 
   /// Nối lại sau [UnitPhase.replaced] hoặc khi người dùng bấm "Thử lại".
@@ -382,20 +403,44 @@ final class UnitRepository extends ChangeNotifier {
     await start();
   }
 
-  /// Hỏi xác nhận màn khoá rồi đồng bộ lại (sau [UnitPhase.authRequired]). `false` ⇒ người dùng huỷ.
+  /// Hỏi xác nhận người dùng rồi đồng bộ lại (sau [UnitPhase.authRequired]). `false` ⇒ người dùng huỷ, hoặc kiểu xác thực
+  /// không làm mới được khoá ([UnitStatus.code] = `device_key.auth_weak`: dùng mật khẩu/PIN màn khoá hoặc sinh trắc mạnh).
   Future<bool> reauthenticate(UnitAuthText text) async {
     if (_status.phase != UnitPhase.authRequired) return false;
     final bool ok;
     try {
       ok = await keys.authenticate(title: text.title, reason: text.reason);
     } on DeviceKeyException catch (e) {
-      if (e.code == 'device_key.no_lock_screen') _set(UnitStatus(UnitPhase.keyLost, code: e.code));
+      if (e.code == 'device_key.no_lock_screen') _haltLost(e.code);
       return false;
     }
     if (!ok) return false;
+    // Ký thử TRƯỚC khi mở lại bộ máy: xác nhận thành công mà khoá vẫn đòi xác thực (kiểu xác thực không đủ) ⇒ báo rõ, không
+    // mở lại rồi rơi về `authRequired` mãi. Chuỗi thử khác hẳn khuôn chuỗi ký phiên (có miền + thách thức) nên vô dụng
+    // với máy chủ; chữ ký bỏ ngay.
+    try {
+      await keys.sign(Uint8List.fromList(utf8.encode('tmylink.kiem-xac-thuc.v1')));
+    } on DeviceKeyException catch (e) {
+      switch (e.code) {
+        case 'device_key.auth_required':
+          _halt = const UnitStatus(UnitPhase.authRequired, code: 'device_key.auth_weak');
+          _set(_halt!);
+          return false;
+        case 'device_key.invalidated' || 'device_key.missing':
+          _haltLost(e.code);
+          return false;
+        default:
+        // Lỗi tạm: vẫn mở lại, bộ máy lùi dần như thường.
+      }
+    }
     await stop();
     await start();
     return true;
+  }
+
+  void _haltLost(String code) {
+    _halt = UnitStatus(UnitPhase.keyLost, code: code);
+    _set(_halt!);
   }
 
   /// Người dùng xác nhận họ tên + đơn vị ⇒ bắt đầu đồng bộ.

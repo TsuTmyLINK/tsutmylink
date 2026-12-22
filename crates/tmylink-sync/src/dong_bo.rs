@@ -41,7 +41,8 @@ pub const IM_LANG_TOI_DA: Duration = Duration::from_secs(75);
 /// Kéo `GET /v1/thay-doi` qua HTTP ít nhất một lần mỗi chừng này (TT4, việc TT3 chuyển sang): máy chủ chỉ đẩy qua WebSocket
 /// thay đổi thiết bị THẤY, nên thiết bị ít việc có con trỏ đứng yên tới khi tụt dưới điểm nén (`4409`/`410` ⇒ chụp lại cả
 /// bản đệm). Lượt kéo dời con trỏ qua cả thay đổi không thấy (`den`). Kiểm ở đầu mỗi lượt nối (đổi phiên mỗi
-/// [`TUOI_PHIEN`] nên lượt nối chạy ít nhất từng ấy một lần).
+/// [`TUOI_PHIEN`] nên lượt nối chạy ít nhất từng ấy một lần), so với mốc kéo thành công cuối LƯU TRONG BẢN ĐỆM theo đồng
+/// hồ thực: tiến trình bị dừng/khởi động lại và máy ngủ (đồng hồ đơn điệu đứng) không làm lỡ chu kỳ.
 pub const CHU_KY_KEO: Duration = Duration::from_hours(6);
 
 /// Trạng thái kết nối cho giao diện.
@@ -145,9 +146,17 @@ pub struct DongBo<M: Mang, K: KyThietBi> {
     lui: LuiDan,
     gioi_han_lo: usize,
     chu_ky_keo: Duration,
-    /// Lần kéo HTTP (hoặc ảnh chụp) cuối; `None` ⇒ chưa có trong lần chạy này (lượt nối đầu không kéo: WebSocket nối
-    /// từ con trỏ, máy chủ tự đóng `4408` khi quá chậm).
-    keo_cuoi: Option<Instant>,
+    /// Đồng hồ thực, mili-giây Unix (test thay bằng đồng hồ ảo).
+    dong_ho: DongHo,
+}
+
+/// Đồng hồ thực, mili-giây Unix.
+pub type DongHo = Arc<dyn Fn() -> i64 + Send + Sync>;
+
+fn bay_gio_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
 /// Một lượt kết nối kết thúc thế nào.
@@ -187,7 +196,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             lui: LuiDan::mac_dinh(),
             gioi_han_lo: TRAN_LO,
             chu_ky_keo: CHU_KY_KEO,
-            keo_cuoi: None,
+            dong_ho: Arc::new(bay_gio_ms),
         };
         (s, dk, nhan)
     }
@@ -206,14 +215,28 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         self
     }
 
-    /// Tới hạn kéo định kỳ ([`CHU_KY_KEO`]); lượt đầu chỉ đánh dấu mốc.
-    fn toi_han_keo(&mut self) -> bool {
-        if let Some(t) = self.keo_cuoi {
-            t.elapsed() >= self.chu_ky_keo
-        } else {
-            self.keo_cuoi = Some(Instant::now());
-            false
-        }
+    /// Đổi đồng hồ thực (test: đồng hồ theo thời gian ảo của tokio).
+    #[must_use]
+    pub fn voi_dong_ho(mut self, dong_ho: DongHo) -> Self {
+        self.dong_ho = dong_ho;
+        self
+    }
+
+    /// Tới hạn kéo định kỳ: chưa từng kéo, mốc cũ hơn [`CHU_KY_KEO`], hoặc mốc ở TƯƠNG LAI (đồng hồ máy bị chỉnh lùi - không
+    /// để mốc sai chặn kéo mãi).
+    fn toi_han_keo(&self) -> KetQua<bool> {
+        let bay_gio = (self.dong_ho)();
+        let chu_ky = i64::try_from(self.chu_ky_keo.as_millis()).unwrap_or(i64::MAX);
+        Ok(match self.bd()?.keo_cuoi_ms()? {
+            None => true,
+            Some(t) => bay_gio < t || bay_gio - t >= chu_ky,
+        })
+    }
+
+    /// Ghi mốc kéo thành công (chỉ khi xong: lượt hỏng vì mạng để lượt nối kế kéo lại, lùi dần chặn kéo dồn).
+    fn danh_dau_keo(&self) -> KetQua<()> {
+        let bay_gio = (self.dong_ho)();
+        self.bd()?.dat_keo_cuoi_ms(bay_gio)
     }
 
     fn phat(&self, s: SuKien) {
@@ -344,8 +367,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         let phien = self.phien().await?;
         if self.bd()?.con_tro()?.is_none() {
             self.anh_chup(&phien).await?;
-            self.keo_cuoi = Some(Instant::now());
-        } else if self.toi_han_keo() {
+            self.danh_dau_keo()?;
+        } else if self.toi_han_keo()? {
             self.keo_http(&phien).await?;
         }
         self.gui_het_lenh(&phien).await?;
@@ -489,8 +512,6 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
     }
 
     async fn keo_http(&mut self, phien: &str) -> KetQua<()> {
-        // Đánh dấu cả khi lượt kéo hỏng: lỗi ⇒ lùi dần như mọi lỗi mạng, không kéo dồn mỗi lần nối lại.
-        self.keo_cuoi = Some(Instant::now());
         loop {
             let Some(tu) = self.bd()?.con_tro()? else {
                 return Ok(());
@@ -508,7 +529,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 self.phat(SuKien::DuLieuDoi(tom));
             }
             if !t.con_nua || t.den <= tu {
-                return Ok(());
+                return self.danh_dau_keo();
             }
         }
     }

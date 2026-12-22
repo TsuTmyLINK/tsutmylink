@@ -201,6 +201,16 @@ impl BanDem {
         Ok(meta_get(&self.conn, "con_tro")?.and_then(|s| s.parse().ok()))
     }
 
+    /// Lần kéo `thay-doi`/ảnh chụp thành công cuối (mili-giây Unix theo đồng hồ thực); `None` = chưa có.
+    pub fn keo_cuoi_ms(&self) -> KetQua<Option<i64>> {
+        Ok(meta_get(&self.conn, "keo_cuoi")?.and_then(|s| s.parse().ok()))
+    }
+
+    /// Ghi mốc kéo thành công cuối (bền qua lần mở app - Android dừng tiến trình thường xuyên).
+    pub fn dat_keo_cuoi_ms(&mut self, ms: i64) -> KetQua<()> {
+        meta_set(&self.conn, "keo_cuoi", &ms.to_string())
+    }
+
     /// Bỏ con trỏ (sau `410 can_tai_lai` / đóng `4409`): lần đồng bộ kế bắt đầu bằng ảnh chụp. Bản ghi cũ GIỮ để giao diện
     /// còn hiển thị tới khi ảnh chụp mới thay trọn.
     pub fn can_tai_lai(&mut self) -> KetQua<()> {

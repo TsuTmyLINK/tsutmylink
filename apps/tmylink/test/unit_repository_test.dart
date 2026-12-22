@@ -17,6 +17,10 @@ import 'package:tmylink/src/services/unit_repository.dart';
 final class _Keys implements DeviceKeyStore {
   Object? signError;
   bool authResult = true;
+  Object? authError;
+
+  /// Xác nhận có làm mới hạn của khoá không (`false` ⇒ như sinh trắc lớp yếu: hộp báo đạt mà khoá vẫn đòi xác thực).
+  bool authRefreshesKey = true;
   int authCalls = 0;
   int deleted = 0;
 
@@ -39,7 +43,8 @@ final class _Keys implements DeviceKeyStore {
   @override
   Future<bool> authenticate({required String title, required String reason}) async {
     authCalls++;
-    if (authResult) signError = null;
+    if (authError case final e?) throw e;
+    if (authResult && authRefreshesKey) signError = null;
     return authResult;
   }
 }
@@ -119,6 +124,12 @@ final class _Activator implements UnitActivator {
   final KeyStorage storage;
   final List<String> calls = [];
 
+  /// Giữ `leave` lại tới khi hoàn tất (thử chen việc khác vào giữa).
+  Completer<void>? gate;
+  Object? leaveError;
+  int _active = 0;
+  int maxConcurrentLeaves = 0;
+
   @override
   String? parseCode(String input) => null;
 
@@ -144,8 +155,16 @@ final class _Activator implements UnitActivator {
   @override
   Future<void> leave() async {
     calls.add('leave');
-    await storage.delete(UnitSecretKeys.profile);
-    await storage.delete(UnitSecretKeys.dbKey);
+    _active++;
+    if (_active > maxConcurrentLeaves) maxConcurrentLeaves = _active;
+    try {
+      await storage.delete(UnitSecretKeys.profile);
+      if (gate case final g?) await g.future;
+      await storage.delete(UnitSecretKeys.dbKey);
+      if (leaveError case final e?) throw e;
+    } finally {
+      _active--;
+    }
   }
 }
 
@@ -421,5 +440,95 @@ void main() {
     expect(e.stopped && e.disposed, isTrue);
     expect(h.activator.calls, ['leave']);
     expect(await ui.hasLocalData(), isFalse);
+  });
+  test(
+    'xác thực lại: huỷ ⇒ false; máy bỏ màn khoá ⇒ keyLost; kiểu xác thực không đủ ⇒ auth_weak, không mở lại',
+    () async {
+      final h = _Harness();
+      await h.repo.start();
+      expect(await h.repo.reauthenticate(_auth), isFalse, reason: 'không ở authRequired ⇒ không hỏi');
+      expect(h.keys.authCalls, 0);
+
+      h.keys.signError = const DeviceKeyException('device_key.auth_required');
+      await h.e.sign(Uint8List(8));
+      await _flush();
+      h.keys.authRefreshesKey = false;
+      expect(await h.repo.reauthenticate(_auth), isFalse);
+      expect(h.repo.status, const UnitStatus(UnitPhase.authRequired, code: 'device_key.auth_weak'));
+      expect(h.opens, hasLength(1), reason: 'không mở lại bộ máy để rồi rơi về authRequired');
+
+      h.keys.authError = const DeviceKeyException('device_key.no_lock_screen');
+      expect(await h.repo.reauthenticate(_auth), isFalse);
+      expect(h.repo.status, const UnitStatus(UnitPhase.keyLost, code: 'device_key.no_lock_screen'));
+      expect(await h.repo.reauthenticate(_auth), isFalse);
+    },
+  );
+
+  test('thu hồi đúng lúc người dùng rời đơn vị: hai lượt xoá KHÔNG chồng nhau; kết thúc inactive', () async {
+    final h = _Harness();
+    await h.repo.start();
+    h.activator.gate = Completer<void>();
+    h.e
+      ..emit(UnitEventKind.revoked)
+      ..emit(UnitEventKind.stopped);
+    await _flush();
+    final leaving = h.repo.leave();
+    await _flush();
+    expect(h.activator.calls, ['leave'], reason: 'leave của người dùng chờ lượt xoá do thu hồi');
+    h.activator.gate!.complete();
+    await leaving;
+    expect(h.activator.calls, ['leave', 'leave']);
+    expect(h.activator.maxConcurrentLeaves, 1);
+    expect(h.repo.status.phase, UnitPhase.inactive);
+  });
+
+  test('start chen vào lúc đang xoá do thu hồi ⇒ chờ xoá xong, không mở bản đệm đang bị xoá', () async {
+    final h = _Harness();
+    await h.repo.start();
+    h.activator.gate = Completer<void>();
+    h.e
+      ..emit(UnitEventKind.revoked)
+      ..emit(UnitEventKind.stopped);
+    await _flush();
+    // Hồ sơ đã xoá nhưng khoá bản đệm chưa: start chen vào giữa không được mở.
+    final starting = h.repo.start();
+    await _flush();
+    h.activator.gate!.complete();
+    await starting;
+    expect(h.opens, hasLength(1));
+    expect(h.repo.status.phase, UnitPhase.inactive);
+  });
+
+  test('thu hồi mà xoá hỏng một bước ⇒ vẫn revoked, không ném ra ngoài', () async {
+    final h = _Harness();
+    await h.repo.start();
+    h.activator.leaveError = StateError('unit.wipe');
+    h.e
+      ..emit(UnitEventKind.revoked)
+      ..emit(UnitEventKind.stopped);
+    await _flush();
+    await _flush();
+    expect(h.repo.status.phase, UnitPhase.revoked);
+    expect(await h.activator.hasLocalData(), isFalse);
+  });
+
+  test('start và stop gọi đồng thời ⇒ dừng sau khi mở xong, không rò bộ máy', () async {
+    final h = _Harness();
+    final a = h.repo.start();
+    final b = h.repo.stop();
+    await Future.wait([a, b]);
+    expect(h.opens, hasLength(1));
+    expect(h.e.stopped && h.e.disposed, isTrue);
+    expect(h.repo.running, isFalse);
+  });
+
+  test('dispose khi đang chạy ⇒ dừng + nhả bộ máy; sự kiện đến sau không làm gì', () async {
+    final h = _Harness();
+    await h.repo.start();
+    final e = h.e;
+    h.repo.dispose();
+    expect(e.stopped && e.disposed, isTrue);
+    e.emit(UnitEventKind.online);
+    await _flush();
   });
 }
