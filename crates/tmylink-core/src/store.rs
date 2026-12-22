@@ -108,45 +108,7 @@ impl Store {
         create: bool,
         clock: Box<dyn WallClock>,
     ) -> Result<Self> {
-        if !create && !path.exists() {
-            return Err(Error::DatabaseMissing);
-        }
-        let mut flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-        if create {
-            flags |= OpenFlags::SQLITE_OPEN_CREATE;
-        }
-        let conn = Connection::open_with_flags(path, flags)?;
-        {
-            // Khoá chỉ sống trong khối này; chuỗi PRAGMA được xoá về 0 khi ra khỏi khối.
-            let key = keys.load_or_create()?;
-            conn.execute_batch("PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4;")?;
-            conn.execute_batch(&key.pragma())?;
-        }
-        // Đọc thử: sai khoá / tệp không mã hoá / tệp rác đều ra SQLITE_NOTADB.
-        let probe = conn.query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get::<_, i64>(0));
-        if let Err(e) = probe {
-            return Err(match e.sqlite_error_code() {
-                Some(ErrorCode::NotADatabase) => Error::WrongKeyOrNotDatabase,
-                _ => e.into(),
-            });
-        }
-        // SQLite gốc (bản vá `third_party/libsqlite3-sys` không được nạp, vd. rusqlite kéo libsqlite3-sys mới hơn) không biết
-        // `PRAGMA cipher` nên trả 0 dòng: báo rõ thay vì `QueryReturnedNoRows` - và KHÔNG bao giờ mở kho không mã hoá.
-        let cipher: String = conn
-            .query_row("PRAGMA cipher", [], |r| r.get(0))
-            .optional()?
-            .unwrap_or_else(|| "không có (SQLite không hỗ trợ mã hoá)".to_owned());
-        if cipher != CIPHER {
-            return Err(Error::WrongCipher(cipher));
-        }
-        conn.execute_batch(
-            "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA trusted_schema = OFF;
-             PRAGMA foreign_keys = OFF; PRAGMA secure_delete = ON; PRAGMA cache_size = -32768;
-             -- 32 MiB trang đã giải mã trong RAM: không có thì mỗi truy vấn giải mã lại trang (đo ở ADR-0004 mục 6).",
-        )?;
-        // App và tác vụ giám sát nền của Android (WorkManager, isolate riêng) có thể cùng mở kho: chờ khoá ghi thay vì
-        // trả `SQLITE_BUSY` ngay (giao dịch của lõi đều ngắn).
-        conn.busy_timeout(std::time::Duration::from_secs(5))?;
+        let conn = open_encrypted(path, keys, create)?;
         migrate(&conn)?;
         let node = if let Some(s) = meta_get(&conn, "node")? {
             s.parse()?
@@ -402,6 +364,52 @@ pub(crate) fn check_setting_key(key: &str) -> Result<()> {
     } else {
         Err(Error::invalid("id", Invalid::Format))
     }
+}
+
+/// Mở (hoặc tạo nếu `create`) một tệp SQLite3MC lược đồ SQLCipher v4 bằng khoá từ `keys`, kiểm khoá đúng và thư viện thật
+/// sự mã hoá, đặt PRAGMA an toàn (WAL, `secure_delete`, `trusted_schema = OFF`). KHÔNG chạy migration: dùng chung cho
+/// [`Store`] và các kho mã hoá khác (bản đệm chế độ Đơn vị của `tmylink-sync`), mỗi kho tự quản lược đồ của mình.
+pub fn open_encrypted(path: &Path, keys: &dyn KeyProvider, create: bool) -> Result<Connection> {
+    if !create && !path.exists() {
+        return Err(Error::DatabaseMissing);
+    }
+    let mut flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    if create {
+        flags |= OpenFlags::SQLITE_OPEN_CREATE;
+    }
+    let conn = Connection::open_with_flags(path, flags)?;
+    {
+        // Khoá chỉ sống trong khối này; chuỗi PRAGMA được xoá về 0 khi ra khỏi khối.
+        let key = keys.load_or_create()?;
+        conn.execute_batch("PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4;")?;
+        conn.execute_batch(&key.pragma())?;
+    }
+    // Đọc thử: sai khoá / tệp không mã hoá / tệp rác đều ra SQLITE_NOTADB.
+    let probe = conn.query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get::<_, i64>(0));
+    if let Err(e) = probe {
+        return Err(match e.sqlite_error_code() {
+            Some(ErrorCode::NotADatabase) => Error::WrongKeyOrNotDatabase,
+            _ => e.into(),
+        });
+    }
+    // SQLite gốc (bản vá `third_party/libsqlite3-sys` không được nạp, vd. rusqlite kéo libsqlite3-sys mới hơn) không biết
+    // `PRAGMA cipher` nên trả 0 dòng: báo rõ thay vì `QueryReturnedNoRows` - và KHÔNG bao giờ mở kho không mã hoá.
+    let cipher: String = conn
+        .query_row("PRAGMA cipher", [], |r| r.get(0))
+        .optional()?
+        .unwrap_or_else(|| "không có (SQLite không hỗ trợ mã hoá)".to_owned());
+    if cipher != CIPHER {
+        return Err(Error::WrongCipher(cipher));
+    }
+    conn.execute_batch(
+        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA trusted_schema = OFF;
+         PRAGMA foreign_keys = OFF; PRAGMA secure_delete = ON; PRAGMA cache_size = -32768;
+         -- 32 MiB trang đã giải mã trong RAM: không có thì mỗi truy vấn giải mã lại trang (đo ở ADR-0004 mục 6).",
+    )?;
+    // App và tác vụ giám sát nền của Android (WorkManager, isolate riêng) có thể cùng mở kho: chờ khoá ghi thay vì
+    // trả `SQLITE_BUSY` ngay (giao dịch của lõi đều ngắn).
+    conn.busy_timeout(std::time::Duration::from_secs(5))?;
+    Ok(conn)
 }
 
 fn migrate(conn: &Connection) -> Result<()> {
