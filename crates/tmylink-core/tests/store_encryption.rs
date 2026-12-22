@@ -209,3 +209,24 @@ fn write_sample_for_external_sqlcipher() {
 fn ffi_bindings_match_linked_sqlite() {
     assert_eq!(rusqlite::version_number(), rusqlite::ffi::SQLITE_VERSION_NUMBER);
 }
+
+/// Bản dựng chỉ có lược đồ SQLCipher v4 (`third_party/libsqlite3-sys/TMYLINK.md` điểm 2): mọi thuật toán khác của SQLite3MC,
+/// kể cả `aes256gcm` thêm ở 2.8.0 với mặc định bật, phải không chọn được.
+#[test]
+fn only_sqlcipher_scheme_is_compiled_in() {
+    let dir = tempfile::tempdir().unwrap();
+    let conn = rusqlite::Connection::open(dir.path().join("thu.db")).unwrap();
+    for ten in [
+        "aes128cbc",
+        "aes256cbc",
+        "chacha20",
+        "rc4",
+        "ascon128",
+        "aegis",
+        "aes256gcm",
+    ] {
+        let r: Result<String, _> = conn.query_row(&format!("PRAGMA cipher = '{ten}'"), [], |r| r.get(0));
+        let hien_tai: String = conn.query_row("PRAGMA cipher", [], |r| r.get(0)).unwrap();
+        assert_eq!(hien_tai, CIPHER, "{ten}: chọn được ({r:?})");
+    }
+}
