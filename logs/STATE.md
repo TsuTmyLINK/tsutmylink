@@ -28,7 +28,7 @@
   `thay_doi` > 30 ngày, `410` khi quyền đổi (`quyen_seq`) hoặc con trỏ < điểm nén; mở lệnh `giao_viec`/`phan_phoi`/`chia_se`; `quyen.json` thêm
   `xem.bo_phan` + `xem.don_vi`; `RL_KEO`. 119 test + typecheck + lint ĐẠT (sau góp ý rà opus PR #144). Staging `d41cded6` deploy từ máy: `do-tre-thu.mjs` ĐẠT, **p95 135 ms**
   (gửi lệnh ⇒ máy kia nhận, 50 mẫu); `nghiem-thu-thu.mjs` vẫn ĐẠT. Hạn chế đã ghi PLAN: bản sao lưu V3 không nạp vào DO V4 (⇒ TT8).
-  **Bước kế**: PR + rà opus độc lập + gộp; rồi **TT3 mốc B** (crate `tmylink-sync` Rust: thông điệp có phiên bản, hàng đợi lệnh bền, áp vào
+  **ĐÃ GỘP PR #144** (rà opus ĐẠT CÓ GÓP Ý, đã xử lý; staging `4378a6ad` p95 182 ms). **Bước kế: TT3 mốc B** (crate `tmylink-sync` Rust: thông điệp có phiên bản, hàng đợi lệnh bền, áp vào
   bản đệm SQLCipher, thu hồi, nối lại lùi dần, fuzz bộ đọc, FFI `flutter_rust_bridge`; test hai thiết bị + máy chủ local, mất mạng ngẫu nhiên).
   TT2 mốc B vẫn chờ 👤 nghiệm thu trang quản trị (không chặn TT3).
 
