@@ -10,8 +10,9 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
-import android.security.keystore.UserNotAuthenticatedException
 import android.security.keystore.KeyPermanentlyInvalidatedException
+import android.security.keystore.UserNotAuthenticatedException
+import androidx.annotation.RequiresApi
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.security.KeyFactory
@@ -92,20 +93,10 @@ class DeviceKey(context: Context) {
         if (!keyguard.isDeviceSecure) throw DeviceKeyError("device_key.no_lock_screen", "máy chưa đặt màn khoá")
         // Kích hoạt lại luôn dùng khoá mới.
         keyStore().deleteEntry(alias)
-        val strongBox = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-            app.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
-        val usedStrongBox = if (strongBox) {
-            try {
-                generate(alias, strongBox = true)
-                true
-            } catch (e: StrongBoxUnavailableException) {
-                generate(alias, strongBox = false)
-                false
-            }
-        } else {
-            generate(alias, strongBox = false)
-            false
-        }
+        val usedStrongBox = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            app.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE) &&
+            tryStrongBox(alias)
+        if (!usedStrongBox) generate(alias, strongBox = false)
         val ks = keyStore()
         val spki = ks.getCertificate(alias)?.publicKey?.encoded
             ?: throw DeviceKeyError("device_key.os", "không đọc được khoá công khai")
@@ -115,6 +106,15 @@ class DeviceKey(context: Context) {
             "strongBox" to usedStrongBox,
             "deviceName" to DeviceKeyRules.deviceName(Build.MANUFACTURER, Build.MODEL),
         )
+    }
+
+    // Máy khai có StrongBox nhưng không sinh được khoá EC (vài đời máy) ⇒ lùi TEE.
+    @RequiresApi(Build.VERSION_CODES.P)
+    private fun tryStrongBox(alias: String): Boolean = try {
+        generate(alias, strongBox = true)
+        true
+    } catch (e: StrongBoxUnavailableException) {
+        false
     }
 
     private fun generate(alias: String, strongBox: Boolean) {
