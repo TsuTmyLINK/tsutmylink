@@ -14,6 +14,7 @@
     "bo_phan": "bo_phan_chu_tri là bộ phận của người hỏi, hoặc bộ phận của người hỏi nằm trong bo_phan_phoi_hop.",
     "lien_quan": "Người hỏi là nguoi_chu_tri, thuộc nguoi_phoi_hop, hoặc thuộc chia_se của văn bản.",
     "chu_tri": "Người hỏi là nguoi_chu_tri của văn bản.",
+    "xu_ly": "Người hỏi là nguoi_chu_tri hoặc thuộc nguoi_phoi_hop của văn bản (KHÔNG gồm chia_se - người được chia sẻ chỉ xem).",
     "nguoi_nhan": "Người hỏi là người nhận của bản ghi nhắc/đôn đốc đó.",
     "nguoi_tai_len": "Người hỏi đã tải tệp lên và tệp được tải lên trong 24 giờ qua.",
     "thap_hon": "Tài khoản đích có bậc vai trò THẤP HƠN người hỏi và không phải chính người hỏi; vai trò mới cũng thấp hơn người hỏi.",
@@ -110,8 +111,8 @@
     "cap_nhat_tien_do": {
       "doi_tuong": "van_ban",
       "truong": ["tien_do_phan_tram", "trang_thai", "ghi_chu_tien_do"],
-      "cho_phep": { "cong_chuc": ["lien_quan"], "truong_bo_phan": ["bo_phan"], "lanh_dao": ["lanh_dao_pham_vi"] },
-      "ghi_chu": "trang_thai chỉ nhận moi ⇒ dang_xu_ly; hoàn thành và huỷ có lệnh riêng."
+      "cho_phep": { "cong_chuc": ["xu_ly"], "truong_bo_phan": ["bo_phan"], "lanh_dao": ["lanh_dao_pham_vi"] },
+      "ghi_chu": "trang_thai chỉ nhận moi ⇒ dang_xu_ly; hoàn thành và huỷ có lệnh riêng. Người chỉ được chia sẻ (chia_se) không cập nhật tiến độ (rà độc lập PR #147)."
     },
     "hoan_thanh": {
       "doi_tuong": "van_ban",
@@ -163,7 +164,7 @@
     },
     "them_tep": {
       "doi_tuong": "tep",
-      "cho_phep": { "cong_chuc": ["lien_quan"], "truong_bo_phan": ["bo_phan"], "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] }
+      "cho_phep": { "cong_chuc": ["xu_ly"], "truong_bo_phan": ["bo_phan"], "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] }
     },
     "xoa_tep": {
       "doi_tuong": "tep",

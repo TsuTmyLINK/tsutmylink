@@ -232,3 +232,92 @@ describe('TT4 mốc A: đề nghị + duyệt gia hạn', () => {
     expect(td?.ket_qua).toBe('ap');
   });
 });
+
+describe('TT4 mốc A: góp ý rà độc lập PR #147', () => {
+  it('người chỉ được chia sẻ (chia_se) xem được nhưng KHÔNG cập nhật tiến độ (điều kiện xu_ly)', async () => {
+    const m = await donVi();
+    const v = new Vb(m, await vanBan(m));
+    expect(await v.ma('ct', 'chia_se', { chia_se: [m.tk.a2] })).toBe('ap');
+    expect(await v.ma('a2', 'cap_nhat_tien_do', { tien_do_phan_tram: 100 })).toBe('khong_du_quyen');
+    // Người phối hợp thì được.
+    expect(await v.ma('tbA', 'phan_cong_trong_bo_phan', { nguoi_phoi_hop: [m.tk.a2] })).toBe('ap');
+    expect(await v.ma('a2', 'cap_nhat_tien_do', { tien_do_phan_tram: 20 })).toBe('ap');
+  });
+
+  it('đổi hạn sau khi đề nghị rồi mới duyệt ⇒ han_sai (không rút hạn về); ngày đến đổi sau hạn đề nghị ⇒ han_sai', async () => {
+    const m = await donVi();
+    const v = new Vb(m, await vanBan(m));
+    const gh = uuid7();
+    const [dn] = await lenh(m.tb.a1, { loai: 'de_nghi_gia_han', id: gh, du_lieu: { van_ban: v.id, han_de_nghi: '2099-02-01' } });
+    expect(dn?.ket_qua).toBe('ap');
+    v.ver = dn?.ban_ghi?.['version'] as number;
+    expect(await v.ma('ct', 'doi_han', { han_xu_ly: '2099-03-01' })).toBe('ap');
+    const [k] = await lenh(m.tb.ct, { loai: 'duyet_gia_han', id: gh, base_version: 1, du_lieu: { dong_y: true } });
+    expect(k?.ma_loi).toBe('han_sai');
+    expect(k?.ban_ghi?.['han_xu_ly']).toBe('2099-03-01');
+    // Từ chối vẫn được (giữ hạn hiện tại).
+    const [tc] = await lenh(m.tb.ct, { loai: 'duyet_gia_han', id: gh, base_version: 1, du_lieu: { dong_y: false } });
+    expect(tc?.ket_qua).toBe('ap');
+    // Ngày đến dời ra sau hạn đề nghị ⇒ đồng ý bị từ chối (hạn phải ≥ ngày nhận).
+    const v2 = new Vb(m, await vanBan(m));
+    const gh2 = uuid7();
+    const [dn2] = await lenh(m.tb.a1, { loai: 'de_nghi_gia_han', id: gh2, du_lieu: { van_ban: v2.id, han_de_nghi: '2099-02-01' } });
+    v2.ver = dn2?.ban_ghi?.['version'] as number;
+    expect(await v2.ma('vt', 'sua_thong_tin_so', { ngay_den: '2099-06-01' })).toBe('ap');
+    const [k2] = await lenh(m.tb.ct, { loai: 'duyet_gia_han', id: gh2, base_version: 1, du_lieu: { dong_y: true } });
+    expect(k2?.ma_loi).toBe('han_sai');
+  });
+
+  it('hai lãnh đạo cùng duyệt: người sau nhận xung_dot kèm văn bản mới nhất', async () => {
+    const m = await donVi();
+    const id = await vanBan(m);
+    const gh = uuid7();
+    await lenh(m.tb.a1, { loai: 'de_nghi_gia_han', id: gh, du_lieu: { van_ban: id, han_de_nghi: '2099-02-01' } });
+    const [a] = await lenh(m.tb.ct, { loai: 'duyet_gia_han', id: gh, base_version: 1, du_lieu: { dong_y: true } });
+    expect(a?.ket_qua).toBe('ap');
+    const [b] = await lenh(m.tb.pa, { loai: 'duyet_gia_han', id: gh, base_version: 1, du_lieu: { dong_y: false } });
+    expect(b?.ma_loi).toBe('xung_dot');
+    expect((b?.ban_ghi?.['gia_han'] as Record<string, unknown>[])[0]?.['trang_thai']).toBe('dong_y');
+  });
+
+  it('văn bản tạo lỗi trong lô ⇒ đề nghị gia hạn trên nó là phu_thuoc_loi; đề nghị lỗi ⇒ duyệt cùng mã là phu_thuoc_loi', async () => {
+    const m = await donVi();
+    const x = uuid7();
+    const gh = uuid7();
+    const kq = await lenh(
+      m.tb.ct,
+      { loai: 'tao_van_ban', id: x, du_lieu: { chieu: 'den' } },
+      { loai: 'de_nghi_gia_han', id: uuid7(), du_lieu: { van_ban: x, han_de_nghi: '2099-02-01' } },
+    );
+    expect(kq.map((k) => k.ma_loi)).toEqual(['du_lieu_sai', 'phu_thuoc_loi']);
+    const id = await vanBan(m);
+    const kq2 = await lenh(
+      m.tb.ct,
+      { loai: 'de_nghi_gia_han', id: gh, du_lieu: { van_ban: id, han_de_nghi: '2099-02-01' } },
+      { loai: 'duyet_gia_han', id: gh, base_version: 1, du_lieu: { dong_y: true } },
+    );
+    expect(kq2.map((k) => k.ma_loi)).toEqual(['khong_du_quyen', 'phu_thuoc_loi']);
+  });
+
+  it('kết quả có dấu hiệu mật ⇒ nghi_van_ban_mat; lãnh đạo phụ trách chỉ là người chỉ đạo không đổi hạn văn bản chưa có bộ phận chủ trì', async () => {
+    const m = await donVi();
+    const v = new Vb(m, await vanBan(m));
+    expect(await v.ma('a1', 'hoan_thanh', { trang_thai: 'hoan_thanh', ngay_hoan_thanh: HOM_NAY(), ket_qua: 'Đã nộp tài liệu mật' })).toBe('nghi_van_ban_mat');
+    const id = uuid7();
+    const [t] = await lenh(m.tb.pb, { loai: 'tao_van_ban', id, du_lieu: { chieu: 'den', trich_yeu: 'Chỉ đạo riêng', lanh_dao_chi_dao: m.tk.pb, han_xu_ly: '2099-01-01' } });
+    expect(t?.ket_qua).toBe('ap');
+    const [d] = await lenh(m.tb.pb, { loai: 'doi_han', id, base_version: 1, du_lieu: { han_xu_ly: '2099-02-01' } });
+    expect(d?.ma_loi).toBe('khong_du_quyen');
+  });
+
+  it('ảnh chụp mang mảng gia_han nhúng trong văn bản', async () => {
+    const m = await donVi();
+    const id = await vanBan(m);
+    await lenh(m.tb.a1, { loai: 'de_nghi_gia_han', id: uuid7(), du_lieu: { van_ban: id, han_de_nghi: '2099-02-01' } });
+    const r = await goi('/v1/anh-chup', undefined, { khoa: await phienCua(m.tb.a1) });
+    expect(r.status).toBe(200);
+    const j = await r.json<{ ban_ghi: { kieu: string; id: string; du_lieu: Record<string, unknown> }[] }>();
+    const vb = j.ban_ghi.find((x) => x.kieu === 'van_ban' && x.id === id);
+    expect((vb?.du_lieu['gia_han'] as Record<string, unknown>[])[0]?.['trang_thai']).toBe('cho');
+  });
+});

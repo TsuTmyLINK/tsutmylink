@@ -82,7 +82,8 @@ Quyền theo `quyen.json`; ràng buộc dưới đây kiểm SAU quyền (thứ 
 - **Việc của cả văn bản** (`hoan_thanh`, `mo_lai`, `huy_viec`, `doi_han`, `de_nghi_gia_han`, `duyet_gia_han`): trưởng bộ phận chỉ khi bộ phận
   mình là `bo_phan_chu_tri`; lãnh đạo có danh sách phụ trách chỉ khi `bo_phan_chu_tri` trong danh sách (như giao việc). Không ⇒ `403`.
   Bộ phận phối hợp (và lãnh đạo phụ trách nó) chỉ cập nhật tiến độ và phân công người của mình.
-- `cap_nhat_tien_do` `{tien_do_phan_tram? (0-100), trang_thai? ("dang_xu_ly"), ghi_chu_tien_do?}`: chỉ khi đang làm; `trang_thai` khác
+- `cap_nhat_tien_do` `{tien_do_phan_tram? (0-100), trang_thai? ("dang_xu_ly"), ghi_chu_tien_do?}`: công chức phải là chủ trì hoặc phối hợp
+  (điều kiện `xu_ly`; người chỉ được chia sẻ chỉ xem); chỉ khi đang làm; `trang_thai` khác
   `dang_xu_ly` ⇒ `422 trang_thai_sai`.
 - `hoan_thanh` `{trang_thai: "hoan_thanh", ngay_hoan_thanh, ket_qua?}`: chỉ khi đang làm; thiếu ngày ⇒ `400 du_lieu_sai`; ngày sau hôm nay
   (giờ VN) ⇒ `422 han_sai`.
@@ -94,7 +95,9 @@ Quyền theo `quyen.json`; ràng buộc dưới đây kiểm SAU quyền (thứ 
 - `de_nghi_gia_han`: `id` = mã đề nghị mới (UUIDv7), không `base_version`, `du_lieu` `{van_ban, han_de_nghi, ly_do?}`. Văn bản phải đang làm,
   có `han_xu_ly`, chưa có đề nghị `cho` (không ⇒ `422 trang_thai_sai`); `han_de_nghi` phải sau `han_xu_ly` (⇒ `422 han_sai`).
 - `duyet_gia_han`: `id` = mã đề nghị, `base_version` = `version` của đề nghị (trong `van_ban.gia_han[]`), `du_lieu` `{dong_y: bool}`. Đề nghị
-  không `cho` ⇒ `422 trang_thai_sai`; `base_version` cũ ⇒ `409 xung_dot`. Đồng ý ⇒ `han_xu_ly` = `han_de_nghi` trong cùng giao dịch.
+  có phiên bản mới hơn `base_version` (người khác vừa duyệt) ⇒ `409 xung_dot` kèm văn bản; đề nghị không `cho` ⇒ `422 trang_thai_sai`. Đồng ý ⇒
+  `han_xu_ly` = `han_de_nghi` trong cùng giao dịch; hạn hiện tại đã bằng/sau hạn đề nghị (đổi hạn sau khi đề nghị) hoặc hạn đề nghị trước ngày
+  nhận ⇒ `422 han_sai` kèm văn bản (không rút hạn về) - từ chối vẫn được.
 - Hai lệnh gia hạn tăng `version` của VĂN BẢN (trường `gia_han`, và `han_xu_ly` khi đồng ý) và trả văn bản đã chiếu làm `ban_ghi` (kể cả khi
   gửi lại ⇒ `trung`). Lệnh đổi hạn soạn trên phiên bản trước khi duyệt ⇒ `409 xung_dot` (cùng trường `han_xu_ly`).
 

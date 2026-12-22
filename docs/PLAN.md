@@ -942,8 +942,10 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > bản nên thu hồi/chiếu/nén đi cùng văn bản, không cần sửa `tmylink-sync`; việc của CẢ văn bản (hoàn thành, mở lại, huỷ, đổi hạn, gia hạn)
 > chỉ bộ phận chủ trì + lãnh đạo phụ trách nó (siết hơn quyen.json - ghi chú `hoan_thanh`); huỷ chỉ lãnh đạo mở lại.
 > Mốc A (nhánh `tt4/moc-a-lenh-tien-do`, 22/12): `server/src/don-vi.ts` (`kiemTienDo`, `deNghiGiaHan`, `duyetGiaHan`, `vanBanDu`), khuôn
-> trường ở `van-ban.ts`, `test/tien-do.test.ts` (5 test, thử ngược đỏ), 129 test + typecheck + lint ĐẠT; `dong-bo.md` mục 3a; T52; staging
-> `ea5b3c29`: `nghiem-thu-thu.mjs` ĐẠT (thêm 8 mục TT4).
+> trường ở `van-ban.ts`, `test/tien-do.test.ts` (11 test, thử ngược đỏ), 130 test + typecheck + lint ĐẠT; `dong-bo.md` mục 3a; T52; staging
+> `546086b2`: `nghiem-thu-thu.mjs` ĐẠT (thêm 8 mục TT4). Rà opus PR #147 ĐẠT CÓ GÓP Ý, đã sửa: điều kiện mới `xu_ly`
+> (chủ trì/phối hợp, KHÔNG chia_se) cho `cap_nhat_tien_do` + `them_tep`; duyệt gia hạn không rút hạn về (`han_sai`) + kiểm ngày nhận; hai người
+> duyệt ⇒ `xung_dot` kèm văn bản; `doi_han` qua kiểm chủ trì; `phu_thuoc_loi` cho gia hạn trên văn bản tạo lỗi.
 
 - [ ] Màn kích hoạt (quét QR / gõ mã), khoá app bắt buộc, App Link `tmylink.tsumind.com/kich-hoat` (`assetlinks.json`)
 - [ ] Sổ văn bản đọc/ghi qua `tmylink-sync`; giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
