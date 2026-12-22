@@ -22,6 +22,14 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **22/12 - TT4 mốc B mã XONG, PR #148 mở** (nhánh `tt4/moc-b-khoa-thiet-bi`): crate `tmylink-khoa` (Windows CNG TPM ⇒ KSP, `unsafe`
+  chỉ `cng.rs`; job CI mới `khoa-windows` chạy CNG thật), FFI `device_key.rs` + `unit_activation_code`/`unit_qr_scan_luma`; Android
+  `DeviceKey.kt` (Keystore/StrongBox, màn khoá bắt buộc, xác thực hạn 4 giờ) + kênh `unit_link`; App Link bí danh bật theo `TMY_UNIT`,
+  `assetlinks.json`; Dart `RustUnitActivator` + `UnitActivationPage`, PIN bắt buộc, không tắt PIN khi đã kích hoạt; 18 test + golden 4 cỡ;
+  T53 cập nhật. `network-egress.json` vẫn chờ `XD-0088`. **Còn**: CI xanh (Kotlin + Windows CNG chỉ kiểm được trên CI), rà opus độc lập
+  ⇒ sửa góp ý ⇒ gộp qua `duyet-pr.py` (làn C: có workflow). Sau gộp: **mốc C** (`UnitRepository`, xử lý `device_key.auth_required`
+  bằng hỏi xác thực lại). 👤 nghiệm thu trên Windows + Android thật ở cuối TT4.
+
 - **22/12 - TT4 mốc A ĐÃ GỘP (PR #147, `c143d35`)**: lệnh `cap_nhat_tien_do`, `hoan_thanh`, `mo_lai`, `huy_viec`, `doi_han`,
   `phan_cong_trong_bo_phan`, `de_nghi_gia_han`, `duyet_gia_han` (gia hạn nhúng `van_ban.gia_han[]`); điều kiện quyền mới `xu_ly` (chủ trì/phối hợp,
   KHÔNG chia_se). 130 test ĐẠT; rà opus 2 lượt ĐẠT CÓ GÓP Ý, đã sửa hết; staging `bb947733` nghiệm thu ĐẠT. AKB `LES-20261222-2229-49a7`
