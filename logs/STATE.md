@@ -27,7 +27,7 @@
   Phase TT3). Test bộ máy với máy chủ giả `tests/may_gia.rs` XONG (6 kịch bản, thử ngược đỏ). FFI `api/unit_sync.rs` XONG (Flutter 3.50.3
   + codegen 2.13.0 đã cài ở `~/tools`). Tài liệu XONG (THREAT_MODEL T56/T61/T66, ARCHITECTURE, dong-bo.md, openapi kích hoạt). **Bước kế** (ngữ cảnh mới): mở PR
   nhánh này ⇒ rà opus độc lập làn C (rust.yml đổi) ⇒ chạy `hai_thiet_bi` trên staging
-  (`set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; set +a`, `TMYLINK_API_GOC=https://api-thu-tmylink.tsumind.com`) ⇒ tài liệu ⇒ PR (làn C).
+  (`set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; set +a`, `TMYLINK_API_GOC=https://api-thu-tmylink.tsumind.com`) ⇒ job CI chạy `hai_thiet_bi` với máy chủ local.
   Máy mới thiếu nightly + cargo-fuzz (fuzz `sync_message` chưa chạy cục bộ - CI chạy). Phiếu `20261222_XD-day-github` ĐÓNG.
 
 - **22/12 - TT3 mốc A (máy chủ) XONG mã + nghiệm thu staging** (nhánh `tt3/dong-bo-may-chu`): `GET /v1/thay-doi` (lọc quyền, `thu_hoi` chỉ tới
