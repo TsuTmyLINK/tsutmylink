@@ -22,7 +22,10 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- **22/12 - PR thay Dependabot #133 và #141** (nhánh `deps/rusqlite-0.44-sqlite3mc-208`): rusqlite 0.44 kéo libsqlite3-sys 0.41.0 ⇒ `[patch]`
+- **22/12 - PR #143 thay Dependabot #134** (nhánh `deps/sqlite3mc-2-8-0`): sqlite3mc-src 208 (SQLite3MC 2.8.0) gốc + fuzz; 2.8.0 thêm lược đồ
+  `aes256gcm` mặc định BẬT ⇒ bản vá thêm `-DHAVE_CIPHER_AES256GCM=0` + test `only_sqlcipher_scheme_is_compiled_in` (thử ngược đỏ). Tệp mẫu
+  `kho-sqlite3mc-2.7.1.tmydb` sinh trước khi nâng; kiểm chéo SQLCipher 4.12.0 ĐẠT; phiếu `docs/security/ra-soat-sqlite3mc-2-8-0.md`.
+- **22/12 - PR #142 (ĐÃ GỘP `09edd7b`) thay Dependabot #133 và #141** (nhánh `deps/rusqlite-0.44-sqlite3mc-208`): rusqlite 0.44 kéo libsqlite3-sys 0.41.0 ⇒ `[patch]`
   0.40.0 bị bỏ qua, kho dựng SQLite gốc không mã hoá (Store::open từ chối mở ⇒ CI đỏ, không lộ dữ liệu). Bản vá `third_party` lên 0.41.0,
   giữ bindings SQLite 3.54.1 (TMYLINK.md điểm 4), bước CI chặn `[patch]` không dùng, test khớp bindings, vet/deny ĐẠT. Rà opus ĐẠT CÓ GÓP Ý
   (đã xử lý). AKB `LES-20261222-1805-07fa`; phiếu `KN-0070` gửi bộ quy ước + tsuscan (tsuscan dùng cùng bản vá, rusqlite 0.43). Gộp xong ⇒
