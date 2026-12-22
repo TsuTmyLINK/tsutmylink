@@ -3213,6 +3213,246 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xuất'**
   String get trackingExport;
+
+  /// No description provided for @unitModeSection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chế độ Đơn vị (thử nghiệm)'**
+  String get unitModeSection;
+
+  /// No description provided for @unitModeEntry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích hoạt tài khoản đơn vị'**
+  String get unitModeEntry;
+
+  /// No description provided for @unitModeEntryHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng mã hoặc mã QR quản trị đơn vị cấp. Bản thử nghiệm: chỉ máy chủ thử, dữ liệu giả.'**
+  String get unitModeEntryHelp;
+
+  /// No description provided for @unitModeActiveEntry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kích hoạt: {unitName}'**
+  String unitModeActiveEntry(String unitName);
+
+  /// No description provided for @unitActivateTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích hoạt chế độ Đơn vị'**
+  String get unitActivateTitle;
+
+  /// No description provided for @unitActivateIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mã kích hoạt 12 ký tự quản trị đơn vị cấp cho bạn, hoặc dán liên kết kích hoạt. Mỗi mã dùng một lần, hết hạn sau 24 giờ.'**
+  String get unitActivateIntro;
+
+  /// No description provided for @unitCodeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã kích hoạt'**
+  String get unitCodeLabel;
+
+  /// No description provided for @unitCodeHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'XXXX-XXXX-XXXX'**
+  String get unitCodeHint;
+
+  /// No description provided for @unitCodeInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã gồm 12 chữ và số (có thể có gạch ngang), hoặc là liên kết kích hoạt.'**
+  String get unitCodeInvalid;
+
+  /// No description provided for @unitScanQr.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét mã QR kích hoạt'**
+  String get unitScanQr;
+
+  /// No description provided for @unitScanHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa mã QR kích hoạt vào khung hình.'**
+  String get unitScanHelp;
+
+  /// No description provided for @unitActivateAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích hoạt'**
+  String get unitActivateAction;
+
+  /// No description provided for @unitActivating.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo khoá thiết bị và kích hoạt…'**
+  String get unitActivating;
+
+  /// No description provided for @unitNeedLockTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần đặt mã PIN khoá app'**
+  String get unitNeedLockTitle;
+
+  /// No description provided for @unitNeedLockBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu đơn vị chỉ mở trên máy có khoá app. Đặt mã PIN trước khi kích hoạt.'**
+  String get unitNeedLockBody;
+
+  /// No description provided for @unitSetPin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt mã PIN'**
+  String get unitSetPin;
+
+  /// No description provided for @unitConfirmTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra thông tin'**
+  String get unitConfirmTitle;
+
+  /// No description provided for @unitConfirmBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này vừa được gắn với tài khoản dưới đây. Đúng là bạn?'**
+  String get unitConfirmBody;
+
+  /// No description provided for @unitFullName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Họ tên'**
+  String get unitFullName;
+
+  /// No description provided for @unitUnitName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn vị'**
+  String get unitUnitName;
+
+  /// No description provided for @unitConfirmYes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đúng, hoàn tất'**
+  String get unitConfirmYes;
+
+  /// No description provided for @unitConfirmNo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không phải tôi'**
+  String get unitConfirmNo;
+
+  /// No description provided for @unitNotMeDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá kích hoạt trên máy này. Báo quản trị đơn vị thu hồi thiết bị và cấp mã mới.'**
+  String get unitNotMeDone;
+
+  /// No description provided for @unitActivatedInfo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kích hoạt chế độ Đơn vị.'**
+  String get unitActivatedInfo;
+
+  /// No description provided for @unitKeyHardware.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoá thiết bị nằm trong chip bảo mật của máy.'**
+  String get unitKeyHardware;
+
+  /// No description provided for @unitKeySoftware.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy không có chip bảo mật dùng được: khoá thiết bị được bảo vệ bằng tài khoản Windows.'**
+  String get unitKeySoftware;
+
+  /// No description provided for @unitLeave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời đơn vị trên máy này'**
+  String get unitLeave;
+
+  /// No description provided for @unitLeaveTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời đơn vị trên máy này?'**
+  String get unitLeaveTitle;
+
+  /// No description provided for @unitLeaveBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản sao dữ liệu đơn vị và khoá thiết bị trên máy này bị xoá; dữ liệu trên máy chủ không đổi. Muốn dùng lại cần mã kích hoạt mới. Báo quản trị đơn vị thu hồi thiết bị.'**
+  String get unitLeaveBody;
+
+  /// No description provided for @unitLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã rời đơn vị trên máy này.'**
+  String get unitLeft;
+
+  /// No description provided for @unitErrCode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã không đúng, đã dùng hoặc đã hết hạn. Xin quản trị đơn vị cấp mã mới.'**
+  String get unitErrCode;
+
+  /// No description provided for @unitErrTooManyDevices.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài khoản đã có đủ số thiết bị. Nhờ quản trị đơn vị thu hồi một thiết bị cũ.'**
+  String get unitErrTooManyDevices;
+
+  /// No description provided for @unitErrRateLimited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử quá nhiều lần. Chờ 15 phút rồi thử lại.'**
+  String get unitErrRateLimited;
+
+  /// No description provided for @unitErrNetwork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không kết nối được máy chủ đơn vị. Kiểm tra mạng rồi thử lại.'**
+  String get unitErrNetwork;
+
+  /// No description provided for @unitErrNoLockScreen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy chưa đặt màn khoá (mã PIN, hình vẽ hoặc mật khẩu). Đặt màn khoá trong Cài đặt của máy rồi thử lại.'**
+  String get unitErrNoLockScreen;
+
+  /// No description provided for @unitErrKeyStore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kho khoá của máy báo lỗi, chưa tạo được khoá thiết bị.'**
+  String get unitErrKeyStore;
+
+  /// No description provided for @unitErrGeneric.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa kích hoạt được ({code}). Thử lại sau.'**
+  String unitErrGeneric(String code);
+
+  /// No description provided for @unitLockRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng chế độ Đơn vị nên không tắt được khoá app. Rời đơn vị trên máy này trước nếu muốn tắt.'**
+  String get unitLockRequired;
+
+  /// No description provided for @unitErrSavedServerOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy chủ đã nhận kích hoạt nhưng máy này không lưu được. Nhờ quản trị đơn vị thu hồi thiết bị này rồi cấp mã mới.'**
+  String get unitErrSavedServerOnly;
+
+  /// No description provided for @unitErrBadKey.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy chủ không nhận khoá thiết bị của máy này. Thử lại; vẫn lỗi thì báo quản trị đơn vị.'**
+  String get unitErrBadKey;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

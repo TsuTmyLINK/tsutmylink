@@ -5,6 +5,7 @@
 pub mod attachments;
 pub mod backup;
 pub mod dashboard;
+pub mod device_key;
 pub mod directory;
 pub mod documents;
 pub mod error;

@@ -18,6 +18,10 @@ class MainActivity : FlutterFragmentActivity() {
     private var multicast: WifiManager.MulticastLock? = null
     private val update by lazy { UpdateBridge(this) }
     private val guard by lazy { GuardBridge(this) }
+    private val deviceKey by lazy { DeviceKey(this) }
+    // Liên kết kích hoạt chưa giao cho Dart (TT4) + kênh để báo liên kết mới khi app đang chạy.
+    private var unitLink: String? = null
+    private var unitLinkChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,6 +29,21 @@ class MainActivity : FlutterFragmentActivity() {
         guard.apply()
         // Đã mở ⇒ lần cập nhật hiện tại không cần tự mở lại nữa (APP_INTEGRITY.md 2.7.2, `Relaunch`).
         Relaunch.markHandled(this)
+        takeUnitLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (takeUnitLink(intent)) unitLinkChannel?.invokeMethod("onLink", null)
+    }
+
+    // Chỉ nhận đúng liên kết kích hoạt (bí danh `.UnitActivationLink`); mã trong `#...` do lõi Rust kiểm khuôn.
+    private fun takeUnitLink(intent: Intent?): Boolean {
+        val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return false
+        if (!DeviceKeyRules.isActivationLink(link)) return false
+        unitLink = link
+        return true
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -71,6 +90,19 @@ class MainActivity : FlutterFragmentActivity() {
         // Chống chụp màn hình + tự kiểm bản chính thức (P11).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/guard")
             .setMethodCallHandler { call, result -> guard.handle(call, result) }
+        // Khoá thiết bị chế độ Đơn vị (TT4, THREAT_MODEL T53): Android Keystore, khoá riêng không rời kho.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/device_key")
+            .setMethodCallHandler { call, result -> deviceKey.handle(call, result) }
+        unitLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/unit_link").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "take") {
+                    result.success(unitLink)
+                    unitLink = null
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         // Xuất sổ văn bản (P5): người dùng chọn nơi lưu qua Storage Access Framework; không cần quyền bộ nhớ.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/save_file")
             .setMethodCallHandler { call, result ->

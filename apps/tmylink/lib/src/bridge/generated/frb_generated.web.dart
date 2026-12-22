@@ -10,6 +10,7 @@ import 'api.dart';
 import 'api/attachments.dart';
 import 'api/backup.dart';
 import 'api/dashboard.dart';
+import 'api/device_key.dart';
 import 'api/directory.dart';
 import 'api/documents.dart';
 import 'api/error.dart';
@@ -291,6 +292,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceIdentityDto dco_decode_device_identity_dto(dynamic raw);
 
   @protected
+  DeviceKeyCreated dco_decode_device_key_created(dynamic raw);
+
+  @protected
   DiscoveredPeerDto dco_decode_discovered_peer_dto(dynamic raw);
 
   @protected
@@ -493,6 +497,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UpdatePackage? dco_decode_opt_box_autoadd_update_package(dynamic raw);
+
+  @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
 
   @protected
   PackPreview dco_decode_pack_preview(dynamic raw);
@@ -868,6 +875,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceIdentityDto sse_decode_device_identity_dto(SseDeserializer deserializer);
 
   @protected
+  DeviceKeyCreated sse_decode_device_key_created(SseDeserializer deserializer);
+
+  @protected
   DiscoveredPeerDto sse_decode_discovered_peer_dto(SseDeserializer deserializer);
 
   @protected
@@ -1070,6 +1080,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UpdatePackage? sse_decode_opt_box_autoadd_update_package(SseDeserializer deserializer);
+
+  @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
   PackPreview sse_decode_pack_preview(SseDeserializer deserializer);
@@ -1483,6 +1496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_device_identity_dto(DeviceIdentityDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_device_key_created(DeviceKeyCreated self, SseSerializer serializer);
+
+  @protected
   void sse_encode_discovered_peer_dto(DiscoveredPeerDto self, SseSerializer serializer);
 
   @protected
@@ -1685,6 +1701,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_update_package(UpdatePackage? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
 
   @protected
   void sse_encode_pack_preview(PackPreview self, SseSerializer serializer);

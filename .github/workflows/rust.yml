@@ -114,6 +114,26 @@ jobs:
           fi
           grep -q "TMY_DANHBA_NGUON chỉ dùng cho bản dựng debug" <<<"$out" || { echo "$out" | tail -20; exit 1; }
 
+  khoa-windows:
+    # Khoá thiết bị Windows (TT4, THREAT_MODEL T53): crate duy nhất có `unsafe` gọi ncrypt.dll - clippy + test CNG THẬT (sinh, ký,
+    # kiểm chữ ký bằng aws-lc-rs, xoá) chỉ chạy được trên Windows.
+    name: Khoá thiết bị Windows (CNG)
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: '0'
+      # aws-lc-sys (chỉ dev-dependency kiểm chữ ký) dựng ở chế độ debug cần NASM - runner không có; dùng tệp đối tượng dựng
+      # sẵn nằm trong chính crate đã ghim ở Cargo.lock (không tải gì thêm).
+      AWS_LC_SYS_PREBUILT_NASM: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Toolchain ghim trong rust-toolchain.toml
+        run: rustup show active-toolchain
+      - run: cargo clippy -p tmylink-khoa --all-targets --locked -- -D warnings
+      - run: cargo test -p tmylink-khoa --locked -- --nocapture
+
   fuzz:
     # Mỗi đích một job (P11 M5, 09/12/2026): chạy tuần tự 5 x 600 s vượt timeout 40 phút nên lượt lịch 07/12 bị huỷ.
     name: Fuzz ${{ matrix.target }}

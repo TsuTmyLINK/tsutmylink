@@ -931,7 +931,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 
 **Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
 
-### Phase TT4 - App: chế độ Đơn vị - 🟡 mốc A (máy chủ) XONG 22/12
+### Phase TT4 - App: chế độ Đơn vị - 🟡 mốc A (máy chủ) XONG 22/12, mốc B (khoá thiết bị + kích hoạt) mã xong 22/12
 
 > Chia 4 mốc (chủ dự án duyệt 22/12), mỗi mốc một nhánh/PR + rà opus độc lập: **A - lệnh còn thiếu ở máy chủ** (tiến độ, hoàn thành, mở lại,
 > huỷ, đổi hạn, phân công trong bộ phận, đề nghị + duyệt gia hạn); **B - khoá thiết bị + kích hoạt** (Android Keystore/StrongBox, Windows CNG
@@ -947,7 +947,12 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > (chủ trì/phối hợp, KHÔNG chia_se) cho `cap_nhat_tien_do` + `them_tep`; duyệt gia hạn không rút hạn về (`han_sai`) + kiểm ngày nhận; hai người
 > duyệt ⇒ `xung_dot` kèm văn bản; `doi_han` qua kiểm chủ trì; `phu_thuoc_loi` cho gia hạn trên văn bản tạo lỗi.
 
-- [ ] Màn kích hoạt (quét QR / gõ mã), khoá app bắt buộc, App Link `tmylink.tsumind.com/kich-hoat` (`assetlinks.json`)
+- [x] Màn kích hoạt (quét QR / gõ mã), khoá app bắt buộc, App Link `tmylink.tsumind.com/kich-hoat` (`assetlinks.json`) - mốc B 22/12
+  (nhánh `tt4/moc-b-khoa-thiet-bi`): crate `tmylink-khoa` (Windows CNG TPM ⇒ KSP, `unsafe` chỉ ở `cng.rs`, SPKI kiểm với openssl),
+  FFI `device_key.rs` + `unit_activation_code`/`unit_qr_scan_luma`; Android `DeviceKey.kt` (Keystore/StrongBox, màn khoá bắt buộc,
+  xác thực hạn 4 giờ, `setUnlockedDeviceRequired`) + kênh `unit_link`; App Link bí danh `.UnitActivationLink` bật theo `TMY_UNIT`;
+  Dart `RustUnitActivator` (lỗi ⇒ dọn khoá + bản đệm), `UnitActivationPage`, không tắt PIN khi đã kích hoạt; test + golden 4 cỡ.
+  `network-egress.json` vẫn chờ `XD-0088` (chỉ bản dựng staging gọi máy chủ thử). Chưa thử trên máy Windows/Android thật (👤 nghiệm thu).
 - [ ] Sổ văn bản đọc/ghi qua `tmylink-sync`; giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
   ký đến/đi; Công chức: "Việc của tôi"); trạng thái kết nối + "Chưa gửi"; giao việc, gia hạn (đề nghị/duyệt), hoàn thành
 - [ ] Chế độ Trên máy giữ nguyên cho người chưa có tài khoản; chuyển qua lại không lẫn dữ liệu hai chế độ
@@ -995,6 +1000,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [ ] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (sổ tay sự cố mở rộng từ QT5)
 - [ ] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (nâng khi nạp); khôi phục ⇒ "thế hệ" mới trong con trỏ/phiên để con trỏ cũ (≤ seq
   mới) bị `410` thay vì lặng lẽ bỏ sót lịch sử mới; xét lại `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT (kéo, ảnh chụp, nối lại WebSocket)
+- [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
 - [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
 - [ ] Website: trang `/kich-hoat/` (cài APK, bật cài từ nguồn này, quét QR), cập nhật `/tai-ve/`, giới thiệu, hướng dẫn cho Quản trị đơn vị;
   phiếu `WEB` cho website chính

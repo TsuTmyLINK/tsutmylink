@@ -28,6 +28,8 @@ tmylink-link.workspace = true
 tsulink.workspace = true
 # Chế độ Đơn vị (ADR-0022, TT3): bộ máy đồng bộ + lớp mạng thật (HTTPS + WebSocket).
 tmylink-sync = { workspace = true, features = ["mang"] }
+# Khoá thiết bị Windows (CNG/TPM) cho chế độ Đơn vị (TT4); ngoài Windows mọi hàm trả `KhongHoTro`.
+tmylink-khoa.workspace = true
 serde_json.workspace = true
 # Mã QR ghép đôi: vẽ (ma trận, Dart tự tô) + quét từ khung camera bằng Rust thuần - KHÔNG ML Kit (ADR-0009).
 qrcode = { version = "0.15.0", default-features = false }

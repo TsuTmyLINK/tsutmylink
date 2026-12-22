@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.tsumind.tmylink",
+      "sha256_cert_fingerprints": ["94:DA:30:01:56:52:8B:EB:93:3B:6C:1B:98:00:AD:14:FE:11:14:6D:EE:F7:B5:A4:C5:46:63:0B:F7:1B:EF:3C"]
+    }
+  }
+]

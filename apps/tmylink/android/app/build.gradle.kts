@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -26,6 +28,9 @@ android {
         // (Flutter cộng 1000 × ABI ⇒ bản arm64 và universal lệch mã) - release.yml dựng riêng từng tệp.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Chế độ Đơn vị (TT4) CHỈ ở bản dựng `--dart-define=TMY_UNIT=staging` (chờ phiếu XD-0088): App Link `kich-hoat` bật theo
+        // cùng cờ để bản phát hành không nhận liên kết mà app chưa xử lý. Flutter truyền dart-define cho Gradle dạng base64.
+        manifestPlaceholders["unitLinkEnabled"] = (dartDefines()["TMY_UNIT"] == "staging").toString()
     }
 
     // Kênh phát hành (ADR-0012 mục 2.1): `github` (APK, PackageInstaller, quyền REQUEST_INSTALL_PACKAGES chỉ ở src/github) và `play`
@@ -83,3 +88,11 @@ dependencies {
     "playImplementation"("com.google.android.play:app-update:2.1.0")
     testImplementation("junit:junit:4.13.2")
 }
+
+// Đọc `--dart-define` (thuộc tính `dart-defines`: các cặp `KHOA=giatri` mã base64, ngăn bằng dấu phẩy).
+fun dartDefines(): Map<String, String> =
+    (project.findProperty("dart-defines") as String?).orEmpty()
+        .split(",")
+        .mapNotNull { runCatching { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }.getOrNull() }
+        .mapNotNull { it.split("=", limit = 2).takeIf { p -> p.size == 2 }?.let { p -> p[0] to p[1] } }
+        .toMap()

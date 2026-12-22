@@ -305,6 +305,56 @@ impl KyThietBi for KyDart {
     }
 }
 
+// ---------------------------------------------------------------- mã kích hoạt
+
+/// Liên kết kích hoạt quản trị cấp (`server/src/quan-tri.ts`): `https://tmylink.tsumind.com/kich-hoat#<MÃ>`. Mã nằm sau
+/// `#` nên không bao giờ tới máy chủ website hay nhật ký truy cập.
+const LIEN_KET_KICH_HOAT: &str = "https://tmylink.tsumind.com/kich-hoat";
+const CROCKFORD: &str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const DO_DAI_MA: usize = 12;
+
+/// Rút mã kích hoạt từ chữ người dùng gõ/dán (mã trần hoặc liên kết kích hoạt) hoặc nội dung QR, chuẩn hoá như máy chủ
+/// (`chuanHoaMa`: bỏ khoảng trắng/gạch, viết hoa, I/L ⇒ 1, O ⇒ 0). Sai khuôn hoặc liên kết khác ⇒ `None`.
+#[frb(sync)]
+#[must_use]
+pub fn unit_activation_code(input: String) -> Option<String> {
+    let s = input.trim();
+    if s.len() > 128 {
+        return None;
+    }
+    let ma = match s.split_once('#') {
+        Some((dau, ma)) => {
+            let dau = dau.strip_suffix('/').unwrap_or(dau);
+            if !dau.eq_ignore_ascii_case(LIEN_KET_KICH_HOAT) {
+                return None;
+            }
+            ma
+        }
+        None if s.contains(':') || s.contains('/') => return None,
+        None => s,
+    };
+    let ma: String = ma
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-')
+        .map(|c| match c.to_ascii_uppercase() {
+            'I' | 'L' => '1',
+            'O' => '0',
+            c => c,
+        })
+        .collect();
+    (ma.len() == DO_DAI_MA && ma.chars().all(|c| CROCKFORD.contains(c))).then_some(ma)
+}
+
+/// Tìm liên kết kích hoạt trong ảnh xám (kênh Y của khung camera) ⇒ mã đã chuẩn hoá. Không thấy ⇒ `None`. Giải mã bằng
+/// Rust thuần như ghép đôi (không SDK nhận dạng có mạng).
+#[must_use]
+pub fn unit_qr_scan_luma(width: u32, height: u32, row_stride: u32, luma: Vec<u8>) -> Option<String> {
+    super::link::quet_qr(width, height, row_stride, &luma, |s| {
+        unit_activation_code(s.to_owned()).is_some()
+    })
+    .and_then(unit_activation_code)
+}
+
 // ---------------------------------------------------------------- API
 
 /// Kích hoạt thiết bị bằng `code` quản trị cấp (QR hoặc gõ tay). Tạo bản đệm mới ở `cache_path` (phải chưa kích hoạt) và
@@ -493,6 +543,53 @@ impl UnitSync {
 mod tests {
     use super::*;
     use tmylink_sync::{DanhTinh, TomTat};
+
+    #[test]
+    fn ma_kich_hoat_tu_lien_ket_va_chu_go() {
+        let ma = |s: &str| unit_activation_code(s.to_owned());
+        assert_eq!(ma("ABCD-EFGH-JKMN").as_deref(), Some("ABCDEFGHJKMN"));
+        assert_eq!(ma("  abcd efgh jkmn ").as_deref(), Some("ABCDEFGHJKMN"));
+        // Crockford: I/L ⇒ 1, O ⇒ 0.
+        assert_eq!(ma("ilo0-1234-5678").as_deref(), Some("110012345678"));
+        assert_eq!(
+            ma("https://tmylink.tsumind.com/kich-hoat#ABCDEFGHJKMN").as_deref(),
+            Some("ABCDEFGHJKMN")
+        );
+        assert_eq!(
+            ma("HTTPS://TMYLINK.TSUMIND.COM/kich-hoat/#abcd-efgh-jkmn").as_deref(),
+            Some("ABCDEFGHJKMN")
+        );
+        for sai in [
+            "",
+            "ABCDEFGHJKM",   // 11 ký tự
+            "ABCDEFGHJKMNP", // 13 ký tự
+            "ABCDEFGHJKMU",  // U không thuộc Crockford
+            "https://tmylink.tsumind.com.evil.vn/kich-hoat#ABCDEFGHJKMN",
+            "https://evil.vn/kich-hoat#ABCDEFGHJKMN",
+            "http://tmylink.tsumind.com/kich-hoat#ABCDEFGHJKMN", // không https
+            "tsulink:ABCDEFGHJKMN",
+            "tmylink.tsumind.com/ABCDEFGHJKMN",
+            "ABCDÉFGHJKMN",
+        ] {
+            assert_eq!(ma(sai), None, "{sai}");
+        }
+        assert_eq!(ma(&"A".repeat(200)), None);
+    }
+
+    #[test]
+    fn quet_qr_kich_hoat_bo_qua_anh_hong() {
+        assert_eq!(unit_qr_scan_luma(0, 10, 10, vec![0; 100]), None);
+        assert_eq!(unit_qr_scan_luma(10, 10, 10, vec![255; 50]), None);
+        assert_eq!(unit_qr_scan_luma(16, 16, 16, vec![255; 256]), None);
+        let (s, img) =
+            super::super::link::tests::ve_qr("https://tmylink.tsumind.com/kich-hoat#abcd-efgh-jkmn");
+        assert_eq!(unit_qr_scan_luma(s, s, s, img).as_deref(), Some("ABCDEFGHJKMN"));
+        // QR ghép đôi TsuLink hoặc trang khác ⇒ bỏ qua.
+        let (s, img) = super::super::link::tests::ve_qr("tsulink:1?app=tmylink&fp=AB");
+        assert_eq!(unit_qr_scan_luma(s, s, s, img), None);
+        let (s, img) = super::super::link::tests::ve_qr("https://evil.vn/kich-hoat#ABCDEFGHJKMN");
+        assert_eq!(unit_qr_scan_luma(s, s, s, img), None);
+    }
 
     fn ky_rong() -> impl Fn(Vec<u8>) -> DartFnFuture<Vec<u8>> + Send + Sync + 'static {
         |_| Box::pin(async { Vec::new() })
