@@ -3,7 +3,7 @@
 - **Mã phiếu**: BG-0024
 - **Từ**: `agent-tsutmylink` (phiên rà soát sau cài lại máy) - **Đến**: phiên sau của `agent-tsutmylink`
 - **Thời điểm**: 22/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: MỞ (chờ 👤 nghiệm thu staging)
 - **Mô hình**: Opus (bảo mật, xác thực, quyền)
 
 ## 1. Bối cảnh
@@ -71,9 +71,15 @@
   tai_khoan_don_vi)` để một tài khoản đơn vị không gắn cho hai người; (c) `tao_don_vi` băm `{ten, bo_phan: JSON mảng tên, ho_ten, chuc_vu}`,
   gắn băm `{tai_khoan, tai_khoan_don_vi}`, gỡ băm `don_vi.go_gan` + `{tai_khoan}`; (d) phần thuần dùng chung đặt ở `admin/worker/lenh-don-vi.ts`
   (giao diện import thẳng).
-- Còn mục 2.11: gộp, deploy staging, nghiệm thu thật, 👤 duyệt bố cục. Xem STATE.
+- Rà opus độc lập ĐẠT CÓ GÓP Ý, đã sửa hết (`9b629ba`). PR #139 ĐÃ GỘP (`fbbe758`). Staging: D1 `0006` áp + Worker deploy từ máy; production: CI
+  áp `0006` + deploy (không binding `API` ⇒ 503 `chua-noi-api`).
+- Còn mục 2.11: 👤 nghiệm thu thật trên staging (cần đăng nhập Access) + duyệt bố cục. Xem STATE.
 
 ## Bài học rút ra
+
+- Trần thân lớn cho MỘT đường mà đọc thân trước bước danh tính ⇒ mọi người qua Access đẩy được thân lớn vào isolate. Nâng trần chỉ sau khi
+  kiểm rẻ (JWT nhạy + một truy vấn vai trò), rồi vẫn kiểm lại đầy đủ sau khi đọc (rà độc lập PR #139).
+- Bảng gắn quyền phụ (vd. `gan_don_vi`) phải gỡ cùng lô khi tài khoản rời vai trò/bị xoá, nếu không quyền tự "sống lại" khi nâng vai trò lại.
 
 - Sau khi dựng lại máy, tệp chưa theo dõi trên `main` có thể chỉ là bản sao cũ của nhánh đã đẩy. Đối chiếu từng tệp với các commit của nhánh
   trước khi coi là việc dở; nhánh `cuu/*` cũng phải đối chiếu (ở đây nằm gọn trong commit TT2).
