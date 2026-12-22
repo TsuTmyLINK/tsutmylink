@@ -132,20 +132,22 @@ paths:
       summary: Kéo thay đổi kể từ seq, đã lọc và chiếu theo quyền
       parameters:
         - { name: tu, in: query, required: true, schema: { type: integer, minimum: 0 } }
-        - { name: gioi_han, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+        - { name: gioi_han, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 500 } }
       responses:
         "200":
           description: Trang thay đổi
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TrangThayDoi" }
+        "400": { $ref: "#/components/responses/Loi" }
         "401": { $ref: "#/components/responses/Loi" }
         "410": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
   /v1/anh-chup:
     get:
       summary: Ảnh chụp mọi bản ghi người hỏi thấy, theo trang
       parameters:
-        - { name: trang, in: query, schema: { type: string } }
+        - { name: trang, in: query, description: "Con trỏ `trang_tiep` của trang trước; vắng = trang đầu", schema: { type: string, maxLength: 200 } }
       responses:
         "200":
           description: Một trang ảnh chụp
@@ -160,14 +162,21 @@ paths:
                   ban_ghi:
                     type: array
                     items: { $ref: "#/components/schemas/ThayDoi" }
-                  trang_ke: { type: [string, "null"] }
+                  trang_tiep: { type: [string, "null"], description: "null = trang cuối" }
+        "400": { $ref: "#/components/responses/Loi" }
         "401": { $ref: "#/components/responses/Loi" }
+        "410": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
   /v1/ws:
     get:
-      summary: WebSocket đẩy thay đổi (xác thực bằng thông điệp đầu tiên, xem dong-bo.md mục 4)
-      security: []
+      summary: WebSocket đẩy thay đổi (Bearer trên yêu cầu nâng cấp; thông điệp + mã đóng ở dong-bo.md mục 4)
+      parameters:
+        - { name: tu, in: query, required: true, schema: { type: integer, minimum: 0 } }
       responses:
         "101": { description: Nâng cấp WebSocket }
+        "400": { $ref: "#/components/responses/Loi" }
+        "401": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
   /v1/tep/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { $ref: "#/components/schemas/Id" } }

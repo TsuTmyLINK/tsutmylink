@@ -90,7 +90,17 @@ const V3: readonly string[] = [
      BEGIN SELECT RAISE(ABORT, 'neo chi tien'); END`,
 ];
 
-export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3];
+// V4 (TT3): đồng bộ. `thay_doi.pham_vi` = phần quyết định quyền xem của văn bản SAU lần đổi (JSON `VanBanQuyen` + `xoa`) - để biết người
+// kéo đã từng được thấy bản ghi chưa (sự kiện `thu_hoi` chỉ tới người từng thấy, dong-bo.md mục 4); dòng cũ không có (NULL ⇒ coi như đã thấy).
+// `tai_khoan.quyen_seq` = seq lần cuối vai trò/bộ phận/phụ trách đổi ⇒ con trỏ cũ hơn phải tải lại (`410`). `diem_nen` = seq lớn nhất đã nén
+// khỏi `thay_doi` (con trỏ nhỏ hơn ⇒ `410`).
+const V4: readonly string[] = [
+  `ALTER TABLE thay_doi ADD COLUMN pham_vi TEXT`,
+  `ALTER TABLE tai_khoan ADD COLUMN quyen_seq INTEGER NOT NULL DEFAULT 0`,
+  `INSERT INTO bo_dem (ten, gia_tri) VALUES ('diem_nen', 0)`,
+];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4];
 
 // Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
 export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [

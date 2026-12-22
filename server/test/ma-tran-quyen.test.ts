@@ -1,7 +1,8 @@
 // Ma trận quyền sinh tự động (ADR-0022 mục 2.4 luật 5, PLAN TT2): MỌI hành động + MỌI đối tượng xem của quyen.json × MỌI vai trò × MỌI phạm vi.
 // Kỳ vọng = dòng cho phép của quyen.json ∩ bảng CHÂN TRỊ điều kiện viết tay ở đây (độc lập với bộ kiểm `quyen.ts`) - test hỏng khi bộ kiểm hiểu
 // sai một điều kiện, khi quyen.json thêm điều kiện chưa có trong bảng, hoặc khi bậc vai trò lệch. Phần cuối chạy đầu-cuối qua `/v1/lenh` với
-// phiên thật: sai quyền ⇒ 403, không thấy ⇒ 404 giống hệt bản ghi không tồn tại, không lộ trường nào.
+// phiên thật: sai quyền ⇒ 403, không thấy ⇒ 404 giống hệt bản ghi không tồn tại, không lộ trường nào - qua /v1/lenh, /v1/thay-doi, /v1/anh-chup
+// (WebSocket dùng cùng hàm kéo - test/dong-bo.test.ts).
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import QUYEN_TEP from '../../docs/api/quyen.json';
@@ -258,6 +259,35 @@ describe('đầu-cuối: không lộ tồn tại, không lộ trường', () => 
       } else {
         expect(kq, ma).toContain('"ket_qua":"ap"');
         ver++;
+      }
+    }
+  });
+
+  it('thay-doi + anh-chup (TT3): người không thấy KHÔNG nhận id hay trường nào của văn bản, kể cả sau khi văn bản đổi; người thấy nhận đủ', async () => {
+    const m = await donViMaTran();
+    const id = uuid7();
+    const [tao] = await lenh(m.tb.ct, {
+      loai: 'tao_van_ban',
+      id,
+      du_lieu: { chieu: 'den', trich_yeu: BI_MAT, bo_phan_chu_tri: m.bp.a, nguoi_chu_tri: m.tk.a1, nguoi_phoi_hop: [m.tk.a2], han_xu_ly: '2099-01-01' },
+    });
+    expect(tao?.ket_qua).toBe('ap');
+    // Một lần đổi sau tạo: thay đổi người không thấy cũng không được lộ qua thay-doi.
+    expect((await lenh(m.tb.vt, { loai: 'sua_thong_tin_so', id, base_version: 1, du_lieu: { ghi_chu_so: BI_MAT } }))[0]?.ket_qua).toBe('ap');
+    const vb = { ...VB_A, chia_se: [] };
+    for (const ma of Object.keys(NGUOI) as Ma[]) {
+      const pv = { ten: 'e2e', c: { van_ban: vb } };
+      const thay = (QUYEN_TEP.xem.van_ban as Record<string, string[]>)[NGUOI[ma].vai_tro]?.some((d) => chanTri(ma, pv).has(d)) ?? false;
+      const phien = await phienCua(m.tb[ma]);
+      for (const duong of ['/v1/thay-doi?tu=0', '/v1/anh-chup']) {
+        const r = await goi(duong, undefined, { khoa: phien });
+        expect(r.status, `${ma} ${duong}`).toBe(200);
+        const t = await r.text();
+        if (thay) expect(t, `${ma} ${duong}`).toContain(BI_MAT);
+        else {
+          expect(t, `${ma} ${duong}`).not.toContain(BI_MAT);
+          expect(t, `${ma} ${duong}`).not.toContain(id);
+        }
       }
     }
   });

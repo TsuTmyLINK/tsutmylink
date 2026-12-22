@@ -1,6 +1,6 @@
 // Worker API đơn vị `tsutmylink-api` (ADR-0022). TT1: nền (định tuyến, giới hạn tần suất, trần thân, tiêu đề an toàn, lỗi không lộ chi tiết,
 // sao lưu hằng ngày bằng Alarm của từng DO). TT2: kích hoạt thiết bị, phiên ES256, `POST /v1/lenh` có phiên; cổng RPC `QuanTriApi` cho trang
-// quản trị. Kéo thay đổi + WebSocket (TT3), tệp (TT6) chưa mở: cần phiên rồi trả 404.
+// quản trị. TT3: kéo thay đổi, ảnh chụp, WebSocket Hibernation (dong-bo.md mục 4). Tệp (TT6) chưa mở: cần phiên rồi trả 404.
 import { DonVi } from './don-vi';
 import type { Env } from './env';
 import { kiemLo } from './lenh';
@@ -9,12 +9,11 @@ import { kichHoat, moPhien, thachThuc, xacThuc } from './phien';
 import { QuanTriApi } from './quan-tri';
 import { stubDonVi } from './sao-luu';
 import { docJson } from './than';
+import { TRANG_KEO, giaiConTro, maConTro, soTruyVan, thamSo } from './dong-bo';
 import { moThu, xuLyThu } from './thu';
 
 export { DonVi, QuanTriApi };
 
-// Điểm cuối của openapi.yaml cần phiên nhưng chưa mở (TT3, TT6): kiểm phiên TRƯỚC (không lộ gì cho người chưa đăng nhập) rồi 404.
-const CHUA_MO = new Set(['/v1/thay-doi', '/v1/anh-chup', '/v1/ws']);
 
 async function gioiHan(rl: RateLimit, khoa: string): Promise<void> {
   if (!(await rl.limit({ key: khoa })).success) throw new LoiApi('qua_nhieu');
@@ -30,6 +29,46 @@ async function guiLenh(req: Request, env: Env): Promise<Response> {
   const kq = await stubDonVi(env, dt.do_ten).apLenh(dt.thiet_bi, lo);
   if (!kq.ok) throw new LoiApi('thu_hoi');
   return json({ v: V, ket_qua: kq.ket_qua });
+}
+
+// GET /v1/thay-doi?tu=<seq>&gioi_han=<1..500>
+async function keoThayDoi(req: Request, env: Env, url: URL): Promise<Response> {
+  const dt = await xacThuc(req, env);
+  const ts = thamSo(url, ['tu', 'gioi_han']);
+  const tu = soTruyVan(ts['tu'] ?? null, Number.MAX_SAFE_INTEGER);
+  if (tu === null) throw new LoiApi('du_lieu_sai');
+  const gioiHanKeo = soTruyVan(ts['gioi_han'] ?? null, TRANG_KEO) ?? TRANG_KEO;
+  if (gioiHanKeo < 1) throw new LoiApi('du_lieu_sai');
+  await gioiHan(env.RL_KEO, dt.thiet_bi);
+  const kq = await stubDonVi(env, dt.do_ten).keoThayDoi(dt.thiet_bi, tu, gioiHanKeo);
+  if (!kq.ok) throw new LoiApi(kq.loi);
+  return json({ v: V, thay_doi: kq.thay_doi, den: kq.den, con_nua: kq.con_nua });
+}
+
+// GET /v1/anh-chup?trang=<con_tro>
+async function anhChup(req: Request, env: Env, url: URL): Promise<Response> {
+  const dt = await xacThuc(req, env);
+  const ts = thamSo(url, ['trang']);
+  const conTro = ts['trang'] === undefined ? null : giaiConTro(ts['trang']);
+  await gioiHan(env.RL_KEO, dt.thiet_bi);
+  const kq = await stubDonVi(env, dt.do_ten).anhChup(dt.thiet_bi, conTro, TRANG_KEO);
+  if (!kq.ok) throw new LoiApi(kq.loi);
+  return json({ v: V, ban_ghi: kq.ban_ghi, seq: kq.seq, trang_tiep: kq.tiep === null ? null : maConTro(kq.tiep) });
+}
+
+// GET /v1/ws?tu=<seq> (Upgrade). Xác thực bằng `Authorization: Bearer` NGAY trên yêu cầu nâng cấp: kết nối chưa xác thực không bao giờ tới DO.
+async function moWs(req: Request, env: Env, url: URL): Promise<Response> {
+  const dt = await xacThuc(req, env);
+  if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') throw new LoiApi('du_lieu_sai');
+  const ts = thamSo(url, ['tu']);
+  const tu = soTruyVan(ts['tu'] ?? null, Number.MAX_SAFE_INTEGER);
+  if (tu === null) throw new LoiApi('du_lieu_sai');
+  await gioiHan(env.RL_KEO, dt.thiet_bi);
+  return stubDonVi(env, dt.do_ten).fetch(
+    new Request(`https://don-vi.noi-bo/ws?tu=${String(tu)}`, {
+      headers: { upgrade: 'websocket', 'x-thiet-bi': dt.thiet_bi, 'x-het-han': String(dt.het_han) },
+    }),
+  );
 }
 
 async function dinhTuyen(req: Request, env: Env): Promise<Response> {
@@ -52,7 +91,13 @@ async function dinhTuyen(req: Request, env: Env): Promise<Response> {
     if (p === '/v1/phien') return moPhien(req, env);
     if (p === '/v1/lenh') return guiLenh(req, env);
   }
-  if (CHUA_MO.has(p) || p.startsWith('/v1/tep/') || p === '/v1/lenh') {
+  if (req.method === 'GET') {
+    if (p === '/v1/thay-doi') return keoThayDoi(req, env, url);
+    if (p === '/v1/anh-chup') return anhChup(req, env, url);
+    if (p === '/v1/ws') return moWs(req, env, url);
+  }
+  // Điểm cuối cần phiên nhưng chưa mở (tệp - TT6) hoặc sai phương thức: kiểm phiên TRƯỚC (không lộ gì cho người chưa đăng nhập) rồi 404.
+  if (p.startsWith('/v1/tep/') || ['/v1/lenh', '/v1/thay-doi', '/v1/anh-chup', '/v1/ws'].includes(p)) {
     await xacThuc(req, env);
     return loi('khong_tim_thay');
   }

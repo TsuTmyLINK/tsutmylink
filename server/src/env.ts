@@ -9,6 +9,7 @@ export interface Env {
   RL_LENH: RateLimit;
   RL_TAI_KHOAN: RateLimit;
   RL_DON_VI: RateLimit;
+  RL_KEO: RateLimit;
   MOI_TRUONG: 'production' | 'staging';
   TEN_MIEN: string;
   SAO_LUU_NGUOI_NHAN: string;

@@ -123,6 +123,7 @@ export interface DanhTinh {
   tai_khoan: string;
   don_vi: string;
   do_ten: string;
+  het_han: number;
 }
 
 // `Authorization: Bearer <phien>` ⇒ danh tính đã định tuyến. DO vẫn kiểm lại thiết bị + tài khoản ở từng lệnh.
@@ -139,5 +140,5 @@ export async function xacThuc(req: Request, env: Env): Promise<DanhTinh> {
   if (r === null) throw new LoiApi('chua_dang_nhap');
   if (r.thu_hoi !== 0) throw new LoiApi('thu_hoi');
   if (r.het_han < Date.now()) throw new LoiApi('phien_het_han');
-  return { thiet_bi: r.thiet_bi, tai_khoan: r.tai_khoan, don_vi: r.don_vi, do_ten: r.do_ten };
+  return { thiet_bi: r.thiet_bi, tai_khoan: r.tai_khoan, don_vi: r.don_vi, do_ten: r.do_ten, het_han: r.het_han };
 }

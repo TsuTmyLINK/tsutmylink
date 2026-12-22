@@ -874,10 +874,20 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 **Nghiệm thu**: ma trận quyền xanh 100 %; công chức A không đọc được bất kỳ trường nào của văn bản chỉ giao cho B qua mọi điểm cuối (kể cả
 `thay-doi`, `ws`, `tep`). Rà độc lập opus. **Mô hình**: Opus
 
-### Phase TT3 - Giao thức đồng bộ thời gian thực
+### Phase TT3 - Giao thức đồng bộ thời gian thực - 🟡 mốc A (máy chủ) XONG 22/12, còn mốc B (`tmylink-sync` + test hai thiết bị)
 
-- [ ] Máy chủ: `POST /v1/lenh` (idempotency, `base_version`, trộn theo trường, `409` khi cùng trường), `GET /v1/thay-doi` lọc quyền theo
-  trang, ảnh chụp khi con trỏ quá cũ, WebSocket Hibernation đẩy sự kiện đã chiếu theo quyền từng phiên, sự kiện thu hồi
+> Mốc A (nhánh `tt3/dong-bo-may-chu`): lược đồ DO V4 (`thay_doi.pham_vi`, `tai_khoan.quyen_seq`, `diem_nen`); "từng thấy" tính từ phạm vi sau mỗi
+> lần đổi (không lưu tập đã gửi theo thiết bị - không ghi khi đọc); WebSocket xác thực bằng Bearer trên yêu cầu nâng cấp (đổi đặc tả: bỏ thông
+> điệp `xac_thuc` - không có cửa sổ kết nối chưa xác thực), app gửi `ping`; lệnh `giao_viec`/`phan_phoi`/`chia_se` mở (cần để thu hồi có thật);
+> bộ phận + đơn vị thêm vào `quyen.json` `xem` (mọi vai trò). Chuyển đi: bản sao lưu lược đồ cũ (V3) KHÔNG nạp được vào DO V4 (`NAP: lược đồ`)
+> ⇒ nâng bản sao lưu khi nạp ở TT8 (production chưa có dữ liệu); `phan_cong_trong_bo_phan` + lệnh tiến độ ⇒ TT4.
+
+- [x] Máy chủ: `POST /v1/lenh` (idempotency, `base_version`, trộn theo trường, `409` khi cùng trường), `GET /v1/thay-doi` lọc quyền theo
+  trang, ảnh chụp khi con trỏ quá cũ, WebSocket Hibernation đẩy sự kiện đã chiếu theo quyền từng phiên, sự kiện thu hồi (22/12: `dong-bo.ts`
+  + khối đồng bộ trong `DonVi`, nén `thay_doi` > 30 ngày giữ dòng cuối mỗi bản ghi, `410` khi con trỏ < điểm nén hoặc quyền của chính người
+  hỏi đổi, WebSocket tối đa 2/thiết bị, mã đóng 4000/4400/4401/4408/4409, `RL_KEO` 60/phút; 16 test mới + ma trận đầu-cuối qua `thay-doi`/
+  `anh-chup` - 116 test; staging `d41cded6`: `server/scripts/do-tre-thu.mjs` ĐẠT, **p95 135 ms từ lúc gửi lệnh tới máy kia** (50 mẫu),
+  `nghiem-thu-thu.mjs` TT1+TT2 vẫn ĐẠT)
 - [ ] Lõi app: crate `tmylink-sync` (Rust) - thông điệp có phiên bản, hàng đợi lệnh bền, áp thay đổi vào bản đệm SQLCipher, thu hồi, kết nối
   lại có lùi dần; fuzz bộ đọc thông điệp; FFI qua `flutter_rust_bridge`
 - [ ] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa

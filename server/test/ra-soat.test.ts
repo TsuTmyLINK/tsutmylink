@@ -55,7 +55,11 @@ describe('bản sao lưu giả mạo (T63)', () => {
         if (t) t.dong = [];
       }],
       ['bộ đếm lệch', (b) => {
-        const d = b.bang['bo_dem']?.dong[0];
+        const d = b.bang['bo_dem']?.dong.find((x) => x[0] === 'seq');
+        if (d) d[1] = 999;
+      }],
+      ['điểm nén vượt seq', (b) => {
+        const d = b.bang['bo_dem']?.dong.find((x) => x[0] === 'diem_nen');
         if (d) d[1] = 999;
       }],
       ['chuỗi kiểm toán hỏng', (b) => {
