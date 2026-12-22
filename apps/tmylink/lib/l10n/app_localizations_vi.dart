@@ -1849,4 +1849,128 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get trackingExport => 'Xuất';
+
+  @override
+  String get unitModeSection => 'Chế độ Đơn vị (thử nghiệm)';
+
+  @override
+  String get unitModeEntry => 'Kích hoạt tài khoản đơn vị';
+
+  @override
+  String get unitModeEntryHelp =>
+      'Dùng mã hoặc mã QR quản trị đơn vị cấp. Bản thử nghiệm: chỉ máy chủ thử, dữ liệu giả.';
+
+  @override
+  String unitModeActiveEntry(String unitName) {
+    return 'Đã kích hoạt: $unitName';
+  }
+
+  @override
+  String get unitActivateTitle => 'Kích hoạt chế độ Đơn vị';
+
+  @override
+  String get unitActivateIntro =>
+      'Nhập mã kích hoạt 12 ký tự quản trị đơn vị cấp cho bạn, hoặc dán liên kết kích hoạt. Mỗi mã dùng một lần, hết hạn sau 24 giờ.';
+
+  @override
+  String get unitCodeLabel => 'Mã kích hoạt';
+
+  @override
+  String get unitCodeHint => 'XXXX-XXXX-XXXX';
+
+  @override
+  String get unitCodeInvalid => 'Mã gồm 12 chữ và số (có thể có gạch ngang), hoặc là liên kết kích hoạt.';
+
+  @override
+  String get unitScanQr => 'Quét mã QR kích hoạt';
+
+  @override
+  String get unitScanHelp => 'Đưa mã QR kích hoạt vào khung hình.';
+
+  @override
+  String get unitActivateAction => 'Kích hoạt';
+
+  @override
+  String get unitActivating => 'Đang tạo khoá thiết bị và kích hoạt…';
+
+  @override
+  String get unitNeedLockTitle => 'Cần đặt mã PIN khoá app';
+
+  @override
+  String get unitNeedLockBody => 'Dữ liệu đơn vị chỉ mở trên máy có khoá app. Đặt mã PIN trước khi kích hoạt.';
+
+  @override
+  String get unitSetPin => 'Đặt mã PIN';
+
+  @override
+  String get unitConfirmTitle => 'Kiểm tra thông tin';
+
+  @override
+  String get unitConfirmBody => 'Máy này vừa được gắn với tài khoản dưới đây. Đúng là bạn?';
+
+  @override
+  String get unitFullName => 'Họ tên';
+
+  @override
+  String get unitUnitName => 'Đơn vị';
+
+  @override
+  String get unitConfirmYes => 'Đúng, hoàn tất';
+
+  @override
+  String get unitConfirmNo => 'Không phải tôi';
+
+  @override
+  String get unitNotMeDone => 'Đã xoá kích hoạt trên máy này. Báo quản trị đơn vị thu hồi thiết bị và cấp mã mới.';
+
+  @override
+  String get unitActivatedInfo => 'Đã kích hoạt chế độ Đơn vị.';
+
+  @override
+  String get unitKeyHardware => 'Khoá thiết bị nằm trong chip bảo mật của máy.';
+
+  @override
+  String get unitKeySoftware =>
+      'Máy không có chip bảo mật dùng được: khoá thiết bị được bảo vệ bằng tài khoản Windows.';
+
+  @override
+  String get unitLeave => 'Rời đơn vị trên máy này';
+
+  @override
+  String get unitLeaveTitle => 'Rời đơn vị trên máy này?';
+
+  @override
+  String get unitLeaveBody =>
+      'Bản sao dữ liệu đơn vị và khoá thiết bị trên máy này bị xoá; dữ liệu trên máy chủ không đổi. Muốn dùng lại cần mã kích hoạt mới. Báo quản trị đơn vị thu hồi thiết bị.';
+
+  @override
+  String get unitLeft => 'Đã rời đơn vị trên máy này.';
+
+  @override
+  String get unitErrCode => 'Mã không đúng, đã dùng hoặc đã hết hạn. Xin quản trị đơn vị cấp mã mới.';
+
+  @override
+  String get unitErrTooManyDevices => 'Tài khoản đã có đủ số thiết bị. Nhờ quản trị đơn vị thu hồi một thiết bị cũ.';
+
+  @override
+  String get unitErrRateLimited => 'Thử quá nhiều lần. Chờ 15 phút rồi thử lại.';
+
+  @override
+  String get unitErrNetwork => 'Không kết nối được máy chủ đơn vị. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get unitErrNoLockScreen =>
+      'Máy chưa đặt màn khoá (mã PIN, hình vẽ hoặc mật khẩu). Đặt màn khoá trong Cài đặt của máy rồi thử lại.';
+
+  @override
+  String get unitErrKeyStore => 'Kho khoá của máy báo lỗi, chưa tạo được khoá thiết bị.';
+
+  @override
+  String unitErrGeneric(String code) {
+    return 'Chưa kích hoạt được ($code). Thử lại sau.';
+  }
+
+  @override
+  String get unitLockRequired =>
+      'Đang dùng chế độ Đơn vị nên không tắt được khoá app. Rời đơn vị trên máy này trước nếu muốn tắt.';
 }

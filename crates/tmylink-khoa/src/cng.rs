@@ -8,9 +8,9 @@ use std::ptr;
 use windows_sys::Win32::Foundation::{NTE_BAD_KEYSET, NTE_NOT_FOUND};
 use windows_sys::Win32::Security::Cryptography::{
     BCRYPT_ECCPUBLIC_BLOB, BCRYPT_ECDSA_P256_ALGORITHM, MS_KEY_STORAGE_PROVIDER, MS_PLATFORM_CRYPTO_PROVIDER,
-    NCRYPT_EXPORT_POLICY_PROPERTY, NCRYPT_KEY_HANDLE, NCRYPT_PERSIST_FLAG, NCRYPT_PROV_HANDLE, NCRYPT_SILENT_FLAG,
-    NCryptCreatePersistedKey, NCryptDeleteKey, NCryptExportKey, NCryptFinalizeKey, NCryptFreeObject, NCryptOpenKey,
-    NCryptOpenStorageProvider, NCryptSetProperty, NCryptSignHash,
+    NCRYPT_EXPORT_POLICY_PROPERTY, NCRYPT_KEY_HANDLE, NCRYPT_PERSIST_FLAG, NCRYPT_PROV_HANDLE,
+    NCRYPT_SILENT_FLAG, NCryptCreatePersistedKey, NCryptDeleteKey, NCryptExportKey, NCryptFinalizeKey,
+    NCryptFreeObject, NCryptOpenKey, NCryptOpenStorageProvider, NCryptSetProperty, NCryptSignHash,
 };
 use windows_sys::core::{HRESULT, PCWSTR};
 
@@ -18,7 +18,10 @@ use crate::spki::tu_blob_cng;
 use crate::{KhoaMoi, LoiKhoa};
 
 /// Thứ tự tìm/sinh khoá: TPM trước, phần mềm sau.
-const KHO: [(PCWSTR, bool); 2] = [(MS_PLATFORM_CRYPTO_PROVIDER, true), (MS_KEY_STORAGE_PROVIDER, false)];
+const KHO: [(PCWSTR, bool); 2] = [
+    (MS_PLATFORM_CRYPTO_PROVIDER, true),
+    (MS_KEY_STORAGE_PROVIDER, false),
+];
 
 fn ok(r: HRESULT) -> Result<(), LoiKhoa> {
     if r == 0 {
@@ -65,7 +68,14 @@ impl Kho {
         let mut h: NCRYPT_KEY_HANDLE = 0;
         // SAFETY: như `mo_khoa`; thuật toán là hằng của windows-sys.
         ok(unsafe {
-            NCryptCreatePersistedKey(self.0, &raw mut h, BCRYPT_ECDSA_P256_ALGORITHM, ten.as_ptr(), 0, NCRYPT_SILENT_FLAG)
+            NCryptCreatePersistedKey(
+                self.0,
+                &raw mut h,
+                BCRYPT_ECDSA_P256_ALGORITHM,
+                ten.as_ptr(),
+                0,
+                NCRYPT_SILENT_FLAG,
+            )
         })?;
         let k = Khoa(h);
         // Chính sách xuất = 0 (không xuất được, kể cả dạng bọc). TPM vốn không cho xuất; KSP mặc định cũng 0 nhưng đặt
@@ -73,7 +83,13 @@ impl Kho {
         let chinh_sach = 0u32.to_le_bytes();
         // SAFETY: bộ đệm 4 byte sống suốt lời gọi, độ dài khớp.
         ok(unsafe {
-            NCryptSetProperty(k.0, NCRYPT_EXPORT_POLICY_PROPERTY, chinh_sach.as_ptr(), 4, NCRYPT_PERSIST_FLAG)
+            NCryptSetProperty(
+                k.0,
+                NCRYPT_EXPORT_POLICY_PROPERTY,
+                chinh_sach.as_ptr(),
+                4,
+                NCRYPT_PERSIST_FLAG,
+            )
         })?;
         // SAFETY: handle khoá hợp lệ chưa hoàn tất.
         ok(unsafe { NCryptFinalizeKey(k.0, NCRYPT_SILENT_FLAG) })?;
@@ -118,7 +134,16 @@ impl Khoa {
         let mut cb = 0u32;
         // SAFETY: băm 32 byte và bộ đệm chữ ký 64 byte sống suốt lời gọi; ECDSA không dùng padding (null).
         ok(unsafe {
-            NCryptSignHash(self.0, ptr::null(), bam.as_ptr(), 32, ky.as_mut_ptr(), 64, &raw mut cb, NCRYPT_SILENT_FLAG)
+            NCryptSignHash(
+                self.0,
+                ptr::null(),
+                bam.as_ptr(),
+                32,
+                ky.as_mut_ptr(),
+                64,
+                &raw mut cb,
+                NCRYPT_SILENT_FLAG,
+            )
         })?;
         if cb == 64 { Ok(ky) } else { Err(LoiKhoa::DuLieuSai) }
     }

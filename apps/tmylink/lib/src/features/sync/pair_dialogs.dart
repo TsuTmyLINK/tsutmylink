@@ -432,8 +432,22 @@ class _JoinSasDialogState extends State<JoinSasDialog> {
 
 /// Quét mã QR ghép đôi bằng camera sau (Android). Chỉ đọc kênh độ sáng của khung hình trong bộ nhớ, giải mã bằng
 /// Rust; không ghi âm, không lưu ảnh. Trả nội dung `tsulink:...`.
+/// Giải mã một khung ảnh xám ⇒ nội dung QR được nhận, `null` khi không thấy.
+typedef QrLumaScanner = Future<String?> Function({
+  required int width,
+  required int height,
+  required int rowStride,
+  required List<int> luma,
+});
+
+/// Màn camera quét QR, trả nội dung đầu tiên [scan] nhận. Mặc định: mã ghép đôi TsuLink; chế độ Đơn vị truyền
+/// `unitQrScanLuma` + chữ riêng.
 class ScanQrPage extends StatefulWidget {
-  const ScanQrPage({super.key});
+  const ScanQrPage({super.key, this.scan = qrScanLuma, this.title, this.help});
+
+  final QrLumaScanner scan;
+  final String? title;
+  final String? help;
 
   @override
   State<ScanQrPage> createState() => _ScanQrPageState();
@@ -487,7 +501,7 @@ class _ScanQrPageState extends State<ScanQrPage> {
     _last = now;
     try {
       final y = img.planes.first;
-      final uri = await qrScanLuma(width: img.width, height: img.height, rowStride: y.bytesPerRow, luma: y.bytes);
+      final uri = await widget.scan(width: img.width, height: img.height, rowStride: y.bytesPerRow, luma: y.bytes);
       if (uri != null && !_found && mounted) {
         _found = true;
         await _camera?.stopImageStream();
@@ -511,7 +525,7 @@ class _ScanQrPageState extends State<ScanQrPage> {
     final l = AppLocalizations.of(context);
     final c = _camera;
     return Scaffold(
-      appBar: AppBar(title: Text(l.syncScanQr)),
+      appBar: AppBar(title: Text(widget.title ?? l.syncScanQr)),
       body: _error != null
           ? Center(
               child: Padding(
@@ -526,7 +540,7 @@ class _ScanQrPageState extends State<ScanQrPage> {
                 Expanded(child: Center(child: CameraPreview(c))),
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(l.syncScanHelp, textAlign: TextAlign.center),
+                  child: Text(widget.help ?? l.syncScanHelp, textAlign: TextAlign.center),
                 ),
               ],
             ),

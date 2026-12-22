@@ -10,6 +10,7 @@ import '../../app_version.dart';
 import '../../data/directory_repository.dart';
 import '../../services/reminders.dart';
 import '../../services/settings_store.dart';
+import '../../services/unit_mode.dart';
 import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
@@ -18,6 +19,7 @@ import '../lock/biometric_text.dart';
 import '../lock/set_pin_dialog.dart';
 import '../packs/import_pack.dart';
 import '../sync/sync_page.dart';
+import '../unit/unit_activation_page.dart';
 import '../update/update_lock.dart';
 import 'backup_section.dart';
 
@@ -66,6 +68,11 @@ class SettingsPage extends StatelessWidget {
                                   .push(MaterialPageRoute<void>(builder: (_) => SyncPage(sync: scope.sync!))),
                         ),
                       ],
+                    ),
+                  if (scope.platform.unit case final unit?)
+                    _Section(
+                      title: l.unitModeSection,
+                      children: [_UnitModeEntry(unit: unit)],
                     ),
                   if (scope.backup != null)
                     _Section(
@@ -522,7 +529,14 @@ class _LockSettingsState extends State<_LockSettings> {
 
   Future<void> _disable() async {
     final l = AppLocalizations.of(context);
-    final lock = AppScope.of(context).lock;
+    final scope = AppScope.of(context);
+    final lock = scope.lock;
+    // Chế độ Đơn vị bắt buộc khoá app (TT4): rời đơn vị trước rồi mới tắt được.
+    if (await scope.platform.unit?.current() != null) {
+      if (mounted) showInfo(context, l.unitLockRequired);
+      return;
+    }
+    if (!mounted) return;
     final ok = await confirmDanger(context, title: l.lockDisableTitle, body: l.lockDisableBody, action: l.lockDisable);
     if (!ok || !mounted) return;
     if (await confirmCurrentPin(context, lock)) await lock.disable();
@@ -800,6 +814,50 @@ class _About extends StatelessWidget {
           const SizedBox(height: TsSpace.s2),
           Text(l.aboutPrivacy, style: TextStyle(color: p.textSecondary)),
         ],
+      ),
+    );
+  }
+}
+
+/// Lối vào chế độ Đơn vị (chỉ bản dựng `TMY_UNIT=staging`, TT4).
+class _UnitModeEntry extends StatefulWidget {
+  const _UnitModeEntry({required this.unit});
+
+  final UnitActivator unit;
+
+  @override
+  State<_UnitModeEntry> createState() => _UnitModeEntryState();
+}
+
+class _UnitModeEntryState extends State<_UnitModeEntry> {
+  late Future<UnitProfile?> _profile = widget.unit.current();
+
+  Future<void> _open() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            UnitActivationPage(unit: widget.unit, canScan: Theme.of(context).platform == TargetPlatform.android),
+      ),
+    );
+    if (!mounted) return;
+    final next = widget.unit.current();
+    setState(() {
+      _profile = next;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return FutureBuilder<UnitProfile?>(
+      future: _profile,
+      builder: (context, snap) => ListTile(
+        key: const ValueKey('unit-entry'),
+        leading: const Icon(Icons.apartment),
+        title: Text(snap.data == null ? l.unitModeEntry : l.unitModeActiveEntry(snap.data!.unitName)),
+        subtitle: Text(l.unitModeEntryHelp),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => unawaited(_open()),
       ),
     );
   }

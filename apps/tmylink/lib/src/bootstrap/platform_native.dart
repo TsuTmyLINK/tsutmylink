@@ -20,6 +20,7 @@ import '../services/app_window.dart';
 import '../services/attachment_files.dart';
 import '../services/data_backup.dart';
 import '../services/device_guard.dart';
+import '../services/device_key.dart';
 import '../services/device_sync.dart';
 import '../services/key_storage.dart';
 import '../services/monitor_background_native.dart';
@@ -30,6 +31,7 @@ import '../services/reminders.dart';
 import '../services/system_badge.dart';
 import '../services/system_directory.dart';
 import '../services/table_files.dart';
+import '../services/unit_mode.dart';
 import '../services/update_gate.dart';
 import '../services/url_opener.dart';
 import 'platform.dart';
@@ -104,6 +106,20 @@ final class _NativeBindings implements PlatformBindings {
   final DeviceGuard guard = ChannelDeviceGuard.forPlatform();
   @override
   final AppWindow window = Platform.isAndroid ? const ChannelAppWindow() : const NoAppWindow();
+  @override
+  late final UnitActivator? unit = _unit();
+  @override
+  final UnitLinkSource unitLinks = Platform.isAndroid && unitBuildEnv() != null
+      ? ChannelUnitLinkSource()
+      : const NoUnitLinks();
+
+  UnitActivator? _unit() {
+    final env = unitBuildEnv();
+    final keys = platformDeviceKeyStore();
+    if (env == null || keys == null) return null;
+    return RustUnitActivator(env: env, keys: keys, storage: storage, cachePath: unitCachePath(_path));
+  }
+
   @override
   String get coreVersion => api.coreVersion();
   @override

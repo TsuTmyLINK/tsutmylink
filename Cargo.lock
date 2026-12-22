@@ -2827,6 +2827,7 @@ dependencies = [
 name = "tmylink-khoa"
 version = "0.1.0"
 dependencies = [
+ "aws-lc-rs",
  "sha2",
  "thiserror",
  "windows-sys 0.61.2",

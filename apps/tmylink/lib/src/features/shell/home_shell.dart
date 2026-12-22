@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +14,7 @@ import '../directory/directory_page.dart';
 import '../documents/document_form.dart';
 import '../documents/documents_page.dart';
 import '../settings/settings_page.dart';
+import '../unit/unit_activation_page.dart';
 
 /// Mốc bố cục (PLAN P4): < 600 thanh dưới; 600-1023 thanh trái thu gọn; >= 1024 ngăn điều hướng trái có nhãn.
 abstract final class Breakpoints {
@@ -44,6 +47,11 @@ class _HomeShellState extends State<HomeShell> {
       if (tab != null && tab >= 0 && tab < 4) _index = tab;
       // Biểu mẫu đang sửa dở khi app tự cập nhật (APP_INTEGRITY 2.7 bước 4) ⇒ mở lại đúng nội dung.
       WidgetsBinding.instance.addPostFrameCallback((_) => _restoreDraft());
+      // Liên kết kích hoạt chế độ Đơn vị (App Link, TT4): lúc mở app và khi app đang chạy.
+      if (AppScope.of(context).platform.unit != null) {
+        AppScope.of(context).platform.unitLinks.listen(() => unawaited(_openUnitLink()));
+        WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_openUnitLink()));
+      }
     }
     // Bấm thông báo nhắc việc ⇒ sang Sổ văn bản (màn khoá app, nếu bật, vẫn che phía trên).
     final next = AppScope.of(context).reminders.openDocuments;
@@ -62,6 +70,21 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _select(int i) => setState(() => _index = i);
+
+  Future<void> _openUnitLink() async {
+    if (!mounted) return;
+    final platform = AppScope.of(context).platform;
+    final unit = platform.unit;
+    final link = await platform.unitLinks.take();
+    if (unit == null || link == null || !mounted) return;
+    final code = unit.parseCode(link);
+    if (code == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => UnitActivationPage(unit: unit, initialCode: code, canScan: true),
+      ),
+    );
+  }
 
   /// Nháp đọc một lần: bỏ qua (Huỷ) thì mất, giống đóng biểu mẫu chưa lưu.
   Future<void> _restoreDraft() async {

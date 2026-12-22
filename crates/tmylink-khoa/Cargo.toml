@@ -15,6 +15,10 @@ sha2.workspace = true
 # Đã có trong Cargo.lock (qua tokio/rustls...); chỉ bật thêm nhóm CNG.
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
 
+[target.'cfg(windows)'.dev-dependencies]
+# Kiểm chữ ký CNG bằng thư viện độc lập trong test thật trên Windows (tests/cng_that.rs); đã có trong Cargo.lock qua rustls.
+aws-lc-rs = "1.19.0"
+
 # Không dùng `workspace = true`: crate DUY NHẤT được `unsafe` (gọi ncrypt.dll), chỉ trong mô-đun `cng` có
 # `#![allow(unsafe_code)]`. Còn lại giữ nguyên lint của workspace.
 [lints.rust]
