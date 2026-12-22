@@ -22,6 +22,13 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **22/12 - Rà soát sau cài lại máy (SSD hỏng 21/12)**: không mất việc. 9 tệp chưa theo dõi trên `main` là bản cũ của nhánh TT2 (đã dời ra
+  thư mục tạm); nhánh `cuu/20261222-wip-tsutmylink` nằm gọn trong commit TT2 `b864572` (xoá được). Máy mới thiếu bộ công cụ ⇒ đã cài Node
+  26.15.0 (`~/tools/node-v26.15.0-linux-x64`, kiểm SHA-256) + Rust 1.99.1 (rustup đã kiểm tổng); **Flutter 3.50.3 chưa cài** (cần trước TT4).
+  Chạy lại test máy chủ trên máy mới: 100/100 + typecheck + lint ĐẠT. Đã gộp: **#137 (TT2 mốc A)**, #131 (wrangler), #135 (pub), #132
+  (actions; rà opus ĐẠT). Còn #133 + #134 (cargo/sqlite3mc MAJOR, CI đỏ) ⇒ PR nâng cấp riêng. **Bước kế: TT2 mốc B theo phiếu `BG-0024`**
+  (thiết kế đã chốt). Migration gỡ bảng passkey dời từ 0006 sang 0007 (0006 = `gan_don_vi`).
+
 - **21/12 - TT2 mốc A (máy chủ) XONG** (nhánh `tt2/tai-khoan-kich-hoat-quyen`): bộ kiểm quyền mọi đối tượng (`quyen.ts`), kích hoạt thiết bị + phiên
   ES256 (`phien.ts`, `khoa-thiet-bi.ts`, D1 `0003`, DO lược đồ V3), cổng RPC `QuanTriApi` (`quan-tri.ts`) cho trang quản trị, `/thu/lenh` GỠ (T62),
   neo chuỗi kiểm toán + dọn 12 tháng, hàm chiếu chung cho ap/xung_dot/trung, lãnh đạo phụ trách tạo văn bản có giao việc. 99 test (ma trận quyền
