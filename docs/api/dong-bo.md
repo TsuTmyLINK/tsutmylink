@@ -71,7 +71,7 @@ thêm vào ở Phase mở lệnh của chúng (TT4-TT6); `thiet_bi`, mã kích h
 ảnh chụp, WebSocket, và kết quả lệnh `ap`/`xung_dot`/`trung`) dùng MỘT hàm chiếu theo quyền HIỆN TẠI của người hỏi.
 
 - `GET /v1/thay-doi?tu=<seq>&gioi_han=<1..500, mặc định 500>` ⇒ `{v, thay_doi: [...], den: <seq>, con_nua: bool}`. Tham số lạ ⇒ `400 truong_la`;
-  số sai khuôn, `tu` lớn hơn `seq` hiện tại ⇒ `400 du_lieu_sai`. `gioi_han` đếm DÒNG của nhật ký thay đổi; một bản ghi đổi nhiều lần trong trang
+  số sai khuôn ⇒ `400 du_lieu_sai`; `tu` lớn hơn `seq` hiện tại (vd. đơn vị vừa khôi phục từ bản sao lưu cũ hơn) ⇒ `410 can_tai_lai`. `gioi_han` đếm DÒNG của nhật ký thay đổi; một bản ghi đổi nhiều lần trong trang
   chỉ ra MỘT phần tử (trạng thái hiện tại, ở vị trí lần đổi cuối). Mỗi phần tử là MỘT trong:
   - `{loai: "ban_ghi", kieu, id, version, seq, du_lieu}` - bản ghi người hỏi được thấy, trạng thái HIỆN TẠI đã chiếu trường theo quyền (có thể
     mới hơn `den`; app áp khi `version` lớn hơn bản đang giữ);
@@ -80,12 +80,13 @@ thêm vào ở Phase mở lệnh của chúng (TT4-TT6); `thiet_bi`, mã kích h
   - `{loai: "xoa", kieu, id, seq}` - bản ghi bị xoá hẳn.
   Thay đổi người hỏi không được thấy và chưa từng thấy thì không xuất hiện; `den` vẫn tiến qua chúng (không lộ có thay đổi hay không qua khoảng
   trống - `seq` là số của đơn vị, nhảy cóc là bình thường). "Từng thấy" = được thấy ở trạng thái tại con trỏ `tu` hoặc ở bất kỳ trạng thái nào
-  sau đó (máy chủ ghi phần quyết định quyền xem của văn bản sau mỗi lần đổi - `thay_doi.pham_vi`); dòng nhật ký cũ không có phần này ⇒ coi như
-  đã thấy (gửi thừa `thu_hoi` cho một mã ngẫu nhiên, không kèm dữ liệu).
+  sau đó (máy chủ ghi phần quyết định quyền xem của văn bản sau mỗi lần đổi - `thay_doi.pham_vi`; dòng ghi trước lược đồ V4 được điền ở V5).
+  Tài khoản chỉ đổi cột chỉ quản trị (khoá/mở khoá) ⇒ vai trò khác không nhận phần tử nào.
 - **Nén**: dòng `thay_doi` cũ hơn 30 ngày bị bỏ nếu bản ghi đó còn dòng mới hơn; dòng cuối của mỗi bản ghi luôn giữ. `diem_nen` = `seq` lớn nhất
   đã nén; `tu` nhỏ hơn `diem_nen` ⇒ `410 can_tai_lai`.
 - **Ảnh chụp**: `GET /v1/anh-chup` (tuỳ chọn `?trang=<con_tro>`) ⇒ `{v, ban_ghi, seq, trang_tiep}` - mọi bản ghi người hỏi thấy (phần tử
-  `ban_ghi`), theo loại (`don_vi`, `bo_phan`, `tai_khoan`, `van_ban`) rồi `id`, tối đa 500 mỗi trang; `trang_tiep: null` = trang cuối. `seq` cố
+  `ban_ghi`), theo loại (`don_vi`, `bo_phan`, `tai_khoan`, `van_ban`) rồi `id`, tối đa 500 bản ghi và quét tối đa 2 000 dòng mỗi trang (trang có
+  thể ít hoặc rỗng mà vẫn còn `trang_tiep`); `trang_tiep: null` = trang cuối. `seq` cố
   định từ trang đầu (con trỏ mang theo); bản ghi đổi giữa các trang có thể mới hơn `seq` - vô hại vì sau đó app kéo `thay-doi` từ `seq`. Con trỏ
   là chuỗi mờ (≤ 200 ký tự), hỏng ⇒ `400 du_lieu_sai`. App **khởi đầu bằng ảnh chụp** (lần đầu sau kích hoạt, sau `410`, sau `4409`): thay bản
   đệm bằng ảnh chụp rồi kéo `thay-doi` từ `seq` đó.
@@ -104,7 +105,7 @@ thêm vào ở Phase mở lệnh của chúng (TT4-TT6); `thiet_bi`, mã kích h
   | `4000` | `thay_the` - thiết bị mở kết nối thứ ba, máy chủ đóng kết nối cũ nhất (tối đa 2 mỗi thiết bị) | Không nối lại kết nối này |
   | `4400` | `thong_diep_la` - app gửi thông điệp không nhận | Báo lỗi, nối lại |
   | `4401` | `thu_hoi` / `phien_het_han` | Lấy phiên mới (`401 thu_hoi` ⇒ xoá bản đệm) rồi nối lại với `tu` cuối |
-  | `4408` | `keo_http` - phần thiếu quá 20 trang | Kéo `thay-doi` qua HTTP tới hết rồi nối lại |
+  | `4408` | `keo_http` - phần thiếu quá 2 trang (1 000 dòng) | Kéo `thay-doi` qua HTTP tới hết rồi nối lại |
   | `4409` | `can_tai_lai` - quyền đổi hoặc con trỏ quá cũ | Ảnh chụp rồi nối lại |
 
   Phiên hết hạn (10 phút) ⇒ máy chủ đóng `4401` ở lần đẩy hoặc thông điệp kế; app nên lấy phiên mới và nối lại TRƯỚC khi hết hạn.

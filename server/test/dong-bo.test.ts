@@ -6,6 +6,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import type { DonVi } from '../src/don-vi';
 import { maConTro } from '../src/dong-bo';
+import { LUOC_DO } from '../src/luoc-do';
 import { lenhQuanTri } from '../src/quan-tri';
 import { GOC, chay, goi, lenh, phienCua, taoDonViGia, trangThai, uuid7, type DonViGia } from './tien-ich';
 
@@ -185,13 +186,50 @@ describe('GET /v1/thay-doi', () => {
       ['tu=0&gioi_han=501', 'du_lieu_sai'],
       ['tu=0&x=1', 'truong_la'],
       ['tu=0&tu=1', 'du_lieu_sai'],
-      [`tu=${String(seq + 1)}`, 'du_lieu_sai'],
     ];
     for (const [q, ma] of sai) {
       const r = await keoTho(dv.tb.van_thu, q);
       expect(r.status, q).toBe(400);
       expect((await r.json<{ loi: string }>()).loi, q).toBe(ma);
     }
+    // Con trỏ vượt seq (vd. đơn vị vừa khôi phục từ bản sao lưu cũ hơn) ⇒ tải lại, không 400.
+    expect((await keoTho(dv.tb.van_thu, `tu=${String(seq + 1)}`)).status).toBe(410);
+  });
+
+  it('lãnh đạo phụ trách: không giao việc trong văn bản có bộ phận chủ trì ngoài phạm vi, không gỡ bộ phận đó (rà độc lập PR #144)', async () => {
+    const { dv } = await chuanBi();
+    // Văn bản chủ trì bộ phận a, phó chủ tịch (phụ trách b) thấy vì b phối hợp.
+    const id = uuid7();
+    expect((await lenh(dv.tb.chu_tich, { loai: 'tao_van_ban', id, du_lieu: { ...VB, bo_phan_chu_tri: dv.bp.a, bo_phan_phoi_hop: [dv.bp.b] } }))[0]?.ket_qua).toBe('ap');
+    for (const du_lieu of [{ nguoi_chu_tri: dv.tk.cong_chuc_a }, { han_xu_ly: '2099-01-01' }, { bo_phan_chu_tri: null }]) {
+      const [k] = await lenh(dv.tb.pho_ct_b, { loai: 'giao_viec', id, base_version: 1, du_lieu });
+      expect(k, JSON.stringify(du_lieu)).toMatchObject({ ket_qua: 'tu_choi', ma_loi: 'khong_du_quyen' });
+    }
+    // Ý kiến chỉ đạo không phải trường giao việc theo phạm vi ⇒ được.
+    expect((await lenh(dv.tb.pho_ct_b, { loai: 'giao_viec', id, base_version: 1, du_lieu: { y_kien_chi_dao: 'Phối hợp tốt' } }))[0]?.ket_qua).toBe('ap');
+  });
+
+  it('khoá/mở khoá tài khoản (cột chỉ quản trị) không phát tới vai trò khác', async () => {
+    const { dv } = await chuanBi();
+    const tu = (await trangThai(dv.don_vi)).seq;
+    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'khoa_tai_khoan', id: dv.tk.truong_a, khoa: true });
+    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'khoa_tai_khoan', id: dv.tk.truong_a, khoa: false });
+    const k = await keo(dv.tb.cong_chuc_a, tu);
+    expect(k.thay_doi).toEqual([]);
+    expect(k.den).toBe((await trangThai(dv.don_vi)).seq);
+  });
+
+  it('V5 điền pham_vi cho dòng cũ: không gửi thừa thu_hoi cho người chưa từng thấy', async () => {
+    const { dv, b } = await chuanBi();
+    const tu = (await trangThai(dv.don_vi)).seq;
+    await runInDurableObject(stub(dv), (_o: DonVi, st) => {
+      st.storage.sql.exec("UPDATE thay_doi SET pham_vi = NULL WHERE loai_ban_ghi = 'van_ban'");
+      for (const cau of LUOC_DO[4] ?? []) st.storage.sql.exec(cau);
+      expect(st.storage.sql.exec("SELECT count(*) AS n FROM thay_doi WHERE loai_ban_ghi = 'van_ban' AND pham_vi IS NULL").one()['n']).toBe(0);
+    });
+    expect((await lenh(dv.tb.van_thu, { loai: 'sua_thong_tin_so', id: b, base_version: 1, du_lieu: { trich_yeu: 'B đổi' } }))[0]?.ket_qua).toBe('ap');
+    // Công chức a chưa từng thấy B: với pham_vi NULL sẽ nhận thu_hoi thừa; sau V5 không nhận gì.
+    expect((await keo(dv.tb.cong_chuc_a, tu)).thay_doi).toEqual([]);
   });
 
   it('thiết bị bị thu hồi ⇒ 401 thu_hoi + xoa_ban_dem', async () => {

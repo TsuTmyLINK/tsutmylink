@@ -116,7 +116,16 @@ const GIU_THAY_DOI_MS = 30 * 24 * 3600 * 1000;
 // Trường tài khoản quyết định quyền xem của chính người đó: đổi ⇒ con trỏ cũ phải tải lại.
 const COT_QUYEN_TK = ['vai_tro', 'bo_phan', 'phu_trach'] as const;
 // Một lần đẩy WebSocket đọc tối đa ngần này trang; còn nữa ⇒ đóng 4408, app kéo qua HTTP rồi nối lại.
-const TRANG_WS_TOI_DA = 20;
+// 2 trang: nối với con trỏ thấp không bắt DO chung của cả đơn vị quét hàng chục nghìn dòng (rà độc lập PR #144) - phần còn lại kéo qua HTTP.
+const TRANG_WS_TOI_DA = 2;
+// Ảnh chụp: trần số dòng QUÉT mỗi trang (người thấy ít trong đơn vị lớn không quét cả bảng trong một yêu cầu).
+const ANH_QUET_TOI_DA = 2000;
+// Trường giao việc mà lãnh đạo phụ trách chỉ được đặt khi bộ phận chủ trì trong phạm vi.
+const TRUONG_GIAO_PHAM_VI = ['bo_phan_chu_tri', 'nguoi_chu_tri', 'han_xu_ly', 'ket_qua_du_kien'];
+// Cột tài khoản đi qua đồng bộ (danh sách TRẮNG - cột thêm sau không tự lộ); cột chỉ quản trị còn bị chieuTaiKhoan bỏ với vai trò khác.
+const COT_TK_DONG_BO = ['id', 'ho_ten', 'chuc_vu', 'bo_phan', 'vai_tro', 'phu_trach', 'trang_thai', 'version', 'seq'];
+// Cột tài khoản chỉ quản trị thấy: lần đổi chỉ chạm các cột này không phát tới vai trò khác (không suy ra được khoá/mở khoá).
+const COT_TK_CHI_QT = ['trang_thai', 'dang_nhap_luc', 'quyen_seq'];
 const COT_MANG_VB = ['bo_phan_phoi_hop', 'nguoi_phoi_hop', 'chia_se'] as const;
 
 class LoiLenh extends Error {
@@ -566,10 +575,15 @@ export class DonVi extends DurableObject<Env> {
     // Không tồn tại, trong thùng rác, hay không được thấy: cùng một câu trả lời (không lộ tồn tại).
     if (truoc === null || chieuVanBan(nguoi, vanBanRa(truoc), vanBanQuyen(truoc)) === null) throw new LoiLenh('khong_tim_thay');
     if (!duocLam(l.loai, nguoi, { van_ban: vanBanQuyen(truoc) })) throw new LoiLenh('khong_du_quyen');
-    // Như khi tạo: lãnh đạo phụ trách chỉ giao bộ phận chủ trì trong phạm vi (quyen.json ghi chú tao_van_ban).
-    const bpMoi = gt['bo_phan_chu_tri'];
-    if (nguoi.vai_tro === 'lanh_dao' && nguoi.phu_trach.length > 0 && typeof bpMoi === 'string' && !nguoi.phu_trach.includes(bpMoi))
-      throw new LoiLenh('khong_du_quyen');
+    // Như khi tạo: lãnh đạo phụ trách chỉ giao việc cho bộ phận chủ trì trong phạm vi (quyen.json ghi chú tao_van_ban). Xét trên giá trị SAU
+    // khi áp: chạm trường giao việc mà bộ phận chủ trì (mới hoặc giữ nguyên) ngoài phạm vi ⇒ từ chối; bỏ trống bộ phận chủ trì chỉ khi bộ phận
+    // cũ trong phạm vi (không gỡ được việc của bộ phận khác - rà độc lập PR #144).
+    if (nguoi.vai_tro === 'lanh_dao' && nguoi.phu_trach.length > 0 && TRUONG_GIAO_PHAM_VI.some((c) => Object.hasOwn(gt, c))) {
+      const cu = chuoiHoacNull(truoc['bo_phan_chu_tri']);
+      const sau = Object.hasOwn(gt, 'bo_phan_chu_tri') ? chuoiHoacNull(gt['bo_phan_chu_tri'] ?? null) : cu;
+      const trong = (b: string | null): boolean => b !== null && nguoi.phu_trach.includes(b);
+      if ((sau !== null && !trong(sau)) || (sau === null && cu !== null && !trong(cu))) throw new LoiLenh('khong_du_quyen');
+    }
     if (mat) throw new LoiLenh('nghi_van_ban_mat');
     this.kiemGiao(gt, truoc);
     const version = Number(truoc['version']);
@@ -672,8 +686,8 @@ export class DonVi extends DurableObject<Env> {
       case 'van_ban':
         return chieuVanBan(nguoi, vanBanRa(d), vanBanQuyen(d));
       case 'tai_khoan': {
-        const tk = dongRa(d);
-        delete tk['quyen_seq'];
+        const goc = dongRa(d);
+        const tk: BanGhi = Object.fromEntries(COT_TK_DONG_BO.filter((c) => Object.hasOwn(goc, c)).map((c) => [c, goc[c] ?? null]));
         tk['phu_trach'] = mangChuoi(d['phu_trach']);
         return chieuTaiKhoan(nguoi, tk);
       }
@@ -716,25 +730,34 @@ export class DonVi extends DurableObject<Env> {
 
   private keo(nguoi: Nguoi, tu: number, gioiHan: number): KetQuaKeo {
     const hien = this.seqHienTai();
-    if (tu > hien) return { ok: false, loi: 'du_lieu_sai' };
+    // Con trỏ vượt seq hiện tại: hỏng, hoặc đơn vị vừa khôi phục từ sao lưu cũ hơn ⇒ tải lại (không `400` - app không tự thoát được).
+    if (tu > hien) return { ok: false, loi: 'can_tai_lai' };
     if (tu < this.diemNen() || this.quyenSeq(nguoi.id) > tu) return { ok: false, loi: 'can_tai_lai' };
     const dong = this.sql
-      .exec<{ seq: number; loai_ban_ghi: string; id: string }>('SELECT seq, loai_ban_ghi, id FROM thay_doi WHERE seq > ? ORDER BY seq LIMIT ?', tu, gioiHan + 1)
+      .exec<{ seq: number; loai_ban_ghi: string; id: string; truong: string }>(
+        'SELECT seq, loai_ban_ghi, id, truong FROM thay_doi WHERE seq > ? ORDER BY seq LIMIT ?',
+        tu,
+        gioiHan + 1,
+      )
       .toArray();
     const conNua = dong.length > gioiHan;
     const trang = conNua ? dong.slice(0, gioiHan) : dong;
     // `den` tiến qua cả thay đổi người kéo không được thấy (seq nhảy cóc là bình thường).
     const den = conNua ? (trang[trang.length - 1]?.seq ?? tu) : hien;
     // Mỗi bản ghi một phần tử, theo thứ tự lần đổi CUỐI trong trang.
-    const cuoi = new Map<string, { kieu: KieuDongBo; id: string; seq: number }>();
+    const cuoi = new Map<string, { kieu: KieuDongBo; id: string; seq: number; truong: Set<string> }>();
     for (const r of trang) {
       if (!laKieuDongBo(r.loai_ban_ghi)) continue;
       const k = `${r.loai_ban_ghi}:${r.id}`;
+      const truong = cuoi.get(k)?.truong ?? new Set<string>();
+      for (const t of mangChuoi(r.truong)) truong.add(t);
       cuoi.delete(k);
-      cuoi.set(k, { kieu: r.loai_ban_ghi, id: r.id, seq: r.seq });
+      cuoi.set(k, { kieu: r.loai_ban_ghi, id: r.id, seq: r.seq, truong });
     }
     const ra: PhanTu[] = [];
     for (const x of cuoi.values()) {
+      // Tài khoản chỉ đổi cột chỉ quản trị (khoá/mở khoá, lần đăng nhập) ⇒ vai trò khác không nhận gì.
+      if (x.kieu === 'tai_khoan' && nguoi.vai_tro !== 'quan_tri' && x.truong.size > 0 && Array.from(x.truong).every((t) => COT_TK_CHI_QT.includes(t))) continue;
       const p = this.phanTu(nguoi, x.kieu, x.id, x.seq, tu);
       if (p !== null) ra.push(p);
     }
@@ -760,7 +783,8 @@ export class DonVi extends DurableObject<Env> {
     let k = conTro?.k ?? 0;
     let sau = conTro?.i ?? '';
     const ra: Extract<PhanTu, { loai: 'ban_ghi' }>[] = [];
-    while (k < KIEU_DONG_BO.length && ra.length < tran) {
+    let quet = 0;
+    while (k < KIEU_DONG_BO.length && ra.length < tran && quet < ANH_QUET_TOI_DA) {
       const kieu = KIEU_DONG_BO[k] ?? 'van_ban';
       const dong = this.sql.exec<Dong>(`SELECT * FROM ${kieu} WHERE id > ? ORDER BY id LIMIT 200`, sau).toArray();
       if (dong.length === 0) {
@@ -770,9 +794,10 @@ export class DonVi extends DurableObject<Env> {
       }
       for (const d of dong) {
         sau = sv(d['id']);
+        quet++;
         const bg = this.chieuBanGhi(nguoi, kieu, d);
         if (bg !== null) ra.push({ loai: 'ban_ghi', kieu, id: sau, version: Number(d['version']), seq: Number(d['seq']), du_lieu: bg });
-        if (ra.length >= tran) break;
+        if (ra.length >= tran || quet >= ANH_QUET_TOI_DA) break;
       }
     }
     return { ok: true, ban_ghi: ra, seq, tiep: k < KIEU_DONG_BO.length ? { s: seq, k, i: sau } : null };
@@ -855,7 +880,14 @@ export class DonVi extends DurableObject<Env> {
   }
 
   private dayTatCa(): void {
-    for (const ws of this.ctx.getWebSockets()) this.dayMot(ws);
+    // Lỗi đẩy KHÔNG được làm lệnh đã áp trông như lỗi (rà độc lập PR #144): chỉ ghi tên lỗi.
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        this.dayMot(ws);
+      } catch (e) {
+        console.error(JSON.stringify({ su_kien: 'ws_day_loi', ten: e instanceof Error ? e.name : 'khac' }));
+      }
+    }
   }
 
   // ---------- quản trị đơn vị (kênh quan_tri_web) ----------

@@ -26,7 +26,7 @@
   người từng thấy qua `thay_doi.pham_vi`, `den` tiến qua thay đổi không thấy), `GET /v1/anh-chup` (con trỏ mờ, `seq` cố định), `GET /v1/ws`
   Hibernation (Bearer trên yêu cầu nâng cấp - ĐỔI đặc tả, bỏ thông điệp `xac_thuc`; tối đa 2/thiết bị; đóng 4000/4400/4401/4408/4409), nén
   `thay_doi` > 30 ngày, `410` khi quyền đổi (`quyen_seq`) hoặc con trỏ < điểm nén; mở lệnh `giao_viec`/`phan_phoi`/`chia_se`; `quyen.json` thêm
-  `xem.bo_phan` + `xem.don_vi`; `RL_KEO`. 116 test + typecheck + lint ĐẠT. Staging `d41cded6` deploy từ máy: `do-tre-thu.mjs` ĐẠT, **p95 135 ms**
+  `xem.bo_phan` + `xem.don_vi`; `RL_KEO`. 119 test + typecheck + lint ĐẠT (sau góp ý rà opus PR #144). Staging `d41cded6` deploy từ máy: `do-tre-thu.mjs` ĐẠT, **p95 135 ms**
   (gửi lệnh ⇒ máy kia nhận, 50 mẫu); `nghiem-thu-thu.mjs` vẫn ĐẠT. Hạn chế đã ghi PLAN: bản sao lưu V3 không nạp vào DO V4 (⇒ TT8).
   **Bước kế**: PR + rà opus độc lập + gộp; rồi **TT3 mốc B** (crate `tmylink-sync` Rust: thông điệp có phiên bản, hàng đợi lệnh bền, áp vào
   bản đệm SQLCipher, thu hồi, nối lại lùi dần, fuzz bộ đọc, FFI `flutter_rust_bridge`; test hai thiết bị + máy chủ local, mất mạng ngẫu nhiên).

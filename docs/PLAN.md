@@ -880,13 +880,16 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > lần đổi (không lưu tập đã gửi theo thiết bị - không ghi khi đọc); WebSocket xác thực bằng Bearer trên yêu cầu nâng cấp (đổi đặc tả: bỏ thông
 > điệp `xac_thuc` - không có cửa sổ kết nối chưa xác thực), app gửi `ping`; lệnh `giao_viec`/`phan_phoi`/`chia_se` mở (cần để thu hồi có thật);
 > bộ phận + đơn vị thêm vào `quyen.json` `xem` (mọi vai trò). Chuyển đi: bản sao lưu lược đồ cũ (V3) KHÔNG nạp được vào DO V4 (`NAP: lược đồ`)
-> ⇒ nâng bản sao lưu khi nạp ở TT8 (production chưa có dữ liệu); `phan_cong_trong_bo_phan` + lệnh tiến độ ⇒ TT4.
+> ⇒ nâng bản sao lưu khi nạp ở TT8 (production chưa có dữ liệu); `phan_cong_trong_bo_phan` + lệnh tiến độ ⇒ TT4. Rà độc lập opus PR #144
+> ĐẠT CÓ GÓP Ý, đã sửa: lãnh đạo phụ trách không giao việc/gỡ bộ phận chủ trì ngoài phạm vi (xét giá trị sau khi áp), WebSocket chỉ đẩy 2 trang
+> khi nối, ảnh chụp quét tối đa 2 000 dòng/trang, lỗi đẩy không làm lệnh đã áp thành lỗi, tài khoản chiếu theo danh sách trắng + không phát lần
+> đổi chỉ cột quản trị, V5 điền `pham_vi` dòng cũ, `tu` > seq ⇒ `410`. Chuyển TT8: thế hệ con trỏ sau khôi phục, `RL_IP` với văn phòng chung NAT.
 
 - [x] Máy chủ: `POST /v1/lenh` (idempotency, `base_version`, trộn theo trường, `409` khi cùng trường), `GET /v1/thay-doi` lọc quyền theo
   trang, ảnh chụp khi con trỏ quá cũ, WebSocket Hibernation đẩy sự kiện đã chiếu theo quyền từng phiên, sự kiện thu hồi (22/12: `dong-bo.ts`
   + khối đồng bộ trong `DonVi`, nén `thay_doi` > 30 ngày giữ dòng cuối mỗi bản ghi, `410` khi con trỏ < điểm nén hoặc quyền của chính người
-  hỏi đổi, WebSocket tối đa 2/thiết bị, mã đóng 4000/4400/4401/4408/4409, `RL_KEO` 60/phút; 16 test mới + ma trận đầu-cuối qua `thay-doi`/
-  `anh-chup` - 116 test; staging `d41cded6`: `server/scripts/do-tre-thu.mjs` ĐẠT, **p95 135 ms từ lúc gửi lệnh tới máy kia** (50 mẫu),
+  hỏi đổi, WebSocket tối đa 2/thiết bị, mã đóng 4000/4400/4401/4408/4409, `RL_KEO` 60/phút; 19 test mới + ma trận đầu-cuối qua `thay-doi`/
+  `anh-chup` - 119 test; staging `d41cded6`: `server/scripts/do-tre-thu.mjs` ĐẠT, **p95 135 ms từ lúc gửi lệnh tới máy kia** (50 mẫu),
   `nghiem-thu-thu.mjs` TT1+TT2 vẫn ĐẠT)
 - [ ] Lõi app: crate `tmylink-sync` (Rust) - thông điệp có phiên bản, hàng đợi lệnh bền, áp thay đổi vào bản đệm SQLCipher, thu hồi, kết nối
   lại có lùi dần; fuzz bộ đọc thông điệp; FFI qua `flutter_rust_bridge`
@@ -943,6 +946,8 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [ ] Rà độc lập opus toàn hệ (API, DO, quyền, giao thức, app, FCM); kiểm thử xâm nhập ma trận quyền bằng công cụ tự viết; sửa hết mức cao
 - [ ] Tải thử: 1 đơn vị 50 tài khoản, 20.000 văn bản; đo p95 đồng bộ, thời gian kích hoạt, hạn mức Cloudflare
 - [ ] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (sổ tay sự cố mở rộng từ QT5)
+- [ ] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (nâng khi nạp); khôi phục ⇒ "thế hệ" mới trong con trỏ/phiên để con trỏ cũ (≤ seq
+  mới) bị `410` thay vì lặng lẽ bỏ sót lịch sử mới; xét lại `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT (kéo, ảnh chụp, nối lại WebSocket)
 - [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
 - [ ] Website: trang `/kich-hoat/` (cài APK, bật cài từ nguồn này, quét QR), cập nhật `/tai-ve/`, giới thiệu, hướng dẫn cho Quản trị đơn vị;
   phiếu `WEB` cho website chính

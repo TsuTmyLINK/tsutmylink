@@ -100,7 +100,19 @@ const V4: readonly string[] = [
   `INSERT INTO bo_dem (ten, gia_tri) VALUES ('diem_nen', 0)`,
 ];
 
-export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4];
+// V5 (TT3, rà độc lập PR #144): điền `pham_vi` cho dòng văn bản ghi trước V4 từ trạng thái HIỆN TẠI - trước V4 chỉ có `tao_van_ban` và
+// `sua_thong_tin_so`, không lệnh nào đổi trường quyền hay `xoa_luc` sau khi tạo ⇒ chính xác (production chạy V4 + V5 cùng lần). Hết dòng NULL ⇒
+// không còn gửi thừa `thu_hoi` (lộ id + nhịp) cho người chưa từng thấy.
+const V5: readonly string[] = [
+  `UPDATE thay_doi SET pham_vi = (SELECT json_object(
+       'bo_phan_chu_tri', v.bo_phan_chu_tri, 'bo_phan_phoi_hop', json(v.bo_phan_phoi_hop), 'nguoi_chu_tri', v.nguoi_chu_tri,
+       'nguoi_phoi_hop', json(v.nguoi_phoi_hop), 'chia_se', json(v.chia_se), 'lanh_dao_chi_dao', v.lanh_dao_chi_dao,
+       'xoa', json(CASE WHEN v.xoa_luc IS NULL THEN 'false' ELSE 'true' END))
+     FROM van_ban v WHERE v.id = thay_doi.id)
+   WHERE loai_ban_ghi = 'van_ban' AND pham_vi IS NULL`,
+];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5];
 
 // Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
 export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [
