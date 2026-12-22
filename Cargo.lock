@@ -1747,12 +1747,11 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 [[package]]
 name = "libsqlite3-sys"
 version = "0.41.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7afda52a0fe64b054cb7027592478e1121f85e3a81cb767e9920eeb4578572aa"
 dependencies = [
  "cc",
  "pkg-config",
  "sqlite-wasm-rs",
+ "sqlite3mc-src",
  "vcpkg",
 ]
 
@@ -2594,6 +2593,12 @@ dependencies = [
  "cc",
  "rsqlite-vfs",
 ]
+
+[[package]]
+name = "sqlite3mc-src"
+version = "207.1.0+sqlite3mc-2.7.1-sqlite-3.54.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2cd0a167580dee96e15ecb53f14ee555fa29ecb391042e7e3fca86af43d6ceaa"
 
 [[package]]
 name = "stable_deref_trait"
@@ -3604,7 +3609,3 @@ dependencies = [
  "log",
  "simd-adler32",
 ]
-
-[[patch.unused]]
-name = "libsqlite3-sys"
-version = "0.40.0"

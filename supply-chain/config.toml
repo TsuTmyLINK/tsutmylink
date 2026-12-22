@@ -117,10 +117,6 @@ notes = "tsulink 0.13 (HD-0038): ràng buộc C của AWS-LC cho aws-lc-rs; chư
 version = "0.3.77"
 criteria = "safe-to-deploy"
 
-[[exemptions.base64]]
-version = "0.23.1"
-criteria = "safe-to-deploy"
-
 [[exemptions.base64ct]]
 version = "1.8.3"
 criteria = "safe-to-deploy"
@@ -166,15 +162,15 @@ version = "1.12.2"
 criteria = "safe-to-deploy"
 
 [[exemptions.calamine]]
-version = "0.39.0"
+version = "0.40.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.cc]]
-version = "1.12.0"
+version = "1.15.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.cfb]]
-version = "0.16.0"
+version = "0.17.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.cfg-if]]
@@ -341,11 +337,6 @@ criteria = "safe-to-deploy"
 version = "2.0.1"
 criteria = "safe-to-deploy"
 
-[[exemptions.dunce]]
-version = "1.0.5"
-criteria = "safe-to-deploy"
-notes = "Phụ thuộc lúc dựng của aws-lc-sys (HD-0038)"
-
 [[exemptions.ed25519]]
 version = "3.0.0"
 criteria = "safe-to-deploy"
@@ -379,7 +370,7 @@ version = "2.5.0"
 criteria = "safe-to-run"
 
 [[exemptions.find-msvc-tools]]
-version = "0.1.16"
+version = "0.1.18"
 criteria = "safe-to-deploy"
 
 [[exemptions.flate2]]
@@ -432,7 +423,7 @@ version = "0.2.17"
 criteria = "safe-to-deploy"
 
 [[exemptions.getrandom]]
-version = "0.4.3"
+version = "0.4.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.gimli]]
@@ -600,8 +591,9 @@ version = "0.2.191"
 criteria = "safe-to-deploy"
 
 [[exemptions.libsqlite3-sys]]
-version = "0.40.0"
+version = "0.41.0"
 criteria = "safe-to-deploy"
+notes = "Bản vá third_party/libsqlite3-sys (ADR-0004, TMYLINK.md): gốc 0.41.0, SQLite thay bằng sqlite3mc-src, bindings SQLite 3.54.1"
 
 [[exemptions.linux-raw-sys]]
 version = "0.12.1"
@@ -741,7 +733,7 @@ version = "0.42.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.r-efi]]
-version = "6.0.0"
+version = "7.2.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.rand]]
@@ -749,7 +741,7 @@ version = "0.10.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.rcgen]]
-version = "0.14.10"
+version = "0.14.12"
 criteria = "safe-to-deploy"
 
 [[exemptions.redox_syscall]]
@@ -785,11 +777,11 @@ version = "0.2.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.rusqlite]]
-version = "0.43.0"
+version = "0.44.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.rust_xlsxwriter]]
-version = "0.105.0"
+version = "0.106.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.rustc-demangle]]
@@ -809,9 +801,8 @@ version = "1.1.6"
 criteria = "safe-to-run"
 
 [[exemptions.rustls]]
-version = "0.23.48"
+version = "0.23.49"
 criteria = "safe-to-deploy"
-notes = "KN-0051 (10/12/2026): nâng 0.23.46 -> 0.23.48 để rời ring. Rà diff (cargo vet diff, 945 dòng, lọc dòng thêm): thêm deprecated cho ring/quic, X25519MLKEM768 mặc định; không thêm unsafe, FFI, IO tệp/mạng/tiến trình."
 
 [[exemptions.rustls-native-certs]]
 version = "0.8.5"
@@ -862,15 +853,15 @@ version = "2.17.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.serde]]
-version = "1.0.229"
+version = "1.0.230"
 criteria = "safe-to-deploy"
 
 [[exemptions.serde_core]]
-version = "1.0.229"
+version = "1.0.230"
 criteria = "safe-to-deploy"
 
 [[exemptions.serde_derive]]
-version = "1.0.229"
+version = "1.0.230"
 criteria = "safe-to-deploy"
 
 [[exemptions.serde_json]]
@@ -914,7 +905,7 @@ version = "0.8.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.sqlite-wasm-rs]]
-version = "0.6.3"
+version = "0.7.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.sqlite3mc-src]]
@@ -966,7 +957,7 @@ version = "0.8.5"
 criteria = "safe-to-deploy"
 
 [[exemptions.tokio]]
-version = "1.54.1"
+version = "1.55.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.tokio-macros]]
@@ -1097,6 +1088,10 @@ criteria = "safe-to-deploy"
 version = "0.2.1"
 criteria = "safe-to-deploy"
 
+[[exemptions.windows-link]]
+version = "0.101.0"
+criteria = "safe-to-deploy"
+
 [[exemptions.windows-sys]]
 version = "0.52.0"
 criteria = "safe-to-deploy"
@@ -1202,7 +1197,7 @@ version = "0.11.7"
 criteria = "safe-to-deploy"
 
 [[exemptions.zip]]
-version = "9.9.0"
+version = "9.10.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.zlib-rs]]
