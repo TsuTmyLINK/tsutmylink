@@ -123,6 +123,9 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: '0'
+      # aws-lc-sys (chỉ dev-dependency kiểm chữ ký) dựng ở chế độ debug cần NASM - runner không có; dùng tệp đối tượng dựng
+      # sẵn nằm trong chính crate đã ghim ở Cargo.lock (không tải gì thêm).
+      AWS_LC_SYS_PREBUILT_NASM: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

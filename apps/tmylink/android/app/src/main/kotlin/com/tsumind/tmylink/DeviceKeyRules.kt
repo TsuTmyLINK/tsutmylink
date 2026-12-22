@@ -22,7 +22,8 @@ object DeviceKeyRules {
     }
 
     // Liên kết `https://tmylink.tsumind.com/kich-hoat[/]#...` (không truy vấn, không cổng, không thông tin đăng nhập).
-    private val activationLink = Regex("^https://tmylink\\.tsumind\\.com/kich-hoat/?#[A-Za-z0-9 -]{1,64}$")
+    private const val ACTIVATION_URL = "https://tmylink.tsumind.com/kich-hoat"
+    private val activationLink = Regex("^" + Regex.escape(ACTIVATION_URL) + "/?#[A-Za-z0-9 -]{1,64}$")
 
     fun isActivationLink(link: String): Boolean = link.length <= 256 && activationLink.matches(link)
 }
