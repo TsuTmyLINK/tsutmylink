@@ -249,8 +249,19 @@ components:
       properties:
         v: { const: 1 }
         thiet_bi: { $ref: "#/components/schemas/Id" }
-        tai_khoan: { $ref: "#/components/schemas/Id" }
-        don_vi: { type: object, properties: { id: { type: string }, ten: { type: string } } }
+        tai_khoan:
+          type: object
+          required: [id, ho_ten, vai_tro]
+          properties:
+            id: { $ref: "#/components/schemas/Id" }
+            ho_ten: { type: string }
+            chuc_vu: { type: string }
+            vai_tro: { enum: [quan_tri, lanh_dao, truong_bo_phan, van_thu, cong_chuc] }
+            bo_phan: { type: [string, "null"] }
+        don_vi:
+          type: object
+          required: [id, ten]
+          properties: { id: { $ref: "#/components/schemas/Id" }, ten: { type: string } }
     Phien:
       type: object
       required: [v, phien, het_han, tai_khoan, vai_tro, seq_hien_tai]
