@@ -14,6 +14,7 @@ pub mod monitor;
 pub mod pin;
 pub mod system_directory;
 pub mod table_io;
+pub mod unit_sync;
 pub mod update;
 
 /// Khởi tạo cầu nối (flutter_rust_bridge gọi một lần khi Dart nạp thư viện).

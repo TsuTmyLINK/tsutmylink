@@ -20,6 +20,8 @@ tmylink-core = { path = "../crates/tmylink-core", default-features = false, feat
 # Bộ đọc bản sao lưu `.tsubak` (THREAT_MODEL T5, ADR-0010).
 tmylink-link = { path = "../crates/tmylink-link" }
 tmylink-url = { path = "../crates/tmylink-url" }
+# Bộ đọc thông điệp đồng bộ từ máy chủ + chữ ký DER (TT3, THREAT_MODEL T55) - không bật lớp mạng.
+tmylink-sync = { path = "../crates/tmylink-sync", default-features = false }
 # Ký lại đầu vào bằng khoá thử để fuzz bộ đọc bản kê sau bước chữ ký (manifest_verify).
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "fast"] }
 base64 = "0.23.1"
@@ -78,6 +80,13 @@ bench = false
 [[bin]]
 name = "directory_read"
 path = "fuzz_targets/directory_read.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sync_message"
+path = "fuzz_targets/sync_message.rs"
 test = false
 doc = false
 bench = false

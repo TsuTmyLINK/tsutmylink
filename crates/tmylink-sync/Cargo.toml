@@ -1,0 +1,40 @@
+[package]
+name = "tmylink-sync"
+description = "Đồng bộ thời gian thực chế độ Đơn vị của Tsu Tmy LINK: thông điệp có phiên bản, hàng đợi lệnh bền, bản đệm SQLCipher (ADR-0022, TT3)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["mang"]
+# Lớp mạng thật (HTTPS + WebSocket). Tắt cho fuzz: bộ đọc thông điệp + bản đệm không cần mạng.
+mang = ["dep:reqwest", "dep:rustls", "dep:tokio-rustls", "dep:tokio-tungstenite", "dep:futures-util", "dep:webpki-root-certs"]
+
+[dependencies]
+tmylink-core.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+getrandom.workspace = true
+base64.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+reqwest = { workspace = true, optional = true }
+rustls = { workspace = true, optional = true }
+tokio-rustls = { version = "0.26.6", default-features = false, optional = true }
+# Chỉ khung WebSocket + bắt tay phía client; TLS tự dựng bằng tokio-rustls (cùng kho gốc với HTTP), không kéo TLS của tungstenite.
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"], optional = true }
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"], optional = true }
+webpki-root-certs = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"] }
+# Ký ES256 thay kho khoá phần cứng trong test hai thiết bị (aws-lc-rs đã có sẵn qua rustls).
+aws-lc-rs = "1.19.0"
+rustls.workspace = true
+
+[lints]
+workspace = true

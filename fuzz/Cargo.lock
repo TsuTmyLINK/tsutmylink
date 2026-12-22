@@ -1436,6 +1436,7 @@ dependencies = [
  "libfuzzer-sys",
  "tmylink-core",
  "tmylink-link",
+ "tmylink-sync",
  "tmylink-url",
 ]
 
@@ -1446,6 +1447,20 @@ dependencies = [
  "serde_json",
  "tmylink-core",
  "tsulink",
+]
+
+[[package]]
+name = "tmylink-sync"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "getrandom 0.4.4",
+ "rusqlite",
+ "serde_json",
+ "thiserror",
+ "tmylink-core",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

@@ -47,6 +47,18 @@
 | `pack` · `monitor` | Gói cấu hình `.tmypack` (Ed25519), giám sát truy cập | P3 |
 | `io` | Nhập/xuất CSV/XLSX (dùng `Store::insert_many`) | P5 |
 
+**Chế độ Đơn vị (ADR-0022, TT3)** - crate `tmylink-sync`, giao thức `docs/api/dong-bo.md`:
+
+| Mô-đun `tmylink-sync` | Việc |
+| --- | --- |
+| `thong_diep` | Bộ đọc chặt mọi thông điệp máy chủ (fuzz `sync_message`) + bộ dựng lệnh/phiên/kích hoạt, phiên bản `v: 1` |
+| `ban_dem` | Bản đệm SQLCipher RIÊNG (`store::open_encrypted`, khoá riêng): bản ghi đã chiếu theo quyền, con trỏ `seq`, ảnh chụp tải dở, hàng đợi lệnh bền + lệnh lỗi, xoá sạch khi thu hồi |
+| `dong_bo` | Bộ máy một thiết bị: phiên ES256 (đổi sau 8 phút theo đồng hồ đơn điệu) ⇒ ảnh chụp ⇒ gửi hàng đợi ⇒ WebSocket; mã đóng 4000/4401/4408/4409; lùi dần (`lui_dan`) |
+| `mang` · `ky` | Trait `Mang` (thật: reqwest + tokio-tungstenite trên tokio-rustls, kho gốc Mozilla; test: máy chủ giả/mạng chập chờn) · trait `KyThietBi` + DER ⇒ chữ ký thô |
+
+Cầu Dart: `crates/tmylink-ffi/src/api/unit_sync.rs` (`unit_activate`, `UnitSync.open/events/records/enqueue/...`, `unit_wipe_cache`); bộ máy
+chạy trên runtime tokio riêng của cầu, sự kiện qua `StreamSink`; ký qua callback Dart gọi kho khoá nền tảng.
+
 Bản vá `third_party/libsqlite3-sys` (SQLite3MC) nạp qua `[patch.crates-io]`; cách nâng cấp ở `TMYLINK.md` cùng thư mục.
 
 ## 3b. Gói cấu hình + giám sát (chốt ở P3 - ADR-0005)

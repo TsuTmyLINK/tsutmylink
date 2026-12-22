@@ -1,0 +1,569 @@
+//! Test đồng bộ nhiều thiết bị với MÁY CHỦ THẬT (TT3 mốc B): mã `server/` chạy local (`server/scripts/chay-cuc-bo.sh`)
+//! hoặc staging. Không đặt biến môi trường ⇒ bỏ qua (cargo test thường vẫn xanh).
+//!
+//!   server/scripts/chay-cuc-bo.sh &          # máy chủ local, cổng 8787
+//!   TMYLINK_API_GOC=http://127.0.0.1:8787 cargo test -p tmylink-sync --test hai_thiet_bi -- --nocapture
+//!
+//! Staging (chỉ dữ liệu giả): `set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; set +a` rồi
+//! `TMYLINK_API_GOC=https://api-thu-tmylink.tsumind.com`. `KHOA_THU` local mặc định là giá trị giả của chay-cuc-bo.sh.
+//!
+//! Kiểm: thay đổi tới máy kia (đo p95), xung đột cùng trường / trộn khác trường, ngoại tuyến rồi gửi lại qua mạng chập
+//! chờn (mất yêu cầu trước VÀ sau khi máy chủ nhận, WebSocket rớt) mà không lệnh nào áp hai lần, mất quyền giữa chừng
+//! ⇒ bản ghi rời bản đệm.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, missing_docs)]
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::too_many_lines,
+    clippy::similar_names,
+    clippy::unused_async
+)]
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use aws_lc_rs::rand::SystemRandom;
+use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair};
+use serde_json::{Map, Value, json};
+use tmylink_core::MemoryKeyProvider;
+use tmylink_sync::dong_bo::{DieuKhien, DongBo, SuKien, TrangThai, kich_hoat};
+use tmylink_sync::ky::KyThietBi;
+use tmylink_sync::lui_dan::LuiDan;
+use tmylink_sync::mang::{CauHinh, KenhWs, Mang, MangThat, PhanHoi, SuKienWs};
+use tmylink_sync::thong_diep::{Kieu, uuid_moi};
+use tmylink_sync::{BanDem, KetQua, Loi};
+use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::task::JoinHandle;
+use tokio::time::{Instant, sleep, timeout};
+
+const KHOA_THU_CUC_BO: &str = "test-khoa-thu-cuc-bo-khong-phai-bi-mat-0000";
+const SPKI_P256: [u8; 26] = [
+    0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86,
+    0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
+];
+
+struct KyThu(EcdsaKeyPair);
+
+impl KyThietBi for KyThu {
+    fn ky(&self, du_lieu: Vec<u8>) -> impl std::future::Future<Output = KetQua<Vec<u8>>> + Send {
+        std::future::ready(
+            self.0
+                .sign(&SystemRandom::new(), &du_lieu)
+                .map(|s| s.as_ref().to_vec())
+                .map_err(|_| Loi::Ky),
+        )
+    }
+}
+
+// ---------------------------------------------------------------- mạng chập chờn
+
+/// Bọc mạng thật: mất yêu cầu TRƯỚC khi tới máy chủ (`p_truoc`), mất trả lời SAU khi máy chủ đã xử lý (`p_sau` - trường hợp
+/// nguy hiểm cho "áp hai lần"), WebSocket rớt ngẫu nhiên (`p_ws`).
+struct ChapChon<M> {
+    goc: M,
+    p_truoc: f64,
+    p_sau: f64,
+    p_ws: f64,
+    hat: Arc<AtomicU64>,
+    dem: Arc<Mutex<[u32; 3]>>,
+}
+
+fn ngau_nhien(hat: &AtomicU64) -> f64 {
+    let mut x = hat.load(Ordering::Relaxed);
+    x ^= x << 13;
+    x ^= x >> 7;
+    x ^= x << 17;
+    hat.store(x, Ordering::Relaxed);
+    (x >> 11) as f64 / (1u64 << 53) as f64
+}
+
+struct WsChapChon<W> {
+    goc: W,
+    p: f64,
+    hat: Arc<AtomicU64>,
+    dem: Arc<Mutex<[u32; 3]>>,
+}
+
+impl<W: KenhWs> KenhWs for WsChapChon<W> {
+    async fn nhan(&mut self) -> KetQua<SuKienWs> {
+        let r = self.goc.nhan().await?;
+        if matches!(r, SuKienWs::VanBan(_)) && ngau_nhien(&self.hat) < self.p {
+            self.dem.lock().unwrap()[2] += 1;
+            // Rớt kết nối giữa chừng: sự kiện vừa tới bị mất - con trỏ chưa dời, lần nối sau lấy lại.
+            return Ok(SuKienWs::Dong(None));
+        }
+        Ok(r)
+    }
+    async fn gui(&mut self, van_ban: &str) -> KetQua<()> {
+        self.goc.gui(van_ban).await
+    }
+    async fn dong(&mut self) {
+        self.goc.dong().await;
+    }
+}
+
+impl<M: Mang> Mang for ChapChon<M> {
+    type Ws = WsChapChon<M::Ws>;
+
+    async fn gui(&self, duong: &str, phien: Option<&str>, than: Option<Vec<u8>>) -> KetQua<PhanHoi> {
+        if ngau_nhien(&self.hat) < self.p_truoc {
+            self.dem.lock().unwrap()[0] += 1;
+            return Err(Loi::Mang("gia_lap_truoc".into()));
+        }
+        let r = self.goc.gui(duong, phien, than).await?;
+        if ngau_nhien(&self.hat) < self.p_sau {
+            self.dem.lock().unwrap()[1] += 1;
+            return Err(Loi::Mang("gia_lap_sau".into()));
+        }
+        Ok(r)
+    }
+
+    async fn mo_ws(&self, duong: &str, phien: &str) -> KetQua<Self::Ws> {
+        if ngau_nhien(&self.hat) < self.p_truoc {
+            self.dem.lock().unwrap()[0] += 1;
+            return Err(Loi::Mang("gia_lap_truoc".into()));
+        }
+        let w = self.goc.mo_ws(duong, phien).await?;
+        Ok(WsChapChon {
+            goc: w,
+            p: self.p_ws,
+            hat: self.hat.clone(),
+            dem: self.dem.clone(),
+        })
+    }
+}
+
+// ---------------------------------------------------------------- máy chủ thử
+
+struct MayChu {
+    ch: CauHinh,
+    http: reqwest::Client,
+    khoa_thu: String,
+}
+
+impl MayChu {
+    fn tu_moi_truong() -> Option<Self> {
+        let goc = std::env::var("TMYLINK_API_GOC").ok()?;
+        let url = reqwest::Url::parse(&goc).unwrap();
+        let cuc_bo = matches!(url.host_str(), Some("127.0.0.1" | "localhost"));
+        let mien = std::env::var("TMYLINK_API_MIEN").unwrap_or_else(|_| "api-thu-tmylink.tsumind.com".into());
+        let khoa_thu = std::env::var("KHOA_THU").unwrap_or_else(|_| KHOA_THU_CUC_BO.into());
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+        Some(Self {
+            ch: CauHinh {
+                goc,
+                mien,
+                cho_phep_http_cuc_bo: cuc_bo,
+            },
+            http: reqwest::Client::new(),
+            khoa_thu,
+        })
+    }
+
+    async fn thu(&self, duong: &str, than: Value) -> Value {
+        let r = self
+            .http
+            .post(format!("{}{duong}", self.ch.goc))
+            .bearer_auth(&self.khoa_thu)
+            .header("content-type", "application/json")
+            .body(than.to_string())
+            .send()
+            .await
+            .unwrap();
+        let st = r.status();
+        let j: Value = serde_json::from_slice(&r.bytes().await.unwrap()).unwrap();
+        assert!(st.is_success(), "{duong}: {st} {j}");
+        j
+    }
+}
+
+struct ThietBi {
+    ten: &'static str,
+    dk: DieuKhien,
+    su_kien: UnboundedReceiver<SuKien>,
+    tac_vu: JoinHandle<KetQua<()>>,
+    _thu_muc: tempfile::TempDir,
+}
+
+impl ThietBi {
+    fn doc(&self, id: &str) -> Option<Map<String, Value>> {
+        self.dk
+            .voi_ban_dem(|b| b.doc(Kieu::VanBan, id))
+            .unwrap()
+            .map(|b| b.du_lieu)
+    }
+
+    fn version(&self, id: &str) -> i64 {
+        self.dk
+            .voi_ban_dem(|b| b.doc(Kieu::VanBan, id))
+            .unwrap()
+            .map_or(0, |b| b.version)
+    }
+
+    /// Chờ tới khi `dk` đúng (kiểm lại sau mỗi sự kiện); trả thời điểm đúng.
+    async fn cho(&mut self, toi_da: Duration, mut dk: impl FnMut(&Self) -> bool) -> Instant {
+        let han = Instant::now() + toi_da;
+        loop {
+            if dk(self) {
+                return Instant::now();
+            }
+            let con = han.saturating_duration_since(Instant::now());
+            assert!(!con.is_zero(), "{}: quá {toi_da:?} chưa đạt", self.ten);
+            match timeout(con.min(Duration::from_millis(200)), self.su_kien.recv()).await {
+                Ok(Some(SuKien::Loi(m))) => panic!("{}: lỗi {m}", self.ten),
+                Ok(Some(SuKien::ThuHoi)) => panic!("{}: bị thu hồi", self.ten),
+                _ => {}
+            }
+        }
+    }
+
+    async fn cho_truc_tuyen(&mut self) {
+        let han = Instant::now() + Duration::from_secs(120);
+        loop {
+            let ev = timeout(han.saturating_duration_since(Instant::now()), self.su_kien.recv()).await;
+            match ev {
+                Ok(Some(SuKien::KetNoi(TrangThai::TrucTuyen))) => return,
+                Ok(Some(SuKien::KetNoi(TrangThai::NgoaiTuyen { ma, .. }))) => {
+                    eprintln!("{}: ngoại tuyến ({ma}), thử lại", self.ten);
+                }
+                Ok(Some(SuKien::Loi(m))) => panic!("{}: lỗi {m}", self.ten),
+                Ok(Some(_)) => {}
+                _ => panic!("{}: không trực tuyến", self.ten),
+            }
+        }
+    }
+
+    async fn dung(self) {
+        self.dk.dung();
+        let kq = timeout(Duration::from_secs(10), self.tac_vu)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(kq.is_ok(), "{}: {kq:?}", self.ten);
+    }
+}
+
+/// Kích hoạt một thiết bị cho `tai_khoan`; trả bản đệm đã có danh tính + bộ ký.
+async fn kich_hoat_tb(mc: &MayChu, don_vi: &str, tai_khoan: &str) -> (tempfile::TempDir, BanDem, KyThu) {
+    let ma = mc
+        .thu(
+            "/thu/ma-kich-hoat",
+            json!({"v": 1, "don_vi": don_vi, "tai_khoan": tai_khoan}),
+        )
+        .await["ma"]["ma"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let kp = EcdsaKeyPair::generate(&ECDSA_P256_SHA256_FIXED_SIGNING).unwrap();
+    let mut spki = SPKI_P256.to_vec();
+    spki.extend_from_slice(kp.public_key().as_ref());
+    let d = tempfile::tempdir().unwrap();
+    let mut bd = BanDem::mo(
+        &d.path().join("donvi.db"),
+        &MemoryKeyProvider::random().unwrap(),
+        true,
+    )
+    .unwrap();
+    let mang = MangThat::moi(&mc.ch).unwrap();
+    let dt = loop {
+        match kich_hoat(&mang, &mut bd, &ma, &spki, "Máy thử TT3", "windows").await {
+            Err(Loi::MayChu {
+                trang_thai: 429,
+                cho_giay,
+                ..
+            }) => {
+                eprintln!("kích hoạt: 429, chờ {cho_giay:?} giây (RL_IP)");
+                sleep(Duration::from_secs(cho_giay.unwrap_or(10))).await;
+            }
+            r => break r.unwrap(),
+        }
+    };
+    assert_eq!(dt.tai_khoan, tai_khoan);
+    (d, bd, KyThu(kp))
+}
+
+fn chay<M: Mang + 'static>(
+    ten: &'static str,
+    mang: M,
+    ky: KyThu,
+    ch: &CauHinh,
+    bd: BanDem,
+    d: tempfile::TempDir,
+) -> ThietBi {
+    let (may, dk, su_kien) = DongBo::moi(mang, ky, ch, bd);
+    let may = may.voi_lui_dan(LuiDan::moi(Duration::from_millis(200), Duration::from_secs(5)));
+    let tac_vu = tokio::spawn(may.chay());
+    ThietBi {
+        ten,
+        dk,
+        su_kien,
+        tac_vu,
+        _thu_muc: d,
+    }
+}
+
+fn obj(v: Value) -> Map<String, Value> {
+    match v {
+        Value::Object(o) => o,
+        _ => unreachable!(),
+    }
+}
+
+fn pv(mau: &[Duration], q: f64) -> Duration {
+    let mut s = mau.to_vec();
+    s.sort();
+    let i = ((q * s.len() as f64).ceil() as usize).clamp(1, s.len()) - 1;
+    s[i]
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
+    let Some(mc) = MayChu::tu_moi_truong() else {
+        eprintln!("BỎ QUA: chưa đặt TMYLINK_API_GOC (xem đầu tệp)");
+        return;
+    };
+    let so_mau: usize = std::env::var("SO_MAU")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(30);
+
+    // Đơn vị giả: văn thư (2 thiết bị), lãnh đạo, công chức bộ phận A.
+    let dv = uuid_moi();
+    let (bp_a, bp_b) = (uuid_moi(), uuid_moi());
+    let (vt, ct, cc) = (uuid_moi(), uuid_moi(), uuid_moi());
+    mc.thu(
+        "/thu/don-vi",
+        json!({"v": 1, "don_vi": {"id": dv, "ten": "THỬ tmylink-sync hai thiết bị"},
+               "bo_phan": [{"id": bp_a, "ten": "Văn phòng"}, {"id": bp_b, "ten": "Địa chính"}],
+               "tai_khoan": [{"id": vt, "ho_ten": "Văn thư Giả", "vai_tro": "van_thu", "bo_phan": bp_a},
+                             {"id": ct, "ho_ten": "Chủ tịch Giả", "vai_tro": "lanh_dao"},
+                             {"id": cc, "ho_ten": "Công chức Giả", "vai_tro": "cong_chuc", "bo_phan": bp_a}]}),
+    )
+    .await;
+
+    let ch = mc.ch.clone();
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &vt).await;
+    let mut m_vt = chay("văn thư", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &ct).await;
+    let mut m_ct = chay("chủ tịch", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &cc).await;
+    let mut m_cc = chay("công chức", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    m_vt.cho_truc_tuyen().await;
+    m_ct.cho_truc_tuyen().await;
+    m_cc.cho_truc_tuyen().await;
+    assert_eq!(
+        m_cc.dk.voi_ban_dem(|b| b.dem(Kieu::TaiKhoan)).unwrap(),
+        3,
+        "ảnh chụp có danh bạ đơn vị"
+    );
+
+    // 1. Thay đổi tới máy kia: chủ tịch tạo văn bản giao công chức.
+    let vb = uuid_moi();
+    m_ct.dk
+        .them_lenh("tao_van_ban", Some(&vb), None, obj(json!({"chieu": "den", "trich_yeu": "Đo độ trễ", "bo_phan_chu_tri": bp_a, "nguoi_chu_tri": cc})))
+        .unwrap();
+    m_cc.cho(Duration::from_secs(10), |t| t.doc(&vb).is_some()).await;
+    m_vt.cho(Duration::from_secs(10), |t| t.version(&vb) == 1).await;
+    println!("ĐẠT  văn bản lãnh đạo tạo tới máy công chức + văn thư");
+
+    // 2. Độ trễ: văn thư sửa, đo tới lúc bản đệm công chức có giá trị mới (gồm cả lúc gửi lệnh HTTP).
+    let mut tre = Vec::new();
+    for i in 0..so_mau {
+        sleep(Duration::from_millis(1100)).await; // RL_IP 60/phút - mọi thiết bị thử chung một IP.
+        let gia_tri = format!("lần {i}");
+        let v = m_vt.version(&vb);
+        let t0 = Instant::now();
+        m_vt.dk
+            .them_lenh(
+                "sua_thong_tin_so",
+                Some(&vb),
+                Some(v),
+                obj(json!({"ghi_chu_so": gia_tri})),
+            )
+            .unwrap();
+        let t1 = m_cc
+            .cho(Duration::from_secs(10), |t| {
+                t.doc(&vb).is_some_and(|d| d["ghi_chu_so"] == gia_tri.as_str())
+            })
+            .await;
+        tre.push(t1 - t0);
+        m_vt.cho(Duration::from_secs(10), |t| t.version(&vb) == v + 1)
+            .await;
+    }
+    let (p50, p95) = (pv(&tre, 0.5), pv(&tre, 0.95));
+    println!(
+        "Độ trễ {so_mau} mẫu (từ lúc xếp lệnh tới bản đệm máy kia): p50 {p50:?}, p95 {p95:?}, tối đa {:?}",
+        tre.iter().max().unwrap()
+    );
+    assert!(p95 < Duration::from_secs(1), "p95 {p95:?} ≥ 1 giây");
+    println!("ĐẠT  p95 < 1 giây");
+
+    // 3. Xung đột cùng trường: hai người sửa `ghi_chu_so` từ cùng base_version ⇒ đúng một `ap`, một `xung_dot`.
+    sleep(Duration::from_secs(2)).await;
+    let v = m_vt.version(&vb);
+    assert_eq!(m_ct.version(&vb), v);
+    m_vt.dk
+        .them_lenh(
+            "sua_thong_tin_so",
+            Some(&vb),
+            Some(v),
+            obj(json!({"ghi_chu_so": "văn thư"})),
+        )
+        .unwrap();
+    m_ct.dk
+        .them_lenh(
+            "sua_thong_tin_so",
+            Some(&vb),
+            Some(v),
+            obj(json!({"ghi_chu_so": "chủ tịch"})),
+        )
+        .unwrap();
+    let ma_loi = |t: &ThietBi| {
+        t.dk.voi_ban_dem(|b| b.lenh_loi())
+            .unwrap()
+            .into_iter()
+            .map(|l| l.ma_loi)
+            .collect::<Vec<_>>()
+    };
+    let xong = |t: &ThietBi| t.dk.voi_ban_dem(|b| b.so_lenh_cho()).unwrap() == 0;
+    m_vt.cho(Duration::from_secs(20), |t| xong(t) && t.version(&vb) == v + 1)
+        .await;
+    m_ct.cho(Duration::from_secs(20), |t| xong(t) && t.version(&vb) == v + 1)
+        .await;
+    let mut loi = ma_loi(&m_vt);
+    loi.extend(ma_loi(&m_ct));
+    assert_eq!(loi, ["xung_dot"], "đúng một lệnh bị xung đột");
+    assert_eq!(m_vt.doc(&vb), m_ct.doc(&vb), "hai máy hội tụ về cùng bản");
+    println!("ĐẠT  xung đột cùng trường: một áp, một xung_dot, hai máy hội tụ");
+    // Khác trường từ cùng base ⇒ máy chủ trộn, cả hai áp.
+    sleep(Duration::from_secs(2)).await;
+    let v = m_vt.version(&vb);
+    m_vt.dk
+        .them_lenh(
+            "sua_thong_tin_so",
+            Some(&vb),
+            Some(v),
+            obj(json!({"trich_yeu": "Trộn - văn thư"})),
+        )
+        .unwrap();
+    m_ct.dk
+        .them_lenh(
+            "sua_thong_tin_so",
+            Some(&vb),
+            Some(v),
+            obj(json!({"ghi_chu_so": "Trộn - chủ tịch"})),
+        )
+        .unwrap();
+    m_cc.cho(Duration::from_secs(20), |t| {
+        t.doc(&vb)
+            .is_some_and(|d| d["trich_yeu"] == "Trộn - văn thư" && d["ghi_chu_so"] == "Trộn - chủ tịch")
+    })
+    .await;
+    assert_eq!(
+        ma_loi(&m_vt).len() + ma_loi(&m_ct).len(),
+        1,
+        "không thêm lệnh lỗi"
+    );
+    println!("ĐẠT  khác trường từ cùng base_version: trộn, cả hai áp");
+
+    // 4. Ngoại tuyến rồi gửi lại qua mạng chập chờn: thiết bị thứ hai của văn thư xếp lệnh khi chưa nối, rồi chạy trên mạng
+    //    mất 25% yêu cầu trước máy chủ, 25% trả lời sau máy chủ, 50% sự kiện WebSocket.
+    let (d, mut bd, ky) = kich_hoat_tb(&mc, &dv, &vt).await;
+    let v0 = m_vt.version(&vb);
+    let so_sua = 12;
+    let moi: Vec<String> = (0..6).map(|_| uuid_moi()).collect();
+    for id in &moi {
+        bd.them_lenh(
+            "tao_van_ban",
+            Some(id),
+            None,
+            obj(json!({"chieu": "di", "trich_yeu": "Ngoại tuyến"})),
+        )
+        .unwrap();
+    }
+    for i in 0..so_sua {
+        // Cùng base v0: bộ máy dời base theo kết quả lệnh trước của chính máy này.
+        bd.them_lenh(
+            "sua_thong_tin_so",
+            Some(&vb),
+            Some(v0),
+            obj(json!({"ghi_chu_so": format!("ngoại tuyến {i}")})),
+        )
+        .unwrap();
+    }
+    let dem = Arc::new(Mutex::new([0u32; 3]));
+    let chap = ChapChon {
+        goc: MangThat::moi(&ch).unwrap(),
+        p_truoc: 0.25,
+        p_sau: 0.25,
+        p_ws: 0.5,
+        hat: Arc::new(AtomicU64::new(0x9e37_79b9_7f4a_7c15)),
+        dem: dem.clone(),
+    };
+    let mut m_vt2 = chay("văn thư máy 2", chap, ky, &ch, bd, d);
+    m_vt2.cho(Duration::from_secs(300), |t| xong(t)).await;
+    assert_eq!(ma_loi(&m_vt2), Vec::<String>::new(), "không lệnh nào bị từ chối");
+    let cuoi = format!("ngoại tuyến {}", so_sua - 1);
+    m_vt.cho(Duration::from_secs(30), |t| t.version(&vb) >= v0 + so_sua)
+        .await;
+    assert_eq!(m_vt.version(&vb), v0 + so_sua, "mỗi lệnh sửa áp ĐÚNG một lần");
+    assert_eq!(m_vt.doc(&vb).unwrap()["ghi_chu_so"], cuoi.as_str());
+    m_vt.cho(Duration::from_secs(30), |t| {
+        moi.iter().all(|id| t.version(id) == 1)
+    })
+    .await;
+    // Máy 1 sửa tiếp khi máy 2 đang nghe qua WebSocket chập chờn: sự kiện mất khi rớt được lấy lại từ con trỏ lúc nối lại.
+    for i in 0..8 {
+        sleep(Duration::from_millis(1100)).await;
+        let v = m_vt.version(&vb);
+        m_vt.dk
+            .them_lenh(
+                "sua_thong_tin_so",
+                Some(&vb),
+                Some(v),
+                obj(json!({"ghi_chu_so": format!("trực tuyến {i}")})),
+            )
+            .unwrap();
+        m_vt.cho(Duration::from_secs(10), |t| t.version(&vb) == v + 1)
+            .await;
+    }
+    let v_cuoi = m_vt.version(&vb);
+    m_vt2
+        .cho(Duration::from_secs(120), |t| t.version(&vb) == v_cuoi)
+        .await;
+    assert_eq!(
+        m_vt2.doc(&vb),
+        m_vt.doc(&vb),
+        "máy 2 hội tụ sau các lần rớt WebSocket"
+    );
+    let [truoc, sau, ws] = *dem.lock().unwrap();
+    println!(
+        "ĐẠT  ngoại tuyến + mạng chập chờn: {so_sua} sửa + {} tạo áp đúng một lần (mất {truoc} trước, {sau} sau máy chủ, rớt WS {ws})",
+        moi.len()
+    );
+    assert!(
+        sau > 0 && truoc > 0 && ws > 0,
+        "mỗi kiểu lỗi mạng phải xảy ra ít nhất một lần"
+    );
+
+    // 5. Mất quyền giữa chừng: giao lại việc sang bộ phận khác ⇒ văn bản rời bản đệm công chức.
+    sleep(Duration::from_secs(2)).await;
+    let v = m_ct.version(&vb);
+    m_ct.dk
+        .them_lenh(
+            "giao_viec",
+            Some(&vb),
+            Some(v),
+            obj(json!({"bo_phan_chu_tri": bp_b, "nguoi_chu_tri": null})),
+        )
+        .unwrap();
+    m_cc.cho(Duration::from_secs(15), |t| t.doc(&vb).is_none()).await;
+    println!("ĐẠT  giao lại việc ⇒ thu hồi khỏi bản đệm công chức");
+
+    for t in [m_vt, m_vt2, m_ct, m_cc] {
+        t.dung().await;
+    }
+}

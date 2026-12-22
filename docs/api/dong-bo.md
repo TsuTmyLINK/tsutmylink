@@ -34,7 +34,8 @@ app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, t
    chứa `https://tmylink.tsumind.com/kich-hoat#<mã>`.
 2. App tạo cặp khoá **ECDSA P-256** (ES256 - có ở Android Keystore mọi máy và Windows TPM; Ed25519 không có trên TPM) trong kho khoá phần cứng,
    không xuất được. Android: `setUserAuthenticationRequired(true)` với thời hạn 5 phút, StrongBox khi có.
-3. `POST /v1/thiet-bi/kich-hoat` `{v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang}` ⇒ `{v, thiet_bi, tai_khoan, don_vi}`. Mã dùng một lần;
+3. `POST /v1/thiet-bi/kich-hoat` `{v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang}` ⇒
+   `{v, thiet_bi, tai_khoan: {id, ho_ten, ...}, don_vi: {id, ten, ...}}` (đối tượng - app hiện họ tên + tên đơn vị để người dùng xác nhận). Mã dùng một lần;
    sai ⇒ `401 ma_khong_hop_le` (không phân biệt sai, hết hạn, đã dùng hay đã huỷ); mã đúng gửi kèm khoá công khai hỏng ⇒ `400` và đếm vào mã,
    5 lần ⇒ mã bị huỷ (mã sai không gắn được với mã nào: chống đoán bằng 60 bit + 10 lần / 15 phút / IP); tài khoản đã có 3 thiết bị ⇒
    `403 khong_du_quyen`, mã không bị tiêu. Thành công ⇒ `201`.
@@ -61,6 +62,15 @@ app, `tmylink-core`) chạy trên `trich_yeu`, `ghi_chu_so`, `y_kien_chi_dao`, t
   (đã nén) ⇒ coi là xung đột. `base_version` lớn hơn `version` ⇒ `du_lieu_sai`. Lệnh sửa không đổi giá trị nào ⇒ `ap`, không tăng `version`/`seq`.
 - Lỗi máy chủ bất ngờ giữa lô ⇒ `500` cho cả yêu cầu; các lệnh trước đó đã áp - app gửi lại cả lô cùng `khoa`, lệnh đã áp trả `trung`.
 - Chỉ lệnh `ap` được nhớ cho idempotency; lệnh bị từ chối gửi lại sẽ được xét lại (không bao giờ áp hai lần vì lần trước không áp).
+- **Phía app** (`tmylink-sync`, `ban_dem.rs`): hàng đợi lệnh bền trong bản đệm SQLCipher; lệnh đã đánh dấu `da_gui` KHÔNG được gộp thêm
+  trường (máy chủ có thể đã áp bản cũ, gửi lại cùng `khoa` sẽ trả `trung` và nuốt phần gộp) ⇒ giao diện xếp lệnh mới. Sau `ap`/`trung`:
+  bản ghi trả về đúng `base_version + 1` (chỉ lệnh này đổi nó) ⇒ dời `base_version` của các lệnh SAU cho cùng bản ghi lên phiên bản mới
+  (lần sửa thứ hai của chính người dùng không thành xung đột với lần thứ nhất); nhảy hơn 1 (người khác sửa chen) ⇒ KHÔNG dời, để máy chủ
+  trộn theo trường hoặc trả `xung_dot`. `400`/`413`/`422` cho cả lô ⇒ app tách lô tới khi cô lập lệnh hỏng, chuyển nó sang danh sách lệnh
+  lỗi, lệnh khác vẫn đi - TRỪ `400 phien_ban_la` (app lệch phiên bản giao thức): dừng, giữ hàng đợi, báo cần cập nhật app. Lấy lô và
+  đánh dấu `da_gui` trong cùng một khoá bản đệm (giao diện không gộp chen được vào lệnh đã đọc). Thu hồi: luôn báo `Revoked` (kể cả khi
+  xoá trong tệp hỏng) rồi `Stopped` sau khi bộ máy nhả tệp ⇒ app mới đóng + xoá tệp và khoá. Giao diện hiển thị bản ghi đã áp + phủ lệnh chờ của chính máy (nhãn "Chưa gửi"); lệnh bị từ chối hiện ở mục
+  riêng với **Thử lại** (kèm `base_version` mới người dùng đã xem) / **Bỏ**.
 - Kiểm theo thứ tự: phiên ⇒ lược đồ ⇒ bản ghi có trong phạm vi XEM (không ⇒ `404 khong_tim_thay`, giống hệt bản ghi không tồn tại) ⇒ quyền hành
   động (⇒ `403 khong_du_quyen`) ⇒ ràng buộc nghiệp vụ (⇒ `422 <ma>`) ⇒ giới hạn tần suất (⇒ `429`).
 

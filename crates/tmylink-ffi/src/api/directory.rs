@@ -192,6 +192,11 @@ fn key_from(bytes: Vec<u8>) -> ApiResult<DbKey> {
     Ok(key)
 }
 
+/// Khoá một lần từ byte Dart gửi (cũng dùng cho bản đệm chế độ Đơn vị).
+pub(crate) fn once_key(bytes: Vec<u8>) -> ApiResult<impl KeyProvider> {
+    Ok(OnceKey(key_from(bytes)?))
+}
+
 /// Sinh khoá CSDL 256 bit mới. Dart cất vào kho bí mật của thiết bị (Keystore / DPAPI / Keychain / libsecret)
 /// TRƯỚC khi tạo kho, rồi đọc lại từ kho đó để mở.
 pub fn generate_db_key() -> ApiResult<Vec<u8>> {

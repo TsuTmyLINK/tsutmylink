@@ -22,6 +22,12 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **22/12 - TT3 XONG (mốc B gộp qua PR #146)** (nhánh `tt3/moc-b-tmylink-sync`): crate `tmylink-sync` + FFI `unit_sync.rs` + fuzz
+  `sync_message` (CI ĐẠT) + workflow mới `dong-bo.yml` (hai thiết bị với máy chủ local mỗi PR, ĐẠT). **Nghiệm thu staging: p95 223 ms**
+  (30 mẫu), ngoại tuyến + mạng chập chờn áp đúng một lần. Rà opus độc lập ĐẠT CÓ GÓP Ý ⇒ sửa ở `620027e` (race gộp lệnh, thu hồi, thứ tự
+  `Stopped`, hạn đọc, `phien_ban_la`, DER 64 byte) ⇒ rà lại ĐẠT. Chuyển TT4: kéo HTTP định kỳ để dời con trỏ khi ít việc. Máy mới vẫn
+  thiếu nightly + cargo-fuzz (fuzz chạy trên CI). **Bước kế: Phase TT4** (app chế độ Đơn vị - Sonnet, Opus rà).
+
 - **22/12 - TT3 mốc A (máy chủ) XONG mã + nghiệm thu staging** (nhánh `tt3/dong-bo-may-chu`): `GET /v1/thay-doi` (lọc quyền, `thu_hoi` chỉ tới
   người từng thấy qua `thay_doi.pham_vi`, `den` tiến qua thay đổi không thấy), `GET /v1/anh-chup` (con trỏ mờ, `seq` cố định), `GET /v1/ws`
   Hibernation (Bearer trên yêu cầu nâng cấp - ĐỔI đặc tả, bỏ thông điệp `xac_thuc`; tối đa 2/thiết bị; đóng 4000/4400/4401/4408/4409), nén

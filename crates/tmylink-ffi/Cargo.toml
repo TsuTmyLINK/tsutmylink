@@ -26,6 +26,9 @@ getrandom.workspace = true
 # Đồng bộ thiết bị (P7, ADR-0008): `Node` TsuLink trên kho mã hoá của lõi.
 tmylink-link.workspace = true
 tsulink.workspace = true
+# Chế độ Đơn vị (ADR-0022, TT3): bộ máy đồng bộ + lớp mạng thật (HTTPS + WebSocket).
+tmylink-sync = { workspace = true, features = ["mang"] }
+serde_json.workspace = true
 # Mã QR ghép đôi: vẽ (ma trận, Dart tự tô) + quét từ khung camera bằng Rust thuần - KHÔNG ML Kit (ADR-0009).
 qrcode = { version = "0.15.0", default-features = false }
 rqrr = { version = "0.11.0", default-features = false }

@@ -874,7 +874,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 **Nghiệm thu**: ma trận quyền xanh 100 %; công chức A không đọc được bất kỳ trường nào của văn bản chỉ giao cho B qua mọi điểm cuối (kể cả
 `thay-doi`, `ws`, `tep`). Rà độc lập opus. **Mô hình**: Opus
 
-### Phase TT3 - Giao thức đồng bộ thời gian thực - 🟡 mốc A (máy chủ) XONG 22/12, còn mốc B (`tmylink-sync` + test hai thiết bị)
+### Phase TT3 - Giao thức đồng bộ thời gian thực - ✅ XONG 22/12 (mốc A PR #144, mốc B PR #146)
 
 > Mốc A (nhánh `tt3/dong-bo-may-chu`): lược đồ DO V4 (`thay_doi.pham_vi`, `tai_khoan.quyen_seq`, `diem_nen`); "từng thấy" tính từ phạm vi sau mỗi
 > lần đổi (không lưu tập đã gửi theo thiết bị - không ghi khi đọc); WebSocket xác thực bằng Bearer trên yêu cầu nâng cấp (đổi đặc tả: bỏ thông
@@ -891,10 +891,43 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
   hỏi đổi, WebSocket tối đa 2/thiết bị, mã đóng 4000/4400/4401/4408/4409, `RL_KEO` 60/phút; 19 test mới + ma trận đầu-cuối qua `thay-doi`/
   `anh-chup` - 119 test; staging `d41cded6`: `server/scripts/do-tre-thu.mjs` ĐẠT, **p95 135 ms từ lúc gửi lệnh tới máy kia** (50 mẫu),
   `nghiem-thu-thu.mjs` TT1+TT2 vẫn ĐẠT)
-- [ ] Lõi app: crate `tmylink-sync` (Rust) - thông điệp có phiên bản, hàng đợi lệnh bền, áp thay đổi vào bản đệm SQLCipher, thu hồi, kết nối
+- [x] Lõi app: crate `tmylink-sync` (Rust) - thông điệp có phiên bản, hàng đợi lệnh bền, áp thay đổi vào bản đệm SQLCipher, thu hồi, kết nối
   lại có lùi dần; fuzz bộ đọc thông điệp; FFI qua `flutter_rust_bridge`
-- [ ] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa
+  - 22/12 tiến độ (nhánh `tt3/moc-b-tmylink-sync`, đã đẩy): XONG `thong_diep` (bộ đọc chặt + dựng), `ban_dem` (tệp SQLCipher RIÊNG qua
+    `tmylink_core::store::open_encrypted`, hàng đợi bền, `da_gui` chặn gộp lệnh đã rời máy, mỗi lô một lệnh/bản ghi, dời `base_version` CHỈ khi
+    bản trả về đúng base+1, ảnh chụp thay trọn ở trang cuối, `xoa_sach`), `ky` (DER ⇒ thô 64 byte), `lui_dan` (jitter đầy đủ + Retry-After),
+    `mang` (reqwest + tokio-tungstenite trên tokio-rustls, kho gốc Mozilla mọi nền tảng, trần 16 MiB), `dong_bo` (phiên đổi sau 8 phút theo
+    đồng hồ đơn điệu, 4000/4401/4408/4409, 400/413 tách lô cô lập lệnh hỏng, `kich_hoat`); fuzz `sync_message` (biên dịch ĐẠT, CHƯA chạy -
+    máy mới thiếu nightly + cargo-fuzz; đã thêm vào ma trận rust.yml); cargo vet: miễn trừ tungstenite/tokio-tungstenite/sha1 có ghi chú.
+    22/12 (phiên 2): `tests/may_gia.rs` - máy chủ giả theo kịch bản, thời gian ảo: thu hồi giữa phiên (4401 ⇒ `401 thu_hoi`) xoá sạch bản
+    ghi/lệnh lỗi/danh tính/con trỏ và không thử lại; `410` khi nâng cấp WS + 4409 ⇒ ảnh chụp nhiều trang thay trọn; 4408 ⇒ kéo HTTP; `400`
+    trên lô ⇒ tách tới khi cô lập lệnh hỏng (thứ tự lô 3,1,2,1,1); 4000 ⇒ dừng không nối lại; `401` thường ⇒ phiên mới, gửi lại cùng `khoa`.
+    6/6 ĐẠT; thử ngược (làm hỏng 4 nhánh bộ máy) ⇒ 4 test đỏ.
+    22/12 (phiên 2): FFI `crates/tmylink-ffi/src/api/unit_sync.rs` - `unit_activate` (trả họ tên + tên đơn vị để xác nhận; `kich_hoat`
+    giờ trả trọn `KichHoat`), `UnitSync.open` + `events()` (luồng sự kiện, runtime tokio riêng 2 luồng), đọc bản ghi, xếp/gộp lệnh, lệnh
+    lỗi thử lại/bỏ, `unit_wipe_cache`; ký qua callback Dart (khoá riêng không qua cầu; Dart trả rỗng khi thất bại, future chạy trong tác
+    vụ riêng + hạn 2 phút ⇒ ngoại lệ lọt qua chỉ thành `Loi::Ky`); máy chủ chỉ chọn trong `UnitEnv` (production/staging). 5 test FFI;
+    Dart sinh lại, `flutter analyze` sạch; deny/vet ĐẠT (không crate mới). Máy đã có Flutter 3.50.3 (`~/tools/flutter-3.50.3`, commit
+    khớp ghim CI) + codegen 2.13.0.
+    22/12 (phiên 2): tài liệu XONG - THREAT_MODEL T56/T61 (phía app) + T66 mới (bộ đọc, TLS, máy chủ cố định, ký qua callback),
+    ARCHITECTURE (mô-đun `tmylink-sync` + cầu), dong-bo.md (khuôn kích hoạt trả đối tượng, luật phía app: không gộp lệnh đã gửi, dời
+    `base_version`, tách lô, phủ lệnh chờ). **CÒN**: PR + rà opus làn C (workflow đổi).
+- [x] Test: hai thiết bị giả + máy chủ local - thay đổi tới máy kia, ngoại tuyến rồi gửi lại không trùng, xung đột cùng trường, mất quyền giữa
   chừng xoá bản đệm; đo độ trễ p95
+  - 22/12: `crates/tmylink-sync/tests/hai_thiet_bi.rs` + `server/scripts/chay-cuc-bo.sh` (wrangler dev local, KHOA_THU giả) - ĐẠT 5 kịch bản
+    với mã máy chủ thật: tới máy kia, p95 ~21-25 ms (local), xung đột cùng trường (một áp, một `xung_dot`, hội tụ) + trộn khác trường, 12 sửa
+    + 6 tạo ngoại tuyến qua mạng chập chờn (mất 13 trước/6 sau máy chủ, rớt WS 11) áp ĐÚNG một lần, giao lại việc ⇒ rời bản đệm. Không đặt
+    `TMYLINK_API_GOC` ⇒ bỏ qua. Lưu ý: RL_IP 60/phút chung IP ⇒ chạy lại trong cùng phút bị 429 chờ 60 giây (lượt đó mất ~10 phút).
+    22/12 (phiên 3): staging `api-thu-tmylink.tsumind.com` ĐẠT cả 5 kịch bản - **p95 223 ms** (p50 187 ms, tối đa 236 ms, 30 mẫu, từ lúc
+    xếp lệnh tới bản đệm máy kia); ngoại tuyến + chập chờn (mất 10 trước/6 sau máy chủ, rớt WS 5) áp đúng một lần. Workflow mới
+    `.github/workflows/dong-bo.yml` chạy test này với máy chủ local mỗi PR chạm `tmylink-sync`/`tmylink-core`/`server/`.
+    PR #146: CI xanh (job mới `Hai thiết bị + máy chủ local` ĐẠT, fuzz `sync_message` ĐẠT trên CI). Rà opus độc lập ĐẠT CÓ GÓP Ý, đã sửa:
+    race lấy lô/đánh dấu `da_gui` (cùng một khoá - `lay_lo_de_gui`), thu hồi luôn phát `ThuHoi` kể cả khi xoá trong tệp hỏng, `DaDung`
+    phát SAU khi bộ máy nhả bản đệm (FFI: chờ `Stopped` rồi mới dispose + xoá tệp), hạn mạng theo lần đọc 30 giây + trần tổng 5 phút
+    (trang ảnh chụp lớn trên 3G), `400 phien_ban_la` ⇒ dừng giữ hàng đợi (test mới, thử ngược đỏ), chữ ký DER dài đúng 64 byte, vòng chờ
+    máy chủ trong `dong-bo.yml`. **Chuyển TT4**: thiết bị ít việc không nhận đẩy WS nên con trỏ không tiến ⇒ có thể 4409/410 + chụp lại
+    toàn bộ khi điểm nén vượt con trỏ - kéo HTTP định kỳ (vd. mỗi 6 giờ) để dời con trỏ; `DuLieuDoi` sau ảnh chụp chỉ đếm trang cuối
+    (chỉ hiển thị).
 
 **Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
 
