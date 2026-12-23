@@ -195,7 +195,7 @@ nên **không nhận văn bản mật, tối mật, tuyệt mật**, kể cả k
 | # | Hiện trạng | Còn thiếu |
 | --- | --- | --- |
 | W1 | Quản trị đơn vị cấp tài khoản (TT2), không tự đăng ký. Bảng `tai_khoan` chỉ có họ tên, chức vụ, bộ phận, vai trò, phạm vi phụ trách | - |
-| W2 | Khoá thiết bị ES256 không xuất được: Android Keystore/StrongBox, Windows CNG TPM rồi lùi KSP phần mềm (bọc DPAPI) - `crates/tmylink-khoa`. Khoá app bắt buộc. Không mật khẩu, OTP. Phiên 10 phút (`HAN_PHIEN_MS`), gắn thiết bị; thu hồi chặn ngay | Máy chủ CHƯA ghi mức bảo vệ của từng thiết bị (TPM / phần mềm-DPAPI / StrongBox / TEE): thêm trường lúc kích hoạt + hiện ở trang quản trị (ghi PLAN TT8) |
+| W2 | Khoá thiết bị ES256 không xuất được: Android Keystore/StrongBox, Windows CNG TPM rồi lùi KSP phần mềm (Windows tự bảo vệ bằng DPAPI) - `crates/tmylink-khoa`. Khoá app bắt buộc. Không mật khẩu, OTP. Phiên 10 phút (`HAN_PHIEN_MS`), gắn thiết bị; thu hồi chặn ngay | Máy chủ CHƯA ghi mức bảo vệ của từng thiết bị (TPM / phần mềm-DPAPI / StrongBox / TEE): thêm trường lúc kích hoạt + hiện ở trang quản trị (ghi PLAN TT8) |
 | W3 | Quyền tính ở máy chủ cho từng bản ghi + trường, mặc định từ chối, lọc trước khi gửi (`server/src/quyen.ts`); `server/test/ma-tran-quyen.test.ts` sinh MỌI hành động x vai trò x phạm vi từ `docs/api/quyen.json`, chạy cả đầu-cuối | - |
 | W4 | Mỗi đơn vị một Durable Object | Mã hoá tệp lớp ứng dụng, khoá riêng từng đơn vị - TT6 |
 | W5 | `nhat_ky` chỉ thêm (trigger chặn sửa, giữ 12 tháng, chuỗi băm). Sao lưu hằng ngày mã hoá `age` bằng khoá công khai, khoá riêng không ở máy chủ | Diễn tập khôi phục có biên bản - TT8 |
@@ -204,7 +204,9 @@ nên **không nhận văn bản mật, tối mật, tuyệt mật**, kể cả k
 | W8 | Công tắc chế độ + chip trạng thái (TT4 mốc D); dữ liệu Trên máy không tự lên máy chủ | Chọn từng mục để đưa lên - TT7 (chuyển dữ liệu cũ) |
 
 Bản dựng phát hành không gọi máy chủ thử: máy chủ thử chỉ tới được qua `UnitEnv.staging`, chỉ sinh khi dựng với `TMY_UNIT=staging`;
-test `apps/tmylink/test/unit_activation_test.dart` kiểm kịch bản dựng phát hành không truyền cờ này và `lib/` không nhắc máy chủ thử.
+test `apps/tmylink/test/unit_activation_test.dart` kiểm kịch bản dựng phát hành không truyền cờ này (kể cả `--dart-define-from-file`) và
+`lib/src` (trừ mã sinh từ FFI) không nhắc máy chủ thử. Tên máy chủ thử vẫn có trong `crates/tmylink-sync/src/mang.rs` và mã sinh FFI, nhưng chỉ
+chọn được qua `unitBuildEnv`.
 
 ## 3. Ngoại lệ cần ở bộ quy ước (phiếu `XD` gửi `tsumind-standards`) - ✅ đã ban hành ở ADR-0044 bộ quy ước (23/12/2026)
 

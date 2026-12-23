@@ -265,7 +265,9 @@ void main() {
       '../../packaging/windows/build.ps1',
     ];
     for (final p in kichBan) {
-      expect(File(p).readAsStringSync(), isNot(contains('TMY_UNIT')), reason: p);
+      final s = File(p).readAsStringSync();
+      expect(s, isNot(contains('TMY_UNIT')), reason: p);
+      expect(s, isNot(contains('dart-define-from-file')), reason: p);
     }
     final lib = Directory('lib/src')
         .listSync(recursive: true)
