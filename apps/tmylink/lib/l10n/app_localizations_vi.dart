@@ -2598,4 +2598,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get uwMarkOther => 'Nhắc việc';
+
+  @override
+  String get uwInboxSummaryNoCount => 'Tổng hợp văn bản quá hạn hôm nay';
 }

@@ -1028,6 +1028,10 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > hồi 1-500 ký tự ⇒ `phan_hoi_don_doc`), thẻ "Nhắc việc" ở màn chính (Chưa nhận của mình, đôn đốc chưa phản hồi, nhắc hôm nay + tổng hợp quá
 > hạn). Nhắc/đôn đốc của văn bản không còn trên máy không hiện. Test `unit_nudge_test.dart` (10 mô hình + 6 giao diện) + 5 golden mới, 4 golden
 > "văn bản + chi tiết" sinh lại (thêm nút Đôn đốc). Dọn nhắc > 60 ngày khỏi bản đệm ⇒ B3.
+> Rà opus PR #164: ĐẠT CÓ GÓP Ý (2 TB, 5 thấp) ⇒ sửa hết: một nguồn `UnitSnapshot.inbox` cho thẻ Nhắc việc và điều kiện màn trống "Việc của tôi";
+> "Chưa nhận"/đôn đốc chưa phản hồi chỉ tính văn bản còn đang làm; hẹn vẽ lại bảng biên nhận theo văn bản (cả đôn đốc người khác gửi); nhắc mốc
+> lạ xếp cuối; nút Đã xem khoá ngay khi bấm; đủ 20 người nhận thì khoá ô chưa chọn; tổng hợp đếm 0 ⇒ không ghi số. Test thêm 5 ca (lọc văn bản
+> vắng, văn bản xong/huỷ, thứ tự nhắc, hẹn vẽ lại theo văn bản, `qua_nhieu`).
 
 - [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo

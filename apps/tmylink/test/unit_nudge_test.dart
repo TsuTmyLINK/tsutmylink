@@ -1,6 +1,8 @@
 // Đôn đốc + nhắc việc (TT5 mốc B2): bảng biên nhận phương án A ("Chưa nhận" sau 2 giờ xếp đầu), người nhận hợp lệ theo vai trò, chặn
 // 60 phút, nhắc hôm nay; giao diện xếp đúng lệnh `don_doc` / `xac_nhan_da_xem` / `phan_hoi_don_doc` (`docs/api/dong-bo.md` mục 5).
 
+import 'dart:convert';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,9 +14,10 @@ import 'package:tmylink/src/services/unit_repository.dart';
 import 'support.dart';
 import 'unit_fakes.dart';
 
-Future<UnitSnapshot> _snap(String role) async {
+Future<UnitSnapshot> _snap(String role, {void Function(FakeUnitEngine e)? edit}) async {
   final u = unitPlatform(role: role);
   seedUnitNudges(u.engine);
+  edit?.call(u.engine);
   await u.platform.unitData!.start();
   return UnitSnapshot.load(u.platform.unitData!, account: unitAccounts[role]!, unitName: 'tên hồ sơ');
 }
@@ -133,6 +136,86 @@ void main() {
       expect(sum.mark, UnitReminderMark.summary);
     });
 
+    test('văn bản không còn trên máy ⇒ không hiện đôn đốc/nhắc của nó; tổng hợp (không văn bản) vẫn giữ', () async {
+      const gone = '01900000-0000-7000-8000-0000000001ff';
+      final s = await _snap(
+        'cong_chuc',
+        edit: (e) {
+          e.put('don_doc', '01900000-0000-7000-8000-0000000003c1', 1, {
+            'van_ban': gone,
+            'nguoi_gui': leader,
+            'nguoi_nhan': officer,
+            'gui_luc': unitVnMs(2, 8, 30),
+          }, notify: false);
+          e.put('nhac', '01900000-0000-7000-8000-0000000003c2', 1, {
+            'van_ban': gone,
+            'nguoi_nhan': officer,
+            'moc': 'qua_han',
+            'ngay': '2026-12-02',
+          }, notify: false);
+        },
+      );
+      expect(s.nudges.where((n) => n.doc == gone), isEmpty);
+      expect(s.reminders.where((r) => r.doc == gone), isEmpty);
+      expect(s.reminders.where((r) => r.id == unitReminderSummary), hasLength(1));
+    });
+
+    test('văn bản đã xong/huỷ ⇒ thôi "Chưa nhận" và thôi nhắc đôn đốc chưa phản hồi; thẻ trống', () async {
+      void done(FakeUnitEngine e) {
+        for (final n in [1, 3]) {
+          final r = e.recordList.firstWhere((r) => r.kind == 'van_ban' && r.id == unitDocId(n));
+          final d = jsonDecode(r.dataJson) as Map<String, Object?>;
+          e.put('van_ban', r.id, 4, {...d, 'trang_thai': n == 1 ? 'hoan_thanh' : 'huy'}, notify: false);
+        }
+        e.recordList.removeWhere((r) => r.kind == 'nhac');
+      }
+
+      final s = await _snap('lanh_dao', edit: done);
+      expect(s.notArrived(unitFakeNow), isEmpty);
+      expect(unitInboxEmpty(s.inbox(unitFakeNow)), isTrue);
+      final o = await _snap('cong_chuc', edit: done);
+      expect(o.inbox(unitFakeNow).toMe, isEmpty);
+      expect(
+        unitInboxEmpty(o.inbox(unitFakeNow)),
+        isTrue,
+        reason: 'tab Việc của tôi dùng cùng điều kiện ⇒ hiện màn trống',
+      );
+      final live = await _snap('cong_chuc');
+      expect([for (final n in live.inbox(unitFakeNow).toMe) n.id], [unitNudgeFresh]);
+    });
+
+    test('nhắc hôm nay: tổng hợp trước, mốc gấp trước, mốc lạ cuối', () async {
+      final s = await _snap(
+        'cong_chuc',
+        edit: (e) {
+          for (final (id, moc, doc) in [
+            ('01900000-0000-7000-8000-0000000003d1', 'moc_moi', 2),
+            ('01900000-0000-7000-8000-0000000003d2', 'truoc_3', 8),
+          ]) {
+            e.put('nhac', id, 1, {
+              'van_ban': unitDocId(doc),
+              'nguoi_nhan': officer,
+              'moc': moc,
+              'ngay': '2026-12-02',
+            }, notify: false);
+          }
+        },
+      );
+      expect(
+        [for (final r in s.remindersOn('2026-12-02')) r.mark],
+        [UnitReminderMark.overdue, UnitReminderMark.threeDays, UnitReminderMark.other],
+      );
+    });
+
+    test('hẹn vẽ lại theo văn bản tính cả đôn đốc người khác gửi (bảng biên nhận)', () async {
+      final head = await _snap('truong_bo_phan');
+      expect(head.nextNotArrived(unitFakeNow), isNull, reason: 'trưởng bộ phận không gửi đôn đốc nào');
+      expect(
+        head.nextNotArrived(unitFakeNow, doc: unitDocId(1)),
+        DateTime.fromMillisecondsSinceEpoch(unitVnMs(2, 10, 15), isUtc: true),
+      );
+    });
+
     test('đã xem tính cả lệnh xem/phản hồi đang chờ gửi', () {
       UnitNudge n(List<String> pending, {Map<String, Object?> data = const {}}) =>
           UnitNudge(UnitItem(kind: 'don_doc', id: 'n', version: 1, data: data, pendingActions: pending));
@@ -249,6 +332,30 @@ void main() {
         expect(e.commandData(1), {'phan_hoi': 'Đã gửi báo cáo'});
       },
     );
+
+    testWidgets('đôn đốc bị máy chủ từ chối `qua_nhieu` ⇒ hiện ở văn bản được đôn đốc với lý do rõ', (tester) async {
+      final u = unitPlatform();
+      seedUnitNudges(u.engine);
+      u.engine.failedList.add(
+        UnitFailedCommand(
+          command: UnitCommand(
+            key: 'f1',
+            action: 'don_doc',
+            dataJson: jsonEncode({
+              'van_ban': unitDocId(3),
+              'nguoi_nhan': [officer],
+            }),
+          ),
+          code: 'qua_nhieu',
+          atMs: 0,
+        ),
+      );
+      await pumpApp(tester, platform: u.platform, prefs: {'theme': 'light', 'unit.mode_on': true});
+      u.engine.emit(UnitEventKind.online);
+      await tester.pumpAndSettle();
+      await _openDoc3(tester);
+      expect(find.text('Đôn đốc: Người nhận vừa được đôn đốc văn bản này trong 60 phút qua.'), findsOneWidget);
+    });
 
     testWidgets('điện thoại: bảng biên nhận gập thành danh sách', (tester) async {
       await _pump(tester, size: const Size(360, 800));

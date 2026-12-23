@@ -304,6 +304,11 @@ final class UnitReminder {
   String get day => _str(item.data['ngay']) ?? '';
 }
 
+/// Thẻ "Nhắc việc": đôn đốc mình gửi "Chưa nhận", đôn đốc gửi cho mình chưa phản hồi (văn bản còn đang làm), nhắc hôm nay.
+typedef UnitInbox = ({List<UnitNudge> stale, List<UnitNudge> toMe, List<UnitReminder> reminders});
+
+bool unitInboxEmpty(UnitInbox i) => i.stale.isEmpty && i.toMe.isEmpty && i.reminders.isEmpty;
+
 /// Một dòng bảng biên nhận (phương án A, chủ dự án chốt 23/12/2026): mỗi người nhận một dòng, lần đôn đốc mới nhất.
 typedef UnitReceiptRow = ({UnitPerson person, UnitNudge latest, int count, bool notArrived});
 
@@ -576,11 +581,14 @@ final class UnitSnapshot {
       if (n.recipient == me.id && (doc == null || n.doc == doc)) n,
   ]..sort(_newestFirst);
 
-  /// Đôn đốc mình gửi mà quá 2 giờ thiết bị người nhận chưa báo đã tới (mỗi văn bản + người nhận lấy lần mới nhất), mới trước.
+  bool _openDoc(String id) => doc(id)?.state.open ?? false;
+
+  /// Đôn đốc mình gửi mà quá 2 giờ thiết bị người nhận chưa báo đã tới (mỗi văn bản + người nhận lấy lần mới nhất), chỉ văn bản còn
+  /// đang làm (bản ghi `don_doc` không bị dọn - văn bản xong/huỷ thì thôi cảnh báo), mới trước.
   List<UnitNudge> notArrived(DateTime now) {
     final latest = <String, UnitNudge>{};
     for (final n in nudges) {
-      if (n.sender != me.id) continue;
+      if (n.sender != me.id || !_openDoc(n.doc)) continue;
       final k = '${n.doc}|${n.recipient}';
       final cur = latest[k];
       if (cur == null || _newestFirst(n, cur) < 0) latest[k] = n;
@@ -591,21 +599,42 @@ final class UnitSnapshot {
     ]..sort(_newestFirst);
   }
 
-  /// Mốc gần nhất (tuyệt đối) mà một đôn đốc mình gửi sẽ chuyển sang "Chưa nhận" - giao diện hẹn vẽ lại lúc đó.
-  DateTime? nextNotArrived(DateTime now) {
+  /// Mốc gần nhất (tuyệt đối) mà một đôn đốc sẽ chuyển sang "Chưa nhận" - giao diện hẹn vẽ lại lúc đó. Có `doc` ⇒ mọi đôn đốc của văn
+  /// bản đó (bảng biên nhận hiện cả đôn đốc người khác gửi); không ⇒ đôn đốc mình gửi (thẻ Nhắc việc).
+  DateTime? nextNotArrived(DateTime now, {String? doc}) {
     DateTime? best;
     for (final n in nudges) {
       final f = n.notArrivedFrom;
-      if (n.sender == me.id && f != null && f.isAfter(now) && (best == null || f.isBefore(best))) best = f;
+      final mine = doc == null ? n.sender == me.id : n.doc == doc && n.recipient != me.id;
+      if (mine && f != null && f.isAfter(now) && (best == null || f.isBefore(best))) best = f;
     }
     return best;
   }
 
-  /// Nhắc việc của ngày `today` (`YYYY-MM-DD`): bản tổng hợp trước, rồi theo độ gấp của mốc.
+  /// Nhắc việc của ngày `today` (`YYYY-MM-DD`): bản tổng hợp trước, rồi theo độ gấp của mốc (mốc lạ cuối).
   List<UnitReminder> remindersOn(String today) => [
     for (final r in reminders)
       if (r.day == today && r.recipient == me.id) r,
-  ]..sort((a, b) => a.mark.index != b.mark.index ? b.mark.index.compareTo(a.mark.index) : a.doc.compareTo(b.doc));
+  ]..sort((a, b) => a.mark != b.mark ? _urgency(a.mark).compareTo(_urgency(b.mark)) : a.doc.compareTo(b.doc));
+
+  static int _urgency(UnitReminderMark m) => switch (m) {
+    UnitReminderMark.summary => 0,
+    UnitReminderMark.overdue => 1,
+    UnitReminderMark.dueToday => 2,
+    UnitReminderMark.oneDay => 3,
+    UnitReminderMark.threeDays => 4,
+    UnitReminderMark.other => 5,
+  };
+
+  /// Nội dung thẻ "Nhắc việc" tại thời điểm tuyệt đối `now` - MỘT nguồn cho thẻ và cho điều kiện "trống" của các màn chứa nó.
+  UnitInbox inbox(DateTime now) => (
+    stale: notArrived(now),
+    toMe: [
+      for (final n in nudgesToMe())
+        if (n.reply == null && !n.replyPending && _openDoc(n.doc)) n,
+    ].take(10).toList(),
+    reminders: remindersOn(civilDate(vietnamWallClock(now))),
+  );
 
   static int _newestFirst(UnitNudge a, UnitNudge b) {
     final x = a.sentAt?.millisecondsSinceEpoch ?? 0;

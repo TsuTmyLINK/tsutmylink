@@ -1585,5 +1585,6 @@
   "uwMarkOneDay": "Còn 1 ngày đến hạn",
   "uwMarkDueToday": "Đến hạn hôm nay",
   "uwMarkOverdue": "Đã quá hạn",
-  "uwMarkOther": "Nhắc việc"
+  "uwMarkOther": "Nhắc việc",
+  "uwInboxSummaryNoCount": "Tổng hợp văn bản quá hạn hôm nay"
 }

@@ -151,7 +151,10 @@ class _NudgeDialogState extends State<_NudgeDialog> {
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     value: _picked.contains(person.id),
-                    onChanged: _recent.containsKey(person.id)
+                    // Máy chủ nhận tối đa 20 người một lệnh ⇒ đủ 20 thì khoá ô chưa chọn (không cắt im lặng).
+                    onChanged:
+                        _recent.containsKey(person.id) ||
+                            (!_picked.contains(person.id) && _picked.length >= unitNudgeMaxRecipients)
                         ? null
                         : (on) => setState(() => on == true ? _picked.add(person.id) : _picked.remove(person.id)),
                     title: Text(
@@ -188,7 +191,7 @@ class _NudgeDialogState extends State<_NudgeDialog> {
                   to: [
                     for (final p in _targets)
                       if (_picked.contains(p.id)) p.id,
-                  ].take(unitNudgeMaxRecipients).toList(),
+                  ],
                   message: _message.text.trim(),
                 )),
           child: Text(l.uwNudgeSend),
@@ -223,7 +226,7 @@ class UnitReceipts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => UnitRecheck(
-    next: (now) => snap.nextNotArrived(now),
+    next: (now) => snap.nextNotArrived(now, doc: doc.id),
     builder: (context) {
       final rows = snap.receipts(doc.id, unitNow(context));
       if (rows.isEmpty) return const SizedBox.shrink();
@@ -425,10 +428,21 @@ class UnitNudgesToMe extends StatelessWidget {
   }
 }
 
-class _NudgeCard extends StatelessWidget {
+class _NudgeCard extends StatefulWidget {
   const _NudgeCard({required this.nudge, required this.snap});
   final UnitNudge nudge;
   final UnitSnapshot snap;
+
+  @override
+  State<_NudgeCard> createState() => _NudgeCardState();
+}
+
+class _NudgeCardState extends State<_NudgeCard> {
+  /// Đã bấm Đã xem: ẩn nút ngay, không chờ ảnh chụp nạp lại (tránh xếp hai lệnh).
+  bool _seenSent = false;
+
+  UnitNudge get nudge => widget.nudge;
+  UnitSnapshot get snap => widget.snap;
 
   @override
   Widget build(BuildContext context) {
@@ -468,10 +482,13 @@ class _NudgeCard extends StatelessWidget {
               spacing: TsSpace.s2,
               runSpacing: TsSpace.s2,
               children: [
-                if (!n.seen)
+                if (!n.seen && !_seenSent)
                   FilledButton(
                     key: ValueKey('unit-nudge-seen-${n.id}'),
-                    onPressed: () => unawaited(_guarded(context, () => c.repo.send('xac_nhan_da_xem', id: n.id))),
+                    onPressed: () {
+                      setState(() => _seenSent = true);
+                      unawaited(_guarded(context, () => c.repo.send('xac_nhan_da_xem', id: n.id)));
+                    },
                     child: Text(l.uwActSeen),
                   ),
                 OutlinedButton(
@@ -563,13 +580,9 @@ class UnitInboxCard extends StatelessWidget {
       final p = context.palette;
       final now = unitNow(context);
       final today = UnitDay(vietnamWallClock(now));
-      final stale = snap.notArrived(now);
-      final toMe = [
-        for (final n in snap.nudgesToMe())
-          if (n.reply == null && !n.replyPending) n,
-      ].take(10).toList();
-      final reminders = snap.remindersOn(today.today);
-      if (stale.isEmpty && toMe.isEmpty && reminders.isEmpty) return const SizedBox.shrink();
+      final box = snap.inbox(now);
+      if (unitInboxEmpty(box)) return const SizedBox.shrink();
+      final (:stale, :toMe, :reminders) = box;
       String docName(String id) {
         final d = snap.doc(id);
         if (d == null) return '';
@@ -605,7 +618,8 @@ class UnitInboxCard extends StatelessWidget {
               ? ListTile(
                   key: ValueKey('unit-inbox-reminder-${r.id}'),
                   leading: Icon(Icons.summarize_outlined, color: p.danger),
-                  title: Text(l.uwInboxSummary(overdue)),
+                  // Máy chưa đồng bộ đủ văn bản thì đếm được 0 dù máy chủ đã báo có quá hạn ⇒ không ghi số.
+                  title: Text(overdue > 0 ? l.uwInboxSummary(overdue) : l.uwInboxSummaryNoCount),
                   onTap: onOpenOverdue,
                 )
               : ListTile(

@@ -405,7 +405,8 @@ class _MyWork extends StatelessWidget {
       (l.uwGroupDoing, w.doing, p.info),
       (l.uwGroupDone, w.done.take(20).toList(), p.textMuted),
     ];
-    final empty = groups.every((g) => g.$2.isEmpty) && snap.nudgesToMe().isEmpty && snap.remindersOn(day.today).isEmpty;
+    // Cùng điều kiện với thẻ Nhắc việc (rà độc lập PR #164): thẻ trống mà nhóm việc trống ⇒ màn trống, thẻ có nội dung ⇒ luôn hiện.
+    final empty = groups.every((g) => g.$2.isEmpty) && unitInboxEmpty(snap.inbox(unitNow(context)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

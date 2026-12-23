@@ -4575,6 +4575,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Nhắc việc'**
   String get uwMarkOther;
+
+  /// No description provided for @uwInboxSummaryNoCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng hợp văn bản quá hạn hôm nay'**
+  String get uwInboxSummaryNoCount;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
