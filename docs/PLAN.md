@@ -1043,7 +1043,10 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > khi nhắc máy chủ về; 3 TB: race rời đơn vị, sổ không gắn tài khoản, lập lịch lại mỗi lần; 4 thấp) ⇒ sửa hết: mã thông báo cố định theo
 > ngày dùng chung cho ô cục bộ + nhắc máy chủ (thay, gộp số đếm), chỉ huỷ ô còn chờ, `close()` chờ lượt dở, sổ gắn tài khoản, bỏ qua khi
 > kế hoạch không đổi, đọc cấu hình như `laNgay`, dọn nhắc Rust không chặn lượt nối + chỉ `ngay` dạng chuỗi. Test `unit_alerts_test.dart`
-> 19 ca (thử ngược 3 lỗi chính đều đỏ) + test tích hợp `moi_luot_noi_don_nhac_cu_va_bao_du_lieu_doi`. **B3b - Windows khay**: đóng cửa sổ ở chế độ
+> 19 ca (thử ngược 3 lỗi chính đều đỏ) + test tích hợp `moi_luot_noi_don_nhac_cu_va_bao_du_lieu_doi`. Lượt 2 ĐẠT CÓ GÓP Ý (1 TB: nhắc máy chủ
+> trùng ô cục bộ đã hiện vẫn kêu lại; 4 thấp) ⇒ sửa: khoá đã có trong ô đã qua giờ ⇒ chỉ ghi sổ, khoá mới ⇒ huỷ lịch chờ rồi hiện bản gộp; mã
+> chu kỳ 16 ngày; sổ lệch tài khoản ⇒ dọn lịch cũ; thu hồi lúc app đóng ⇒ mở app dọn sổ; chuỗi `_alertsChain` nối các lần đổi hồ sơ; `1.0`
+> là số nguyên. Test 21 ca (thử ngược đỏ). **B3b - Windows khay**: đóng cửa sổ ở chế độ
 > Đơn vị ⇒ thu xuống khay giữ WebSocket, menu Mở/Thoát, tuỳ chọn khởi động cùng Windows (bật mặc định ở chế độ Đơn vị, khoá `HKCU\...\Run`).
 > **B3c - Android chạy nền**: WorkManager 15 phút (khi không có FCM) mở `UnitSync` ngắn ⇒ kéo + hiện thông báo + gửi `da_toi` rồi dừng; cần
 > kênh khoá thiết bị đăng ký được ở engine nền (hiện ở `MainActivity`), chặn hai `UnitSync` cùng bản đệm trong một tiến trình (giao diện mở thì

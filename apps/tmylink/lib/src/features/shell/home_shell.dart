@@ -54,6 +54,7 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Thông báo cục bộ chế độ Đơn vị (TT5 B3) - sống cùng [_unit].
   UnitAlerts? _unitAlerts;
+  Future<void> _alertsChain = Future.value();
   UnitPhase? _unitPhase;
   SettingsStore? _settings;
 
@@ -136,7 +137,15 @@ class _HomeShellState extends State<HomeShell> {
     if (!mounted) return;
     final p = profile != null && profile.confirmed ? profile : null;
     if (p != null && _unit != null && _unitProfile?.account == p.account) return;
-    if (p == null && _unit == null) return;
+    if (p == null && _unit == null) {
+      // Thu hồi / rời đơn vị lúc app đóng: sổ + lịch nhắc cũ còn lại ⇒ dọn.
+      final scope = AppScope.of(context);
+      if (scope.settings.unitAlertLedger != null) {
+        final store = SettingsUnitAlertStore(scope.settings);
+        _alertsChain = _alertsChain.then((_) => clearUnitAlerts(scope.platform.notifier, store));
+      }
+      return;
+    }
     _unit?.closePages();
     final scope = AppScope.of(context);
     final l = AppLocalizations.of(context);
@@ -164,13 +173,14 @@ class _HomeShellState extends State<HomeShell> {
           );
     _unitAlerts = next;
     // Lượt cũ chạy dở phải xong TRƯỚC khi dọn (không lập lại lịch của đơn vị đã rời); rời / thu hồi / đổi tài khoản ⇒ huỷ lịch + sổ cũ.
-    unawaited(() async {
+    // Nối tiếp mọi lần đổi hồ sơ: lần dọn của lần trước không được chen sau khi lần sau đã gắn.
+    _alertsChain = _alertsChain.then((_) async {
       await old?.close();
       if (p == null || (oldAccount != null && oldAccount != p.account)) {
         await clearUnitAlerts(scope.platform.notifier, store);
       }
       if (mounted && identical(_unitAlerts, next)) next?.attach();
-    }());
+    });
   }
 
   Future<void> _setUnitMode(bool on) async {

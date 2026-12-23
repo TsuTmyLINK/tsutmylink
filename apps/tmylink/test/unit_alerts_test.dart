@@ -126,7 +126,7 @@ void main() {
         '{"ngay_le":[${List.filled(400, '"x"').join(',')},"2026-12-31"],"truoc_ngay":[1.0,3]}',
       );
       expect(many.holidays, {'2026-12-31'});
-      expect(many.before, {3});
+      expect(many.before, {1, 3}, reason: '1.0 là số nguyên như Number.isInteger');
     });
 
     test('giờ Việt Nam quanh nửa đêm: 16:59 UTC vẫn là hôm nay, 17:00 UTC sang ngày mới; 07:30 VN = 00:30 UTC', () {
@@ -195,7 +195,8 @@ void main() {
     });
 
     test('mã theo ngày cố định: cùng một ngày cùng mã dù tính từ hôm nào', () {
-      expect(unitSlotId('2026-12-25'), unitSlotId('2027-01-08'), reason: 'chu kỳ 14 ngày');
+      expect(unitSlotId('2026-12-25'), unitSlotId('2027-01-10'), reason: 'chu kỳ 16 ngày');
+      expect(unitSlotId('2026-12-24'), isNot(unitSlotId('2027-01-07')), reason: 'ô ngày +13 không trùng mã hôm qua');
       expect(unitSlotId('2026-12-25'), isNot(unitSlotId('2026-12-26')));
     });
 
@@ -292,35 +293,54 @@ void main() {
       },
     );
 
+    test('ô cục bộ đã hiện + nhắc máy chủ cùng khoá về ⇒ không gỡ, không kêu lại', () async {
+      final docs = [_doc('A', '2026-12-28'), _doc('B', '2026-12-25')];
+      snap.value = _snap(docs: docs);
+      await alerts.sync();
+      final id = unitSlotId('2026-12-25');
+      expect(n.scheduled[id]!.at, DateTime.utc(2026, 12, 25, 0, 30));
+      expect(n.scheduled[id]!.body, '${l.reminderDueToday(1)} · ${l.reminderDueIn(1, 1)}');
+
+      // 07:30 VN: hệ điều hành hiện ô; 07:30:05 nhắc máy chủ của B về.
+      clock = DateTime.utc(2026, 12, 25, 0, 30, 5);
+      fire();
+      n.cancelled.clear();
+      snap.value = _snap(docs: docs, reminders: [_nhac('n1', 'B', 'dung_han', '2026-12-25')]);
+      await alerts.sync();
+      expect(n.cancelled, isNot(contains(id)), reason: 'không gỡ ô đã hiện');
+      expect(n.shown[id]?.$2, '${l.reminderDueToday(1)} · ${l.reminderDueIn(1, 1)}', reason: 'ô cục bộ giữ nguyên');
+      expect(n.channels.containsKey(id), isFalse, reason: 'khoá máy chủ nằm trong ô đã hiện ⇒ không kêu lại');
+      expect(n.shown.keys.where((k) => unitSlotIds.contains(k)), [id], reason: 'một thông báo cho ngày');
+
+      // Nhắc thứ hai của hôm nay (A truoc_1) về ⇒ vẫn một thông báo, không thêm mã.
+      snap.value = _snap(
+        docs: docs,
+        reminders: [_nhac('n1', 'B', 'dung_han', '2026-12-25'), _nhac('n2', 'A', 'truoc_1', '2026-12-25')],
+      );
+      n.shown.clear();
+      await alerts.sync();
+      expect(n.shown, isEmpty, reason: 'mọi khoá đã thông báo');
+    });
+
     test(
-      'ô cục bộ đã hiện + nhắc máy chủ cùng ngày về ⇒ THAY bằng cùng mã (không gỡ, không trùng), số đếm gộp',
+      'nhắc máy chủ có khoá MỚI ngoài ô cục bộ đã qua giờ ⇒ huỷ lịch còn chờ của mã ngày rồi hiện bản gộp',
       () async {
-        final docs = [_doc('A', '2026-12-28'), _doc('B', '2026-12-25')];
+        final docs = [_doc('B', '2026-12-25')];
         snap.value = _snap(docs: docs);
         await alerts.sync();
         final id = unitSlotId('2026-12-25');
-        expect(n.scheduled[id]!.at, DateTime.utc(2026, 12, 25, 0, 30));
-        expect(n.scheduled[id]!.body, '${l.reminderDueToday(1)} · ${l.reminderDueIn(1, 1)}');
-
-        // 07:30 VN: hệ điều hành hiện ô; 07:30:05 nhắc máy chủ của B về.
-        clock = DateTime.utc(2026, 12, 25, 0, 30, 5);
-        fire();
-        n.cancelled.clear();
-        snap.value = _snap(docs: docs, reminders: [_nhac('n1', 'B', 'dung_han', '2026-12-25')]);
-        await alerts.sync();
-        expect(n.cancelled, isNot(contains(id)), reason: 'không gỡ ô đã qua giờ');
-        expect(n.shown[id]?.$2, '${l.reminderDueToday(1)} · ${l.reminderDueIn(1, 1)}', reason: 'gộp với ô cục bộ');
-        expect(n.channels[id], NoticeChannel.reminders);
-        expect(n.shown.keys.where((k) => unitSlotIds.contains(k)), [id], reason: 'một thông báo cho ngày');
-
-        // Nhắc thứ hai của hôm nay (A truoc_1) về ⇒ vẫn một thông báo, không thêm mã.
+        clock = DateTime.utc(2026, 12, 25, 0, 31);
+        // Android chưa hiện ô (trễ): lịch vẫn chờ; máy chủ về với thêm bản tổng hợp.
         snap.value = _snap(
           docs: docs,
-          reminders: [_nhac('n1', 'B', 'dung_han', '2026-12-25'), _nhac('n2', 'A', 'truoc_1', '2026-12-25')],
+          reminders: [_nhac('n1', 'B', 'dung_han', '2026-12-25'), _nhac('n3', '', 'tong_hop', '2026-12-25')],
         );
-        n.shown.clear();
+        n.cancelled.clear();
         await alerts.sync();
-        expect(n.shown, isEmpty, reason: 'mọi khoá đã thông báo');
+        expect(n.cancelled, contains(id));
+        expect(n.scheduled.containsKey(id), isFalse, reason: 'AlarmManager trễ không đè bản gộp');
+        expect(n.shown[id]?.$2, '${l.reminderDueToday(1)} · ${l.unitNotifySummary}');
+        expect(n.channels[id], NoticeChannel.reminders);
       },
     );
 
@@ -410,6 +430,7 @@ void main() {
       snap.value = _snap(docs: [_doc('A', '2027-01-20')], nudges: [_dd('d1', 'A', clock)]);
       await alerts.sync();
       expect(UnitAlertLedger.parse(store.value, 'nguoi-khac').done, isEmpty);
+      expect(UnitAlertLedger.ownedBy(store.value!, _me), isTrue);
       expect(UnitAlertLedger.parse(store.value, _me).done.keys, [unitNudgeKey('d1')]);
       final other = UnitAlerts(
         account: 'nguoi-khac',
@@ -423,6 +444,15 @@ void main() {
       n.shown.clear();
       await other.sync();
       expect(n.shown, isEmpty);
+    });
+
+    test('sổ của tài khoản khác (đổi tài khoản lúc app đóng) ⇒ huỷ lịch + gỡ thông báo cũ trước khi lập', () async {
+      store.value = UnitAlertLedger(account: 'cu').encode();
+      n.scheduled[unitSlotIdBase + 3] = ReminderNotice(id: unitSlotIdBase + 3, at: clock, title: 't', body: 'b');
+      snap.value = _snap(docs: [_doc('A', '2027-01-20')]);
+      await alerts.sync();
+      expect(n.scheduled.containsKey(unitSlotIdBase + 3), isFalse);
+      expect(UnitAlertLedger.ownedBy(store.value!, _me), isTrue);
     });
 
     test('sổ dọn khoá cũ hơn 60 ngày; sổ hỏng ⇒ bắt đầu sổ mới', () {
