@@ -12,6 +12,7 @@
 //! Lỗi tạm (mạng, 5xx, 429/503, thông điệp hỏng) ⇒ lùi dần rồi nối lại; `401 thu_hoi` ⇒ XOÁ SẠCH bản đệm, phát
 //! [`SuKien::ThuHoi`], dừng. Lỗi bản đệm (đĩa, khoá) ⇒ dừng, phát [`SuKien::Loi`].
 
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -27,13 +28,16 @@ use crate::loi::{KetQua, Loi};
 use crate::lui_dan::LuiDan;
 use crate::mang::{CauHinh, KenhWs, Mang, SuKienWs};
 use crate::thong_diep::{
-    KichHoat, LoaiKetQua, TRAN_LO, ThongDiepWs, chuoi_ky_phien, doc_ket_qua_lenh, doc_kich_hoat, doc_phien,
-    doc_thach_thuc, doc_trang_anh_chup, doc_trang_thay_doi, doc_ws, dung_kich_hoat, dung_lo, dung_phien,
-    dung_thach_thuc,
+    KichHoat, LoaiKetQua, TOI_DA_DA_TOI, TRAN_LO, ThongDiepWs, chuoi_ky_phien, doc_ket_qua_lenh,
+    doc_kich_hoat, doc_phien, doc_thach_thuc, doc_trang_anh_chup, doc_trang_thay_doi, doc_ws, dung_da_toi,
+    dung_kich_hoat, dung_lo, dung_phien, dung_thach_thuc,
 };
 
 /// Dùng một phiên tối đa chừng này rồi lấy phiên mới (phiên máy chủ sống 10 phút).
 pub const TUOI_PHIEN: Duration = Duration::from_mins(8);
+/// Hai lần gửi `da_toi` cách nhau ít nhất chừng này: tối đa 20 thông điệp/phút, dưới trần 30/phút/kết nối của máy chủ
+/// (vượt ⇒ đóng `4400`, dong-bo.md mục 5) và chừa chỗ cho `ping`.
+pub const NHIP_DA_TOI: Duration = Duration::from_secs(3);
 /// Nhịp `ping` (dong-bo.md mục 4).
 pub const NHIP_PING: Duration = Duration::from_secs(30);
 /// Không nhận gì (kể cả `pong`) trong chừng này ⇒ coi kết nối đã chết, nối lại.
@@ -148,6 +152,10 @@ pub struct DongBo<M: Mang, K: KyThietBi> {
     chu_ky_keo: Duration,
     /// Đồng hồ thực, mili-giây Unix (test thay bằng đồng hồ ảo).
     dong_ho: DongHo,
+    /// Mã đã gửi `da_toi` trên kết nối WebSocket hiện tại (máy chủ chưa kịp trả bản ghi có `toi_luc`) - không gửi lặp.
+    da_bao: HashSet<String>,
+    /// Lần gửi `da_toi` cuối (giãn nhịp theo [`NHIP_DA_TOI`]).
+    bao_cuoi: Option<Instant>,
 }
 
 /// Đồng hồ thực, mili-giây Unix.
@@ -197,6 +205,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             gioi_han_lo: TRAN_LO,
             chu_ky_keo: CHU_KY_KEO,
             dong_ho: Arc::new(bay_gio_ms),
+            da_bao: HashSet::new(),
+            bao_cuoi: None,
         };
         (s, dk, nhan)
     }
@@ -411,8 +421,12 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             Ping,
             Lenh,
             DoiPhien,
+            DaToi,
             Dung,
         }
+        // Kết nối mới: máy chủ có thể chưa áp lần gửi trên kết nối cũ ⇒ được gửi lại mọi mã còn trống `toi_luc`.
+        self.da_bao.clear();
+        let mut bao_sau = self.bao_da_toi(ws).await?;
         let doi_phien = self.phien.as_ref().map_or_else(Instant::now, |p| p.doi_luc);
         let mut ping = Instant::now() + NHIP_PING;
         let mut nhan_cuoi = Instant::now();
@@ -423,6 +437,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 () = sleep_until(ping) => Viec::Ping,
                 () = self.co_lenh.notified() => Viec::Lenh,
                 () = sleep_until(doi_phien) => Viec::DoiPhien,
+                () = sleep_until(bao_sau.unwrap_or(doi_phien)), if bao_sau.is_some() => Viec::DaToi,
                 _ = dung.wait_for(|d| *d) => Viec::Dung,
             };
             match viec {
@@ -434,6 +449,9 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                                 let tom = self.bd()?.ap_trang(&trang)?;
                                 if tom.cap_nhat + tom.xoa > 0 {
                                     self.phat(SuKien::DuLieuDoi(tom));
+                                    if bao_sau.is_none() {
+                                        bao_sau = self.bao_da_toi(ws).await?;
+                                    }
                                 }
                             }
                         }
@@ -448,6 +466,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                     ping = Instant::now() + NHIP_PING;
                 }
                 Viec::Lenh => self.gui_het_lenh(phien).await?,
+                Viec::DaToi => bao_sau = self.bao_da_toi(ws).await?,
                 Viec::DoiPhien => {
                     self.phien = None;
                     return Ok(Het::NoiLai);
@@ -455,6 +474,37 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 Viec::Dung => return Ok(Het::Dung),
             }
         }
+    }
+
+    /// Gửi `da_toi` cho nhắc/đôn đốc gửi tới tài khoản này mà máy chủ chưa ghi nhận (dong-bo.md mục 5). Còn trong nhịp
+    /// giãn ⇒ không gửi, trả mốc được gửi; gửi xong còn mã chờ (quá 100) ⇒ trả mốc lần kế; hết việc ⇒ `None`.
+    async fn bao_da_toi(&mut self, ws: &mut M::Ws) -> KetQua<Option<Instant>> {
+        let gioi_han = TOI_DA_DA_TOI + self.da_bao.len() + 1;
+        let tat_ca = self.bd()?.cho_bao_da_toi(gioi_han)?;
+        if tat_ca.len() < gioi_han {
+            // Đọc trọn danh sách chờ: bỏ khỏi `da_bao` mã máy chủ đã ghi nhận (bản ghi đã có `toi_luc`).
+            self.da_bao.retain(|id| tat_ca.contains(id));
+        }
+        let cho: Vec<String> = tat_ca
+            .into_iter()
+            .filter(|id| !self.da_bao.contains(id))
+            .collect();
+        if cho.is_empty() {
+            return Ok(None);
+        }
+        if let Some(t) = self.bao_cuoi
+            && t.elapsed() < NHIP_DA_TOI
+        {
+            return Ok(Some(t + NHIP_DA_TOI));
+        }
+        let con_lai = cho.len().saturating_sub(TOI_DA_DA_TOI);
+        let lo: Vec<String> = cho.into_iter().take(TOI_DA_DA_TOI).collect();
+        ws.gui(&dung_da_toi(&lo)).await?;
+        let bay_gio = Instant::now();
+        self.bao_cuoi = Some(bay_gio);
+        self.da_bao.extend(lo);
+        // Truy vấn bị cắt ở `gioi_han` ⇒ `cho` > 100 ⇒ `con_lai` > 0: luôn hẹn lần kế khi còn mã chưa gửi.
+        Ok((con_lai > 0).then_some(bay_gio + NHIP_DA_TOI))
     }
 
     async fn xu_ly_dong(&mut self, ma: Option<u16>, phien: &str) -> KetQua<Het> {

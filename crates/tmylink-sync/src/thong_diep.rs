@@ -36,11 +36,22 @@ pub enum Kieu {
     TaiKhoan,
     /// Văn bản.
     VanBan,
+    /// Nhắc việc theo lịch (TT5, chỉ người nhận thấy).
+    Nhac,
+    /// Đôn đốc (TT5): người nhận + lãnh đạo/trưởng bộ phận theo phạm vi văn bản.
+    DonDoc,
 }
 
 impl Kieu {
     /// Mọi loại, theo thứ tự ảnh chụp.
-    pub const TAT_CA: [Self; 4] = [Self::DonVi, Self::BoPhan, Self::TaiKhoan, Self::VanBan];
+    pub const TAT_CA: [Self; 6] = [
+        Self::DonVi,
+        Self::BoPhan,
+        Self::TaiKhoan,
+        Self::VanBan,
+        Self::Nhac,
+        Self::DonDoc,
+    ];
 
     /// Tên trên giao thức.
     #[must_use]
@@ -50,6 +61,8 @@ impl Kieu {
             Self::BoPhan => "bo_phan",
             Self::TaiKhoan => "tai_khoan",
             Self::VanBan => "van_ban",
+            Self::Nhac => "nhac",
+            Self::DonDoc => "don_doc",
         }
     }
 
@@ -590,6 +603,21 @@ pub fn dung_lo(lenh: &[Lenh]) -> Vec<u8> {
     goc([("lenh", Value::Array(lenh.iter().map(lenh_json).collect()))])
 }
 
+/// Tối đa số mã trong một thông điệp `da_toi` (dong-bo.md mục 5; máy chủ `don-vi.ts`).
+pub const TOI_DA_DA_TOI: usize = 100;
+
+/// Khung WebSocket `da_toi` (dong-bo.md mục 5): `v`, `loai`, `id` (1-100 mã). Mã thừa bị cắt ở [`TOI_DA_DA_TOI`].
+#[must_use]
+pub fn dung_da_toi(id: &[String]) -> String {
+    let id = Value::Array(
+        id.iter()
+            .take(TOI_DA_DA_TOI)
+            .map(|x| Value::from(x.as_str()))
+            .collect(),
+    );
+    String::from_utf8(goc([("loai", Value::from("da_toi")), ("id", id)])).unwrap_or_default()
+}
+
 /// Thân `POST /v1/phien/thach-thuc`.
 #[must_use]
 pub fn dung_thach_thuc(thiet_bi: &str) -> Vec<u8> {
@@ -629,6 +657,18 @@ mod tests {
 
     const ID: &str = "0193f2a0-0000-7000-8000-000000000001";
     const ID2: &str = "0193f2a0-0000-7000-8000-000000000002";
+
+    #[test]
+    fn khung_da_toi_dung_khuon_va_cat_100_ma() {
+        let v: Value = serde_json::from_str(&dung_da_toi(&[ID.into(), ID2.into()])).unwrap();
+        assert_eq!(v, serde_json::json!({"v": 1, "loai": "da_toi", "id": [ID, ID2]}));
+        let nhieu: Vec<String> = (0..150).map(|_| uuid_moi()).collect();
+        let v: Value = serde_json::from_str(&dung_da_toi(&nhieu)).unwrap();
+        assert_eq!(v["id"].as_array().unwrap().len(), TOI_DA_DA_TOI);
+        assert!(dung_da_toi(&nhieu).len() <= 8 * 1024, "thân ≤ 8 KiB");
+        assert_eq!(Kieu::tu_ten("nhac"), Some(Kieu::Nhac));
+        assert_eq!(Kieu::tu_ten("don_doc"), Some(Kieu::DonDoc));
+    }
 
     #[test]
     fn uuid_v7_khop_bieu_thuc_may_chu() {
