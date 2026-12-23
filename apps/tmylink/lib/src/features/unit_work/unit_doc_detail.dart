@@ -633,12 +633,13 @@ class _AssignDialogState extends State<_AssignDialog> {
           if (d != _leadDept) d,
       ],
       'lanh_dao_chi_dao': _leader,
-      'y_kien_chi_dao': instruction.isEmpty ? null : instruction,
+      // Trường chữ: máy chủ nhận chuỗi (rỗng = xoá), KHÔNG nhận null (`van-ban.ts` `chuoiCoTran`).
+      'y_kien_chi_dao': instruction,
       if (_assign) ...{
         'nguoi_chu_tri': _leadPerson,
         'nguoi_phoi_hop': _supportPeople.toList(),
         'han_xu_ly': _due,
-        'ket_qua_du_kien': _expected.text.trim().isEmpty ? null : _expected.text.trim(),
+        'ket_qua_du_kien': _expected.text.trim(),
       },
     };
   }

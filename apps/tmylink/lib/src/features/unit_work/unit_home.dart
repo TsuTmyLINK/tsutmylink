@@ -112,7 +112,7 @@ class _Overview extends StatelessWidget {
                   margin: EdgeInsets.zero,
                   child: Column(
                     children: [
-                      _DeptRow.header(context),
+                      if (MediaQuery.sizeOf(context).width >= 600) _DeptRow.header(context),
                       for (final r in rows) ...[
                         const Divider(height: 1),
                         _DeptRow(
@@ -215,6 +215,48 @@ class _DeptRow extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = context.palette;
     final s = row.stats;
+    if (MediaQuery.sizeOf(context).width < 600) {
+      // Khổ hẹp: tên một dòng, số liệu có nhãn ở dòng dưới (không bóp tên bộ phận).
+      final l = AppLocalizations.of(context);
+      final small = t.bodySmall?.copyWith(color: p.textSecondary);
+      return InkWell(
+        key: ValueKey('unit-dept-${row.dept.id}'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4, vertical: TsSpace.s3),
+          child: MergeSemantics(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(row.dept.name, style: t.bodyMedium),
+                      const SizedBox(height: TsSpace.s1),
+                      Wrap(
+                        spacing: TsSpace.s3,
+                        children: [
+                          Text(
+                            '${l.uwColOverdue} ${s.overdue}', // l10n-ok
+                            style: small?.copyWith(color: s.overdue > 0 ? p.danger : null),
+                          ),
+                          Text(
+                            '${l.uwColDueSoon} ${s.dueSoon}', // l10n-ok
+                            style: small?.copyWith(color: s.dueSoon > 0 ? p.warning : null),
+                          ),
+                          Text('${l.uwColOpen} ${s.open}', style: small), // l10n-ok
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 24, color: p.textMuted),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return InkWell(
       key: ValueKey('unit-dept-${row.dept.id}'),
       onTap: onTap,

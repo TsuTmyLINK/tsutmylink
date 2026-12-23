@@ -58,7 +58,8 @@ class _UnitDocFormState extends State<_UnitDocForm> {
     super.dispose();
   }
 
-  String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+  /// Trường chữ: máy chủ nhận chuỗi (rỗng = xoá), KHÔNG nhận null (`van-ban.ts` `chuoiCoTran`).
+  String _text(TextEditingController c) => c.text.trim();
 
   Map<String, Object?> _data() {
     final all = <String, Object?>{
@@ -67,6 +68,7 @@ class _UnitDocFormState extends State<_UnitDocForm> {
       'co_quan_ban_hanh': _text(_issuer),
       'ngay_ban_hanh': _issued,
       'ngay_den': _incoming ? _received : null,
+      // Trường ngày nhận null (xoá ngày); trường chữ luôn là chuỗi.
       'trich_yeu': _text(_summary),
       'do_khan': _urgency,
       'ghi_chu_so': _text(_note),
@@ -75,14 +77,14 @@ class _UnitDocFormState extends State<_UnitDocForm> {
     if (old == null) {
       return {
         for (final e in all.entries)
-          if (e.value != null) e.key: e.value,
+          if (e.value != null && e.value != '') e.key: e.value,
       };
     }
-    // Sửa: chỉ trường đổi (rỗng ⇔ null).
+    // Sửa: chỉ trường đổi (chuỗi rỗng ⇔ chưa có).
     Object? norm(Object? v) => v is String && v.trim().isEmpty ? null : v;
     return {
       for (final e in all.entries)
-        if (norm(old[e.key]) != e.value && !(e.key == 'do_khan' && (old[e.key] ?? 0) == e.value)) e.key: e.value,
+        if (norm(old[e.key]) != norm(e.value) && !(e.key == 'do_khan' && (old[e.key] ?? 0) == e.value)) e.key: e.value,
     };
   }
 

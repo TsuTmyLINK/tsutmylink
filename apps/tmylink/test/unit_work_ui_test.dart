@@ -28,7 +28,9 @@ Future<FakeUnitEngine> _pump(
 }
 
 void main() {
-  testWidgets('lãnh đạo: thẻ theo vai trò, 4 ô số liệu + bảng bộ phận; KHÔNG có thẻ Văn bản + Tổng quan Trên máy', (tester) async {
+  testWidgets('lãnh đạo: thẻ theo vai trò, 4 ô số liệu + bảng bộ phận; KHÔNG có thẻ Văn bản + Tổng quan Trên máy', (
+    tester,
+  ) async {
     await _pump(tester);
     expect(find.text('Trễ hạn'), findsWidgets);
     expect(find.text('Văn bản đơn vị'), findsOneWidget);
@@ -42,7 +44,11 @@ void main() {
     );
     expect(find.byKey(const ValueKey('unit-dept-$unitDeptLand')), findsOneWidget);
     expect(find.textContaining('Đã kết nối'), findsOneWidget);
-    expect(find.byKey(const ValueKey('unit-alert')), findsNothing, reason: 'không có việc cần làm ⇒ không dải cảnh báo');
+    expect(
+      find.byKey(const ValueKey('unit-alert')),
+      findsNothing,
+      reason: 'không có việc cần làm ⇒ không dải cảnh báo',
+    );
   });
 
   testWidgets('bấm ô Quá hạn ⇒ Văn bản đơn vị đã lọc; chọn văn bản ⇒ ngăn chi tiết bên phải', (tester) async {
@@ -93,6 +99,12 @@ void main() {
     expect(d['bo_phan_chu_tri'], unitDeptLand);
     expect(d['lanh_dao_chi_dao'], unitAccounts['lanh_dao']);
     expect(d['y_kien_chi_dao'], 'Triển khai ngay');
+    // Máy chủ không nhận null ở trường chữ (rỗng = xoá).
+    expect(d['ket_qua_du_kien'], '');
+    expect(
+      d.entries.where((e) => e.value == null).map((e) => e.key),
+      everyElement(isIn(['nguoi_chu_tri', 'han_xu_ly'])),
+    );
     // "Chưa gửi" phủ lên văn bản + chip đếm.
     expect(find.text('Chưa gửi'), findsWidgets);
     expect(find.textContaining('1 chưa gửi'), findsOneWidget);
@@ -135,7 +147,11 @@ void main() {
     await tester.pumpAndSettle();
     final c = e.pendingList.single;
     expect(c.action, 'cap_nhat_tien_do');
-    expect(e.commandData(0), {'tien_do_phan_tram': 60, 'trang_thai': 'dang_xu_ly', 'ghi_chu_tien_do': 'Đã rà 40 hồ sơ'});
+    expect(e.commandData(0), {
+      'tien_do_phan_tram': 60,
+      'trang_thai': 'dang_xu_ly',
+      'ghi_chu_tien_do': 'Đã rà 40 hồ sơ',
+    });
   });
 
   testWidgets('văn thư: Sổ đăng ký Đến|Đi, chờ phân phối; nhập văn bản ⇒ tao_van_ban với mã UUIDv7', (tester) async {
@@ -166,6 +182,22 @@ void main() {
       'trich_yeu': 'Văn bản giả mới nhập',
       'do_khan': 0,
     });
+  });
+
+  testWidgets('văn thư sửa thông tin sổ ⇒ chỉ trường đổi; xoá trường chữ gửi chuỗi rỗng (không null)', (tester) async {
+    final e = await _pump(tester, role: 'van_thu');
+    await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(5)}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('unit-act-register')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('unit-form-issuer')), '');
+    await tester.enterText(find.byKey(const ValueKey('unit-form-summary')), 'Trích yếu đã sửa');
+    await tester.tap(find.byKey(const ValueKey('unit-form-save')));
+    await tester.pumpAndSettle();
+    final c = e.pendingList.single;
+    expect(c.action, 'sua_thong_tin_so');
+    expect(c.baseVersion, 3);
+    expect(e.commandData(0), {'co_quan_ban_hanh': '', 'trich_yeu': 'Trích yếu đã sửa'});
   });
 
   testWidgets('trưởng bộ phận: "Việc của bộ phận", phân công chỉ người bộ phận mình', (tester) async {
