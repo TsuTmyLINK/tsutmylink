@@ -22,6 +22,12 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **23/12 - Đồng bộ bộ quy ước `v13.126.1` + phiếu XD-0088 / HD-0243 / HD-0248** (nhánh `chore/dong-bo-quy-uoc-13126`): `org_workspace` khai
+  trong `network-egress.json` (ADR-0044 đã ban hành ⇒ cổng egress ĐẠT); ADR-0022 mục 2.11 đối chiếu W1-W8 - còn thiếu W2 (máy chủ chưa ghi mức
+  bảo vệ khoá từng thiết bị), W4 (TT6), W5 diễn tập, W7 app chặn trước khi gửi, W8 (TT7) ⇒ ghi PLAN TT8; test Dart bản phát hành không gọi máy
+  chủ thử; `build.ps1` so FileVersion dạng số (KN-0026). HD-0243 đã đúng sẵn. HD-0248: quét web ĐẠT, còn MỞ mục `scoop bucket add`.
+  Phát hành bản có chế độ Đơn vị vẫn chờ 👤 ADR-0044 mục 2.3 (nơi lưu dữ liệu, hợp đồng xử lý dữ liệu, đánh giá tác động).
+
 - **23/12 - TT5 mốc A (máy chủ) ĐÃ GỘP (PR #159, `90ecec1`)**: lịch nhắc ở Alarm DO theo giờ VN (ngày làm việc + ngày lễ, mốc rơi ngày nghỉ gửi sớm,
   dồn mốc ⇒ mốc gấp nhất, `tong_hop` cho lãnh đạo), một Alarm cho sao lưu + nhắc (DO cũ không mất lượt sao lưu), lệnh `don_doc`/`xac_nhan_da_xem`/
   `phan_hoi_don_doc`, WebSocket `da_toi` (≤ 30/phút/kết nối), đồng bộ thêm `nhac`/`don_doc`. 13 test mới, 143/143 ĐẠT; rà opus lượt 1 ĐẠT CÓ GÓP Ý
