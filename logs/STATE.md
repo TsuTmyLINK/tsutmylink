@@ -22,6 +22,10 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **23/12 ~19:45 - PR #161 CHỜ**: CI đỏ chỉ vì `dart format` (dòng test dài 135 ký tự) ⇒ đã sửa ở commit cục bộ `cd62557`, CHƯA đẩy: hook
+  `[Tài khoản ghi GitHub]` chặn vì `kiem-tai-khoan-may.sh` KHÔNG ĐẠT (active `tsumind-tsudev` bị xếp vai trò `ngoai`, token sắp hết hạn).
+  👤 sửa tài khoản máy ⇒ đẩy nhánh ⇒ CI xanh ⇒ `duyet-pr.py --gop` (đã có rà độc lập opus ĐẠT CÓ GÓP Ý, đã sửa hết).
+
 - **23/12 - Đồng bộ bộ quy ước `v13.126.1` + phiếu XD-0088 / HD-0243 / HD-0248** (nhánh `chore/dong-bo-quy-uoc-13126`): `org_workspace` khai
   trong `network-egress.json` (ADR-0044 đã ban hành ⇒ cổng egress ĐẠT); ADR-0022 mục 2.11 đối chiếu W1-W8 - còn thiếu W2 (máy chủ chưa ghi mức
   bảo vệ khoá từng thiết bị), W4 (TT6), W5 diễn tập, W7 app chặn trước khi gửi, W8 (TT7) ⇒ ghi PLAN TT8; test Dart bản phát hành không gọi máy
