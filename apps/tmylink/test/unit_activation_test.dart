@@ -269,11 +269,10 @@ void main() {
       expect(s, isNot(contains('TMY_UNIT')), reason: p);
       expect(s, isNot(contains('dart-define-from-file')), reason: p);
     }
-    final lib = Directory('lib/src')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart') && !f.path.contains('${Platform.pathSeparator}generated${Platform.pathSeparator}'));
+    final sinh = '${Platform.pathSeparator}generated${Platform.pathSeparator}';
+    final lib = Directory('lib/src').listSync(recursive: true).whereType<File>();
     for (final f in lib) {
+      if (!f.path.endsWith('.dart') || f.path.contains(sinh)) continue;
       final s = f.readAsStringSync();
       expect(s, isNot(contains('api-thu-tmylink')), reason: f.path);
       if (!f.path.endsWith('unit_mode.dart')) expect(s, isNot(contains('UnitEnv.staging')), reason: f.path);
