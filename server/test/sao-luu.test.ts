@@ -3,8 +3,9 @@ import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { Decrypter } from 'age-encryption';
 import { describe, expect, it } from 'vitest';
+import { lanNhacKe } from '../src/nhac';
 import { lanSaoLuuKe, maHoa, ngayVietNam } from '../src/sao-luu';
-import { goi, lenh, taoDonViGia, trangThai, uuid7 } from './tien-ich';
+import { denMocSaoLuu, goi, lenh, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
 const VB = { chieu: 'di', so_ky_hieu: '7/BC', trich_yeu: 'Báo cáo thử', do_khan: 0 };
 
@@ -95,14 +96,20 @@ describe('sao lưu và khôi phục', () => {
     const dv = await taoDonViGia();
     const stub = env.DON_VI.get(env.DON_VI.idFromName(dv.don_vi));
     const truoc = Date.now();
+    // MỘT Alarm cho hai lịch (TT5): mốc sớm hơn giữa sao lưu 02:30 và nhắc 07:30 giờ VN; mốc từng lịch ở `_meta`.
     const lich = await runInDurableObject(stub, (_o, st) => st.storage.getAlarm());
-    expect(lich).toBe(lanSaoLuuKe(truoc));
+    expect(lich).toBe(Math.min(lanSaoLuuKe(truoc), lanNhacKe(truoc, '07:30')));
+    expect(await runInDurableObject(stub, (_o, st) => st.storage.sql.exec("SELECT gia_tri FROM _meta WHERE khoa = 'sao_luu_ke'").one()['gia_tri'])).toBe(String(lanSaoLuuKe(truoc)));
+    // Alarm nổ khi CHƯA tới mốc sao lưu (vd. nổ cho lịch nhắc) ⇒ không sao lưu.
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await env.DB.prepare('SELECT count(*) AS n FROM sao_luu WHERE don_vi = ?').bind(dv.don_vi).first<{ n: number }>()).toMatchObject({ n: 0 });
+    await denMocSaoLuu(stub);
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     const r = await env.DB.prepare('SELECT ket_qua, khoa_r2 FROM sao_luu WHERE don_vi = ? AND ngay = ?').bind(dv.don_vi, ngayVietNam(Date.now())).first<{ ket_qua: string; khoa_r2: string }>();
     expect(r?.ket_qua).toBe('dat');
     expect((await giaiMa(r?.khoa_r2 ?? '')).don_vi).toBe(dv.don_vi);
     const ke = await runInDurableObject(stub, (_o, st) => st.storage.getAlarm());
-    expect(ke).toBe(lanSaoLuuKe(Date.now()));
+    expect(ke).toBe(Math.min(lanSaoLuuKe(Date.now()), lanNhacKe(truoc, '07:30')));
   });
 
   it('DO diễn tập (không được định tuyến) không sao lưu và thôi đặt lịch', async () => {
@@ -110,6 +117,7 @@ describe('sao lưu và khôi phục', () => {
     const ban = await giaiMa((await saoLuu(dv.don_vi)).khoa_r2);
     const kp = await (await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: ban })).json<{ do_ten: string }>();
     const stub = env.DON_VI.get(env.DON_VI.idFromName(kp.do_ten));
+    await denMocSaoLuu(stub);
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect(await runInDurableObject(stub, (_o, st) => st.storage.getAlarm())).toBeNull();
     const kq = await runInDurableObject(stub, (o) => o.saoLuu(Date.now()));

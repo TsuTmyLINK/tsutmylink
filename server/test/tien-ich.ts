@@ -1,5 +1,7 @@
 // Tiện ích dựng dữ liệu giả cho test.
+import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
+import type { DonVi } from '../src/don-vi';
 import type { Env } from '../src/env';
 import worker from '../src/index';
 
@@ -177,4 +179,11 @@ export async function trangThai(donVi: string): Promise<{ luoc_do: number; seq: 
 export async function docTho(donVi: string, bang: 'thay-doi' | 'nhat-ky', tu = 0): Promise<Record<string, unknown>[]> {
   const r = await goi(`/thu/don-vi/${donVi}/${bang}?tu=${String(tu)}`);
   return (await r.json<{ dong: Record<string, unknown>[] }>()).dong;
+}
+
+// Dời mốc sao lưu của DO về quá khứ để Alarm kế tiếp (runDurableObjectAlarm) coi là tới hạn sao lưu (TT5: một Alarm cho hai lịch).
+export async function denMocSaoLuu(stub: DurableObjectStub<DonVi>): Promise<void> {
+  await runInDurableObject(stub, (_o, st) => {
+    st.storage.sql.exec("INSERT INTO _meta (khoa, gia_tri) VALUES ('sao_luu_ke', '0') ON CONFLICT (khoa) DO UPDATE SET gia_tri = '0'");
+  });
 }

@@ -5,7 +5,7 @@ import { Decrypter } from 'age-encryption';
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/chuan-hoa';
 import { lenhQuanTri } from '../src/quan-tri';
-import { goi, guiLo, lenh, taoDonViGia, uuid7 } from './tien-ich';
+import { denMocSaoLuu, goi, guiLo, lenh, taoDonViGia, uuid7 } from './tien-ich';
 
 const VB = { chieu: 'den', trich_yeu: 'Văn bản giả', do_khan: 0 };
 
@@ -86,6 +86,7 @@ describe('Alarm sao lưu bền', () => {
     const kp = await (await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: b, chuyen: true })).json<{ do_ten: string }>();
     // DO GỐC giờ không còn được định tuyến.
     const cu = env.DON_VI.get(env.DON_VI.idFromName(dv.don_vi));
+    await denMocSaoLuu(cu);
     expect(await runDurableObjectAlarm(cu)).toBe(true);
     await runInDurableObject(cu, async (_o, st) => {
       expect(await st.storage.getAlarm()).toBeNull();
