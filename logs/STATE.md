@@ -22,6 +22,11 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **23/12 - PH-KE2 đang làm** (nhánh `ph-ke2/phat-hanh-26.12.2301`, chủ dự án ủy quyền tự làm hết): nâng `26.12.1201` ⇒ `26.12.2301`. Nguyên nhân
+  Release/website đứng ở 1201 từ 12/12: phát hành chỉ kích hoạt bằng thẻ `v*` sau commit nâng phiên bản thủ công; sau PH-KE không Phase nào giữ
+  "bản kế", hướng chuyển sang TT0-TT8 (21/12) ⇒ 75 commit trên `main` chưa phát hành. XD-0088 chỉ chặn bản có đăng nhập (TT8), không chặn bản
+  này. Website đúng theo Release (sinh từ `kenh:cai`). Máy hiện không có Flutter ⇒ test app chạy trên CI.
+
 - **23/12 - TT4 mốc D ĐÃ GỘP (PR #153, `3ca01b0`)**: giao diện chế độ Đơn vị theo vai trò (bố cục phương án A chủ dự án chốt), công tắc chế
   độ, chip trạng thái + "Chưa gửi", dải cảnh báo; test tích hợp `hai_thiet_bi.rs` luồng 4 vai trò + Phó chủ tịch với máy chủ local (job
   `dong-bo.yml`). Rà opus 2 lượt: lượt 1 KHÔNG ĐẠT (1 cao: PCT tạo văn bản bị `khong_du_quyen`; 5 TB; 4 thấp) ⇒ sửa hết; lượt 2 ĐẠT CÓ GÓP Ý ⇒
