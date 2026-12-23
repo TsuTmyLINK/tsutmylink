@@ -1,0 +1,338 @@
+// Đồ giả cho giao diện chế độ Đơn vị (TT4 mốc D): bộ máy đồng bộ giả giữ bản ghi + hàng đợi trong bộ nhớ, kho khoá và bộ
+// kích hoạt giả, dữ liệu mẫu một xã giả (miền .example, tên giả) quanh [fakeNow] (02/12/2026).
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:tmylink/src/bridge/generated/api/unit_sync.dart';
+import 'package:tmylink/src/services/device_key.dart';
+import 'package:tmylink/src/services/key_storage.dart';
+import 'package:tmylink/src/services/unit_mode.dart';
+import 'package:tmylink/src/services/unit_repository.dart';
+
+import 'support.dart';
+
+final class FakeUnitKeys implements DeviceKeyStore {
+  Object? signError;
+  int authCalls = 0;
+
+  @override
+  String get platform => 'android';
+
+  @override
+  Future<DeviceKeyInfo> create() async =>
+      DeviceKeyInfo(publicKeySpki: Uint8List(3), hardware: true, deviceName: 'Máy giả');
+
+  @override
+  Future<Uint8List> sign(Uint8List data) async {
+    if (signError case final e?) throw e;
+    return Uint8List(64);
+  }
+
+  @override
+  Future<void> delete() async {}
+
+  @override
+  Future<bool> authenticate({required String title, required String reason}) async {
+    authCalls++;
+    signError = null;
+    return true;
+  }
+}
+
+/// Bộ máy giả: [emit] đẩy sự kiện như lõi; `enqueue` ghi vào [pendingList] (giao diện đọc lại qua `items`).
+final class FakeUnitEngine implements UnitEngine {
+  /// Hàm ký repo đưa cho lõi (lõi gọi khi lấy phiên) - test gọi để giả lập lấy phiên.
+  Future<Uint8List> Function(Uint8List)? sign;
+  int opens = 0;
+  final _events = StreamController<UnitEvent>.broadcast();
+  final List<UnitRecord> recordList = [];
+  final List<UnitCommand> pendingList = [];
+  final List<UnitFailedCommand> failedList = [];
+
+  void emit(UnitEventKind kind, {String? code, BigInt? retryMs}) =>
+      _events.add(UnitEvent(kind: kind, code: code, retryMs: retryMs, updated: 0, removed: 0));
+
+  /// Thay một bản ghi (như máy chủ đẩy thay đổi) rồi báo `dataChanged`.
+  void put(String kind, String id, int version, Map<String, Object?> data, {bool notify = true}) {
+    recordList.removeWhere((r) => r.kind == kind && r.id == id);
+    recordList.add(UnitRecord(kind: kind, id: id, version: version, seq: version, dataJson: jsonEncode(data)));
+    if (notify) emit(UnitEventKind.dataChanged);
+  }
+
+  Map<String, Object?> commandData(int i) => jsonDecode(pendingList[i].dataJson) as Map<String, Object?>;
+
+  @override
+  Stream<UnitEvent> events() => _events.stream;
+
+  @override
+  void stop() => emit(UnitEventKind.stopped);
+
+  @override
+  Future<List<UnitRecord>> records(String kind) async => recordList.where((r) => r.kind == kind).toList();
+
+  @override
+  Future<UnitRecord?> record(String kind, String id) async =>
+      recordList.where((r) => r.kind == kind && r.id == id).firstOrNull;
+
+  @override
+  Future<String> enqueue({required String action, String? id, int? baseVersion, required String dataJson}) async {
+    final key = 'k${pendingList.length + failedList.length + 1}';
+    pendingList.add(UnitCommand(key: key, action: action, id: id, baseVersion: baseVersion, dataJson: dataJson));
+    return key;
+  }
+
+  @override
+  Future<bool> mergePending(String key, String dataJson) async => false;
+
+  @override
+  Future<List<UnitCommand>> pending() async => List.of(pendingList);
+
+  @override
+  Future<List<UnitFailedCommand>> failed() async => List.of(failedList);
+
+  @override
+  Future<bool> retryFailed(String key, int? baseVersion) async {
+    final i = failedList.indexWhere((f) => f.command.key == key);
+    if (i < 0) return false;
+    pendingList.add(failedList.removeAt(i).command);
+    return true;
+  }
+
+  @override
+  Future<bool> dropFailed(String key) async {
+    final n = failedList.length;
+    failedList.removeWhere((f) => f.command.key == key);
+    return failedList.length < n;
+  }
+
+  @override
+  void dispose() {}
+}
+
+final class FakeUnitActivator implements UnitActivator {
+  FakeUnitActivator(this.storage);
+
+  final KeyStorage storage;
+
+  @override
+  String? parseCode(String input) => null;
+
+  @override
+  Future<UnitProfile?> current() async {
+    final raw = await storage.read(UnitSecretKeys.profile);
+    return raw == null ? null : UnitProfile.fromJson(jsonDecode(raw));
+  }
+
+  @override
+  Future<bool> hasLocalData() async => await storage.read(UnitSecretKeys.profile) != null;
+
+  @override
+  Future<UnitProfile> confirm() async {
+    final c = (await current())!.copyWith(confirmed: true);
+    await storage.write(UnitSecretKeys.profile, jsonEncode(c.toJson()));
+    return c;
+  }
+
+  @override
+  Future<UnitProfile> activate(String code) => throw UnimplementedError();
+
+  @override
+  Future<void> leave() async {
+    await storage.delete(UnitSecretKeys.profile);
+    await storage.delete(UnitSecretKeys.dbKey);
+  }
+}
+
+// ---- Dữ liệu mẫu ----
+
+/// Mã tài khoản mẫu theo vai trò.
+const unitAccounts = {
+  'lanh_dao': '01900000-0000-7000-8000-000000000001',
+  'truong_bo_phan': '01900000-0000-7000-8000-000000000002',
+  'van_thu': '01900000-0000-7000-8000-000000000003',
+  'cong_chuc': '01900000-0000-7000-8000-000000000004',
+  'quan_tri': '01900000-0000-7000-8000-000000000009',
+};
+
+/// 09:00 giờ Việt Nam ngày 02/12/2026 (= [fakeNow] khi máy ở giờ VN).
+final unitFakeNow = DateTime.utc(2026, 12, 2, 2);
+const unitOfficer2 = '01900000-0000-7000-8000-000000000005';
+const unitDeptOffice = '01900000-0000-7000-8000-0000000000a1';
+const unitDeptLand = '01900000-0000-7000-8000-0000000000a2';
+const unitDeptCulture = '01900000-0000-7000-8000-0000000000a3';
+
+String unitDocId(int n) => '01900000-0000-7000-8000-0000000001${n.toString().padLeft(2, '0')}';
+
+/// Bản ghi mẫu: 3 bộ phận, 6 tài khoản, 8 văn bản (2 quá hạn, 2 sắp hạn, 1 chờ duyệt gia hạn, 2 chưa giao, 1 đã xong).
+void seedUnit(FakeUnitEngine e) {
+  e.put('don_vi', '01900000-0000-7000-8000-0000000000d1', 1, {'ten': 'UBND xã Giả Lập'}, notify: false);
+  for (final (id, ten, tt) in const [
+    (unitDeptOffice, 'Văn phòng HĐND - UBND', 1),
+    (unitDeptLand, 'Địa chính - Xây dựng', 2),
+    (unitDeptCulture, 'Văn hoá - Xã hội', 3),
+  ]) {
+    e.put('bo_phan', id, 1, {'ten': ten, 'thu_tu': tt}, notify: false);
+  }
+  for (final (role, ten, chucVu, boPhan) in const [
+    ('lanh_dao', 'Trần Thị Chủ Tịch', 'Chủ tịch UBND', null),
+    ('truong_bo_phan', 'Lê Văn Trưởng', 'Trưởng bộ phận', unitDeptLand),
+    ('van_thu', 'Phạm Thị Văn Thư', 'Văn thư', unitDeptOffice),
+    ('cong_chuc', 'Nguyễn Văn Công', 'Công chức địa chính', unitDeptLand),
+    ('quan_tri', 'Quản Trị Giả', 'Quản trị', unitDeptOffice),
+  ]) {
+    e.put('tai_khoan', unitAccounts[role]!, 1, {
+      'ho_ten': ten,
+      'chuc_vu': chucVu,
+      'bo_phan': ?boPhan,
+      'vai_tro': role,
+      'trang_thai': 'hoat_dong',
+    }, notify: false);
+  }
+  e.put('tai_khoan', unitOfficer2, 1, {
+    'ho_ten': 'Đỗ Thị Phối Hợp',
+    'chuc_vu': 'Công chức văn hoá',
+    'bo_phan': unitDeptCulture,
+    'vai_tro': 'cong_chuc',
+    'trang_thai': 'hoat_dong',
+  }, notify: false);
+  final officer = unitAccounts['cong_chuc']!;
+  final docs = <Map<String, Object?>>[
+    {
+      'so_ky_hieu': '125/UBND-ĐC',
+      'trich_yeu': 'Rà soát hồ sơ cấp giấy chứng nhận quyền sử dụng đất tồn đọng năm 2026',
+      'co_quan_ban_hanh': 'UBND tỉnh Giả Lập',
+      'ngay_den': '2026-11-10',
+      'bo_phan_chu_tri': unitDeptLand,
+      'nguoi_chu_tri': officer,
+      'han_xu_ly': '2026-11-25',
+      'trang_thai': 'dang_xu_ly',
+      'tien_do_phan_tram': 60,
+      'do_khan': 1,
+    },
+    {
+      'so_ky_hieu': '88/SVHTT-QLVH',
+      'trich_yeu': 'Báo cáo kết quả xây dựng đời sống văn hoá ở khu dân cư',
+      'co_quan_ban_hanh': 'Sở Văn hoá giả',
+      'ngay_den': '2026-11-05',
+      'bo_phan_chu_tri': unitDeptCulture,
+      'nguoi_chu_tri': unitOfficer2,
+      'han_xu_ly': '2026-11-30',
+      'trang_thai': 'moi',
+    },
+    {
+      'so_ky_hieu': '301/STNMT-QLĐĐ',
+      'trich_yeu': 'Thống kê đất đai năm 2026 trên địa bàn xã',
+      'co_quan_ban_hanh': 'Sở Nông nghiệp và Môi trường giả',
+      'ngay_den': '2026-11-20',
+      'bo_phan_chu_tri': unitDeptLand,
+      'nguoi_chu_tri': officer,
+      'nguoi_phoi_hop': [unitOfficer2],
+      'han_xu_ly': '2026-12-03',
+      'trang_thai': 'dang_xu_ly',
+      'tien_do_phan_tram': 30,
+      'gia_han': [
+        {
+          'id': '01900000-0000-7000-8000-0000000002e1',
+          'version': 1,
+          'nguoi_de_nghi': officer,
+          'han_de_nghi': '2026-12-15',
+          'ly_do': 'Chờ số liệu thôn gửi về',
+          'trang_thai': 'cho',
+        },
+      ],
+    },
+    {
+      'so_ky_hieu': '45/UBND-VP',
+      'trich_yeu': 'Chuẩn bị nội dung kỳ họp HĐND cuối năm',
+      'co_quan_ban_hanh': 'UBND xã Giả Lập',
+      'chieu': 'di',
+      'ngay_ban_hanh': '2026-11-28',
+      'bo_phan_chu_tri': unitDeptOffice,
+      'han_xu_ly': '2026-12-02',
+      'trang_thai': 'dang_xu_ly',
+    },
+    {
+      'so_ky_hieu': '1520/UBND-KT',
+      'trich_yeu': 'Triển khai kế hoạch phòng chống thiên tai mùa mưa bão',
+      'co_quan_ban_hanh': 'UBND tỉnh Giả Lập',
+      'ngay_den': '2026-12-01',
+      'trang_thai': 'moi',
+      'do_khan': 2,
+    },
+    {
+      'so_ky_hieu': '77/BHXH',
+      'trich_yeu': 'Đôn đốc phát triển người tham gia bảo hiểm xã hội tự nguyện',
+      'co_quan_ban_hanh': 'Bảo hiểm xã hội giả',
+      'ngay_den': '2026-12-02',
+      'trang_thai': 'moi',
+    },
+    {
+      'so_ky_hieu': '12/UBND-ĐC',
+      'trich_yeu': 'Giải quyết đơn đề nghị cấp lại giấy chứng nhận bị mất',
+      'co_quan_ban_hanh': 'UBND xã Giả Lập',
+      'ngay_den': '2026-10-15',
+      'bo_phan_chu_tri': unitDeptLand,
+      'nguoi_chu_tri': officer,
+      'han_xu_ly': '2026-11-15',
+      'trang_thai': 'hoan_thanh',
+      'ngay_hoan_thanh': '2026-11-12',
+      'tien_do_phan_tram': 100,
+      'ket_qua': 'Đã cấp lại',
+    },
+    {
+      'so_ky_hieu': '56/PNN',
+      'trich_yeu': 'Khảo sát hiện trạng kênh mương nội đồng',
+      'co_quan_ban_hanh': 'Phòng Kinh tế giả',
+      'ngay_den': '2026-11-25',
+      'bo_phan_chu_tri': unitDeptLand,
+      'han_xu_ly': '2026-12-20',
+      'trang_thai': 'moi',
+    },
+  ];
+  for (final (i, d) in docs.indexed) {
+    e.put('van_ban', unitDocId(i + 1), 3, {'chieu': 'den', ...d}, notify: false);
+  }
+}
+
+/// Nền tảng giả đã kích hoạt + xác nhận chế độ Đơn vị với vai trò `role`; trả kèm bộ máy giả (đã nạp dữ liệu mẫu).
+({FakePlatform platform, FakeUnitEngine engine, FakeUnitKeys keys}) unitPlatform({
+  String role = 'lanh_dao',
+  bool seed = true,
+}) {
+  // Giờ chế độ Đơn vị tính theo giờ Việt Nam (`vietnamWallClock`) ⇒ đồng hồ giả là thời điểm UTC tuyệt đối 09:00 giờ VN 02/12/2026, để
+  // test không đổi theo múi giờ máy chạy (rà độc lập TT4 mốc D lượt 2: `fakeNow` giờ địa phương đỏ ở UTC-10).
+  final p = FakePlatform(now: unitFakeNow);
+  final storage = MemoryKeyStorage();
+  final profile = UnitProfile(
+    device: 'tb-gia',
+    account: unitAccounts[role]!,
+    unit: 'dv-gia',
+    fullName: 'Người Dùng Giả',
+    unitName: 'UBND xã Giả Lập',
+    hardwareKey: true,
+    confirmed: true,
+  );
+  storage.values[UnitSecretKeys.profile] = jsonEncode(profile.toJson());
+  storage.values[UnitSecretKeys.dbKey] = base64Encode(List.filled(32, 7));
+  final activator = FakeUnitActivator(storage);
+  final keys = FakeUnitKeys();
+  final engine = FakeUnitEngine();
+  if (seed) seedUnit(engine);
+  final repo = UnitRepository(
+    env: UnitEnv.staging,
+    activator: activator,
+    keys: keys,
+    storage: storage,
+    cachePath: '/gia/don-vi/ban-dem.db',
+    stopTimeout: const Duration(milliseconds: 50),
+    open: ({required env, required cachePath, required dbKey, required sign}) async => engine
+      ..sign = sign
+      ..opens += 1,
+  );
+  p
+    ..unit = UnitSyncActivator(activator, repo)
+    ..unitData = repo;
+  return (platform: p, engine: engine, keys: keys);
+}

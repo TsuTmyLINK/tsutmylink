@@ -1,0 +1,549 @@
+// Mô hình giao diện chế độ Đơn vị (TT4 mốc D): đọc bản ghi đồng bộ (`docs/api/dong-bo.md` mục 1) thành kiểu có tên, tính
+// số liệu theo vai trò và gợi ý nút. Thuần Dart, không phụ thuộc widget.
+//
+// Quyền THẬT tính ở máy chủ (ADR-0022 mục 2.4 luật 1); [UnitPermissions] chỉ ẩn nút cho dễ dùng, bám `docs/api/quyen.json`.
+
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../../data/document_repository.dart' show civilDate;
+import '../../services/unit_repository.dart';
+
+/// Vai trò chính của tài khoản (`tai_khoan.vai_tro`).
+enum UnitRole {
+  leader('lanh_dao'),
+  deptHead('truong_bo_phan'),
+  clerk('van_thu'),
+  officer('cong_chuc'),
+  admin('quan_tri'),
+
+  /// Vai trò máy này chưa biết (bản ghi tài khoản chưa về, hoặc máy chủ mới thêm vai trò): chỉ xem.
+  unknown('');
+
+  const UnitRole(this.code);
+
+  final String code;
+
+  static UnitRole parse(Object? code) =>
+      UnitRole.values.firstWhere((r) => r.code.isNotEmpty && r.code == code, orElse: () => UnitRole.unknown);
+}
+
+/// Trạng thái xử lý văn bản.
+enum UnitDocState {
+  fresh('moi'),
+  inProgress('dang_xu_ly'),
+  done('hoan_thanh'),
+  cancelled('huy');
+
+  const UnitDocState(this.code);
+
+  final String code;
+
+  /// "Đang làm" (`dong-bo.md` mục 3a).
+  bool get open => this == fresh || this == inProgress;
+
+  static UnitDocState parse(Object? code) =>
+      UnitDocState.values.firstWhere((s) => s.code == code, orElse: () => UnitDocState.fresh);
+}
+
+@immutable
+final class UnitDept {
+  const UnitDept({required this.id, required this.name, required this.order});
+
+  factory UnitDept.from(UnitItem i) =>
+      UnitDept(id: i.id, name: _str(i.data['ten']) ?? '', order: _int(i.data['thu_tu']) ?? 0);
+
+  final String id;
+  final String name;
+  final int order;
+}
+
+@immutable
+final class UnitPerson {
+  const UnitPerson({
+    required this.id,
+    required this.name,
+    this.title,
+    this.dept,
+    this.role = UnitRole.unknown,
+    this.oversees = const [],
+    this.active = true,
+  });
+
+  factory UnitPerson.from(UnitItem i) => UnitPerson(
+    id: i.id,
+    name: _str(i.data['ho_ten']) ?? '',
+    title: _str(i.data['chuc_vu']),
+    dept: _str(i.data['bo_phan']),
+    role: UnitRole.parse(i.data['vai_tro']),
+    oversees: _strings(i.data['phu_trach']),
+    active: i.data['trang_thai'] != 'khoa',
+  );
+
+  final String id;
+  final String name;
+  final String? title;
+  final String? dept;
+  final UnitRole role;
+
+  /// Bộ phận lãnh đạo được phân công phụ trách; rỗng ⇒ (lãnh đạo) cả đơn vị.
+  final List<String> oversees;
+  final bool active;
+}
+
+/// Đề nghị gia hạn nhúng trong `van_ban.gia_han[]`.
+@immutable
+final class UnitExtension {
+  const UnitExtension({
+    required this.id,
+    required this.version,
+    required this.requester,
+    required this.until,
+    this.reason,
+    required this.state,
+    this.approver,
+  });
+
+  static UnitExtension? from(Object? v) {
+    if (v is! Map) return null;
+    final id = _str(v['id']);
+    final until = _str(v['han_de_nghi']);
+    if (id == null || until == null) return null;
+    return UnitExtension(
+      id: id,
+      version: _int(v['version']) ?? 1,
+      requester: _str(v['nguoi_de_nghi']) ?? '',
+      until: until,
+      reason: _str(v['ly_do']),
+      state: _str(v['trang_thai']) ?? 'cho',
+      approver: _str(v['nguoi_duyet']),
+    );
+  }
+
+  final String id;
+  final int version;
+  final String requester;
+
+  /// `YYYY-MM-DD`.
+  final String until;
+  final String? reason;
+
+  /// `cho` | `dong_y` | `tu_choi`.
+  final String state;
+  final String? approver;
+
+  bool get waiting => state == 'cho';
+}
+
+/// Một văn bản của đơn vị (bản ghi `van_ban` đã phủ "Chưa gửi").
+@immutable
+final class UnitDoc {
+  const UnitDoc(this.item);
+
+  final UnitItem item;
+
+  Map<String, Object?> get _d => item.data;
+  String get id => item.id;
+  int get version => item.version;
+
+  /// `den` | `di`.
+  String get direction => _str(_d['chieu']) ?? 'den';
+  bool get incoming => direction != 'di';
+  String get number => _str(_d['so_ky_hieu']) ?? '';
+  String? get issuedOn => _str(_d['ngay_ban_hanh']);
+  String? get receivedOn => _str(_d['ngay_den']);
+  String get issuer => _str(_d['co_quan_ban_hanh']) ?? '';
+  String get summary => _str(_d['trich_yeu']) ?? '';
+
+  /// 0 thường, 1 khẩn, 2 hoả tốc.
+  int get urgency => (_int(_d['do_khan']) ?? 0).clamp(0, 2);
+  String? get registryNote => _str(_d['ghi_chu_so']);
+
+  String? get leadDept => _str(_d['bo_phan_chu_tri']);
+  String? get leadPerson => _str(_d['nguoi_chu_tri']);
+  List<String> get supportDepts => _strings(_d['bo_phan_phoi_hop']);
+  List<String> get supportPeople => _strings(_d['nguoi_phoi_hop']);
+  String? get directingLeader => _str(_d['lanh_dao_chi_dao']);
+  String? get instruction => _str(_d['y_kien_chi_dao']);
+  String? get due => _str(_d['han_xu_ly']);
+  String? get expectedResult => _str(_d['ket_qua_du_kien']);
+  List<String> get sharedWith => _strings(_d['chia_se']);
+
+  UnitDocState get state => UnitDocState.parse(_d['trang_thai']);
+  int get progress => (_int(_d['tien_do_phan_tram']) ?? 0).clamp(0, 100);
+  String? get progressNote => _str(_d['ghi_chu_tien_do']);
+  String? get doneOn => _str(_d['ngay_hoan_thanh']);
+  String? get result => _str(_d['ket_qua']);
+  bool get trashed => _d['xoa_luc'] != null;
+
+  List<UnitExtension> get extensions {
+    final raw = _d['gia_han'];
+    if (raw is! List) return const [];
+    return [for (final e in raw) ?UnitExtension.from(e)];
+  }
+
+  UnitExtension? get waitingExtension => extensions.where((e) => e.waiting).firstOrNull;
+
+  /// Có lệnh `action` đang chờ gửi trên văn bản này (vd. đề nghị gia hạn khi ngoại tuyến ⇒ không cho bấm lần hai).
+  bool _pending(String action) => item.pendingActions.contains(action);
+
+  /// Chưa có bộ phận chủ trì (lãnh đạo chưa giao, văn thư chưa phân phối).
+  bool get unassigned => state.open && leadDept == null;
+
+  /// Quá hạn vào ngày `today` (`YYYY-MM-DD`): đang làm và hạn trước hôm nay.
+  bool overdueOn(String today) => state.open && due != null && due!.compareTo(today) < 0;
+
+  /// Đến hạn trong `days` ngày tới (kể cả hôm nay), chưa quá hạn.
+  bool dueWithin(String today, String until) =>
+      state.open && due != null && due!.compareTo(today) >= 0 && due!.compareTo(until) <= 0;
+
+  /// Số ngày quá hạn tính tới `today` (0 khi không quá hạn).
+  int daysOverdue(DateTime today) {
+    final d = due == null ? null : DateTime.tryParse(due!);
+    if (d == null || !state.open) return 0;
+    final t = DateTime(today.year, today.month, today.day);
+    final n = t.difference(DateTime(d.year, d.month, d.day)).inDays;
+    return n > 0 ? n : 0;
+  }
+
+  /// Người hỏi là chủ trì hoặc phối hợp (điều kiện `xu_ly`).
+  bool handledBy(String person) => leadPerson == person || supportPeople.contains(person);
+
+  /// Người hỏi liên quan (`lien_quan`): xử lý hoặc được chia sẻ.
+  bool involves(String person) => handledBy(person) || sharedWith.contains(person);
+
+  /// Thuộc bộ phận (`bo_phan`): chủ trì hoặc phối hợp.
+  bool touchesDept(String dept) => leadDept == dept || supportDepts.contains(dept);
+}
+
+/// Giờ treo tường Việt Nam (UTC+7, không giờ mùa hè) của thời điểm `now`, bất kể múi giờ của máy: máy chủ tính hạn, trễ hạn và kiểm
+/// `ngay_hoan_thanh` ≤ hôm nay theo giờ Việt Nam (rà độc lập TT4 mốc D).
+DateTime vietnamWallClock(DateTime now) {
+  final v = now.toUtc().add(const Duration(hours: 7));
+  return DateTime(v.year, v.month, v.day, v.hour, v.minute, v.second);
+}
+
+/// Ngày "hôm nay" và mốc "sắp đến hạn" (≤ 3 ngày, như bảng đôn đốc Trên máy).
+@immutable
+final class UnitDay {
+  UnitDay(DateTime now, {int soonDays = 3})
+    : date = DateTime(now.year, now.month, now.day),
+      today = civilDate(now),
+      soonUntil = civilDate(DateTime(now.year, now.month, now.day + soonDays - 1));
+
+  final DateTime date;
+  final String today;
+  final String soonUntil;
+}
+
+/// Bộ lọc danh sách văn bản đơn vị (bấm ô số liệu / dòng bộ phận ở màn chính).
+enum UnitDocFilter { all, overdue, dueSoon, waitingExtension, unassigned, mine, incoming, outgoing, done }
+
+/// Số liệu một nhóm văn bản.
+@immutable
+final class UnitStats {
+  const UnitStats({this.overdue = 0, this.dueSoon = 0, this.waitingExtension = 0, this.unassigned = 0, this.open = 0});
+
+  factory UnitStats.of(Iterable<UnitDoc> docs, UnitDay day) {
+    var overdue = 0, soon = 0, ext = 0, unassigned = 0, open = 0;
+    for (final d in docs) {
+      if (d.trashed) continue;
+      if (d.state.open) open++;
+      if (d.overdueOn(day.today)) overdue++;
+      if (d.dueWithin(day.today, day.soonUntil)) soon++;
+      if (d.state.open && d.waitingExtension != null) ext++;
+      if (d.unassigned) unassigned++;
+    }
+    return UnitStats(overdue: overdue, dueSoon: soon, waitingExtension: ext, unassigned: unassigned, open: open);
+  }
+
+  final int overdue;
+  final int dueSoon;
+  final int waitingExtension;
+  final int unassigned;
+
+  /// Đang làm.
+  final int open;
+}
+
+/// Một dòng bảng theo bộ phận.
+typedef UnitDeptRow = ({UnitDept dept, UnitStats stats});
+
+/// Ảnh chụp dữ liệu đơn vị cho giao diện: tài khoản của máy này + cơ cấu + văn bản đã thấy.
+@immutable
+final class UnitSnapshot {
+  const UnitSnapshot({
+    required this.me,
+    required this.unitName,
+    required this.depts,
+    required this.people,
+    required this.docs,
+    this.unsent = 0,
+    this.rejections = const [],
+  });
+
+  /// Đọc từ [UnitRepository] (bộ máy phải đang chạy).
+  static Future<UnitSnapshot> load(UnitRepository repo, {required String account, required String unitName}) async {
+    final units = await repo.items('don_vi');
+    final depts = [
+      for (final i in await repo.items('bo_phan'))
+        if (i.data['da_xoa'] != true) UnitDept.from(i),
+    ]..sort((a, b) => a.order != b.order ? a.order.compareTo(b.order) : a.name.compareTo(b.name));
+    final people = {for (final i in await repo.items('tai_khoan')) i.id: UnitPerson.from(i)};
+    final docs = [for (final i in await repo.items('van_ban')) UnitDoc(i)];
+    final serverName = units.isEmpty ? null : _str(units.first.data['ten']);
+    return UnitSnapshot(
+      me: people[account] ?? UnitPerson(id: account, name: ''),
+      unitName: serverName ?? unitName,
+      depts: depts,
+      people: people,
+      docs: docs,
+      unsent: await repo.unsentCount(),
+      rejections: await repo.rejections(),
+    );
+  }
+
+  final UnitPerson me;
+  final String unitName;
+  final List<UnitDept> depts;
+  final Map<String, UnitPerson> people;
+  final List<UnitDoc> docs;
+  final int unsent;
+  final List<UnitRejection> rejections;
+
+  UnitRole get role => me.role;
+
+  /// Văn bản chưa vào thùng rác.
+  Iterable<UnitDoc> get live => docs.where((d) => !d.trashed);
+
+  String deptName(String? id) => id == null ? '' : depts.where((d) => d.id == id).firstOrNull?.name ?? '';
+  String personName(String? id) => id == null ? '' : people[id]?.name ?? '';
+
+  /// Bộ phận trong bảng của màn chính: lãnh đạo có phân công ⇒ các bộ phận phụ trách; trưởng bộ phận ⇒ bộ phận mình;
+  /// còn lại ⇒ cả đơn vị.
+  List<UnitDept> get scopeDepts {
+    switch (role) {
+      case UnitRole.leader when me.oversees.isNotEmpty:
+        return [
+          for (final d in depts)
+            if (me.oversees.contains(d.id)) d,
+        ];
+      case UnitRole.deptHead:
+        return [
+          for (final d in depts)
+            if (d.id == me.dept) d,
+        ];
+      default:
+        return depts;
+    }
+  }
+
+  /// Tập văn bản của ô số liệu màn chính: trưởng bộ phận ⇒ văn bản bộ phận mình chủ trì/phối hợp; vai trò khác ⇒ mọi văn bản thấy được.
+  /// Bộ lọc số liệu ([filter]) dùng CÙNG tập này để số trên ô khớp số dòng khi bấm (rà độc lập TT4 mốc D).
+  Iterable<UnitDoc> get homeScope =>
+      role == UnitRole.deptHead ? live.where((d) => me.dept != null && d.touchesDept(me.dept!)) : live;
+
+  static const _kpiFilters = {
+    UnitDocFilter.overdue,
+    UnitDocFilter.dueSoon,
+    UnitDocFilter.waitingExtension,
+    UnitDocFilter.unassigned,
+  };
+
+  /// Bảng theo bộ phận: mỗi bộ phận tính văn bản nó CHỦ TRÌ (không cộng hai lần văn bản phối hợp).
+  List<UnitDeptRow> deptRows(UnitDay day) => [
+    for (final d in scopeDepts) (dept: d, stats: UnitStats.of(live.where((x) => x.leadDept == d.id), day)),
+  ];
+
+  /// Văn bản theo bộ lọc, xếp: quá hạn lâu nhất ⇒ hạn gần ⇒ không hạn ⇒ mới nhận.
+  List<UnitDoc> filter(UnitDocFilter f, UnitDay day, {String? dept, String query = ''}) {
+    final q = query.trim().toLowerCase();
+    final out = [
+      for (final d in _kpiFilters.contains(f) ? homeScope : live)
+        if (_matches(d, f, day) &&
+            (dept == null || d.leadDept == dept) &&
+            (q.isEmpty || d.number.toLowerCase().contains(q) || d.summary.toLowerCase().contains(q)))
+          d,
+    ];
+    out.sort((a, b) => _order(a, day).compareTo(_order(b, day)));
+    return out;
+  }
+
+  bool _matches(UnitDoc d, UnitDocFilter f, UnitDay day) => switch (f) {
+    UnitDocFilter.all => true,
+    UnitDocFilter.overdue => d.overdueOn(day.today),
+    UnitDocFilter.dueSoon => d.dueWithin(day.today, day.soonUntil),
+    UnitDocFilter.waitingExtension => d.state.open && d.waitingExtension != null,
+    UnitDocFilter.unassigned => d.unassigned,
+    UnitDocFilter.mine => d.involves(me.id),
+    UnitDocFilter.incoming => d.incoming,
+    UnitDocFilter.outgoing => !d.incoming,
+    UnitDocFilter.done => !d.state.open,
+  };
+
+  static String _order(UnitDoc d, UnitDay day) {
+    // Chuỗi so sánh được: nhóm (0 đang làm có hạn, 1 đang làm không hạn, 2 đã xong) + hạn + ngày đến (mới trước).
+    final group = !d.state.open ? '2' : (d.due == null ? '1' : '0');
+    final received = d.receivedOn ?? d.issuedOn ?? '';
+    return '$group|${d.due ?? '9999-99-99'}|${_invert(received)}|${d.id}';
+  }
+
+  /// Đảo chuỗi ngày để xếp giảm dần trong khoá tăng dần.
+  static String _invert(String date) =>
+      String.fromCharCodes(date.codeUnits.map((c) => c >= 0x30 && c <= 0x39 ? 0x69 - c : c));
+
+  /// "Việc của tôi" (công chức): văn bản mình xử lý hoặc được chia sẻ, nhóm theo hạn.
+  ({List<UnitDoc> overdue, List<UnitDoc> soon, List<UnitDoc> doing, List<UnitDoc> done}) myWork(UnitDay day) {
+    final mine = filter(UnitDocFilter.mine, day);
+    return (
+      overdue: [
+        for (final d in mine)
+          if (d.overdueOn(day.today)) d,
+      ],
+      soon: [
+        for (final d in mine)
+          if (d.dueWithin(day.today, day.soonUntil)) d,
+      ],
+      doing: [
+        for (final d in mine)
+          if (d.state.open && !d.overdueOn(day.today) && !d.dueWithin(day.today, day.soonUntil)) d,
+      ],
+      done: [
+        for (final d in mine)
+          if (!d.state.open) d,
+      ],
+    );
+  }
+
+  /// Người có thể chọn làm chủ trì/phối hợp trong bộ phận `dept` (đang hoạt động, không quản trị).
+  List<UnitPerson> peopleIn(String? dept) => [
+    for (final p in people.values)
+      if (p.active && p.role != UnitRole.admin && (dept == null || p.dept == dept)) p,
+  ]..sort((a, b) => a.name.compareTo(b.name));
+
+  /// Lãnh đạo của đơn vị (chọn "lãnh đạo chỉ đạo").
+  List<UnitPerson> get leaders => [
+    for (final p in people.values)
+      if (p.active && p.role == UnitRole.leader) p,
+  ]..sort((a, b) => a.name.compareTo(b.name));
+}
+
+/// Hành động trên một văn bản (tên lệnh ở `quyen.json`).
+enum UnitAction {
+  register('sua_thong_tin_so'),
+  assign('giao_viec'),
+  distribute('phan_phoi'),
+  delegate('phan_cong_trong_bo_phan'),
+  progress('cap_nhat_tien_do'),
+  complete('hoan_thanh'),
+  reopen('mo_lai'),
+  cancel('huy_viec'),
+  changeDue('doi_han'),
+  requestExtension('de_nghi_gia_han'),
+  reviewExtension('duyet_gia_han');
+
+  const UnitAction(this.command);
+
+  final String command;
+}
+
+/// Gợi ý nút theo vai trò, bám `quyen.json` + ràng buộc mục 3a. Máy chủ vẫn quyết định; sai lệch ⇒ lệnh bị từ chối và
+/// hiện ở mục "bị từ chối".
+abstract final class UnitPermissions {
+  static bool _leaderScope(UnitPerson me, UnitDoc d) =>
+      me.oversees.isEmpty ||
+      (d.leadDept != null && me.oversees.contains(d.leadDept)) ||
+      d.supportDepts.any(me.oversees.contains) ||
+      d.directingLeader == me.id;
+
+  /// Việc của CẢ văn bản: lãnh đạo có phân công chỉ khi bộ phận chủ trì trong danh sách; trưởng bộ phận chỉ khi bộ phận
+  /// mình chủ trì (mục 3a).
+  static bool _wholeDoc(UnitPerson me, UnitDoc d) => switch (me.role) {
+    UnitRole.leader => me.oversees.isEmpty || (d.leadDept != null && me.oversees.contains(d.leadDept)),
+    UnitRole.deptHead => me.dept != null && d.leadDept == me.dept,
+    _ => false,
+  };
+
+  /// Giao việc: lãnh đạo có danh sách phụ trách chỉ khi bộ phận chủ trì hiện tại trống hoặc trong phạm vi (máy chủ `suaVanBan`
+  /// TRUONG_GIAO_PHAM_VI - không gỡ được việc của bộ phận khác).
+  static bool _canAssign(UnitPerson me, UnitDoc d) =>
+      me.oversees.isEmpty || d.leadDept == null || me.oversees.contains(d.leadDept);
+
+  static Set<UnitAction> of(UnitPerson me, UnitDoc d) {
+    final out = <UnitAction>{};
+    final open = d.state.open;
+    final inDept = me.dept != null && d.touchesDept(me.dept!);
+    switch (me.role) {
+      case UnitRole.leader:
+        if (!_leaderScope(me, d)) return out;
+        out.add(UnitAction.register);
+        if (open) out.add(UnitAction.progress);
+        if (open && _canAssign(me, d)) out.add(UnitAction.assign);
+        if (_wholeDoc(me, d)) {
+          if (open) out.addAll([UnitAction.complete, UnitAction.cancel, UnitAction.changeDue]);
+          if (!open) out.add(UnitAction.reopen);
+          if (open && d.waitingExtension != null && !d._pending('duyet_gia_han')) out.add(UnitAction.reviewExtension);
+        }
+      case UnitRole.deptHead:
+        if (!inDept || !open) {
+          if (_wholeDoc(me, d) && d.state == UnitDocState.done) out.add(UnitAction.reopen);
+          return out;
+        }
+        out.addAll([UnitAction.delegate, UnitAction.progress]);
+        if (_wholeDoc(me, d)) {
+          out.add(UnitAction.complete);
+          if (d.due != null && d.waitingExtension == null && !d._pending('de_nghi_gia_han')) {
+            out.add(UnitAction.requestExtension);
+          }
+        }
+      case UnitRole.clerk:
+        out.add(UnitAction.register);
+        if (open) out.add(UnitAction.distribute);
+      case UnitRole.officer:
+        if (!open) return out;
+        if (d.handledBy(me.id)) out.add(UnitAction.progress);
+        if (d.leadPerson == me.id) {
+          out.add(UnitAction.complete);
+          if (d.due != null && d.waitingExtension == null && !d._pending('de_nghi_gia_han')) {
+            out.add(UnitAction.requestExtension);
+          }
+        }
+      case UnitRole.admin || UnitRole.unknown:
+        break;
+    }
+    return out;
+  }
+
+  /// Được tạo văn bản mới (văn thư, lãnh đạo).
+  static bool canCreate(UnitRole role) => role == UnitRole.clerk || role == UnitRole.leader;
+
+  /// Trường thêm vào `tao_van_ban`: lãnh đạo có danh sách phụ trách phải THẤY văn bản mình tạo (máy chủ `taoVanBan` kiểm `duocXem`), mà
+  /// văn bản mới chưa có bộ phận chủ trì ⇒ tự làm lãnh đạo chỉ đạo (rà độc lập TT4 mốc D).
+  static Map<String, Object?> createExtras(UnitPerson me) =>
+      me.role == UnitRole.leader && me.oversees.isNotEmpty ? {'lanh_dao_chi_dao': me.id} : const {};
+}
+
+String? _str(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
+int? _int(Object? v) => v is int ? v : (v is num ? v.toInt() : null);
+List<String> _strings(Object? v) => v is List
+    ? [
+        for (final x in v)
+          if (x is String && x.isNotEmpty) x,
+      ]
+    : const [];
+
+/// UUIDv7 (RFC 9562) cho mã bản ghi mới tạo ở máy (lệnh `tao_van_ban`, `de_nghi_gia_han`): 48 bit mili-giây + 74 bit ngẫu
+/// nhiên mật mã. Máy chủ và `tmylink-sync` kiểm đúng dạng v7.
+String newUnitId({DateTime? now, Random? random}) {
+  final r = random ?? Random.secure();
+  final ms = (now ?? DateTime.now()).millisecondsSinceEpoch;
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  for (var i = 0; i < 6; i++) {
+    b[i] = (ms ~/ pow(2, 8 * (5 - i))) & 0xff;
+  }
+  b[6] = 0x70 | (b[6] & 0x0f);
+  b[8] = 0x80 | (b[8] & 0x3f);
+  final h = [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}

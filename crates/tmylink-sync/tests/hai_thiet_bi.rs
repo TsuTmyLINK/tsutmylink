@@ -16,6 +16,7 @@
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
+    clippy::cast_possible_wrap,
     clippy::too_many_lines,
     clippy::similar_names,
     clippy::unused_async
@@ -39,6 +40,9 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep, timeout};
 
+/// Mỗi bước của luồng 4 vai trò chờ quá một cửa sổ RL_IP (60 giây): chạy ngay sau test kia trên CI, các yêu cầu dồn vào cùng phút ⇒
+/// 429 + retry-after 60.
+const CHO_BUOC: Duration = Duration::from_secs(90);
 const KHOA_THU_CUC_BO: &str = "test-khoa-thu-cuc-bo-khong-phai-bi-mat-0000";
 const SPKI_P256: [u8; 26] = [
     0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86,
@@ -564,6 +568,299 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
     println!("ĐẠT  giao lại việc ⇒ thu hồi khỏi bản đệm công chức");
 
     for t in [m_vt, m_vt2, m_ct, m_cc] {
+        t.dung().await;
+    }
+}
+
+/// Ngày giờ Việt Nam (UTC+7) dạng `YYYY-MM-DD`, lệch `them` ngày - máy chủ kiểm `ngay_hoan_thanh` ≤ hôm nay giờ Việt Nam.
+fn ngay_vn(them: i64) -> String {
+    let giay = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    // days_from_civil ngược (Howard Hinnant).
+    let z = (giay + 7 * 3600).div_euclid(86_400) + them + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// Luồng 4 vai trò (TT4 mốc D) với ĐÚNG khuôn dữ liệu giao diện gửi (`unit_doc_form.dart`, `unit_doc_detail.dart`): trường chữ là
+/// chuỗi (rỗng = xoá, KHÔNG `null`), `nguoi_chu_tri`/`ngay_hoan_thanh` được `null`. Văn thư nhập ⇒ phân phối ⇒ lãnh đạo giao ⇒
+/// trưởng bộ phận phân công ⇒ công chức tiến độ + đề nghị gia hạn ⇒ lãnh đạo duyệt ⇒ công chức hoàn thành ⇒ lãnh đạo mở lại.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn luong_bon_vai_tro_khuon_giao_dien() {
+    let Some(mc) = MayChu::tu_moi_truong() else {
+        eprintln!("BỎ QUA: chưa đặt TMYLINK_API_GOC (xem đầu tệp)");
+        return;
+    };
+    let dv = uuid_moi();
+    let (bp_a, bp_b) = (uuid_moi(), uuid_moi());
+    let (vt, ld, tbp, cc, pct) = (uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi());
+    mc.thu(
+        "/thu/don-vi",
+        json!({"v": 1, "don_vi": {"id": dv, "ten": "THỬ luồng bốn vai trò"},
+               "bo_phan": [{"id": bp_a, "ten": "Địa chính"}, {"id": bp_b, "ten": "Văn phòng"}],
+               "tai_khoan": [{"id": vt, "ho_ten": "Văn thư Giả", "vai_tro": "van_thu", "bo_phan": bp_b},
+                             {"id": ld, "ho_ten": "Chủ tịch Giả", "vai_tro": "lanh_dao"},
+                             {"id": tbp, "ho_ten": "Trưởng phòng Giả", "vai_tro": "truong_bo_phan", "bo_phan": bp_a},
+                             {"id": cc, "ho_ten": "Công chức Giả", "vai_tro": "cong_chuc", "bo_phan": bp_a},
+                             {"id": pct, "ho_ten": "Phó chủ tịch Giả", "vai_tro": "lanh_dao", "phu_trach": [bp_a]}]}),
+    )
+    .await;
+    let ch = mc.ch.clone();
+    let mut may = Vec::new();
+    for (ten, tk) in [
+        ("văn thư", &vt),
+        ("lãnh đạo", &ld),
+        ("trưởng bộ phận", &tbp),
+        ("công chức", &cc),
+    ] {
+        let (d, bd, ky) = kich_hoat_tb(&mc, &dv, tk).await;
+        may.push(chay(ten, MangThat::moi(&ch).unwrap(), ky, &ch, bd, d));
+    }
+    let [mut m_vt, mut m_ld, mut m_tbp, mut m_cc]: [ThietBi; 4] = may.try_into().ok().unwrap();
+    for t in [&mut m_vt, &mut m_ld, &mut m_tbp, &mut m_cc] {
+        t.cho_truc_tuyen().await;
+    }
+    let khong_loi = |t: &ThietBi| {
+        let loi = t.dk.voi_ban_dem(|b| b.lenh_loi()).unwrap();
+        assert!(
+            loi.is_empty(),
+            "{}: lệnh bị từ chối {:?}",
+            t.ten,
+            loi.iter().map(|l| (&l.lenh.loai, &l.ma_loi)).collect::<Vec<_>>()
+        );
+        t.dk.voi_ban_dem(|b| b.so_lenh_cho()).unwrap() == 0
+    };
+    let (hom_nay, han, han_moi) = (ngay_vn(0), ngay_vn(5), ngay_vn(12));
+    let vb = uuid_moi();
+    let buoc = || sleep(Duration::from_millis(1100)); // RL_IP 60/phút - mọi thiết bị thử chung một IP.
+
+    // 1. Văn thư nhập văn bản đến (form tạo: bỏ trường rỗng/null, `do_khan` 0 vẫn gửi).
+    m_vt.dk
+        .them_lenh(
+            "tao_van_ban",
+            Some(&vb),
+            None,
+            obj(json!({"chieu": "den", "so_ky_hieu": "12/UBND", "co_quan_ban_hanh": "UBND huyện", "ngay_den": hom_nay,
+                       "trich_yeu": "Báo cáo đất đai quý IV", "do_khan": 0})),
+        )
+        .unwrap();
+    m_vt.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 1).await;
+    m_ld.cho(CHO_BUOC, |t| t.version(&vb) == 1).await;
+    println!("ĐẠT  văn thư nhập ⇒ lãnh đạo thấy");
+
+    // 2. Văn thư phân phối theo ý kiến lãnh đạo (hộp giao việc, nhánh phân phối: `y_kien_chi_dao` chuỗi rỗng).
+    buoc().await;
+    m_vt.dk
+        .them_lenh(
+            "phan_phoi",
+            Some(&vb),
+            Some(1),
+            obj(json!({"bo_phan_chu_tri": bp_a, "bo_phan_phoi_hop": [], "lanh_dao_chi_dao": ld, "y_kien_chi_dao": ""})),
+        )
+        .unwrap();
+    m_vt.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 2).await;
+    m_tbp.cho(CHO_BUOC, |t| t.version(&vb) == 2).await;
+    println!("ĐẠT  văn thư phân phối ⇒ trưởng bộ phận chủ trì thấy");
+
+    // 3. Lãnh đạo giao: chưa chọn người (`nguoi_chu_tri: null`), đặt hạn, chữ rỗng.
+    buoc().await;
+    m_ld.dk
+        .them_lenh(
+            "giao_viec",
+            Some(&vb),
+            Some(2),
+            obj(json!({"bo_phan_chu_tri": bp_a, "bo_phan_phoi_hop": [], "lanh_dao_chi_dao": ld, "y_kien_chi_dao": "Khẩn trương",
+                       "nguoi_chu_tri": null, "nguoi_phoi_hop": [], "han_xu_ly": han, "ket_qua_du_kien": ""})),
+        )
+        .unwrap();
+    m_ld.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 3).await;
+    m_tbp
+        .cho(CHO_BUOC, |t| {
+            t.doc(&vb).is_some_and(|d| d["han_xu_ly"] == han.as_str())
+        })
+        .await;
+    println!("ĐẠT  lãnh đạo giao (người chủ trì null) ⇒ trưởng bộ phận thấy hạn");
+
+    // 4. Trưởng bộ phận phân công công chức chủ trì.
+    buoc().await;
+    m_tbp
+        .dk
+        .them_lenh(
+            "phan_cong_trong_bo_phan",
+            Some(&vb),
+            Some(3),
+            obj(json!({"nguoi_chu_tri": cc, "nguoi_phoi_hop": []})),
+        )
+        .unwrap();
+    m_tbp.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 4).await;
+    m_cc.cho(CHO_BUOC, |t| t.version(&vb) == 4).await;
+    assert_eq!(m_cc.doc(&vb).unwrap()["nguoi_chu_tri"], cc.as_str());
+    println!("ĐẠT  trưởng bộ phận phân công ⇒ công chức thấy");
+
+    // 5. Công chức cập nhật tiến độ (ghi chú rỗng) ⇒ lãnh đạo thấy ngay.
+    buoc().await;
+    m_cc.dk
+        .them_lenh(
+            "cap_nhat_tien_do",
+            Some(&vb),
+            Some(4),
+            obj(json!({"tien_do_phan_tram": 40, "trang_thai": "dang_xu_ly", "ghi_chu_tien_do": ""})),
+        )
+        .unwrap();
+    m_cc.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 5).await;
+    m_ld.cho(CHO_BUOC, |t| {
+        t.doc(&vb)
+            .is_some_and(|d| d["tien_do_phan_tram"] == 40 && d["trang_thai"] == "dang_xu_ly")
+    })
+    .await;
+    println!("ĐẠT  công chức cập nhật tiến độ ⇒ lãnh đạo thấy");
+
+    // 6. Công chức đề nghị gia hạn (mã mới, không base, bỏ `ly_do` rỗng) ⇒ lãnh đạo duyệt bằng mã + phiên bản đề nghị trong `gia_han[]`.
+    buoc().await;
+    let gh = uuid_moi();
+    m_cc.dk
+        .them_lenh(
+            "de_nghi_gia_han",
+            Some(&gh),
+            None,
+            obj(json!({"van_ban": vb, "han_de_nghi": han_moi})),
+        )
+        .unwrap();
+    m_cc.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 6).await;
+    let de_nghi = |t: &ThietBi| {
+        t.doc(&vb)
+            .and_then(|d| d.get("gia_han").and_then(Value::as_array).cloned())
+            .and_then(|a| a.into_iter().find(|g| g["id"] == gh.as_str()))
+    };
+    m_ld.cho(CHO_BUOC, |t| de_nghi(t).is_some_and(|g| g["trang_thai"] == "cho"))
+        .await;
+    let ver_gh = de_nghi(&m_ld).unwrap()["version"].as_i64().unwrap();
+    buoc().await;
+    m_ld.dk
+        .them_lenh(
+            "duyet_gia_han",
+            Some(&gh),
+            Some(ver_gh),
+            obj(json!({"dong_y": true})),
+        )
+        .unwrap();
+    m_ld.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 7).await;
+    m_cc.cho(CHO_BUOC, |t| {
+        t.doc(&vb).is_some_and(|d| d["han_xu_ly"] == han_moi.as_str())
+            && de_nghi(t).is_some_and(|g| g["trang_thai"] == "dong_y" && g["nguoi_duyet"] == ld.as_str())
+    })
+    .await;
+    println!("ĐẠT  đề nghị gia hạn ⇒ lãnh đạo duyệt ⇒ công chức thấy hạn mới");
+
+    // 7. Công chức hoàn thành hôm nay (bỏ `ket_qua` rỗng) ⇒ lãnh đạo mở lại (`ngay_hoan_thanh: null`).
+    buoc().await;
+    m_cc.dk
+        .them_lenh(
+            "hoan_thanh",
+            Some(&vb),
+            Some(7),
+            obj(json!({"trang_thai": "hoan_thanh", "ngay_hoan_thanh": hom_nay})),
+        )
+        .unwrap();
+    m_cc.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 8).await;
+    m_ld.cho(CHO_BUOC, |t| {
+        t.doc(&vb).is_some_and(|d| d["trang_thai"] == "hoan_thanh")
+    })
+    .await;
+    buoc().await;
+    m_ld.dk
+        .them_lenh(
+            "mo_lai",
+            Some(&vb),
+            Some(8),
+            obj(json!({"trang_thai": "dang_xu_ly", "ngay_hoan_thanh": null})),
+        )
+        .unwrap();
+    m_ld.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 9).await;
+    m_cc.cho(CHO_BUOC, |t| {
+        t.doc(&vb)
+            .is_some_and(|d| d["trang_thai"] == "dang_xu_ly" && d["ngay_hoan_thanh"].is_null())
+    })
+    .await;
+    println!("ĐẠT  công chức hoàn thành ⇒ lãnh đạo mở lại");
+
+    // 8. Văn thư sửa thông tin sổ, xoá số ký hiệu bằng chuỗi rỗng (form sửa chỉ gửi trường đổi).
+    buoc().await;
+    m_vt.dk
+        .them_lenh(
+            "sua_thong_tin_so",
+            Some(&vb),
+            Some(9),
+            obj(json!({"so_ky_hieu": ""})),
+        )
+        .unwrap();
+    m_vt.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 10).await;
+    m_cc.cho(CHO_BUOC, |t| t.version(&vb) == 10).await;
+    println!("ĐẠT  văn thư xoá trường chữ bằng chuỗi rỗng");
+
+    // 9. Phó chủ tịch (lãnh đạo có danh sách phụ trách) tạo văn bản: form thêm `lanh_dao_chi_dao` = chính mình (UnitPermissions.createExtras)
+    //    vì máy chủ đòi người tạo THẤY văn bản mới; thiếu trường đó ⇒ `khong_du_quyen` (rà độc lập TT4 mốc D).
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &pct).await;
+    let mut m_pct = chay("phó chủ tịch", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    m_pct.cho_truc_tuyen().await;
+    let (vb_ok, vb_sai) = (uuid_moi(), uuid_moi());
+    let mau = json!({"chieu": "den", "ngay_den": hom_nay, "trich_yeu": "PCT nhập", "do_khan": 0});
+    let mut co_ld = obj(mau.clone());
+    co_ld.insert("lanh_dao_chi_dao".into(), json!(pct));
+    m_pct
+        .dk
+        .them_lenh("tao_van_ban", Some(&vb_ok), None, co_ld)
+        .unwrap();
+    buoc().await;
+    m_pct
+        .dk
+        .them_lenh("tao_van_ban", Some(&vb_sai), None, obj(mau))
+        .unwrap();
+    let ma_loi = |t: &ThietBi| {
+        t.dk.voi_ban_dem(|b| b.lenh_loi())
+            .unwrap()
+            .into_iter()
+            .map(|l| (l.lenh.id.unwrap_or_default(), l.ma_loi))
+            .collect::<Vec<_>>()
+    };
+    m_pct
+        .cho(CHO_BUOC, |t| {
+            t.dk.voi_ban_dem(|b| b.so_lenh_cho()).unwrap() == 0 && t.version(&vb_ok) == 1
+        })
+        .await;
+    assert_eq!(
+        ma_loi(&m_pct),
+        [(vb_sai.clone(), "khong_du_quyen".to_owned())],
+        "thiếu lãnh đạo chỉ đạo ⇒ bị từ chối"
+    );
+    // Văn bản PCT tạo: giao cho bộ phận trong phạm vi được (bộ phận chủ trì cũ trống).
+    buoc().await;
+    m_pct
+        .dk
+        .them_lenh(
+            "giao_viec",
+            Some(&vb_ok),
+            Some(1),
+            obj(json!({"bo_phan_chu_tri": bp_a, "bo_phan_phoi_hop": [], "lanh_dao_chi_dao": pct, "y_kien_chi_dao": "",
+                       "nguoi_chu_tri": null, "nguoi_phoi_hop": [], "ket_qua_du_kien": ""})),
+        )
+        .unwrap();
+    m_tbp.cho(CHO_BUOC, |t| t.version(&vb_ok) == 2).await;
+    assert_eq!(ma_loi(&m_pct).len(), 1, "giao việc của PCT không bị từ chối");
+    println!(
+        "ĐẠT  phó chủ tịch tạo văn bản (tự chỉ đạo) rồi giao bộ phận trong phạm vi; thiếu chỉ đạo ⇒ khong_du_quyen"
+    );
+
+    for t in [m_vt, m_ld, m_tbp, m_cc, m_pct] {
         t.dung().await;
     }
 }

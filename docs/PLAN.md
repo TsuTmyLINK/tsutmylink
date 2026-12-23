@@ -961,6 +961,27 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > rời ⇒ dừng trước khi xoá); `home_shell` bắt đầu đồng bộ lúc mở app. `tmylink-sync`: kéo `thay-doi` định kỳ 6 giờ, mốc lưu trong bản
 > đệm theo đồng hồ thực. 21 test Dart + 12 test máy giả (thử ngược đỏ); rà opus ĐẠT CÓ GÓP Ý ⇒ đã sửa hết. Giao diện dùng dữ liệu này ⇒ mốc D.
 
+> Mốc D - bố cục chủ dự án chốt 23/12 (cả 4 mục phương án A): (1) công tắc chế độ ở đầu thanh điều hướng; chế độ Đơn vị có thẻ đầu là
+> màn chính theo vai trò (Lãnh đạo "Trễ hạn", Trưởng bộ phận "Việc của bộ phận", Văn thư "Sổ đăng ký" Đến|Đi, Công chức "Việc của tôi"),
+> rồi Văn bản đơn vị, Danh bạ, Cài đặt; Trên máy giữ nguyên 4 thẻ, hai sổ không hiện chung; (2) Lãnh đạo: 4 ô số liệu (Quá hạn, ≤ 3 ngày,
+> Chờ duyệt gia hạn, Chưa giao) + bảng theo bộ phận, bấm để lọc; (3) chip trạng thái gọn (kết nối · N chưa gửi) mở bảng chi tiết, dải cảnh
+> báo chỉ khi cần hành động (xác thực lại, bị từ chối, thu hồi); (4) chi tiết văn bản ở ngăn phải trên máy tính, trang riêng trên điện
+> thoại, nút hành động theo vai trò ở chân ngăn.
+> Mốc D tiến độ 23/12 (nhánh `tt4/moc-d-giao-dien-vai-tro`): `apps/tmylink/lib/src/features/unit_work/` - `unit_work_model.dart` (vai trò,
+> `UnitDoc`, số liệu, bảng bộ phận theo phạm vi, bộ lọc, "Việc của tôi", `UnitPermissions` bám quyen.json + mục 3a, `newUnitId` UUIDv7),
+> `unit_work_controller.dart`, `unit_status.dart` (chip + bảng chi tiết + dải cảnh báo), `unit_home.dart`, `unit_documents.dart`,
+> `unit_doc_detail.dart` (giao việc/phân phối/phân công/tiến độ/hoàn thành/mở lại/huỷ/đổi hạn/đề nghị + duyệt gia hạn), `unit_doc_form.dart`;
+> `home_shell.dart` công tắc chế độ (cài đặt `unit.mode_on`), thu hồi ⇒ về Trên máy. Test: 15 mô hình + 16 luồng giao diện (thử ngược đỏ)
+> + 18 golden + không tràn 320/3840. Bắt được lỗi: máy chủ KHÔNG nhận `null` ở trường chữ (rỗng = xoá) ⇒ giao diện gửi chuỗi rỗng.
+> Test tích hợp XONG 23/12 (`0406c96`): `hai_thiet_bi.rs` `luong_bon_vai_tro_khuon_giao_dien` - văn thư nhập ⇒ phân phối ⇒ lãnh đạo giao
+> (`nguoi_chu_tri: null`) ⇒ trưởng bộ phận phân công ⇒ công chức tiến độ (ghi chú rỗng) + đề nghị gia hạn ⇒ lãnh đạo duyệt ⇒ hoàn thành ⇒
+> mở lại (`ngay_hoan_thanh: null`) ⇒ văn thư xoá trường chữ bằng chuỗi rỗng; ĐẠT với máy chủ local (chạy trong job `dong-bo.yml`).
+> Rà opus lượt 1 23/12: KHÔNG ĐẠT (1 cao, 5 TB, 4 thấp) ⇒ đã sửa hết + test (chi tiết STATE). Lượt 2: ĐẠT CÓ GÓP Ý ⇒ sửa test phụ thuộc
+> múi giờ (`unitFakeNow` UTC), chip người phối hợp không rõ, `runUnitAction` bắt `StateError` khi chế độ đã dừng. Để sau (có từ trước):
+> `UnitPerson.active` luôn đúng với vai trò không phải quản trị (`trang_thai` chỉ quản trị nhận) ⇒ tài khoản đã khoá vẫn hiện trong danh
+> sách chọn, chọn thì máy chủ trả `nguoi_khong_hop_le` - cần máy chủ chiếu trạng thái khoá cho mọi vai trò (việc của TT5/TT6).
+> **Còn**: PR + CI; 👤 nghiệm thu staging (2 Windows + 1 Android).
+
 - [ ] Sổ văn bản đọc/ghi qua `tmylink-sync` (lớp dữ liệu XONG mốc C; màn hình ⇒ mốc D); giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
   ký đến/đi; Công chức: "Việc của tôi"); trạng thái kết nối + "Chưa gửi"; giao việc, gia hạn (đề nghị/duyệt), hoàn thành
 - [ ] Chế độ Trên máy giữ nguyên cho người chưa có tài khoản; chuyển qua lại không lẫn dữ liệu hai chế độ (tách tệp/khoá + thu hồi chỉ

@@ -22,6 +22,23 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **23/12 - TT4 mốc D ĐANG LÀM** (nhánh `tt4/moc-d-giao-dien-vai-tro`, đã đẩy): 👤 chốt bố cục (4 mục phương án A, ghi PLAN). Giao diện chế độ
+  Đơn vị theo vai trò XONG mã + 31 test + 18 golden (chi tiết PLAN TT4 "Mốc D tiến độ"). Lỗi bắt được: trường chữ phải là chuỗi, không `null`.
+  (1) Test tích hợp luồng 4 vai trò XONG (`0406c96`, ĐẠT với máy chủ local, cả test cũ ĐẠT). Lưu ý: chạy local với `SO_MAU` nhỏ dồn yêu cầu
+  vào cùng cửa sổ RL_IP ⇒ bước 4 test cũ quá 10 giây; để mặc định 30 như CI. Phiếu `20261223_XD-day-github-truoc-chuyen-may` ĐÓNG.
+  (2) Rà opus lượt 1 (23/12): KHÔNG ĐẠT (1 cao, 5 TB, 4 thấp) ⇒ ĐÃ SỬA HẾT 10 mục (commit `fix(tt4): mốc D - xử lý rà opus lượt 1`): PCT tạo
+  văn bản thêm `lanh_dao_chi_dao` = mình (`UnitPermissions.createExtras`); ẩn giao việc khi bộ phận chủ trì ngoài phạm vi; giao việc chỉ gửi
+  `han_xu_ly` khi đổi; người chủ trì rời danh sách phối hợp, bỏ bộ phận phối hợp ⇒ người của nó rời theo (người phối hợp sẵn có ở bộ phận
+  khác giữ + hiện); `UnitWorkController.trackPage/closePages` đóng trang chi tiết (máy hẹp) khi thu hồi/tắt chế độ; văn thư phân phối lại khi
+  đã có người chủ trì ⇒ khoá bộ phận chủ trì; `vietnamWallClock` (UTC+7); lệnh gia hạn gắn văn bản trong `UnitRepository.items` + ẩn nút khi
+  đang chờ gửi; kẹp ngày `clampDate`; `UnitSnapshot.homeScope` dùng chung cho ô số liệu + bộ lọc. Test: app 405 ĐẠT (thêm 8 test giao diện,
+  6 test mô hình, 1 test kho; thử ngược đỏ), Rust thêm bước PCT tạo văn bản ĐẠT với máy chủ local.
+  (3) Rà opus lượt 2: ĐẠT CÓ GÓP Ý ⇒ sửa ở `49e197d` (đồng hồ giả đơn vị `unitFakeNow` UTC - trước đó test đỏ ở máy UTC-10; chip người phối
+  hợp không rõ; `runUnitAction` bắt `StateError` báo "Chế độ Đơn vị đã dừng" qua Navigator gốc). Test đơn vị 107 ĐẠT; ở UTC-10 296/424 ĐẠT
+  rồi bị harness dừng vì máy thiếu RAM (8 GB) - không chạy lại cả bộ, CI chạy đủ. `UnitPerson.active` ghi PLAN để sau.
+  **Bước kế: PR + CI + `duyet-pr.py --gop` (làn C: `--da-ra` + `--ra-doc-lap` = 2 lượt rà opus trên), rồi 👤 nghiệm thu staging.**
+  Sau đó: (3) PR + CI + `duyet-pr.py --gop`; (4) 👤 nghiệm thu staging.
+
 - **23/12 - TT4 mốc C ĐÃ GỘP (PR #150)**: `UnitRepository` (lớp dữ liệu chế độ Đơn vị bọc `UnitSync`,
   phủ "Chưa gửi"/lệnh bị từ chối, xác thực lại khoá Android, thu hồi ⇒ xoá phần đơn vị, kho Trên máy không đụng), `UnitSyncActivator`,
   Android `device_key.authenticate` (BiometricPrompt mạnh API 30+, Keyguard 26-29), kéo HTTP 6 giờ (mốc bền trong bản đệm). Rà opus lượt 1

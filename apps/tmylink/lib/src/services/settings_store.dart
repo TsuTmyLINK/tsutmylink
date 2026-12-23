@@ -38,6 +38,7 @@ class SettingsStore extends ChangeNotifier {
   static const _kLinkNetwork = 'link.network_explained';
   static const _kLinkCamera = 'link.camera_explained';
   static const _kResumeTab = 'update.resume_tab';
+  static const _kUnitMode = 'unit.mode_on';
 
   /// Chu kỳ giám sát (phút) - khớp `INTERVAL_CHOICES_MIN` của lõi; WorkManager không chạy dưới 15 phút.
   static const monitorIntervalChoices = [15, 30, 60, 180];
@@ -126,6 +127,15 @@ class SettingsStore extends ChangeNotifier {
   /// Đã giải thích quyền mạng nội bộ/tường lửa (Windows) trước lần đầu mở cổng đồng bộ.
   bool get linkNetworkExplained => _prefs.getBool(_kLinkNetwork) ?? false;
   Future<void> setLinkNetworkExplained() => _prefs.setBool(_kLinkNetwork, true);
+
+  /// Đang xem chế độ Đơn vị (công tắc ở đầu thanh điều hướng, TT4 mốc D). Chỉ có nghĩa khi máy đã kích hoạt + xác nhận;
+  /// hai chế độ không hiện chung một màn.
+  bool get unitModeOn => _prefs.getBool(_kUnitMode) ?? false;
+  Future<void> setUnitModeOn(bool v) async {
+    if (v == unitModeOn) return;
+    await _prefs.setBool(_kUnitMode, v);
+    notifyListeners();
+  }
 
   /// Đã giải thích quyền camera trước lần đầu quét mã QR ghép đôi (Android).
   bool get linkCameraExplained => _prefs.getBool(_kLinkCamera) ?? false;

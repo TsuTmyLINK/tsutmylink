@@ -473,8 +473,26 @@ final class UnitRepository extends ChangeNotifier {
     final byId = <String, List<String>>{};
     final created = <rust.UnitCommand>[];
     final known = {for (final r in records) r.id};
+    // Đề nghị gia hạn đi qua đồng bộ nhúng trong `van_ban.gia_han[]`: lệnh mang mã đề nghị, nhưng "Chưa gửi"/"bị từ chối" phải hiện ở
+    // văn bản chứa nó (rà độc lập TT4 mốc D).
+    final extToDoc = <String, String>{
+      if (kind == 'van_ban')
+        for (final r in records)
+          for (final g in _list(_object(r.dataJson)['gia_han']))
+            if (g is Map && g['id'] is String) g['id'] as String: r.id,
+    };
+    String? target(rust.UnitCommand c) {
+      if (kind != 'van_ban') return c.id;
+      if (c.action == 'de_nghi_gia_han') {
+        final v = _object(c.dataJson)['van_ban'];
+        return v is String ? v : null;
+      }
+      if (c.action == 'duyet_gia_han') return extToDoc[c.id] ?? c.id;
+      return c.id;
+    }
+
     for (final c in pending) {
-      final id = c.id;
+      final id = target(c);
       if (id == null) continue;
       if (!known.contains(id) && c.action == 'tao_$kind') {
         created.add(c);
@@ -484,7 +502,7 @@ final class UnitRepository extends ChangeNotifier {
     }
     final rejectedById = <String, List<UnitRejection>>{};
     for (final f in failed) {
-      final id = f.command.id;
+      final id = target(f.command);
       if (id == null) continue;
       (rejectedById[id] ??= []).add(_rejection(f));
     }
@@ -557,6 +575,8 @@ final class UnitRepository extends ChangeNotifier {
     code: f.code,
     at: DateTime.fromMillisecondsSinceEpoch(f.atMs, isUtc: true),
   );
+
+  static List<Object?> _list(Object? v) => v is List ? v : const [];
 
   static Map<String, Object?> _object(String json) {
     try {

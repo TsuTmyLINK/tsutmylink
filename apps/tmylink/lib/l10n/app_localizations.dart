@@ -3453,6 +3453,906 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Máy chủ không nhận khoá thiết bị của máy này. Thử lại; vẫn lỗi thì báo quản trị đơn vị.'**
   String get unitErrBadKey;
+
+  /// No description provided for @uwModeLocal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên máy'**
+  String get uwModeLocal;
+
+  /// No description provided for @uwModeLocalLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên máy (sổ riêng của máy này)'**
+  String get uwModeLocalLong;
+
+  /// No description provided for @uwModeUnitNamed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn vị: {unitName}'**
+  String uwModeUnitNamed(String unitName);
+
+  /// No description provided for @uwModeSwitch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển chế độ'**
+  String get uwModeSwitch;
+
+  /// No description provided for @uwNavOverview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trễ hạn'**
+  String get uwNavOverview;
+
+  /// No description provided for @uwNavDeptWork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Việc của bộ phận'**
+  String get uwNavDeptWork;
+
+  /// No description provided for @uwNavRegistry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sổ đăng ký'**
+  String get uwNavRegistry;
+
+  /// No description provided for @uwNavMyWork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Việc của tôi'**
+  String get uwNavMyWork;
+
+  /// No description provided for @uwNavHome.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang chính'**
+  String get uwNavHome;
+
+  /// No description provided for @uwNavDocuments.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản đơn vị'**
+  String get uwNavDocuments;
+
+  /// No description provided for @uwStatusOnline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kết nối'**
+  String get uwStatusOnline;
+
+  /// No description provided for @uwStatusConnecting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kết nối…'**
+  String get uwStatusConnecting;
+
+  /// No description provided for @uwStatusOffline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngoại tuyến'**
+  String get uwStatusOffline;
+
+  /// No description provided for @uwStatusPaused.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng đồng bộ'**
+  String get uwStatusPaused;
+
+  /// No description provided for @uwUnsentShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} chưa gửi'**
+  String uwUnsentShort(int count);
+
+  /// No description provided for @uwUnsentCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thao tác chưa gửi: {count}'**
+  String uwUnsentCount(int count);
+
+  /// No description provided for @uwSyncTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ đơn vị'**
+  String get uwSyncTitle;
+
+  /// No description provided for @uwSyncOnlineBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay đổi của người khác tới ngay; thao tác của bạn gửi lên máy chủ đơn vị ngay khi bấm.'**
+  String get uwSyncOnlineBody;
+
+  /// No description provided for @uwSyncConnectingBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nối tới máy chủ đơn vị.'**
+  String get uwSyncConnectingBody;
+
+  /// No description provided for @uwSyncOfflineBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa kết nối được máy chủ đơn vị. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi khi có mạng.'**
+  String get uwSyncOfflineBody;
+
+  /// No description provided for @uwSyncPausedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ đang dừng. Làm theo hướng dẫn ở dải cảnh báo phía trên màn hình.'**
+  String get uwSyncPausedBody;
+
+  /// No description provided for @uwSyncRetryIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự thử lại sau {seconds} giây.'**
+  String uwSyncRetryIn(int seconds);
+
+  /// No description provided for @uwRejectedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị máy chủ từ chối'**
+  String get uwRejectedTitle;
+
+  /// No description provided for @uwRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get uwRetry;
+
+  /// No description provided for @uwDiscard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get uwDiscard;
+
+  /// No description provided for @uwReconnect.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nối lại'**
+  String get uwReconnect;
+
+  /// No description provided for @uwClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get uwClose;
+
+  /// No description provided for @uwActCreate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập văn bản'**
+  String get uwActCreate;
+
+  /// No description provided for @uwActRegister.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa thông tin sổ'**
+  String get uwActRegister;
+
+  /// No description provided for @uwActAssign.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giao việc'**
+  String get uwActAssign;
+
+  /// No description provided for @uwActDistribute.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân phối'**
+  String get uwActDistribute;
+
+  /// No description provided for @uwActDelegate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân công'**
+  String get uwActDelegate;
+
+  /// No description provided for @uwActProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cập nhật tiến độ'**
+  String get uwActProgress;
+
+  /// No description provided for @uwActComplete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn thành'**
+  String get uwActComplete;
+
+  /// No description provided for @uwActReopen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lại'**
+  String get uwActReopen;
+
+  /// No description provided for @uwActCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ việc'**
+  String get uwActCancel;
+
+  /// No description provided for @uwActChangeDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi hạn'**
+  String get uwActChangeDue;
+
+  /// No description provided for @uwActRequestExt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề nghị gia hạn'**
+  String get uwActRequestExt;
+
+  /// No description provided for @uwActReviewExt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Duyệt gia hạn'**
+  String get uwActReviewExt;
+
+  /// No description provided for @uwErrConflict.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người khác vừa sửa cùng nội dung. Xem lại bản mới rồi thử lại hoặc bỏ.'**
+  String get uwErrConflict;
+
+  /// No description provided for @uwErrForbidden.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn không có quyền làm việc này với văn bản.'**
+  String get uwErrForbidden;
+
+  /// No description provided for @uwErrNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản không còn, hoặc bạn không còn được xem văn bản này.'**
+  String get uwErrNotFound;
+
+  /// No description provided for @uwErrBadDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày hoặc hạn không hợp lệ.'**
+  String get uwErrBadDate;
+
+  /// No description provided for @uwErrBadState.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạng thái văn bản đã đổi nên không làm được việc này nữa.'**
+  String get uwErrBadState;
+
+  /// No description provided for @uwErrSensitive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung có dấu hiệu văn bản mật, không được đưa lên hệ thống.'**
+  String get uwErrSensitive;
+
+  /// No description provided for @uwErrBadPerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người được chọn không hợp lệ (đã khoá hoặc không thuộc bộ phận).'**
+  String get uwErrBadPerson;
+
+  /// No description provided for @uwErrDependency.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thao tác trước đó trên cùng văn bản bị từ chối.'**
+  String get uwErrDependency;
+
+  /// No description provided for @uwErrOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị từ chối ({code}).'**
+  String uwErrOther(String code);
+
+  /// No description provided for @uwBannerAuth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần mở khoá màn hình máy để tiếp tục đồng bộ dữ liệu đơn vị.'**
+  String get uwBannerAuth;
+
+  /// No description provided for @uwBannerAuthWeak.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cách mở khoá vừa dùng không đủ mạnh. Dùng mã PIN, hình vẽ, mật khẩu màn khoá hoặc vân tay.'**
+  String get uwBannerAuthWeak;
+
+  /// No description provided for @uwReauth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khoá'**
+  String get uwReauth;
+
+  /// No description provided for @uwAuthTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khoá để đồng bộ'**
+  String get uwAuthTitle;
+
+  /// No description provided for @uwAuthReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận là bạn để tiếp tục đồng bộ dữ liệu đơn vị'**
+  String get uwAuthReason;
+
+  /// No description provided for @uwBannerKeyLost.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoá thiết bị không còn dùng được (màn khoá của máy vừa đổi). Rời đơn vị trên máy này rồi xin quản trị đơn vị mã kích hoạt mới.'**
+  String get uwBannerKeyLost;
+
+  /// No description provided for @uwBannerReplaced.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này vừa mở đồng bộ ở một phiên khác nên phiên này tạm dừng.'**
+  String get uwBannerReplaced;
+
+  /// No description provided for @uwBannerUpdateApp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần cập nhật app để tiếp tục đồng bộ với máy chủ đơn vị.'**
+  String get uwBannerUpdateApp;
+
+  /// No description provided for @uwBannerFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ dừng do lỗi ({code}).'**
+  String uwBannerFailed(String code);
+
+  /// No description provided for @uwBannerRejected.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} thao tác bị máy chủ từ chối.'**
+  String uwBannerRejected(int count);
+
+  /// No description provided for @uwSeeDetails.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get uwSeeDetails;
+
+  /// No description provided for @uwRevokedNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này đã bị thu hồi khỏi đơn vị. Dữ liệu đơn vị trên máy đã xoá; app về chế độ Trên máy.'**
+  String get uwRevokedNotice;
+
+  /// No description provided for @uwLoading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải dữ liệu đơn vị…'**
+  String get uwLoading;
+
+  /// No description provided for @uwLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được dữ liệu đơn vị ({error}).'**
+  String uwLoadError(String error);
+
+  /// No description provided for @uwKpiOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn'**
+  String get uwKpiOverdue;
+
+  /// No description provided for @uwKpiDueSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đến hạn trong {days} ngày'**
+  String uwKpiDueSoon(int days);
+
+  /// No description provided for @uwKpiWaitingExt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ duyệt gia hạn'**
+  String get uwKpiWaitingExt;
+
+  /// No description provided for @uwKpiUnassigned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa giao'**
+  String get uwKpiUnassigned;
+
+  /// No description provided for @uwDeptTable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo bộ phận'**
+  String get uwDeptTable;
+
+  /// No description provided for @uwColDept.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ phận'**
+  String get uwColDept;
+
+  /// No description provided for @uwColOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn'**
+  String get uwColOverdue;
+
+  /// No description provided for @uwColDueSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp hạn'**
+  String get uwColDueSoon;
+
+  /// No description provided for @uwColOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang làm'**
+  String get uwColOpen;
+
+  /// No description provided for @uwNoDepts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có bộ phận nào trong phạm vi của bạn.'**
+  String get uwNoDepts;
+
+  /// No description provided for @uwRegistryIncoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đến'**
+  String get uwRegistryIncoming;
+
+  /// No description provided for @uwRegistryOutgoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đi'**
+  String get uwRegistryOutgoing;
+
+  /// No description provided for @uwNewDoc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập văn bản'**
+  String get uwNewDoc;
+
+  /// No description provided for @uwRegistryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sổ chưa có văn bản nào.'**
+  String get uwRegistryEmpty;
+
+  /// No description provided for @uwNeedsDistribution.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ phân phối: {count}'**
+  String uwNeedsDistribution(int count);
+
+  /// No description provided for @uwGroupOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn'**
+  String get uwGroupOverdue;
+
+  /// No description provided for @uwGroupSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp đến hạn'**
+  String get uwGroupSoon;
+
+  /// No description provided for @uwGroupDoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang làm'**
+  String get uwGroupDoing;
+
+  /// No description provided for @uwGroupDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xong'**
+  String get uwGroupDone;
+
+  /// No description provided for @uwMyWorkEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có việc nào giao cho bạn.'**
+  String get uwMyWorkEmpty;
+
+  /// No description provided for @uwAdminInfo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài khoản quản trị đơn vị không xem văn bản. Quản lý tài khoản và thiết bị trên trang quản trị đơn vị.'**
+  String get uwAdminInfo;
+
+  /// No description provided for @uwUnknownRole.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhận đủ thông tin tài khoản từ máy chủ đơn vị. Chờ đồng bộ xong.'**
+  String get uwUnknownRole;
+
+  /// No description provided for @uwSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm số ký hiệu, trích yếu'**
+  String get uwSearchHint;
+
+  /// No description provided for @uwFilterAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get uwFilterAll;
+
+  /// No description provided for @uwFilterMine.
+  ///
+  /// In vi, this message translates to:
+  /// **'Của tôi'**
+  String get uwFilterMine;
+
+  /// No description provided for @uwFilterDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xong'**
+  String get uwFilterDone;
+
+  /// No description provided for @uwFilterDeptChip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ phận: {name}'**
+  String uwFilterDeptChip(String name);
+
+  /// No description provided for @uwDocsEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có văn bản nào khớp.'**
+  String get uwDocsEmpty;
+
+  /// No description provided for @uwSelectHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một văn bản để xem chi tiết.'**
+  String get uwSelectHint;
+
+  /// No description provided for @uwUnsentTag.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gửi'**
+  String get uwUnsentTag;
+
+  /// No description provided for @uwRejectedTag.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị từ chối'**
+  String get uwRejectedTag;
+
+  /// No description provided for @uwDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn {date}'**
+  String uwDue(String date);
+
+  /// No description provided for @uwNoDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có hạn'**
+  String get uwNoDue;
+
+  /// No description provided for @uwOverdueDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn {days} ngày'**
+  String uwOverdueDays(int days);
+
+  /// No description provided for @uwUrgent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khẩn'**
+  String get uwUrgent;
+
+  /// No description provided for @uwFlash.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoả tốc'**
+  String get uwFlash;
+
+  /// No description provided for @uwUrgencyLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ khẩn'**
+  String get uwUrgencyLabel;
+
+  /// No description provided for @uwUrgencyNormal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thường'**
+  String get uwUrgencyNormal;
+
+  /// No description provided for @uwNoNumber.
+  ///
+  /// In vi, this message translates to:
+  /// **'(Chưa có số)'**
+  String get uwNoNumber;
+
+  /// No description provided for @uwDocTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản'**
+  String get uwDocTitle;
+
+  /// No description provided for @uwStateFresh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới'**
+  String get uwStateFresh;
+
+  /// No description provided for @uwStateDoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xử lý'**
+  String get uwStateDoing;
+
+  /// No description provided for @uwStateDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn thành'**
+  String get uwStateDone;
+
+  /// No description provided for @uwStateCancelled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã huỷ'**
+  String get uwStateCancelled;
+
+  /// No description provided for @uwLocalOnlyNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản mới nhập trên máy này, chưa lên máy chủ. Các thao tác khác mở sau khi gửi xong.'**
+  String get uwLocalOnlyNote;
+
+  /// No description provided for @uwSectionRegistry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin sổ'**
+  String get uwSectionRegistry;
+
+  /// No description provided for @uwSectionAssignment.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giao việc'**
+  String get uwSectionAssignment;
+
+  /// No description provided for @uwSectionProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiến độ'**
+  String get uwSectionProgress;
+
+  /// No description provided for @uwFieldDirection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Loại'**
+  String get uwFieldDirection;
+
+  /// No description provided for @uwFieldNumber.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số, ký hiệu'**
+  String get uwFieldNumber;
+
+  /// No description provided for @uwFieldIssuer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cơ quan ban hành'**
+  String get uwFieldIssuer;
+
+  /// No description provided for @uwFieldIssued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày ban hành'**
+  String get uwFieldIssued;
+
+  /// No description provided for @uwFieldReceived.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày đến'**
+  String get uwFieldReceived;
+
+  /// No description provided for @uwFieldSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích yếu'**
+  String get uwFieldSummary;
+
+  /// No description provided for @uwFieldRegistryNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú sổ'**
+  String get uwFieldRegistryNote;
+
+  /// No description provided for @uwFieldLeader.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lãnh đạo chỉ đạo'**
+  String get uwFieldLeader;
+
+  /// No description provided for @uwFieldInstruction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ý kiến chỉ đạo'**
+  String get uwFieldInstruction;
+
+  /// No description provided for @uwFieldLeadDept.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ phận chủ trì'**
+  String get uwFieldLeadDept;
+
+  /// No description provided for @uwFieldLeadPerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người chủ trì'**
+  String get uwFieldLeadPerson;
+
+  /// No description provided for @uwFieldSupportDepts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ phận phối hợp'**
+  String get uwFieldSupportDepts;
+
+  /// No description provided for @uwFieldSupportPeople.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người phối hợp'**
+  String get uwFieldSupportPeople;
+
+  /// No description provided for @uwFieldDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn xử lý'**
+  String get uwFieldDue;
+
+  /// No description provided for @uwFieldExpected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả dự kiến'**
+  String get uwFieldExpected;
+
+  /// No description provided for @uwFieldProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiến độ'**
+  String get uwFieldProgress;
+
+  /// No description provided for @uwFieldProgressNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú tiến độ'**
+  String get uwFieldProgressNote;
+
+  /// No description provided for @uwFieldDoneOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày hoàn thành'**
+  String get uwFieldDoneOn;
+
+  /// No description provided for @uwFieldResult.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả'**
+  String get uwFieldResult;
+
+  /// No description provided for @uwExtTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gia hạn'**
+  String get uwExtTitle;
+
+  /// No description provided for @uwExtLine.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} đề nghị hạn mới {date}'**
+  String uwExtLine(String name, String date);
+
+  /// No description provided for @uwExtCurrentDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn hiện tại: {date}'**
+  String uwExtCurrentDue(String date);
+
+  /// No description provided for @uwExtWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ duyệt'**
+  String get uwExtWaiting;
+
+  /// No description provided for @uwExtApproved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đồng ý'**
+  String get uwExtApproved;
+
+  /// No description provided for @uwExtRejected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã từ chối'**
+  String get uwExtRejected;
+
+  /// No description provided for @uwExtApprove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng ý'**
+  String get uwExtApprove;
+
+  /// No description provided for @uwExtReject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ chối'**
+  String get uwExtReject;
+
+  /// No description provided for @uwExtNewDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn đề nghị'**
+  String get uwExtNewDue;
+
+  /// No description provided for @uwExtReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do'**
+  String get uwExtReason;
+
+  /// No description provided for @uwReopenBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản quay lại trạng thái đang xử lý.'**
+  String get uwReopenBody;
+
+  /// No description provided for @uwCancelBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản bị huỷ việc. Chỉ lãnh đạo mở lại được.'**
+  String get uwCancelBody;
+
+  /// No description provided for @uwNobody.
+  ///
+  /// In vi, this message translates to:
+  /// **'(Chưa chọn)'**
+  String get uwNobody;
+
+  /// No description provided for @uwUnknownPerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'(Không rõ người này)'**
+  String get uwUnknownPerson;
+
+  /// No description provided for @uwModeStopped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chế độ Đơn vị đã dừng trên máy này nên thao tác chưa được ghi.'**
+  String get uwModeStopped;
+
+  /// No description provided for @uwDeptLockedHasPerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có người chủ trì - nhờ lãnh đạo giao lại nếu cần đổi bộ phận chủ trì.'**
+  String get uwDeptLockedHasPerson;
+
+  /// No description provided for @uwPickDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày'**
+  String get uwPickDate;
+
+  /// No description provided for @uwRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt buộc nhập'**
+  String get uwRequired;
+
+  /// No description provided for @uwSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get uwSave;
+
+  /// No description provided for @uwCancelAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ'**
+  String get uwCancelAction;
+
+  /// No description provided for @uwQueued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ghi thao tác. Thao tác tự gửi lên máy chủ đơn vị khi có mạng.'**
+  String get uwQueued;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
