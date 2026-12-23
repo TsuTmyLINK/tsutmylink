@@ -639,6 +639,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
     let (hom_nay, han, han_moi) = (ngay_vn(0), ngay_vn(5), ngay_vn(12));
     let vb = uuid_moi();
     let buoc = || sleep(Duration::from_millis(1100)); // RL_IP 60/phút - mọi thiết bị thử chung một IP.
+    // Mỗi bước chờ quá một cửa sổ RL_IP (60 giây): chạy ngay sau test kia trên CI, các yêu cầu dồn vào cùng phút ⇒ 429 + retry-after 60.
+    const CHO_BUOC: Duration = Duration::from_secs(90);
 
     // 1. Văn thư nhập văn bản đến (form tạo: bỏ trường rỗng/null, `do_khan` 0 vẫn gửi).
     m_vt.dk
@@ -650,9 +652,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
                        "trich_yeu": "Báo cáo đất đai quý IV", "do_khan": 0})),
         )
         .unwrap();
-    m_vt.cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 1)
-        .await;
-    m_ld.cho(Duration::from_secs(15), |t| t.version(&vb) == 1).await;
+    m_vt.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 1).await;
+    m_ld.cho(CHO_BUOC, |t| t.version(&vb) == 1).await;
     println!("ĐẠT  văn thư nhập ⇒ lãnh đạo thấy");
 
     // 2. Văn thư phân phối theo ý kiến lãnh đạo (hộp giao việc, nhánh phân phối: `y_kien_chi_dao` chuỗi rỗng).
@@ -665,9 +666,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
             obj(json!({"bo_phan_chu_tri": bp_a, "bo_phan_phoi_hop": [], "lanh_dao_chi_dao": ld, "y_kien_chi_dao": ""})),
         )
         .unwrap();
-    m_vt.cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 2)
-        .await;
-    m_tbp.cho(Duration::from_secs(15), |t| t.version(&vb) == 2).await;
+    m_vt.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 2).await;
+    m_tbp.cho(CHO_BUOC, |t| t.version(&vb) == 2).await;
     println!("ĐẠT  văn thư phân phối ⇒ trưởng bộ phận chủ trì thấy");
 
     // 3. Lãnh đạo giao: chưa chọn người (`nguoi_chu_tri: null`), đặt hạn, chữ rỗng.
@@ -681,10 +681,9 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
                        "nguoi_chu_tri": null, "nguoi_phoi_hop": [], "han_xu_ly": han, "ket_qua_du_kien": ""})),
         )
         .unwrap();
-    m_ld.cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 3)
-        .await;
+    m_ld.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 3).await;
     m_tbp
-        .cho(Duration::from_secs(15), |t| {
+        .cho(CHO_BUOC, |t| {
             t.doc(&vb).is_some_and(|d| d["han_xu_ly"] == han.as_str())
         })
         .await;
@@ -701,10 +700,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
             obj(json!({"nguoi_chu_tri": cc, "nguoi_phoi_hop": []})),
         )
         .unwrap();
-    m_tbp
-        .cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 4)
-        .await;
-    m_cc.cho(Duration::from_secs(15), |t| t.version(&vb) == 4).await;
+    m_tbp.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 4).await;
+    m_cc.cho(CHO_BUOC, |t| t.version(&vb) == 4).await;
     assert_eq!(m_cc.doc(&vb).unwrap()["nguoi_chu_tri"], cc.as_str());
     println!("ĐẠT  trưởng bộ phận phân công ⇒ công chức thấy");
 
@@ -718,9 +715,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
             obj(json!({"tien_do_phan_tram": 40, "trang_thai": "dang_xu_ly", "ghi_chu_tien_do": ""})),
         )
         .unwrap();
-    m_cc.cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 5)
-        .await;
-    m_ld.cho(Duration::from_secs(15), |t| {
+    m_cc.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 5).await;
+    m_ld.cho(CHO_BUOC, |t| {
         t.doc(&vb)
             .is_some_and(|d| d["tien_do_phan_tram"] == 40 && d["trang_thai"] == "dang_xu_ly")
     })
@@ -738,17 +734,14 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
             obj(json!({"van_ban": vb, "han_de_nghi": han_moi})),
         )
         .unwrap();
-    m_cc.cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 6)
-        .await;
+    m_cc.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 6).await;
     let de_nghi = |t: &ThietBi| {
         t.doc(&vb)
             .and_then(|d| d.get("gia_han").and_then(Value::as_array).cloned())
             .and_then(|a| a.into_iter().find(|g| g["id"] == gh.as_str()))
     };
-    m_ld.cho(Duration::from_secs(15), |t| {
-        de_nghi(t).is_some_and(|g| g["trang_thai"] == "cho")
-    })
-    .await;
+    m_ld.cho(CHO_BUOC, |t| de_nghi(t).is_some_and(|g| g["trang_thai"] == "cho"))
+        .await;
     let ver_gh = de_nghi(&m_ld).unwrap()["version"].as_i64().unwrap();
     buoc().await;
     m_ld.dk
@@ -759,9 +752,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
             obj(json!({"dong_y": true})),
         )
         .unwrap();
-    m_ld.cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 7)
-        .await;
-    m_cc.cho(Duration::from_secs(15), |t| {
+    m_ld.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 7).await;
+    m_cc.cho(CHO_BUOC, |t| {
         t.doc(&vb).is_some_and(|d| d["han_xu_ly"] == han_moi.as_str())
             && de_nghi(t).is_some_and(|g| g["trang_thai"] == "dong_y" && g["nguoi_duyet"] == ld.as_str())
     })
@@ -778,9 +770,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
             obj(json!({"trang_thai": "hoan_thanh", "ngay_hoan_thanh": hom_nay})),
         )
         .unwrap();
-    m_cc.cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 8)
-        .await;
-    m_ld.cho(Duration::from_secs(15), |t| {
+    m_cc.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 8).await;
+    m_ld.cho(CHO_BUOC, |t| {
         t.doc(&vb).is_some_and(|d| d["trang_thai"] == "hoan_thanh")
     })
     .await;
@@ -793,9 +784,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
             obj(json!({"trang_thai": "dang_xu_ly", "ngay_hoan_thanh": null})),
         )
         .unwrap();
-    m_ld.cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 9)
-        .await;
-    m_cc.cho(Duration::from_secs(15), |t| {
+    m_ld.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 9).await;
+    m_cc.cho(CHO_BUOC, |t| {
         t.doc(&vb)
             .is_some_and(|d| d["trang_thai"] == "dang_xu_ly" && d["ngay_hoan_thanh"].is_null())
     })
@@ -812,9 +802,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
             obj(json!({"so_ky_hieu": ""})),
         )
         .unwrap();
-    m_vt.cho(Duration::from_secs(15), |t| khong_loi(t) && t.version(&vb) == 10)
-        .await;
-    m_cc.cho(Duration::from_secs(15), |t| t.version(&vb) == 10).await;
+    m_vt.cho(CHO_BUOC, |t| khong_loi(t) && t.version(&vb) == 10).await;
+    m_cc.cho(CHO_BUOC, |t| t.version(&vb) == 10).await;
     println!("ĐẠT  văn thư xoá trường chữ bằng chuỗi rỗng");
 
     // 9. Phó chủ tịch (lãnh đạo có danh sách phụ trách) tạo văn bản: form thêm `lanh_dao_chi_dao` = chính mình (UnitPermissions.createExtras)
@@ -843,7 +832,7 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
             .collect::<Vec<_>>()
     };
     m_pct
-        .cho(Duration::from_secs(15), |t| {
+        .cho(CHO_BUOC, |t| {
             t.dk.voi_ban_dem(|b| b.so_lenh_cho()).unwrap() == 0 && t.version(&vb_ok) == 1
         })
         .await;
@@ -864,9 +853,7 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
                        "nguoi_chu_tri": null, "nguoi_phoi_hop": [], "ket_qua_du_kien": ""})),
         )
         .unwrap();
-    m_tbp
-        .cho(Duration::from_secs(15), |t| t.version(&vb_ok) == 2)
-        .await;
+    m_tbp.cho(CHO_BUOC, |t| t.version(&vb_ok) == 2).await;
     assert_eq!(ma_loi(&m_pct).len(), 1, "giao việc của PCT không bị từ chối");
     println!(
         "ĐẠT  phó chủ tịch tạo văn bản (tự chỉ đạo) rồi giao bộ phận trong phạm vi; thiếu chỉ đạo ⇒ khong_du_quyen"
