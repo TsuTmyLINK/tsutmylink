@@ -104,6 +104,31 @@ final class UnitWorkController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Trang chi tiết văn bản đã đẩy lên Navigator (máy hẹp) - phải đóng khi thu hồi/rời đơn vị/tắt chế độ, nếu không dữ liệu đơn vị
+  /// còn hiện trên trang cũ và nút gọi kho đã dừng (rà độc lập TT4 mốc D).
+  final List<Route<void>> _pages = [];
+
+  /// Ghi nhớ trang `route` vừa đẩy; tự quên khi trang đóng.
+  void trackPage(Route<void> route) {
+    _pages.add(route);
+    unawaited(route.popped.then((_) => _pages.remove(route)));
+  }
+
+  /// Đóng mọi trang đơn vị còn mở (kể cả hộp thoại mở phía trên chúng). Gọi TRƯỚC [dispose].
+  void closePages() {
+    final active = [
+      for (final r in _pages)
+        if (r.isActive) r,
+    ];
+    _pages.clear();
+    if (active.isEmpty) return;
+    final first = active.first;
+    final nav = first.navigator;
+    if (nav == null) return;
+    nav.popUntil((r) => r == first);
+    nav.pop();
+  }
+
   @override
   void dispose() {
     _disposed = true;

@@ -1531,6 +1531,7 @@
   "uwReopenBody": "Văn bản quay lại trạng thái đang xử lý.",
   "uwCancelBody": "Văn bản bị huỷ việc. Chỉ lãnh đạo mở lại được.",
   "uwNobody": "(Chưa chọn)",
+  "uwDeptLockedHasPerson": "Đã có người chủ trì - nhờ lãnh đạo giao lại nếu cần đổi bộ phận chủ trì.",
   "uwPickDate": "Chọn ngày",
   "uwRequired": "Bắt buộc nhập",
   "uwSave": "Lưu",

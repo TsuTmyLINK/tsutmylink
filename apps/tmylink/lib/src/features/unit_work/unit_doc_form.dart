@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../data/document_repository.dart' show civilDate;
 import '../../ui/theme/tokens.g.dart';
 import '../../ui/widgets/feedback.dart';
+import 'unit_doc_detail.dart' show clampDate;
 import 'unit_documents.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
@@ -21,7 +22,8 @@ Future<void> showUnitDocForm(BuildContext context, UnitWorkController c, {UnitDo
   final l = AppLocalizations.of(context);
   if (existing == null) {
     final id = newUnitId();
-    await c.repo.send('tao_van_ban', id: id, data: data);
+    final me = c.snapshot?.me;
+    await c.repo.send('tao_van_ban', id: id, data: {...data, if (me != null) ...UnitPermissions.createExtras(me)});
     c.select(id);
   } else {
     if (data.isEmpty) return;
@@ -93,7 +95,7 @@ class _UnitDocFormState extends State<_UnitDocForm> {
     final current = issued ? _issued : _received;
     final d = await showDatePicker(
       context: context,
-      initialDate: DateTime.tryParse(current ?? '') ?? t,
+      initialDate: clampDate(DateTime.tryParse(current ?? '') ?? t, DateTime(t.year - 10), t),
       firstDate: DateTime(t.year - 10),
       lastDate: t,
     );

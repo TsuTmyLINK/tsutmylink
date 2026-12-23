@@ -2445,6 +2445,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwNobody => '(Chưa chọn)';
 
   @override
+  String get uwDeptLockedHasPerson => 'Đã có người chủ trì - nhờ lãnh đạo giao lại nếu cần đổi bộ phận chủ trì.';
+
+  @override
   String get uwPickDate => 'Chọn ngày';
 
   @override

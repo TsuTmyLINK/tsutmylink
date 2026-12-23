@@ -599,7 +599,7 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
     };
     let dv = uuid_moi();
     let (bp_a, bp_b) = (uuid_moi(), uuid_moi());
-    let (vt, ld, tbp, cc) = (uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi());
+    let (vt, ld, tbp, cc, pct) = (uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi());
     mc.thu(
         "/thu/don-vi",
         json!({"v": 1, "don_vi": {"id": dv, "ten": "THỬ luồng bốn vai trò"},
@@ -607,7 +607,8 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
                "tai_khoan": [{"id": vt, "ho_ten": "Văn thư Giả", "vai_tro": "van_thu", "bo_phan": bp_b},
                              {"id": ld, "ho_ten": "Chủ tịch Giả", "vai_tro": "lanh_dao"},
                              {"id": tbp, "ho_ten": "Trưởng phòng Giả", "vai_tro": "truong_bo_phan", "bo_phan": bp_a},
-                             {"id": cc, "ho_ten": "Công chức Giả", "vai_tro": "cong_chuc", "bo_phan": bp_a}]}),
+                             {"id": cc, "ho_ten": "Công chức Giả", "vai_tro": "cong_chuc", "bo_phan": bp_a},
+                             {"id": pct, "ho_ten": "Phó chủ tịch Giả", "vai_tro": "lanh_dao", "phu_trach": [bp_a]}]}),
     )
     .await;
     let ch = mc.ch.clone();
@@ -816,7 +817,62 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
     m_cc.cho(Duration::from_secs(15), |t| t.version(&vb) == 10).await;
     println!("ĐẠT  văn thư xoá trường chữ bằng chuỗi rỗng");
 
-    for t in [m_vt, m_ld, m_tbp, m_cc] {
+    // 9. Phó chủ tịch (lãnh đạo có danh sách phụ trách) tạo văn bản: form thêm `lanh_dao_chi_dao` = chính mình (UnitPermissions.createExtras)
+    //    vì máy chủ đòi người tạo THẤY văn bản mới; thiếu trường đó ⇒ `khong_du_quyen` (rà độc lập TT4 mốc D).
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &pct).await;
+    let mut m_pct = chay("phó chủ tịch", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    m_pct.cho_truc_tuyen().await;
+    let (vb_ok, vb_sai) = (uuid_moi(), uuid_moi());
+    let mau = json!({"chieu": "den", "ngay_den": hom_nay, "trich_yeu": "PCT nhập", "do_khan": 0});
+    let mut co_ld = obj(mau.clone());
+    co_ld.insert("lanh_dao_chi_dao".into(), json!(pct));
+    m_pct
+        .dk
+        .them_lenh("tao_van_ban", Some(&vb_ok), None, co_ld)
+        .unwrap();
+    buoc().await;
+    m_pct
+        .dk
+        .them_lenh("tao_van_ban", Some(&vb_sai), None, obj(mau))
+        .unwrap();
+    let ma_loi = |t: &ThietBi| {
+        t.dk.voi_ban_dem(|b| b.lenh_loi())
+            .unwrap()
+            .into_iter()
+            .map(|l| (l.lenh.id.unwrap_or_default(), l.ma_loi))
+            .collect::<Vec<_>>()
+    };
+    m_pct
+        .cho(Duration::from_secs(15), |t| {
+            t.dk.voi_ban_dem(|b| b.so_lenh_cho()).unwrap() == 0 && t.version(&vb_ok) == 1
+        })
+        .await;
+    assert_eq!(
+        ma_loi(&m_pct),
+        [(vb_sai.clone(), "khong_du_quyen".to_owned())],
+        "thiếu lãnh đạo chỉ đạo ⇒ bị từ chối"
+    );
+    // Văn bản PCT tạo: giao cho bộ phận trong phạm vi được (bộ phận chủ trì cũ trống).
+    buoc().await;
+    m_pct
+        .dk
+        .them_lenh(
+            "giao_viec",
+            Some(&vb_ok),
+            Some(1),
+            obj(json!({"bo_phan_chu_tri": bp_a, "bo_phan_phoi_hop": [], "lanh_dao_chi_dao": pct, "y_kien_chi_dao": "",
+                       "nguoi_chu_tri": null, "nguoi_phoi_hop": [], "ket_qua_du_kien": ""})),
+        )
+        .unwrap();
+    m_tbp
+        .cho(Duration::from_secs(15), |t| t.version(&vb_ok) == 2)
+        .await;
+    assert_eq!(ma_loi(&m_pct).len(), 1, "giao việc của PCT không bị từ chối");
+    println!(
+        "ĐẠT  phó chủ tịch tạo văn bản (tự chỉ đạo) rồi giao bộ phận trong phạm vi; thiếu chỉ đạo ⇒ khong_du_quyen"
+    );
+
+    for t in [m_vt, m_ld, m_tbp, m_cc, m_pct] {
         t.dung().await;
     }
 }

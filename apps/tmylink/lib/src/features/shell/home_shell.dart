@@ -99,7 +99,10 @@ class _HomeShellState extends State<HomeShell> {
   bool get _unitOn => _unit != null && AppScope.of(context).settings.unitModeOn;
 
   void _onSettings() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // Tắt chế độ (công tắc, thông báo, thu hồi, rời) ⇒ đóng trang đơn vị đang mở để không còn hiện dữ liệu đơn vị.
+    if (!AppScope.of(context).settings.unitModeOn) _unit?.closePages();
+    setState(() {});
   }
 
   /// Hồ sơ đọc lại khi trạng thái đồng bộ đổi pha (xác nhận, rời, thu hồi) - không đọc lại mỗi lần bản đệm đổi.
@@ -130,6 +133,7 @@ class _HomeShellState extends State<HomeShell> {
     final p = profile != null && profile.confirmed ? profile : null;
     if (p != null && _unit != null && _unitProfile?.account == p.account) return;
     if (p == null && _unit == null) return;
+    _unit?.closePages();
     setState(() {
       _unit?.dispose();
       _unitProfile = p;

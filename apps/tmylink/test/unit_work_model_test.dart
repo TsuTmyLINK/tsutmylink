@@ -27,6 +27,13 @@ void main() {
     expect(day.soonUntil, '2026-12-04');
   });
 
+  test('giờ Việt Nam: bất kể múi giờ máy (UTC+9 lúc 23:30 giờ VN vẫn là hôm nay theo VN)', () {
+    // 16:30 UTC = 23:30 giờ VN = 01:30 hôm sau ở UTC+9.
+    final v = vietnamWallClock(DateTime.utc(2026, 12, 2, 16, 30));
+    expect(UnitDay(v).today, '2026-12-02');
+    expect(UnitDay(vietnamWallClock(DateTime.utc(2026, 12, 2, 17))).today, '2026-12-03');
+  });
+
   test('quá hạn / sắp hạn chỉ tính việc đang làm; số ngày quá hạn', () {
     final late = _doc({'han_xu_ly': '2026-11-25', 'trang_thai': 'dang_xu_ly'});
     expect(late.overdueOn(day.today), isTrue);
@@ -59,26 +66,44 @@ void main() {
     expect(st.open, 7);
   });
 
-  test('bảng theo bộ phận: tính văn bản bộ phận CHỦ TRÌ; lãnh đạo phụ trách / trưởng bộ phận chỉ thấy phạm vi mình', () async {
+  test(
+    'bảng theo bộ phận: tính văn bản bộ phận CHỦ TRÌ; lãnh đạo phụ trách / trưởng bộ phận chỉ thấy phạm vi mình',
+    () async {
+      final s = await _snap('lanh_dao');
+      final rows = {for (final r in s.deptRows(day)) r.dept.id: r.stats};
+      expect(rows.keys, [unitDeptOffice, unitDeptLand, unitDeptCulture]);
+      expect(rows[unitDeptLand]!.overdue, 1);
+      expect(rows[unitDeptLand]!.dueSoon, 1);
+      expect(rows[unitDeptLand]!.open, 3);
+      expect(rows[unitDeptCulture]!.overdue, 1);
+
+      final head = await _snap('truong_bo_phan');
+      expect(head.deptRows(day).map((r) => r.dept.id), [unitDeptLand]);
+
+      final pt = UnitSnapshot(
+        me: const UnitPerson(id: 'ld2', name: 'PCT', role: UnitRole.leader, oversees: [unitDeptCulture]),
+        unitName: '',
+        depts: s.depts,
+        people: s.people,
+        docs: s.docs,
+      );
+      expect(pt.scopeDepts.map((d) => d.id), [unitDeptCulture]);
+    },
+  );
+
+  test('ô số liệu khớp số dòng khi bấm lọc, kể cả trưởng bộ phận thấy văn bản của bộ phận khác', () async {
     final s = await _snap('lanh_dao');
-    final rows = {for (final r in s.deptRows(day)) r.dept.id: r.stats};
-    expect(rows.keys, [unitDeptOffice, unitDeptLand, unitDeptCulture]);
-    expect(rows[unitDeptLand]!.overdue, 1);
-    expect(rows[unitDeptLand]!.dueSoon, 1);
-    expect(rows[unitDeptLand]!.open, 3);
-    expect(rows[unitDeptCulture]!.overdue, 1);
-
     final head = await _snap('truong_bo_phan');
-    expect(head.deptRows(day).map((r) => r.dept.id), [unitDeptLand]);
-
-    final pt = UnitSnapshot(
-      me: const UnitPerson(id: 'ld2', name: 'PCT', role: UnitRole.leader, oversees: [unitDeptCulture]),
-      unitName: '',
-      depts: s.depts,
-      people: s.people,
-      docs: s.docs,
-    );
-    expect(pt.scopeDepts.map((d) => d.id), [unitDeptCulture]);
+    // Trưởng bộ phận thấy CẢ văn bản bộ phận khác (vd. liên quan/chia sẻ): ô số liệu chỉ tính bộ phận mình, danh sách phải khớp.
+    final wide = UnitSnapshot(me: head.me, unitName: '', depts: s.depts, people: s.people, docs: s.docs);
+    expect(wide.homeScope.length, lessThan(wide.live.length), reason: 'dữ liệu thử có văn bản ngoài bộ phận');
+    for (final snap in [s, wide]) {
+      final st = UnitStats.of(snap.homeScope, day);
+      expect(snap.filter(UnitDocFilter.overdue, day), hasLength(st.overdue));
+      expect(snap.filter(UnitDocFilter.dueSoon, day), hasLength(st.dueSoon));
+      expect(snap.filter(UnitDocFilter.waitingExtension, day), hasLength(st.waitingExtension));
+      expect(snap.filter(UnitDocFilter.unassigned, day), hasLength(st.unassigned));
+    }
   });
 
   test('bộ lọc + thứ tự: quá hạn lâu nhất trước, không hạn sau, đã xong cuối; lọc bộ phận và tìm', () async {
@@ -126,11 +151,49 @@ void main() {
       expect(UnitPermissions.of(ld, done), {UnitAction.register, UnitAction.reopen});
     });
 
-    test('lãnh đạo phụ trách bộ phận PHỐI HỢP: giao việc/tiến độ được, việc của cả văn bản thì không (mục 3a)', () {
+    test('lãnh đạo phụ trách bộ phận PHỐI HỢP: tiến độ được; giao việc + việc của cả văn bản thì không (mục 3a)', () {
       final a = UnitPermissions.of(pct, open);
-      expect(a, containsAll([UnitAction.assign, UnitAction.progress]));
-      expect(a.intersection({UnitAction.complete, UnitAction.changeDue, UnitAction.cancel}), isEmpty);
+      expect(a, contains(UnitAction.progress));
+      expect(
+        a.intersection({UnitAction.assign, UnitAction.complete, UnitAction.changeDue, UnitAction.cancel}),
+        isEmpty,
+        reason: 'máy chủ từ chối giao việc khi bộ phận chủ trì ngoài phạm vi (TRUONG_GIAO_PHAM_VI)',
+      );
       expect(UnitPermissions.of(pct, _doc({'bo_phan_chu_tri': 'b9', 'trang_thai': 'moi'})), isEmpty);
+    });
+
+    test('lãnh đạo phụ trách: giao việc khi bộ phận chủ trì trống (tự chỉ đạo) hoặc trong phạm vi', () {
+      final mine = _doc({'lanh_dao_chi_dao': 'pct', 'trang_thai': 'moi'});
+      expect(UnitPermissions.of(pct, mine), contains(UnitAction.assign));
+      final inScope = _doc({...open.item.data, 'bo_phan_chu_tri': 'b2', 'bo_phan_phoi_hop': <String>[]});
+      expect(UnitPermissions.of(pct, inScope), containsAll([UnitAction.assign, UnitAction.complete]));
+    });
+
+    test(
+      'tạo văn bản: lãnh đạo phụ trách tự làm lãnh đạo chỉ đạo để thấy văn bản mình tạo; vai trò khác không thêm',
+      () {
+        expect(UnitPermissions.createExtras(pct), {'lanh_dao_chi_dao': 'pct'});
+        expect(UnitPermissions.createExtras(ld), isEmpty);
+        expect(UnitPermissions.createExtras(vt), isEmpty);
+      },
+    );
+
+    test('đề nghị/duyệt gia hạn đang chờ gửi ⇒ ẩn nút (không bấm hai lần khi ngoại tuyến)', () {
+      final pending = UnitDoc(
+        UnitItem(kind: 'van_ban', id: 'x', version: 2, data: open.item.data, pendingActions: const ['de_nghi_gia_han']),
+      );
+      expect(UnitPermissions.of(cc, pending), isNot(contains(UnitAction.requestExtension)));
+      expect(UnitPermissions.of(tbp, pending), isNot(contains(UnitAction.requestExtension)));
+      final waiting = {
+        ...open.item.data,
+        'gia_han': [
+          {'id': 'g', 'han_de_nghi': '2026-12-20', 'trang_thai': 'cho', 'version': 1},
+        ],
+      };
+      final reviewing = UnitDoc(
+        UnitItem(kind: 'van_ban', id: 'x', version: 3, data: waiting, pendingActions: const ['duyet_gia_han']),
+      );
+      expect(UnitPermissions.of(ld, reviewing), isNot(contains(UnitAction.reviewExtension)));
     });
 
     test('duyệt gia hạn chỉ khi có đề nghị chờ', () {
@@ -142,7 +205,11 @@ void main() {
         ],
       });
       expect(UnitPermissions.of(ld, waiting), contains(UnitAction.reviewExtension));
-      expect(UnitPermissions.of(cc, waiting), isNot(contains(UnitAction.requestExtension)), reason: 'đã có đề nghị chờ');
+      expect(
+        UnitPermissions.of(cc, waiting),
+        isNot(contains(UnitAction.requestExtension)),
+        reason: 'đã có đề nghị chờ',
+      );
     });
 
     test('trưởng bộ phận chủ trì: phân công, tiến độ, hoàn thành, đề nghị gia hạn; không giao việc, không đổi hạn', () {

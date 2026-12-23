@@ -173,7 +173,10 @@ class _RejectedTile extends StatelessWidget {
   Future<void> _retry(BuildContext context, UnitWorkController c, UnitRejection r) async {
     // Phiên bản mới nhất của bản ghi trong bản đệm (máy chủ trả kèm khi `xung_dot`); bản ghi chưa từng lên máy chủ ⇒ không có.
     final doc = c.snapshot?.docs.where((d) => d.item.rejected.any((x) => x.key == r.key)).firstOrNull;
-    final version = doc == null || doc.version == 0 ? null : doc.version;
+    // Lệnh gia hạn gắn vào văn bản để hiện, nhưng phiên bản của chúng KHÔNG phải phiên bản văn bản: đề nghị không có base, duyệt dùng
+    // phiên bản đề nghị ⇒ gửi lại giữ nguyên.
+    final ext = r.action == 'de_nghi_gia_han' || r.action == 'duyet_gia_han';
+    final version = ext || doc == null || doc.version == 0 ? null : doc.version;
     final ok = await c.repo.retry(r.key, baseVersion: version);
     if (!ok && context.mounted) showWarning(context, AppLocalizations.of(context).uwErrNotFound);
   }

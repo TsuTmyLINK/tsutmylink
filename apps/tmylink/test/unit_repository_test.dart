@@ -307,6 +307,35 @@ void main() {
     expect((await h.repo.items('bo_phan')).single.id, 'bp');
   });
 
+  test(
+    'lệnh gia hạn (mang mã đề nghị) gắn vào văn bản chứa nó: đề nghị theo du_lieu.van_ban, duyệt theo gia_han[]',
+    () async {
+      final h = _Harness();
+      await h.repo.start();
+      h.e.recordList.addAll([
+        _vb('a', 3, {'trich_yeu': 'A'}),
+        _vb('b', 4, {
+          'trich_yeu': 'B',
+          'gia_han': [
+            {'id': 'g1', 'trang_thai': 'cho', 'version': 1},
+          ],
+        }),
+      ]);
+      await h.repo.send('de_nghi_gia_han', id: 'g-moi', data: {'van_ban': 'a', 'han_de_nghi': '2026-12-30'});
+      h.e.failedList.add(
+        UnitFailedCommand(
+          command: const UnitCommand(key: 'kd', action: 'duyet_gia_han', id: 'g1', baseVersion: 1, dataJson: '{}'),
+          code: 'xung_dot',
+          atMs: 1766448000000,
+        ),
+      );
+      final items = await h.repo.items('van_ban');
+      expect(items.map((i) => i.id), ['a', 'b'], reason: 'không sinh bản ghi ảo theo mã đề nghị');
+      expect(items[0].pendingActions, ['de_nghi_gia_han']);
+      expect(items[1].rejected.single.action, 'duyet_gia_han');
+    },
+  );
+
   test('chưa chạy ⇒ đọc/ghi báo StateError, không lặng lẽ mất lệnh', () async {
     final h = _Harness(confirmed: false);
     await h.repo.start();

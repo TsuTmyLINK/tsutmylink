@@ -324,4 +324,189 @@ void main() {
     expect(find.byKey(const ValueKey('unit-mode-switch')), findsNothing, reason: 'hồ sơ đã xoá');
     await tester.pump(const Duration(seconds: 5));
   });
+
+  group('rà độc lập TT4 mốc D', () {
+    Future<void> openDoc(WidgetTester tester, int n) async {
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-overdue')));
+      await tester.pumpAndSettle();
+      if (find.byKey(ValueKey('unit-doc-${unitDocId(n)}')).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const ValueKey('unit-filter-all')));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(n)}')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('giao việc: đưa người phối hợp lên chủ trì ⇒ rời danh sách phối hợp; không gửi lại hạn cũ', (
+      tester,
+    ) async {
+      final e = await _pump(tester);
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-waitingExtension')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(3)}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-act-assign')));
+      await tester.pumpAndSettle();
+      // Người phối hợp sẵn có ở bộ phận khác vẫn hiện (bỏ chọn được), không bị gửi ngầm.
+      expect(find.widgetWithText(FilterChip, 'Đỗ Thị Phối Hợp'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilterChip, 'Lê Văn Trưởng'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-assign-person-$unitDeptLand')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lê Văn Trưởng').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-dialog-save')));
+      await tester.pumpAndSettle();
+      final d = e.commandData(0);
+      expect(e.pendingList.single.action, 'giao_viec');
+      expect(d['nguoi_chu_tri'], unitAccounts['truong_bo_phan']);
+      expect(d['nguoi_phoi_hop'], [unitOfficer2], reason: 'người chủ trì không đồng thời phối hợp (kiemGiao)');
+      expect(d.containsKey('han_xu_ly'), isFalse, reason: 'hạn không đổi ⇒ không gửi (máy chủ kiểm lại hạn ⇒ han_sai)');
+    });
+
+    testWidgets('văn thư phân phối văn bản đã có người chủ trì ⇒ khoá bộ phận chủ trì, không gửi trường đó', (
+      tester,
+    ) async {
+      final e = await _pump(tester, role: 'van_thu');
+      await tester.tap(find.text('Văn bản đơn vị').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-act-distribute')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Đã có người chủ trì'), findsOneWidget);
+      final dd = tester.widget<DropdownButton<String>>(
+        find.descendant(
+          of: find.byKey(const ValueKey('unit-assign-dept')),
+          matching: find.byType(DropdownButton<String>),
+        ),
+      );
+      expect(dd.onChanged, isNull);
+      await tester.tap(find.byKey(const ValueKey('unit-dialog-save')));
+      await tester.pumpAndSettle();
+      expect(e.pendingList.single.action, 'phan_phoi');
+      expect(e.commandData(0).containsKey('bo_phan_chu_tri'), isFalse);
+    });
+
+    testWidgets('công chức hoàn thành ⇒ hoan_thanh hôm nay, bỏ kết quả rỗng', (tester) async {
+      final e = await _pump(tester, role: 'cong_chuc');
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-act-complete')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-dialog-save')));
+      await tester.pumpAndSettle();
+      final c = e.pendingList.single;
+      expect((c.action, c.id, c.baseVersion), ('hoan_thanh', unitDocId(1), 3));
+      expect(e.commandData(0), {'trang_thai': 'hoan_thanh', 'ngay_hoan_thanh': '2026-12-02'});
+    });
+
+    testWidgets('công chức đề nghị gia hạn ⇒ mã mới, không base, gắn vào văn bản; nút ẩn khi đang chờ gửi', (
+      tester,
+    ) async {
+      final e = await _pump(tester, role: 'cong_chuc', phase: UnitEventKind.offline);
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-act-requestExtension')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-ext-date')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-dialog-save')));
+      await tester.pumpAndSettle();
+      final c = e.pendingList.single;
+      expect(c.action, 'de_nghi_gia_han');
+      expect(c.id, isNot(unitDocId(1)));
+      expect(c.baseVersion, isNull);
+      expect(e.commandData(0), {'van_ban': unitDocId(1), 'han_de_nghi': '2026-11-26'});
+      expect(find.byKey(const ValueKey('unit-act-requestExtension')), findsNothing, reason: 'không bấm hai lần');
+      expect(find.text('Chưa gửi'), findsWidgets, reason: 'lệnh gia hạn hiện ở văn bản chứa nó');
+    });
+
+    testWidgets('lãnh đạo huỷ việc ⇒ huy_viec; đã xong ⇒ mở lại với ngay_hoan_thanh null', (tester) async {
+      final e = await _pump(tester);
+      await openDoc(tester, 1);
+      await tester.tap(find.byKey(const ValueKey('unit-act-cancel')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(AlertDialog), matching: find.widgetWithText(FilledButton, 'Huỷ việc')),
+      );
+      await tester.pumpAndSettle();
+      expect(e.pendingList.single.action, 'huy_viec');
+      expect(e.commandData(0), {'trang_thai': 'huy'});
+      await tester.pump(const Duration(seconds: 6)); // thông báo "đã xếp lệnh" che chân ngăn
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('unit-filter-done')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-filter-done')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(7)}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-act-reopen')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(AlertDialog), matching: find.widgetWithText(FilledButton, 'Mở lại')),
+      );
+      await tester.pumpAndSettle();
+      expect(e.pendingList.last.action, 'mo_lai');
+      expect(e.commandData(1), {'trang_thai': 'dang_xu_ly', 'ngay_hoan_thanh': null});
+    });
+
+    testWidgets('lãnh đạo đổi hạn ⇒ doi_han ngày chọn', (tester) async {
+      final e = await _pump(tester);
+      await openDoc(tester, 1);
+      await tester.tap(find.byKey(const ValueKey('unit-act-changeDue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(e.pendingList.single.action, 'doi_han');
+      expect(e.commandData(0), {'han_xu_ly': '2026-11-25'});
+    });
+
+    testWidgets('điện thoại: thu hồi khi đang mở trang chi tiết ⇒ trang đóng, không còn dữ liệu đơn vị', (
+      tester,
+    ) async {
+      final u = unitPlatform();
+      await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true}, size: const Size(360, 800));
+      u.engine.emit(UnitEventKind.online);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-overdue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('unit-detail-${unitDocId(1)}')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('unit-act-cancel')));
+      await tester.pumpAndSettle();
+      u.engine
+        ..emit(UnitEventKind.revoked)
+        ..emit(UnitEventKind.stopped);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('unit-detail-${unitDocId(1)}')), findsNothing);
+      expect(find.byType(BackButton), findsNothing);
+      expect(find.text('Huỷ việc'), findsNothing, reason: 'hộp thoại phía trên trang cũng đóng');
+      expect(find.text('Văn bản'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('điện thoại: tắt chế độ Đơn vị (vd. bấm thông báo) khi đang mở chi tiết ⇒ trang đóng', (tester) async {
+      final u = unitPlatform();
+      final (_, settings) = await pumpApp(
+        tester,
+        platform: u.platform,
+        prefs: {'unit.mode_on': true},
+        size: const Size(360, 800),
+      );
+      u.engine.emit(UnitEventKind.online);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-overdue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
+      await tester.pumpAndSettle();
+      await settings.setUnitModeOn(false);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('unit-detail-${unitDocId(1)}')), findsNothing);
+      expect(find.text('Văn bản'), findsOneWidget);
+    });
+  });
 }

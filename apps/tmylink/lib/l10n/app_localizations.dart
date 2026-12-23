@@ -4306,6 +4306,12 @@ abstract class AppLocalizations {
   /// **'(Chưa chọn)'**
   String get uwNobody;
 
+  /// No description provided for @uwDeptLockedHasPerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có người chủ trì - nhờ lãnh đạo giao lại nếu cần đổi bộ phận chủ trì.'**
+  String get uwDeptLockedHasPerson;
+
   /// No description provided for @uwPickDate.
   ///
   /// In vi, this message translates to:

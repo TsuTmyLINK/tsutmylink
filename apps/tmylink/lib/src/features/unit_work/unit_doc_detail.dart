@@ -331,16 +331,16 @@ Future<void> runUnitAction(
 }
 
 /// Chọn ngày (`YYYY-MM-DD`) trong khoảng [first, +3 năm].
+/// `d` kẹp vào [first, last].
+DateTime clampDate(DateTime d, DateTime first, DateTime last) =>
+    d.isBefore(first) ? first : (d.isAfter(last) ? last : d);
+
 Future<String?> pickUnitDate(BuildContext context, {required String initial, required String first}) async {
   final f = DateTime.tryParse(first) ?? DateTime.now();
-  var i = DateTime.tryParse(initial) ?? f;
-  if (i.isBefore(f)) i = f;
-  final d = await showDatePicker(
-    context: context,
-    initialDate: i,
-    firstDate: f,
-    lastDate: DateTime(f.year + 3, 12, 31),
-  );
+  final last = DateTime(f.year + 3, 12, 31);
+  // Kẹp ngày đang lưu vào khoảng chọn được (dữ liệu từ máy khác có thể ngoài khoảng ⇒ showDatePicker assert).
+  final i = clampDate(DateTime.tryParse(initial) ?? f, f, last);
+  final d = await showDatePicker(context: context, initialDate: i, firstDate: f, lastDate: last);
   return d == null ? null : civilDate(d);
 }
 
@@ -574,7 +574,10 @@ class _AssignDialog extends StatefulWidget {
 }
 
 class _AssignDialogState extends State<_AssignDialog> {
-  late String? _leadDept = widget.doc.leadDept;
+  // Lãnh đạo phụ trách: bộ phận chủ trì ngoài danh sách chọn được ⇒ bắt đầu trống (phải chọn lại), không ngầm gửi bộ phận cũ.
+  late String? _leadDept = widget.doc.leadDept != null && _depts.any((d) => d.id == widget.doc.leadDept)
+      ? widget.doc.leadDept
+      : null;
   late String? _leadPerson = widget.doc.leadPerson;
   late final Set<String> _supportDepts = {...widget.doc.supportDepts};
   late final Set<String> _supportPeople = {...widget.doc.supportPeople};
@@ -589,6 +592,17 @@ class _AssignDialogState extends State<_AssignDialog> {
 
   /// Trưởng bộ phận chỉ đổi người chủ trì khi bộ phận mình chủ trì.
   bool get _canPickLead => !_delegate || widget.doc.leadDept == _myDept;
+
+  /// Văn thư không ghi được `nguoi_chu_tri` ⇒ đổi bộ phận chủ trì khi đã có người chủ trì sẽ bị máy chủ từ chối (`nguoi_khong_hop_le`).
+  bool get _deptLocked => widget.action == UnitAction.distribute && widget.doc.leadPerson != null;
+
+  /// Người phối hợp còn giữ khi giao việc: không trùng người chủ trì (máy chủ `kiemGiao` trả `nguoi_khong_hop_le`), và không thuộc bộ
+  /// phận phối hợp vừa BỎ CHỌN trong hộp này (người đó rời theo bộ phận). Người phối hợp sẵn có ở bộ phận khác giữ nguyên.
+  bool _supportOk(String id) {
+    if (id == _leadPerson) return false;
+    final d = widget.snap.people[id]?.dept;
+    return d == null || d == _leadDept || _supportDepts.contains(d) || !widget.doc.supportDepts.contains(d);
+  }
 
   @override
   void dispose() {
@@ -622,12 +636,12 @@ class _AssignDialogState extends State<_AssignDialog> {
         'nguoi_phoi_hop': [
           ...others,
           for (final id in _supportPeople)
-            if (widget.snap.people[id]?.dept == _myDept) id,
+            if (widget.snap.people[id]?.dept == _myDept && id != _leadPerson) id,
         ],
       };
     }
     return {
-      'bo_phan_chu_tri': _leadDept,
+      if (!_deptLocked) 'bo_phan_chu_tri': _leadDept,
       'bo_phan_phoi_hop': [
         for (final d in _supportDepts)
           if (d != _leadDept) d,
@@ -637,8 +651,13 @@ class _AssignDialogState extends State<_AssignDialog> {
       'y_kien_chi_dao': instruction,
       if (_assign) ...{
         'nguoi_chu_tri': _leadPerson,
-        'nguoi_phoi_hop': _supportPeople.toList(),
-        'han_xu_ly': _due,
+        'nguoi_phoi_hop': [
+          for (final id in _supportPeople)
+            if (_supportOk(id)) id,
+        ],
+        // Chỉ gửi hạn khi đổi: máy chủ kiểm hạn ≥ ngày đến (hoặc hôm nay) mỗi khi lệnh có `han_xu_ly` ⇒ gửi lại hạn cũ của văn bản
+        // quá hạn sẽ bị `han_sai` dù người dùng không đổi hạn.
+        if (_due != widget.doc.due) 'han_xu_ly': _due,
         'ket_qua_du_kien': _expected.text.trim(),
       },
     };
@@ -653,7 +672,14 @@ class _AssignDialogState extends State<_AssignDialog> {
     final title = unitActionName(l, widget.action.command);
     final personDept = _delegate ? _myDept : _leadDept;
     final leadCandidates = snap.peopleIn(personDept);
-    final supportCandidates = _delegate ? snap.peopleIn(_myDept) : [for (final d in _supportDepts) ...snap.peopleIn(d)];
+    final supportCandidates = _delegate
+        ? snap.peopleIn(_myDept)
+        : [
+            for (final d in {?_leadDept, ..._supportDepts}) ...snap.peopleIn(d),
+            // Người đang phối hợp ở bộ phận khác vẫn hiện để bỏ chọn được (không gửi ngầm người không thấy trên hộp).
+            for (final id in _supportPeople)
+              if (_supportOk(id) && !{?_leadDept, ..._supportDepts}.contains(snap.people[id]?.dept)) ?snap.people[id],
+          ];
     return AlertDialog(
       title: Text(title),
       content: SizedBox(
@@ -669,11 +695,18 @@ class _AssignDialogState extends State<_AssignDialog> {
                   initialValue: _depts.any((d) => d.id == _leadDept) ? _leadDept : null,
                   decoration: InputDecoration(labelText: l.uwFieldLeadDept),
                   items: [for (final d in _depts) DropdownMenuItem(value: d.id, child: Text(d.name))],
-                  onChanged: (v) => setState(() {
-                    _leadDept = v;
-                    _leadPerson = null;
-                  }),
+                  onChanged: _deptLocked
+                      ? null
+                      : (v) => setState(() {
+                          _leadDept = v;
+                          _leadPerson = null;
+                        }),
                 ),
+                if (_deptLocked)
+                  Padding(
+                    padding: const EdgeInsets.only(top: TsSpace.s1),
+                    child: Text(l.uwDeptLockedHasPerson, style: Theme.of(context).textTheme.bodySmall),
+                  ),
                 const SizedBox(height: TsSpace.s3),
               ],
               if ((_assign || _delegate) && _canPickLead) ...[
@@ -685,7 +718,10 @@ class _AssignDialogState extends State<_AssignDialog> {
                     DropdownMenuItem<String?>(child: Text(l.uwNobody)),
                     for (final p in leadCandidates) DropdownMenuItem(value: p.id, child: Text(p.name)),
                   ],
-                  onChanged: (v) => setState(() => _leadPerson = v),
+                  onChanged: (v) => setState(() {
+                    _leadPerson = v;
+                    if (v != null) _supportPeople.remove(v);
+                  }),
                 ),
                 const SizedBox(height: TsSpace.s3),
               ],

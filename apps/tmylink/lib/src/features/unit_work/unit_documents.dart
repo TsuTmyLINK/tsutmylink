@@ -1,6 +1,8 @@
 // Văn bản đơn vị (TT4 mốc D, phương án A): máy tính ⇒ danh sách bên trái + ngăn chi tiết bên phải; điện thoại ⇒ chi
 // tiết mở thành trang riêng.
 
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -19,7 +21,7 @@ import 'unit_work_model.dart';
 const unitSplitMinWidth = 900.0;
 
 /// Hôm nay theo đồng hồ của app (giả được trong test).
-UnitDay unitToday(BuildContext context) => UnitDay(AppScope.of(context).platform.now());
+UnitDay unitToday(BuildContext context) => UnitDay(vietnamWallClock(AppScope.of(context).platform.now()));
 
 /// `YYYY-MM-DD` ⇒ `dd/MM/yyyy`.
 String unitDate(String? iso) {
@@ -73,11 +75,11 @@ void openUnitDoc(BuildContext context, UnitWorkController c, String id) {
     return;
   }
   c.select(id);
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => UnitWorkScope(controller: c, child: const UnitDocPage()),
-    ),
+  final route = MaterialPageRoute<void>(
+    builder: (_) => UnitWorkScope(controller: c, child: const UnitDocPage()),
   );
+  c.trackPage(route);
+  unawaited(Navigator.of(context).push(route));
 }
 
 /// Khung tải chung cho màn đơn vị: đang tải / lỗi / có dữ liệu.

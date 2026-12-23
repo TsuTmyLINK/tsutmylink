@@ -59,10 +59,7 @@ class _Overview extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final p = context.palette;
     final day = unitToday(context);
-    final scope = snap.role == UnitRole.deptHead
-        ? snap.live.where((d) => snap.me.dept != null && d.touchesDept(snap.me.dept!))
-        : snap.live;
-    final stats = UnitStats.of(scope, day);
+    final stats = UnitStats.of(snap.homeScope, day);
     final rows = snap.deptRows(day);
     final kpis = [
       (UnitDocFilter.overdue, l.uwKpiOverdue, stats.overdue, Icons.error_outline, p.danger),
