@@ -140,7 +140,8 @@ class _HomeShellState extends State<HomeShell> {
     _unit?.closePages();
     final scope = AppScope.of(context);
     final l = AppLocalizations.of(context);
-    _unitAlerts?.dispose();
+    final old = _unitAlerts;
+    final oldAccount = _unitProfile?.account;
     _unitAlerts = null;
     final store = SettingsUnitAlertStore(scope.settings);
     setState(() {
@@ -150,19 +151,26 @@ class _HomeShellState extends State<HomeShell> {
       _unitIndex = 0;
     });
     final c = _unit;
-    if (c == null) {
-      // Rời đơn vị / thu hồi / đổi tài khoản: huỷ lịch nhắc cục bộ của tài khoản cũ.
-      unawaited(clearUnitAlerts(scope.platform.notifier, store));
-      return;
-    }
-    _unitAlerts = UnitAlerts(
-      source: c,
-      read: () => c.snapshot,
-      notifier: scope.platform.notifier,
-      store: store,
-      localizations: l,
-      now: scope.platform.now,
-    )..attach();
+    final next = c == null || p == null
+        ? null
+        : UnitAlerts(
+            account: p.account,
+            source: c,
+            read: () => c.snapshot,
+            notifier: scope.platform.notifier,
+            store: store,
+            localizations: l,
+            now: scope.platform.now,
+          );
+    _unitAlerts = next;
+    // Lượt cũ chạy dở phải xong TRƯỚC khi dọn (không lập lại lịch của đơn vị đã rời); rời / thu hồi / đổi tài khoản ⇒ huỷ lịch + sổ cũ.
+    unawaited(() async {
+      await old?.close();
+      if (p == null || (oldAccount != null && oldAccount != p.account)) {
+        await clearUnitAlerts(scope.platform.notifier, store);
+      }
+      if (mounted && identical(_unitAlerts, next)) next?.attach();
+    }());
   }
 
   Future<void> _setUnitMode(bool on) async {

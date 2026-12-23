@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/widgets.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -13,20 +14,25 @@ import 'unit_work_model.dart';
 ///
 /// - **Nội dung CHỈ là số đếm** (như T20): không trích yếu, số ký hiệu, lời nhắn hay tên người - thông báo hiện ngoài vòng khoá app,
 ///   trên màn khoá máy (Android ẩn bằng `private`, T58) và trong trung tâm thông báo Windows.
-/// - **Trực tiếp**: nhắc (`nhac`) của hôm nay và đôn đốc (`don_doc`) gửi cho mình trong 24 giờ chưa xem, lần đầu bản đệm có ⇒ một
-///   thông báo gộp mỗi loại.
 /// - **Lịch cục bộ dự phòng**: tính sẵn mốc nhắc 14 ngày tới từ bản đệm theo đúng luật của máy chủ (`server/src/nhac.ts`) rồi giao hệ
 ///   điều hành giữ lịch (Windows toast hẹn giờ, Android AlarmManager không chính xác) - máy mất mạng hoặc app đóng vẫn được nhắc.
-/// - **Khử trùng lặp theo mã nhắc** `(văn bản, mốc, ngày)` - đúng khoá duy nhất của máy chủ: ô lịch cục bộ đã tới giờ ⇒ nhắc máy
-///   chủ cùng khoá không hiện lại; nhắc máy chủ tới trước ⇒ ô cục bộ bỏ khoá đó.
+/// - **Trực tiếp**: nhắc máy chủ của hôm nay và đôn đốc gửi cho mình trong 24 giờ chưa xem, lần đầu bản đệm có.
+/// - **Khử trùng lặp theo mã nhắc** `(văn bản, mốc, ngày)` - đúng khoá duy nhất của máy chủ. Mỗi NGÀY có MỘT mã thông báo cố định
+///   ([unitSlotId]) dùng chung cho ô cục bộ và nhắc máy chủ của ngày đó: nhắc máy chủ về thì THAY ô cục bộ (đã hiện hay còn chờ), nội dung
+///   là số đếm gộp của cả hai - không bao giờ hai thông báo cho cùng một lượt nhắc, và không gỡ thông báo đã hiện mà không thay. Máy chủ
+///   đã gửi nhắc của hôm nay ⇒ không lập ô cục bộ hôm nay nữa. Ô đã qua giờ không bao giờ bị huỷ (Android có thể hiện trễ vài phút).
 
-/// Mã thông báo các ô lịch cục bộ: `unitSlotIdBase + k` (k = ngày thứ k kể từ hôm nay). Khác dải P5 (7100+) của chế độ Trên máy.
+/// Dải mã các ô theo ngày (7200..7213). Khác dải P5 (7100+) của chế độ Trên máy.
 const unitSlotIdBase = 7200;
 const unitSlotDays = 14;
 Iterable<int> get unitSlotIds => Iterable.generate(unitSlotDays, (k) => unitSlotIdBase + k);
 
-/// Thông báo trực tiếp (thay thông báo cũ cùng mã).
-const unitReminderNoticeId = 7300;
+/// Mã thông báo của ngày `day`: cố định theo ngày (không theo "hôm nay + k") để ô cục bộ và nhắc máy chủ cùng ngày thay nhau.
+int unitSlotId(String day) =>
+    unitSlotIdBase +
+    DateTime.parse('${day}T00:00:00Z').millisecondsSinceEpoch ~/ Duration.millisecondsPerDay % unitSlotDays;
+
+/// Thông báo đôn đốc (thay thông báo cũ cùng mã, số đếm gộp).
 const unitNudgeNoticeId = 7301;
 
 /// Payload khi bấm ⇒ mở màn chính chế độ Đơn vị.
@@ -37,6 +43,9 @@ const unitNudgeNotifyWindow = Duration(hours: 24);
 
 /// Giữ khoá đã thông báo chừng này ngày (như máy chủ giữ nhắc 60 ngày).
 const unitLedgerKeepDays = 60;
+
+final _dayPattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+final _timePattern = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$');
 
 // ------------------------------------------------------------------ luật mốc (bản Dart của server/src/nhac.ts)
 
@@ -66,12 +75,12 @@ final class UnitReminderConfig {
     final before = t is List
         ? {
             for (final n in t)
-              if (n == 1 || n == 3) n as int,
+              if (n is int && (n == 1 || n == 3)) n,
           }
         : md.before;
     var hour = md.hour, minute = md.minute;
     final g = o['gio'];
-    final m = g is String ? RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(g) : null;
+    final m = g is String ? _timePattern.firstMatch(g) : null;
     if (m != null) {
       hour = int.parse(m[1]!);
       minute = int.parse(m[2]!);
@@ -84,12 +93,8 @@ final class UnitReminderConfig {
           }
         : md.weekend;
     final l = o['ngay_le'];
-    final holidays = l is List
-        ? {
-            for (final d in l.take(400))
-              if (d is String && _isDay(d)) d,
-          }
-        : md.holidays;
+    // Lọc rồi mới cắt 400 (như máy chủ).
+    final holidays = l is List ? l.whereType<String>().where(isUnitDay).take(400).toSet() : md.holidays;
     return UnitReminderConfig(
       before: before,
       hour: hour,
@@ -111,18 +116,24 @@ final class UnitReminderConfig {
 
   bool workday(String day) => !weekend.contains(_weekday(day)) && !holidays.contains(day);
 
-  /// Ngày làm việc gần nhất KHÔNG SAU `day` (lùi tối đa 31 ngày).
-  String? workdayOnOrBefore(String day) {
+  /// Ngày làm việc gần nhất KHÔNG SAU `day` (lùi tối đa 31 ngày). [memo] nhớ kết quả trong một lượt lập lịch.
+  String? workdayOnOrBefore(String day, [Map<String, String?>? memo]) {
+    if (memo != null && memo.containsKey(day)) return memo[day];
+    String? found;
     for (var i = 0; i <= 31; i++) {
       final d = addDays(day, -i);
-      if (workday(d)) return d;
+      if (workday(d)) {
+        found = d;
+        break;
+      }
     }
-    return null;
+    memo?[day] = found;
+    return found;
   }
 
   /// Mốc của văn bản hạn `due` gửi vào ngày `day` (như `mocHomNay`).
-  UnitReminderMark? markOn(String due, String day) {
-    if (!_isDay(due) || !workday(day)) return null;
+  UnitReminderMark? markOn(String due, String day, [Map<String, String?>? memo]) {
+    if (!isUnitDay(due) || !workday(day)) return null;
     if (day.compareTo(due) > 0) return overdue ? UnitReminderMark.overdue : null;
     final candidates = [
       (UnitReminderMark.dueToday, due),
@@ -130,7 +141,7 @@ final class UnitReminderConfig {
       if (before.contains(3)) (UnitReminderMark.threeDays, addDays(due, -3)),
     ];
     for (final (mark, target) in candidates) {
-      if (workdayOnOrBefore(target) == day) return mark;
+      if (workdayOnOrBefore(target, memo) == day) return mark;
     }
     return null;
   }
@@ -142,14 +153,19 @@ final class UnitReminderConfig {
   }
 }
 
-bool _isDay(String s) => RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s) && DateTime.tryParse(s) != null;
+/// `YYYY-MM-DD` có thật, năm 1900-2200 (như `laNgay` của máy chủ: không nhận ngày tràn kiểu 2026-02-30).
+bool isUnitDay(String s) {
+  final m = _dayPattern.firstMatch(s);
+  if (m == null) return false;
+  final (y, mo, d) = (int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+  if (y < 1900 || y > 2200) return false;
+  final x = DateTime.utc(y, mo, d);
+  return x.year == y && x.month == mo && x.day == d;
+}
 
 int _weekday(String day) => DateTime.parse('${day}T00:00:00Z').weekday;
 
-String addDays(String day, int n) {
-  final d = DateTime.parse('${day}T00:00:00Z').add(Duration(days: n));
-  return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-}
+String addDays(String day, int n) => _utcDay(DateTime.parse('${day}T00:00:00Z').add(Duration(days: n)));
 
 /// Ngày `YYYY-MM-DD` theo giờ Việt Nam của thời điểm `now`.
 String vietnamDay(DateTime now) => _utcDay(now.toUtc().add(const Duration(hours: 7)));
@@ -157,23 +173,41 @@ String vietnamDay(DateTime now) => _utcDay(now.toUtc().add(const Duration(hours:
 String _utcDay(DateTime u) =>
     '${u.year.toString().padLeft(4, '0')}-${u.month.toString().padLeft(2, '0')}-${u.day.toString().padLeft(2, '0')}';
 
-/// Khoá khử trùng lặp của một lượt nhắc - đúng khoá duy nhất `(van_ban, moc, ngay)` của máy chủ (người nhận luôn là mình).
+/// Khoá khử trùng lặp của một lượt nhắc - đúng khoá duy nhất `(van_ban, moc, ngay)` của máy chủ (người nhận luôn là mình; sổ gắn
+/// theo tài khoản).
 String unitReminderKey(String doc, UnitReminderMark mark, String day) => 'n|$doc|${mark.code}|$day';
 
 String unitNudgeKey(String id) => 'd|$id';
+
+UnitReminderMark? _markOfKey(String key) {
+  final p = key.split('|');
+  return p.length == 4 && p[0] == 'n' ? UnitReminderMark.parse(p[2]) : null;
+}
+
+/// Số đếm theo mốc của tập khoá nhắc.
+Map<UnitReminderMark, int> unitCountsOf(Iterable<String> keys) {
+  final out = <UnitReminderMark, int>{};
+  for (final k in keys) {
+    final m = _markOfKey(k);
+    if (m == null || m == UnitReminderMark.other) continue;
+    out[m] = (out[m] ?? 0) + 1;
+  }
+  return out;
+}
 
 // ------------------------------------------------------------------ lập kế hoạch (thuần)
 
 /// Một ô lịch cục bộ: các mốc của MÌNH rơi vào ngày `day`, giao hệ điều hành hiện lúc `at`.
 @immutable
 final class UnitSlot {
-  const UnitSlot({required this.id, required this.day, required this.at, required this.counts, required this.keys});
+  const UnitSlot({required this.id, required this.day, required this.at, required this.keys});
 
   final int id;
   final String day;
   final DateTime at;
-  final Map<UnitReminderMark, int> counts;
   final Set<String> keys;
+
+  Map<UnitReminderMark, int> get counts => unitCountsOf(keys);
 }
 
 /// Người nhận mốc `mark` của văn bản `d` theo luật máy chủ (`chayNhac`): chủ trì (mọi mốc; chưa có ⇒ trưởng bộ phận chủ trì nhận thay),
@@ -187,73 +221,83 @@ bool unitReminderFor(UnitDoc d, UnitReminderMark mark, String me, Map<String, Un
   return mark == UnitReminderMark.overdue && head;
 }
 
-/// Ô lịch cục bộ cho [unitSlotDays] ngày tới (gồm hôm nay nếu chưa qua giờ nhắc). Bỏ khoá đã thông báo ([done]).
+/// Khoá nhắc cục bộ của MÌNH vào ngày `day` (không xét giờ).
+Set<String> unitLocalKeysOn(
+  UnitSnapshot snapshot,
+  UnitReminderConfig config,
+  String day, [
+  Map<String, String?>? memo,
+]) {
+  final me = snapshot.me.id;
+  final keys = <String>{};
+  for (final d in snapshot.docs) {
+    if (!d.state.open || d.trashed || d.due == null) continue;
+    final mark = config.markOn(d.due!, day, memo);
+    if (mark == null || !unitReminderFor(d, mark, me, snapshot.people)) continue;
+    keys.add(unitReminderKey(d.id, mark, day));
+  }
+  return keys;
+}
+
+/// Ô lịch cục bộ cho [unitSlotDays] ngày tới (gồm hôm nay nếu chưa qua giờ nhắc VÀ máy chủ chưa gửi nhắc của hôm nay).
 List<UnitSlot> planUnitSlots({
   required UnitSnapshot snapshot,
   required UnitReminderConfig config,
   required DateTime now,
-  Set<String> done = const {},
 }) {
-  final me = snapshot.me.id;
   final today = vietnamDay(now);
-  final open = [
-    for (final d in snapshot.docs)
-      if (d.state.open && !d.trashed && d.due != null) d,
-  ];
+  final serverToday = snapshot.reminders.any((r) => r.recipient == snapshot.me.id && r.day == today);
+  final memo = <String, String?>{};
   final out = <UnitSlot>[];
   for (var k = 0; k < unitSlotDays; k++) {
     final day = addDays(today, k);
+    if (k == 0 && serverToday) continue;
     final at = config.at(day);
     if (!at.isAfter(now)) continue;
-    final counts = <UnitReminderMark, int>{};
-    final keys = <String>{};
-    for (final d in open) {
-      final mark = config.markOn(d.due!, day);
-      if (mark == null || !unitReminderFor(d, mark, me, snapshot.people)) continue;
-      final key = unitReminderKey(d.id, mark, day);
-      if (done.contains(key)) continue;
-      keys.add(key);
-      counts[mark] = (counts[mark] ?? 0) + 1;
-    }
+    final keys = unitLocalKeysOn(snapshot, config, day, memo);
     if (keys.isEmpty) continue;
-    out.add(UnitSlot(id: unitSlotIdBase + k, day: day, at: at, counts: counts, keys: keys));
+    out.add(UnitSlot(id: unitSlotId(day), day: day, at: at, keys: keys));
   }
   return out;
 }
 
-/// Việc trực tiếp cần thông báo ngay: nhắc máy chủ hôm nay + đôn đốc tới mình trong 24 giờ chưa xem, chưa có trong [done].
-({List<UnitReminder> reminders, List<UnitNudge> nudges}) freshUnitAlerts({
-  required UnitSnapshot snapshot,
-  required DateTime now,
-  Set<String> done = const {},
-}) {
+/// Nhắc máy chủ của hôm nay gửi cho mình (văn bản còn đang làm, hoặc bản tổng hợp).
+List<UnitReminder> unitServerToday(UnitSnapshot snapshot, DateTime now) {
   final me = snapshot.me.id;
   final today = vietnamDay(now);
   final open = {
     for (final d in snapshot.docs)
       if (d.state.open && !d.trashed) d.id,
   };
-  final reminders = [
+  return [
     for (final r in snapshot.reminders)
       if (r.recipient == me &&
           r.day == today &&
           r.mark != UnitReminderMark.other &&
-          (r.mark == UnitReminderMark.summary || open.contains(r.doc)) &&
-          !done.contains(unitReminderKey(r.doc, r.mark, r.day)))
+          (r.mark == UnitReminderMark.summary || open.contains(r.doc)))
         r,
   ];
-  final nudges = [
+}
+
+/// Đôn đốc tới mình trong 24 giờ, chưa xem, văn bản còn đang làm.
+List<UnitNudge> unitNudgesToNotify(UnitSnapshot snapshot, DateTime now) {
+  final me = snapshot.me.id;
+  final open = {
+    for (final d in snapshot.docs)
+      if (d.state.open && !d.trashed) d.id,
+  };
+  return [
     for (final n in snapshot.nudges)
       if (n.recipient == me &&
           !n.seen &&
           open.contains(n.doc) &&
           n.sentAt != null &&
-          now.difference(n.sentAt!) < unitNudgeNotifyWindow &&
-          !done.contains(unitNudgeKey(n.id)))
+          now.difference(n.sentAt!) < unitNudgeNotifyWindow)
         n,
   ];
-  return (reminders: reminders, nudges: nudges);
 }
+
+String _reminderKey(UnitReminder r) => unitReminderKey(r.doc, r.mark, r.day);
 
 /// Nội dung số đếm theo mốc (gấp trước).
 String describeUnitCounts(AppLocalizations l, Map<UnitReminderMark, int> counts) => [
@@ -284,70 +328,78 @@ final class SettingsUnitAlertStore implements UnitAlertStore {
   Future<void> write(String? value) => settings.setUnitAlertLedger(value);
 }
 
-/// Sổ: khoá đã thông báo (⇒ ngày `YYYY-MM-DD` để dọn) và các ô lịch cục bộ đang giao hệ điều hành.
+typedef UnitLedgerSlot = ({int id, String day, DateTime at, Set<String> keys});
+
+/// Sổ của MỘT tài khoản: khoá đã thông báo trực tiếp (⇒ ngày `YYYY-MM-DD` để dọn) và các ô lịch cục bộ đã giao hệ điều hành.
 final class UnitAlertLedger {
-  UnitAlertLedger({Map<String, String>? done, List<({String day, DateTime at, Set<String> keys})>? slots})
+  UnitAlertLedger({required this.account, Map<String, String>? done, List<UnitLedgerSlot>? slots})
     : done = done ?? {},
       slots = slots ?? [];
 
+  final String account;
   final Map<String, String> done;
-  final List<({String day, DateTime at, Set<String> keys})> slots;
+  final List<UnitLedgerSlot> slots;
 
-  static UnitAlertLedger parse(String? raw) {
+  /// Sổ hỏng hoặc của tài khoản khác ⇒ sổ mới.
+  static UnitAlertLedger parse(String? raw, String account) {
     try {
       final j = raw == null ? null : jsonDecode(raw);
-      if (j is! Map || j['v'] != 1) return UnitAlertLedger();
+      if (j is! Map || j['v'] != 1 || j['account'] != account) return UnitAlertLedger(account: account);
       final done = <String, String>{
         for (final e in (j['done'] as Map? ?? const {}).entries)
           if (e.key is String && e.value is String) e.key as String: e.value as String,
       };
-      final slots = [
+      final slots = <UnitLedgerSlot>[
         for (final s in (j['slots'] as List? ?? const []))
-          if (s is Map && s['day'] is String && s['at'] is int && s['keys'] is List)
+          if (s is Map && s['id'] is int && s['day'] is String && s['at'] is int && s['keys'] is List)
             (
+              id: s['id'] as int,
               day: s['day'] as String,
               at: DateTime.fromMillisecondsSinceEpoch(s['at'] as int, isUtc: true),
-              keys: {
-                for (final k in s['keys'] as List)
-                  if (k is String) k,
-              },
+              keys: (s['keys'] as List).whereType<String>().toSet(),
             ),
       ];
-      return UnitAlertLedger(done: done, slots: slots);
+      return UnitAlertLedger(account: account, done: done, slots: slots);
     } on Object {
-      return UnitAlertLedger();
+      return UnitAlertLedger(account: account);
     }
   }
 
   String encode() => jsonEncode({
     'v': 1,
+    'account': account,
     'done': done,
     'slots': [
-      for (final s in slots) {'day': s.day, 'at': s.at.millisecondsSinceEpoch, 'keys': s.keys.toList()},
+      for (final s in slots)
+        {'id': s.id, 'day': s.day, 'at': s.at.millisecondsSinceEpoch, 'keys': s.keys.toList()..sort()},
     ],
   });
-
-  /// Ô đã tới giờ ⇒ hệ điều hành đã hiện: khoá của nó coi như đã thông báo.
-  void absorbFired(DateTime now) {
-    for (final s in slots.where((s) => !s.at.isAfter(now))) {
-      for (final k in s.keys) {
-        done[k] = s.day;
-      }
-    }
-    slots.removeWhere((s) => !s.at.isAfter(now));
-  }
 
   void prune(DateTime now) {
     final keep = addDays(vietnamDay(now), -unitLedgerKeepDays);
     done.removeWhere((_, day) => day.compareTo(keep) < 0);
+    // Ô đã qua chỉ cần cho hôm nay (gộp số đếm khi nhắc máy chủ về).
+    final today = vietnamDay(now);
+    slots.removeWhere((s) => s.day.compareTo(today) < 0);
   }
+}
+
+bool _sameSlots(Iterable<UnitLedgerSlot> a, List<UnitSlot> b) {
+  final x = a.toList();
+  if (x.length != b.length) return false;
+  for (var i = 0; i < x.length; i++) {
+    if (x[i].id != b[i].id || x[i].at != b[i].at || !setEquals(x[i].keys, b[i].keys)) return false;
+  }
+  return true;
 }
 
 // ------------------------------------------------------------------ bộ điều phối
 
-/// Giữ thông báo khớp bản đệm chế độ Đơn vị ([UnitWorkController]): chạy lại khi ảnh chụp đổi và khi app quay lại tiền cảnh (qua ngày mới).
+/// Giữ thông báo khớp bản đệm chế độ Đơn vị ([UnitWorkController]) của tài khoản [account]: chạy lại khi ảnh chụp đổi và khi app quay
+/// lại tiền cảnh (qua ngày mới).
 class UnitAlerts with WidgetsBindingObserver {
   UnitAlerts({
+    required this.account,
     required this.source,
     required this.read,
     required this.notifier,
@@ -355,6 +407,8 @@ class UnitAlerts with WidgetsBindingObserver {
     required this.localizations,
     required this.now,
   });
+
+  final String account;
 
   /// Báo khi ảnh chụp đổi ([UnitWorkController]).
   final Listenable source;
@@ -368,11 +422,11 @@ class UnitAlerts with WidgetsBindingObserver {
 
   bool _attached = false;
   bool _disposed = false;
-  bool _running = false;
   bool _again = false;
+  Future<void>? _run;
 
   void attach() {
-    if (_attached) return;
+    if (_attached || _disposed) return;
     _attached = true;
     source.addListener(_onChange);
     WidgetsBinding.instance.addObserver(this);
@@ -387,82 +441,107 @@ class UnitAlerts with WidgetsBindingObserver {
   }
 
   /// Chạy một lượt; gọi chồng ⇒ thêm đúng một lượt sau lượt hiện tại.
-  Future<void> sync() async {
-    if (_running) {
+  Future<void> sync() {
+    if (_disposed) return Future.value();
+    if (_run case final r?) {
       _again = true;
-      return;
+      return r;
     }
-    _running = true;
-    try {
-      do {
-        _again = false;
-        await _once();
-      } while (_again && !_disposed);
-    } finally {
-      _running = false;
-    }
+    return _run = _loop().whenComplete(() => _run = null);
+  }
+
+  Future<void> _loop() async {
+    do {
+      _again = false;
+      await _once();
+    } while (_again && !_disposed);
   }
 
   Future<void> _once() async {
     final snapshot = read();
-    if (_disposed || snapshot == null || !notifier.supported) return;
+    if (_disposed || snapshot == null || snapshot.me.id != account || !notifier.supported) return;
     try {
-      if (!await notifier.permitted()) return;
+      if (!await notifier.permitted() || _disposed) return;
       final now = this.now().toUtc();
-      final ledger = UnitAlertLedger.parse(await store.read());
-      ledger.absorbFired(now);
-      final fresh = freshUnitAlerts(snapshot: snapshot, now: now, done: ledger.done.keys.toSet());
+      final raw = await store.read();
+      final ledger = UnitAlertLedger.parse(raw, account);
       final l = localizations;
-      if (fresh.reminders.isNotEmpty) {
-        final counts = <UnitReminderMark, int>{};
-        for (final r in fresh.reminders) {
-          counts[r.mark] = (counts[r.mark] ?? 0) + 1;
-          ledger.done[unitReminderKey(r.doc, r.mark, r.day)] = r.day;
-        }
+      final today = vietnamDay(now);
+      final config = UnitReminderConfig.parse(snapshot.reminderConfig);
+
+      // 1. Lịch cục bộ: chỉ huỷ ô CÒN CHỜ (chưa tới giờ) - ô đã qua giờ có thể đang hiện hoặc Android sắp hiện trễ, không gỡ.
+      final slots = planUnitSlots(snapshot: snapshot, config: config, now: now);
+      final pending = ledger.slots.where((s) => s.at.isAfter(now));
+      if (!_sameSlots(pending, slots)) {
+        if (_disposed) return;
+        await notifier.replace(
+          {for (final s in pending) s.id, for (final s in slots) s.id},
+          [
+            for (final s in slots)
+              ReminderNotice(
+                id: s.id,
+                at: s.at,
+                title: l.reminderTitle,
+                body: describeUnitCounts(l, s.counts),
+                payload: unitPayloadHome,
+              ),
+          ],
+        );
+      }
+      ledger.slots
+        ..removeWhere((s) => s.at.isAfter(now))
+        ..addAll([for (final s in slots) (id: s.id, day: s.day, at: s.at, keys: s.keys)]);
+
+      // 2. Nhắc máy chủ hôm nay mới về ⇒ THAY thông báo của ngày (mã của ô hôm nay), số đếm gộp với ô cục bộ hôm nay đã qua giờ.
+      final serverToday = unitServerToday(snapshot, now);
+      if (serverToday.any((r) => !ledger.done.containsKey(_reminderKey(r)))) {
+        final fired = ledger.slots.where((s) => s.day == today && !s.at.isAfter(now)).expand((s) => s.keys);
+        final keys = {for (final r in serverToday) _reminderKey(r), ...fired};
+        if (_disposed) return;
         await notifier.show(
-          unitReminderNoticeId,
+          unitSlotId(today),
           l.reminderTitle,
-          describeUnitCounts(l, counts),
+          describeUnitCounts(l, unitCountsOf(keys)),
           payload: unitPayloadHome,
           channel: NoticeChannel.reminders,
         );
-      }
-      if (fresh.nudges.isNotEmpty) {
-        final today = vietnamDay(now);
-        for (final n in fresh.nudges) {
-          ledger.done[unitNudgeKey(n.id)] = today;
+        for (final k in keys) {
+          ledger.done[k] = today;
         }
+      }
+
+      // 3. Đôn đốc mới ⇒ một thông báo, số đếm gộp mọi đôn đốc chưa xem trong 24 giờ.
+      final nudges = unitNudgesToNotify(snapshot, now);
+      if (nudges.any((n) => !ledger.done.containsKey(unitNudgeKey(n.id)))) {
+        if (_disposed) return;
         await notifier.show(
           unitNudgeNoticeId,
           l.unitNotifyNudgeTitle,
-          l.unitNotifyNudgeBody(fresh.nudges.length),
+          l.unitNotifyNudgeBody(nudges.length),
           payload: unitPayloadHome,
           channel: NoticeChannel.nudges,
         );
+        for (final n in nudges) {
+          ledger.done[unitNudgeKey(n.id)] = today;
+        }
       }
-      final config = UnitReminderConfig.parse(snapshot.reminderConfig);
-      final slots = planUnitSlots(snapshot: snapshot, config: config, now: now, done: ledger.done.keys.toSet());
-      await notifier.replace(unitSlotIds, [
-        for (final s in slots)
-          ReminderNotice(
-            id: s.id,
-            at: s.at,
-            title: l.reminderTitle,
-            body: describeUnitCounts(l, s.counts),
-            payload: unitPayloadHome,
-          ),
-      ]);
-      ledger.slots
-        ..clear()
-        ..addAll([for (final s in slots) (day: s.day, at: s.at, keys: s.keys)]);
+
       ledger.prune(now);
-      if (!_disposed) await store.write(ledger.encode());
+      final next = ledger.encode();
+      if (!_disposed && next != raw) await store.write(next);
     } on Object {
       // Thông báo là phụ: lỗi hệ điều hành/kho không được làm hỏng chế độ Đơn vị. Lượt kế (đổi dữ liệu, quay lại app) thử lại.
     }
   }
 
+  /// Ngừng nghe và CHỜ lượt đang chạy dở xong - gọi trước [clearUnitAlerts] để lượt cũ không lập lại lịch sau khi đã dọn.
+  Future<void> close() async {
+    dispose();
+    if (_run case final r?) await r;
+  }
+
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     if (_attached) {
       source.removeListener(_onChange);
@@ -471,10 +550,10 @@ class UnitAlerts with WidgetsBindingObserver {
   }
 }
 
-/// Rời đơn vị / thu hồi: huỷ lịch nhắc cục bộ và xoá sổ.
+/// Rời đơn vị / thu hồi / đổi tài khoản: huỷ lịch nhắc cục bộ, gỡ thông báo đơn vị đang hiện, xoá sổ.
 Future<void> clearUnitAlerts(ReminderNotifier notifier, UnitAlertStore store) async {
   try {
-    if (notifier.supported) await notifier.replace(unitSlotIds, const []);
+    if (notifier.supported) await notifier.replace([...unitSlotIds, unitNudgeNoticeId], const []);
     await store.write(null);
   } on Object {
     // Thông báo là phụ - không chặn rời đơn vị.

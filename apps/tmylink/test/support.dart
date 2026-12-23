@@ -141,6 +141,9 @@ final class FakeNotifier implements ReminderNotifier {
   int replaces = 0;
   Object? failWith;
   final scheduled = <int, ReminderNotice>{};
+
+  /// Mọi mã đã bị huỷ qua [replace] (theo thứ tự).
+  final cancelled = <int>[];
   final tapController = StreamController<String>();
 
   @override
@@ -156,7 +159,10 @@ final class FakeNotifier implements ReminderNotifier {
   Future<void> replace(Iterable<int> slots, List<ReminderNotice> notices) async {
     if (failWith != null) throw failWith!;
     replaces++;
+    // Như plugin thật: `cancel(id)` gỡ cả lịch đang chờ LẪN thông báo đang hiện cùng mã.
+    cancelled.addAll(slots);
     slots.forEach(scheduled.remove);
+    slots.forEach(shown.remove);
     for (final n in notices) {
       scheduled[n.id] = n;
     }

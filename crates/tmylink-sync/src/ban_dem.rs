@@ -395,10 +395,12 @@ impl BanDem {
 
     /// Xoá nhắc (`nhac`) có `ngay` cũ hơn [`NHAC_GIU_NGAY`] ngày tính theo giờ Việt Nam lúc `bay_gio_ms`. Máy chủ xoá nhắc cũ trong
     /// bảo trì hằng ngày nhưng KHÔNG gửi `xoa` (dong-bo.md mục 5) - không dọn thì bản đệm tích mãi, và nhắc cũ còn trống `da_toi`
-    /// bị gửi lại mỗi kết nối. Nhắc thiếu/sai `ngay` giữ nguyên (so chuỗi `YYYY-MM-DD`). Trả số bản ghi đã xoá.
+    /// bị gửi lại mỗi kết nối. Nhắc thiếu `ngay` hoặc `ngay` không phải chuỗi giữ nguyên (so chuỗi `YYYY-MM-DD`; trong SQLite số luôn
+    /// nhỏ hơn chuỗi nên phải lọc kiểu). Trả số bản ghi đã xoá.
     pub fn don_nhac_cu(&mut self, bay_gio_ms: i64) -> KetQua<usize> {
         let n = self.conn.execute(
             "DELETE FROM ban_ghi WHERE kieu = 'nhac'
+               AND json_type(du_lieu, '$.ngay') = 'text'
                AND json_extract(du_lieu, '$.ngay') < date(?1 / 1000, 'unixepoch', '+7 hours', ?2)",
             params![bay_gio_ms, format!("-{NHAC_GIU_NGAY} days")],
         )?;
@@ -1038,19 +1040,27 @@ mod tests {
         let (_d, mut b) = mo();
         // 2026-12-23 17:30 UTC = 2026-12-24 00:30 giờ VN ⇒ mốc giữ = 2026-10-25 (60 ngày trước 24/12).
         let luc = 1_798_047_000_000_i64;
-        let (cu, bien, moi, sai, dd) = (uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi());
+        let (cu, bien, moi, sai, dd, so) = (
+            uuid_moi(),
+            uuid_moi(),
+            uuid_moi(),
+            uuid_moi(),
+            uuid_moi(),
+            uuid_moi(),
+        );
         for x in [
             ghi(Kieu::Nhac, &cu, 1, r#"{"ngay":"2026-10-24"}"#),
             ghi(Kieu::Nhac, &bien, 2, r#"{"ngay":"2026-10-25"}"#),
             ghi(Kieu::Nhac, &moi, 3, r#"{"ngay":"2026-12-24"}"#),
             ghi(Kieu::Nhac, &sai, 4, r#"{"moc":"dung_han"}"#),
+            ghi(Kieu::Nhac, &so, 6, r#"{"ngay":20201224}"#),
             ghi(Kieu::DonDoc, &dd, 5, r#"{"ngay":"2020-01-01"}"#),
         ] {
             assert!(b.ap_ban_ghi(&x).unwrap());
         }
         assert_eq!(b.don_nhac_cu(luc).unwrap(), 1, "chỉ nhắc trước mốc giữ");
         assert!(b.doc(Kieu::Nhac, &cu).unwrap().is_none());
-        for id in [&bien, &moi, &sai] {
+        for id in [&bien, &moi, &sai, &so] {
             assert!(b.doc(Kieu::Nhac, id).unwrap().is_some(), "giữ {id}");
         }
         assert!(b.doc(Kieu::DonDoc, &dd).unwrap().is_some(), "không đụng đôn đốc");

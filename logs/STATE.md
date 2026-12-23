@@ -25,7 +25,8 @@
 - **23/12 - TT5 mốc B3a (thông báo + lịch cục bộ) trên nhánh `tt5/moc-b3-thong-bao`**: B3 chia B3a/B3b/B3c (chi tiết PLAN TT5). B3a: lõi Rust
   `BanDem::don_nhac_cu` (nhắc > 60 ngày, gọi mỗi lượt nối) + 3 test (dọn nhắc, > 100 mã chia lô + nối lại gửi lại, `4400` lùi dần); app
   `unit_alerts.dart` (thông báo chỉ số đếm, kênh `unit_nudges`, lịch cục bộ dự phòng 14 ngày, khử trùng lặp `(van_ban, moc, ngay)`), thẻ "Bật
-  thông báo". `cargo test -p tmylink-sync` + clippy ĐẠT; `unit_alerts_test.dart` 13/13 (thử ngược đỏ).
+  thông báo". PR #166: rà opus lượt 1 KHÔNG ĐẠT (1 cao, 3 TB, 4 thấp) ⇒ sửa hết (mã thông báo theo ngày dùng chung, chỉ huỷ ô còn chờ, `close()`
+  chờ lượt dở, sổ gắn tài khoản...; chi tiết PLAN). `cargo test -p tmylink-sync` + clippy ĐẠT; `unit_alerts_test.dart` 19/19 (thử ngược đỏ).
   **Bước kế: B3b Windows khay**, rồi B3c Android WorkManager (cần kênh khoá thiết bị ở engine nền + chặn hai `UnitSync` cùng bản đệm).
 
 - **23/12 - TT5 mốc B2 (giao diện) trên nhánh `tt5/moc-b2-giao-dien`**: nút Đôn đốc + hộp chọn người nhận, bảng biên nhận phương án A, thẻ

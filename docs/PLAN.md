@@ -1039,7 +1039,11 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > không dừng, (a) ghi `dong-bo.md`; app `unit_alerts.dart`: thông báo trực tiếp CHỈ số đếm (nhắc hôm nay, đôn đốc 24 giờ chưa xem; kênh Android
 > riêng `unit_nudges` mức cao, `private`), lịch cục bộ dự phòng 14 ngày bản Dart của `nhac.ts` (người nhận như `chayNhac`, trừ `tong_hop`),
 > khử trùng lặp theo `(van_ban, moc, ngay)` bằng sổ trong SharedPreferences (60 ngày, xoá khi rời/thu hồi), thẻ "Bật thông báo" ở màn chính
-> Đơn vị (giải thích trước khi hỏi quyền). Test `unit_alerts_test.dart` 13 ca (thử ngược đỏ). **B3b - Windows khay**: đóng cửa sổ ở chế độ
+> Đơn vị (giải thích trước khi hỏi quyền). Rà opus PR #166 lượt 1 KHÔNG ĐẠT (1 cao: `replace` huỷ cả 14 mã ⇒ gỡ thông báo đã hiện
+> khi nhắc máy chủ về; 3 TB: race rời đơn vị, sổ không gắn tài khoản, lập lịch lại mỗi lần; 4 thấp) ⇒ sửa hết: mã thông báo cố định theo
+> ngày dùng chung cho ô cục bộ + nhắc máy chủ (thay, gộp số đếm), chỉ huỷ ô còn chờ, `close()` chờ lượt dở, sổ gắn tài khoản, bỏ qua khi
+> kế hoạch không đổi, đọc cấu hình như `laNgay`, dọn nhắc Rust không chặn lượt nối + chỉ `ngay` dạng chuỗi. Test `unit_alerts_test.dart`
+> 19 ca (thử ngược 3 lỗi chính đều đỏ) + test tích hợp `moi_luot_noi_don_nhac_cu_va_bao_du_lieu_doi`. **B3b - Windows khay**: đóng cửa sổ ở chế độ
 > Đơn vị ⇒ thu xuống khay giữ WebSocket, menu Mở/Thoát, tuỳ chọn khởi động cùng Windows (bật mặc định ở chế độ Đơn vị, khoá `HKCU\...\Run`).
 > **B3c - Android chạy nền**: WorkManager 15 phút (khi không có FCM) mở `UnitSync` ngắn ⇒ kéo + hiện thông báo + gửi `da_toi` rồi dừng; cần
 > kênh khoá thiết bị đăng ký được ở engine nền (hiện ở `MainActivity`), chặn hai `UnitSync` cùng bản đệm trong một tiến trình (giao diện mở thì

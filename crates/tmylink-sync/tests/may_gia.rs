@@ -888,3 +888,37 @@ async fn ws_4400_lui_dan_roi_noi_lai_khong_dung() {
     assert_eq!(t.may.dem("WS "), 2, "nhật ký {:?}", t.may.nhat_ky());
     assert!(t.dung_va_cho().await.is_ok());
 }
+
+/// TT5 B3: mỗi lượt nối dọn nhắc cũ hơn 60 ngày (máy chủ xoá không gửi `xoa`) và báo giao diện vẽ lại; nhắc mới giữ.
+#[tokio::test(start_paused = true)]
+async fn moi_luot_noi_don_nhac_cu_va_bao_du_lieu_doi() {
+    // Đồng hồ ảo bắt đầu 2025-12-17 19:33 UTC = 2025-12-18 giờ VN ⇒ mốc giữ 2025-10-19.
+    let (cu, moi) = (uuid_moi(), uuid_moi());
+    let nhac = |id: &str, ngay: &str| BanGhi {
+        kieu: Kieu::Nhac,
+        id: id.into(),
+        version: 1,
+        seq: 1,
+        du_lieu: json!({"ngay": ngay, "moc": "dung_han"})
+            .as_object()
+            .unwrap()
+            .clone(),
+    };
+    let mut t = dung(
+        &[nhac(&cu, "2025-10-17"), nhac(&moi, "2025-12-17")],
+        Box::new(khong_co),
+        vec![Ok(vec![])],
+    );
+    let da = t.cho(truc_tuyen).await;
+    assert!(
+        da.iter().any(|s| matches!(s, SuKien::DuLieuDoi(x) if x.xoa == 1)),
+        "{da:?}"
+    );
+    t.dk.voi_ban_dem(|b| {
+        assert!(b.doc(Kieu::Nhac, &cu)?.is_none());
+        assert!(b.doc(Kieu::Nhac, &moi)?.is_some());
+        Ok(())
+    })
+    .unwrap();
+    assert!(t.dung_va_cho().await.is_ok());
+}

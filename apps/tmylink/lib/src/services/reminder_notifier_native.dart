@@ -102,6 +102,8 @@ final class LocalReminderNotifier implements ReminderNotifier {
           title,
           importance: importance,
           priority: importance == Importance.high ? Priority.high : Priority.defaultPriority,
+          // Nhắc máy chủ THAY ô cục bộ cùng ngày (cùng mã, unit_alerts.dart): còn đang hiện thì cập nhật lặng lẽ, không kêu lại.
+          onlyAlertOnce: channel == NoticeChannel.reminders,
           // Màn khoá chỉ hiện "có thông báo" (THREAT_MODEL T20, T58); nội dung vốn chỉ là số đếm.
           visibility: NotificationVisibility.private,
           category: category,
