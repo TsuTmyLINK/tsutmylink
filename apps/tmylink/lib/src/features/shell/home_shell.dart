@@ -18,6 +18,7 @@ import '../documents/document_form.dart';
 import '../documents/documents_page.dart';
 import '../settings/settings_page.dart';
 import '../unit/unit_activation_page.dart';
+import '../unit_work/unit_alerts.dart';
 import '../unit_work/unit_documents.dart';
 import '../unit_work/unit_home.dart';
 import '../unit_work/unit_status.dart';
@@ -50,6 +51,9 @@ class _HomeShellState extends State<HomeShell> {
   UnitRepository? _unitData;
   UnitProfile? _unitProfile;
   UnitWorkController? _unit;
+
+  /// Thông báo cục bộ chế độ Đơn vị (TT5 B3) - sống cùng [_unit].
+  UnitAlerts? _unitAlerts;
   UnitPhase? _unitPhase;
   SettingsStore? _settings;
 
@@ -134,12 +138,31 @@ class _HomeShellState extends State<HomeShell> {
     if (p != null && _unit != null && _unitProfile?.account == p.account) return;
     if (p == null && _unit == null) return;
     _unit?.closePages();
+    final scope = AppScope.of(context);
+    final l = AppLocalizations.of(context);
+    _unitAlerts?.dispose();
+    _unitAlerts = null;
+    final store = SettingsUnitAlertStore(scope.settings);
     setState(() {
       _unit?.dispose();
       _unitProfile = p;
       _unit = p == null ? null : UnitWorkController(repo: data, profile: p);
       _unitIndex = 0;
     });
+    final c = _unit;
+    if (c == null) {
+      // Rời đơn vị / thu hồi / đổi tài khoản: huỷ lịch nhắc cục bộ của tài khoản cũ.
+      unawaited(clearUnitAlerts(scope.platform.notifier, store));
+      return;
+    }
+    _unitAlerts = UnitAlerts(
+      source: c,
+      read: () => c.snapshot,
+      notifier: scope.platform.notifier,
+      store: store,
+      localizations: l,
+      now: scope.platform.now,
+    )..attach();
   }
 
   Future<void> _setUnitMode(bool on) async {
@@ -227,6 +250,7 @@ class _HomeShellState extends State<HomeShell> {
     _openDashboard?.removeListener(_showDashboard);
     _unitData?.removeListener(_onUnitStatus);
     _settings?.removeListener(_onSettings);
+    _unitAlerts?.dispose();
     _unit?.dispose();
     super.dispose();
   }

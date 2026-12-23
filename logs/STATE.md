@@ -22,6 +22,12 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **23/12 - TT5 mốc B3a (thông báo + lịch cục bộ) trên nhánh `tt5/moc-b3-thong-bao`**: B3 chia B3a/B3b/B3c (chi tiết PLAN TT5). B3a: lõi Rust
+  `BanDem::don_nhac_cu` (nhắc > 60 ngày, gọi mỗi lượt nối) + 3 test (dọn nhắc, > 100 mã chia lô + nối lại gửi lại, `4400` lùi dần); app
+  `unit_alerts.dart` (thông báo chỉ số đếm, kênh `unit_nudges`, lịch cục bộ dự phòng 14 ngày, khử trùng lặp `(van_ban, moc, ngay)`), thẻ "Bật
+  thông báo". `cargo test -p tmylink-sync` + clippy ĐẠT; `unit_alerts_test.dart` 13/13 (thử ngược đỏ).
+  **Bước kế: B3b Windows khay**, rồi B3c Android WorkManager (cần kênh khoá thiết bị ở engine nền + chặn hai `UnitSync` cùng bản đệm).
+
 - **23/12 - TT5 mốc B2 (giao diện) trên nhánh `tt5/moc-b2-giao-dien`**: nút Đôn đốc + hộp chọn người nhận, bảng biên nhận phương án A, thẻ
   đôn đốc gửi cho mình (Đã xem/Phản hồi), thẻ Nhắc việc ở màn chính (chi tiết PLAN TT5). Máy đã có lại Flutter 3.50.3 ghim
   (`~/.local/share/flutter-3.50.3`) ⇒ test app chạy được ở máy. Test Đơn vị + golden + l10n ĐẠT. **Bước kế: B3 chạy nền** (thông báo cục bộ,

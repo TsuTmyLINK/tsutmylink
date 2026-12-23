@@ -168,9 +168,20 @@ final class FakeNotifier implements ReminderNotifier {
   /// Thông báo tức thì đã hiện (giám sát).
   final shown = <int, (String, String, String)>{};
 
+  /// Kênh của từng thông báo tức thì.
+  final channels = <int, NoticeChannel>{};
+
   @override
-  Future<void> show(int id, String title, String body, {required String payload}) async {
+  Future<void> show(
+    int id,
+    String title,
+    String body, {
+    required String payload,
+    NoticeChannel channel = NoticeChannel.monitor,
+  }) async {
+    if (failWith != null) throw failWith!;
     shown[id] = (title, body, payload);
+    channels[id] = channel;
   }
 }
 

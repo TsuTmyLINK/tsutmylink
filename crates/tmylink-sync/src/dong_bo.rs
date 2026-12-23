@@ -249,6 +249,18 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         self.bd()?.dat_keo_cuoi_ms(bay_gio)
     }
 
+    /// Dọn nhắc cũ hơn 60 ngày mỗi lượt nối (máy chủ xoá không gửi `xoa`); có xoá ⇒ báo giao diện vẽ lại.
+    fn don_nhac_cu(&self) -> KetQua<()> {
+        let xoa = self.bd()?.don_nhac_cu((self.dong_ho)())?;
+        if xoa > 0 {
+            self.phat(SuKien::DuLieuDoi(TomTat {
+                xoa,
+                ..TomTat::default()
+            }));
+        }
+        Ok(())
+    }
+
     fn phat(&self, s: SuKien) {
         let _ = self.bao.send(s);
     }
@@ -374,6 +386,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
     // ------------------------------------------------------------ một lượt nối
 
     async fn mot_luot(&mut self) -> KetQua<Het> {
+        self.don_nhac_cu()?;
         let phien = self.phien().await?;
         if self.bd()?.con_tro()?.is_none() {
             self.anh_chup(&phien).await?;

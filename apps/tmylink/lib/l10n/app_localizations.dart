@@ -1432,6 +1432,42 @@ abstract class AppLocalizations {
   /// **'Chưa lập được lịch nhắc. Bấm Thử lại; nếu vẫn lỗi, tắt rồi bật lại nhắc việc.'**
   String get reminderFailed;
 
+  /// No description provided for @uwNotifyExplain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật thông báo để nhận đôn đốc và nhắc việc khi không mở app. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.'**
+  String get uwNotifyExplain;
+
+  /// No description provided for @uwNotifyEnable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật thông báo'**
+  String get uwNotifyEnable;
+
+  /// No description provided for @uwNotifyDenied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông báo đang bị tắt. Bật lại trong Cài đặt của máy để nhận đôn đốc.'**
+  String get uwNotifyDenied;
+
+  /// Tiêu đề thông báo đôn đốc (chế độ Đơn vị). Không chứa nội dung văn bản (T20).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đôn đốc mới'**
+  String get unitNotifyNudgeTitle;
+
+  /// No description provided for @unitNotifyNudgeBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, other{Bạn có {count} đôn đốc mới - mở app để xem}}'**
+  String unitNotifyNudgeBody(int count);
+
+  /// No description provided for @unitNotifySummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có văn bản quá hạn trong phạm vi theo dõi'**
+  String get unitNotifySummary;
+
   /// No description provided for @reminderTitle.
   ///
   /// In vi, this message translates to:

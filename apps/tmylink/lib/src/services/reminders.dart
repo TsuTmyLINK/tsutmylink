@@ -136,11 +136,32 @@ int _daysBetween(DateTime a, DateTime b) =>
 /// Nội dung đã dịch, sẵn sàng giao cho hệ điều hành.
 @immutable
 final class ReminderNotice {
-  const ReminderNotice({required this.id, required this.at, required this.title, required this.body});
+  const ReminderNotice({
+    required this.id,
+    required this.at,
+    required this.title,
+    required this.body,
+    this.payload = reminderPayloadDocuments,
+  });
   final int id;
   final DateTime at;
   final String title;
   final String body;
+
+  /// Bấm thông báo ⇒ phát payload này qua [ReminderNotifier.taps].
+  final String payload;
+}
+
+/// Kênh thông báo (Android: mỗi kênh người dùng bật/tắt riêng trong Cài đặt hệ thống).
+enum NoticeChannel {
+  /// Giám sát truy cập (P6).
+  monitor,
+
+  /// Nhắc việc theo hạn (P5 Trên máy + nhắc của chế độ Đơn vị).
+  reminders,
+
+  /// Đôn đốc của lãnh đạo / trưởng bộ phận (chế độ Đơn vị, TT5).
+  nudges,
 }
 
 ReminderNotice describeReminder(AppLocalizations l, PlannedReminder r) {
@@ -165,7 +186,13 @@ abstract interface class ReminderNotifier {
   Future<bool> requestPermission();
 
   /// Hiện ngay một thông báo (giám sát truy cập). Cùng [id] ⇒ thay thông báo cũ.
-  Future<void> show(int id, String title, String body, {required String payload});
+  Future<void> show(
+    int id,
+    String title,
+    String body, {
+    required String payload,
+    NoticeChannel channel = NoticeChannel.monitor,
+  });
 
   /// Huỷ mọi mã trong [slots] rồi lập [notices].
   Future<void> replace(Iterable<int> slots, List<ReminderNotice> notices);

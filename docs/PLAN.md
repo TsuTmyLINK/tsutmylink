@@ -1034,6 +1034,18 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > vắng, văn bản xong/huỷ, thứ tự nhắc, hẹn vẽ lại theo văn bản, `qua_nhieu`). Lượt 2 ĐẠT CÓ GÓP Ý (1 TB, 2 thấp) ⇒ sửa: thẻ đôn đốc khoá
 > theo mã (không thừa hưởng "đã bấm Đã xem"), trả lại nút khi không xếp được lệnh; "Việc của tôi" vẽ lại đúng mốc 2 giờ; hẹn vẽ lại bỏ văn bản đã xong.
 
+> B3 chia 3 phần (agent chọn 23/12): **B3a - thông báo + lịch cục bộ** (nhánh `tt5/moc-b3-thong-bao`): lõi Rust dọn nhắc `ngay` cũ hơn 60
+> ngày mỗi lượt nối (`BanDem::don_nhac_cu`, giờ VN tính trong SQLite) + test góp ý B1 (b) > 100 mã chia lô / nối lại gửi lại, (c) `4400` lùi dần
+> không dừng, (a) ghi `dong-bo.md`; app `unit_alerts.dart`: thông báo trực tiếp CHỈ số đếm (nhắc hôm nay, đôn đốc 24 giờ chưa xem; kênh Android
+> riêng `unit_nudges` mức cao, `private`), lịch cục bộ dự phòng 14 ngày bản Dart của `nhac.ts` (người nhận như `chayNhac`, trừ `tong_hop`),
+> khử trùng lặp theo `(van_ban, moc, ngay)` bằng sổ trong SharedPreferences (60 ngày, xoá khi rời/thu hồi), thẻ "Bật thông báo" ở màn chính
+> Đơn vị (giải thích trước khi hỏi quyền). Test `unit_alerts_test.dart` 13 ca (thử ngược đỏ). **B3b - Windows khay**: đóng cửa sổ ở chế độ
+> Đơn vị ⇒ thu xuống khay giữ WebSocket, menu Mở/Thoát, tuỳ chọn khởi động cùng Windows (bật mặc định ở chế độ Đơn vị, khoá `HKCU\...\Run`).
+> **B3c - Android chạy nền**: WorkManager 15 phút (khi không có FCM) mở `UnitSync` ngắn ⇒ kéo + hiện thông báo + gửi `da_toi` rồi dừng; cần
+> kênh khoá thiết bị đăng ký được ở engine nền (hiện ở `MainActivity`), chặn hai `UnitSync` cùng bản đệm trong một tiến trình (giao diện mở thì
+> tác vụ nền bỏ lượt - tránh `4000` thay thế lẫn nhau); khoá Android `setUnlockedDeviceRequired` ⇒ máy đang khoá màn hình không ký được ⇒ lượt
+> nền chỉ chạy được khi máy đang mở khoá (giới hạn chấp nhận tới mốc C FCM - ghi T53).
+
 - [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo
 - [ ] Đôn đốc thủ công (một/nhiều văn bản, lời nhắn tuỳ chọn), biên nhận đã tới/đã xem/đã phản hồi, giới hạn 1 lần/văn bản/người/giờ, mục

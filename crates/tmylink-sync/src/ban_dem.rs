@@ -24,6 +24,9 @@ use crate::thong_diep::{
 /// Phiên bản lược đồ bản đệm cao nhất bản này hiểu.
 pub const LUOC_DO: i64 = 2;
 
+/// Số ngày giữ nhắc trong bản đệm - như bảo trì hằng ngày của máy chủ (`donNhac`, 60 ngày).
+pub const NHAC_GIU_NGAY: u32 = 60;
+
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../migrations/0001_ban_dem.sql")),
     (2, include_str!("../migrations/0002_nhac_don_doc.sql")),
@@ -388,6 +391,18 @@ impl BanDem {
             .query_map([gioi_han], |r| r.get(0))?
             .collect::<Result<Vec<String>, _>>()?;
         Ok(ra)
+    }
+
+    /// Xoá nhắc (`nhac`) có `ngay` cũ hơn [`NHAC_GIU_NGAY`] ngày tính theo giờ Việt Nam lúc `bay_gio_ms`. Máy chủ xoá nhắc cũ trong
+    /// bảo trì hằng ngày nhưng KHÔNG gửi `xoa` (dong-bo.md mục 5) - không dọn thì bản đệm tích mãi, và nhắc cũ còn trống `da_toi`
+    /// bị gửi lại mỗi kết nối. Nhắc thiếu/sai `ngay` giữ nguyên (so chuỗi `YYYY-MM-DD`). Trả số bản ghi đã xoá.
+    pub fn don_nhac_cu(&mut self, bay_gio_ms: i64) -> KetQua<usize> {
+        let n = self.conn.execute(
+            "DELETE FROM ban_ghi WHERE kieu = 'nhac'
+               AND json_extract(du_lieu, '$.ngay') < date(?1 / 1000, 'unixepoch', '+7 hours', ?2)",
+            params![bay_gio_ms, format!("-{NHAC_GIU_NGAY} days")],
+        )?;
+        Ok(n)
     }
 
     // ------------------------------------------------------------ hàng đợi lệnh
@@ -1016,6 +1031,32 @@ mod tests {
             seq,
             du_lieu: obj(du),
         }
+    }
+
+    #[test]
+    fn don_nhac_cu_xoa_nhac_qua_60_ngay_theo_gio_viet_nam() {
+        let (_d, mut b) = mo();
+        // 2026-12-23 17:30 UTC = 2026-12-24 00:30 giờ VN ⇒ mốc giữ = 2026-10-25 (60 ngày trước 24/12).
+        let luc = 1_798_047_000_000_i64;
+        let (cu, bien, moi, sai, dd) = (uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi());
+        for x in [
+            ghi(Kieu::Nhac, &cu, 1, r#"{"ngay":"2026-10-24"}"#),
+            ghi(Kieu::Nhac, &bien, 2, r#"{"ngay":"2026-10-25"}"#),
+            ghi(Kieu::Nhac, &moi, 3, r#"{"ngay":"2026-12-24"}"#),
+            ghi(Kieu::Nhac, &sai, 4, r#"{"moc":"dung_han"}"#),
+            ghi(Kieu::DonDoc, &dd, 5, r#"{"ngay":"2020-01-01"}"#),
+        ] {
+            assert!(b.ap_ban_ghi(&x).unwrap());
+        }
+        assert_eq!(b.don_nhac_cu(luc).unwrap(), 1, "chỉ nhắc trước mốc giữ");
+        assert!(b.doc(Kieu::Nhac, &cu).unwrap().is_none());
+        for id in [&bien, &moi, &sai] {
+            assert!(b.doc(Kieu::Nhac, id).unwrap().is_some(), "giữ {id}");
+        }
+        assert!(b.doc(Kieu::DonDoc, &dd).unwrap().is_some(), "không đụng đôn đốc");
+        // 16:59 UTC cùng ngày vẫn là 23:59 ngày 23 giờ VN ⇒ mốc giữ 2026-10-24: không xoá thêm.
+        assert_eq!(b.don_nhac_cu(luc - 31 * 60 * 1000).unwrap(), 0);
+        assert_eq!(b.don_nhac_cu(luc).unwrap(), 0, "chạy lại không xoá gì");
     }
 
     #[test]

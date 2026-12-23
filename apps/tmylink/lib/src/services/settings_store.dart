@@ -39,6 +39,7 @@ class SettingsStore extends ChangeNotifier {
   static const _kLinkCamera = 'link.camera_explained';
   static const _kResumeTab = 'update.resume_tab';
   static const _kUnitMode = 'unit.mode_on';
+  static const _kUnitAlerts = 'unit.alerts.v1';
 
   /// Chu kỳ giám sát (phút) - khớp `INTERVAL_CHOICES_MIN` của lõi; WorkManager không chạy dưới 15 phút.
   static const monitorIntervalChoices = [15, 30, 60, 180];
@@ -135,6 +136,16 @@ class SettingsStore extends ChangeNotifier {
     if (v == unitModeOn) return;
     await _prefs.setBool(_kUnitMode, v);
     notifyListeners();
+  }
+
+  /// Sổ khử trùng lặp thông báo chế độ Đơn vị (TT5 B3): chỉ mã ngẫu nhiên + ngày, không nội dung. Không báo người nghe (đổi liên tục).
+  String? get unitAlertLedger => _prefs.getString(_kUnitAlerts);
+  Future<void> setUnitAlertLedger(String? v) async {
+    if (v == null) {
+      await _prefs.remove(_kUnitAlerts);
+    } else {
+      await _prefs.setString(_kUnitAlerts, v);
+    }
   }
 
   /// Đã giải thích quyền camera trước lần đầu quét mã QR ghép đôi (Android).
