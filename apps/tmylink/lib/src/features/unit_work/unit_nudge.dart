@@ -34,16 +34,18 @@ String unitReminderLabel(AppLocalizations l, UnitReminderMark m) => switch (m) {
   UnitReminderMark.summary || UnitReminderMark.other => l.uwMarkOther,
 };
 
-/// Chạy thao tác ghi; chế độ Đơn vị dừng giữa chừng (thu hồi, rời) ⇒ báo thay vì lỗi không ai bắt.
-Future<void> _guarded(BuildContext context, Future<void> Function() run) async {
+/// Chạy thao tác ghi; chế độ Đơn vị dừng giữa chừng (thu hồi, rời) ⇒ báo thay vì lỗi không ai bắt. `false` ⇒ lệnh KHÔNG được xếp.
+Future<bool> _guarded(BuildContext context, Future<void> Function() run) async {
   final l = AppLocalizations.of(context);
   final host = Navigator.of(context, rootNavigator: true).context;
   try {
     await run();
     if (context.mounted) showInfo(context, l.uwQueued);
+    return true;
   } on StateError {
     final at = context.mounted ? context : host;
     if (at.mounted) showWarning(at, l.uwModeStopped);
+    return false;
   }
 }
 
@@ -422,14 +424,15 @@ class UnitNudgesToMe extends StatelessWidget {
       padding: const EdgeInsets.only(top: TsSpace.s3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (final n in list) _NudgeCard(nudge: n, snap: snap)],
+        // Khoá theo mã: đôn đốc mới chen lên đầu không được thừa hưởng trạng thái "đã bấm Đã xem" của thẻ cũ (rà độc lập lượt 2).
+        children: [for (final n in list) _NudgeCard(key: ValueKey('unit-nudge-card-${n.id}'), nudge: n, snap: snap)],
       ),
     );
   }
 }
 
 class _NudgeCard extends StatefulWidget {
-  const _NudgeCard({required this.nudge, required this.snap});
+  const _NudgeCard({super.key, required this.nudge, required this.snap});
   final UnitNudge nudge;
   final UnitSnapshot snap;
 
@@ -485,10 +488,7 @@ class _NudgeCardState extends State<_NudgeCard> {
                 if (!n.seen && !_seenSent)
                   FilledButton(
                     key: ValueKey('unit-nudge-seen-${n.id}'),
-                    onPressed: () {
-                      setState(() => _seenSent = true);
-                      unawaited(_guarded(context, () => c.repo.send('xac_nhan_da_xem', id: n.id)));
-                    },
+                    onPressed: () => unawaited(_markSeen(context, c, n)),
                     child: Text(l.uwActSeen),
                   ),
                 OutlinedButton(
@@ -502,6 +502,13 @@ class _NudgeCardState extends State<_NudgeCard> {
         ),
       ),
     );
+  }
+
+  Future<void> _markSeen(BuildContext context, UnitWorkController c, UnitNudge n) async {
+    setState(() => _seenSent = true);
+    final queued = await _guarded(context, () => c.repo.send('xac_nhan_da_xem', id: n.id));
+    // Không xếp được (chế độ dừng) ⇒ trả lại nút.
+    if (!queued && mounted) setState(() => _seenSent = false);
   }
 
   static Future<void> _reply(BuildContext context, UnitWorkController c, UnitNudge n) async {

@@ -357,6 +357,24 @@ void main() {
       expect(find.text('Đôn đốc: Người nhận vừa được đôn đốc văn bản này trong 60 phút qua.'), findsOneWidget);
     });
 
+    testWidgets('đôn đốc mới chen lên đầu sau khi bấm Đã xem thẻ cũ ⇒ thẻ mới vẫn có nút Đã xem', (tester) async {
+      final e = await _pump(tester, role: 'cong_chuc');
+      await tester.tap(find.byKey(const ValueKey('unit-inbox-nudge-$unitNudgeFresh')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-nudge-seen-$unitNudgeFresh')));
+      await tester.pumpAndSettle();
+      const newer = '01900000-0000-7000-8000-0000000003a4';
+      e.put('don_doc', newer, 1, {
+        'van_ban': unitDocId(1),
+        'nguoi_gui': leader,
+        'nguoi_nhan': officer,
+        'gui_luc': unitVnMs(2, 8, 50),
+      });
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('unit-nudge-seen-$newer')), findsOneWidget);
+      expect(find.byKey(const ValueKey('unit-nudge-seen-$unitNudgeFresh')), findsNothing);
+    });
+
     testWidgets('điện thoại: bảng biên nhận gập thành danh sách', (tester) async {
       await _pump(tester, size: const Size(360, 800));
       await _openDoc3(tester);

@@ -605,7 +605,7 @@ final class UnitSnapshot {
     DateTime? best;
     for (final n in nudges) {
       final f = n.notArrivedFrom;
-      final mine = doc == null ? n.sender == me.id : n.doc == doc && n.recipient != me.id;
+      final mine = doc == null ? n.sender == me.id && _openDoc(n.doc) : n.doc == doc && n.recipient != me.id;
       if (mine && f != null && f.isAfter(now) && (best == null || f.isBefore(best))) best = f;
     }
     return best;

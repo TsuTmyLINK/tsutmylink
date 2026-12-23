@@ -393,8 +393,11 @@ class _MyWork extends StatelessWidget {
   final UnitSnapshot snap;
   final UnitOpenDocs onOpen;
 
+  // Vẽ lại cả màn đúng mốc 2 giờ: điều kiện "trống" phụ thuộc thẻ Nhắc việc (rà độc lập lượt 2).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => UnitRecheck(next: (now) => snap.nextNotArrived(now), builder: _build);
+
+  Widget _build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = context.palette;
     final day = unitToday(context);

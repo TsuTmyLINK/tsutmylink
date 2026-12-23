@@ -1031,7 +1031,8 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > Rà opus PR #164: ĐẠT CÓ GÓP Ý (2 TB, 5 thấp) ⇒ sửa hết: một nguồn `UnitSnapshot.inbox` cho thẻ Nhắc việc và điều kiện màn trống "Việc của tôi";
 > "Chưa nhận"/đôn đốc chưa phản hồi chỉ tính văn bản còn đang làm; hẹn vẽ lại bảng biên nhận theo văn bản (cả đôn đốc người khác gửi); nhắc mốc
 > lạ xếp cuối; nút Đã xem khoá ngay khi bấm; đủ 20 người nhận thì khoá ô chưa chọn; tổng hợp đếm 0 ⇒ không ghi số. Test thêm 5 ca (lọc văn bản
-> vắng, văn bản xong/huỷ, thứ tự nhắc, hẹn vẽ lại theo văn bản, `qua_nhieu`).
+> vắng, văn bản xong/huỷ, thứ tự nhắc, hẹn vẽ lại theo văn bản, `qua_nhieu`). Lượt 2 ĐẠT CÓ GÓP Ý (1 TB, 2 thấp) ⇒ sửa: thẻ đôn đốc khoá
+> theo mã (không thừa hưởng "đã bấm Đã xem"), trả lại nút khi không xếp được lệnh; "Việc của tôi" vẽ lại đúng mốc 2 giờ; hẹn vẽ lại bỏ văn bản đã xong.
 
 - [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo
