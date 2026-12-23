@@ -931,7 +931,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 
 **Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
 
-### Phase TT4 - App: chế độ Đơn vị - 🟡 mốc A (máy chủ) XONG 22/12, mốc B (khoá thiết bị + kích hoạt) ĐÃ GỘP 23/12 (PR #148), mốc C (dữ liệu đơn vị) XONG mã 23/12
+### Phase TT4 - App: chế độ Đơn vị - 🟡 mốc A (máy chủ) XONG 22/12, mốc B (khoá thiết bị + kích hoạt) ĐÃ GỘP 23/12 (PR #148), mốc C (dữ liệu đơn vị) ĐÃ GỘP 23/12 (PR #150)
 
 > Chia 4 mốc (chủ dự án duyệt 22/12), mỗi mốc một nhánh/PR + rà opus độc lập: **A - lệnh còn thiếu ở máy chủ** (tiến độ, hoàn thành, mở lại,
 > huỷ, đổi hạn, phân công trong bộ phận, đề nghị + duyệt gia hạn); **B - khoá thiết bị + kích hoạt** (Android Keystore/StrongBox, Windows CNG
@@ -953,7 +953,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
   xác thực hạn 4 giờ, `setUnlockedDeviceRequired`) + kênh `unit_link`; App Link bí danh `.UnitActivationLink` bật theo `TMY_UNIT`;
   Dart `RustUnitActivator` (lỗi ⇒ dọn khoá + bản đệm), `UnitActivationPage`, không tắt PIN khi đã kích hoạt; test + golden 4 cỡ.
   `network-egress.json` vẫn chờ `XD-0088` (chỉ bản dựng staging gọi máy chủ thử). Chưa thử trên máy Windows/Android thật (👤 nghiệm thu).
-> Mốc C (nhánh `tt4/moc-c-du-lieu-don-vi`, 23/12): `apps/tmylink/lib/src/services/unit_repository.dart` - `UnitRepository` bọc `UnitSync`
+> Mốc C (PR #150, gộp 23/12): `apps/tmylink/lib/src/services/unit_repository.dart` - `UnitRepository` bọc `UnitSync`
 > (trạng thái `UnitPhase`, `items()` phủ "Chưa gửi" + lệnh bị từ chối, `send`/`amend`/`retry`/`discard`); ký qua `DeviceKeyStore`:
 > `auth_required` ⇒ DỪNG đồng bộ tới khi `reauthenticate` (Android API 30+ `BiometricPrompt` sinh trắc mạnh/mật khẩu màn khoá, API 26-29
 > Keyguard; ký thử sau xác nhận ⇒ `auth_weak`), khoá vô hiệu ⇒ `keyLost`; hồ sơ chưa xác nhận ⇒ không đồng bộ; thu hồi ⇒ chờ `stopped`
