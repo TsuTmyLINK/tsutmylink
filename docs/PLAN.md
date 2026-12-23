@@ -973,8 +973,10 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > `unit_doc_detail.dart` (giao việc/phân phối/phân công/tiến độ/hoàn thành/mở lại/huỷ/đổi hạn/đề nghị + duyệt gia hạn), `unit_doc_form.dart`;
 > `home_shell.dart` công tắc chế độ (cài đặt `unit.mode_on`), thu hồi ⇒ về Trên máy. Test: 15 mô hình + 16 luồng giao diện (thử ngược đỏ)
 > + 18 golden + không tràn 320/3840. Bắt được lỗi: máy chủ KHÔNG nhận `null` ở trường chữ (rỗng = xoá) ⇒ giao diện gửi chuỗi rỗng.
-> **Còn**: test tích hợp máy chủ local (luồng 4 vai trò, đúng khuôn lệnh giao diện gửi) trong `crates/tmylink-sync/tests/hai_thiet_bi.rs`;
-> rà opus độc lập; PR + CI; 👤 nghiệm thu staging (2 Windows + 1 Android).
+> Test tích hợp XONG 23/12 (`0406c96`): `hai_thiet_bi.rs` `luong_bon_vai_tro_khuon_giao_dien` - văn thư nhập ⇒ phân phối ⇒ lãnh đạo giao
+> (`nguoi_chu_tri: null`) ⇒ trưởng bộ phận phân công ⇒ công chức tiến độ (ghi chú rỗng) + đề nghị gia hạn ⇒ lãnh đạo duyệt ⇒ hoàn thành ⇒
+> mở lại (`ngay_hoan_thanh: null`) ⇒ văn thư xoá trường chữ bằng chuỗi rỗng; ĐẠT với máy chủ local (chạy trong job `dong-bo.yml`).
+> **Còn**: rà opus độc lập; PR + CI; 👤 nghiệm thu staging (2 Windows + 1 Android).
 
 - [ ] Sổ văn bản đọc/ghi qua `tmylink-sync` (lớp dữ liệu XONG mốc C; màn hình ⇒ mốc D); giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
   ký đến/đi; Công chức: "Việc của tôi"); trạng thái kết nối + "Chưa gửi"; giao việc, gia hạn (đề nghị/duyệt), hoàn thành

@@ -24,9 +24,9 @@
 
 - **23/12 - TT4 mốc D ĐANG LÀM** (nhánh `tt4/moc-d-giao-dien-vai-tro`, đã đẩy): 👤 chốt bố cục (4 mục phương án A, ghi PLAN). Giao diện chế độ
   Đơn vị theo vai trò XONG mã + 31 test + 18 golden (chi tiết PLAN TT4 "Mốc D tiến độ"). Lỗi bắt được: trường chữ phải là chuỗi, không `null`.
-  **Bước kế (ngữ cảnh mới)**: (1) test tích hợp máy chủ local luồng 4 vai trò trong `hai_thiet_bi.rs` (văn thư nhập ⇒ phân phối ⇒ lãnh đạo giao
-  ⇒ trưởng bộ phận phân công ⇒ công chức tiến độ + đề nghị gia hạn ⇒ lãnh đạo duyệt ⇒ hoàn thành; dùng ĐÚNG khuôn dữ liệu giao diện gửi, kể
-  cả `null` ở `nguoi_chu_tri`/`han_xu_ly` và chuỗi rỗng); (2) rà opus độc lập làn C; (3) PR + CI + `duyet-pr.py --gop`; (4) 👤 nghiệm thu staging.
+  (1) Test tích hợp luồng 4 vai trò XONG (`0406c96`, ĐẠT với máy chủ local, cả test cũ ĐẠT). Lưu ý: chạy local với `SO_MAU` nhỏ dồn yêu cầu
+  vào cùng cửa sổ RL_IP ⇒ bước 4 test cũ quá 10 giây; để mặc định 30 như CI. Phiếu `20261223_XD-day-github-truoc-chuyen-may` ĐÓNG.
+  **Bước kế**: (2) rà opus độc lập làn C toàn nhánh; (3) PR + CI + `duyet-pr.py --gop`; (4) 👤 nghiệm thu staging.
 
 - **23/12 - TT4 mốc C ĐÃ GỘP (PR #150)**: `UnitRepository` (lớp dữ liệu chế độ Đơn vị bọc `UnitSync`,
   phủ "Chưa gửi"/lệnh bị từ chối, xác thực lại khoá Android, thu hồi ⇒ xoá phần đơn vị, kho Trên máy không đụng), `UnitSyncActivator`,
