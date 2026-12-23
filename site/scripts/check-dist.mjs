@@ -10,7 +10,7 @@ import { SITE } from '../src/lib/ten-mien.mjs';
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '../dist');
 // Org/tài khoản GitHub của hệ (PRODUCT_POLICY 3.10 điểm 1).
-const HE = '(?:tsumind-org|tsudev-org|tsudev-tsudev|tsumind-tsudev|nguyentrangtinhsu|TsuGameLabs|TsuTmyLINK)'; // TMNC-EXCEPTION: danh sách org cũ để cổng bắt liên kết GitHub tới các tên đó
+const HE = '(?:tsumind-org|tsudev-org|tsudev-tsudev|tsumind-tsudev|tsumind-dev|nguyentrangtinhsu|TsuGameLabs|TsuTmyLINK)'; // TMNC-EXCEPTION: danh sách org cũ để cổng bắt liên kết GitHub tới các tên đó
 const GITHUB_HE = new RegExp(`(?:github\\.com|githubusercontent\\.com)(?:\\/|%2f)+(?:(?:repos|orgs|users|sponsors)(?:\\/|%2f)+)?${HE}(?![a-z0-9-])|${HE}\\.github\\.io|['"\\s>(]${HE}\\/[a-z0-9._-]+`, 'i');
 const loi = [];
 const lienKet = [];
