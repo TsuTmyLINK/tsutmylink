@@ -994,7 +994,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 **Nghiệm thu**: luồng thật trên staging với 4 vai trò, 2 máy Windows + 1 Android: văn thư nhập ⇒ lãnh đạo giao ⇒ công chức thấy ngay, cập
 nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus rà)
 
-### Phase TT5 - Đôn đốc + nhắc việc thời gian thực - 🟡 mốc A (máy chủ) xong mã 23/12
+### Phase TT5 - Đôn đốc + nhắc việc thời gian thực - 🟡 mốc A (máy chủ) ĐÃ GỘP 23/12 (PR #159, staging nghiệm thu ĐẠT)
 
 > Chia 3 mốc (agent chọn 23/12 theo ủy quyền, như TT4): **A - máy chủ** (lịch nhắc ở DO, lệnh đôn đốc + biên nhận, `da_toi` qua WebSocket,
 > nhắc + đôn đốc vào đồng bộ); **B - app** (thông báo cục bộ ẩn nội dung trên màn khoá, nút Đôn đốc/Đã xem/Phản hồi, bảng biên nhận + "Chưa

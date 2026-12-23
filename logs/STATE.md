@@ -22,6 +22,15 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **23/12 - TT5 mốc A (máy chủ) ĐÃ GỘP (PR #159, `90ecec1`)**: lịch nhắc ở Alarm DO theo giờ VN (ngày làm việc + ngày lễ, mốc rơi ngày nghỉ gửi sớm,
+  dồn mốc ⇒ mốc gấp nhất, `tong_hop` cho lãnh đạo), một Alarm cho sao lưu + nhắc (DO cũ không mất lượt sao lưu), lệnh `don_doc`/`xac_nhan_da_xem`/
+  `phan_hoi_don_doc`, WebSocket `da_toi` (≤ 30/phút/kết nối), đồng bộ thêm `nhac`/`don_doc`. 13 test mới, 143/143 ĐẠT; rà opus lượt 1 ĐẠT CÓ GÓP Ý
+  (2 TB, 6 thấp) ⇒ sửa hết; lượt 2 ĐẠT. CI xanh; `api.yml` deploy staging; `nghiem-thu-thu.mjs` thêm 7 mục TT5 ⇒ ĐẠT toàn bộ. AKB
+  `LES-20261223-1903-4ef3` (một Alarm cho nhiều lịch). Dọn build: ~0,42 GB (`server/node_modules`).
+  **Bước kế: TT5 mốc B (app)** - thông báo cục bộ ẩn nội dung trên màn khoá, nút Đôn đốc/Đã xem/Phản hồi, bảng biên nhận + "Chưa nhận" (2 giờ),
+  gửi `da_toi`, Windows chạy nền ở khay, WorkManager 15 phút, lịch cục bộ dự phòng; cần 👤 chọn bố cục bảng biên nhận TRƯỚC khi viết.
+  Mốc C (FCM) chờ 👤 **O7** (dự án Firebase chỉ FCM + tài khoản dịch vụ vào `tsu-kv`). TT4 + TT2 mốc B vẫn chờ 👤 nghiệm thu staging.
+
 - **23/12 - PH-KE2 XONG: `v26.12.2301` ĐÃ CÔNG BỐ (Latest)** (chủ dự án ủy quyền tự làm hết): PR #155 nâng phiên bản ⇒ thẻ ký trên `3cb6e19` ⇒
   run 51301545673 (Environment `release` duyệt qua `duyet-moi-truong.py`, rà độc lập opus ĐẠT) ⇒ Release nháp 16 tệp; agent kiểm SHA-256 13/13,
   `gh attestation verify` 4 tệp chính ĐẠT (máy không có cosign); thêm "Có gì mới" vào ghi chú rồi công bố. `kenh-phat-hanh` chạy sau công bố

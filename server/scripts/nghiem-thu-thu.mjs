@@ -165,5 +165,24 @@ kiem(m4?.ma_loi === 'trang_thai_sai', 'việc đã xong ⇒ cập nhật tiến 
 const [n4] = await lenh(tb.ct, { loai: 'mo_lai', id: vb4, base_version: l4?.ban_ghi?.version, du_lieu: { trang_thai: 'dang_xu_ly', ngay_hoan_thanh: null } });
 kiem(n4?.ket_qua === 'ap' && n4.ban_ghi?.trang_thai === 'dang_xu_ly', 'lãnh đạo mở lại việc');
 
-console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 + TT4 mốc A (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 + TT4 mốc A (staging): ${soLoi} mục TRƯỢT`);
+// ---------- TT5 mốc A: đôn đốc, giới hạn, biên nhận, đồng bộ đôn đốc ----------
+const keoDonDoc = async (t) => {
+  const r = await fetch(`${GOC}/v1/thay-doi?tu=0`, { headers: { authorization: `Bearer ${t.phien}` } });
+  return (await r.json()).thay_doi.filter((p) => p.kieu === 'don_doc');
+};
+const [d5] = await lenh(tb.ct, { loai: 'don_doc', du_lieu: { van_ban: vb4, nguoi_nhan: [tk.cc], loi_nhan: 'Nhắc giả TT5' } });
+kiem(d5?.ket_qua === 'ap', 'chủ tịch đôn đốc công chức chủ trì');
+const [e5] = await lenh(tb.ct, { loai: 'don_doc', du_lieu: { van_ban: vb4, nguoi_nhan: [tk.cc] } });
+kiem(e5?.ma_loi === 'qua_nhieu', 'đôn đốc lại trong 60 phút ⇒ qua_nhieu');
+const [f5] = await lenh(tb.vt, { loai: 'don_doc', du_lieu: { van_ban: vb4, nguoi_nhan: [tk.cc] } });
+kiem(f5?.ma_loi === 'khong_du_quyen', 'văn thư đôn đốc ⇒ khong_du_quyen');
+const ddCc = await keoDonDoc(tb.cc);
+kiem(ddCc.length === 1 && ddCc[0].du_lieu?.loi_nhan === 'Nhắc giả TT5', 'người nhận kéo thay đổi thấy đôn đốc');
+const [g5] = await lenh(tb.cc, { loai: 'phan_hoi_don_doc', id: ddCc[0]?.id, du_lieu: { phan_hoi: 'Đã nhận (giả)' } });
+kiem(g5?.ket_qua === 'ap', 'người nhận phản hồi đôn đốc');
+const ddCt = await keoDonDoc(tb.ct);
+kiem(ddCt[0]?.du_lieu?.phan_hoi === 'Đã nhận (giả)' && typeof ddCt[0]?.du_lieu?.xem_luc === 'number', 'người đôn đốc thấy phản hồi + đã xem');
+kiem((await keoDonDoc(tb.vt)).length === 0, 'văn thư không thấy đôn đốc của người khác');
+
+console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A (staging): ${soLoi} mục TRƯỢT`);
 process.exit(soLoi === 0 ? 0 : 1);
