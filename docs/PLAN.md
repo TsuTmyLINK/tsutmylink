@@ -961,6 +961,13 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > rời ⇒ dừng trước khi xoá); `home_shell` bắt đầu đồng bộ lúc mở app. `tmylink-sync`: kéo `thay-doi` định kỳ 6 giờ, mốc lưu trong bản
 > đệm theo đồng hồ thực. 21 test Dart + 12 test máy giả (thử ngược đỏ); rà opus ĐẠT CÓ GÓP Ý ⇒ đã sửa hết. Giao diện dùng dữ liệu này ⇒ mốc D.
 
+> Mốc D - bố cục chủ dự án chốt 23/12 (cả 4 mục phương án A): (1) công tắc chế độ ở đầu thanh điều hướng; chế độ Đơn vị có thẻ đầu là
+> màn chính theo vai trò (Lãnh đạo "Trễ hạn", Trưởng bộ phận "Việc của bộ phận", Văn thư "Sổ đăng ký" Đến|Đi, Công chức "Việc của tôi"),
+> rồi Văn bản đơn vị, Danh bạ, Cài đặt; Trên máy giữ nguyên 4 thẻ, hai sổ không hiện chung; (2) Lãnh đạo: 4 ô số liệu (Quá hạn, ≤ 3 ngày,
+> Chờ duyệt gia hạn, Chưa giao) + bảng theo bộ phận, bấm để lọc; (3) chip trạng thái gọn (kết nối · N chưa gửi) mở bảng chi tiết, dải cảnh
+> báo chỉ khi cần hành động (xác thực lại, bị từ chối, thu hồi); (4) chi tiết văn bản ở ngăn phải trên máy tính, trang riêng trên điện
+> thoại, nút hành động theo vai trò ở chân ngăn.
+
 - [ ] Sổ văn bản đọc/ghi qua `tmylink-sync` (lớp dữ liệu XONG mốc C; màn hình ⇒ mốc D); giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
   ký đến/đi; Công chức: "Việc của tôi"); trạng thái kết nối + "Chưa gửi"; giao việc, gia hạn (đề nghị/duyệt), hoàn thành
 - [ ] Chế độ Trên máy giữ nguyên cho người chưa có tài khoản; chuyển qua lại không lẫn dữ liệu hai chế độ (tách tệp/khoá + thu hồi chỉ
