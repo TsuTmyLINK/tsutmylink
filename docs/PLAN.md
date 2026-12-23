@@ -1014,6 +1014,8 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo
 - [ ] Đôn đốc thủ công (một/nhiều văn bản, lời nhắn tuỳ chọn), biên nhận đã tới/đã xem/đã phản hồi, giới hạn 1 lần/văn bản/người/giờ, mục
   "Chưa nhận" sau 2 giờ
+  - Bố cục bảng biên nhận (👤 chủ dự án chốt 23/12/2026): **phương án A - bảng theo người**: mỗi dòng một người nhận, cột Tới / Xem /
+    Phản hồi ghi giờ; người "Chưa nhận" xếp đầu, tô đỏ; màn hẹp (điện thoại) gập thành danh sách.
 - [ ] Kênh giao: WebSocket; FCM chỉ mã đánh thức (O7) + thông báo cục bộ ẩn nội dung trên màn khoá; WorkManager 15 phút khi không có dịch vụ
   Google; Windows chạy nền ở khay; lịch nhắc cục bộ dự phòng khử trùng lặp theo mã nhắc
 - [ ] Test: mốc nhắc theo giờ VN quanh nửa đêm/ngày nghỉ, không nhắc lặp khi đã tới, đôn đốc vượt quyền ⇒ `403`
