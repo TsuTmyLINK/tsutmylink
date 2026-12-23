@@ -40,6 +40,9 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep, timeout};
 
+/// Mỗi bước của luồng 4 vai trò chờ quá một cửa sổ RL_IP (60 giây): chạy ngay sau test kia trên CI, các yêu cầu dồn vào cùng phút ⇒
+/// 429 + retry-after 60.
+const CHO_BUOC: Duration = Duration::from_secs(90);
 const KHOA_THU_CUC_BO: &str = "test-khoa-thu-cuc-bo-khong-phai-bi-mat-0000";
 const SPKI_P256: [u8; 26] = [
     0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86,
@@ -639,8 +642,6 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
     let (hom_nay, han, han_moi) = (ngay_vn(0), ngay_vn(5), ngay_vn(12));
     let vb = uuid_moi();
     let buoc = || sleep(Duration::from_millis(1100)); // RL_IP 60/phút - mọi thiết bị thử chung một IP.
-    // Mỗi bước chờ quá một cửa sổ RL_IP (60 giây): chạy ngay sau test kia trên CI, các yêu cầu dồn vào cùng phút ⇒ 429 + retry-after 60.
-    const CHO_BUOC: Duration = Duration::from_secs(90);
 
     // 1. Văn thư nhập văn bản đến (form tạo: bỏ trường rỗng/null, `do_khan` 0 vẫn gửi).
     m_vt.dk
