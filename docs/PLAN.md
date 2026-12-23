@@ -980,13 +980,13 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > múi giờ (`unitFakeNow` UTC), chip người phối hợp không rõ, `runUnitAction` bắt `StateError` khi chế độ đã dừng. Để sau (có từ trước):
 > `UnitPerson.active` luôn đúng với vai trò không phải quản trị (`trang_thai` chỉ quản trị nhận) ⇒ tài khoản đã khoá vẫn hiện trong danh
 > sách chọn, chọn thì máy chủ trả `nguoi_khong_hop_le` - cần máy chủ chiếu trạng thái khoá cho mọi vai trò (việc của TT5/TT6).
-> **Còn**: PR + CI; 👤 nghiệm thu staging (2 Windows + 1 Android).
+> **ĐÃ GỘP PR #153 (23/12)**, CI xanh. **Còn của TT4**: 👤 nghiệm thu staging (luồng thật 4 vai trò, 2 Windows + 1 Android) - chưa đạt thì Phase chưa `[x]`.
 
-- [ ] Sổ văn bản đọc/ghi qua `tmylink-sync` (lớp dữ liệu XONG mốc C; màn hình ⇒ mốc D); giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
+- [x] Sổ văn bản đọc/ghi qua `tmylink-sync` (lớp dữ liệu XONG mốc C; màn hình ⇒ mốc D); giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
   ký đến/đi; Công chức: "Việc của tôi"); trạng thái kết nối + "Chưa gửi"; giao việc, gia hạn (đề nghị/duyệt), hoàn thành
-- [ ] Chế độ Trên máy giữ nguyên cho người chưa có tài khoản; chuyển qua lại không lẫn dữ liệu hai chế độ (tách tệp/khoá + thu hồi chỉ
+- [x] Chế độ Trên máy giữ nguyên cho người chưa có tài khoản; chuyển qua lại không lẫn dữ liệu hai chế độ (tách tệp/khoá + thu hồi chỉ
   xoá phần đơn vị XONG mốc C, có test; lối chuyển chế độ trên giao diện ⇒ mốc D)
-- [ ] Widget test + golden mọi cỡ màn cho các màn mới; test tích hợp với máy chủ local
+- [x] Widget test + golden mọi cỡ màn cho các màn mới; test tích hợp với máy chủ local
 
 **Nghiệm thu**: luồng thật trên staging với 4 vai trò, 2 máy Windows + 1 Android: văn thư nhập ⇒ lãnh đạo giao ⇒ công chức thấy ngay, cập
 nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus rà)
