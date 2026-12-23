@@ -1,10 +1,16 @@
 package com.tsumind.tmylink
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
+import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import java.io.File
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -15,6 +21,9 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private var pending: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
+    // Hộp xác nhận màn khoá đang mở (khoá thiết bị hết hạn xác thực - `device_key.auth_required`).
+    private var pendingAuth: MethodChannel.Result? = null
+    private var authCancel: CancellationSignal? = null
     private var multicast: WifiManager.MulticastLock? = null
     private val update by lazy { UpdateBridge(this) }
     private val guard by lazy { GuardBridge(this) }
@@ -92,7 +101,13 @@ class MainActivity : FlutterFragmentActivity() {
             .setMethodCallHandler { call, result -> guard.handle(call, result) }
         // Khoá thiết bị chế độ Đơn vị (TT4, THREAT_MODEL T53): Android Keystore, khoá riêng không rời kho.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/device_key")
-            .setMethodCallHandler { call, result -> deviceKey.handle(call, result) }
+            .setMethodCallHandler { call, result ->
+                if (call.method == "authenticate") {
+                    confirmCredential(call.argument<String>("title"), call.argument<String>("reason"), result)
+                } else {
+                    deviceKey.handle(call, result)
+                }
+            }
         unitLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/unit_link").apply {
             setMethodCallHandler { call, result ->
                 if (call.method == "take") {
@@ -137,6 +152,10 @@ class MainActivity : FlutterFragmentActivity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (update.onActivityResult(requestCode, resultCode)) return
+        if (requestCode == AUTH_REQUEST) {
+            finishAuth(resultCode == Activity.RESULT_OK)
+            return
+        }
         if (requestCode != SAVE_REQUEST) return
         val result = pending ?: return
         val bytes = pendingBytes
@@ -177,17 +196,83 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    // Xác nhận người dùng (TT4) để làm mới hạn xác thực của khoá thiết bị (`DeviceKeyRules.AUTH_SECONDS`). Hệ điều hành
+    // nhận mật khẩu/sinh trắc - app không thấy, không giữ. `true` ⇒ đã xác nhận.
+    // - API 30+: khoá đặt `AUTH_DEVICE_CREDENTIAL | AUTH_BIOMETRIC_STRONG` ⇒ BiometricPrompt CHỈ nhận đúng hai kiểu đó (hộp
+    //   xác nhận màn khoá cũ nhận cả sinh trắc lớp yếu, vd. mở khoá khuôn mặt lớp 2, mà không làm mới hạn của khoá).
+    // - API 26-29: khoá dùng `setUserAuthenticationValidityDurationSeconds` ⇒ xác nhận mật khẩu/PIN/hình vẽ qua Keyguard.
+    // Dart ký thử sau khi xác nhận nên kiểu xác thực không đủ vẫn bị phát hiện, không lặp vô hạn.
+    private fun confirmCredential(title: String?, reason: String?, result: MethodChannel.Result) {
+        if (pendingAuth != null) {
+            result.error("device_key.busy", "đang hỏi xác thực", null)
+            return
+        }
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (!keyguard.isDeviceSecure) {
+            result.error("device_key.no_lock_screen", "máy chưa đặt màn khoá", null)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            promptStrong(title?.takeIf { it.isNotBlank() } ?: "Xác thực", reason, result)
+            return
+        }
+        @Suppress("DEPRECATION")
+        val intent = keyguard.createConfirmDeviceCredentialIntent(title, reason)
+        if (intent == null) {
+            result.error("device_key.no_lock_screen", "máy chưa đặt màn khoá", null)
+            return
+        }
+        pendingAuth = result
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, AUTH_REQUEST)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun promptStrong(title: String, reason: String?, result: MethodChannel.Result) {
+        val prompt = BiometricPrompt.Builder(this)
+            .setTitle(title)
+            .apply { if (!reason.isNullOrBlank()) setDescription(reason) }
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+            .build()
+        val cancel = CancellationSignal()
+        pendingAuth = result
+        authCancel = cancel
+        prompt.authenticate(
+            cancel,
+            mainExecutor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) = finishAuth(true)
+
+                // Huỷ, hết lượt thử, bị huỷ do Activity đóng. (`onAuthenticationFailed` chỉ là một lần thử sai - hộp còn mở.)
+                override fun onAuthenticationError(code: Int, message: CharSequence) = finishAuth(false)
+            },
+        )
+    }
+
+    private fun finishAuth(ok: Boolean) {
+        val auth = pendingAuth ?: return
+        pendingAuth = null
+        authCancel = null
+        auth.success(ok)
+    }
+
     private fun releaseMulticast() {
         multicast?.let { if (it.isHeld) it.release() }
         multicast = null
     }
 
     override fun onDestroy() {
+        // Activity dựng lại khi hộp xác thực đang mở ⇒ trả `false`, không để Dart chờ mãi.
+        authCancel?.cancel()
+        finishAuth(false)
         releaseMulticast()
         super.onDestroy()
     }
 
     private companion object {
         const val SAVE_REQUEST = 4127
+        const val AUTH_REQUEST = 4130 // 4128 (github) và 4129 (play) thuộc UpdateBridge
     }
 }

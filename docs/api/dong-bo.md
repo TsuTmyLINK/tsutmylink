@@ -148,6 +148,10 @@ chúng (TT5-TT6); `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG b
   | `4409` | `can_tai_lai` - quyền đổi hoặc con trỏ quá cũ | Ảnh chụp rồi nối lại |
 
   Phiên hết hạn (10 phút) ⇒ máy chủ đóng `4401` ở lần đẩy hoặc thông điệp kế; app nên lấy phiên mới và nối lại TRƯỚC khi hết hạn.
+
+  **Kéo định kỳ (TT4 mốc C)**: WebSocket chỉ đẩy thay đổi thiết bị THẤY, nên thiết bị ít việc có con trỏ đứng yên tới khi tụt dưới điểm
+  nén (`4409`/`410` ⇒ chụp lại cả bản đệm). App kéo `GET /v1/thay-doi` qua HTTP ít nhất mỗi 6 giờ (`tmylink-sync` `CHU_KY_KEO`, kiểm ở đầu
+  mỗi lượt nối - lượt nối đầu không kéo) để dời con trỏ qua cả thay đổi không thấy (`den`).
 - Mục tiêu: p95 < 1 giây từ lúc lệnh trả `ap` tới lúc máy khác nhận sự kiện (cả hai trực tuyến, cùng khu vực).
 
 ## 5. Nhắc việc và đôn đốc

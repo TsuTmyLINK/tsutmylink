@@ -46,6 +46,10 @@ abstract interface class DeviceKeyStore {
 
   /// Xoá khoá (không có ⇒ vẫn thành công).
   Future<void> delete();
+
+  /// Hỏi người dùng xác nhận màn khoá để làm mới hạn xác thực của khoá (sau `device_key.auth_required`). `true` ⇒ đã xác
+  /// nhận, ký lại được. Nền tảng không ràng buộc xác thực (Windows) ⇒ `true` ngay.
+  Future<bool> authenticate({required String title, required String reason});
 }
 
 /// Kho khoá của nền tảng đang chạy; `null` khi không có (web, Linux, macOS - ADR-0009 dừng các nền tảng này).
@@ -92,6 +96,10 @@ final class ChannelDeviceKeyStore implements DeviceKeyStore {
 
   @override
   Future<void> delete() => _call<void>('delete');
+
+  @override
+  Future<bool> authenticate({required String title, required String reason}) async =>
+      await _call<bool>('authenticate', {'title': title, 'reason': reason}) ?? false;
 }
 
 /// Windows CNG (TPM ⇒ KSP) qua lõi Rust (`tmylink-khoa`).
@@ -122,6 +130,10 @@ final class RustDeviceKeyStore implements DeviceKeyStore {
 
   @override
   Future<void> delete() => _wrap(() => rust.deviceKeyDelete(name: unitDeviceKeyName));
+
+  // Khoá CNG không đặt chính sách giao diện (`tmylink-khoa`): ký không hỏi gì, nên không bao giờ `auth_required`.
+  @override
+  Future<bool> authenticate({required String title, required String reason}) async => true;
 }
 
 /// Tên máy: bỏ ký tự điều khiển, gộp khoảng trắng, tối đa 64 ký tự.

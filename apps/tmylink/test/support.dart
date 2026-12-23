@@ -26,6 +26,7 @@ import 'package:tmylink/src/services/system_badge.dart';
 import 'package:tmylink/src/services/system_directory.dart';
 import 'package:tmylink/src/services/table_files.dart';
 import 'package:tmylink/src/services/unit_mode.dart';
+import 'package:tmylink/src/services/unit_repository.dart';
 import 'package:tmylink/src/services/update_gate.dart';
 import 'package:tmylink/src/services/url_opener.dart';
 
@@ -189,6 +190,8 @@ final class FakePlatform implements PlatformBindings {
   final MemoryKeyStorage storage = MemoryKeyStorage();
   @override
   UnitActivator? unit;
+  @override
+  UnitRepository? unitData;
   @override
   UnitLinkSource unitLinks = const NoUnitLinks();
   @override

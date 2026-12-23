@@ -42,6 +42,9 @@ final class FakeDeviceKeys implements DeviceKeyStore {
     deleted++;
     exists = false;
   }
+
+  @override
+  Future<bool> authenticate({required String title, required String reason}) async => true;
 }
 
 const _activation = UnitActivation(

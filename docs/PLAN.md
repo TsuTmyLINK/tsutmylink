@@ -931,7 +931,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 
 **Nghiệm thu**: p95 < 1 giây giữa hai máy trực tuyến trên staging; 0 lệnh áp hai lần trong test mất mạng ngẫu nhiên. **Mô hình**: Opus
 
-### Phase TT4 - App: chế độ Đơn vị - 🟡 mốc A (máy chủ) XONG 22/12, mốc B (khoá thiết bị + kích hoạt) ĐÃ GỘP 23/12 (PR #148)
+### Phase TT4 - App: chế độ Đơn vị - 🟡 mốc A (máy chủ) XONG 22/12, mốc B (khoá thiết bị + kích hoạt) ĐÃ GỘP 23/12 (PR #148), mốc C (dữ liệu đơn vị) XONG mã 23/12
 
 > Chia 4 mốc (chủ dự án duyệt 22/12), mỗi mốc một nhánh/PR + rà opus độc lập: **A - lệnh còn thiếu ở máy chủ** (tiến độ, hoàn thành, mở lại,
 > huỷ, đổi hạn, phân công trong bộ phận, đề nghị + duyệt gia hạn); **B - khoá thiết bị + kích hoạt** (Android Keystore/StrongBox, Windows CNG
@@ -953,9 +953,18 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
   xác thực hạn 4 giờ, `setUnlockedDeviceRequired`) + kênh `unit_link`; App Link bí danh `.UnitActivationLink` bật theo `TMY_UNIT`;
   Dart `RustUnitActivator` (lỗi ⇒ dọn khoá + bản đệm), `UnitActivationPage`, không tắt PIN khi đã kích hoạt; test + golden 4 cỡ.
   `network-egress.json` vẫn chờ `XD-0088` (chỉ bản dựng staging gọi máy chủ thử). Chưa thử trên máy Windows/Android thật (👤 nghiệm thu).
-- [ ] Sổ văn bản đọc/ghi qua `tmylink-sync`; giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
+> Mốc C (nhánh `tt4/moc-c-du-lieu-don-vi`, 23/12): `apps/tmylink/lib/src/services/unit_repository.dart` - `UnitRepository` bọc `UnitSync`
+> (trạng thái `UnitPhase`, `items()` phủ "Chưa gửi" + lệnh bị từ chối, `send`/`amend`/`retry`/`discard`); ký qua `DeviceKeyStore`:
+> `auth_required` ⇒ DỪNG đồng bộ tới khi `reauthenticate` (Android API 30+ `BiometricPrompt` sinh trắc mạnh/mật khẩu màn khoá, API 26-29
+> Keyguard; ký thử sau xác nhận ⇒ `auth_weak`), khoá vô hiệu ⇒ `keyLost`; hồ sơ chưa xác nhận ⇒ không đồng bộ; thu hồi ⇒ chờ `stopped`
+> rồi xoá phần đơn vị (kho Trên máy không đụng), `_stopping` tuần tự hoá với start/stop/leave; `UnitSyncActivator` (xác nhận ⇒ đồng bộ,
+> rời ⇒ dừng trước khi xoá); `home_shell` bắt đầu đồng bộ lúc mở app. `tmylink-sync`: kéo `thay-doi` định kỳ 6 giờ, mốc lưu trong bản
+> đệm theo đồng hồ thực. 21 test Dart + 12 test máy giả (thử ngược đỏ); rà opus ĐẠT CÓ GÓP Ý ⇒ đã sửa hết. Giao diện dùng dữ liệu này ⇒ mốc D.
+
+- [ ] Sổ văn bản đọc/ghi qua `tmylink-sync` (lớp dữ liệu XONG mốc C; màn hình ⇒ mốc D); giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
   ký đến/đi; Công chức: "Việc của tôi"); trạng thái kết nối + "Chưa gửi"; giao việc, gia hạn (đề nghị/duyệt), hoàn thành
-- [ ] Chế độ Trên máy giữ nguyên cho người chưa có tài khoản; chuyển qua lại không lẫn dữ liệu hai chế độ
+- [ ] Chế độ Trên máy giữ nguyên cho người chưa có tài khoản; chuyển qua lại không lẫn dữ liệu hai chế độ (tách tệp/khoá + thu hồi chỉ
+  xoá phần đơn vị XONG mốc C, có test; lối chuyển chế độ trên giao diện ⇒ mốc D)
 - [ ] Widget test + golden mọi cỡ màn cho các màn mới; test tích hợp với máy chủ local
 
 **Nghiệm thu**: luồng thật trên staging với 4 vai trò, 2 máy Windows + 1 Android: văn thư nhập ⇒ lãnh đạo giao ⇒ công chức thấy ngay, cập
