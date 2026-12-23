@@ -217,6 +217,96 @@ final class UnitDoc {
   bool touchesDept(String dept) => leadDept == dept || supportDepts.contains(dept);
 }
 
+/// Sau bao lâu kể từ lúc gửi mà thiết bị người nhận chưa báo "đã tới" thì đôn đốc hiện "Chưa nhận" (`dong-bo.md` mục 5).
+const unitNotArrivedAfter = Duration(hours: 2);
+
+/// Máy chủ chặn đôn đốc lại cùng văn bản + người nhận trong khoảng này (`qua_nhieu`).
+const unitNudgeCooldown = Duration(minutes: 60);
+
+/// Lời nhắn đôn đốc / phản hồi tối đa (ký tự).
+const unitNudgeTextMax = 500;
+
+/// Người nhận tối đa của một lệnh `don_doc`.
+const unitNudgeMaxRecipients = 20;
+
+DateTime? _ms(Object? v) => v is num ? DateTime.fromMillisecondsSinceEpoch(v.toInt(), isUtc: true) : null;
+
+/// Một lần đôn đốc (bản ghi `don_doc`): một người gửi ⇒ một người nhận, kèm biên nhận tới/xem/phản hồi.
+@immutable
+final class UnitNudge {
+  const UnitNudge(this.item);
+
+  final UnitItem item;
+
+  Map<String, Object?> get _d => item.data;
+  String get id => item.id;
+  String get doc => _str(_d['van_ban']) ?? '';
+  String get sender => _str(_d['nguoi_gui']) ?? '';
+  String get recipient => _str(_d['nguoi_nhan']) ?? '';
+  String? get message => _str(_d['loi_nhan']);
+  DateTime? get sentAt => _ms(_d['gui_luc']);
+  DateTime? get arrivedAt => _ms(_d['toi_luc']);
+  DateTime? get seenAt => _ms(_d['xem_luc']);
+  String? get reply => _str(_d['phan_hoi']);
+  DateTime? get repliedAt => _ms(_d['phan_hoi_luc']);
+
+  /// Đã xem (máy chủ ghi nhận, hoặc lệnh xem/phản hồi đang chờ gửi từ máy này).
+  bool get seen =>
+      seenAt != null ||
+      item.pendingActions.contains('xac_nhan_da_xem') ||
+      item.pendingActions.contains('phan_hoi_don_doc');
+
+  /// Có phản hồi đang chờ gửi.
+  bool get replyPending => item.pendingActions.contains('phan_hoi_don_doc');
+
+  /// Mốc hiện "Chưa nhận" (null khi đã tới hoặc thiếu giờ gửi).
+  DateTime? get notArrivedFrom => arrivedAt != null ? null : sentAt?.add(unitNotArrivedAfter);
+
+  /// Quá 2 giờ mà thiết bị người nhận chưa báo đã tới, tính tại thời điểm tuyệt đối `now`.
+  bool notArrivedAt(DateTime now) {
+    final f = notArrivedFrom;
+    return f != null && !now.isBefore(f);
+  }
+}
+
+/// Mốc nhắc của máy chủ (`nhac.moc`).
+enum UnitReminderMark {
+  threeDays('truoc_3'),
+  oneDay('truoc_1'),
+  dueToday('dung_han'),
+  overdue('qua_han'),
+  summary('tong_hop'),
+  other('');
+
+  const UnitReminderMark(this.code);
+
+  final String code;
+
+  static UnitReminderMark parse(Object? code) =>
+      values.firstWhere((m) => m.code.isNotEmpty && m.code == code, orElse: () => other);
+}
+
+/// Một lượt nhắc việc máy chủ gửi cho tài khoản này (bản ghi `nhac`).
+@immutable
+final class UnitReminder {
+  const UnitReminder(this.item);
+
+  final UnitItem item;
+
+  String get id => item.id;
+
+  /// Mã văn bản; rỗng ở bản tổng hợp quá hạn của lãnh đạo.
+  String get doc => _str(item.data['van_ban']) ?? '';
+  String get recipient => _str(item.data['nguoi_nhan']) ?? '';
+  UnitReminderMark get mark => doc.isEmpty ? UnitReminderMark.summary : UnitReminderMark.parse(item.data['moc']);
+
+  /// `YYYY-MM-DD` (giờ Việt Nam).
+  String get day => _str(item.data['ngay']) ?? '';
+}
+
+/// Một dòng bảng biên nhận (phương án A, chủ dự án chốt 23/12/2026): mỗi người nhận một dòng, lần đôn đốc mới nhất.
+typedef UnitReceiptRow = ({UnitPerson person, UnitNudge latest, int count, bool notArrived});
+
 /// Giờ treo tường Việt Nam (UTC+7, không giờ mùa hè) của thời điểm `now`, bất kể múi giờ của máy: máy chủ tính hạn, trễ hạn và kiểm
 /// `ngay_hoan_thanh` ≤ hôm nay theo giờ Việt Nam (rà độc lập TT4 mốc D).
 DateTime vietnamWallClock(DateTime now) {
@@ -279,6 +369,8 @@ final class UnitSnapshot {
     required this.depts,
     required this.people,
     required this.docs,
+    this.nudges = const [],
+    this.reminders = const [],
     this.unsent = 0,
     this.rejections = const [],
   });
@@ -293,12 +385,25 @@ final class UnitSnapshot {
     final people = {for (final i in await repo.items('tai_khoan')) i.id: UnitPerson.from(i)};
     final docs = [for (final i in await repo.items('van_ban')) UnitDoc(i)];
     final serverName = units.isEmpty ? null : _str(units.first.data['ten']);
+    final known = {for (final d in docs) d.id};
+    // Nhắc/đôn đốc của văn bản không còn trên máy (thu hồi, xoá) không hiện (`dong-bo.md` mục 5). Giao diện chỉ hiện nhắc của hôm nay
+    // ([remindersOn]); nhắc cũ hơn 60 ngày dọn khỏi bản đệm ở B3.
+    final nudges = [
+      for (final i in await repo.items('don_doc'))
+        if (known.contains(UnitNudge(i).doc)) UnitNudge(i),
+    ];
+    final reminders = [
+      for (final i in await repo.items('nhac'))
+        if (UnitReminder(i).doc.isEmpty || known.contains(UnitReminder(i).doc)) UnitReminder(i),
+    ];
     return UnitSnapshot(
       me: people[account] ?? UnitPerson(id: account, name: ''),
       unitName: serverName ?? unitName,
       depts: depts,
       people: people,
       docs: docs,
+      nudges: nudges,
+      reminders: reminders,
       unsent: await repo.unsentCount(),
       rejections: await repo.rejections(),
     );
@@ -309,6 +414,12 @@ final class UnitSnapshot {
   final List<UnitDept> depts;
   final Map<String, UnitPerson> people;
   final List<UnitDoc> docs;
+
+  /// Đôn đốc thấy được: gửi cho mình, hoặc (lãnh đạo/trưởng bộ phận) trong phạm vi văn bản.
+  final List<UnitNudge> nudges;
+
+  /// Nhắc việc gửi cho mình.
+  final List<UnitReminder> reminders;
   final int unsent;
   final List<UnitRejection> rejections;
 
@@ -416,6 +527,92 @@ final class UnitSnapshot {
     );
   }
 
+  UnitDoc? doc(String id) => docs.where((d) => d.id == id).firstOrNull;
+
+  /// Người nhận có thể đôn đốc trên văn bản `d`: người chủ trì + phối hợp đang hoạt động, không phải mình; trưởng bộ phận chỉ người
+  /// bộ phận mình (máy chủ `donDoc` kiểm lại ⇒ `nguoi_khong_hop_le`).
+  List<UnitPerson> nudgeTargets(UnitDoc d) => [
+    for (final id in {?d.leadPerson, ...d.supportPeople})
+      if (people[id] case final p? when p.active && id != me.id && (role != UnitRole.deptHead || p.dept == me.dept)) p,
+  ];
+
+  /// Lần đôn đốc gần nhất cùng văn bản + người nhận còn trong 60 phút (máy chủ sẽ trả `qua_nhieu`), tại thời điểm tuyệt đối `now`.
+  UnitNudge? recentNudge(String doc, String person, DateTime now) => nudges
+      .where(
+        (n) =>
+            n.doc == doc && n.recipient == person && n.sentAt != null && now.difference(n.sentAt!) < unitNudgeCooldown,
+      )
+      .firstOrNull;
+
+  /// Bảng biên nhận của văn bản `doc` (đôn đốc gửi cho người khác): người "Chưa nhận" đầu, rồi lần gửi mới trước.
+  List<UnitReceiptRow> receipts(String doc, DateTime now) {
+    final byPerson = <String, List<UnitNudge>>{};
+    for (final n in nudges) {
+      if (n.doc == doc && n.recipient != me.id) (byPerson[n.recipient] ??= []).add(n);
+    }
+    final rows = [
+      for (final MapEntry(key: id, value: list) in byPerson.entries)
+        () {
+          list.sort(_newestFirst);
+          final latest = list.first;
+          return (
+            person: people[id] ?? UnitPerson(id: id, name: ''),
+            latest: latest,
+            count: list.length,
+            notArrived: latest.notArrivedAt(now),
+          );
+        }(),
+    ];
+    rows.sort((a, b) {
+      if (a.notArrived != b.notArrived) return a.notArrived ? -1 : 1;
+      return _newestFirst(a.latest, b.latest);
+    });
+    return rows;
+  }
+
+  /// Đôn đốc gửi cho mình trên văn bản `doc` (hoặc mọi văn bản khi null), mới trước.
+  List<UnitNudge> nudgesToMe({String? doc}) => [
+    for (final n in nudges)
+      if (n.recipient == me.id && (doc == null || n.doc == doc)) n,
+  ]..sort(_newestFirst);
+
+  /// Đôn đốc mình gửi mà quá 2 giờ thiết bị người nhận chưa báo đã tới (mỗi văn bản + người nhận lấy lần mới nhất), mới trước.
+  List<UnitNudge> notArrived(DateTime now) {
+    final latest = <String, UnitNudge>{};
+    for (final n in nudges) {
+      if (n.sender != me.id) continue;
+      final k = '${n.doc}|${n.recipient}';
+      final cur = latest[k];
+      if (cur == null || _newestFirst(n, cur) < 0) latest[k] = n;
+    }
+    return [
+      for (final n in latest.values)
+        if (n.notArrivedAt(now)) n,
+    ]..sort(_newestFirst);
+  }
+
+  /// Mốc gần nhất (tuyệt đối) mà một đôn đốc mình gửi sẽ chuyển sang "Chưa nhận" - giao diện hẹn vẽ lại lúc đó.
+  DateTime? nextNotArrived(DateTime now) {
+    DateTime? best;
+    for (final n in nudges) {
+      final f = n.notArrivedFrom;
+      if (n.sender == me.id && f != null && f.isAfter(now) && (best == null || f.isBefore(best))) best = f;
+    }
+    return best;
+  }
+
+  /// Nhắc việc của ngày `today` (`YYYY-MM-DD`): bản tổng hợp trước, rồi theo độ gấp của mốc.
+  List<UnitReminder> remindersOn(String today) => [
+    for (final r in reminders)
+      if (r.day == today && r.recipient == me.id) r,
+  ]..sort((a, b) => a.mark.index != b.mark.index ? b.mark.index.compareTo(a.mark.index) : a.doc.compareTo(b.doc));
+
+  static int _newestFirst(UnitNudge a, UnitNudge b) {
+    final x = a.sentAt?.millisecondsSinceEpoch ?? 0;
+    final y = b.sentAt?.millisecondsSinceEpoch ?? 0;
+    return x != y ? y.compareTo(x) : b.id.compareTo(a.id);
+  }
+
   /// Người có thể chọn làm chủ trì/phối hợp trong bộ phận `dept` (đang hoạt động, không quản trị).
   List<UnitPerson> peopleIn(String? dept) => [
     for (final p in people.values)
@@ -441,7 +638,8 @@ enum UnitAction {
   cancel('huy_viec'),
   changeDue('doi_han'),
   requestExtension('de_nghi_gia_han'),
-  reviewExtension('duyet_gia_han');
+  reviewExtension('duyet_gia_han'),
+  nudge('don_doc');
 
   const UnitAction(this.command);
 
@@ -513,6 +711,17 @@ abstract final class UnitPermissions {
         break;
     }
     return out;
+  }
+
+  /// Đôn đốc (`quyen.json` `don_doc`: lãnh đạo trong phạm vi, trưởng bộ phận khi bộ phận mình chủ trì/phối hợp) văn bản đang làm, đã
+  /// có trên máy chủ, không có lệnh đôn đốc đang chờ gửi. Người nhận chọn được tính riêng ([UnitSnapshot.nudgeTargets]).
+  static bool canNudge(UnitPerson me, UnitDoc d) {
+    if (!d.state.open || d.trashed || d.item.localOnly || d._pending('don_doc')) return false;
+    return switch (me.role) {
+      UnitRole.leader => _leaderScope(me, d),
+      UnitRole.deptHead => me.dept != null && d.touchesDept(me.dept!),
+      _ => false,
+    };
   }
 
   /// Được tạo văn bản mới (văn thư, lãnh đạo).

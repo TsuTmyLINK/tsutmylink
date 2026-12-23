@@ -22,17 +22,18 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- **23/12 - TT5 mốc B1 (lõi Rust) XONG trên nhánh `tt5/moc-b1-da-toi-ban-dem`**: `Kieu::Nhac`/`DonDoc`, lược đồ bản đệm 2 (bỏ con trỏ ⇒
+- **23/12 - TT5 mốc B2 (giao diện) trên nhánh `tt5/moc-b2-giao-dien`**: nút Đôn đốc + hộp chọn người nhận, bảng biên nhận phương án A, thẻ
+  đôn đốc gửi cho mình (Đã xem/Phản hồi), thẻ Nhắc việc ở màn chính (chi tiết PLAN TT5). Máy đã có lại Flutter 3.50.3 ghim
+  (`~/.local/share/flutter-3.50.3`) ⇒ test app chạy được ở máy. Test Đơn vị + golden + l10n ĐẠT. **Bước kế: B3 chạy nền** (thông báo cục bộ,
+  khay Windows, WorkManager, lịch cục bộ dự phòng, dọn nhắc > 60 ngày, góp ý thấp B1).
+
+- **23/12 - TT5 mốc B1 (lõi Rust) ĐÃ GỘP (PR #163, `5b446d1`; rà opus lượt 2 ĐẠT CÓ GÓP Ý 0 cao/0 TB, 4 thấp ⇒ ghi PLAN B3)**: `Kieu::Nhac`/`DonDoc`, lược đồ bản đệm 2 (bỏ con trỏ ⇒
   tải lại ảnh chụp, giữ hàng đợi lệnh), `BanDem::cho_bao_da_toi`, `dung_da_toi`, vòng WebSocket gửi `da_toi` (giãn `NHIP_DA_TOI` 3 giây,
   `da_bao` theo kết nối). Test: 3 test đơn vị + `ws_bao_da_toi_cho_nhac_don_doc_cua_minh` (máy chủ giả); `cargo test -p tmylink-sync`, clippy
   sync + FFI ĐẠT. FFI không đổi (`records("nhac"|"don_doc")`, `enqueue("don_doc", null, ...)` dùng được ngay).
   PR #161 (đồng bộ v13.126.1) ĐÃ GỘP `46ec44e` - dòng "PR #161 CHỜ" bên dưới đã hết hiệu lực. Tài khoản máy: chủ dự án sửa
   `tai-khoan-may.tsv` login agent ⇒ `tsumind-dev` (HD-0251 bước 1), `kiem-tai-khoan-may.sh` OK.
   **Bước kế: B2 giao diện** (bố cục bảng biên nhận phương án A đã chốt), rồi B3 chạy nền.
-
-- **23/12 ~19:45 - PR #161 CHỜ**: CI đỏ chỉ vì `dart format` (dòng test dài 135 ký tự) ⇒ đã sửa ở commit cục bộ `cd62557`, CHƯA đẩy: hook
-  `[Tài khoản ghi GitHub]` chặn vì `kiem-tai-khoan-may.sh` KHÔNG ĐẠT (active `tsumind-tsudev` bị xếp vai trò `ngoai`, token sắp hết hạn).
-  👤 sửa tài khoản máy ⇒ đẩy nhánh ⇒ CI xanh ⇒ `duyet-pr.py --gop` (đã có rà độc lập opus ĐẠT CÓ GÓP Ý, đã sửa hết).
 
 - **23/12 - Đồng bộ bộ quy ước `v13.126.1` + phiếu XD-0088 / HD-0243 / HD-0248** (nhánh `chore/dong-bo-quy-uoc-13126`): `org_workspace` khai
   trong `network-egress.json` (ADR-0044 đã ban hành ⇒ cổng egress ĐẠT); ADR-0022 mục 2.11 đối chiếu W1-W8 - còn thiếu W2 (máy chủ chưa ghi mức

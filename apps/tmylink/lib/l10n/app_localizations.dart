@@ -4353,6 +4353,228 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã ghi thao tác. Thao tác tự gửi lên máy chủ đơn vị khi có mạng.'**
   String get uwQueued;
+
+  /// No description provided for @uwActNudge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đôn đốc'**
+  String get uwActNudge;
+
+  /// No description provided for @uwActSeen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xem'**
+  String get uwActSeen;
+
+  /// No description provided for @uwActReply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phản hồi'**
+  String get uwActReply;
+
+  /// No description provided for @uwErrTooMany.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận vừa được đôn đốc văn bản này trong 60 phút qua.'**
+  String get uwErrTooMany;
+
+  /// No description provided for @uwNudgeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đôn đốc xử lý văn bản'**
+  String get uwNudgeTitle;
+
+  /// No description provided for @uwNudgeRecipients.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận'**
+  String get uwNudgeRecipients;
+
+  /// No description provided for @uwNudgeLead.
+  ///
+  /// In vi, this message translates to:
+  /// **'chủ trì'**
+  String get uwNudgeLead;
+
+  /// No description provided for @uwNudgeSupport.
+  ///
+  /// In vi, this message translates to:
+  /// **'phối hợp'**
+  String get uwNudgeSupport;
+
+  /// No description provided for @uwNudgeRecent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đôn đốc lúc {time}'**
+  String uwNudgeRecent(String time);
+
+  /// No description provided for @uwNudgeMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lời nhắn (không bắt buộc)'**
+  String get uwNudgeMessage;
+
+  /// No description provided for @uwNudgeSend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi đôn đốc'**
+  String get uwNudgeSend;
+
+  /// No description provided for @uwNudgeNoTarget.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản chưa có người chủ trì hoặc phối hợp để đôn đốc.'**
+  String get uwNudgeNoTarget;
+
+  /// No description provided for @uwReceiptsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đôn đốc đã gửi'**
+  String get uwReceiptsTitle;
+
+  /// No description provided for @uwReceiptPerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận'**
+  String get uwReceiptPerson;
+
+  /// No description provided for @uwReceiptSent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi'**
+  String get uwReceiptSent;
+
+  /// No description provided for @uwReceiptArrived.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới'**
+  String get uwReceiptArrived;
+
+  /// No description provided for @uwReceiptSeen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get uwReceiptSeen;
+
+  /// No description provided for @uwReceiptReplied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phản hồi'**
+  String get uwReceiptReplied;
+
+  /// No description provided for @uwReceiptNotArrived.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhận'**
+  String get uwReceiptNotArrived;
+
+  /// No description provided for @uwReceiptCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lần'**
+  String uwReceiptCount(int count);
+
+  /// No description provided for @uwReceiptBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người gửi: {name}'**
+  String uwReceiptBy(String name);
+
+  /// No description provided for @uwReceiptLine.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi {sent} · Tới {arrived} · Xem {seen}'**
+  String uwReceiptLine(String sent, String arrived, String seen);
+
+  /// No description provided for @uwNudgeFrom.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} đôn đốc lúc {time}'**
+  String uwNudgeFrom(String name, String time);
+
+  /// No description provided for @uwNudgeYourReply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phản hồi của bạn: {reply}'**
+  String uwNudgeYourReply(String reply);
+
+  /// No description provided for @uwNudgeReplyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung phản hồi'**
+  String get uwNudgeReplyHint;
+
+  /// No description provided for @uwNudgeEditReply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa phản hồi'**
+  String get uwNudgeEditReply;
+
+  /// No description provided for @uwInboxTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc việc'**
+  String get uwInboxTitle;
+
+  /// No description provided for @uwInboxNudge.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} đôn đốc: {doc}'**
+  String uwInboxNudge(String name, String doc);
+
+  /// No description provided for @uwInboxNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới'**
+  String get uwInboxNew;
+
+  /// No description provided for @uwInboxNotArrived.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} chưa nhận đôn đốc: {doc}'**
+  String uwInboxNotArrived(String name, String doc);
+
+  /// No description provided for @uwInboxNotArrivedSub.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi lúc {time}, quá 2 giờ thiết bị người nhận chưa báo đã nhận.'**
+  String uwInboxNotArrivedSub(String time);
+
+  /// No description provided for @uwInboxSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng hợp quá hạn hôm nay: {count} văn bản'**
+  String uwInboxSummary(int count);
+
+  /// No description provided for @uwMarkThreeDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn 3 ngày đến hạn'**
+  String get uwMarkThreeDays;
+
+  /// No description provided for @uwMarkOneDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn 1 ngày đến hạn'**
+  String get uwMarkOneDay;
+
+  /// No description provided for @uwMarkDueToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đến hạn hôm nay'**
+  String get uwMarkDueToday;
+
+  /// No description provided for @uwMarkOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã quá hạn'**
+  String get uwMarkOverdue;
+
+  /// No description provided for @uwMarkOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc việc'**
+  String get uwMarkOther;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

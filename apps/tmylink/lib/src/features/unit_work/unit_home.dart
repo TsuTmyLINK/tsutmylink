@@ -11,6 +11,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_doc_form.dart';
 import 'unit_documents.dart';
+import 'unit_nudge.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
 
@@ -75,6 +76,7 @@ class _Overview extends StatelessWidget {
           child: ListView(
             padding: _pad(context),
             children: [
+              _inbox(snap, onOpen),
               LayoutBuilder(
                 builder: (context, c) {
                   final cols = c.maxWidth >= 900 ? 4 : 2;
@@ -127,6 +129,12 @@ class _Overview extends StatelessWidget {
     );
   }
 }
+
+Widget _inbox(UnitSnapshot snap, UnitOpenDocs onOpen) => UnitInboxCard(
+  snap: snap,
+  onOpenDoc: (id) => onOpen(UnitDocFilter.all, id: id),
+  onOpenOverdue: () => onOpen(UnitDocFilter.overdue),
+);
 
 String _who(UnitSnapshot s) => [s.me.name, s.unitName].where((x) => x.isNotEmpty).join(' · ');
 
@@ -354,19 +362,24 @@ class _RegistryState extends State<_Registry> {
           ),
         ),
         Expanded(
-          child: docs.isEmpty
-              ? EmptyState(icon: Icons.menu_book_outlined, title: l.uwRegistryEmpty)
-              : ListView.separated(
-                  padding: _pad(context).copyWith(top: 0),
-                  itemCount: docs.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: TsSpace.s2),
-                  itemBuilder: (context, i) => UnitDocTile(
-                    doc: docs[i],
+          child: ListView(
+            padding: _pad(context).copyWith(top: 0),
+            children: [
+              _inbox(snap, widget.onOpen),
+              if (docs.isEmpty)
+                EmptyState(icon: Icons.menu_book_outlined, title: l.uwRegistryEmpty)
+              else
+                for (final (i, d) in docs.indexed) ...[
+                  if (i > 0) const SizedBox(height: TsSpace.s2),
+                  UnitDocTile(
+                    doc: d,
                     snap: snap,
                     day: day,
-                    onTap: () => widget.onOpen(filter, id: docs[i].id),
+                    onTap: () => widget.onOpen(filter, id: d.id),
                   ),
-                ),
+                ],
+            ],
+          ),
         ),
       ],
     );
@@ -392,7 +405,7 @@ class _MyWork extends StatelessWidget {
       (l.uwGroupDoing, w.doing, p.info),
       (l.uwGroupDone, w.done.take(20).toList(), p.textMuted),
     ];
-    final empty = groups.every((g) => g.$2.isEmpty);
+    final empty = groups.every((g) => g.$2.isEmpty) && snap.nudgesToMe().isEmpty && snap.remindersOn(day.today).isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -403,6 +416,7 @@ class _MyWork extends StatelessWidget {
               : ListView(
                   padding: _pad(context),
                   children: [
+                    _inbox(snap, onOpen),
                     for (final (title, docs, color) in groups)
                       if (docs.isNotEmpty) ...[
                         Padding(
