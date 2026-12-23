@@ -1015,6 +1015,8 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > ✅ 23/12 nhánh `tt5/moc-b1-da-toi-ban-dem`; **B2 - giao diện** (nút Đôn đốc chọn người nhận + lời nhắn, Đã xem/Phản hồi, bảng biên nhận
 > phương án A, đếm "Chưa nhận" 2 giờ, danh sách nhắc của tôi); **B3 - chạy nền** (thông báo cục bộ ẩn nội dung trên màn khoá, khay Windows,
 > WorkManager 15 phút + WebSocket ngắn gửi `da_toi`, lịch nhắc cục bộ dự phòng khử trùng lặp theo mã nhắc).
+> Từ rà PR #163: B2/B3 dọn nhắc trong bản đệm có `ngay` cũ hơn 60 ngày (máy chủ xoá không gửi `xoa`; không dọn thì nhắc cũ tích mãi và
+> nhắc cũ còn trống `da_toi` bị gửi lại mỗi kết nối). TT8 rà máy chủ: `chieuBanGhi` cho `nhac` chỉ kiểm `nguoi_nhan` (T67 - mã văn bản + mốc).
 
 - [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo

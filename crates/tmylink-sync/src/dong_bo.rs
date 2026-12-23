@@ -479,9 +479,13 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
     /// Gửi `da_toi` cho nhắc/đôn đốc gửi tới tài khoản này mà máy chủ chưa ghi nhận (dong-bo.md mục 5). Còn trong nhịp
     /// giãn ⇒ không gửi, trả mốc được gửi; gửi xong còn mã chờ (quá 100) ⇒ trả mốc lần kế; hết việc ⇒ `None`.
     async fn bao_da_toi(&mut self, ws: &mut M::Ws) -> KetQua<Option<Instant>> {
-        let cho: Vec<String> = self
-            .bd()?
-            .cho_bao_da_toi(TOI_DA_DA_TOI + self.da_bao.len())?
+        let gioi_han = TOI_DA_DA_TOI + self.da_bao.len() + 1;
+        let tat_ca = self.bd()?.cho_bao_da_toi(gioi_han)?;
+        if tat_ca.len() < gioi_han {
+            // Đọc trọn danh sách chờ: bỏ khỏi `da_bao` mã máy chủ đã ghi nhận (bản ghi đã có `toi_luc`).
+            self.da_bao.retain(|id| tat_ca.contains(id));
+        }
+        let cho: Vec<String> = tat_ca
             .into_iter()
             .filter(|id| !self.da_bao.contains(id))
             .collect();
@@ -493,16 +497,14 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         {
             return Ok(Some(t + NHIP_DA_TOI));
         }
+        let con_lai = cho.len().saturating_sub(TOI_DA_DA_TOI);
         let lo: Vec<String> = cho.into_iter().take(TOI_DA_DA_TOI).collect();
         ws.gui(&dung_da_toi(&lo)).await?;
         let bay_gio = Instant::now();
         self.bao_cuoi = Some(bay_gio);
-        let con = self
-            .bd()?
-            .cho_bao_da_toi(TOI_DA_DA_TOI + self.da_bao.len() + lo.len() + 1)?
-            .len();
         self.da_bao.extend(lo);
-        Ok((con > self.da_bao.len()).then_some(bay_gio + NHIP_DA_TOI))
+        // Truy vấn bị cắt ở `gioi_han` ⇒ `cho` > 100 ⇒ `con_lai` > 0: luôn hẹn lần kế khi còn mã chưa gửi.
+        Ok((con_lai > 0).then_some(bay_gio + NHIP_DA_TOI))
     }
 
     async fn xu_ly_dong(&mut self, ma: Option<u16>, phien: &str) -> KetQua<Het> {

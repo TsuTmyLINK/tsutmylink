@@ -377,7 +377,8 @@ impl BanDem {
     pub fn cho_bao_da_toi(&self, gioi_han: usize) -> KetQua<Vec<String>> {
         let mut st = self.conn.prepare_cached(
             "SELECT id FROM ban_ghi
-             WHERE json_extract(du_lieu, '$.nguoi_nhan') = (SELECT gia_tri FROM meta WHERE khoa = 'tai_khoan')
+             WHERE kieu IN ('nhac', 'don_doc')
+               AND json_extract(du_lieu, '$.nguoi_nhan') = (SELECT gia_tri FROM meta WHERE khoa = 'tai_khoan')
                AND ((kieu = 'nhac' AND json_extract(du_lieu, '$.da_toi') IS NULL)
                  OR (kieu = 'don_doc' AND json_extract(du_lieu, '$.toi_luc') IS NULL))
              ORDER BY seq LIMIT ?1",

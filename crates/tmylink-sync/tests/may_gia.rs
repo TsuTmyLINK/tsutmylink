@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 use tmylink_core::MemoryKeyProvider;
-use tmylink_sync::dong_bo::{DieuKhien, DongBo, DongHo, SuKien, TrangThai};
+use tmylink_sync::dong_bo::{DieuKhien, DongBo, DongHo, NHIP_DA_TOI, SuKien, TrangThai};
 use tmylink_sync::ky::KyThietBi;
 use tmylink_sync::lui_dan::LuiDan;
 use tmylink_sync::mang::{CauHinh, KenhWs, Mang, PhanHoi, SuKienWs};
@@ -781,6 +781,11 @@ async fn ws_bao_da_toi_cho_nhac_don_doc_cua_minh() {
         ),
     ]));
     t.cho(truc_tuyen).await;
+    // Giãn nhịp: d3 tới ngay sau lần gửi đầu ⇒ 1 giây sau vẫn chỉ một khung, đủ `NHIP_DA_TOI` mới có khung thứ hai.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(t.may.dem("WSGUI "), 1, "nhật ký {:?}", t.may.nhat_ky());
+    tokio::time::sleep(NHIP_DA_TOI).await;
+    assert_eq!(t.may.dem("WSGUI "), 2, "nhật ký {:?}", t.may.nhat_ky());
     tokio::time::sleep(Duration::from_secs(10)).await;
     let gui: Vec<Value> = t
         .may
