@@ -22,6 +22,14 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **23/12 - TT5 mốc B1 (lõi Rust) XONG trên nhánh `tt5/moc-b1-da-toi-ban-dem`**: `Kieu::Nhac`/`DonDoc`, lược đồ bản đệm 2 (bỏ con trỏ ⇒
+  tải lại ảnh chụp, giữ hàng đợi lệnh), `BanDem::cho_bao_da_toi`, `dung_da_toi`, vòng WebSocket gửi `da_toi` (giãn `NHIP_DA_TOI` 3 giây,
+  `da_bao` theo kết nối). Test: 3 test đơn vị + `ws_bao_da_toi_cho_nhac_don_doc_cua_minh` (máy chủ giả); `cargo test -p tmylink-sync`, clippy
+  sync + FFI ĐẠT. FFI không đổi (`records("nhac"|"don_doc")`, `enqueue("don_doc", null, ...)` dùng được ngay).
+  PR #161 (đồng bộ v13.126.1) ĐÃ GỘP `46ec44e` - dòng "PR #161 CHỜ" bên dưới đã hết hiệu lực. Tài khoản máy: chủ dự án sửa
+  `tai-khoan-may.tsv` login agent ⇒ `tsumind-dev` (HD-0251 bước 1), `kiem-tai-khoan-may.sh` OK.
+  **Bước kế: B2 giao diện** (bố cục bảng biên nhận phương án A đã chốt), rồi B3 chạy nền.
+
 - **23/12 ~19:45 - PR #161 CHỜ**: CI đỏ chỉ vì `dart format` (dòng test dài 135 ký tự) ⇒ đã sửa ở commit cục bộ `cd62557`, CHƯA đẩy: hook
   `[Tài khoản ghi GitHub]` chặn vì `kiem-tai-khoan-may.sh` KHÔNG ĐẠT (active `tsumind-tsudev` bị xếp vai trò `ngoai`, token sắp hết hạn).
   👤 sửa tài khoản máy ⇒ đẩy nhánh ⇒ CI xanh ⇒ `duyet-pr.py --gop` (đã có rà độc lập opus ĐẠT CÓ GÓP Ý, đã sửa hết).
