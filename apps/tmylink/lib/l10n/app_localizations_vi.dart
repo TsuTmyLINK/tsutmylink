@@ -1980,4 +1980,482 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get unitErrBadKey => 'Máy chủ không nhận khoá thiết bị của máy này. Thử lại; vẫn lỗi thì báo quản trị đơn vị.';
+
+  @override
+  String get uwModeLocal => 'Trên máy';
+
+  @override
+  String get uwModeLocalLong => 'Trên máy (sổ riêng của máy này)';
+
+  @override
+  String uwModeUnitNamed(String unitName) {
+    return 'Đơn vị: $unitName';
+  }
+
+  @override
+  String get uwModeSwitch => 'Chuyển chế độ';
+
+  @override
+  String get uwNavOverview => 'Trễ hạn';
+
+  @override
+  String get uwNavDeptWork => 'Việc của bộ phận';
+
+  @override
+  String get uwNavRegistry => 'Sổ đăng ký';
+
+  @override
+  String get uwNavMyWork => 'Việc của tôi';
+
+  @override
+  String get uwNavHome => 'Trang chính';
+
+  @override
+  String get uwNavDocuments => 'Văn bản đơn vị';
+
+  @override
+  String get uwStatusOnline => 'Đã kết nối';
+
+  @override
+  String get uwStatusConnecting => 'Đang kết nối…';
+
+  @override
+  String get uwStatusOffline => 'Ngoại tuyến';
+
+  @override
+  String get uwStatusPaused => 'Tạm dừng đồng bộ';
+
+  @override
+  String uwUnsentShort(int count) {
+    return '$count chưa gửi';
+  }
+
+  @override
+  String uwUnsentCount(int count) {
+    return 'Thao tác chưa gửi: $count';
+  }
+
+  @override
+  String get uwSyncTitle => 'Đồng bộ đơn vị';
+
+  @override
+  String get uwSyncOnlineBody =>
+      'Thay đổi của người khác tới ngay; thao tác của bạn gửi lên máy chủ đơn vị ngay khi bấm.';
+
+  @override
+  String get uwSyncConnectingBody => 'Đang nối tới máy chủ đơn vị.';
+
+  @override
+  String get uwSyncOfflineBody =>
+      'Chưa kết nối được máy chủ đơn vị. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi khi có mạng.';
+
+  @override
+  String get uwSyncPausedBody => 'Đồng bộ đang dừng. Làm theo hướng dẫn ở dải cảnh báo phía trên màn hình.';
+
+  @override
+  String uwSyncRetryIn(int seconds) {
+    return 'Tự thử lại sau $seconds giây.';
+  }
+
+  @override
+  String get uwRejectedTitle => 'Bị máy chủ từ chối';
+
+  @override
+  String get uwRetry => 'Thử lại';
+
+  @override
+  String get uwDiscard => 'Bỏ';
+
+  @override
+  String get uwReconnect => 'Nối lại';
+
+  @override
+  String get uwClose => 'Đóng';
+
+  @override
+  String get uwActCreate => 'Nhập văn bản';
+
+  @override
+  String get uwActRegister => 'Sửa thông tin sổ';
+
+  @override
+  String get uwActAssign => 'Giao việc';
+
+  @override
+  String get uwActDistribute => 'Phân phối';
+
+  @override
+  String get uwActDelegate => 'Phân công';
+
+  @override
+  String get uwActProgress => 'Cập nhật tiến độ';
+
+  @override
+  String get uwActComplete => 'Hoàn thành';
+
+  @override
+  String get uwActReopen => 'Mở lại';
+
+  @override
+  String get uwActCancel => 'Huỷ việc';
+
+  @override
+  String get uwActChangeDue => 'Đổi hạn';
+
+  @override
+  String get uwActRequestExt => 'Đề nghị gia hạn';
+
+  @override
+  String get uwActReviewExt => 'Duyệt gia hạn';
+
+  @override
+  String get uwErrConflict => 'Người khác vừa sửa cùng nội dung. Xem lại bản mới rồi thử lại hoặc bỏ.';
+
+  @override
+  String get uwErrForbidden => 'Bạn không có quyền làm việc này với văn bản.';
+
+  @override
+  String get uwErrNotFound => 'Văn bản không còn, hoặc bạn không còn được xem văn bản này.';
+
+  @override
+  String get uwErrBadDate => 'Ngày hoặc hạn không hợp lệ.';
+
+  @override
+  String get uwErrBadState => 'Trạng thái văn bản đã đổi nên không làm được việc này nữa.';
+
+  @override
+  String get uwErrSensitive => 'Nội dung có dấu hiệu văn bản mật, không được đưa lên hệ thống.';
+
+  @override
+  String get uwErrBadPerson => 'Người được chọn không hợp lệ (đã khoá hoặc không thuộc bộ phận).';
+
+  @override
+  String get uwErrDependency => 'Thao tác trước đó trên cùng văn bản bị từ chối.';
+
+  @override
+  String uwErrOther(String code) {
+    return 'Bị từ chối ($code).';
+  }
+
+  @override
+  String get uwBannerAuth => 'Cần mở khoá màn hình máy để tiếp tục đồng bộ dữ liệu đơn vị.';
+
+  @override
+  String get uwBannerAuthWeak =>
+      'Cách mở khoá vừa dùng không đủ mạnh. Dùng mã PIN, hình vẽ, mật khẩu màn khoá hoặc vân tay.';
+
+  @override
+  String get uwReauth => 'Mở khoá';
+
+  @override
+  String get uwAuthTitle => 'Mở khoá để đồng bộ';
+
+  @override
+  String get uwAuthReason => 'Xác nhận là bạn để tiếp tục đồng bộ dữ liệu đơn vị';
+
+  @override
+  String get uwBannerKeyLost =>
+      'Khoá thiết bị không còn dùng được (màn khoá của máy vừa đổi). Rời đơn vị trên máy này rồi xin quản trị đơn vị mã kích hoạt mới.';
+
+  @override
+  String get uwBannerReplaced => 'Máy này vừa mở đồng bộ ở một phiên khác nên phiên này tạm dừng.';
+
+  @override
+  String get uwBannerUpdateApp => 'Cần cập nhật app để tiếp tục đồng bộ với máy chủ đơn vị.';
+
+  @override
+  String uwBannerFailed(String code) {
+    return 'Đồng bộ dừng do lỗi ($code).';
+  }
+
+  @override
+  String uwBannerRejected(int count) {
+    return '$count thao tác bị máy chủ từ chối.';
+  }
+
+  @override
+  String get uwSeeDetails => 'Xem';
+
+  @override
+  String get uwRevokedNotice =>
+      'Máy này đã bị thu hồi khỏi đơn vị. Dữ liệu đơn vị trên máy đã xoá; app về chế độ Trên máy.';
+
+  @override
+  String get uwLoading => 'Đang tải dữ liệu đơn vị…';
+
+  @override
+  String uwLoadError(String error) {
+    return 'Không đọc được dữ liệu đơn vị ($error).';
+  }
+
+  @override
+  String get uwKpiOverdue => 'Quá hạn';
+
+  @override
+  String uwKpiDueSoon(int days) {
+    return 'Đến hạn trong $days ngày';
+  }
+
+  @override
+  String get uwKpiWaitingExt => 'Chờ duyệt gia hạn';
+
+  @override
+  String get uwKpiUnassigned => 'Chưa giao';
+
+  @override
+  String get uwDeptTable => 'Theo bộ phận';
+
+  @override
+  String get uwColDept => 'Bộ phận';
+
+  @override
+  String get uwColOverdue => 'Quá hạn';
+
+  @override
+  String get uwColDueSoon => 'Sắp hạn';
+
+  @override
+  String get uwColOpen => 'Đang làm';
+
+  @override
+  String get uwNoDepts => 'Chưa có bộ phận nào trong phạm vi của bạn.';
+
+  @override
+  String get uwRegistryIncoming => 'Đến';
+
+  @override
+  String get uwRegistryOutgoing => 'Đi';
+
+  @override
+  String get uwNewDoc => 'Nhập văn bản';
+
+  @override
+  String get uwRegistryEmpty => 'Sổ chưa có văn bản nào.';
+
+  @override
+  String uwNeedsDistribution(int count) {
+    return 'Chờ phân phối: $count';
+  }
+
+  @override
+  String get uwGroupOverdue => 'Quá hạn';
+
+  @override
+  String get uwGroupSoon => 'Sắp đến hạn';
+
+  @override
+  String get uwGroupDoing => 'Đang làm';
+
+  @override
+  String get uwGroupDone => 'Đã xong';
+
+  @override
+  String get uwMyWorkEmpty => 'Chưa có việc nào giao cho bạn.';
+
+  @override
+  String get uwAdminInfo =>
+      'Tài khoản quản trị đơn vị không xem văn bản. Quản lý tài khoản và thiết bị trên trang quản trị đơn vị.';
+
+  @override
+  String get uwUnknownRole => 'Chưa nhận đủ thông tin tài khoản từ máy chủ đơn vị. Chờ đồng bộ xong.';
+
+  @override
+  String get uwSearchHint => 'Tìm số ký hiệu, trích yếu';
+
+  @override
+  String get uwFilterAll => 'Tất cả';
+
+  @override
+  String get uwFilterMine => 'Của tôi';
+
+  @override
+  String get uwFilterDone => 'Đã xong';
+
+  @override
+  String uwFilterDeptChip(String name) {
+    return 'Bộ phận: $name';
+  }
+
+  @override
+  String get uwDocsEmpty => 'Không có văn bản nào khớp.';
+
+  @override
+  String get uwSelectHint => 'Chọn một văn bản để xem chi tiết.';
+
+  @override
+  String get uwUnsentTag => 'Chưa gửi';
+
+  @override
+  String get uwRejectedTag => 'Bị từ chối';
+
+  @override
+  String uwDue(String date) {
+    return 'Hạn $date';
+  }
+
+  @override
+  String get uwNoDue => 'Chưa có hạn';
+
+  @override
+  String uwOverdueDays(int days) {
+    return 'Quá hạn $days ngày';
+  }
+
+  @override
+  String get uwUrgent => 'Khẩn';
+
+  @override
+  String get uwFlash => 'Hoả tốc';
+
+  @override
+  String get uwUrgencyLabel => 'Độ khẩn';
+
+  @override
+  String get uwUrgencyNormal => 'Thường';
+
+  @override
+  String get uwNoNumber => '(Chưa có số)';
+
+  @override
+  String get uwDocTitle => 'Văn bản';
+
+  @override
+  String get uwStateFresh => 'Mới';
+
+  @override
+  String get uwStateDoing => 'Đang xử lý';
+
+  @override
+  String get uwStateDone => 'Hoàn thành';
+
+  @override
+  String get uwStateCancelled => 'Đã huỷ';
+
+  @override
+  String get uwLocalOnlyNote =>
+      'Văn bản mới nhập trên máy này, chưa lên máy chủ. Các thao tác khác mở sau khi gửi xong.';
+
+  @override
+  String get uwSectionRegistry => 'Thông tin sổ';
+
+  @override
+  String get uwSectionAssignment => 'Giao việc';
+
+  @override
+  String get uwSectionProgress => 'Tiến độ';
+
+  @override
+  String get uwFieldDirection => 'Loại';
+
+  @override
+  String get uwFieldNumber => 'Số, ký hiệu';
+
+  @override
+  String get uwFieldIssuer => 'Cơ quan ban hành';
+
+  @override
+  String get uwFieldIssued => 'Ngày ban hành';
+
+  @override
+  String get uwFieldReceived => 'Ngày đến';
+
+  @override
+  String get uwFieldSummary => 'Trích yếu';
+
+  @override
+  String get uwFieldRegistryNote => 'Ghi chú sổ';
+
+  @override
+  String get uwFieldLeader => 'Lãnh đạo chỉ đạo';
+
+  @override
+  String get uwFieldInstruction => 'Ý kiến chỉ đạo';
+
+  @override
+  String get uwFieldLeadDept => 'Bộ phận chủ trì';
+
+  @override
+  String get uwFieldLeadPerson => 'Người chủ trì';
+
+  @override
+  String get uwFieldSupportDepts => 'Bộ phận phối hợp';
+
+  @override
+  String get uwFieldSupportPeople => 'Người phối hợp';
+
+  @override
+  String get uwFieldDue => 'Hạn xử lý';
+
+  @override
+  String get uwFieldExpected => 'Kết quả dự kiến';
+
+  @override
+  String get uwFieldProgress => 'Tiến độ';
+
+  @override
+  String get uwFieldProgressNote => 'Ghi chú tiến độ';
+
+  @override
+  String get uwFieldDoneOn => 'Ngày hoàn thành';
+
+  @override
+  String get uwFieldResult => 'Kết quả';
+
+  @override
+  String get uwExtTitle => 'Gia hạn';
+
+  @override
+  String uwExtLine(String name, String date) {
+    return '$name đề nghị hạn mới $date';
+  }
+
+  @override
+  String uwExtCurrentDue(String date) {
+    return 'Hạn hiện tại: $date';
+  }
+
+  @override
+  String get uwExtWaiting => 'Chờ duyệt';
+
+  @override
+  String get uwExtApproved => 'Đã đồng ý';
+
+  @override
+  String get uwExtRejected => 'Đã từ chối';
+
+  @override
+  String get uwExtApprove => 'Đồng ý';
+
+  @override
+  String get uwExtReject => 'Từ chối';
+
+  @override
+  String get uwExtNewDue => 'Hạn đề nghị';
+
+  @override
+  String get uwExtReason => 'Lý do';
+
+  @override
+  String get uwReopenBody => 'Văn bản quay lại trạng thái đang xử lý.';
+
+  @override
+  String get uwCancelBody => 'Văn bản bị huỷ việc. Chỉ lãnh đạo mở lại được.';
+
+  @override
+  String get uwNobody => '(Chưa chọn)';
+
+  @override
+  String get uwPickDate => 'Chọn ngày';
+
+  @override
+  String get uwRequired => 'Bắt buộc nhập';
+
+  @override
+  String get uwSave => 'Lưu';
+
+  @override
+  String get uwCancelAction => 'Huỷ';
+
+  @override
+  String get uwQueued => 'Đã ghi thao tác. Thao tác tự gửi lên máy chủ đơn vị khi có mạng.';
 }

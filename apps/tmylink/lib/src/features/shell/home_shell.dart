@@ -7,6 +7,9 @@ import 'package:flutter/services.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/document_repository.dart';
+import '../../services/settings_store.dart';
+import '../../services/unit_mode.dart';
+import '../../services/unit_repository.dart';
 import '../../ui/widgets/feedback.dart';
 import '../dashboard/dashboard_page.dart';
 import '../directory/command_palette.dart';
@@ -15,6 +18,11 @@ import '../documents/document_form.dart';
 import '../documents/documents_page.dart';
 import '../settings/settings_page.dart';
 import '../unit/unit_activation_page.dart';
+import '../unit_work/unit_documents.dart';
+import '../unit_work/unit_home.dart';
+import '../unit_work/unit_status.dart';
+import '../unit_work/unit_work_controller.dart';
+import '../unit_work/unit_work_model.dart';
 
 /// Mốc bố cục (PLAN P4): < 600 thanh dưới; 600-1023 thanh trái thu gọn; >= 1024 ngăn điều hướng trái có nhãn.
 abstract final class Breakpoints {
@@ -37,6 +45,14 @@ class _HomeShellState extends State<HomeShell> {
 
   bool _resumed = false;
 
+  /// Chế độ Đơn vị (TT4 mốc D): thẻ riêng, không lẫn với 4 thẻ Trên máy.
+  int _unitIndex = 0;
+  UnitRepository? _unitData;
+  UnitProfile? _unitProfile;
+  UnitWorkController? _unit;
+  UnitPhase? _unitPhase;
+  SettingsStore? _settings;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -53,7 +69,13 @@ class _HomeShellState extends State<HomeShell> {
         WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_openUnitLink()));
       }
       // Đồng bộ chế độ Đơn vị (TT4 mốc C): chỉ chạy khi máy đã kích hoạt VÀ đã xác nhận; chưa thì không làm gì.
-      unawaited(AppScope.of(context).platform.unitData?.start());
+      final data = AppScope.of(context).platform.unitData;
+      if (data != null) {
+        _unitData = data..addListener(_onUnitStatus);
+        unawaited(_loadUnitProfile());
+        unawaited(data.start());
+      }
+      _settings = AppScope.of(context).settings..addListener(_onSettings);
     }
     // Bấm thông báo nhắc việc ⇒ sang Sổ văn bản (màn khoá app, nếu bật, vẫn che phía trên).
     final next = AppScope.of(context).reminders.openDocuments;
@@ -71,7 +93,74 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  void _select(int i) => setState(() => _index = i);
+  void _select(int i) => setState(() => _unitOn ? (_unitIndex = i) : (_index = i));
+
+  /// Đang hiện chế độ Đơn vị: người dùng bật công tắc VÀ máy đã kích hoạt + xác nhận.
+  bool get _unitOn => _unit != null && AppScope.of(context).settings.unitModeOn;
+
+  void _onSettings() {
+    if (mounted) setState(() {});
+  }
+
+  /// Hồ sơ đọc lại khi trạng thái đồng bộ đổi pha (xác nhận, rời, thu hồi) - không đọc lại mỗi lần bản đệm đổi.
+  void _onUnitStatus() {
+    final data = _unitData;
+    if (data == null || !mounted) return;
+    final phase = data.status.phase;
+    if (phase == _unitPhase) return;
+    _unitPhase = phase;
+    if (phase == UnitPhase.revoked) {
+      unawaited(AppScope.of(context).settings.setUnitModeOn(false));
+      showWarning(context, AppLocalizations.of(context).uwRevokedNotice);
+    }
+    unawaited(_loadUnitProfile());
+  }
+
+  Future<void> _loadUnitProfile() async {
+    final unit = AppScope.of(context).platform.unit;
+    final data = _unitData;
+    if (unit == null || data == null) return;
+    UnitProfile? profile;
+    try {
+      profile = await unit.current();
+    } on Object {
+      profile = null;
+    }
+    if (!mounted) return;
+    final p = profile != null && profile.confirmed ? profile : null;
+    if (p != null && _unit != null && _unitProfile?.account == p.account) return;
+    if (p == null && _unit == null) return;
+    setState(() {
+      _unit?.dispose();
+      _unitProfile = p;
+      _unit = p == null ? null : UnitWorkController(repo: data, profile: p);
+      _unitIndex = 0;
+    });
+  }
+
+  Future<void> _setUnitMode(bool on) async {
+    await AppScope.of(context).settings.setUnitModeOn(on);
+  }
+
+  Future<void> _leaveUnit() async {
+    final l = AppLocalizations.of(context);
+    final data = _unitData;
+    if (data == null) return;
+    if (!await confirmDanger(context, title: l.unitLeaveTitle, body: l.unitLeaveBody, action: l.unitLeave)) return;
+    await data.leave();
+    if (!mounted) return;
+    await AppScope.of(context).settings.setUnitModeOn(false);
+    if (mounted) showInfo(context, l.unitLeft);
+  }
+
+  /// Màn chính ⇒ Văn bản đơn vị đã lọc (thẻ 1); có `id` ⇒ mở luôn văn bản đó.
+  void _openUnitDocs(UnitDocFilter filter, {String? dept, String? id}) {
+    final c = _unit;
+    if (c == null) return;
+    c.setFilter(filter, dept: dept);
+    setState(() => _unitIndex = 1);
+    if (id != null) openUnitDoc(context, c, id);
+  }
 
   Future<void> _openUnitLink() async {
     if (!mounted) return;
@@ -115,18 +204,26 @@ class _HomeShellState extends State<HomeShell> {
     if (saved != null && mounted) showDocumentSaved(context, saved);
   }
 
+  // Thông báo nhắc việc/giám sát thuộc dữ liệu Trên máy ⇒ về chế độ Trên máy.
   void _showDashboard() {
-    if (mounted && _index != 2) setState(() => _index = 2);
+    if (!mounted) return;
+    if (_unitOn) unawaited(_setUnitMode(false));
+    if (_index != 2) setState(() => _index = 2);
   }
 
   void _showDocuments() {
-    if (mounted && _index != 1) setState(() => _index = 1);
+    if (!mounted) return;
+    if (_unitOn) unawaited(_setUnitMode(false));
+    if (_index != 1) setState(() => _index = 1);
   }
 
   @override
   void dispose() {
     _openDocuments?.removeListener(_showDocuments);
     _openDashboard?.removeListener(_showDashboard);
+    _unitData?.removeListener(_onUnitStatus);
+    _settings?.removeListener(_onSettings);
+    _unit?.dispose();
     super.dispose();
   }
 
@@ -135,22 +232,75 @@ class _HomeShellState extends State<HomeShell> {
     AppScope.of(context).settings.shellTab = _index;
     final l = AppLocalizations.of(context);
     final width = MediaQuery.sizeOf(context).width;
-    final destinations = [
-      (Icons.apps_outlined, Icons.apps, l.navDirectory),
-      (Icons.description_outlined, Icons.description, l.navDocuments),
-      (Icons.space_dashboard_outlined, Icons.space_dashboard, l.navDashboard),
-      (Icons.settings_outlined, Icons.settings, l.navSettings),
-    ];
-    final body = IndexedStack(
-      index: _index,
-      children: const [DirectoryPage(), DocumentsPage(), DashboardPage(), SettingsPage()],
-    );
+    final unit = _unitOn ? _unit : null;
+    final role = unit?.snapshot?.role ?? UnitRole.unknown;
+    final selected = unit != null ? _unitIndex : _index;
+    final destinations = unit != null
+        ? [
+            (Icons.flag_outlined, Icons.flag, unitHomeLabel(l, role)),
+            (Icons.folder_shared_outlined, Icons.folder_shared, l.uwNavDocuments),
+            (Icons.apps_outlined, Icons.apps, l.navDirectory),
+            (Icons.settings_outlined, Icons.settings, l.navSettings),
+          ]
+        : [
+            (Icons.apps_outlined, Icons.apps, l.navDirectory),
+            (Icons.description_outlined, Icons.description, l.navDocuments),
+            (Icons.space_dashboard_outlined, Icons.space_dashboard, l.navDashboard),
+            (Icons.settings_outlined, Icons.settings, l.navSettings),
+          ];
+    final Widget body;
+    if (unit != null) {
+      body = UnitWorkScope(
+        controller: unit,
+        child: Column(
+          children: [
+            UnitAlertBanner(onLeave: () => unawaited(_leaveUnit())),
+            Expanded(
+              child: IndexedStack(
+                index: _unitIndex,
+                children: [
+                  UnitHomePage(onOpen: _openUnitDocs),
+                  const UnitDocumentsPage(),
+                  const DirectoryPage(),
+                  const SettingsPage(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      body = IndexedStack(
+        index: _index,
+        children: const [DirectoryPage(), DocumentsPage(), DashboardPage(), SettingsPage()],
+      );
+    }
+    final modeSwitch = _unit == null
+        ? null
+        : _ModeSwitch(
+            unitOn: unit != null,
+            unitName: _unitProfile?.unitName ?? '',
+            onChanged: (on) => unawaited(_setUnitMode(on)),
+          );
     final Widget scaffold;
     if (width < Breakpoints.compact) {
       scaffold = Scaffold(
-        body: SafeArea(child: body),
+        body: SafeArea(
+          child: modeSwitch == null
+              ? body
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      child: Align(alignment: Alignment.centerLeft, child: modeSwitch),
+                    ),
+                    Expanded(child: body),
+                  ],
+                ),
+        ),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
+          selectedIndex: selected,
           onDestinationSelected: _select,
           destinations: [
             for (final (icon, selected, label) in destinations)
@@ -168,11 +318,20 @@ class _HomeShellState extends State<HomeShell> {
                 extended: extended,
                 minExtendedWidth: 220,
                 labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
-                selectedIndex: _index,
+                selectedIndex: selected,
                 onDestinationSelected: _select,
                 leading: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: _Brand(extended: extended),
+                  child: Column(
+                    crossAxisAlignment: extended ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                    children: [
+                      _Brand(extended: extended),
+                      if (modeSwitch != null) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(width: extended ? 196 : null, child: modeSwitch.compact(!extended)),
+                      ],
+                    ],
+                  ),
                 ),
                 destinations: [
                   for (final (icon, selected, label) in destinations)
@@ -196,7 +355,12 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _palette(BuildContext context) {
-    if (_index != 0) setState(() => _index = 0);
+    // Bảng lệnh tìm trong Danh bạ: thẻ 0 ở Trên máy, thẻ 2 ở chế độ Đơn vị.
+    if (_unitOn) {
+      if (_unitIndex != 2) setState(() => _unitIndex = 2);
+    } else if (_index != 0) {
+      setState(() => _index = 0);
+    }
     showCommandPalette(context);
   }
 }
@@ -227,6 +391,66 @@ class _Brand extends StatelessWidget {
         const SizedBox(width: 8),
         Text(AppLocalizations.of(context).appTitle, style: t.titleMedium),
       ],
+    );
+  }
+}
+
+/// Công tắc chế độ ở đầu thanh điều hướng (TT4 mốc D, phương án A): "Trên máy" | "Đơn vị: `tên`".
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.unitOn, required this.unitName, required this.onChanged, this.iconOnly = false});
+
+  final bool unitOn;
+  final String unitName;
+  final ValueChanged<bool> onChanged;
+  final bool iconOnly;
+
+  _ModeSwitch compact(bool iconOnly) =>
+      _ModeSwitch(unitOn: unitOn, unitName: unitName, onChanged: onChanged, iconOnly: iconOnly);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final label = unitOn ? l.uwModeUnitNamed(unitName) : l.uwModeLocal;
+    final icon = unitOn ? Icons.apartment : Icons.smartphone;
+    return PopupMenuButton<bool>(
+      key: const ValueKey('unit-mode-switch'),
+      tooltip: l.uwModeSwitch,
+      initialValue: unitOn,
+      onSelected: onChanged,
+      itemBuilder: (_) => [
+        CheckedPopupMenuItem(
+          key: const ValueKey('unit-mode-local'),
+          value: false,
+          checked: !unitOn,
+          child: Text(l.uwModeLocalLong),
+        ),
+        CheckedPopupMenuItem(
+          key: const ValueKey('unit-mode-unit'),
+          value: true,
+          checked: unitOn,
+          child: Text(l.uwModeUnitNamed(unitName)),
+        ),
+      ],
+      child: iconOnly
+          ? Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(icon, semanticLabel: label),
+            )
+          : InputDecorator(
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+                  const Icon(Icons.arrow_drop_down),
+                ],
+              ),
+            ),
     );
   }
 }
