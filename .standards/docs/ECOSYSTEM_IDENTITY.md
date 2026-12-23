@@ -1,4 +1,4 @@
-# NHẬN DIỆN HỆ SINH THÁI TSUMIND (v4.5.0)
+# NHẬN DIỆN HỆ SINH THÁI TSUMIND (v4.6.0)
 
 > `https://tsumind.com` là nhà chung của mọi dịch vụ, sản phẩm và công cụ trong hệ
 > sinh thái. Tài liệu này quy định mọi project **tự khai mình thuộc về đâu** như
@@ -109,6 +109,8 @@ Trang chủ:      https://tsumind.com
 Bản quyền:      Copyright (c) {năm} TsuMIND
 ```
 
+Cùng dòng bản quyền đó cho `LICENSE` và `NOTICE`. Trường tác giả, repo fork, ngoại lệ repo UBND: [ADR-0043](adr/0043-danh-tinh-chu-so-huu-va-dong-ban-quyen.md).
+
 Hộp thoại **Giới thiệu** `MUST` có dấu hiệu, tên sản phẩm, chuỗi phiên bản theo
 [`VERSIONING.md`](VERSIONING.md), và liên kết mở được tới `https://tsumind.com`.
 
@@ -127,7 +129,7 @@ Hộp thoại **Giới thiệu** `MUST` có dấu hiệu, tên sản phẩm, chu
 | Định danh máy đọc | `tsumind`, `tsumind-org`, `tsumind-<san-pham>` hoặc tên thương hiệu đã duyệt (`tsuswico`, `tsucwico`, `tsucontact`, `tsufiles`), `com.tsumind.<ten>`; định danh cũ đã công bố (`com.tsudev.<ten>`, `tsudev.cwico`) giữ theo cầu nối | đổi sang chữ hoa |
 | Tên miền | `tsumind.com` | `www.tsumind.com`, `TsuMIND.com`, tên miền cũ `tsudev.com` |
 
-- `TsuMIND` viết đúng như vậy kể cả ở đầu câu. Dòng bản quyền: `© {năm} TsuMIND`.
+- `TsuMIND` viết đúng như vậy kể cả ở đầu câu. Dòng bản quyền ở chân trang website: `© {năm} TsuMIND`; trong giấy phép và bản cài theo mục 2.3.
 - Định danh máy đọc **giữ chữ thường, không đổi**: tên miền, tên repo/org GitHub, tên gói npm/Scoop/winget/APT,
   package name Android, bundle id, khoá cấu hình/localStorage, tên tài khoản. Đổi những thứ này làm gãy updater, kênh
   cài và liên kết cũ (xem quy tắc tên repo cũ bất khả xâm phạm).
@@ -387,7 +389,7 @@ Ba thao tác `MUST` có đủ, cùng tên gọi, ở mọi sản phẩm: **Tải
 - Sau khi chọn tệp, `MUST` mở hộp thoại **cắt ảnh** với khung tròn tỉ lệ `1:1`,
   có thu phóng và kéo. `MUST NOT` tự cắt giữa rồi lưu luôn.
 - Hộp thoại cắt `MUST` dùng component Modal của `DESIGN_SYSTEM.md` mục 5, nút
-  `Hủy` và `Lưu ảnh` ở chân, `Lưu ảnh` là Primary ngoài cùng bên phải.
+  `Huỷ` và `Lưu ảnh` ở chân, `Lưu ảnh` là Primary ngoài cùng bên phải.
 - `MUST` hỗ trợ kéo thả tệp vào vùng xem trước, và `MUST` vẫn có nút bấm cho
   người không dùng chuột.
 - `MUST` hiện thanh tiến trình khi tải lên, và cập nhật ảnh **ngay khi xong**,
@@ -455,7 +457,7 @@ một việc.
 |                     |                          [ Lưu thay đổi ]  |
 |                     |                                            |
 |                     |   Ảnh đại diện                             |
-|                     |   ( xem trước )  [ Tải ảnh lên ] [ Xóa ]    |
+|                     |   ( xem trước )  [ Tải ảnh lên ] [ Xoá ]    |
 +---------------------+--------------------------------------------+
 ```
 

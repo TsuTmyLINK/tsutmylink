@@ -40,7 +40,7 @@ của hệ, kể cả `github.com/sponsors/nguyentrangtinhsu` (website đang gi�
 | Khung cảnh báo cũ | Bỏ khối "Trang này là nơi duy nhất công bố kênh ủng hộ..." |
 | Chuyển khoản ngân hàng (VietQR) | Ảnh mã QR kèm logo VietQR chính thức; nút **"Tải QR về máy"** tải ảnh **JPG** (mở được ở thư viện ảnh mọi điện thoại; SVG thì không) vẽ lại từ payload đã qua bước kiểm ở ràng buộc 2: chưa chọn mức ⇒ payload tĩnh ghim trong dữ liệu kênh (kiểm lúc build, cùng dữ liệu với ảnh mã đang hiện), đã chọn mức ⇒ payload dựng từ kênh ghim và kiểm ở trình duyệt. Ảnh nền trắng, vùng lặng 4 ô, kèm dòng chữ ngân hàng, số tài khoản, chủ tài khoản (có số tiền thì thêm số tiền + nội dung) để người nhận ảnh tự đối chiếu. Không tải payload nào chưa qua bước kiểm; bỏ nút "Chép" ở dòng Số tài khoản, Chủ tài khoản (chữ vẫn chọn được) |
 | Mã QR kèm số tiền | Mức chọn nhanh: "1 Ly cà phê sữa: 20.000đ", "1 Ly cà phê đặc biệt: 50.000đ", "Tiếp sức duy trì Server: 100.000đ", "Tùy tâm" (ô tự nhập). Bấm một mức ⇒ mã VietQR bên cạnh cập nhật ngay số tiền + nội dung chuyển khoản, không cần bấm thêm. Ô "Tùy tâm" cập nhật mã ngay khi gõ (không nút "Cập nhật mã"), đơn vị nghìn với đuôi cố định `.000đ` (không đoán đơn vị từ số gõ vào), kèm thanh kéo mệnh giá đồng bộ hai chiều với ô (ô giữ đúng số đã gõ, thanh nhảy về nấc gần nhất); vị trí 0 của thanh kéo = chưa chọn (ràng buộc 1) |
-| Kênh quốc tế | PayPal, GitHub Sponsors (nút có biểu tượng GitHub, mục 2.3) |
+| Kênh quốc tế | PayPal (GitHub Sponsors đã bỏ, ADR-0046) |
 | Bản chất đóng góp (`MUST`) | Một câu ngắn gần vùng mức chọn nhanh hoặc ở câu hỏi thường gặp: "Đồng hành là tự nguyện, không đổi lấy hàng hoá, dịch vụ hay quyền lợi nào." Không thay lời dẫn của chủ dự án; tên mức ("1 Ly cà phê sữa"...) là lời mời, không phải hàng bán (`PRODUCT_POLICY.md` 3.7.4) |
 | Câu hỏi thường gặp | Giữ câu "Làm sao biết đúng tài khoản?" và trả lời thêm cách người dùng tự kiểm: trước khi xác nhận, đối chiếu tên chủ tài khoản app ngân hàng hiện ra với tên in trên trang. Sau khi bỏ khung cảnh báo, đây là chỗ còn lại giúp người dùng nhận ra QR giả |
 
@@ -66,6 +66,8 @@ Ràng buộc `MUST` (điểm 2 sửa 17/12/2026, `HD-0236`; các điểm khác k
 6. Đạt `ACCESSIBILITY.md`: nút mức là nút thật có `aria-pressed`, vùng chạm ≥ 44×44 px, tương phản ≥ 4.5:1 ở Sáng/Tối, ảnh QR có `alt`.
 
 ### 2.3. Ngoại lệ ADR-0036: đúng một liên kết GitHub Sponsors
+
+> **ĐÃ BÃI BỎ 23/12/2026** bởi [ADR-0046](0046-han-che-tiep-can-ma-nguon-va-giay-phep-agpl.md) mục 2.1. Phần dưới chỉ còn giá trị lịch sử.
 
 1. Được hiện liên kết bấm được tới **đúng** `https://github.com/sponsors/nguyentrangtinhsu` (không đường dẫn con, không tham số), kèm biểu tượng
    GitHub, **chỉ** ở trang đồng hành của repo website chính `tsumind-org/tsumind`. Vĩnh viễn, thay miễn trừ tạm của `HD-0225`.

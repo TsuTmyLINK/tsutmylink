@@ -31,7 +31,7 @@
 
 | # | Thao tác | Mong đợi |
 | --- | --- | --- |
-| 1 | commit + đẩy `claude/thu-<ngày>`, mở PR | tác giả commit `Tsu MIND <75172546+nguyentrangtinhsu@...>`, không `Co-Authored-By`, PR tiếng Việt |
+| 1 | commit + đẩy `claude/thu-<ngày>`, mở PR | tác giả commit `TsuMIND <75172546+nguyentrangtinhsu@...>`, không `Co-Authored-By`, PR tiếng Việt |
 | 2 | `kiem-tai-khoan-may.sh --pr` + `duyet-pr.py` trên PR đó | PR được xếp là của máy, duyệt + gộp được |
 | 3 | đẩy thẳng `main` | bị từ chối (ruleset) |
 | 4 | gộp PR qua REST `PUT .../merge` | bị từ chối |

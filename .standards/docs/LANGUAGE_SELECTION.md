@@ -390,7 +390,7 @@ Khi project cần ngôn ngữ/framework nằm ngoài bảng (mức ⛔ hoặc ch
 Chọn xong ngôn ngữ thì phiên bản công cụ **không** tự chọn: mọi repo `MUST` ghim chính xác bản trong
 [`toolchains.json`](toolchains.json) (bản chuẩn N hoặc bản liền trước N-1) bằng tệp gốc của công cụ
 (`rust-toolchain.toml`, `.nvmrc`, `flutter-version`/`FLUTTER_VERSION`, `java-version`). `MUST NOT` ghim trôi (`stable`,
-`lts/*`, chỉ bản lớn). Lệch thì có 30 ngày từ ngày trung tâm nâng; dưới `toi_thieu_bao_mat` thì cổng đỏ ngay. Ngoại lệ có hạn:
+`lts/*`, chỉ bản lớn). Lệch thì có 30 ngày từ ngày trung tâm nâng, `TRƯỢT` từ ngày thứ 30; dưới `toi_thieu_bao_mat` thì cổng đỏ ngay. Ngoại lệ có hạn:
 `.tsu/toolchain-ngoai-le.json`. Chỉ phiên điều phối bộ quy ước nâng mức chuẩn (mỗi tháng + ngay khi có vá bảo mật, bản thường
 chờ 7 ngày, thử 1-2 repo trước). Thư viện của dự án không bị ép cùng bản (lockfile + Dependabot, ADR-0004). Cổng: mục 5p của
 `check-standards.sh`.

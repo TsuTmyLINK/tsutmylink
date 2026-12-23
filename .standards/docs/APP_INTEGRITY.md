@@ -167,6 +167,7 @@ Thao tác lặp mỗi bản phát hành mà không có bước tự động thì
    - Job `nang-latest` cuối `release.yml` (`environment: versions`, `permissions: contents: read, issues: write`): chạy SAU job xuất bản
      Release (không phải job tạo nháp - mục 2.1.2 điểm 4), bỏ qua pre-release, bước nâng `continue-on-error` + mở Issue khi lỗi (không làm
      đỏ việc xuất bản). Cần job này vì Release do `GITHUB_TOKEN` xuất bản KHÔNG kích hoạt sự kiện `release` cho workflow khác.
+     Repo để Release ở dạng nháp cho người công bố thì không cần job này: Release do người bấm xuất bản có kích hoạt sự kiện `release`, `kenh-phat-hanh.yml` lo (XD-0044).
    - `kenh-phat-hanh.yml`: `release: published` + lịch 6 giờ + `workflow_dispatch`, `--channel tu-dong` - bù lượt lỗi và nâng `scoop`/`winget`
      khi bucket/winget-pkgs có bản sau. Chạy lại bao nhiêu lần cũng an toàn.
 4. **Khai** trong `app-integrity.json` (mục 8.1): `"version_raise": {"environment": "versions", "workflow": ".github/workflows/kenh-phat-hanh.yml"}`

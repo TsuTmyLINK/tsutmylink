@@ -1,4 +1,4 @@
-# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v5.3.0
+# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v5.3.1
 
 > Áp dụng cho MỌI website, tool, phần mềm desktop (Electron/C#/Python/C++), app trong hệ sinh thái.
 > Nguồn giá trị duy nhất: `tokens/design-tokens.json` (lớp nền chung) và `tokens/products/<id>.json` (lớp bản sắc).
@@ -208,6 +208,9 @@ vẫn theo `ECOSYSTEM_IDENTITY.md` mục 4 - bố cục chữ ký chỉ quyết 
 | `chuan` | 4 / 6 / 8px | 6px | trung tính (giá trị nền) |
 | `mem` | 6 / 10 / 14px | 10px | thân thiện, hằng ngày |
 | `tron` | 8 / 14 / 20px | 999px (viên thuốc) | nhẹ, đời thường |
+
+Flutter không dùng gói `tsumind_ui` (KN-0037): bộ sinh token gộp `colors.light/dark` của `products/<id>.json` lên lớp nền; bo góc lấy theo `app.radius` (mục 5.1), không theo
+`shape`; phông đóng gói dạng TTF tĩnh vì Flutter không đọc woff2.
 
 #### 1.2.4. Hoạ tiết chữ ký (`motif`)
 

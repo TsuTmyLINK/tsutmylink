@@ -39,11 +39,7 @@ Miễn trừ theo dòng (đặt trên chính dòng hoặc dòng ngay trước):
 Miễn trừ theo tệp: `.standards-lien-ket-github-bo-qua` ở gốc repo, mỗi dòng `<glob>[ :: <chuỗi>]  # <lý do>`; lý do bắt đầu `máy:` (lớp máy,
 vĩnh viễn - CHỈ cho đường dẫn tệp cụ thể, không ký tự đại diện) hoặc có `hạn DD/MM/YYYY` (tạm, <= 180 ngày). Thiếu cả hai, quá hạn, `máy:` với
 glob, glob chỉ gồm ký tự đại diện, chuỗi không chứa tên chủ = VI PHẠM.
-Ngoại lệ đích danh (ADR-0038 mục 2.3): đúng URL `https://github.com/sponsors/nguyentrangtinhsu` được miễn CHỈ khi repo đang quét là website chính
-`tsumind-org/tsumind` (`GITHUB_REPOSITORY` nếu có, không thì `git remote get-url origin`), tệp/thư mục tên `ung-ho`/`ungHo`/`dong-hanh`,
-URL nằm trọn trong cặp dấu nháy cùng loại hoặc cặp ngoặc, không ghép chuỗi sát URL (`+`, `${`), và phần còn lại của dòng không nhắc tên
-chủ nào của hệ. Nơi khác vẫn là vi phạm (chặt hơn mức cần: URL trần trong văn xuôi, origin có userinfo/cổng SSH
-cũng không được miễn). Workflow `MUST NOT` tự đặt `GITHUB_REPOSITORY` để được miễn.
+Không còn ngoại lệ GitHub Sponsors (ADR-0046 mục 2.1). Trang đang chạy kiểm bằng quet-lien-ket-web.py.
 Cổng in LƯU Ý số tệp/dòng được miễn (miễn trừ không bao giờ vô hình).
 
 --han YYYYMMDD: trước ngày này có vi phạm ⇒ mã 3 (LƯU Ý); từ ngày này ⇒ mã 1 (TRƯỢT). Ngày hôm nay chỉ ghi đè được bằng STANDARDS_TODAY
@@ -63,7 +59,7 @@ import unicodedata
 from datetime import date
 from pathlib import Path, PurePosixPath
 
-DS_CHU = ("tsumind-org", "tsudev-org", "tsudev-tsudev", "tsumind-tsudev", "nguyentrangtinhsu", "TsuGameLabs", "TsuTmyLINK")
+DS_CHU = ("tsumind-org", "tsudev-org", "tsudev-tsudev", "tsumind-tsudev", "tsumind-dev", "nguyentrangtinhsu", "TsuGameLabs", "TsuTmyLINK")
 LENH_CAI = re.compile(
     r"\bwinget\s+(install|upgrade)\b|\bscoop\s+(install|bucket\s+add)\b|\bapt(-get)?\s+install\b|\b(dnf|yum|zypper)\s+install\b"
     r"|\bbrew\s+(install|tap)\b|\bchoco\s+install\b|\b(irm|iwr|Invoke-RestMethod|Invoke-WebRequest)\b[^|\n]{0,300}\|\s*iex\b|\b(curl|wget)\b[^|\n]{0,300}\|\s*(sudo\s+)?(ba)?sh\b",
@@ -114,32 +110,6 @@ CHU_THICH = re.compile(r"^\s*(//|/\*|\*/|\*(\s|$)|<!--)")
 DUOI_CHU_THICH = DUOI_MA - {".mdx", ".arb", ".resx", ".html", ".htm"}
 TEP_BO_QUA = ".standards-lien-ket-github-bo-qua"
 so_dai = 0
-so_dong_hanh = 0
-# Kênh đồng hành GitHub Sponsors (ADR-0038 mục 2.3): đúng URL này, không đường dẫn con, không tham số.
-# Chỉ nhận khi URL nằm trọn trong dấu nháy/ngoặc: ký tự ngay sau phải là dấu đóng. `\`, TAB, `&#47;`, `;` sau URL bị trình duyệt diễn
-# giải thành đường dẫn khác (vd. `...tinhsu\..\..\tsumind-org\x` mở trang repo) nên KHÔNG được miễn (rà độc lập HD-0227, A1).
-# Dấu đóng phải CÙNG loại với dấu mở (vòng 2: `"URL'/../x"` lách được khi chỉ đòi "một dấu bất kỳ").
-URL_DONG_HANH = re.compile(r"([\"'`])https://github\.com/sponsors/nguyentrangtinhsu\1|\(https://github\.com/sponsors/nguyentrangtinhsu\)")
-# Ghép chuỗi sát URL (`'URL' + '/..'`, `${'URL'}/..`) thì URL thật do mã quyết, không phải hằng đã kiểm.
-GHEP_TRUOC = re.compile(r"(\+|\$\{)\s*$")
-GHEP_SAU = re.compile(r"^\s*\+")
-# Chỉ ở trang đồng hành: tệp hoặc thư mục tên `ung-ho`/`ungHo`/`dong-hanh` (ADR-0038 mục 2.3).
-TEP_DONG_HANH = re.compile(r"(?i)(^|/)(ung-?ho|dong-?hanh)(\.[^/]*)?(/|$)")
-REPO_DONG_HANH = "tsumind-org/tsumind"
-
-
-def la_website_chinh(root: Path) -> bool:
-    """Repo đang quét có phải website chính (nơi duy nhất được hiện kênh đồng hành GitHub Sponsors)."""
-    ten = os.environ.get("GITHUB_REPOSITORY", "").strip()
-    if not ten:
-        try:
-            r = subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"], capture_output=True, text=True, check=True)
-        except (OSError, subprocess.CalledProcessError):
-            return False
-        m = re.fullmatch(r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([\w.-]+/[\w.-]+?)(?:\.git)?/?", r.stdout.strip())
-        ten = m.group(1) if m else ""
-    return ten.lower() == REPO_DONG_HANH
-
 
 
 def mau(chu: list[str]) -> dict[str, re.Pattern]:
@@ -315,10 +285,8 @@ def quet(root: Path, chu: list[str], bo_qua: list[str]) -> tuple[list[str], int,
     ca_tep = [g for g in bo_qua if "::" not in g]
     theo_chuoi = [tuple(x.strip() for x in g.split("::", 1)) for g in bo_qua if "::" in g]
     so_tep, so_dong = 0, 0
-    global so_dai, so_dong_hanh
+    global so_dai
     so_dai = 0
-    so_dong_hanh = 0
-    web = la_website_chinh(root)
     for rel in sorted(ds_tep(root)):
         if not duoc_xet(rel):
             continue
@@ -344,13 +312,6 @@ def quet(root: Path, chu: list[str], bo_qua: list[str]) -> tuple[list[str], int,
             if bo_chu_thich and CHU_THICH.match(dong):
                 continue
             con = dong
-            if web and TEP_DONG_HANH.search(rel) and URL_DONG_HANH.search(con):
-                ds_m = list(URL_DONG_HANH.finditer(con))
-                con_lai = URL_DONG_HANH.sub(" ", con)
-                if not any(GHEP_TRUOC.search(con[: x.start()]) or GHEP_SAU.match(con[x.end():]) for x in ds_m) \
-                        and not m["CHU"].search(con_lai):
-                    con = con_lai
-                    so_dong_hanh += 1
             for c in mien:
                 if c in con:
                     con = con.replace(c, " ")
@@ -391,8 +352,6 @@ def main(argv: list[str]) -> int:
         print("LỖI: --chu phải là tên tài khoản/org GitHub hợp lệ", file=sys.stderr)
         return 2
     vp, so_tep, so_dong = quet(root, list(DS_CHU) + a.chu, a.bo_qua)
-    if so_dong_hanh:
-        print(f"LƯU Ý {so_dong_hanh} dòng có kênh đồng hành GitHub Sponsors được miễn (ADR-0038 mục 2.3, chỉ website chính)")
     if so_dai:
         print(f"LƯU Ý {so_dai} dòng dài hơn {TOI_DA_DONG} ký tự chỉ xét URL trực tiếp (mẫu A, B), không xét URL ghép")
     if so_tep or so_dong:

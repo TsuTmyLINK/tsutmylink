@@ -615,6 +615,8 @@ hiển thị ra ngoài hoặc mã/cấu hình tham chiếu: team, ruleset, GitHu
 - Định danh đã công bố mà đổi sẽ gãy người dùng (tên repo, tag, URL updater, khoá cấu hình đã phát hành, tên tệp script trong gói đồng
   bộ) giữ nguyên - quy tắc này chỉ áp cho định danh mới và các đợt đổi có kế hoạch như 20.2.
 
+- Đường dẫn URL của website sản phẩm và nhãn giao diện: [`URL_AND_UI_TERMS.md`](URL_AND_UI_TERMS.md) (ADR-0045).
+
 ### 20.1. Tên chuẩn
 
 | Loại | Tên chuẩn | Không dùng |
