@@ -172,10 +172,15 @@ này trả `lenh_la`.
   (`dung_han`), trưởng bộ phận chủ trì (`qua_han`). Lãnh đạo nhận MỘT `tong_hop` mỗi ngày làm việc (bản ghi có `van_ban` = `""`) khi có văn bản
   quá hạn trong phạm vi xem của mình; app tự đếm từ bản đệm. Chỉ tài khoản hoạt động và thấy được văn bản. Khoá duy nhất
   `(van_ban, nguoi_nhan, moc, ngay)` ⇒ Alarm chạy lại không nhắc lặp. Một dòng kiểm toán `chay_nhac` mỗi lượt có nhắc mới.
-- **Đồng bộ**: `nhac` chỉ người nhận thấy (người nhận không đổi ⇒ không có `thu_hoi`). Bảo trì hằng ngày xoá nhắc cũ hơn 60 ngày (không gửi
+- **Lịch chạy**: lượt nhắc chạy cho NGÀY của mốc (Alarm trễ qua nửa đêm không bỏ ngày đó; trễ quá một ngày ⇒ hôm nay); lỗi ⇒ thử lại sau 15
+  phút nếu còn cùng ngày. DO không còn được định tuyến (khôi phục/diễn tập) ⇒ không nhắc, thôi đặt lịch. DO từ trước TT5 chưa có mốc sao lưu ⇒
+  mốc = Alarm đang đặt, không thấy Alarm ⇒ sao lưu ngay (thừa nhiều nhất một lượt, không bỏ lượt).
+- **Đồng bộ**: `nhac` chỉ người nhận thấy (người nhận không đổi ⇒ không có `thu_hoi`; người nhận mất quyền xem văn bản vẫn giữ nhắc cũ - mã
+  văn bản + mốc, không nội dung - rủi ro còn lại ghi ở T67; app không hiện nhắc của văn bản không có trong bản đệm). Bảo trì hằng ngày xoá nhắc cũ hơn 60 ngày (không gửi
   `xoa`) ⇒ app tự bỏ nhắc có `ngay` cũ hơn 60 ngày. `don_doc` thấy được bởi người nhận, và lãnh đạo/trưởng bộ phận theo phạm vi HIỆN TẠI của
   văn bản (`quyen.json` `xem.don_doc`; văn bản trong thùng rác ⇒ chỉ người nhận). Văn bản đổi phạm vi xem ⇒ máy chủ ghi thêm một dòng thay đổi
-  cho từng đôn đốc của nó (không đổi `version`): người mới vào phạm vi nhận đôn đốc, người ra khỏi phạm vi nhận `thu_hoi`. App nhận `thu_hoi`/
+  cho từng đôn đốc của nó (không đổi `version`): người mới vào phạm vi nhận đôn đốc, người ra khỏi phạm vi nhận `thu_hoi` (chỉ khi đã thấy
+  được đôn đốc đó - phạm vi xét từ lúc đôn đốc ra đời). App nhận `thu_hoi`/
   `xoa` của một văn bản thì cũng bỏ nhắc của văn bản đó khỏi giao diện.
 - **Đôn đốc**: lệnh `don_doc` `{van_ban, nguoi_nhan: [1..20 mã tài khoản, không trùng], loi_nhan?: ≤ 500 ký tự}` (không cần `id`/`base_version`;
   máy chủ tạo một bản ghi mỗi người nhận, kết quả `ap` + `seq`, bản ghi về qua đồng bộ). Kiểm theo thứ tự: không thấy văn bản ⇒ `404
@@ -188,7 +193,8 @@ này trả `lenh_la`.
   ⇒ `khong_tim_thay` (không lộ tồn tại).
 - **Đã tới**: thiết bị nhận nhắc/đôn đốc ⇒ gửi qua WebSocket `{"v": 1, "loai": "da_toi", "id": ["<mã>", ...]}` (1-100 mã, thân ≤ 8 KiB). Máy
   chủ đặt `nhac.da_toi` / `don_doc.toi_luc` = lần tới ĐẦU TIÊN cho bản ghi người của kết nối là người nhận; mã khác bị bỏ qua im lặng; sai khuôn
-  ⇒ đóng `4400`. Thiết bị chỉ kéo HTTP (thức dậy do FCM/WorkManager) nối WebSocket ngắn để gửi `da_toi`.
+  ⇒ đóng `4400`. Mỗi kết nối gửi tối đa 30 thông điệp mỗi phút (WebSocket không qua giới hạn tần suất của Worker); vượt ⇒ đóng `4400`
+  (`qua_nhieu`). Thiết bị chỉ kéo HTTP (thức dậy do FCM/WorkManager) nối WebSocket ngắn để gửi `da_toi`.
 - **"Chưa nhận"**: app của người đôn đốc tự hiện khi `toi_luc` còn trống sau 2 giờ kể từ `gui_luc` (không cần sự kiện riêng từ máy chủ).
 - **Giao khi app đóng (mốc C)**: người nhận không có phiên mở ⇒ gửi FCM tới từng thiết bị đã `dang_ky_danh_thuc`, thân chỉ
   `{"t": "<mã ngẫu nhiên>"}` (không liên kết được với bản ghi). App thức dậy ⇒ lấy phiên ⇒ kéo `thay-doi` ⇒ hiện thông báo cục bộ (`private` trên

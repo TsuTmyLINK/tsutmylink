@@ -1,7 +1,8 @@
 // TT5 mốc A (dong-bo.md mục 5): lịch nhắc ở DO theo giờ Việt Nam + ngày làm việc, đôn đốc thủ công (quyền, người nhận, giới hạn 1 lần/giờ),
 // biên nhận đã xem/phản hồi, thông điệp WebSocket `da_toi`, nhắc + đôn đốc đi qua đồng bộ đã chiếu theo quyền.
-import { runInDurableObject } from 'cloudflare:test';
+import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
+import { Decrypter } from 'age-encryption';
 import { describe, expect, it } from 'vitest';
 import type { DonVi as DoDonVi } from '../src/don-vi';
 import { CAU_HINH_NHAC_MAC_DINH, docCauHinhNhac, lanNhacKe, mocHomNay, ngayLamViecTruoc } from '../src/nhac';
@@ -352,5 +353,94 @@ describe('WebSocket da_toi', () => {
     a1.ws.send(JSON.stringify({ v: 1, loai: 'da_toi', id: ddA1 }));
     expect(await hetGio(a1.dong)).toBe(4400);
     pa.ws.close(1000);
+  });
+});
+
+// ---------- các ca rà độc lập PR #159 ----------
+
+async function banSaoLuu(donVi: string): Promise<Record<string, unknown>> {
+  const r = await goi('/thu/sao-luu', { v: 1, don_vi: donVi });
+  expect(r.status).toBe(200);
+  const khoa = (await r.json<{ ket_qua: { khoa_r2: string }[] }>()).ket_qua[0]?.khoa_r2 ?? '';
+  const o = await env.SAO_LUU.get(khoa);
+  if (o === null) throw new Error('thiếu đối tượng R2');
+  const d = new Decrypter();
+  d.addIdentity(env.TEST_DANH_TINH_AGE);
+  return JSON.parse(await d.decrypt(new Uint8Array(await o.arrayBuffer()), 'text')) as Record<string, unknown>;
+}
+
+type CoDatLich = { datLich: (moi?: boolean) => Promise<void> };
+
+describe('rà độc lập PR #159', () => {
+  it('DO cũ chưa có mốc sao lưu, thức dậy lúc chính Alarm đang chạy (getAlarm null) ⇒ sao lưu ngay, không bỏ lượt', async () => {
+    const m = await donVi();
+    const s = stub(m);
+    await runInDurableObject(s, async (o, st) => {
+      st.storage.sql.exec("DELETE FROM _meta WHERE khoa IN ('sao_luu_ke', 'nhac_ke')");
+      await st.storage.deleteAlarm();
+      await (o as unknown as CoDatLich).datLich();
+      expect(await st.storage.getAlarm()).toBeLessThanOrEqual(Date.now());
+    });
+    expect(await runDurableObjectAlarm(s)).toBe(true);
+    const r = await env.DB.prepare('SELECT ket_qua FROM sao_luu WHERE don_vi = ?').bind(m.id).first<{ ket_qua: string }>();
+    expect(r?.ket_qua).toBe('dat');
+  });
+
+  it('DO không còn được định tuyến (diễn tập) tới giờ nhắc ⇒ không tạo nhắc, thôi đặt lịch', async () => {
+    const m = await donVi();
+    await taoVb(m, ngayVietNam(Date.now()), true);
+    const kp = await (await goi('/thu/khoi-phuc', { v: 1, don_vi: m.id, ban_sao_luu: await banSaoLuu(m.id) })).json<{ do_ten: string }>();
+    const s = env.DON_VI.get(env.DON_VI.idFromName(kp.do_ten));
+    await runInDurableObject(s, (_o, st) => {
+      st.storage.sql.exec("UPDATE _meta SET gia_tri = ? WHERE khoa = 'sao_luu_ke'", String(Date.now() + 86400000));
+      st.storage.sql.exec("UPDATE _meta SET gia_tri = '0' WHERE khoa = 'nhac_ke'");
+    });
+    expect(await runDurableObjectAlarm(s)).toBe(true);
+    await runInDurableObject(s, async (_o, st) => {
+      expect(st.storage.sql.exec('SELECT count(*) AS n FROM nhac').one()['n']).toBe(0);
+      expect(await st.storage.getAlarm()).toBeNull();
+    });
+  });
+
+  it('dọn nhắc giữ dòng thay đổi cuối ⇒ bản sao lưu sau đó vẫn khôi phục được', async () => {
+    const m = await donVi();
+    await taoVb(m, '2099-01-12', true);
+    await runInDurableObject(stub(m), (o) => o.chayNhac(luc(12)));
+    expect(await runInDurableObject(stub(m), (o) => o.donNhac(luc(12) + 61 * 86400000))).toBe(2);
+    const ban = await banSaoLuu(m.id);
+    const r = await goi('/thu/khoi-phuc', { v: 1, don_vi: m.id, ban_sao_luu: ban });
+    expect(r.status).toBeLessThan(300);
+  });
+
+  it('gửi lại cùng khoá ⇒ trung, không tạo bản ghi thứ hai; người mất phạm vi TRƯỚC khi đôn đốc ra đời không nhận thu_hoi', async () => {
+    const m = await donVi();
+    const a = await taoVb(m, '2099-01-12', true);
+    const khoa = uuid7();
+    const l = { khoa, loai: 'don_doc', du_lieu: { van_ban: a, nguoi_nhan: [m.tk.a1] } };
+    expect((await lenh(m.tb.pa, l))[0]?.ket_qua).toBe('ap');
+    expect((await lenh(m.tb.pa, l))[0]?.ket_qua).toBe('trung');
+    expect(await runInDurableObject(stub(m), (_o, st) => st.storage.sql.exec('SELECT count(*) AS n FROM don_doc').one()['n'])).toBe(1);
+    // Giao lại cho B: phó CT A mất phạm vi; sau đó phó CT B đôn đốc b1 ⇒ phó CT A chỉ nhận thu_hoi của văn bản + đôn đốc cũ (đã thấy).
+    const tu = (await keo(m.tb.pa)).den;
+    const [g] = await lenh(m.tb.ct, { loai: 'giao_viec', id: a, base_version: 1, du_lieu: { bo_phan_chu_tri: m.bp.b, nguoi_chu_tri: m.tk.b1, bo_phan_phoi_hop: [], nguoi_phoi_hop: [] } });
+    expect(g?.ket_qua).toBe('ap');
+    expect((await lenh(m.tb.pb, { loai: 'don_doc', du_lieu: { van_ban: a, nguoi_nhan: [m.tk.b1] } }))[0]?.ket_qua).toBe('ap');
+    const cu = (await kieu(m.tb.a1, 'don_doc')).map((p) => p.id);
+    const ds = (await keo(m.tb.pa, tu)).thay_doi.filter((p) => p.kieu === 'don_doc');
+    expect(ds.map((p) => `${p.id}:${p.loai}`)).toEqual(cu.map((id) => `${id}:thu_hoi`));
+  });
+
+  it('da_toi: khoá thừa / v sai ⇒ 4400; quá 30 thông điệp một phút ⇒ 4400', async () => {
+    const m = await donVi();
+    const sai = async (tin: unknown): Promise<void> => {
+      const k = await moWs(m.tb.a1, (await keo(m.tb.a1)).den);
+      k.ws.send(JSON.stringify(tin));
+      expect(await hetGio(k.dong)).toBe(4400);
+    };
+    await sai({ v: 1, loai: 'da_toi', id: [uuid7()], them: 1 });
+    await sai({ v: 2, loai: 'da_toi', id: [uuid7()] });
+    const k = await moWs(m.tb.a1, (await keo(m.tb.a1)).den);
+    for (let i = 0; i < 31; i++) k.ws.send(JSON.stringify({ v: 1, loai: 'da_toi', id: [uuid7()] }));
+    expect(await hetGio(k.dong)).toBe(4400);
   });
 });

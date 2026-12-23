@@ -115,6 +115,8 @@ const TRAN_LOI_NHAN = 500;
 // Thông điệp WebSocket `da_toi` (dong-bo.md mục 5): tối đa bấy nhiêu mã mỗi thông điệp, thân tối đa bấy nhiêu byte.
 const DA_TOI_TOI_DA = 100;
 const TRAN_WS_VAO = 8192;
+// Tối đa bấy nhiêu thông điệp app gửi mỗi kết nối mỗi phút (WebSocket không qua giới hạn tần suất của Worker); vượt ⇒ đóng 4400.
+const WS_VAO_MOI_PHUT = 30;
 
 const GIU_LENH_MS = 7 * 24 * 3600 * 1000;
 // `thay_doi` giữ đủ 30 ngày; cũ hơn chỉ giữ dòng mới nhất của mỗi bản ghi (dong-bo.md mục 1, 4).
@@ -282,14 +284,15 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // MỘT Alarm cho hai lịch: sao lưu 02:30 và nhắc việc `gio` (07:30), giờ Việt Nam. Mốc kế của từng lịch lưu ở `_meta` (của bản DO, không vào
-  // sao lưu); Alarm đặt vào mốc SỚM hơn. DO từ trước TT5 chỉ có Alarm sao lưu và chưa có mốc ⇒ mốc sao lưu = Alarm đang đặt (không thì lần đánh
-  // thức đúng 02:30 sẽ tính "lần kế" sang hôm sau và bỏ lỡ một lượt sao lưu).
-  private async datLich(): Promise<void> {
+  // sao lưu); Alarm đặt vào mốc SỚM hơn. DO từ trước TT5 chỉ có Alarm sao lưu và chưa có mốc ⇒ mốc sao lưu = Alarm đang đặt; không thấy Alarm
+  // (`getAlarm()` trả null trong lúc chính Alarm đang chạy - lần thức đầu sau deploy có thể là Alarm 02:30) ⇒ tới hạn NGAY: thừa nhiều nhất một
+  // lượt sao lưu, không bao giờ bỏ lỡ (rà độc lập PR #159). Đơn vị MỚI (khởi tạo, nạp sao lưu) ⇒ `moi`: mốc là lần 02:30 kế tiếp.
+  private async datLich(moi = false): Promise<void> {
     const bay = Date.now();
     const dangDat = await this.ctx.storage.getAlarm();
     let sl = this.metaSo('sao_luu_ke');
     if (sl === null) {
-      sl = dangDat ?? lanSaoLuuKe(bay);
+      sl = moi ? lanSaoLuuKe(bay) : (dangDat ?? bay);
       this.ghiMeta('sao_luu_ke', sl);
     }
     let nh = this.metaSo('nhac_ke');
@@ -302,6 +305,19 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // ---------- sao lưu hằng ngày (Alarm) ----------
+
+  // DO này còn là DO được định tuyến cho đơn vị không (D1 `don_vi.do_ten`). Lỗi D1 ⇒ null (không kết luận; bên gọi vẫn chạy).
+  private async dinhTuyen(): Promise<boolean | null> {
+    const dv = this.idDonVi();
+    if (dv === null) return false;
+    try {
+      const r = await this.env.DB.prepare('SELECT do_ten FROM don_vi WHERE id = ?').bind(dv).first<{ do_ten: string }>();
+      return r !== null && r.do_ten === this.tenDo();
+    } catch (e) {
+      console.error(JSON.stringify({ su_kien: 'dinh_tuyen_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
+      return null;
+    }
+  }
 
   // Chỉ DO đang được định tuyến cho đơn vị mới sao lưu (DO cũ sau khôi phục, DO diễn tập ⇒ bỏ qua và thôi đặt lịch).
   async saoLuu(luc: number): Promise<KetQuaSaoLuu> {
@@ -348,11 +364,22 @@ export class DonVi extends DurableObject<Env> {
       }
       const nh = this.metaSo('nhac_ke');
       if (!boQua && nh !== null && nh <= bay) {
-        this.ghiMeta('nhac_ke', lanNhacKe(bay, this.cauHinhNhac().gio));
-        try {
-          this.chayNhac(bay);
-        } catch (e) {
-          console.error(JSON.stringify({ su_kien: 'nhac_loi', don_vi: this.idDonVi(), loi: e instanceof Error ? e.name : 'khac' }));
+        // DO không còn được định tuyến (khôi phục/diễn tập giữa 02:30 và giờ nhắc) ⇒ không nhắc, thôi đặt lịch (T63: DO cũ giữ nguyên).
+        boQua = (await this.dinhTuyen()) === false;
+        if (boQua) this.sql.exec("INSERT OR IGNORE INTO _meta (khoa, gia_tri) VALUES ('thoi_sao_luu', ?)", String(bay));
+        else {
+          // Chạy cho NGÀY của mốc (Alarm trễ qua nửa đêm không bỏ ngày đó); trễ quá một ngày ⇒ hôm nay.
+          const lucChay = bay - nh < 24 * 3600 * 1000 ? nh : bay;
+          const ke = lanNhacKe(bay, this.cauHinhNhac().gio);
+          this.ghiMeta('nhac_ke', ke);
+          try {
+            this.chayNhac(lucChay);
+          } catch (e) {
+            console.error(JSON.stringify({ su_kien: 'nhac_loi', don_vi: this.idDonVi(), loi: e instanceof Error ? e.name : 'khac' }));
+            // Thử lại sau 15 phút nếu vẫn cùng ngày của lượt (khoá duy nhất chống nhắc lặp phần đã tạo).
+            const thu = bay + 15 * 60 * 1000;
+            if (ngayVietNam(thu) === ngayVietNam(lucChay)) this.ghiMeta('nhac_ke', Math.min(thu, ke));
+          }
         }
       }
     } finally {
@@ -394,7 +421,11 @@ export class DonVi extends DurableObject<Env> {
   donNhac(luc: number): number {
     const moc = congNgay(ngayVietNam(luc), -GIU_NHAC_NGAY);
     return this.ctx.storage.transactionSync(() => {
-      this.sql.exec("DELETE FROM thay_doi WHERE loai_ban_ghi = 'nhac' AND id IN (SELECT id FROM nhac WHERE ngay < ?)", moc);
+      // Giữ dòng `thay_doi` có seq lớn nhất của đơn vị: nạp sao lưu đòi bộ đếm seq = seq lớn nhất của nhật ký thay đổi (rà độc lập PR #159).
+      this.sql.exec(
+        "DELETE FROM thay_doi WHERE loai_ban_ghi = 'nhac' AND id IN (SELECT id FROM nhac WHERE ngay < ?) AND seq < (SELECT max(seq) FROM thay_doi)",
+        moc,
+      );
       return this.sql.exec('DELETE FROM nhac WHERE ngay < ?', moc).rowsWritten;
     });
   }
@@ -489,6 +520,9 @@ export class DonVi extends DurableObject<Env> {
       const xuLy = q.nguoi_chu_tri === id || q.nguoi_phoi_hop.includes(id);
       if (ng === undefined || id === nguoi.id || !xuLy) throw new LoiLenh('nguoi_khong_hop_le');
       if (nguoi.vai_tro === 'truong_bo_phan' && ng.bo_phan !== nguoi.bo_phan) throw new LoiLenh('nguoi_khong_hop_le');
+    }
+    // Tần suất xét SAU khi mọi người nhận hợp lệ (thứ tự mã lỗi như dong-bo.md mục 5).
+    for (const id of ds) {
       const gan = this.sql.exec('SELECT 1 FROM don_doc WHERE van_ban = ? AND nguoi_nhan = ? AND gui_luc > ?', idVb, id, luc - DON_DOC_CACH_MS).toArray();
       if (gan.length > 0) throw new LoiLenh('qua_nhieu');
     }
@@ -537,7 +571,7 @@ export class DonVi extends DurableObject<Env> {
   // Thông điệp WebSocket `{v: 1, loai: "da_toi", id: [...]}` (dong-bo.md mục 5): thiết bị đã nhận nhắc/đôn đốc. Chỉ bản ghi người của kết nối
   // là người nhận và chưa có dấu "đã tới"; mã khác bị bỏ qua im lặng (không lộ tồn tại). Trả false khi thông điệp sai khuôn.
   private daToi(nguoi: Nguoi, tho: string | ArrayBuffer): boolean {
-    if (typeof tho !== 'string' || tho.length > TRAN_WS_VAO) return false;
+    if (typeof tho !== 'string' || tho.length > TRAN_WS_VAO || new TextEncoder().encode(tho).length > TRAN_WS_VAO) return false;
     let x: unknown;
     try {
       x = JSON.parse(tho);
@@ -1190,8 +1224,12 @@ export class DonVi extends DurableObject<Env> {
     // Chỉ văn bản và đôn đốc (theo phạm vi của văn bản chứa nó) có thể ra khỏi phạm vi xem; loại khác ai cũng thấy (`moi`), theo người nhận
     // cố định (nhắc), hoặc không đồng bộ.
     if (kieu === 'van_ban' && this.tungThay(nguoi, id, tu)) return { loai: d === undefined ? 'xoa' : 'thu_hoi', kieu, id, seq: seqDoi };
-    if (kieu === 'don_doc' && d !== undefined && this.tungThay(nguoi, sv(d['van_ban']), tu, (pv) => duocXem('don_doc', nguoi, { van_ban: pv })))
-      return { loai: 'thu_hoi', kieu, id, seq: seqDoi };
+    // Đôn đốc: chỉ xét các trạng thái phạm vi của văn bản KỂ TỪ khi đôn đốc được tạo (dòng thay đổi đầu tiên của nó; đã nén ⇒ cũ hơn điểm nén
+    // nên <= tu) - người mất phạm vi trước khi đôn đốc ra đời không nhận `thu_hoi` (không lộ tồn tại, rà độc lập PR #159).
+    if (kieu === 'don_doc' && d !== undefined) {
+      const tao = this.sql.exec<{ s: number | null }>("SELECT min(seq) AS s FROM thay_doi WHERE loai_ban_ghi = 'don_doc' AND id = ?", id).one().s ?? 0;
+      if (this.tungThay(nguoi, sv(d['van_ban']), Math.max(tu, tao), (pv) => duocXem('don_doc', nguoi, { van_ban: pv }))) return { loai: 'thu_hoi', kieu, id, seq: seqDoi };
+    }
     return null;
   }
 
@@ -1316,6 +1354,11 @@ export class DonVi extends DurableObject<Env> {
     if (a === null || a.het < Date.now()) { dongWs(ws, DONG.thuHoi, 'phien_het_han'); return; }
     const nguoi = this.nguoiCuaThietBi(a.tb);
     if (nguoi === null) { dongWs(ws, DONG.thuHoi, 'thu_hoi'); return; }
+    const bay = Date.now();
+    const moiCua = a.cs === undefined || bay - a.cs >= 60_000;
+    const n = moiCua ? 1 : (a.n ?? 0) + 1;
+    if (n > WS_VAO_MOI_PHUT) { dongWs(ws, DONG.thongDiepLa, 'qua_nhieu'); return; }
+    ws.serializeAttachment({ ...a, n, cs: moiCua ? bay : a.cs });
     if (!this.daToi(nguoi, tho)) dongWs(ws, DONG.thongDiepLa, 'thong_diep_la');
   }
 
@@ -1671,7 +1714,7 @@ export class DonVi extends DurableObject<Env> {
         );
       }
     });
-    await this.datLich();
+    await this.datLich(true);
     return this.trangThai();
   }
 
@@ -1785,7 +1828,7 @@ export class DonVi extends DurableObject<Env> {
       if (!this.chuoiToanVen()) throw new Error('NAP: chuỗi băm kiểm toán không toàn vẹn');
       this.ganTen(doTen);
     });
-    await this.datLich();
+    await this.datLich(true);
     return this.trangThai();
   }
 }

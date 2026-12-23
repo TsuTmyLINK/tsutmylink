@@ -38,6 +38,9 @@ export interface GanWs {
   het: number;
   seq: number;
   mo: number;
+  // Đếm thông điệp app gửi (TT5 `da_toi`) trong cửa sổ bắt đầu lúc `cs` - giới hạn tần suất theo kết nối.
+  n?: number;
+  cs?: number;
 }
 
 export function docGan(x: unknown): GanWs | null {
@@ -48,7 +51,11 @@ export function docGan(x: unknown): GanWs | null {
   const seq = so('seq');
   const mo = so('mo');
   if (typeof o['tb'] !== 'string' || het === null || seq === null || mo === null) return null;
-  return { tb: o['tb'], het, seq, mo };
+  const g: GanWs = { tb: o['tb'], het, seq, mo };
+  const n = so('n');
+  const cs = so('cs');
+  if (n !== null && cs !== null) Object.assign(g, { n, cs });
+  return g;
 }
 
 export const TRANG_KEO = 500;

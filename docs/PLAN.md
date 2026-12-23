@@ -1005,7 +1005,10 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > `_meta`; DO cũ lấy Alarm đang đặt làm mốc sao lưu), `chayNhac` (người nhận theo mốc, chủ trì trống ⇒ trưởng bộ phận, `tong_hop` cho lãnh đạo,
 > không lặp), `donNhac` (60 ngày), lệnh `don_doc`/`xac_nhan_da_xem`/`phan_hoi_don_doc`, thông điệp `da_toi`, `KIEU_DONG_BO` + `nhac`/`don_doc`
 > (chiếu theo quyen.json; văn bản đổi phạm vi ⇒ chạm đôn đốc để thu hồi/nhận). "Chưa nhận" tính ở app (`gui_luc` + 2 giờ, `toi_luc` trống).
-> `test/nhac-don-doc.test.ts` 8 test (thử ngược đỏ), 138/138 test máy chủ + typecheck + lint ĐẠT; `dong-bo.md` mục 5 viết lại; T67.
+> `test/nhac-don-doc.test.ts` 13 test (thử ngược đỏ), 143/143 test máy chủ + typecheck + lint ĐẠT; `dong-bo.md` mục 5 viết lại; T67.
+> Rà opus PR #159: ĐẠT CÓ GÓP Ý (2 TB, 6 thấp) ⇒ sửa hết: DO cũ thức lúc Alarm chạy (`getAlarm` null) ⇒ sao lưu ngay; kiểm định tuyến trước khi
+> nhắc; `donNhac` giữ dòng thay đổi cuối (nạp sao lưu); WS ≤ 30 thông điệp/phút/kết nối + đếm byte; thu hồi đôn đốc xét từ lúc tạo; chạy theo
+> ngày của mốc + thử lại 15 phút; thứ tự kiểm `nguoi_khong_hop_le` trước `qua_nhieu`; nhắc sau khi mất quyền xem ⇒ rủi ro còn lại T67.
 
 - [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo
