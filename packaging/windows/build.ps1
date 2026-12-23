@@ -62,8 +62,10 @@ $icon = Join-Path $root 'apps/tmylink/windows/runner/resources/app_icon.ico'
   "/DICON=$icon" "/DOUTFILE=$setup" (Join-Path $PSScriptRoot 'tmylink.nsi')
 if ($LASTEXITCODE -ne 0) { throw "makensis lỗi (mã $LASTEXITCODE)" }
 $sv = (Get-Item $setup).VersionInfo
-if ($sv.FileVersion -ne $v4str -or $sv.CompanyName -ne $pkg.publisher) {
-  throw "Thông tin phiên bản bộ cài sai: $($sv.FileVersion) / $($sv.CompanyName)"
+# KN-0026 (VERSIONING.md mục 2.2): so DẠNG SỐ bốn phần (ngày 01-09 Windows bỏ số 0 đầu), kèm chuỗi FileVersion do NSIS ghi nguyên văn.
+$svNum = '{0}.{1}.{2}.{3}' -f $sv.FileMajorPart, $sv.FileMinorPart, $sv.FileBuildPart, $sv.FilePrivatePart
+if ($svNum -ne $v4num -or $sv.FileVersion -ne $v4str -or $sv.CompanyName -ne $pkg.publisher) {
+  throw "Thông tin phiên bản bộ cài sai: $svNum / $($sv.FileVersion) / $($sv.CompanyName) (cần $v4num / $v4str)"
 }
 
 # 3. MSIX (chưa ký) từ bản dựng kênh msstore.

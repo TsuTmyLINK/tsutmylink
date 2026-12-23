@@ -5,6 +5,8 @@
   trên website. Bộ quy ước `v13.99.0`.
 - **Sửa một phần bởi** [ADR-0038](0038-dong-hanh-thay-ung-ho-va-trang-moi-ca-phe.md) mục 2.3 (16/12/2026): đúng một liên kết
   `https://github.com/sponsors/nguyentrangtinhsu`, chỉ ở trang đồng hành của website chính
+- **Sửa bởi** [ADR-0046](0046-han-che-tiep-can-ma-nguon-va-giay-phep-agpl.md) (23/12/2026): bỏ ngoại lệ Sponsors; mục 2 điểm 3 (lệnh cài) đi qua `tsumind.com/git`;
+  điểm 7 TRƯỢT từ 01/02/2027
 - **Ngày**: 16/12/2026
 - **Liên quan**: sửa một phần ADR-0030 (danh sách trắng mở ngoài app); `ECOSYSTEM_IDENTITY.md` mục 3 (bỏ nút GitHub); `PRODUCT_POLICY.md` mục 3.7.7, 3.9, 3.10 (mới); `PACKAGING.md` mục 4, 8; `APP_INTEGRITY.md` mục 0, 2.1; `DISTRIBUTION_TRUST.md`
   mục 2; mẫu `templates/UNG_HO_VA_MO_NGOAI_APP.md`; cổng `scripts/check-lien-ket-github.py`; bài học LO-0043 (cổng mã gói).

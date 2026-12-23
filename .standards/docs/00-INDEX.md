@@ -70,10 +70,15 @@
 - [ADR-0037](adr/0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md) - **ngoại lệ "dữ liệu dùng chung phát từ trang quản trị riêng"**: TsuTmyLINK
   tải danh bạ công khai có chữ ký, người dùng không đăng nhập; trang quản trị riêng sau Cloudflare Access; khối `signed_feed`, `v13.101.0`
 - [ADR-0038](adr/0038-dong-hanh-thay-ung-ho-va-trang-moi-ca-phe.md) - **chữ "Đồng hành" thay "Ủng hộ"** trên bề mặt người dùng thấy (đường dẫn `/ung-ho` giữ nguyên);
-  trang `tsumind.com/ung-ho` thành "Mời tác giả ly cà phê" (mức chọn nhanh, VietQR tự điền số tiền); ngoại lệ GitHub Sponsors, `v13.102.0`
+  trang `tsumind.com/ung-ho` thành "Mời tác giả ly cà phê" (mức chọn nhanh, VietQR tự điền số tiền); ngoại lệ GitHub Sponsors đã bỏ (ADR-0046), `v13.102.0`
 - [ADR-0039](adr/0039-sparse-vhd-chi-xet-lai-khi-co-ban-sao-day-du.md) - **sparse VHD vẫn cấm**, chỉ xét lại khi có bản sao đầy đủ đã kiểm chứng; nén VHDX theo chu kỳ (đề xuất).
 - [ADR-0040](adr/0040-sao-luu-lm-mot-chieu-phan-tang-va-nhac-bat-lm.md) - **sao lưu sang LM: một chiều bất biến, ba tầng, nhắc chủ dự án khi LM vắng**.
 - [ADR-0041](adr/0041-muc-chuan-cong-cu-chung-va-nang-dinh-ky.md) - **mức chuẩn công cụ chung** (`toolchains.json`): ghim chính xác, N/N-1, hạn 30 ngày, mức tối thiểu bảo mật; UBND nhận khuyến nghị.
+- [ADR-0042](adr/0042-an-toan-du-lieu-toan-may-sau-su-co-ssd.md) - **an toàn dữ liệu toàn máy** (LM-078): SMART hằng ngày, đẩy việc dở <= 30 phút, tối đa 2 phiên cục bộ, RPO/RTO, sổ kiểm kê, BitLocker.
+- [ADR-0043](adr/0043-danh-tinh-chu-so-huu-va-dong-ban-quyen.md) - **danh tính chủ sở hữu**: tên commit `TsuMIND`, dòng bản quyền chỉ ghi `TsuMIND`, email liên hệ (HD-0243).
+- [ADR-0044](adr/0044-he-thong-lam-viec-nhom-cua-to-chuc.md) - **ngoại lệ "hệ thống làm việc nhóm của tổ chức"**: TsuTmyLINK có tài khoản đơn vị cấp, máy chủ API riêng, FCM chỉ đánh thức; khối `org_workspace`, `v13.123.0`.
+- [ADR-0045](adr/0045-duong-dan-url-tieng-anh-va-thuat-ngu-giao-dien.md) - **đường dẫn URL tiếng Anh, bảng thuật ngữ giao diện**; chi tiết [`URL_AND_UI_TERMS.md`](URL_AND_UI_TERMS.md), cổng `check-url-terms.py`
+- [ADR-0046](adr/0046-han-che-tiep-can-ma-nguon-va-giay-phep-agpl.md) - **hạn chế tối đa tiếp cận mã nguồn**: gỡ hết GitHub khỏi bề mặt người dùng, kiểm trang đang chạy, giấy phép AGPL-3.0, repo Private không dùng CodeQL.
 - Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò
@@ -178,6 +183,7 @@
 | [`APP_INTEGRITY.md`](APP_INTEGRITY.md) | Toàn vẹn ứng dụng: bản kê có chữ ký, bắt buộc cập nhật (modal khoá), huy hiệu bản cũ, cập nhật một chạm, làm rối mã PRIVATE an toàn với antivirus | Bất khả xâm phạm |
 | [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md) | Vị trí cài đặt và dữ liệu chuẩn: cài theo người dùng (không UAC), thư mục `TsuMIND\<Sp>` theo hệ điều hành, cấm Documents/OneDrive, tắt sao lưu đám mây | Bất khả xâm phạm |
 | [`CONTROL_PLANE.md`](CONTROL_PLANE.md) | Trạm điều hành `console.tsumind.com` (Cloudflare Access + 7 lớp khoá) và cổng xác thực tập trung `id.tsumind.com`; website công khai chỉ đọc; hợp đồng điều hành website sản phẩm | Bất khả xâm phạm |
+| [`MACHINE_REBUILD.md`](MACHINE_REBUILD.md) | Sổ tay dựng lại máy chính sau mất ổ: cứu hộ PXE, chẩn đoán ổ, 13 bước, kênh LM, khôi phục restic, đối chiếu GitHub, cứu nhánh `cuu/*`, gỡ đường vào cứu hộ, bẫy, kho gương và LM không ngủ (ADR-0042 2.8, KN-0069) | Bắt buộc khi dựng lại máy |
 | [`DISK_AND_WSL_SAFETY.md`](DISK_AND_WSL_SAFETY.md) | An toàn ổ đĩa/VHDX/WSL: tiền kiểm, chờ có điều kiện, nhật ký TRƯỚC/SAU; agent không tắt WSL của chính mình; mục 5 terminal và tải máy (hàng đợi `nang`, tmux tối giản + `da` + báo "cần xem", `.wslconfig`) | Bất khả xâm phạm |
 | [`LOCAL_SYNC.md`](LOCAL_SYNC.md) | TsuLink: đồng bộ trực tiếp giữa thiết bị qua Wi-Fi nội bộ/Bluetooth/QR, không internet; nhóm khoá lai `X25519MLKEM768`, thay khoá thiết bị (v13.39.0; chứng thư thay khoá riêng v13.40.0); sao lưu `.tsubak` | Bất khả xâm phạm |
 | [`STORE_SUBMISSION.md`](STORE_SUBMISSION.md) | Nộp duyệt cửa hàng/nền tảng: phiên agent điền biểu mẫu trên trình duyệt | Bất khả xâm phạm |

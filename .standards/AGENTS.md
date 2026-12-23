@@ -54,6 +54,8 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | **Sổ tay thương hiệu TsuMIND**: màu, phông, vùng an toàn, điều cấm | [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md) |
 | **Đặt tên** thương hiệu, repo, tệp, biến, hàm, định danh (TsuMIND) | [`docs/NAMING_CONVENTION.md`](docs/NAMING_CONVENTION.md) |
 | **Chuyển đổi TsuDEV → TsuMIND**: tên miền `tsumind.com`, Phase TM1-TM11 | [`docs/TSUMIND_MIGRATION.md`](docs/TSUMIND_MIGRATION.md), [`docs/PLAN.md`](docs/PLAN.md) |
+| **Hạn chế tối đa tiếp cận mã nguồn**: không GitHub trên website/app, lệnh cài qua `tsumind.com`, kiểm trang đang chạy bằng `quet-lien-ket-web.py`, giấy phép `AGPL-3.0-only` | [ADR-0046](docs/adr/0046-han-che-tiep-can-ma-nguon-va-giay-phep-agpl.md), [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) mục 3.10 |
+| **Đường dẫn URL và thuật ngữ giao diện**: bảng trang chuẩn tiếng Anh, 301, nhãn nút (ADR-0045) | [`docs/URL_AND_UI_TERMS.md`](docs/URL_AND_UI_TERMS.md) |
 | tsumind.com, ảnh đại diện, trang hồ sơ | [`docs/ECOSYSTEM_IDENTITY.md`](docs/ECOSYSTEM_IDENTITY.md) |
 | Cấu trúc thư mục | [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) |
 | Khả năng truy cập | [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) |
@@ -68,6 +70,7 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | **Toàn vẹn ứng dụng**: bản kê có chữ ký, **bắt buộc cập nhật bản mới nhất (modal khoá)** - cổng phải hoạt động THẬT (bản kê có mục sản phẩm, HD-0211), **cập nhật một chạm**, **tự mở lại app sau cập nhật** (mục 2.7.2, HD-0214), làm rối mã PRIVATE | [`docs/APP_INTEGRITY.md`](docs/APP_INTEGRITY.md) |
 | **Vị trí cài đặt + dữ liệu**: cài theo người dùng, `TsuMIND\<Sp>`, cấm Documents/OneDrive | [`docs/INSTALL_LOCATIONS.md`](docs/INSTALL_LOCATIONS.md) |
 | **Trạm điều hành + cổng xác thực tập trung**: `console.` sau Cloudflare Access, `id.` cho đăng nhập, website công khai CHỈ ĐỌC, website sản phẩm không có trang quản trị riêng (trừ ADR-0037) | [`docs/CONTROL_PLANE.md`](docs/CONTROL_PLANE.md) |
+| **Dựng lại máy chính sau mất ổ** (khôi phục restic, đối chiếu GitHub, cứu nhánh, ADR-0042) | [`docs/MACHINE_REBUILD.md`](docs/MACHINE_REBUILD.md) |
 | **An toàn ổ đĩa, VHDX, WSL** (sản phẩm chạm phân vùng/Windows; agent không `wsl --shutdown`) | [`docs/DISK_AND_WSL_SAFETY.md`](docs/DISK_AND_WSL_SAFETY.md) |
 | **Đồng bộ giữa thiết bị** qua Wi-Fi nội bộ/Bluetooth/QR (TsuLink), không internet | [`docs/LOCAL_SYNC.md`](docs/LOCAL_SYNC.md) |
 | **Nộp duyệt** cửa hàng/antivirus: đề xuất phiên agent tự điền biểu mẫu | [`docs/STORE_SUBMISSION.md`](docs/STORE_SUBMISSION.md) |
@@ -139,7 +142,7 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 - **Dọn bản build và tệp lỗi thời** (chủ dự án 04/12/2026, từ `v13.32.0`): mọi lập trình viên/agent `MUST` xoá worktree, bản build, tệp và thư
   mục không còn phục vụ dự án đang làm, sau khi gộp, sau phát hành và cuối mỗi Phase, để ổ đĩa máy không đầy. `MUST NOT` dùng
   `git clean -fdx` (xoá cả bí mật). Xoá gì, giữ gì: [`docs/DISK_AND_WSL_SAFETY.md`](docs/DISK_AND_WSL_SAFETY.md) mục 6.
-  **Từ `v13.111.0` (HD-0237): dọn build là điều kiện ĐÓNG Phase** - chạy `scripts/don-ban-build.sh --kiem` (rồi `--ap-dung --yes`), ghi một dòng STATE
+  **Từ `v13.111.0` (HD-0237): dọn build là điều kiện ĐÓNG Phase** - chạy `scripts/don-ban-build.sh --kiem` (repo con: `.standards/scripts/`) (rồi `--ap-dung --yes`), ghi một dòng STATE
   `Dọn build: ~<X> GB` trước khi đánh `[x]` và báo `✅ Phase xong`; ổ C trống dưới 15% ⇒ không build lớn mới. Xoá trong WSL không trả dung lượng
   về ổ C: chủ dự án nén VHDX theo chu kỳ (mục 6.6).
 
@@ -322,7 +325,8 @@ git grep -lP '\x{2014}' -- . | grep -v '^migrations/'
   [`docs/DATA_TABLE.md`](docs/DATA_TABLE.md).
 - **Dữ liệu tuyệt đối ở thiết bị** (từ `v12.0.0`, [ADR-0008](docs/adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md)): sản phẩm KHÔNG có tài
   khoản/đăng nhập, telemetry, báo lỗi qua mạng, chứng thực gửi máy chủ, SDK bên thứ ba có mạng; mạng chỉ để kiểm bản kê phiên bản +
-  tải gói đã ký (E1-E5). Không sản phẩm nào được đăng nhập (khuôn
+  tải gói đã ký (E1-E5). Không sản phẩm nào được đăng nhập, trừ app có tên ở mục 4
+  [ADR-0044](docs/adr/0044-he-thong-lam-viec-nhom-cua-to-chuc.md) (hiện chỉ TsuTmyLINK, tài khoản do đơn vị cấp) (khuôn
   [ADR-0035](docs/adr/0035-app-cong-vu-dung-dinh-danh-don-vi.md) hiện không ai dùng). Riêng TsuTmyLINK được tải danh bạ công khai có chữ ký, sửa từ
   trang quản trị riêng ([ADR-0037](docs/adr/0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md)). Repo sản phẩm khai `network-egress.json`, cổng `.standards/scripts/check-network-egress.sh` phải đạt. Quy tắc
   "một cổng đăng nhập" `v9.0.0` (`check-central-login.sh`) chỉ còn dùng khi gỡ đăng nhập cũ.

@@ -5,6 +5,9 @@
 .github/workflows, .fvmrc. Ngoại lệ có hạn: .tsu/toolchain-ngoai-le.json.
 
 In mỗi dòng một kết quả: "DAT ...", "LUU Y ...", "TRUOT ...". Mã thoát: 0 không có TRUOT, 1 có TRUOT, 2 lỗi đầu vào.
+Lệch hoặc ghim trôi: LUU Y tới hết ngày liền trước hạn chót (nang_ngay + han_ngay), TRUOT từ đúng ngày hạn chót.
+--mau <thư mục>: quét mọi tệp .yml/.yaml trong thư mục mẫu; lệch là TRUOT ngay, không hạn chờ, không ngoại lệ
+(LO-0064: repo con chép nguyên văn mẫu, mẫu lệch thì mọi repo con lệch theo).
 Chỉ đọc tệp, không gọi mạng.
 """
 from __future__ import annotations
@@ -21,6 +24,24 @@ TROI_RUST = {"stable", "beta", "nightly"}
 
 def so(v: str) -> tuple[int, ...]:
     return tuple(int(x) for x in re.findall(r"\d+", v))
+
+
+def doc_workflow(goc: Path, tep: list[Path]) -> list[tuple[str, str, str]]:
+    """Trả [(công cụ, bản, tệp:dòng)] từ các tệp workflow, đường dẫn tính từ `goc`."""
+    ra: list[tuple[str, str, str]] = []
+    for p in sorted(tep):
+        for so_dong, dong in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if dong.lstrip().startswith("#"):
+                continue
+            for cc, khoa in (("flutter", "flutter-version"), ("flutter", "FLUTTER_VERSION"), ("jdk", "java-version"),
+                             ("jdk", "JAVA_VERSION"), ("node", "node-version"), ("node", "NODE_VERSION"),
+                             ("rust", "toolchain")):
+                # `khoa: giá trị` hoặc `KHOA=giá trị`; KHÔNG khớp `==` (biểu thức if), `$(`/`$VAR`/`${{` (giá trị động)
+                m = re.search(rf"(?<![\w.-]){khoa}\s*(?::|=(?!=))\s*['\"]?([A-Za-z0-9][^'\"\s#]*)", dong)
+                if m:
+                    ra.append((cc, m.group(1).removeprefix("v") if cc == "node" else m.group(1),
+                               f"{p.relative_to(goc)}:{so_dong}"))
+    return ra
 
 
 def doc_ghim(root: Path) -> list[tuple[str, str, str]]:
@@ -53,18 +74,7 @@ def doc_ghim(root: Path) -> list[tuple[str, str, str]]:
             pass
     wf = root / ".github" / "workflows"
     if wf.is_dir():
-        for p in sorted(list(wf.glob("*.yml")) + list(wf.glob("*.yaml"))):
-            for so_dong, dong in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                if dong.lstrip().startswith("#"):
-                    continue
-                for cc, khoa in (("flutter", "flutter-version"), ("flutter", "FLUTTER_VERSION"), ("jdk", "java-version"),
-                                 ("jdk", "JAVA_VERSION"), ("node", "node-version"), ("node", "NODE_VERSION"),
-                                 ("rust", "toolchain")):
-                    # `khoa: giá trị` hoặc `KHOA=giá trị`; KHÔNG khớp `==` (biểu thức if), `$(`/`$VAR`/`${{` (giá trị động)
-                    m = re.search(rf"(?<![\w.-]){khoa}\s*(?::|=(?!=))\s*['\"]?([A-Za-z0-9][^'\"\s#]*)", dong)
-                    if m:
-                        ra.append((cc, m.group(1).removeprefix("v") if cc == "node" else m.group(1),
-                                   f"{p.relative_to(root)}:{so_dong}"))
+        ra += doc_workflow(root, list(wf.glob("*.yml")) + list(wf.glob("*.yaml")))
     return ra
 
 
@@ -90,6 +100,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
     ap.add_argument("--chuan", required=True, help="đường dẫn toolchains.json")
+    ap.add_argument("--mau", help="quét thư mục mẫu workflow thay cho repo, không hạn chờ")
     ap.add_argument("--hom-nay", help="YYYY-MM-DD, chỉ để thử")
     a = ap.parse_args()
     root = Path(a.root).resolve()
@@ -104,7 +115,7 @@ def main() -> int:
 
     nl: list[dict] = []
     p_nl = root / ".tsu" / "toolchain-ngoai-le.json"
-    if p_nl.is_file():
+    if p_nl.is_file() and not a.mau:
         try:
             nl = json.loads(p_nl.read_text(encoding="utf-8"))
             assert isinstance(nl, list)
@@ -113,7 +124,17 @@ def main() -> int:
             return 1
 
     truot = False
-    ghim = doc_ghim(root)
+    if a.mau:
+        mau = Path(a.mau).resolve()
+        if not mau.is_dir():
+            print(f"LOI không có thư mục mẫu {a.mau}")
+            return 2
+        ghim = doc_workflow(mau, [p for p in mau.rglob("*") if p.suffix in {".yml", ".yaml"} and p.is_file()])
+        if not ghim:
+            print(f"LOI không đọc được dòng ghim công cụ nào trong {a.mau} - sai thư mục hoặc bộ đọc hỏng")
+            return 2
+    else:
+        ghim = doc_ghim(root)
     if not ghim:
         print("DAT repo không ghim công cụ nào thuộc toolchains.json")
         return 0
@@ -138,10 +159,13 @@ def main() -> int:
             print(f"LUU Y {nhan} ngoại lệ tới {mien[0]['het_han']}: {mien[0]['ly_do']}")
             continue
         ly = "ghim trôi (phải ghim bản chính xác)" if troi(cc, v) else f"lệch mức chuẩn {mc.get('chuan')} (cho phép {mc.get('truoc')})"
-        if nay <= han_chot:
-            print(f"LUU Y {nhan} {ly} - hạn {han_chot.strftime('%d/%m/%Y')}")
+        if a.mau:
+            print(f"TRUOT {nhan} {ly} - mẫu không có hạn chờ")
+            truot = True
+        elif nay < han_chot:
+            print(f"LUU Y {nhan} {ly} - TRƯỢT từ {han_chot.strftime('%d/%m/%Y')}")
         else:
-            print(f"TRUOT {nhan} {ly} - quá hạn {han_chot.strftime('%d/%m/%Y')}")
+            print(f"TRUOT {nhan} {ly} - hết hạn chờ, TRƯỢT từ {han_chot.strftime('%d/%m/%Y')}")
             truot = True
     return 1 if truot else 0
 

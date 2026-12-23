@@ -31,6 +31,7 @@ Ngoại lệ ADR-0035 gắn với định danh UBND và ghi rõ không tạo ti�
 2. ADR-0008 vẫn áp nguyên cho mọi phần khác của app. **Người dùng app không có tài khoản, không đăng nhập**, không gửi dữ liệu lên máy chủ.
    Thêm đăng nhập cho người dùng app, hay đưa dữ liệu riêng của người dùng (sổ văn bản, nhắc việc, tệp, ghim) lên máy chủ, là quyết định
    khác: cần chủ dự án duyệt và sửa ADR này.
+   **Sửa 23/12/2026**: sản phẩm có tên ở mục 4 [ADR-0044](0044-he-thong-lam-viec-nhom-cua-to-chuc.md) được làm việc đó trong phạm vi tổ chức, theo điều kiện của ADR-0044. Người dùng ngoài tổ chức vẫn theo điểm này.
 
 ### 2.1. Phía app: chỉ tải bản phát đã ký (`MUST`)
 

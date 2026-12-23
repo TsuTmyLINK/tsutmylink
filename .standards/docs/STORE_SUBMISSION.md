@@ -62,7 +62,7 @@ package name không khớp chứng chỉ, URL chính sách quyền riêng tư kh
 | MSIX Identity Name / Publisher display | `tsumind.<Ma>` (mã đã nộp giữ nguyên) / tên Publisher đã đăng ký ở Partner Center (cấp Publisher CN - chép đúng; đổi tên hiển thị theo Phase TM9) | |
 | winget `PackageIdentifier` | `tsumind.<TenChuan>`; mã đã công bố (ví dụ `tsudev.SWICO`) chuyển theo `PACKAGING.md` mục 2.3 | |
 | Scoop / Homebrew / APT tên gói | `tsu<ma>` hoặc tên đã công bố trong `PACKAGING.md` | |
-| Trang chủ / chính sách quyền riêng tư / điều khoản | `https://<x>.tsumind.com`, `https://tsumind.com/privacy/<ma>`, `https://tsumind.com/terms` | |
+| Trang chủ / chính sách quyền riêng tư / điều khoản | `https://<x>.tsumind.com`, `https://tsumind.com/privacy/<ma>`, `https://tsumind.com/terms` | Nộp cửa hàng dùng địa chỉ trên `tsumind.com`; trang `/privacy/` của website sản phẩm (`URL_AND_UI_TERMS.md`) không thay địa chỉ này |
 | Email hỗ trợ công khai | hộp thư chung của hệ (không email cá nhân) | |
 | Danh mục, xếp hạng nội dung (đáp án IARC), đối tượng | chọn một lần, dùng cho mọi cửa hàng | |
 | Tờ khai dữ liệu | sinh từ bảng dữ liệu thật trong `docs/threat-model.md` / mã (SDK, quyền) | |

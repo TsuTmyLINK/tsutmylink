@@ -1,4 +1,4 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.8.0)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.9.0)
 
 > **v2.8.0** (17/12/2026, bộ quy ước v13.103.0, phiếu KN-0065 từ tsutmylink): mục 5 mã chạy trên Cloudflare Workers phải có lượt kiểm trên
 > workerd hoặc staging; điều kiện dùng `redirect: 'error'`.
@@ -71,6 +71,8 @@ Không phụ thuộc tỉ lệ bao phủ, những chỗ sau `MUST` có test:
 - Một test khẳng định **một hành vi**.
 - `MUST NOT` có test phụ thuộc thứ tự chạy, phụ thuộc thời gian thật, hay phụ
   thuộc mạng. Cố định đồng hồ, giả lập mạng.
+- **Giá trị giả trong test** (XD-0018): `MUST NOT` gán chuỗi literal cho biến tên `password`, `passwd`, `pwd`, `secret`, `token`. Dùng tên trung tính và giá trị rõ
+  là giả (`test-only-not-real-01`), vì bộ quét bí mật bên ngoài chặn PR và agent không tự đóng cảnh báo đó được.
 - `MUST NOT` có `sleep` cố định trong E2E. Chờ theo điều kiện.
 - **Bẫy `ETXTBSY` ("Text file busy")**: test ghi một tệp thực thi giả (script giả lập lệnh) bằng `fs::write`/`open` trong chính tiến trình
   test rồi `exec` ngay sẽ chập chờn khi bộ chạy test đa luồng: luồng test khác đang `fork` thừa hưởng fd ghi còn mở ⇒ Linux từ chối chạy
@@ -111,6 +113,11 @@ Không phụ thuộc tỉ lệ bao phủ, những chỗ sau `MUST` có test:
   `MUST` bật cờ, hoặc dùng `redirect: 'manual'` và coi 3xx là lỗi. Có cờ hoặc từ ngày đó trở đi thì dùng được `'error'`
   ([cờ tương thích](https://developers.cloudflare.com/workers/configuration/compatibility-flags/)). Rà repo: `grep -rnE "redirect: *['\"]error"`.
 - Dữ liệu test `MUST` là dữ liệu giả. Không bao giờ dùng dữ liệu người dùng thật.
+
+### 5.1. Fuzz bộ đọc dữ liệu không tin cậy (KN-0014)
+
+Repo Rust có bộ đọc tệp, QR hay gói mạng `SHOULD` chạy `cargo-fuzz` theo mẫu đang dùng ở `TsuScan` (`.github/workflows/fuzz.yml` + `scripts/fuzz.sh`): hằng tuần 10 phút mỗi
+đích, PR chạm `fuzz/` 20 giây, trước phát hành ít nhất 20 phút; ghim nightly theo ngày và SHA-256 của `cargo-fuzz`; ngữ liệu tích lũy qua cache.
 
 ## 6. Cổng kiểm tự động
 

@@ -11,7 +11,7 @@
 # Lớp chặn thật vẫn là ruleset của repo và proxy GitHub; danh sách chặn ở đây chỉ là lớp phụ.
 set -euo pipefail
 
-git config --global user.name "Tsu MIND"
+git config --global user.name "TsuMIND"
 git config --global user.email "75172546+nguyentrangtinhsu@users.noreply.github.com"
 git config --global init.defaultBranch main
 

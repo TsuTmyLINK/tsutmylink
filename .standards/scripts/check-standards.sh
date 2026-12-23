@@ -867,7 +867,7 @@ else
 fi
 
 # 5n. Không dẫn tới repo/Org GitHub của hệ trên bề mặt người dùng thấy (PRODUCT_POLICY.md mục 3.10, ADR-0036, HD-0220, chủ dự án
-#     16/12/2026). Giữ URL lớp máy (updater, winget, Scoop) và lệnh cài sao chép được. LƯU Ý tới hết 28/02/2027, TRƯỢT từ 01/03/2027.
+#     16/12/2026). Giữ URL lớp máy (updater, winget, Scoop) và lệnh cài sao chép được. LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027 (ADR-0046).
 #     Logic + test: scripts/check-lien-ket-github.py, test-check-lien-ket-github.py. Bộ quy ước cũ chưa có cổng ⇒ LƯU Ý.
 echo
 echo "5n. Liên kết GitHub của hệ trên bề mặt người dùng thấy (PRODUCT_POLICY.md mục 3.10)"
@@ -876,7 +876,7 @@ LK_GATE="$STD_DIR/scripts/check-lien-ket-github.py"
 if [[ ! -f "$LK_GATE" ]]; then
   warn "thiếu $LK_GATE - nâng bộ quy ước lên >= 13.99.0 (./scripts/sync-standards.sh)"
 else
-  lk_out="$(python3 -I "$LK_GATE" --root "$ROOT" --han 20270301 2>&1)"; lk_rc=$?
+  lk_out="$(python3 -I "$LK_GATE" --root "$ROOT" --han 20270201 2>&1)"; lk_rc=$?
   lk_mien="$(printf '%s\n' "$lk_out" | sed -n 's/^LƯU Ý //p' | paste -sd ';' - | cut -c1-300)"
   [[ -n "$lk_mien" ]] && warn "liên kết GitHub: $lk_mien"
   if [[ $lk_rc == 0 ]]; then
@@ -886,7 +886,7 @@ else
     lk_tom="$(printf '%s\n' "$lk_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-140 | paste -sd ';' -)"
     [[ -n "$lk_tom" ]] || lk_tom="cổng lỗi: $(printf '%s\n' "$lk_out" | tail -2 | paste -sd ' ' -)"
     if [[ $lk_rc == 3 ]]; then
-      warn "$lk_n dòng còn dẫn tới GitHub của hệ (hạn 01/03/2027, sau đó chặn merge; chạy python3 -I $LK_GATE --root . xem đủ): $lk_tom"
+      warn "$lk_n dòng còn dẫn tới GitHub của hệ (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I $LK_GATE --root . xem đủ): $lk_tom"
     else
       fail "$lk_n dòng còn dẫn tới GitHub của hệ (mục 3.10, đánh dấu GHLINK-MAY nếu là lớp máy): $lk_tom"
     fi
@@ -926,7 +926,8 @@ else
 fi
 
 # 5p. Mức chuẩn công cụ (ADR-0041): Flutter/Rust/Node/JDK ghim đúng bản chuẩn hoặc bản liền trước; lệch hoặc ghim trôi
-#     thì LƯU Ý tới hạn (ngày nâng + han_ngay), quá hạn thì TRƯỢT; dưới mức tối thiểu bảo mật TRƯỢT ngay.
+#     thì LƯU Ý tới hết ngày liền trước hạn chót (ngày nâng + han_ngay), TRƯỢT từ hạn chót; dưới mức tối thiểu bảo mật TRƯỢT
+#     ngay. Repo trung tâm quét thêm templates/, không hạn chờ (LO-0064).
 echo
 echo "5p. Mức chuẩn công cụ - docs/toolchains.json (ADR-0041)"
 TC_GATE="$STD_DIR/scripts/check-toolchain.py"
@@ -945,6 +946,14 @@ else
   done <<< "$tc_out"
   if [[ $tc_rc -eq 0 ]]; then pass "công cụ ghim theo mức chuẩn hoặc còn trong hạn"
   elif [[ $tc_rc -ne 1 ]] || ! grep -q '^TRUOT ' <<< "$tc_out"; then fail "cổng mức chuẩn công cụ lỗi: $(printf '%s' "$tc_out" | tail -2 | tr '\n' ' ')"; fi
+  if [[ $IS_CENTRAL == 1 ]]; then
+    tm_out="$(python3 "$TC_GATE" --mau "$ROOT/templates" --chuan "$TC_JSON" 2>&1)" && tm_rc=0 || tm_rc=$?
+    if [[ $tm_rc -eq 0 ]]; then pass "mẫu trong templates/ ghim theo mức chuẩn"
+    else
+      while IFS= read -r tc_l; do [[ "$tc_l" == "TRUOT "* ]] && fail "mẫu templates/ (ADR-0041): ${tc_l#TRUOT }"; done <<< "$tm_out"
+      grep -q '^TRUOT ' <<< "$tm_out" || fail "cổng công cụ của templates/ lỗi: $(printf '%s' "$tm_out" | tail -2 | tr '\n' ' ')"
+    fi
+  fi
 fi
 
 # 5q. Chuỗi cung ứng CI (SECURITY_BASELINE.md mục 5, phiếu XD-U6WQK): action ghim SHA 40 ký tự (TRƯỢT ngay - vốn là MUST);
@@ -1027,7 +1036,9 @@ if [[ $IS_CENTRAL == 0 && -f scripts/bao-ve-ban-quyen.mjs && -f "$BQ_STD/bao-ve-
   bq_lech=""; bq_ghim=""
   # Chuẩn hoá dòng `uses: <owner>/<action>@<ref> # <phiên bản>` thành `@GHIM` trước khi so (LO-0022): Dependabot repo con nâng
   # SHA action (chỉ SHA đủ 40 hex; @main/@v7 vẫn lệch) không bị báo lệch; tên action vẫn so nguyên văn, mọi dòng khác vẫn phải khớp từng ký tự.
-  bq_chuan() { sed -E 's#^([[:space:]]*-?[[:space:]]*uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)@[0-9a-f]{40}([[:space:]]+\#.*)?$#\1@GHIM#' "$1"; }
+  # Dòng `node-version:` ghim đủ X.Y.Z cũng chuẩn hoá (LO-0064): bản nào được dùng do cổng 5p quyết, nên nâng Node không phải
+  # đồng bộ mẫu cùng lúc. Ghim trôi ('22', lts) vẫn báo lệch.
+  bq_chuan() { sed -E -e "s#^([[:space:]]*node-version:[[:space:]]*)('?)[0-9]+\.[0-9]+\.[0-9]+\2[[:space:]]*\$#\1GHIM#" -e 's#^([[:space:]]*-?[[:space:]]*uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)@[0-9a-f]{40}([[:space:]]+\#.*)?$#\1@GHIM#' "$1"; }
   for pair in "bao-ve-ban-quyen.mjs:scripts/bao-ve-ban-quyen.mjs" "bao-ve-ban-quyen.test.mjs:scripts/bao-ve-ban-quyen.test.mjs" \
               "bao-ve-ban-quyen.yml:.github/workflows/bao-ve-ban-quyen.yml" "bao-ve-ban-quyen-tu-kiem.yml:.github/workflows/bao-ve-ban-quyen-tu-kiem.yml"; do
     src="$BQ_STD/${pair%%:*}"; dst="${pair#*:}"
@@ -1039,7 +1050,7 @@ if [[ $IS_CENTRAL == 0 && -f scripts/bao-ve-ban-quyen.mjs && -f "$BQ_STD/bao-ve-
       bq_lech+="$dst "
     fi
   done
-  if [[ -n "$bq_ghim" ]]; then printf '  GHI CHÚ %s\n' "cổng bản quyền chỉ khác ghim action (Dependabot nâng): ${bq_ghim}- chấp nhận; đối chiếu SHA với thẻ khi rà PR"; fi
+  if [[ -n "$bq_ghim" ]]; then printf '  GHI CHÚ %s\n' "cổng bản quyền chỉ khác ghim action hoặc bản Node: ${bq_ghim}- chấp nhận; đối chiếu SHA với thẻ khi rà PR, bản Node do 5p kiểm"; fi
   if [[ -n "$bq_lech" ]]; then
     warn "cổng bản quyền lệch bản chuẩn: ${bq_lech}- nâng theo $BQ_STD/README.md (PR riêng, chủ dự án duyệt)"
   else

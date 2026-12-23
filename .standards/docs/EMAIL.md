@@ -1,4 +1,4 @@
-# THƯ ĐIỆN TỬ `*@tsumind.com`, `*@tsudev.com` - nhận, gửi, DNS, danh mục địa chỉ (v1.2.0)
+# THƯ ĐIỆN TỬ `*@tsumind.com`, `*@tsudev.com` - nhận, gửi, DNS, danh mục địa chỉ (v1.2.1)
 
 > **Bất khả xâm phạm cho mọi project/tool/phần mềm TsuMIND.** Mọi địa chỉ `*@tsumind.com`, `*@tsudev.com` xuất hiện trong mã, tài liệu,
 > website, ứng dụng, hồ sơ cửa hàng, manifest gói `MUST` có trong danh mục mục 3 và `MUST` nhận được thư. Mọi thư gửi
@@ -57,6 +57,9 @@ Mã nguồn / người gửi tay ──▶ Resend (API hoặc SMTP smtp.resend.c
 | `support@`, `hello@`     | Hỗ trợ, lời chào chung                                                        | MX nhận (250)                               |
 | `abuse@`, `postmaster@`, `admin@` | Vai trò RFC 2142/5321                                                | Luật bật                                    |
 | `tls-rpt@tsumind.com`    | Báo cáo TLS-RPT                                                               | Luật bật                                    |
+
+`info@tsumind.com` là địa chỉ liên hệ công khai chính theo ADR-0043 nhưng **chưa tạo** (phiếu XD-0089 ở `tsumind-infra`): chưa công bố, dùng `contact@` cho tới khi có
+dòng của nó trong bảng trên.
 
 `tsumind.com` KHÔNG có `conduct@`, `no-reply@`, `notifications@`, `pkg@`... (đo: 550 "Address does not exist") - cần thì làm mục 4 trước.
 

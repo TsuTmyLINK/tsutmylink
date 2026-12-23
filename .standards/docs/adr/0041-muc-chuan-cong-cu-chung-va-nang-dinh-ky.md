@@ -26,8 +26,8 @@ nhau theo ngày, nên bản dựng không tái lập được. Khi một bản c
 2. **Ghim chính xác** bằng tệp gốc của công cụ: `rust-toolchain.toml`, `.nvmrc`, `flutter-version`/`FLUTTER_VERSION` trong CI,
    `java-version`. `MUST NOT` ghim trôi (`stable`, `beta`, `nightly` trần, `lts/*`, chỉ bản lớn của Node, `latest`).
    JDK so theo bản lớn (21, 17).
-3. **Cửa sổ N/N-1 có hạn**: repo ghim N hoặc N-1 thì đạt. Lệch hoặc ghim trôi: cổng `LƯU Ý` tới `nang_ngay + han_ngay` (30 ngày),
-   sau đó `TRƯỢT`. Repo đang giữa một đợt phát hành không phải đổi công cụ giữa chừng: hạn 30 ngày đủ cho một vòng phát hành.
+3. **Cửa sổ N/N-1 có hạn**: repo ghim N hoặc N-1 thì đạt. Lệch hoặc ghim trôi: cổng `LƯU Ý` tới hết ngày liền trước hạn chót
+   `nang_ngay + han_ngay` (30 ngày), `TRƯỢT` từ đúng ngày hạn chót (LO-0064). Repo đang giữa một đợt phát hành không phải đổi công cụ giữa chừng: hạn 30 ngày đủ cho một vòng phát hành.
 4. **Mức tối thiểu bảo mật**: khi một bản có lỗ hổng nghiêm trọng (CVE, advisory của nhà cung cấp), phiên điều phối ghi
    `toi_thieu_bao_mat`. Repo dưới mức này `TRƯỢT` ngay, không có hạn chờ, ngoại lệ không miễn được.
 5. **Ai nâng, nâng thế nào** (phiên điều phối bộ quy ước):
@@ -52,7 +52,9 @@ nhau theo ngày, nên bản dựng không tái lập được. Khi một bản c
 
 - Cổng `scripts/check-toolchain.py`, gọi ở mục 5p của `check-standards.sh`; test `scripts/test-check-toolchain.sh` chạy trong CI.
 - Mức chuẩn đầu tiên (18/12/2026): Flutter 3.50.3 (N-1 3.50.2), Rust 1.100.1 (N-1 1.99.1), Node 26.15.0 (N-1 26.14.0), JDK 21 (N-1 17).
-  Hạn chót cho mọi repo: **17/01/2027**.
+  Hạn chót cho mọi repo: **17/01/2027** (từ ngày này cổng `TRƯỢT`).
+- Mẫu trong `templates/` của bộ quy ước `MUST` theo mức chuẩn ngay trong PR nâng mức: repo trung tâm quét bằng
+  `check-toolchain.py --mau`, không hạn chờ (LO-0064).
 - Phiếu `HD` gửi mọi repo đang lệch; phiếu khuyến nghị gửi UBND.
 
 ## 4. Hệ quả

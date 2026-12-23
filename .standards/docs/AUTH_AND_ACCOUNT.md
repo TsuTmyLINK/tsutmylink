@@ -104,8 +104,9 @@ sinh thái là **một**, ở `tsumind.com` (mục 2).
 > Chủ dự án 27/11/2026. Phạm vi: **mọi sản phẩm TsuMIND** - mọi website `*.tsumind.com` và mọi phần mềm, tool, app, game,
 > tiện ích mang thương hiệu TsuMIND/Tsu (kể cả tên cũ TsuDEV), kể cả repo tạo sau này. Hệ thống của cơ quan/tổ chức khác trên tên miền riêng
 > (vd. `ubnd`, `quansu-xanuicam`) giữ danh tính riêng và `MUST NOT` gửi tài khoản sang `tsumind.com`.
-> Ngoại lệ duy nhất (v13.101.0, chủ dự án 16/12/2026): trang quản trị có tên ở mục 4
+> Ngoại lệ thứ nhất (v13.101.0, chủ dự án 16/12/2026): trang quản trị có tên ở mục 4
 > [ADR-0037](adr/0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md) có đăng nhập riêng cho quản trị viên, sau Cloudflare Access.
+> Ngoại lệ thứ hai (v13.123.0): app có tên ở mục 4 [ADR-0044](adr/0044-he-thong-lam-viec-nhom-cua-to-chuc.md) dùng tài khoản do tổ chức cấp, theo điều kiện của ADR đó.
 > Mục này thắng mọi câu chữ cũ hơn trong bộ quy ước.
 
 **Cổng** là nơi DUY NHẤT có: đăng nhập, đăng ký, mật khẩu, 2FA, passkey, QR (nhập mã khớp), khôi phục, đổi mật khẩu/
@@ -617,7 +618,7 @@ kiện để chia sẻ liên kết giữa các sản phẩm mà không hỏng.
 ### 13.4. Ô đồng ý Điều khoản (từ v3.3.0)
 
 - Màn đăng nhập/đăng ký của cổng `MUST` có ô *"Tôi đã đọc và chấp nhận Điều khoản dịch vụ và Chính sách quyền riêng tư."*,
-  hai cụm là liên kết tới `/dieu-khoan` và `/quyen-rieng-tu` (mục 13.1). `MUST NOT` tích sẵn - Luật 91/2025/QH15 Điều 9, NĐ 356/2025/NĐ-CP Điều 6
+  hai cụm là liên kết tới `/terms/` và `/privacy/` (mục 13.1). `MUST NOT` tích sẵn - Luật 91/2025/QH15 Điều 9, NĐ 356/2025/NĐ-CP Điều 6
   đòi sự đồng ý rõ ràng, chủ động.
 - Bấm một lối vào khi chưa tích ⇒ mở bảng dưới (bottom sheet) tóm tắt hai văn bản + nút **"Đồng ý và tiếp tục"** +
   "Huỷ". `MUST NOT` chỉ rung/đổi màu mà không nói lý do.
