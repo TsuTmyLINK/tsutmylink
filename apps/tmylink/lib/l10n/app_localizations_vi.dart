@@ -774,6 +774,32 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reminderFailed => 'Chưa lập được lịch nhắc. Bấm Thử lại; nếu vẫn lỗi, tắt rồi bật lại nhắc việc.';
 
   @override
+  String get uwNotifyExplain =>
+      'Bật thông báo để nhận đôn đốc và nhắc việc khi không mở app. Thông báo chỉ ghi số lượng, không ghi nội dung văn bản.';
+
+  @override
+  String get uwNotifyEnable => 'Bật thông báo';
+
+  @override
+  String get uwNotifyDenied => 'Thông báo đang bị tắt. Bật lại trong Cài đặt của máy để nhận đôn đốc.';
+
+  @override
+  String get unitNotifyNudgeTitle => 'Đôn đốc mới';
+
+  @override
+  String unitNotifyNudgeBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bạn có $count đôn đốc mới - mở app để xem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unitNotifySummary => 'Có văn bản quá hạn trong phạm vi theo dõi';
+
+  @override
   String get reminderTitle => 'Nhắc việc văn bản';
 
   @override

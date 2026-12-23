@@ -18,6 +18,7 @@ import '../documents/document_form.dart';
 import '../documents/documents_page.dart';
 import '../settings/settings_page.dart';
 import '../unit/unit_activation_page.dart';
+import '../unit_work/unit_alerts.dart';
 import '../unit_work/unit_documents.dart';
 import '../unit_work/unit_home.dart';
 import '../unit_work/unit_status.dart';
@@ -50,6 +51,10 @@ class _HomeShellState extends State<HomeShell> {
   UnitRepository? _unitData;
   UnitProfile? _unitProfile;
   UnitWorkController? _unit;
+
+  /// Thông báo cục bộ chế độ Đơn vị (TT5 B3) - sống cùng [_unit].
+  UnitAlerts? _unitAlerts;
+  Future<void> _alertsChain = Future.value();
   UnitPhase? _unitPhase;
   SettingsStore? _settings;
 
@@ -132,13 +137,49 @@ class _HomeShellState extends State<HomeShell> {
     if (!mounted) return;
     final p = profile != null && profile.confirmed ? profile : null;
     if (p != null && _unit != null && _unitProfile?.account == p.account) return;
-    if (p == null && _unit == null) return;
+    if (p == null && _unit == null) {
+      // Thu hồi / rời đơn vị lúc app đóng: sổ + lịch nhắc cũ còn lại ⇒ dọn.
+      final scope = AppScope.of(context);
+      if (scope.settings.unitAlertLedger != null) {
+        final store = SettingsUnitAlertStore(scope.settings);
+        _alertsChain = _alertsChain.then((_) => clearUnitAlerts(scope.platform.notifier, store));
+      }
+      return;
+    }
     _unit?.closePages();
+    final scope = AppScope.of(context);
+    final l = AppLocalizations.of(context);
+    final old = _unitAlerts;
+    final oldAccount = _unitProfile?.account;
+    _unitAlerts = null;
+    final store = SettingsUnitAlertStore(scope.settings);
     setState(() {
       _unit?.dispose();
       _unitProfile = p;
       _unit = p == null ? null : UnitWorkController(repo: data, profile: p);
       _unitIndex = 0;
+    });
+    final c = _unit;
+    final next = c == null || p == null
+        ? null
+        : UnitAlerts(
+            account: p.account,
+            source: c,
+            read: () => c.snapshot,
+            notifier: scope.platform.notifier,
+            store: store,
+            localizations: l,
+            now: scope.platform.now,
+          );
+    _unitAlerts = next;
+    // Lượt cũ chạy dở phải xong TRƯỚC khi dọn (không lập lại lịch của đơn vị đã rời); rời / thu hồi / đổi tài khoản ⇒ huỷ lịch + sổ cũ.
+    // Nối tiếp mọi lần đổi hồ sơ: lần dọn của lần trước không được chen sau khi lần sau đã gắn.
+    _alertsChain = _alertsChain.then((_) async {
+      await old?.close();
+      if (p == null || (oldAccount != null && oldAccount != p.account)) {
+        await clearUnitAlerts(scope.platform.notifier, store);
+      }
+      if (mounted && identical(_unitAlerts, next)) next?.attach();
     });
   }
 
@@ -227,6 +268,7 @@ class _HomeShellState extends State<HomeShell> {
     _openDashboard?.removeListener(_showDashboard);
     _unitData?.removeListener(_onUnitStatus);
     _settings?.removeListener(_onSettings);
+    _unitAlerts?.dispose();
     _unit?.dispose();
     super.dispose();
   }

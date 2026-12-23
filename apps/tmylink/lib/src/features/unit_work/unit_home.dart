@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../app_scope.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_doc_form.dart';
@@ -130,11 +131,90 @@ class _Overview extends StatelessWidget {
   }
 }
 
-Widget _inbox(UnitSnapshot snap, UnitOpenDocs onOpen) => UnitInboxCard(
-  snap: snap,
-  onOpenDoc: (id) => onOpen(UnitDocFilter.all, id: id),
-  onOpenOverdue: () => onOpen(UnitDocFilter.overdue),
+Widget _inbox(UnitSnapshot snap, UnitOpenDocs onOpen) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    const UnitNotifyBanner(),
+    UnitInboxCard(
+      snap: snap,
+      onOpenDoc: (id) => onOpen(UnitDocFilter.all, id: id),
+      onOpenOverdue: () => onOpen(UnitDocFilter.overdue),
+    ),
+  ],
 );
+
+/// Thẻ mời bật thông báo (TT5 B3): chỉ hiện khi hệ điều hành chưa cho phép (Android 13+ hỏi quyền; Windows luôn được). Giải thích
+/// TRƯỚC rồi mới hiện hộp quyền của hệ thống (như nhắc việc P5).
+class UnitNotifyBanner extends StatefulWidget {
+  const UnitNotifyBanner({super.key});
+
+  @override
+  State<UnitNotifyBanner> createState() => _UnitNotifyBannerState();
+}
+
+class _UnitNotifyBannerState extends State<UnitNotifyBanner> {
+  bool _show = false;
+  bool _checked = false;
+  bool _busy = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_checked) return;
+    _checked = true;
+    final n = AppScope.of(context).platform.notifier;
+    if (!n.supported) return;
+    n.permitted().then((ok) {
+      if (mounted && !ok) setState(() => _show = true);
+    }, onError: (Object _) {});
+  }
+
+  Future<void> _enable() async {
+    setState(() => _busy = true);
+    final n = AppScope.of(context).platform.notifier;
+    var ok = false;
+    try {
+      ok = await n.requestPermission();
+    } on Object {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _show = !ok;
+    });
+    if (!ok) showWarning(context, AppLocalizations.of(context).uwNotifyDenied);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_show) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: TsSpace.s4),
+      child: Card(
+        key: const ValueKey('unit-notify-banner'),
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(TsSpace.s4),
+          child: Row(
+            children: [
+              const Icon(Icons.notifications_off_outlined),
+              const SizedBox(width: TsSpace.s3),
+              Expanded(child: Text(l.uwNotifyExplain)),
+              const SizedBox(width: TsSpace.s3),
+              FilledButton(
+                key: const ValueKey('unit-notify-enable'),
+                onPressed: _busy ? null : _enable,
+                child: Text(l.uwNotifyEnable),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 String _who(UnitSnapshot s) => [s.me.name, s.unitName].where((x) => x.isNotEmpty).join(' · ');
 

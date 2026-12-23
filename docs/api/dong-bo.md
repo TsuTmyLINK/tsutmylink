@@ -195,6 +195,18 @@ này trả `lenh_la`.
   chủ đặt `nhac.da_toi` / `don_doc.toi_luc` = lần tới ĐẦU TIÊN cho bản ghi người của kết nối là người nhận; mã khác bị bỏ qua im lặng; sai khuôn
   ⇒ đóng `4400`. Mỗi kết nối gửi tối đa 30 thông điệp mỗi phút (WebSocket không qua giới hạn tần suất của Worker); vượt ⇒ đóng `4400`
   (`qua_nhieu`). Thiết bị chỉ kéo HTTP (thức dậy do FCM/WorkManager) nối WebSocket ngắn để gửi `da_toi`.
+  App (`tmylink-sync`) chỉ gửi `da_toi` qua WebSocket: lúc rơi về kéo HTTP (`CHU_KY_KEO`, sau `4408`) bản ghi vẫn về nhưng chưa báo đã tới
+  tới khi WebSocket nối lại - người đôn đốc có thể thấy "Chưa nhận" dù máy đã nhận. Mỗi kết nối mới gửi lại mọi mã còn trống (máy chủ lấy lần
+  tới đầu tiên nên gửi lặp vô hại); hơn 100 mã ⇒ chia lô cách nhau 3 giây. Khung bị đóng `4400` ⇒ app lùi dần rồi nối lại, không dừng đồng bộ.
+  App tự dọn nhắc có `ngay` cũ hơn 60 ngày (giờ Việt Nam) mỗi lượt nối.
+- **Thông báo ở app (TT5 mốc B3)**: chỉ số đếm (không trích yếu, số ký hiệu, lời nhắn, tên người), Android `private` trên màn khoá. Lịch cục bộ
+  dự phòng: app tính mốc 14 ngày tới từ bản đệm theo đúng luật trên (cấu hình `don_vi.cau_hinh_nhac`, trừ `tong_hop`) rồi giao hệ điều hành
+  giữ lịch - mất mạng/app đóng vẫn nhắc. Mỗi NGÀY một mã thông báo cố định dùng chung cho ô cục bộ và nhắc máy chủ của ngày đó: nhắc máy chủ
+  về: khoá đã nằm trong ô cục bộ hôm nay đã qua giờ ⇒ chỉ ghi sổ, không kêu lại; có khoá mới ⇒ huỷ lịch còn chờ của mã ngày rồi hiện bản gộp
+  (số đếm cả hai). Máy chủ đã gửi nhắc hôm nay ⇒ không lập ô cục bộ hôm nay. Lập lại lịch không huỷ ô đã qua giờ (AlarmManager có thể hiện
+  trễ); mã theo chu kỳ 16 ngày nên lịch 14 ngày tới không đụng thông báo hôm qua/hôm kia. Giới hạn chấp nhận: ô cục bộ bị hệ điều hành bỏ
+  (force-stop Android trước giờ nhắc) mà nhắc máy chủ cùng khoá về sau giờ đó ⇒ không thông báo lại (người dùng vẫn thấy ở thẻ "Nhắc việc"). Đôn đốc tới mình trong 24 giờ chưa xem ⇒ một thông báo, số đếm gộp. Sổ khoá (mã ngẫu nhiên + ngày) gắn tài khoản, giữ
+  60 ngày; rời đơn vị/thu hồi/đổi tài khoản ⇒ chờ lượt đang chạy xong rồi huỷ lịch, gỡ thông báo đơn vị, xoá sổ.
 - **"Chưa nhận"**: app của người đôn đốc tự hiện khi `toi_luc` còn trống sau 2 giờ kể từ `gui_luc` (không cần sự kiện riêng từ máy chủ).
 - **Giao khi app đóng (mốc C)**: người nhận không có phiên mở ⇒ gửi FCM tới từng thiết bị đã `dang_ky_danh_thuc`, thân chỉ
   `{"t": "<mã ngẫu nhiên>"}` (không liên kết được với bản ghi). App thức dậy ⇒ lấy phiên ⇒ kéo `thay-doi` ⇒ hiện thông báo cục bộ (`private` trên

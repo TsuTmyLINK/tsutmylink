@@ -804,3 +804,121 @@ async fn ws_bao_da_toi_cho_nhac_don_doc_cua_minh() {
     );
     assert!(t.dung_va_cho().await.is_ok());
 }
+
+/// Góp ý rà PR #163 (b): hơn 100 mã chờ ⇒ khung đầu đủ 100, phần còn lại sau `NHIP_DA_TOI`; kết nối mới (đổi phiên) gửi lại MỌI mã
+/// máy chủ chưa ghi nhận (`da_bao` xoá theo kết nối) - lần đọc thứ hai đọc trọn danh sách nên nhánh `retain` chạy.
+#[tokio::test(start_paused = true)]
+async fn ws_da_toi_qua_100_ma_chia_lo_va_gui_lai_khi_noi_lai() {
+    let mut t = dung(&[], Box::new(khong_co), vec![]);
+    let toi = t.may.tai_khoan.clone();
+    let ids: Vec<String> = (0..105).map(|_| uuid_moi()).collect();
+    let dau: Vec<String> = ids.iter().take(100).cloned().collect();
+    let sau: Vec<String> = ids.iter().skip(100).cloned().collect();
+    let ds: Vec<Value> = ids
+        .iter()
+        .enumerate()
+        .map(|(i, id)| {
+            json!({"kieu": "nhac", "id": id, "loai": "ban_ghi", "version": 1, "seq": i + 1,
+                   "du_lieu": {"nguoi_nhan": toi, "moc": "dung_han", "ngay": "2025-12-17", "da_toi": null}})
+        })
+        .collect();
+    let trang = SuKienWs::VanBan(json!({"v": 1, "loai": "thay_doi", "den": 105, "thay_doi": ds}).to_string());
+    {
+        let mut ws = t.may.ws.lock().unwrap();
+        ws.push_back(Ok(vec![trang]));
+        ws.push_back(Ok(vec![]));
+    }
+    t.cho(truc_tuyen).await;
+    let khung = |t: &Thu| -> Vec<Vec<String>> {
+        t.may
+            .nhat_ky()
+            .into_iter()
+            .filter_map(|d| {
+                d.strip_prefix("WSGUI ")
+                    .map(|x| serde_json::from_str::<Value>(x).unwrap())
+            })
+            .map(|v| {
+                v["id"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| x.as_str().unwrap().to_owned())
+                    .collect()
+            })
+            .collect()
+    };
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(khung(&t), vec![dau.clone()], "lô đầu 100 mã");
+    tokio::time::sleep(NHIP_DA_TOI).await;
+    assert_eq!(
+        khung(&t),
+        vec![dau.clone(), sau.clone()],
+        "5 mã còn lại sau nhịp giãn"
+    );
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert_eq!(khung(&t).len(), 2, "không gửi lặp trên cùng kết nối");
+    // Phiên hết tuổi ⇒ nối lại; máy chủ chưa ghi nhận mã nào ⇒ gửi lại đủ 105 mã (100 + 5).
+    t.cho(truc_tuyen).await;
+    tokio::time::sleep(Duration::from_secs(1) + NHIP_DA_TOI).await;
+    assert_eq!(
+        khung(&t),
+        vec![dau.clone(), sau.clone(), dau, sau],
+        "nhật ký {:?}",
+        t.may.nhat_ky()
+    );
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// Góp ý rà PR #163 (c): máy chủ đóng `4400` (khung bị từ chối) ⇒ ngoại tuyến rồi lùi dần và nối lại - KHÔNG dừng đồng bộ.
+#[tokio::test(start_paused = true)]
+async fn ws_4400_lui_dan_roi_noi_lai_khong_dung() {
+    let mut t = dung(
+        &[],
+        Box::new(khong_co),
+        vec![Ok(vec![SuKienWs::Dong(Some(4400))]), Ok(vec![])],
+    );
+    t.cho(truc_tuyen).await;
+    let da = t.cho(truc_tuyen).await;
+    assert!(
+        da.iter()
+            .any(|s| matches!(s, SuKien::KetNoi(TrangThai::NgoaiTuyen { .. }))),
+        "{da:?}"
+    );
+    assert!(!da.iter().any(|s| matches!(s, SuKien::Loi(_))), "{da:?}");
+    assert_eq!(t.may.dem("WS "), 2, "nhật ký {:?}", t.may.nhat_ky());
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// TT5 B3: mỗi lượt nối dọn nhắc cũ hơn 60 ngày (máy chủ xoá không gửi `xoa`) và báo giao diện vẽ lại; nhắc mới giữ.
+#[tokio::test(start_paused = true)]
+async fn moi_luot_noi_don_nhac_cu_va_bao_du_lieu_doi() {
+    // Đồng hồ ảo bắt đầu 2025-12-17 19:33 UTC = 2025-12-18 giờ VN ⇒ mốc giữ 2025-10-19.
+    let (cu, moi) = (uuid_moi(), uuid_moi());
+    let nhac = |id: &str, ngay: &str| BanGhi {
+        kieu: Kieu::Nhac,
+        id: id.into(),
+        version: 1,
+        seq: 1,
+        du_lieu: json!({"ngay": ngay, "moc": "dung_han"})
+            .as_object()
+            .unwrap()
+            .clone(),
+    };
+    let mut t = dung(
+        &[nhac(&cu, "2025-10-17"), nhac(&moi, "2025-12-17")],
+        Box::new(khong_co),
+        vec![Ok(vec![])],
+    );
+    let da = t.cho(truc_tuyen).await;
+    assert!(
+        da.iter().any(|s| matches!(s, SuKien::DuLieuDoi(x) if x.xoa == 1)),
+        "{da:?}"
+    );
+    t.dk.voi_ban_dem(|b| {
+        assert!(b.doc(Kieu::Nhac, &cu)?.is_none());
+        assert!(b.doc(Kieu::Nhac, &moi)?.is_some());
+        Ok(())
+    })
+    .unwrap();
+    assert!(t.dung_va_cho().await.is_ok());
+}

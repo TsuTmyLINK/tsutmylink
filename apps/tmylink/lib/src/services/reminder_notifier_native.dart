@@ -24,6 +24,7 @@ final class LocalReminderNotifier implements ReminderNotifier {
 
   static const _channelId = 'reminders';
   static const _monitorChannelId = 'monitor';
+  static const _nudgeChannelId = 'unit_nudges';
 
   @override
   bool get supported => Platform.isWindows || Platform.isAndroid;
@@ -75,9 +76,21 @@ final class LocalReminderNotifier implements ReminderNotifier {
   }
 
   @override
-  Future<void> show(int id, String title, String body, {required String payload}) async {
+  Future<void> show(
+    int id,
+    String title,
+    String body, {
+    required String payload,
+    NoticeChannel channel = NoticeChannel.monitor,
+  }) async {
     if (!supported) return;
     await _ready();
+    final (channelId, category, importance) = switch (channel) {
+      NoticeChannel.monitor => (_monitorChannelId, AndroidNotificationCategory.status, Importance.defaultImportance),
+      NoticeChannel.reminders => (_channelId, AndroidNotificationCategory.reminder, Importance.defaultImportance),
+      // Đôn đốc cần người nhận thấy ngay (nghiệm thu TT5: < 10 giây) ⇒ hiện nổi trên màn hình đang mở khoá.
+      NoticeChannel.nudges => (_nudgeChannelId, AndroidNotificationCategory.message, Importance.high),
+    };
     await _plugin.show(
       id: id,
       title: title,
@@ -85,10 +98,15 @@ final class LocalReminderNotifier implements ReminderNotifier {
       payload: payload,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          _monitorChannelId,
+          channelId,
           title,
+          importance: importance,
+          priority: importance == Importance.high ? Priority.high : Priority.defaultPriority,
+          // Nhắc máy chủ THAY ô cục bộ cùng ngày (cùng mã, unit_alerts.dart): còn đang hiện thì cập nhật lặng lẽ, không kêu lại.
+          onlyAlertOnce: channel == NoticeChannel.reminders,
+          // Màn khoá chỉ hiện "có thông báo" (THREAT_MODEL T20, T58); nội dung vốn chỉ là số đếm.
           visibility: NotificationVisibility.private,
-          category: AndroidNotificationCategory.status,
+          category: category,
         ),
         windows: const WindowsNotificationDetails(),
       ),
@@ -108,7 +126,7 @@ final class LocalReminderNotifier implements ReminderNotifier {
         title: n.title,
         body: n.body,
         scheduledDate: tz.TZDateTime.from(n.at.toUtc(), tz.UTC),
-        payload: reminderPayloadDocuments,
+        payload: n.payload,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(

@@ -378,6 +378,7 @@ final class UnitSnapshot {
     this.reminders = const [],
     this.unsent = 0,
     this.rejections = const [],
+    this.reminderConfig,
   });
 
   /// Đọc từ [UnitRepository] (bộ máy phải đang chạy).
@@ -392,7 +393,7 @@ final class UnitSnapshot {
     final serverName = units.isEmpty ? null : _str(units.first.data['ten']);
     final known = {for (final d in docs) d.id};
     // Nhắc/đôn đốc của văn bản không còn trên máy (thu hồi, xoá) không hiện (`dong-bo.md` mục 5). Giao diện chỉ hiện nhắc của hôm nay
-    // ([remindersOn]); nhắc cũ hơn 60 ngày dọn khỏi bản đệm ở B3.
+    // ([remindersOn]); nhắc cũ hơn 60 ngày lõi Rust dọn khỏi bản đệm mỗi lượt nối (B3).
     final nudges = [
       for (final i in await repo.items('don_doc'))
         if (known.contains(UnitNudge(i).doc)) UnitNudge(i),
@@ -411,6 +412,7 @@ final class UnitSnapshot {
       reminders: reminders,
       unsent: await repo.unsentCount(),
       rejections: await repo.rejections(),
+      reminderConfig: units.isEmpty ? null : _str(units.first.data['cau_hinh_nhac']),
     );
   }
 
@@ -427,6 +429,9 @@ final class UnitSnapshot {
   final List<UnitReminder> reminders;
   final int unsent;
   final List<UnitRejection> rejections;
+
+  /// `don_vi.cau_hinh_nhac` (JSON) - lịch nhắc cục bộ dự phòng tính theo đúng cấu hình của đơn vị.
+  final String? reminderConfig;
 
   UnitRole get role => me.role;
 
