@@ -32,7 +32,11 @@
   khác giữ + hiện); `UnitWorkController.trackPage/closePages` đóng trang chi tiết (máy hẹp) khi thu hồi/tắt chế độ; văn thư phân phối lại khi
   đã có người chủ trì ⇒ khoá bộ phận chủ trì; `vietnamWallClock` (UTC+7); lệnh gia hạn gắn văn bản trong `UnitRepository.items` + ẩn nút khi
   đang chờ gửi; kẹp ngày `clampDate`; `UnitSnapshot.homeScope` dùng chung cho ô số liệu + bộ lọc. Test: app 405 ĐẠT (thêm 8 test giao diện,
-  6 test mô hình, 1 test kho; thử ngược đỏ), Rust thêm bước PCT tạo văn bản ĐẠT với máy chủ local. **Bước kế: rà opus lượt 2.**
+  6 test mô hình, 1 test kho; thử ngược đỏ), Rust thêm bước PCT tạo văn bản ĐẠT với máy chủ local.
+  (3) Rà opus lượt 2: ĐẠT CÓ GÓP Ý ⇒ sửa ở `49e197d` (đồng hồ giả đơn vị `unitFakeNow` UTC - trước đó test đỏ ở máy UTC-10; chip người phối
+  hợp không rõ; `runUnitAction` bắt `StateError` báo "Chế độ Đơn vị đã dừng" qua Navigator gốc). Test đơn vị 107 ĐẠT; ở UTC-10 296/424 ĐẠT
+  rồi bị harness dừng vì máy thiếu RAM (8 GB) - không chạy lại cả bộ, CI chạy đủ. `UnitPerson.active` ghi PLAN để sau.
+  **Bước kế: PR + CI + `duyet-pr.py --gop` (làn C: `--da-ra` + `--ra-doc-lap` = 2 lượt rà opus trên), rồi 👤 nghiệm thu staging.**
   Sau đó: (3) PR + CI + `duyet-pr.py --gop`; (4) 👤 nghiệm thu staging.
 
 - **23/12 - TT4 mốc C ĐÃ GỘP (PR #150)**: `UnitRepository` (lớp dữ liệu chế độ Đơn vị bọc `UnitSync`,
