@@ -26,7 +26,23 @@
   Đơn vị theo vai trò XONG mã + 31 test + 18 golden (chi tiết PLAN TT4 "Mốc D tiến độ"). Lỗi bắt được: trường chữ phải là chuỗi, không `null`.
   (1) Test tích hợp luồng 4 vai trò XONG (`0406c96`, ĐẠT với máy chủ local, cả test cũ ĐẠT). Lưu ý: chạy local với `SO_MAU` nhỏ dồn yêu cầu
   vào cùng cửa sổ RL_IP ⇒ bước 4 test cũ quá 10 giây; để mặc định 30 như CI. Phiếu `20261223_XD-day-github-truoc-chuyen-may` ĐÓNG.
-  **Bước kế**: (2) rà opus độc lập làn C toàn nhánh; (3) PR + CI + `duyet-pr.py --gop`; (4) 👤 nghiệm thu staging.
+  (2) Rà opus độc lập lượt 1 (23/12): **KHÔNG ĐẠT** - 1 cao, 5 trung bình, 4 thấp. **Bước kế (ngữ cảnh mới): sửa hết rồi rà lượt 2**:
+  - CAO 1: PCT (lãnh đạo có `phu_trach`) tạo văn bản ⇒ `khong_du_quyen` (máy chủ đòi thấy được văn bản mới) ⇒ `unit_doc_form.dart` thêm
+    `lanh_dao_chi_dao: me.id` khi `leader && oversees.isNotEmpty`; test luồng PCT tạo (Dart + Rust).
+  - TB 2: PCT thấy "Giao việc" trên văn bản bộ phận chủ trì ngoài phạm vi ⇒ luôn bị từ chối; `_leadDept` giữ giá trị cũ dù ô trống ⇒ ẩn
+    `assign` khi `_wholeDoc` sai hoặc `_leadDept=null` khi ngoài `_depts`; sửa test `unit_work_model_test.dart:129`.
+  - TB 3: giao việc luôn gửi lại `han_xu_ly` ⇒ văn bản quá hạn không `ngay_den` bị `han_sai` ⇒ chỉ gửi khi khác `doc.due`.
+  - TB 4: chọn người phối hợp lên chủ trì vẫn còn trong `_supportPeople` ⇒ `nguoi_khong_hop_le`; bỏ bộ phận phối hợp vẫn gửi người của nó ⇒ lọc.
+  - TB 5: điện thoại `Navigator.push` chi tiết; thu hồi/tắt chế độ vẫn hiện dữ liệu đơn vị + `StateError` khi bấm ⇒ Navigator lồng trong
+    thân chế độ Đơn vị hoặc `popUntil(isFirst)` khi `_unit` null; test thu hồi khi đang mở chi tiết.
+  - TB 6: văn thư phân phối lại khi đã có `nguoi_chu_tri` ⇒ `nguoi_khong_hop_le` ⇒ khoá/cảnh báo ô bộ phận chủ trì.
+  - Thấp 7: "hôm nay" theo múi giờ máy ⇒ dùng UTC+7 (`unit_documents.dart:22`, `platform_native.dart:149`).
+  - Thấp 8: `de_nghi_gia_han`/`duyet_gia_han` không gắn văn bản trong `UnitRepository` (không hiện Chưa gửi/bị từ chối; bấm hai lần khi ngoại
+    tuyến) ⇒ gắn theo `du_lieu.van_ban` / id đề nghị.
+  - Thấp 9: `showDatePicker` assert khi ngày lưu ngoài khoảng ⇒ kẹp `initialDate`. Thấp 10: số liệu trưởng bộ phận (`touchesDept`) khác danh
+    sách khi bấm lọc ⇒ lọc cùng tập.
+  - Thêm test giao diện: hoàn thành, mở lại, huỷ, đổi hạn, đề nghị gia hạn, `keyLost`/`replaced`.
+  Sau đó: (3) PR + CI + `duyet-pr.py --gop`; (4) 👤 nghiệm thu staging.
 
 - **23/12 - TT4 mốc C ĐÃ GỘP (PR #150)**: `UnitRepository` (lớp dữ liệu chế độ Đơn vị bọc `UnitSync`,
   phủ "Chưa gửi"/lệnh bị từ chối, xác thực lại khoá Android, thu hồi ⇒ xoá phần đơn vị, kho Trên máy không đụng), `UnitSyncActivator`,
