@@ -155,6 +155,9 @@ const unitAccounts = {
   'cong_chuc': '01900000-0000-7000-8000-000000000004',
   'quan_tri': '01900000-0000-7000-8000-000000000009',
 };
+
+/// 09:00 giờ Việt Nam ngày 02/12/2026 (= [fakeNow] khi máy ở giờ VN).
+final unitFakeNow = DateTime.utc(2026, 12, 2, 2);
 const unitOfficer2 = '01900000-0000-7000-8000-000000000005';
 const unitDeptOffice = '01900000-0000-7000-8000-0000000000a1';
 const unitDeptLand = '01900000-0000-7000-8000-0000000000a2';
@@ -298,7 +301,9 @@ void seedUnit(FakeUnitEngine e) {
   String role = 'lanh_dao',
   bool seed = true,
 }) {
-  final p = FakePlatform();
+  // Giờ chế độ Đơn vị tính theo giờ Việt Nam (`vietnamWallClock`) ⇒ đồng hồ giả là thời điểm UTC tuyệt đối 09:00 giờ VN 02/12/2026, để
+  // test không đổi theo múi giờ máy chạy (rà độc lập TT4 mốc D lượt 2: `fakeNow` giờ địa phương đỏ ở UTC-10).
+  final p = FakePlatform(now: unitFakeNow);
   final storage = MemoryKeyStorage();
   final profile = UnitProfile(
     device: 'tb-gia',

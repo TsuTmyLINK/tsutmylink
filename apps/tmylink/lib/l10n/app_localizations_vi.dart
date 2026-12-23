@@ -2445,6 +2445,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwNobody => '(Chưa chọn)';
 
   @override
+  String get uwUnknownPerson => '(Không rõ người này)';
+
+  @override
+  String get uwModeStopped => 'Chế độ Đơn vị đã dừng trên máy này nên thao tác chưa được ghi.';
+
+  @override
   String get uwDeptLockedHasPerson => 'Đã có người chủ trì - nhờ lãnh đạo giao lại nếu cần đổi bộ phận chủ trì.';
 
   @override

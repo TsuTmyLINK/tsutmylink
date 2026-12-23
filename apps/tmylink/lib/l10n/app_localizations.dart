@@ -4306,6 +4306,18 @@ abstract class AppLocalizations {
   /// **'(Chưa chọn)'**
   String get uwNobody;
 
+  /// No description provided for @uwUnknownPerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'(Không rõ người này)'**
+  String get uwUnknownPerson;
+
+  /// No description provided for @uwModeStopped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chế độ Đơn vị đã dừng trên máy này nên thao tác chưa được ghi.'**
+  String get uwModeStopped;
+
   /// No description provided for @uwDeptLockedHasPerson.
   ///
   /// In vi, this message translates to:

@@ -489,6 +489,34 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
+    testWidgets('máy rộng: thu hồi khi hộp giao việc đang mở ⇒ Lưu báo chế độ đã dừng, không ném lỗi', (tester) async {
+      final u = unitPlatform();
+      await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
+      u.engine.emit(UnitEventKind.online);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-unassigned')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(5)}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-act-assign')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-assign-dept')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Địa chính - Xây dựng').last);
+      await tester.pumpAndSettle();
+      u.engine
+        ..emit(UnitEventKind.revoked)
+        ..emit(UnitEventKind.stopped);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('unit-dialog-save')), findsOneWidget, reason: 'hộp thoại máy rộng vẫn mở');
+      await tester.tap(find.byKey(const ValueKey('unit-dialog-save')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Chế độ Đơn vị đã dừng'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(u.engine.pendingList, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
     testWidgets('điện thoại: tắt chế độ Đơn vị (vd. bấm thông báo) khi đang mở chi tiết ⇒ trang đóng', (tester) async {
       final u = unitPlatform();
       final (_, settings) = await pumpApp(

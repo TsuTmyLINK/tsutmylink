@@ -243,6 +243,25 @@ Future<void> runUnitAction(
   UnitAction a,
 ) async {
   final l = AppLocalizations.of(context);
+  // Ngăn chi tiết có thể đã bị gỡ khi hộp thoại đóng (thu hồi) ⇒ báo qua Navigator gốc, vẫn còn trong cây.
+  final host = Navigator.of(context, rootNavigator: true).context;
+  try {
+    await _runUnitAction(context, c, doc, snap, a);
+  } on StateError {
+    // Chế độ Đơn vị dừng (thu hồi, rời, tắt) trong lúc hộp thoại còn mở ⇒ kho từ chối ghi; báo thay vì lỗi không ai bắt (rà độc lập lượt 2).
+    final at = context.mounted ? context : host;
+    if (at.mounted) showWarning(at, l.uwModeStopped);
+  }
+}
+
+Future<void> _runUnitAction(
+  BuildContext context,
+  UnitWorkController c,
+  UnitDoc doc,
+  UnitSnapshot snap,
+  UnitAction a,
+) async {
+  final l = AppLocalizations.of(context);
   final repo = c.repo;
   final today = civilDate(unitToday(context).date);
   Future<void> send(Map<String, Object?> data) async {
@@ -678,7 +697,9 @@ class _AssignDialogState extends State<_AssignDialog> {
             for (final d in {?_leadDept, ..._supportDepts}) ...snap.peopleIn(d),
             // Người đang phối hợp ở bộ phận khác vẫn hiện để bỏ chọn được (không gửi ngầm người không thấy trên hộp).
             for (final id in _supportPeople)
-              if (_supportOk(id) && !{?_leadDept, ..._supportDepts}.contains(snap.people[id]?.dept)) ?snap.people[id],
+              // Không có trong danh bạ đơn vị trên máy (vd. tài khoản vừa rời) vẫn hiện để bỏ chọn được.
+              if (_supportOk(id) && !{?_leadDept, ..._supportDepts}.contains(snap.people[id]?.dept))
+                snap.people[id] ?? UnitPerson(id: id, name: l.uwUnknownPerson, role: UnitRole.unknown),
           ];
     return AlertDialog(
       title: Text(title),
