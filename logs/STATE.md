@@ -22,7 +22,8 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- **23/12 - TT5 mốc B3a (thông báo + lịch cục bộ) trên nhánh `tt5/moc-b3-thong-bao`**: B3 chia B3a/B3b/B3c (chi tiết PLAN TT5). B3a: lõi Rust
+- **24/12 - TT5 mốc B3a ĐÃ GỘP (PR #166, `2d5b5c9`)** - HD-0254: repo sắp dời sang `~/projects/TsuTmyLINK/tsutmylink` (phiếu SẴN SÀNG); mở lại
+  phiên ở đường dẫn mới rồi "tiếp TT5 B3b". Chi tiết B3a: B3 chia B3a/B3b/B3c (chi tiết PLAN TT5). B3a: lõi Rust
   `BanDem::don_nhac_cu` (nhắc > 60 ngày, gọi mỗi lượt nối) + 3 test (dọn nhắc, > 100 mã chia lô + nối lại gửi lại, `4400` lùi dần); app
   `unit_alerts.dart` (thông báo chỉ số đếm, kênh `unit_nudges`, lịch cục bộ dự phòng 14 ngày, khử trùng lặp `(van_ban, moc, ngay)`), thẻ "Bật
   thông báo". PR #166: rà opus lượt 1 KHÔNG ĐẠT (1 cao, 3 TB, 4 thấp) ⇒ sửa hết (mã thông báo theo ngày dùng chung, chỉ huỷ ô còn chờ, `close()`
