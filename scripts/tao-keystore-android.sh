@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 
 REPO="TsuTmyLINK/tsutmylink"
 MOI_TRUONG="release"
-TAI_KHOAN="${TAI_KHOAN:-tsumind-tsudev}"  # TMNC-EXCEPTION: tên tài khoản GitHub thật
+TAI_KHOAN="${TAI_KHOAN:-tsumind-dev}"
 
 dung() { echo "DỪNG: $*" >&2; exit 1; }
 

@@ -19,16 +19,16 @@ Lưu ý: tạo xong thì đường dẫn cũ `github.com/Tmy156/LINK` sẽ mở 
 
 ## Bước 2 - đẩy lịch sử gốc (chọn MỘT cách)
 
-**Cách A - nhờ agent đẩy**: repo `Tmy156/LINK` → **Settings** → **Collaborators** → **Add people** → `tsumind-tsudev`
+**Cách A - nhờ agent đẩy**: repo `Tmy156/LINK` → **Settings** → **Collaborators** → **Add people** → `tsumind-dev`
 (quyền Write là đủ). Báo agent; agent chấp nhận lời mời rồi chạy:
 
 ```bash
 git clone -b main ~/projects/_khoi-phuc-Tmy156-LINK/LINK-goc-d43627b.bundle LINK-goc && cd LINK-goc
-GH_TOKEN=$(gh auth token --user tsumind-tsudev) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+GH_TOKEN=$(gh auth token --user tsumind-dev) git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
   push https://github.com/Tmy156/LINK.git main
 ```
 
-Xong thì chủ `Tmy156` có thể gỡ `tsumind-tsudev` khỏi Collaborators.
+Xong thì chủ `Tmy156` có thể gỡ `tsumind-dev` khỏi Collaborators.
 
 **Cách B - chủ `Tmy156` tự đẩy** (nhận tệp `.bundle` từ chủ dự án), trên máy có Git:
 
