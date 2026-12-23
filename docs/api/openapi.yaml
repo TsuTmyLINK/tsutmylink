@@ -169,7 +169,7 @@ paths:
         "429": { $ref: "#/components/responses/Loi" }
   /v1/ws:
     get:
-      summary: WebSocket đẩy thay đổi (Bearer trên yêu cầu nâng cấp; thông điệp + mã đóng ở dong-bo.md mục 4)
+      summary: WebSocket đẩy thay đổi (Bearer trên yêu cầu nâng cấp; thông điệp + mã đóng ở dong-bo.md mục 4; app gửi `ping` và `da_toi` - mục 5)
       parameters:
         - { name: tu, in: query, required: true, schema: { type: integer, minimum: 0 } }
       responses:

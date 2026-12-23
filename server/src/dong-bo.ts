@@ -4,9 +4,9 @@ import { laUuidV7 } from './chuan-hoa';
 import { LoiApi } from './phan-hoi';
 import type { BanGhi } from './quyen';
 
-// Loại bản ghi app nhận qua đồng bộ, theo thứ tự ảnh chụp. Loại khác (thiết bị, mã kích hoạt, nhật ký...) KHÔNG đi qua đồng bộ; gia hạn, nhắc,
-// đôn đốc, tệp thêm vào đây ở Phase mở lệnh của chúng (TT4-TT6) - mặc định không có ⇒ không gửi.
-export const KIEU_DONG_BO = ['don_vi', 'bo_phan', 'tai_khoan', 'van_ban'] as const;
+// Loại bản ghi app nhận qua đồng bộ, theo thứ tự ảnh chụp (chỉ THÊM ở cuối: con trỏ ảnh chụp mang chỉ số loại). Loại khác (thiết bị, mã kích
+// hoạt, nhật ký...) KHÔNG đi qua đồng bộ; gia hạn nhúng trong văn bản (TT4); nhắc + đôn đốc từ TT5; tệp thêm ở TT6.
+export const KIEU_DONG_BO = ['don_vi', 'bo_phan', 'tai_khoan', 'van_ban', 'nhac', 'don_doc'] as const;
 export type KieuDongBo = (typeof KIEU_DONG_BO)[number];
 
 export function laKieuDongBo(x: string): x is KieuDongBo {
@@ -38,6 +38,9 @@ export interface GanWs {
   het: number;
   seq: number;
   mo: number;
+  // Đếm thông điệp app gửi (TT5 `da_toi`) trong cửa sổ bắt đầu lúc `cs` - giới hạn tần suất theo kết nối.
+  n?: number;
+  cs?: number;
 }
 
 export function docGan(x: unknown): GanWs | null {
@@ -48,7 +51,11 @@ export function docGan(x: unknown): GanWs | null {
   const seq = so('seq');
   const mo = so('mo');
   if (typeof o['tb'] !== 'string' || het === null || seq === null || mo === null) return null;
-  return { tb: o['tb'], het, seq, mo };
+  const g: GanWs = { tb: o['tb'], het, seq, mo };
+  const n = so('n');
+  const cs = so('cs');
+  if (n !== null && cs !== null) Object.assign(g, { n, cs });
+  return g;
 }
 
 export const TRANG_KEO = 500;

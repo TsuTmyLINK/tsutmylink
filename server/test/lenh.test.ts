@@ -65,9 +65,9 @@ describe('tạo và sửa văn bản', () => {
     expect(k?.ket_qua).toBe('ap');
   });
 
-  it('hành động lạ, chưa mở (đôn đốc - TT5), hoặc chỉ làm ở trang quản trị ⇒ lenh_la', async () => {
+  it('hành động lạ, chưa mở (đăng ký đánh thức - TT5 mốc C), hoặc chỉ làm ở trang quản trị ⇒ lenh_la', async () => {
     const dv = await taoDonViGia();
-    const kq = await lenh(dv.tb.chu_tich, { loai: 'khong_co', id: uuid7() }, { loai: 'don_doc', id: uuid7() }, { loai: 'tao_tai_khoan', id: uuid7() });
+    const kq = await lenh(dv.tb.chu_tich, { loai: 'khong_co', id: uuid7() }, { loai: 'dang_ky_danh_thuc', id: uuid7() }, { loai: 'tao_tai_khoan', id: uuid7() });
     expect(kq.map((k) => k.ma_loi)).toEqual(['lenh_la', 'lenh_la', 'lenh_la']);
   });
 

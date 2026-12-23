@@ -103,10 +103,10 @@ Quyền theo `quyen.json`; ràng buộc dưới đây kiểm SAU quyền (thứ 
 
 ## 4. Đọc: thay đổi, ảnh chụp, WebSocket
 
-Loại bản ghi đi qua đồng bộ (TT3): `don_vi`, `bo_phan`, `tai_khoan` (đã bỏ trường chỉ quản trị), `van_ban`. `gia_han` (TT4) KHÔNG là loại
+Loại bản ghi đi qua đồng bộ (TT3): `don_vi`, `bo_phan`, `tai_khoan` (đã bỏ trường chỉ quản trị), `van_ban`; từ TT5 thêm `nhac`, `don_doc`
+(mục 5; ảnh chụp đọc theo thứ tự này, loại mới luôn thêm ở CUỐI). `gia_han` (TT4) KHÔNG là loại
 riêng: văn bản mang `gia_han[]` = tối đa 10 đề nghị gần nhất `{id, nguoi_de_nghi, han_de_nghi, ly_do, trang_thai, nguoi_duyet, version}` (thấy
-theo văn bản - `quyen.json` `xem.gia_han`, nên thu hồi/chiếu/nén đi cùng văn bản). `nhac`, `don_doc`, `tep` thêm vào ở Phase mở lệnh của
-chúng (TT5-TT6); `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG bao giờ đi qua đồng bộ. Mọi đường ra (kéo,
+theo văn bản - `quyen.json` `xem.gia_han`, nên thu hồi/chiếu/nén đi cùng văn bản). `tep` thêm vào ở TT6; `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG bao giờ đi qua đồng bộ. Mọi đường ra (kéo,
 ảnh chụp, WebSocket, và kết quả lệnh `ap`/`xung_dot`/`trung`) dùng MỘT hàm chiếu theo quyền HIỆN TẠI của người hỏi.
 
 - `GET /v1/thay-doi?tu=<seq>&gioi_han=<1..500, mặc định 500>` ⇒ `{v, thay_doi: [...], den: <seq>, con_nua: bool}`. Tham số lạ ⇒ `400 truong_la`;
@@ -136,7 +136,7 @@ chúng (TT5-TT6); `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG b
   giới hạn "kéo thay đổi". Nối xong, máy chủ đẩy ngay phần còn thiếu từ `tu`, rồi sau mỗi lần ghi đẩy `{v, loai: "thay_doi", thay_doi, den}` -
   cùng hàm kéo với HTTP, chiếu theo quyền của TỪNG kết nối. Lần ghi người đó không được thấy ⇒ KHÔNG gửi gì (không lộ nhịp thay đổi của bản
   ghi khác); app lưu `den` làm con trỏ. App gửi `"ping"` (chữ thô) mỗi 30 giây, máy chủ trả `"pong"` mà không đánh thức DO (Hibernation).
-  Thông điệp khác từ app ⇒ đóng `4400` (TT5 mở `{v, loai: "da_toi", id}` cho nhắc/đôn đốc). Lệnh KHÔNG gửi qua WebSocket (luôn `POST /v1/lenh`,
+  App gửi thêm được `{v: 1, loai: "da_toi", id: [...]}` (mục 5). Thông điệp khác ⇒ đóng `4400`. Lệnh KHÔNG gửi qua WebSocket (luôn `POST /v1/lenh`,
   có mã trạng thái HTTP rõ). Mã đóng:
 
   | Mã | Lý do | App làm |
@@ -156,16 +156,49 @@ chúng (TT5-TT6); `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG b
 
 ## 5. Nhắc việc và đôn đốc
 
-- Mỗi DO đặt Alarm cho mốc kế tiếp (giờ Việt Nam, `UTC+7`, không giờ mùa hè). Mặc định `cau_hinh_nhac`:
-  `{"truoc_ngay": [3, 1], "gio": "07:30", "qua_han": "moi_ngay_lam_viec", "ngay_nghi": [6, 7], "tong_hop_lanh_dao": true}` (thứ 7 = 6,
-  chủ nhật = 7). Ngày lễ: danh sách đơn vị tự nhập.
-- Đến mốc: tạo `nhac` cho người chủ trì (mọi mốc), người phối hợp (`dung_han`), trưởng bộ phận chủ trì (`qua_han`), lãnh đạo chỉ đạo + lãnh đạo
-  không phụ trách (một `tong_hop` mỗi sáng). Khoá duy nhất `(van_ban, nguoi_nhan, moc, ngay)` ⇒ chạy lại Alarm không nhắc lặp.
-- Giao: đẩy WebSocket tới mọi phiên của người nhận; người nhận không có phiên mở ⇒ gửi FCM tới từng thiết bị đã `dang_ky_danh_thuc`, thân chỉ
+Mốc A của TT5 (máy chủ) xong 23/12/2026: lịch nhắc, lệnh đôn đốc, biên nhận, `da_toi`. FCM (`dang_ky_danh_thuc`, cần O7) ở mốc C - tới lúc đó lệnh
+này trả `lenh_la`.
+
+- **Lịch**: MỘT Alarm của DO cho hai lịch - sao lưu 02:30 và nhắc `gio` (mặc định 07:30), giờ Việt Nam (`UTC+7`, không giờ mùa hè); mốc kế
+  của từng lịch lưu trong DO, Alarm đặt vào mốc sớm hơn. `cau_hinh_nhac` mặc định:
+  `{"truoc_ngay": [3, 1], "gio": "07:30", "qua_han": "moi_ngay_lam_viec", "ngay_nghi": [6, 7], "ngay_le": [], "tong_hop_lanh_dao": true}`
+  (`ngay_nghi` theo ISO: thứ hai = 1 ... chủ nhật = 7; `ngay_le` là danh sách `YYYY-MM-DD` đơn vị tự nhập; `truoc_ngay` ⊆ `[3, 1]`; `qua_han`
+  `moi_ngay_lam_viec` | `khong`). Trường hỏng ⇒ dùng mặc định của trường đó (lịch không bao giờ dừng vì cấu hình sai; trang quản trị kiểm chặt
+  khi ghi - lệnh `cau_hinh_nhac`, kênh quản trị).
+- **Mốc của một văn bản** (đang làm: `moi`/`dang_xu_ly`, ngoài thùng rác, có `han_xu_ly`): chỉ gửi vào **ngày làm việc**. Mốc `truoc_3`,
+  `truoc_1`, `dung_han` rơi vào ngày nghỉ/lễ ⇒ gửi vào ngày làm việc liền trước. Nhiều mốc dồn về cùng một ngày ⇒ chỉ mốc gấp nhất
+  (`dung_han` > `truoc_1` > `truoc_3`). Sau hạn ⇒ `qua_han` mỗi ngày làm việc.
+- **Người nhận**: người chủ trì (mọi mốc; văn bản chưa có người chủ trì ⇒ trưởng bộ phận chủ trì nhận thay, để phân công), người phối hợp
+  (`dung_han`), trưởng bộ phận chủ trì (`qua_han`). Lãnh đạo nhận MỘT `tong_hop` mỗi ngày làm việc (bản ghi có `van_ban` = `""`) khi có văn bản
+  quá hạn trong phạm vi xem của mình; app tự đếm từ bản đệm. Chỉ tài khoản hoạt động và thấy được văn bản. Khoá duy nhất
+  `(van_ban, nguoi_nhan, moc, ngay)` ⇒ Alarm chạy lại không nhắc lặp. Một dòng kiểm toán `chay_nhac` mỗi lượt có nhắc mới.
+- **Lịch chạy**: lượt nhắc chạy cho NGÀY của mốc (Alarm trễ qua nửa đêm không bỏ ngày đó; trễ quá một ngày ⇒ hôm nay); lỗi ⇒ thử lại sau 15
+  phút nếu còn cùng ngày. DO không còn được định tuyến (khôi phục/diễn tập) ⇒ không nhắc, thôi đặt lịch. DO từ trước TT5 chưa có mốc sao lưu ⇒
+  mốc = Alarm đang đặt, không thấy Alarm ⇒ sao lưu ngay (thừa nhiều nhất một lượt, không bỏ lượt).
+- **Đồng bộ**: `nhac` chỉ người nhận thấy (người nhận không đổi ⇒ không có `thu_hoi`; người nhận mất quyền xem văn bản vẫn giữ nhắc cũ - mã
+  văn bản + mốc, không nội dung - rủi ro còn lại ghi ở T67; app không hiện nhắc của văn bản không có trong bản đệm). Bảo trì hằng ngày xoá nhắc cũ hơn 60 ngày (không gửi
+  `xoa`) ⇒ app tự bỏ nhắc có `ngay` cũ hơn 60 ngày. `don_doc` thấy được bởi người nhận, và lãnh đạo/trưởng bộ phận theo phạm vi HIỆN TẠI của
+  văn bản (`quyen.json` `xem.don_doc`; văn bản trong thùng rác ⇒ chỉ người nhận). Văn bản đổi phạm vi xem ⇒ máy chủ ghi thêm một dòng thay đổi
+  cho từng đôn đốc của nó (không đổi `version`): người mới vào phạm vi nhận đôn đốc, người ra khỏi phạm vi nhận `thu_hoi` (chỉ khi đã thấy
+  được đôn đốc đó - phạm vi xét từ lúc đôn đốc ra đời). App nhận `thu_hoi`/
+  `xoa` của một văn bản thì cũng bỏ nhắc của văn bản đó khỏi giao diện.
+- **Đôn đốc**: lệnh `don_doc` `{van_ban, nguoi_nhan: [1..20 mã tài khoản, không trùng], loi_nhan?: ≤ 500 ký tự}` (không cần `id`/`base_version`;
+  máy chủ tạo một bản ghi mỗi người nhận, kết quả `ap` + `seq`, bản ghi về qua đồng bộ). Kiểm theo thứ tự: không thấy văn bản ⇒ `404
+  khong_tim_thay`; không có quyền `don_doc` (`lanh_dao_pham_vi` / trưởng bộ phận `bo_phan`) ⇒ `403 khong_du_quyen`; văn bản không đang làm ⇒
+  `422 trang_thai_sai`; lời nhắn có dấu hiệu độ mật ⇒ `nghi_van_ban_mat`; người nhận không phải người chủ trì/phối hợp, không hoạt động, là chính
+  mình, hoặc (trưởng bộ phận) ngoài bộ phận mình ⇒ `nguoi_khong_hop_le`; đã đôn đốc cùng văn bản + người nhận trong 60 phút ⇒ `qua_nhieu`. Lỗi ở
+  một người nhận ⇒ cả lệnh bị từ chối. Mỗi bản ghi một dòng kiểm toán.
+- **Biên nhận**: `xac_nhan_da_xem` (`id` = mã đôn đốc, `du_lieu` rỗng) đặt `xem_luc`; `phan_hoi_don_doc` (`du_lieu: {phan_hoi}`, 1-500 ký tự,
+  không rỗng) đặt `phan_hoi` + `phan_hoi_luc` (gửi lại ⇒ thay phản hồi cũ). Cả hai đặt luôn `toi_luc` nếu còn trống. Chỉ người nhận; người khác
+  ⇒ `khong_tim_thay` (không lộ tồn tại).
+- **Đã tới**: thiết bị nhận nhắc/đôn đốc ⇒ gửi qua WebSocket `{"v": 1, "loai": "da_toi", "id": ["<mã>", ...]}` (1-100 mã, thân ≤ 8 KiB). Máy
+  chủ đặt `nhac.da_toi` / `don_doc.toi_luc` = lần tới ĐẦU TIÊN cho bản ghi người của kết nối là người nhận; mã khác bị bỏ qua im lặng; sai khuôn
+  ⇒ đóng `4400`. Mỗi kết nối gửi tối đa 30 thông điệp mỗi phút (WebSocket không qua giới hạn tần suất của Worker); vượt ⇒ đóng `4400`
+  (`qua_nhieu`). Thiết bị chỉ kéo HTTP (thức dậy do FCM/WorkManager) nối WebSocket ngắn để gửi `da_toi`.
+- **"Chưa nhận"**: app của người đôn đốc tự hiện khi `toi_luc` còn trống sau 2 giờ kể từ `gui_luc` (không cần sự kiện riêng từ máy chủ).
+- **Giao khi app đóng (mốc C)**: người nhận không có phiên mở ⇒ gửi FCM tới từng thiết bị đã `dang_ky_danh_thuc`, thân chỉ
   `{"t": "<mã ngẫu nhiên>"}` (không liên kết được với bản ghi). App thức dậy ⇒ lấy phiên ⇒ kéo `thay-doi` ⇒ hiện thông báo cục bộ (`private` trên
   màn khoá) ⇒ gửi `da_toi`.
-- Đôn đốc: lệnh `don_doc` `{van_ban, nguoi_nhan[], loi_nhan?}`; mỗi người nhận một bản ghi; giới hạn trong `quyen.json`. `toi_luc` đặt khi
-  thiết bị đầu tiên báo `da_toi`; `xem_luc` qua lệnh `xac_nhan_da_xem`. Sau 2 giờ `toi_luc` trống ⇒ sự kiện `chua_nhan` tới người gửi.
 
 ## 6. Tệp
 
