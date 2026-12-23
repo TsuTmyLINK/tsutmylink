@@ -2,42 +2,42 @@
   "schema": 1,
   "nguon": "scripts/kenh-cai.mjs",
   "release": {
-    "phienBan": "26.12.1201",
-    "the": "v26.12.1201",
-    "ngay": "2026-12-12",
-    "sums": "/tai/v26.12.1201/SHA256SUMS.txt",
+    "phienBan": "26.12.2301",
+    "the": "v26.12.2301",
+    "ngay": "2026-12-23",
+    "sums": "/tai/v26.12.2301/SHA256SUMS.txt",
     "tep": [
       {
-        "ten": "tsutmylink_26.12.1201_android-arm64.apk",
+        "ten": "tsutmylink_26.12.2301_android-arm64.apk",
         "ma": "android-arm64",
         "loai": "apk",
-        "co": 36013168,
-        "url": "/tai/v26.12.1201/tsutmylink_26.12.1201_android-arm64.apk",
-        "sha256": "04c4bb96ad64e2e5e01642383e5657688ff5d3f67db7cb322cb156e457118e57"
+        "co": 37110672,
+        "url": "/tai/v26.12.2301/tsutmylink_26.12.2301_android-arm64.apk",
+        "sha256": "5b5c895ff3b82c49f9b05dbf7773f8dba57b65031dc3ce9f69e518376fb9fee5"
       },
       {
-        "ten": "tsutmylink_26.12.1201_android-universal.apk",
+        "ten": "tsutmylink_26.12.2301_android-universal.apk",
         "ma": "android-universal",
         "loai": "apk",
-        "co": 98235939,
-        "url": "/tai/v26.12.1201/tsutmylink_26.12.1201_android-universal.apk",
-        "sha256": "87ffecebe45dcf0d0e57ce862dc1b7bc03576a79c3059193f3836b861a887109"
+        "co": 101397827,
+        "url": "/tai/v26.12.2301/tsutmylink_26.12.2301_android-universal.apk",
+        "sha256": "11c59ed125a16bd2de7277be2ef83e88d8b0108d0f33613e2f02c6c9adbf0519"
       },
       {
-        "ten": "tsutmylink_26.12.1201_windows-x64-portable.zip",
+        "ten": "tsutmylink_26.12.2301_windows-x64-portable.zip",
         "ma": "windows-x64",
         "loai": "portable",
-        "co": 21641782,
-        "url": "/tai/v26.12.1201/tsutmylink_26.12.1201_windows-x64-portable.zip",
-        "sha256": "029940bd978ea9d1277626fd181709da060c44640e4d0efd2dba76bd7382f9ea"
+        "co": 22520968,
+        "url": "/tai/v26.12.2301/tsutmylink_26.12.2301_windows-x64-portable.zip",
+        "sha256": "c3ad32e73cae117a87d07c68dc3b402f7e729f6ecbc1f5b6fd29a99b5afbb766"
       },
       {
-        "ten": "tsutmylink_26.12.1201_windows-x64-setup.exe",
+        "ten": "tsutmylink_26.12.2301_windows-x64-setup.exe",
         "ma": "windows-x64-installer",
         "loai": "installer",
-        "co": 15803111,
-        "url": "/tai/v26.12.1201/tsutmylink_26.12.1201_windows-x64-setup.exe",
-        "sha256": "dde4480cc83c9175aad52af91d8fef08ea0d26cd86ac4eca08edc0f506343fea"
+        "co": 16402237,
+        "url": "/tai/v26.12.2301/tsutmylink_26.12.2301_windows-x64-setup.exe",
+        "sha256": "6cd1f13036f99cd0145d6d20c74e9875e40563635c48d51c6474ebf0e1872b68"
       }
     ],
     "vanTayApk": "94da300156528beb933b6c1b9800ad14fe11146deef7b5a4c546630bf71bef3c"

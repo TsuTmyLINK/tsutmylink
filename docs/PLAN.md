@@ -508,7 +508,7 @@ Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới
    `kenh:cai`, Scoop. Nghiệm thu HD-0163 trên máy thật (icon Windows, khay, launcher Android) là 👤.
 2. ~~**PN1**~~ XONG 15/12 (PR #81) - phiếu nhận 13-15/12 (sync `13.95.2`, HD-0209, KN-0057, HD-0211, KN-0061) - mục dưới.
 3. **PN2** - HD-0214 tự mở lại app sau cập nhật (Windows + Android) - LÀM TRƯỚC bản phát hành kế.
-   **PH-KE2** (23/12) - phát hành `v26.12.2301`: gom mọi thay đổi từ 12/12 (75 commit: PN1/PN2, DK1b, VB1, QT3, chế độ Đơn vị TẮT ở bản
+   ~~**PH-KE2**~~ XONG 23/12 (`v26.12.2301` Latest) - phát hành `v26.12.2301`: gom mọi thay đổi từ 12/12 (75 commit: PN1/PN2, DK1b, VB1, QT3, chế độ Đơn vị TẮT ở bản
    phát hành vì không có `TMY_UNIT`); nâng phiên bản, thẻ, Environment `release`, kiểm tệp, công bố, `kenh:cai` + deploy website, Scoop. Nguyên
    nhân trễ: phát hành chỉ chạy khi có người nâng phiên bản + thẻ, không Phase nào giữ "bản kế" sau PH-KE ⇒ phiếu bộ quy ước tự phát hành.
 4. **VB1** - thùng rác + chọn nhiều dòng.

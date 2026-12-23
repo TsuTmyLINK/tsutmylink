@@ -22,10 +22,14 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- **23/12 - PH-KE2 đang làm** (nhánh `ph-ke2/phat-hanh-26.12.2301`, chủ dự án ủy quyền tự làm hết): nâng `26.12.1201` ⇒ `26.12.2301`. Nguyên nhân
-  Release/website đứng ở 1201 từ 12/12: phát hành chỉ kích hoạt bằng thẻ `v*` sau commit nâng phiên bản thủ công; sau PH-KE không Phase nào giữ
-  "bản kế", hướng chuyển sang TT0-TT8 (21/12) ⇒ 75 commit trên `main` chưa phát hành. XD-0088 chỉ chặn bản có đăng nhập (TT8), không chặn bản
-  này. Website đúng theo Release (sinh từ `kenh:cai`). Máy hiện không có Flutter ⇒ test app chạy trên CI.
+- **23/12 - PH-KE2 XONG: `v26.12.2301` ĐÃ CÔNG BỐ (Latest)** (chủ dự án ủy quyền tự làm hết): PR #155 nâng phiên bản ⇒ thẻ ký trên `3cb6e19` ⇒
+  run 51301545673 (Environment `release` duyệt qua `duyet-moi-truong.py`, rà độc lập opus ĐẠT) ⇒ Release nháp 16 tệp; agent kiểm SHA-256 13/13,
+  `gh attestation verify` 4 tệp chính ĐẠT (máy không có cosign); thêm "Có gì mới" vào ghi chú rồi công bố. `kenh-phat-hanh` chạy sau công bố
+  (bản kê `versions.json`); `kenh:cai` release=26.12.2301 (PR website). Nguyên nhân Release/website đứng ở 1201 từ 12/12: phát hành chỉ kích
+  hoạt bằng thẻ `v*` sau commit nâng phiên bản thủ công, sau PH-KE không Phase nào giữ "bản kế", hướng chuyển sang TT0-TT8 (21/12) ⇒ 75 commit
+  chưa phát hành. XD-0088 chỉ chặn bản có đăng nhập (TT8). Phiếu bộ quy ước **HD-0243** (tự phát hành: lịch + trần trễ 7 ngày + bản vá bảo mật
+  24 giờ + đồng bộ kênh sau công bố) ĐÃ GỬI, chờ phiên điều phối (không có phiên mở để nhắn). Máy hiện không có Flutter ⇒ test app chạy trên CI.
+  Còn: winget #496348 (OPEN, bản 0401), Scoop bucket lên 2301 (LO-0029), 👤 nghiệm thu HD-0163 + thử cập nhật một chạm 1201 ⇒ 2301 trên máy thật.
 
 - **23/12 - TT4 mốc D ĐÃ GỘP (PR #153, `3ca01b0`)**: giao diện chế độ Đơn vị theo vai trò (bố cục phương án A chủ dự án chốt), công tắc chế
   độ, chip trạng thái + "Chưa gửi", dải cảnh báo; test tích hợp `hai_thiet_bi.rs` luồng 4 vai trò + Phó chủ tịch với máy chủ local (job
