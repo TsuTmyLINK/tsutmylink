@@ -255,6 +255,29 @@ void main() {
     expect(unitBuildEnv(), isNull);
   });
 
+  // ADR-0044 mục 3 bộ quy ước (phiếu XD-0088.tsutmylink): bản dựng phát hành MUST NOT gọi máy chủ thử.
+  // Máy chủ thử chỉ tới được qua `UnitEnv.staging`, chỉ sinh ở `unitBuildEnv` khi có `TMY_UNIT=staging`;
+  // các kịch bản dựng phát hành không bao giờ truyền cờ này.
+  test('bản dựng phát hành không bật chế độ Đơn vị, không tới máy chủ thử', () {
+    final kichBan = [
+      '../../.github/workflows/release.yml',
+      '../../.github/workflows/flutter.yml',
+      '../../packaging/windows/build.ps1',
+    ];
+    for (final p in kichBan) {
+      expect(File(p).readAsStringSync(), isNot(contains('TMY_UNIT')), reason: p);
+    }
+    final lib = Directory('lib/src')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart') && !f.path.contains('${Platform.pathSeparator}generated${Platform.pathSeparator}'));
+    for (final f in lib) {
+      final s = f.readAsStringSync();
+      expect(s, isNot(contains('api-thu-tmylink')), reason: f.path);
+      if (!f.path.endsWith('unit_mode.dart')) expect(s, isNot(contains('UnitEnv.staging')), reason: f.path);
+    }
+  });
+
   test('câu báo lỗi kích hoạt theo mã', () {
     final l = AppLocalizationsVi();
     expect(unitErrorText(l, _serverError('máy chủ 401 ma_khong_hop_le')), l.unitErrCode);

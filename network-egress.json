@@ -50,5 +50,13 @@
         "purpose": "Worker quản trị gọi Worker ký Danh bạ qua service binding `KY` (Cloudflare bỏ qua tên máy trong URL, không ra Internet; Worker ký không có route) - ADR-0019 mục 2.4"
       }
     ]
+  },
+  "org_workspace": {
+    "adr": "docs/adr/ADR-0022-he-thong-tap-trung-phan-quyen-dong-bo-thoi-gian-thuc.md",
+    "hosts": [
+      "api-tmylink.tsumind.com",
+      "api-thu-tmylink.tsumind.com"
+    ],
+    "purpose": "Đồng bộ dữ liệu công việc của đơn vị theo phân quyền (ADR-0044 bộ quy ước); bản phát hành không gọi máy chủ thử"
   }
 }

@@ -1051,7 +1051,11 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
 - [ ] Website: trang `/kich-hoat/` (cài APK, bật cài từ nguồn này, quét QR), cập nhật `/tai-ve/`, giới thiệu, hướng dẫn cho Quản trị đơn vị;
   phiếu `WEB` cho website chính
-- [ ] Bộ quy ước đã chấp nhận phiếu `XD` ⇒ bật `network-egress.json`, phát hành app có chế độ Đơn vị; thí điểm một đơn vị (O8)
+- [x] Bộ quy ước chấp nhận phiếu `XD-0088` (ADR-0044, `v13.123.0`) ⇒ khai `org_workspace` trong `network-egress.json` (23/12/2026)
+- [ ] Từ đối chiếu W1-W8 (ADR-0022 mục 2.11): W2 máy chủ ghi mức bảo vệ khoá của từng thiết bị (`phan_cung` TPM/StrongBox hay phần mềm-DPAPI)
+  lúc kích hoạt + hiện ở trang quản trị; W7 app chặn trường chữ có dấu mật trước khi gửi ở chế độ Đơn vị; W5 diễn tập khôi phục có biên bản
+- [ ] Cổng ADR-0044 mục 2.3 (👤): nơi lưu dữ liệu, hợp đồng xử lý dữ liệu, hồ sơ đánh giá tác động + chuyển dữ liệu ra nước ngoài (Luật 91/2025,
+  NĐ 356/2025), rà độc lập W1-W8 không còn mức cao ⇒ phát hành app có chế độ Đơn vị; thí điểm một đơn vị (O8)
 
 **Nghiệm thu**: đơn vị thí điểm dùng một tuần, lãnh đạo đôn đốc và công chức nhận đúng việc của mình, không sự cố quyền. **Mô hình**: Opus
 
