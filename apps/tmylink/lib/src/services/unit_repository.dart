@@ -483,7 +483,8 @@ final class UnitRepository extends ChangeNotifier {
     };
     String? target(rust.UnitCommand c) {
       if (kind != 'van_ban') return c.id;
-      if (c.action == 'de_nghi_gia_han') {
+      // Đôn đốc không có mã bản ghi (máy chủ tạo một bản ghi mỗi người nhận) ⇒ "Chưa gửi"/"bị từ chối" hiện ở văn bản được đôn đốc.
+      if (c.action == 'de_nghi_gia_han' || c.action == 'don_doc') {
         final v = _object(c.dataJson)['van_ban'];
         return v is String ? v : null;
       }

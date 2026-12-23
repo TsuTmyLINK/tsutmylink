@@ -336,3 +336,66 @@ void seedUnit(FakeUnitEngine e) {
     ..unitData = repo;
   return (platform: p, engine: engine, keys: keys);
 }
+
+const unitNudgeFresh = '01900000-0000-7000-8000-0000000003a1';
+const unitNudgeLate = '01900000-0000-7000-8000-0000000003a2';
+const unitNudgeAnswered = '01900000-0000-7000-8000-0000000003a3';
+const unitReminderOverdue = '01900000-0000-7000-8000-0000000003b1';
+const unitReminderSummary = '01900000-0000-7000-8000-0000000003b2';
+const unitReminderYesterday = '01900000-0000-7000-8000-0000000003b3';
+
+/// Mili-giây của giờ Việt Nam `h:m` ngày `day` tháng 12/2026.
+int unitVnMs(int day, int h, int m) => DateTime.utc(2026, 12, day, h - 7, m).millisecondsSinceEpoch;
+
+/// Đôn đốc + nhắc mẫu (TT5 mốc B2), đồng hồ giả 09:00 giờ VN 02/12/2026:
+/// - văn bản 1: lãnh đạo đôn đốc công chức lúc 08:15 (45 phút trước, chưa tới - chưa tới mốc "Chưa nhận", còn trong 60 phút chặn);
+/// - văn bản 3: lãnh đạo đôn đốc người phối hợp lúc 05:30 (3,5 giờ, chưa tới ⇒ "Chưa nhận") và công chức chiều 01/12 (đã tới, xem,
+///   phản hồi);
+/// - nhắc: công chức quá hạn văn bản 1 hôm nay, lãnh đạo tổng hợp hôm nay, công chức văn bản 3 hôm qua (không hiện).
+void seedUnitNudges(FakeUnitEngine e) {
+  final leader = unitAccounts['lanh_dao']!;
+  final officer = unitAccounts['cong_chuc']!;
+  e.put('don_doc', unitNudgeFresh, 1, {
+    'van_ban': unitDocId(1),
+    'nguoi_gui': leader,
+    'nguoi_nhan': officer,
+    'loi_nhan': 'Đề nghị báo cáo tiến độ trước 11 giờ',
+    'gui_luc': unitVnMs(2, 8, 15),
+  }, notify: false);
+  e.put('don_doc', unitNudgeLate, 1, {
+    'van_ban': unitDocId(3),
+    'nguoi_gui': leader,
+    'nguoi_nhan': unitOfficer2,
+    'loi_nhan': '',
+    'gui_luc': unitVnMs(2, 5, 30),
+  }, notify: false);
+  e.put('don_doc', unitNudgeAnswered, 2, {
+    'van_ban': unitDocId(3),
+    'nguoi_gui': leader,
+    'nguoi_nhan': officer,
+    'loi_nhan': '',
+    'gui_luc': unitVnMs(1, 14, 0),
+    'toi_luc': unitVnMs(1, 14, 1),
+    'xem_luc': unitVnMs(1, 14, 30),
+    'phan_hoi': 'Đang chờ số liệu thôn',
+    'phan_hoi_luc': unitVnMs(1, 14, 35),
+  }, notify: false);
+  e.put('nhac', unitReminderOverdue, 1, {
+    'van_ban': unitDocId(1),
+    'nguoi_nhan': officer,
+    'moc': 'qua_han',
+    'ngay': '2026-12-02',
+  }, notify: false);
+  e.put('nhac', unitReminderSummary, 1, {
+    'van_ban': '',
+    'nguoi_nhan': leader,
+    'moc': 'tong_hop',
+    'ngay': '2026-12-02',
+  }, notify: false);
+  e.put('nhac', unitReminderYesterday, 1, {
+    'van_ban': unitDocId(3),
+    'nguoi_nhan': officer,
+    'moc': 'truoc_1',
+    'ngay': '2026-12-01',
+  }, notify: false);
+}

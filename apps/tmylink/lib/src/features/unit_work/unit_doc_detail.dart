@@ -12,6 +12,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_doc_form.dart';
 import 'unit_documents.dart';
+import 'unit_nudge.dart';
 import 'unit_status.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
@@ -29,7 +30,10 @@ class UnitDocDetail extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = context.palette;
     final day = unitToday(context);
-    final actions = doc.item.localOnly ? const <UnitAction>{} : UnitPermissions.of(snap.me, doc);
+    final actions = {
+      if (!doc.item.localOnly) ...UnitPermissions.of(snap.me, doc),
+      if (UnitPermissions.canNudge(snap.me, doc) && snap.nudgeTargets(doc).isNotEmpty) UnitAction.nudge,
+    };
     String people(List<String> ids) => ids.map(snap.personName).where((s) => s.isNotEmpty).join(', ');
     String depts(List<String> ids) => ids.map(snap.deptName).where((s) => s.isNotEmpty).join(', ');
     final overdue = doc.daysOverdue(day.date);
@@ -71,6 +75,7 @@ class UnitDocDetail extends StatelessWidget {
                     style: t.bodySmall?.copyWith(color: p.danger),
                   ),
                 ),
+              UnitNudgesToMe(doc: doc, snap: snap),
               const SizedBox(height: TsSpace.s4),
               _Section(l.uwSectionRegistry, [
                 (l.uwFieldDirection, doc.incoming ? l.uwRegistryIncoming : l.uwRegistryOutgoing),
@@ -102,6 +107,7 @@ class UnitDocDetail extends StatelessWidget {
                 (l.uwFieldDoneOn, unitDate(doc.doneOn)),
                 (l.uwFieldResult, doc.result ?? ''),
               ]),
+              UnitReceipts(doc: doc, snap: snap),
               if (doc.extensions.isNotEmpty) ...[
                 Text(l.uwExtTitle, style: t.titleSmall),
                 const SizedBox(height: TsSpace.s1),
@@ -191,6 +197,7 @@ class _ActionBar extends StatelessWidget {
       UnitAction.assign,
       UnitAction.distribute,
       UnitAction.delegate,
+      UnitAction.nudge,
       UnitAction.progress,
       UnitAction.complete,
       UnitAction.reviewExtension,
@@ -262,6 +269,11 @@ Future<void> _runUnitAction(
   UnitAction a,
 ) async {
   final l = AppLocalizations.of(context);
+  if (a == UnitAction.nudge) {
+    // Lệnh không mã bản ghi, không `base_version`; tự báo "Đã ghi thao tác".
+    await runUnitNudge(context, c, doc, snap);
+    return;
+  }
   final repo = c.repo;
   final today = civilDate(unitToday(context).date);
   Future<void> send(Map<String, Object?> data) async {
@@ -345,6 +357,8 @@ Future<void> _runUnitAction(
       );
       if (data == null) return;
       await send(data);
+    case UnitAction.nudge:
+      return;
   }
   if (context.mounted) showInfo(context, l.uwQueued);
 }

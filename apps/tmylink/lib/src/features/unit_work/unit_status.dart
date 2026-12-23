@@ -26,6 +26,9 @@ String unitActionName(AppLocalizations l, String action) => switch (action) {
   'doi_han' => l.uwActChangeDue,
   'de_nghi_gia_han' => l.uwActRequestExt,
   'duyet_gia_han' => l.uwActReviewExt,
+  'don_doc' => l.uwActNudge,
+  'xac_nhan_da_xem' => l.uwActSeen,
+  'phan_hoi_don_doc' => l.uwActReply,
   _ => action,
 };
 
@@ -39,6 +42,7 @@ String unitRejectReason(AppLocalizations l, String code) => switch (code) {
   'nghi_van_ban_mat' => l.uwErrSensitive,
   'nguoi_khong_hop_le' => l.uwErrBadPerson,
   'phu_thuoc_loi' => l.uwErrDependency,
+  'qua_nhieu' => l.uwErrTooMany,
   _ => l.uwErrOther(code),
 };
 

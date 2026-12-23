@@ -2467,4 +2467,138 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get uwQueued => 'Đã ghi thao tác. Thao tác tự gửi lên máy chủ đơn vị khi có mạng.';
+
+  @override
+  String get uwActNudge => 'Đôn đốc';
+
+  @override
+  String get uwActSeen => 'Đã xem';
+
+  @override
+  String get uwActReply => 'Phản hồi';
+
+  @override
+  String get uwErrTooMany => 'Người nhận vừa được đôn đốc văn bản này trong 60 phút qua.';
+
+  @override
+  String get uwNudgeTitle => 'Đôn đốc xử lý văn bản';
+
+  @override
+  String get uwNudgeRecipients => 'Người nhận';
+
+  @override
+  String get uwNudgeLead => 'chủ trì';
+
+  @override
+  String get uwNudgeSupport => 'phối hợp';
+
+  @override
+  String uwNudgeRecent(String time) {
+    return 'Đã đôn đốc lúc $time';
+  }
+
+  @override
+  String get uwNudgeMessage => 'Lời nhắn (không bắt buộc)';
+
+  @override
+  String get uwNudgeSend => 'Gửi đôn đốc';
+
+  @override
+  String get uwNudgeNoTarget => 'Văn bản chưa có người chủ trì hoặc phối hợp để đôn đốc.';
+
+  @override
+  String get uwReceiptsTitle => 'Đôn đốc đã gửi';
+
+  @override
+  String get uwReceiptPerson => 'Người nhận';
+
+  @override
+  String get uwReceiptSent => 'Gửi';
+
+  @override
+  String get uwReceiptArrived => 'Tới';
+
+  @override
+  String get uwReceiptSeen => 'Xem';
+
+  @override
+  String get uwReceiptReplied => 'Phản hồi';
+
+  @override
+  String get uwReceiptNotArrived => 'Chưa nhận';
+
+  @override
+  String uwReceiptCount(int count) {
+    return '$count lần';
+  }
+
+  @override
+  String uwReceiptBy(String name) {
+    return 'Người gửi: $name';
+  }
+
+  @override
+  String uwReceiptLine(String sent, String arrived, String seen) {
+    return 'Gửi $sent · Tới $arrived · Xem $seen';
+  }
+
+  @override
+  String uwNudgeFrom(String name, String time) {
+    return '$name đôn đốc lúc $time';
+  }
+
+  @override
+  String uwNudgeYourReply(String reply) {
+    return 'Phản hồi của bạn: $reply';
+  }
+
+  @override
+  String get uwNudgeReplyHint => 'Nội dung phản hồi';
+
+  @override
+  String get uwNudgeEditReply => 'Sửa phản hồi';
+
+  @override
+  String get uwInboxTitle => 'Nhắc việc';
+
+  @override
+  String uwInboxNudge(String name, String doc) {
+    return '$name đôn đốc: $doc';
+  }
+
+  @override
+  String get uwInboxNew => 'Mới';
+
+  @override
+  String uwInboxNotArrived(String name, String doc) {
+    return '$name chưa nhận đôn đốc: $doc';
+  }
+
+  @override
+  String uwInboxNotArrivedSub(String time) {
+    return 'Gửi lúc $time, quá 2 giờ thiết bị người nhận chưa báo đã nhận.';
+  }
+
+  @override
+  String uwInboxSummary(int count) {
+    return 'Tổng hợp quá hạn hôm nay: $count văn bản';
+  }
+
+  @override
+  String get uwMarkThreeDays => 'Còn 3 ngày đến hạn';
+
+  @override
+  String get uwMarkOneDay => 'Còn 1 ngày đến hạn';
+
+  @override
+  String get uwMarkDueToday => 'Đến hạn hôm nay';
+
+  @override
+  String get uwMarkOverdue => 'Đã quá hạn';
+
+  @override
+  String get uwMarkOther => 'Nhắc việc';
+
+  @override
+  String get uwInboxSummaryNoCount => 'Tổng hợp văn bản quá hạn hôm nay';
 }

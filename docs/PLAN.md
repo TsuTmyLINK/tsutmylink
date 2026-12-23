@@ -1017,6 +1017,22 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > WorkManager 15 phút + WebSocket ngắn gửi `da_toi`, lịch nhắc cục bộ dự phòng khử trùng lặp theo mã nhắc).
 > Từ rà PR #163: B2/B3 dọn nhắc trong bản đệm có `ngay` cũ hơn 60 ngày (máy chủ xoá không gửi `xoa`; không dọn thì nhắc cũ tích mãi và
 > nhắc cũ còn trống `da_toi` bị gửi lại mỗi kết nối). TT8 rà máy chủ: `chieuBanGhi` cho `nhac` chỉ kiểm `nguoi_nhan` (T67 - mã văn bản + mốc).
+> B1 ĐÃ GỘP 23/12 (PR #163, `5b446d1`; rà opus lượt 2 ĐẠT CÓ GÓP Ý, 0 cao/0 TB). Góp ý thấp còn lại ⇒ B3: (a) `da_toi` chỉ gửi qua WebSocket -
+> khi rơi về kéo HTTP (`CHU_KY_KEO`, sau 4408) không báo, ghi rõ trong `dong-bo.md`; (b) thêm test > 100 mã chờ (lô 100 rồi lô kế sau 3 giây),
+> kết nối lại gửi lại mã còn trống (`da_bao.clear()`), nhánh `retain` khi truy vấn bị cắt; (c) khung `da_toi` bị máy chủ từ chối (4400) đang
+> thành `Loi::MayChu 400` - kiểm vòng ngoài lùi dần chứ không dừng đồng bộ vĩnh viễn.
+> B2 (nhánh `tt5/moc-b2-giao-dien`, 23/12): `unit_nudge.dart` - nút Đôn đốc (lãnh đạo trong phạm vi / trưởng bộ phận theo bộ phận; người nhận =
+> chủ trì + phối hợp hoạt động, trưởng bộ phận chỉ người bộ phận mình; chọn sẵn người chủ trì; khoá người đã đôn đốc < 60 phút như máy chủ
+> `gui_luc > lúc - 60 phút`; lệnh `don_doc` không mã/không base, "Chưa gửi"/bị từ chối hiện ở văn bản), bảng biên nhận phương án A (bảng ≥ 560 px,
+> danh sách khi hẹp; "Chưa nhận" = `toi_luc` trống sau 2 giờ, tự vẽ lại đúng mốc), thẻ đôn đốc gửi cho mình (Đã xem ⇒ `xac_nhan_da_xem`, Phản
+> hồi 1-500 ký tự ⇒ `phan_hoi_don_doc`), thẻ "Nhắc việc" ở màn chính (Chưa nhận của mình, đôn đốc chưa phản hồi, nhắc hôm nay + tổng hợp quá
+> hạn). Nhắc/đôn đốc của văn bản không còn trên máy không hiện. Test `unit_nudge_test.dart` (10 mô hình + 6 giao diện) + 5 golden mới, 4 golden
+> "văn bản + chi tiết" sinh lại (thêm nút Đôn đốc). Dọn nhắc > 60 ngày khỏi bản đệm ⇒ B3.
+> Rà opus PR #164: ĐẠT CÓ GÓP Ý (2 TB, 5 thấp) ⇒ sửa hết: một nguồn `UnitSnapshot.inbox` cho thẻ Nhắc việc và điều kiện màn trống "Việc của tôi";
+> "Chưa nhận"/đôn đốc chưa phản hồi chỉ tính văn bản còn đang làm; hẹn vẽ lại bảng biên nhận theo văn bản (cả đôn đốc người khác gửi); nhắc mốc
+> lạ xếp cuối; nút Đã xem khoá ngay khi bấm; đủ 20 người nhận thì khoá ô chưa chọn; tổng hợp đếm 0 ⇒ không ghi số. Test thêm 5 ca (lọc văn bản
+> vắng, văn bản xong/huỷ, thứ tự nhắc, hẹn vẽ lại theo văn bản, `qua_nhieu`). Lượt 2 ĐẠT CÓ GÓP Ý (1 TB, 2 thấp) ⇒ sửa: thẻ đôn đốc khoá
+> theo mã (không thừa hưởng "đã bấm Đã xem"), trả lại nút khi không xếp được lệnh; "Việc của tôi" vẽ lại đúng mốc 2 giờ; hẹn vẽ lại bỏ văn bản đã xong.
 
 - [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo
