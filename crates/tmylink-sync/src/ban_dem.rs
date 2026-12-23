@@ -22,9 +22,12 @@ use crate::thong_diep::{
 };
 
 /// Phiên bản lược đồ bản đệm cao nhất bản này hiểu.
-pub const LUOC_DO: i64 = 1;
+pub const LUOC_DO: i64 = 2;
 
-const MIGRATIONS: &[(i64, &str)] = &[(1, include_str!("../migrations/0001_ban_dem.sql"))];
+const MIGRATIONS: &[(i64, &str)] = &[
+    (1, include_str!("../migrations/0001_ban_dem.sql")),
+    (2, include_str!("../migrations/0002_nhac_don_doc.sql")),
+];
 
 /// Danh tính thiết bị sau kích hoạt (không bí mật: khoá riêng ở kho khoá phần cứng).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -367,6 +370,23 @@ impl BanDem {
             [kieu.ten()],
             |r| r.get(0),
         )?)
+    }
+
+    /// Mã nhắc/đôn đốc GỬI CHO tài khoản của thiết bị mà máy chủ chưa ghi nhận đã tới (`nhac.da_toi` /
+    /// `don_doc.toi_luc` trống), cũ trước, tối đa `gioi_han` (dong-bo.md mục 5). Chưa kích hoạt ⇒ rỗng.
+    pub fn cho_bao_da_toi(&self, gioi_han: usize) -> KetQua<Vec<String>> {
+        let mut st = self.conn.prepare_cached(
+            "SELECT id FROM ban_ghi
+             WHERE json_extract(du_lieu, '$.nguoi_nhan') = (SELECT gia_tri FROM meta WHERE khoa = 'tai_khoan')
+               AND ((kieu = 'nhac' AND json_extract(du_lieu, '$.da_toi') IS NULL)
+                 OR (kieu = 'don_doc' AND json_extract(du_lieu, '$.toi_luc') IS NULL))
+             ORDER BY seq LIMIT ?1",
+        )?;
+        let gioi_han = i64::try_from(gioi_han).unwrap_or(i64::MAX);
+        let ra = st
+            .query_map([gioi_han], |r| r.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+        Ok(ra)
     }
 
     // ------------------------------------------------------------ hàng đợi lệnh
@@ -985,5 +1005,98 @@ mod tests {
         xoa_tep(&p).unwrap();
         assert!(!p.exists());
         xoa_tep(&p).unwrap();
+    }
+
+    fn ghi(kieu: Kieu, id: &str, seq: i64, du: &str) -> BanGhi {
+        BanGhi {
+            kieu,
+            id: id.into(),
+            version: 1,
+            seq,
+            du_lieu: obj(du),
+        }
+    }
+
+    #[test]
+    fn cho_bao_da_toi_chi_ban_ghi_cua_minh_chua_toi() {
+        let (_d, mut b) = mo();
+        assert!(b.cho_bao_da_toi(100).unwrap().is_empty(), "chưa kích hoạt");
+        let toi = uuid_moi();
+        let khac = uuid_moi();
+        b.dat_danh_tinh(&DanhTinh {
+            thiet_bi: uuid_moi(),
+            tai_khoan: toi.clone(),
+            don_vi: uuid_moi(),
+        })
+        .unwrap();
+        let (n1, n2, d1, d2, d3) = (uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi());
+        for x in [
+            ghi(
+                Kieu::Nhac,
+                &n1,
+                5,
+                &format!(r#"{{"nguoi_nhan":"{toi}","da_toi":null}}"#),
+            ),
+            ghi(
+                Kieu::Nhac,
+                &n2,
+                1,
+                &format!(r#"{{"nguoi_nhan":"{toi}","da_toi":1700}}"#),
+            ),
+            ghi(
+                Kieu::DonDoc,
+                &d1,
+                3,
+                &format!(r#"{{"nguoi_nhan":"{toi}","toi_luc":null}}"#),
+            ),
+            // Lãnh đạo thấy đôn đốc gửi người khác: không phải việc của thiết bị này báo tới.
+            ghi(
+                Kieu::DonDoc,
+                &d2,
+                2,
+                &format!(r#"{{"nguoi_nhan":"{khac}","toi_luc":null}}"#),
+            ),
+            ghi(Kieu::DonDoc, &d3, 4, &format!(r#"{{"nguoi_nhan":"{toi}"}}"#)),
+            ghi(
+                Kieu::VanBan,
+                &uuid_moi(),
+                6,
+                &format!(r#"{{"nguoi_nhan":"{toi}"}}"#),
+            ),
+        ] {
+            b.ap_ban_ghi(&x).unwrap();
+        }
+        assert_eq!(b.cho_bao_da_toi(100).unwrap(), vec![d1.clone(), d3, n1]);
+        assert_eq!(b.cho_bao_da_toi(1).unwrap(), vec![d1]);
+    }
+
+    #[test]
+    fn nang_luoc_do_2_bo_con_tro_de_tai_lai_anh_chup() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("dv.db");
+        let k = MemoryKeyProvider::random().unwrap();
+        let mut b = BanDem::mo(&p, &k, true).unwrap();
+        b.ap_trang_anh(
+            true,
+            &TrangAnhChup {
+                ban_ghi: vec![bg(Kieu::VanBan, &uuid_moi(), 1, "giu")],
+                seq: 9,
+                trang_tiep: None,
+            },
+        )
+        .unwrap();
+        b.them_lenh("tao_van_ban", None, None, obj("{}")).unwrap();
+        assert_eq!(b.con_tro().unwrap(), Some(9));
+        // Giả bản đệm của app trước TT5 mốc B (lược đồ 1).
+        b.conn.pragma_update(None, "user_version", 1).unwrap();
+        drop(b);
+        let b = BanDem::mo(&p, &k, false).unwrap();
+        assert_eq!(b.con_tro().unwrap(), None, "phải tải lại ảnh chụp");
+        assert_eq!(
+            b.dem(Kieu::VanBan).unwrap(),
+            1,
+            "bản ghi cũ giữ tới khi ảnh mới thay"
+        );
+        assert_eq!(b.so_lenh_cho().unwrap(), 1, "hàng đợi lệnh giữ nguyên");
     }
 }

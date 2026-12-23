@@ -41,7 +41,7 @@ struct MayGia {
 #[derive(Clone)]
 struct MangGia(Arc<MayGia>);
 
-struct WsGia(VecDeque<SuKienWs>);
+struct WsGia(VecDeque<SuKienWs>, Arc<MayGia>);
 
 impl KenhWs for WsGia {
     async fn nhan(&mut self) -> KetQua<SuKienWs> {
@@ -50,7 +50,10 @@ impl KenhWs for WsGia {
             None => std::future::pending().await,
         }
     }
-    async fn gui(&mut self, _van_ban: &str) -> KetQua<()> {
+    async fn gui(&mut self, van_ban: &str) -> KetQua<()> {
+        if van_ban != "ping" {
+            self.1.ghi(format!("WSGUI {van_ban}"));
+        }
         Ok(())
     }
     async fn dong(&mut self) {}
@@ -119,7 +122,7 @@ impl Mang for MangGia {
     async fn mo_ws(&self, duong: &str, _phien: &str) -> KetQua<WsGia> {
         self.0.ghi(format!("WS {duong}"));
         match self.0.ws.lock().unwrap().pop_front() {
-            Some(Ok(s)) => Ok(WsGia(s.into())),
+            Some(Ok(s)) => Ok(WsGia(s.into(), self.0.clone())),
             Some(Err(e)) => Err(e),
             None => Err(Loi::Mang("may_gia_het_ws".into())),
         }
@@ -732,5 +735,67 @@ async fn het_phien_lay_phien_moi_gui_lai_cung_khoa() {
         Ok(())
     })
     .unwrap();
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// TT5 mốc B: nhận nhắc/đôn đốc GỬI CHO MÌNH ⇒ gửi `da_toi` qua WebSocket (dong-bo.md mục 5); bản ghi của người khác
+/// (lãnh đạo thấy đôn đốc gửi cán bộ) không báo; mã đã gửi không gửi lặp; lần gửi kế giãn ít nhất `NHIP_DA_TOI`.
+#[tokio::test(start_paused = true)]
+async fn ws_bao_da_toi_cho_nhac_don_doc_cua_minh() {
+    let mut t = dung(&[], Box::new(khong_co), vec![]);
+    let toi = t.may.tai_khoan.clone();
+    let khac = uuid_moi();
+    let (n1, d1, d2, d3) = (uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi());
+    let pt = |kieu: &str, id: &str, seq: i64, du: Value| json!({"kieu": kieu, "id": id, "loai": "ban_ghi", "version": 1, "seq": seq, "du_lieu": du});
+    let trang = |den: i64, ds: Vec<Value>| {
+        SuKienWs::VanBan(json!({"v": 1, "loai": "thay_doi", "den": den, "thay_doi": ds}).to_string())
+    };
+    t.may.ws.lock().unwrap().push_back(Ok(vec![
+        trang(
+            8,
+            vec![
+                pt(
+                    "nhac",
+                    &n1,
+                    6,
+                    json!({"nguoi_nhan": toi, "moc": "dung_han", "da_toi": null}),
+                ),
+                pt("don_doc", &d1, 7, json!({"nguoi_nhan": khac, "toi_luc": null})),
+                pt("don_doc", &d2, 8, json!({"nguoi_nhan": toi, "toi_luc": null})),
+            ],
+        ),
+        // Máy chủ trả lại d2 đã có `toi_luc`: không gửi gì thêm (n1 đang chờ máy chủ, đã gửi trên kết nối này).
+        trang(
+            9,
+            vec![pt("don_doc", &d2, 9, json!({"nguoi_nhan": toi, "toi_luc": 1}))],
+        ),
+        // Đôn đốc mới ngay sau lần gửi: chờ đủ nhịp rồi mới gửi.
+        trang(
+            10,
+            vec![pt(
+                "don_doc",
+                &d3,
+                10,
+                json!({"nguoi_nhan": toi, "toi_luc": null}),
+            )],
+        ),
+    ]));
+    t.cho(truc_tuyen).await;
+    tokio::time::sleep(Duration::from_secs(10)).await;
+    let gui: Vec<Value> = t
+        .may
+        .nhat_ky()
+        .into_iter()
+        .filter_map(|d| d.strip_prefix("WSGUI ").map(|x| serde_json::from_str(x).unwrap()))
+        .collect();
+    assert_eq!(
+        gui,
+        [
+            json!({"v": 1, "loai": "da_toi", "id": [n1, d2]}),
+            json!({"v": 1, "loai": "da_toi", "id": [d3]}),
+        ],
+        "nhật ký {:?}",
+        t.may.nhat_ky()
+    );
     assert!(t.dung_va_cho().await.is_ok());
 }
