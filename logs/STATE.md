@@ -22,6 +22,12 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **23/12 - TT4 mốc D ĐANG LÀM** (nhánh `tt4/moc-d-giao-dien-vai-tro`, đã đẩy): 👤 chốt bố cục (4 mục phương án A, ghi PLAN). Giao diện chế độ
+  Đơn vị theo vai trò XONG mã + 31 test + 18 golden (chi tiết PLAN TT4 "Mốc D tiến độ"). Lỗi bắt được: trường chữ phải là chuỗi, không `null`.
+  **Bước kế (ngữ cảnh mới)**: (1) test tích hợp máy chủ local luồng 4 vai trò trong `hai_thiet_bi.rs` (văn thư nhập ⇒ phân phối ⇒ lãnh đạo giao
+  ⇒ trưởng bộ phận phân công ⇒ công chức tiến độ + đề nghị gia hạn ⇒ lãnh đạo duyệt ⇒ hoàn thành; dùng ĐÚNG khuôn dữ liệu giao diện gửi, kể
+  cả `null` ở `nguoi_chu_tri`/`han_xu_ly` và chuỗi rỗng); (2) rà opus độc lập làn C; (3) PR + CI + `duyet-pr.py --gop`; (4) 👤 nghiệm thu staging.
+
 - **23/12 - TT4 mốc C ĐÃ GỘP (PR #150)**: `UnitRepository` (lớp dữ liệu chế độ Đơn vị bọc `UnitSync`,
   phủ "Chưa gửi"/lệnh bị từ chối, xác thực lại khoá Android, thu hồi ⇒ xoá phần đơn vị, kho Trên máy không đụng), `UnitSyncActivator`,
   Android `device_key.authenticate` (BiometricPrompt mạnh API 30+, Keyguard 26-29), kéo HTTP 6 giờ (mốc bền trong bản đệm). Rà opus lượt 1

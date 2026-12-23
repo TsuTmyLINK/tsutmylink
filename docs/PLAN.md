@@ -967,6 +967,14 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > Chờ duyệt gia hạn, Chưa giao) + bảng theo bộ phận, bấm để lọc; (3) chip trạng thái gọn (kết nối · N chưa gửi) mở bảng chi tiết, dải cảnh
 > báo chỉ khi cần hành động (xác thực lại, bị từ chối, thu hồi); (4) chi tiết văn bản ở ngăn phải trên máy tính, trang riêng trên điện
 > thoại, nút hành động theo vai trò ở chân ngăn.
+> Mốc D tiến độ 23/12 (nhánh `tt4/moc-d-giao-dien-vai-tro`): `apps/tmylink/lib/src/features/unit_work/` - `unit_work_model.dart` (vai trò,
+> `UnitDoc`, số liệu, bảng bộ phận theo phạm vi, bộ lọc, "Việc của tôi", `UnitPermissions` bám quyen.json + mục 3a, `newUnitId` UUIDv7),
+> `unit_work_controller.dart`, `unit_status.dart` (chip + bảng chi tiết + dải cảnh báo), `unit_home.dart`, `unit_documents.dart`,
+> `unit_doc_detail.dart` (giao việc/phân phối/phân công/tiến độ/hoàn thành/mở lại/huỷ/đổi hạn/đề nghị + duyệt gia hạn), `unit_doc_form.dart`;
+> `home_shell.dart` công tắc chế độ (cài đặt `unit.mode_on`), thu hồi ⇒ về Trên máy. Test: 15 mô hình + 16 luồng giao diện (thử ngược đỏ)
+> + 18 golden + không tràn 320/3840. Bắt được lỗi: máy chủ KHÔNG nhận `null` ở trường chữ (rỗng = xoá) ⇒ giao diện gửi chuỗi rỗng.
+> **Còn**: test tích hợp máy chủ local (luồng 4 vai trò, đúng khuôn lệnh giao diện gửi) trong `crates/tmylink-sync/tests/hai_thiet_bi.rs`;
+> rà opus độc lập; PR + CI; 👤 nghiệm thu staging (2 Windows + 1 Android).
 
 - [ ] Sổ văn bản đọc/ghi qua `tmylink-sync` (lớp dữ liệu XONG mốc C; màn hình ⇒ mốc D); giao diện theo vai trò (Lãnh đạo: bảng trễ hạn toàn đơn vị/bộ phận phụ trách; Văn thư: sổ đăng
   ký đến/đi; Công chức: "Việc của tôi"); trạng thái kết nối + "Chưa gửi"; giao việc, gia hạn (đề nghị/duyệt), hoàn thành
