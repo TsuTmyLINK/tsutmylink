@@ -29,7 +29,8 @@
   hoạt bằng thẻ `v*` sau commit nâng phiên bản thủ công, sau PH-KE không Phase nào giữ "bản kế", hướng chuyển sang TT0-TT8 (21/12) ⇒ 75 commit
   chưa phát hành. XD-0088 chỉ chặn bản có đăng nhập (TT8). Phiếu bộ quy ước **HD-0243** (tự phát hành: lịch + trần trễ 7 ngày + bản vá bảo mật
   24 giờ + đồng bộ kênh sau công bố) ĐÃ GỬI, chờ phiên điều phối (không có phiên mở để nhắn). Máy hiện không có Flutter ⇒ test app chạy trên CI.
-  Còn: winget #496348 (OPEN, bản 0401), Scoop bucket lên 2301 (LO-0029), 👤 nghiệm thu HD-0163 + thử cập nhật một chạm 1201 ⇒ 2301 trên máy thật.
+  Scoop XONG (scoop-bucket PR #72 gộp: 0401 ⇒ 2301, gỡ khoá cập nhật bản Scoop đã cài); website Tải về + bản kê `versions.json` = 2301 (kiểm live).
+  Còn: winget #496348 (OPEN, bản 0401), excavator bucket vẫn đỏ (LO-0029 mở), 👤 nghiệm thu HD-0163 + thử cập nhật một chạm 1201 ⇒ 2301 trên máy thật.
 
 - **23/12 - TT4 mốc D ĐÃ GỘP (PR #153, `3ca01b0`)**: giao diện chế độ Đơn vị theo vai trò (bố cục phương án A chủ dự án chốt), công tắc chế
   độ, chip trạng thái + "Chưa gửi", dải cảnh báo; test tích hợp `hai_thiet_bi.rs` luồng 4 vai trò + Phó chủ tịch với máy chủ local (job
