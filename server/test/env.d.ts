@@ -5,6 +5,7 @@ declare global {
   namespace Cloudflare {
     interface Env extends EnvApi {
       TEST_DANH_TINH_AGE: string;
+      XAM_NHAP: string;
       TEST_MIGRATIONS: D1Migration[];
     }
   }

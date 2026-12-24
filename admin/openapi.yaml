@@ -216,7 +216,7 @@ paths:
   # ----- TT2 mốc B: đơn vị (ADR-0022, phiếu BG-0024). Worker gọi cổng RPC `QuanTriApi` của máy chủ đơn vị qua service binding `API`; chưa khai ⇒
   # 503 chua-noi-api. `chu` thao tác mọi đơn vị (tư cách hệ thống); `quan_tri` CHỈ đơn vị có dòng gan_don_vi (tư cách tài khoản quản trị của
   # đơn vị), đơn vị khác ⇒ 403 khong-du-quyen (cùng một câu, không lộ đơn vị có tồn tại). Lỗi của máy chủ đơn vị: khong_du_quyen 403,
-  # khong_tim_thay 404, xung_dot/trang_thai_sai 409, qua_nhieu 429, loi_may_chu 502, còn lại 400; mã đổi `_` thành `-`, kèm `chi_tiet` ≤ 200 ký tự. -----
+  # khong_tim_thay 404, xung_dot/trang_thai_sai/da_chuyen_luot_khac 409, qua_nhieu 429, tam_ngung/chuyen_chua_ro 503, loi_may_chu 502, còn lại 400; mã đổi `_` thành `-`, kèm `chi_tiet` ≤ 200 ký tự. -----
   /api/don-vi:
     get: { summary: "Danh sách đơn vị: chu = mọi đơn vị {id, ten, tao_luc}; quan_tri = đơn vị đã gắn {id, ten|null}", security: [{ phien: [] }], responses: { "200": { description: "{don_vi}" }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
   /api/don-vi/{dv}:

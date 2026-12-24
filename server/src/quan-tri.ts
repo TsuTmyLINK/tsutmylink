@@ -139,6 +139,9 @@ export async function lenhQuanTri(env: Env, tn: TacNhan, donVi: unknown, x: unkn
   return ra;
 }
 
+// Phải ngắn hơn hạn niêm phong của DO (`HAN_NIEM_PHONG_MS`, don-vi.ts).
+const HAN_CHUYEN_MS = 4 * 60 * 1000;
+
 // Khôi phục đơn vị từ bản sao lưu ĐÃ GIẢI MÃ (giải mã ở máy người vận hành; khoá riêng age không lên máy chủ) vào một DO MỚI; `chuyen` ⇒ đổi
 // định tuyến sang DO mới (DO cũ giữ nguyên để đối chiếu). Nguồn gốc (T63): băm của bản nạp phải khớp một lượt sao lưu ĐẠT của chính đơn vị.
 export async function khoiPhucDonVi(
@@ -172,9 +175,44 @@ export async function khoiPhucDonVi(
   let soMay = 0;
   if (chuyen) {
     const moi = stubDonVi(env, doMoi);
-    ({ tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay } = await moi.apAnNinh(await stubDonVi(env, doCu).anNinh()));
-    trangThai = await moi.trangThai();
-    await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(doMoi, donVi).run();
+    const cu = stubDonVi(env, doCu);
+    const batDau = Date.now();
+    try {
+      if (!(await cu.niemPhong(doMoi)) || (await doTen(env, donVi)) !== doCu)
+        throw new LoiApi('da_chuyen_luot_khac');
+      ({ tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay } = await moi.apAnNinh(await cu.anNinh()));
+      trangThai = await moi.trangThai();
+      if (Date.now() - batDau > HAN_CHUYEN_MS) throw new Error('chuyển đơn vị quá lâu, niêm phong sắp hết');
+      const r = await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ? AND do_ten = ?').bind(doMoi, donVi, doCu).run();
+      if (r.meta.changes !== 1) throw new LoiApi('da_chuyen_luot_khac');
+    } catch (e) {
+      // D1 có thể đã ghi mà mất phản hồi ⇒ đọc lại rồi mới kết luận.
+      const nay = await doTen(env, donVi).catch(() => null);
+      if (nay === null) {
+        console.error(JSON.stringify({ su_kien: 'chuyen_chua_ro', don_vi: donVi }));
+        throw new LoiApi('chuyen_chua_ro');
+      }
+      if (nay !== doMoi) {
+        // Chưa chuyển ⇒ nơi cũ nhận việc lại ngay (không gọi được thì niêm phong tự hết).
+        try {
+          await cu.boNiemPhong(doMoi);
+        } catch {
+          console.error(JSON.stringify({ su_kien: 'bo_niem_phong_loi', don_vi: donVi }));
+        }
+        throw e;
+      }
+    }
+    try {
+      await cu.daChuyenDi(doMoi);
+    } catch {
+      console.error(JSON.stringify({ su_kien: 'niem_phong_han_loi', don_vi: donVi }));
+    }
+    // Đã chuyển: lỗi từ đây không được báo thành khôi phục hỏng. DO mới còn tự bật lịch ở lô lệnh đầu tiên (`tuBatLich`).
+    try {
+      await moi.batLich();
+    } catch {
+      console.error(JSON.stringify({ su_kien: 'bat_lich_loi', don_vi: donVi }));
+    }
   }
   // Thiết bị + phiên giữ nguyên (định tuyến theo đơn vị, không theo tên DO); DO mới có cùng bảng thiết bị.
   return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay, so_lieu: soLieu };

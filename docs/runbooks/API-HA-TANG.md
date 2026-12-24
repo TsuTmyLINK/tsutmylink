@@ -56,6 +56,8 @@ thử bản sao lưu bị sửa. Mỗi lần chạy để lại một đơn vị
 - Định dạng v2 (`server/src/ban-sao-luu.ts`): dòng đầu (đơn vị, lược đồ, `seq`), mỗi bảng một dòng tên cột rồi từng dòng dữ liệu, dòng cuối mang băm.
   Dữ liệu đổi trong lúc xuất ⇒ bỏ lượt tải và xuất lại, tối đa 5 lần. Bản v1 (`*.json.age`, chỉ từng có ở staging) không nạp được nữa.
 - Chỉ DO đang được định tuyến (D1 `don_vi.do_ten`) mới sao lưu; DO cũ sau khôi phục và DO diễn tập tự thôi đặt lịch.
+- Đơn vị KHÔNG có lượt đạt nào trong 26 giờ (phải trả 0 dòng; đơn vị mới tạo trong ngày hiện ở đây là bình thường):
+  `npx wrangler d1 execute DB --remote [--env staging] --command "SELECT d.id FROM don_vi d LEFT JOIN sao_luu s ON s.don_vi = d.id AND s.ket_qua = 'dat' AND s.luc > (unixepoch() - 93600) * 1000 WHERE s.don_vi IS NULL"`.
 - Kiểm hằng tuần (tới khi TT8 có cảnh báo tự động):
   `npx wrangler d1 execute DB --remote [--env staging] --command "SELECT ngay, ket_qua, count(*) FROM sao_luu GROUP BY 1, 2 ORDER BY 1 DESC LIMIT 14"`.
 

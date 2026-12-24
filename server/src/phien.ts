@@ -23,6 +23,19 @@ export async function demCuaSo(db: D1Database, khoa: string, gh: { tran: number;
   if (r === null || r.dem > gh.tran) throw new LoiApi('qua_nhieu');
 }
 
+// Một thuê bao IPv6 có cả dải /64: đếm theo dải, không thì đổi địa chỉ là né được trần. IPv4 giữ nguyên.
+export function mangIp(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  // IPv4 ánh xạ (`::ffff:192.0.2.7`) là một máy IPv4, không phải một dải IPv6.
+  const v4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip)?.[1];
+  if (v4 !== undefined) return v4;
+  const [dau = '', cuoi] = ip.toLowerCase().split('::');
+  const a = dau === '' ? [] : dau.split(':');
+  const b = cuoi === undefined || cuoi === '' ? [] : cuoi.split(':');
+  const du = cuoi === undefined ? a : [...a, ...Array.from({ length: Math.max(0, 8 - a.length - b.length) }, () => '0'), ...b];
+  return `${du.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 interface ThietBiD1 {
   don_vi: string;
   tai_khoan: string;
@@ -36,8 +49,6 @@ async function thietBiD1(env: Env, id: string): Promise<ThietBiD1 | null> {
 
 // POST /v1/thiet-bi/kich-hoat {v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang, khoa_phan_cung?}
 export async function kichHoat(req: Request, env: Env): Promise<Response> {
-  const ip = req.headers.get('cf-connecting-ip') ?? 'khong-ro';
-  await demCuaSo(env.DB, sha256Hex(`kich-hoat-ip\n${ip}`), KICH_HOAT_IP);
   const than = await docJson(req);
   chiCoKhoa(than, ['v', 'ma', 'khoa_cong_khai', 'ten_thiet_bi', 'nen_tang'], ['khoa_phan_cung']);
   const ten = chuoi(than['ten_thiet_bi'], 100);
@@ -47,6 +58,8 @@ export async function kichHoat(req: Request, env: Env): Promise<Response> {
   if (ten === null || ten === '' || (nenTang !== 'windows' && nenTang !== 'android') || typeof khoa !== 'string' || khoa.length > 512 || (phanCung !== null && typeof phanCung !== 'boolean')) throw new LoiApi('du_lieu_sai');
   const ma = chuanHoaMa(than['ma']);
   if (ma === null) throw new LoiApi('ma_khong_hop_le');
+  // Đếm sau khi khuôn đúng (yêu cầu rác không làm D1 ghi), trước khi tra mã.
+  await demCuaSo(env.DB, sha256Hex(`kich-hoat-ip\n${mangIp(req.headers.get('cf-connecting-ip') ?? 'khong-ro')}`), KICH_HOAT_IP);
   const bam = bamMa(ma);
   const luc = Date.now();
   const dinhTuyen = await env.DB.prepare('SELECT m.don_vi, d.do_ten FROM ma_kich_hoat m JOIN don_vi d ON d.id = m.don_vi WHERE m.bam = ? AND m.het_han > ?')
@@ -83,10 +96,10 @@ export async function thachThuc(req: Request, env: Env): Promise<Response> {
   chiCoKhoa(than, ['v', 'thiet_bi']);
   const tb = than['thiet_bi'];
   if (!laUuidV7(tb)) throw new LoiApi('du_lieu_sai');
-  await demCuaSo(env.DB, sha256Hex(`phien-tb\n${tb}`), PHIEN_THIET_BI);
+  // Thiết bị lạ hoặc đã thu hồi: app phải xoá bản đệm của chế độ Đơn vị. Tra TRƯỚC khi đếm: mã thiết bị bịa không làm D1 ghi dòng nào.
   const r = await thietBiD1(env, tb);
-  // Thiết bị lạ hoặc đã thu hồi: app phải xoá bản đệm của chế độ Đơn vị.
   if (r === null || r.thu_hoi !== 0) throw new LoiApi('thu_hoi');
+  await demCuaSo(env.DB, sha256Hex(`phien-tb\n${tb}`), PHIEN_THIET_BI);
   const tt = ngauNhien(32);
   const luc = Date.now();
   await env.DB.batch([
@@ -102,6 +115,8 @@ export async function moPhien(req: Request, env: Env): Promise<Response> {
   chiCoKhoa(than, ['v', 'thiet_bi', 'thach_thuc', 'chu_ky']);
   const { thiet_bi: tb, thach_thuc: tt, chu_ky: ck } = than;
   if (!laUuidV7(tb) || typeof tt !== 'string' || tt.length > 64 || typeof ck !== 'string' || ck.length > 128) throw new LoiApi('du_lieu_sai');
+  const co = await thietBiD1(env, tb);
+  if (co === null || co.thu_hoi !== 0) throw new LoiApi('thu_hoi');
   await demCuaSo(env.DB, sha256Hex(`phien-tb\n${tb}`), PHIEN_THIET_BI);
   const luc = Date.now();
   // Thách thức dùng một lần: xoá TRƯỚC khi kiểm chữ ký (thử lại cùng thách thức luôn thất bại).
