@@ -119,6 +119,7 @@ const V6: readonly string[] = [
   `CREATE TABLE khoa_du_lieu (id INTEGER PRIMARY KEY CHECK (id = 1), kek INTEGER NOT NULL, boc TEXT NOT NULL, tao_luc INTEGER NOT NULL)`,
   `ALTER TABLE tep ADD COLUMN khoa_r2 TEXT`,
   `ALTER TABLE tep ADD COLUMN xoa_luc INTEGER`,
+  `ALTER TABLE tep ADD COLUMN nguoi_xoa TEXT`,
   `CREATE TABLE tep_cho (khoa_r2 TEXT PRIMARY KEY, id TEXT NOT NULL, tai_khoan TEXT NOT NULL, thiet_bi TEXT NOT NULL, van_ban TEXT NOT NULL,
      co INTEGER NOT NULL, sha256 TEXT NOT NULL, luc INTEGER NOT NULL, bo INTEGER NOT NULL DEFAULT 0 CHECK (bo IN (0, 1)))`,
 ];

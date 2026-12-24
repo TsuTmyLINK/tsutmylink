@@ -49,7 +49,7 @@ export async function taiLen(req: Request, env: Env, url: URL): Promise<Response
   let ma: string = 'loi_may_chu';
   try {
     const kq = await stubXuLyTep(env, cho.don_vi).luuTep(
-      { thiet_bi: dt.thiet_bi, don_vi: cho.don_vi, id, ten, co, sha256, boc: cho.boc, khoa_r2: cho.khoa_r2 },
+      { tai_khoan: dt.tai_khoan, thiet_bi: dt.thiet_bi, don_vi: cho.don_vi, id, ten, co, sha256, boc: cho.boc, khoa_r2: cho.khoa_r2 },
       req.body as ReadableStream<Uint8Array>,
     );
     if (!kq.ok) {

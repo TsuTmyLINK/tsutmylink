@@ -157,7 +157,7 @@ const GIA_HAN_NHUNG = 10;
 const TEP_MOI_VAN_BAN = 20;
 const CO_MOI_VAN_BAN = 100 * 1024 * 1024;
 const CO_MOI_DON_VI = 5 * 1024 * 1024 * 1024;
-// Tệp một người đã gửi rồi bị xoá mà còn ở R2: có trần riêng để gửi - xoá lặp lại không chiếm hết trần của cả đơn vị.
+// Tệp một người đã gửi rồi TỰ xoá mà còn ở R2 (người khác xoá thì không tính cho họ): có trần riêng để gửi - xoá lặp lại không chiếm hết trần của cả đơn vị.
 const CO_DA_XOA_MOI_NGUOI = 500 * 1024 * 1024;
 // Chỗ giữ quá hạn này không còn tính vào trần (lần tải lên dài nhất: chờ 2 phút + gửi 5 phút + ghi R2); sau một giờ thì dọn cả đối tượng R2.
 const GIU_CHO_MS = 15 * 60 * 1000;
@@ -1174,7 +1174,7 @@ export class DonVi extends DurableObject<Env> {
         .one();
     const vb = tong('van_ban = ?1 AND da_xoa = 0', `van_ban = ?1 AND bo = 0 AND luc > ${moc}`, vanBan);
     if (vb.n >= TEP_MOI_VAN_BAN || vb.co + co > CO_MOI_VAN_BAN) return 'vuot_tran_tep';
-    if (tong('nguoi_tai_len = ?1 AND da_xoa = 1 AND khoa_r2 IS NOT NULL', '0', nguoi).co > CO_DA_XOA_MOI_NGUOI) return 'vuot_tran_tep';
+    if (tong('nguoi_tai_len = ?1 AND nguoi_xoa = ?1 AND da_xoa = 1 AND khoa_r2 IS NOT NULL', '0', nguoi).co > CO_DA_XOA_MOI_NGUOI) return 'vuot_tran_tep';
     // Mọi thứ có thể còn nằm ở R2 đều tính vào trần đơn vị: tệp đã xoá chưa dọn, chỗ giữ dở dang.
     return tong('khoa_r2 IS NOT NULL', '1').co + co > CO_MOI_DON_VI ? 'vuot_tran_tep' : null;
   }
@@ -1212,8 +1212,16 @@ export class DonVi extends DurableObject<Env> {
     this.sql.exec('UPDATE tep_cho SET co = 0 WHERE khoa_r2 = ?', khoaR2);
   }
 
-  private async boChoCu(thietBi: string): Promise<void> {
-    for (const r of this.sql.exec<{ k: string }>('SELECT khoa_r2 AS k FROM tep_cho WHERE thiet_bi = ? AND co > 0', thietBi).toArray()) await this.xoaCho(r.k);
+  // Dọn R2 của các chỗ ĐÃ bỏ (`bo` = 1) của thiết bị. Không bao giờ đọc chỗ còn sống: chỗ đó có thể được chốt trong lúc chờ R2.
+  private async donChoDaBo(thietBi: string): Promise<void> {
+    for (const r of this.sql.exec<{ k: string }>('SELECT khoa_r2 AS k FROM tep_cho WHERE thiet_bi = ? AND bo = 1 AND co > 0', thietBi).toArray()) {
+      try {
+        await this.xoaCho(r.k);
+      } catch (e) {
+        // `donTep` dọn lại sau; không chặn lần gửi mới.
+        console.error(JSON.stringify({ su_kien: 'don_cho_loi', loi: e instanceof Error ? e.name : 'khac' }));
+      }
+    }
   }
 
   // Bước 1 của tải lên: quyền, trần, chống gửi trùng, giữ chỗ. Lần gửi mới của cùng thiết bị thay lần đang chạy (mỗi thiết bị một tệp một lúc).
@@ -1222,6 +1230,8 @@ export class DonVi extends DurableObject<Env> {
     const donVi = this.idDonVi();
     if (nguoi === null || donVi === null) return { ok: false, ma: 'thu_hoi' };
     try {
+      // `await` duy nhất trước khi giữ chỗ: từ đây tới hết giao dịch chạy liền một mạch, quyền và bảng không đổi giữa chừng.
+      const boc = await this.layBocDek(donVi);
       const vb = this.vanBanNhanTep(nguoi, t.van_ban);
       const cu = this.docTepBang(t.id);
       if (cu !== null) {
@@ -1233,13 +1243,15 @@ export class DonVi extends DurableObject<Env> {
       }
       if (coDauHieuMat(t.ten)) throw new LoiLenh('nghi_van_ban_mat');
       const khoaR2 = `${donVi}/${t.id}/${uuidV7(Date.now())}`;
-      await this.boChoCu(thietBi);
       this.ctx.storage.transactionSync(() => {
+        // Mỗi thiết bị nhiều nhất MỘT chỗ sống: bỏ chỗ cũ trong cùng giao dịch với chỗ mới.
+        this.sql.exec('UPDATE tep_cho SET bo = 1 WHERE thiet_bi = ?', thietBi);
         const tran = this.kiemTranTep(t.van_ban, nguoi.id, t.co);
         if (tran !== null) throw new LoiLenh(tran);
         this.sql.exec('INSERT INTO tep_cho (khoa_r2, id, tai_khoan, thiet_bi, van_ban, co, sha256, luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', khoaR2, t.id, nguoi.id, thietBi, t.van_ban, t.co, t.sha256, Date.now());
       });
-      return { ok: true, trung: false, don_vi: donVi, khoa_r2: khoaR2, boc: await this.layBocDek(donVi) };
+      await this.donChoDaBo(thietBi);
+      return { ok: true, trung: false, don_vi: donVi, khoa_r2: khoaR2, boc };
     } catch (e) {
       const ma = this.maLoiTep(e);
       this.tuChoiTep(nguoi, thietBi, 'them_tep', t.id, ma);
@@ -1328,7 +1340,7 @@ export class DonVi extends DurableObject<Env> {
     if (!duocLam('xoa_tep', nguoi, { van_ban: vanBanQuyen(vb), tep: { nguoi_tai_len: sv(t['nguoi_tai_len']), tai_len_luc: Number(t['tai_len_luc']) } }))
       throw new LoiLenh('khong_du_quyen');
     const seq = this.seqKe();
-    this.sql.exec('UPDATE tep SET da_xoa = 1, xoa_luc = ?, version = version + 1, seq = ? WHERE id = ?', Date.now(), seq, l.id);
+    this.sql.exec('UPDATE tep SET da_xoa = 1, xoa_luc = ?, nguoi_xoa = ?, version = version + 1, seq = ? WHERE id = ?', Date.now(), nguoi.id, seq, l.id);
     return this.ketQuaAp(l.khoa, seq, nguoi, this.vanBanDoiTep(thietBi, nguoi, vb, 'xoa_tep', t, l.id, seq));
   }
 

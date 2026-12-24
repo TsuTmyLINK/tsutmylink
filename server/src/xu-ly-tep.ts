@@ -15,15 +15,16 @@ export type KetQuaXuLy = { ok: true; ten: string; mime: string; sha256: string; 
 type TuChoi = Extract<KetQuaXuLy, { ok: false }>;
 
 // Bên gửi chậm hay treo không được giữ hàng đợi mãi: hạn giữa hai mẩu, hạn cả tệp, tốc độ tối thiểu (byte/giây, xét sau
-// `mien` ms), hạn chờ tới lượt. Có người khác đang chờ thì tệp đang nhận chỉ còn `ca_tep_dong`: mạng chậm của một máy không chặn cả hàng.
-export const HAN = { giua_mau: 20_000, ca_tep: 5 * 60_000, ca_tep_dong: 60_000, mien: 15_000, toc_do: 64 * 1024, cho: 2 * 60_000 };
+// `mien` ms), hạn chờ tới lượt. Có người khác đang chờ thì hạn cả tệp rút còn mốc MUỘN hơn
+// trong hai: `ca_tep_dong` từ lúc bắt đầu nhận, `them_dong` từ lúc có người chờ (tệp gần xong không bị bỏ phí). `ghi_r2`: ghi bản mã vào R2.
+export const HAN = { giua_mau: 20_000, ca_tep: 5 * 60_000, ca_tep_dong: 60_000, them_dong: 45_000, mien: 15_000, toc_do: 64 * 1024, cho: 2 * 60_000, ghi_r2: 60_000 };
 // Số tệp chờ + đang xử lý; quá thì bảo app thử lại sau.
 export const TRAN_CHO = 8;
 export const SO_XU_LY = 2;
-// Ghi R2 sau khi mã hoá.
-const HAN_GHI_R2 = 60_000;
+// Số tệp một tài khoản được gửi cùng lúc (mỗi thiết bị một tệp).
+const GUI_MOI_TAI_KHOAN = 2;
 // Tải xuống: mỗi luồng giữ khoảng 2 MiB; bên nhận ngừng đọc quá hạn thì bị ngắt để trả bộ nhớ và cho DO ngủ.
-export const TAI_XUONG = { tran: 16, moi_tai_khoan: 3, ngung_doc: 30_000, ca_tep: 10 * 60_000 };
+export const TAI_XUONG = { tran: 16, moi_tai_khoan: 3, mo: 30_000, ngung_doc: 30_000, ca_tep: 10 * 60_000 };
 
 export function hex(b: ArrayBuffer): string {
   return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
@@ -33,7 +34,7 @@ export function nhapDek(tho: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', tho, 'HKDF', false, ['deriveKey']);
 }
 
-// Một đơn vị luôn về cùng một DO xử lý (để giữ được "mỗi tài khoản một tệp đang gửi").
+// Một đơn vị luôn về cùng một DO xử lý (để giữ được "mỗi thiết bị một tệp đang gửi").
 export function stubXuLyTep(env: Env, donVi: string): DurableObjectStub<XuLyTep> {
   const so = parseInt(donVi.slice(-4), 16) % SO_XU_LY;
   return env.XU_LY_TEP.get(env.XU_LY_TEP.idFromName(`tep-${String(so)}`), { locationHint: 'apac' });
@@ -68,7 +69,7 @@ export async function nhanTep(
   ten: string,
   co: number,
   luong: ReadableStream<Uint8Array>,
-  han: Omit<typeof HAN, 'cho'> = HAN,
+  han: Omit<typeof HAN, 'cho' | 'ghi_r2'> = HAN,
   tin?: AbortSignal,
   coNguoiCho: () => boolean = () => false,
 ): Promise<KetQuaXuLy> {
@@ -79,8 +80,11 @@ export async function nhanTep(
     const dem = bo.noiDung();
     const dau = Date.now();
     let o = 0;
+    let choTu: number | undefined;
     for (;;) {
-      const con = dau + (coNguoiCho() ? han.ca_tep_dong : han.ca_tep) - Date.now();
+      choTu = coNguoiCho() ? (choTu ?? Date.now()) : undefined;
+      const het = choTu === undefined ? dau + han.ca_tep : Math.min(dau + han.ca_tep, Math.max(dau + han.ca_tep_dong, choTu + han.them_dong));
+      const con = het - Date.now();
       if (con <= 0) return QUA_CHAM;
       const r = await trongHan(doc.read(), Math.min(han.giua_mau, con), tin);
       if (r === HET_HAN) return QUA_CHAM;
@@ -109,6 +113,7 @@ function maLoiKhoa(e: unknown): MaLoi {
 }
 
 export interface YeuCauLuu extends NhanTep {
+  tai_khoan: string;
   thiet_bi: string;
   ten: string;
   boc: BocDek;
@@ -126,7 +131,7 @@ export class XuLyTep extends DurableObject<Env> {
   private hang: Promise<unknown> = Promise.resolve();
   private soCho = 0;
   // Mỗi thiết bị một tệp đang gửi: lần gửi mới huỷ lần cũ (app thử lại sau khi rớt mạng không phải chờ lần cũ hết hạn).
-  private readonly dangGui = new Map<string, AbortController>();
+  private readonly dangGui = new Map<string, { huy: AbortController; tai_khoan: string }>();
   // Số luồng tải xuống đang mở theo tài khoản.
   private readonly dangTai = new Map<string, number>();
 
@@ -164,9 +169,14 @@ export class XuLyTep extends DurableObject<Env> {
 
   // Tải lên: kiểm ⇒ băm khớp ⇒ mã hoá ⇒ ghi R2 `khoa_r2` (mỗi lần gửi một khoá, không bao giờ đè).
   async luuTep(y: YeuCauLuu, luong: ReadableStream<Uint8Array>): Promise<KetQuaXuLy> {
-    this.dangGui.get(y.thiet_bi)?.abort();
+    this.dangGui.get(y.thiet_bi)?.huy.abort();
+    this.dangGui.delete(y.thiet_bi);
+    if (Array.from(this.dangGui.values()).filter((g) => g.tai_khoan === y.tai_khoan).length >= GUI_MOI_TAI_KHOAN) {
+      void luong.cancel().catch(() => undefined);
+      return { ok: false, ma: 'qua_nhieu', chi_tiet: 'Tài khoản đang gửi tệp ở thiết bị khác.' };
+    }
     const huy = new AbortController();
-    this.dangGui.set(y.thiet_bi, huy);
+    this.dangGui.set(y.thiet_bi, { huy, tai_khoan: y.tai_khoan });
     try {
       return await this.lanLuot(
         luong,
@@ -182,7 +192,7 @@ export class XuLyTep extends DurableObject<Env> {
     } catch (e) {
       return { ok: false, ma: maLoiKhoa(e) };
     } finally {
-      if (this.dangGui.get(y.thiet_bi) === huy) this.dangGui.delete(y.thiet_bi);
+      if (this.dangGui.get(y.thiet_bi)?.huy === huy) this.dangGui.delete(y.thiet_bi);
     }
   }
 
@@ -193,7 +203,7 @@ export class XuLyTep extends DurableObject<Env> {
     // Lỗi được ném lại ở `await ghi` bên dưới; dòng này chỉ tránh "unhandled rejection" khi vòng ghi hỏng trước.
     ghi.catch(() => undefined);
     const w = ong.writable.getWriter();
-    const hen = setTimeout(() => void w.abort(new Error('r2_qua_han')).catch(() => undefined), HAN_GHI_R2);
+    const hen = setTimeout(() => void w.abort(new Error('r2_qua_han')).catch(() => undefined), HAN.ghi_r2);
     try {
       for await (const k of maHoaTep(dek, y, () => bo.noiDung())) await w.write(k);
       await w.close();
@@ -204,7 +214,15 @@ export class XuLyTep extends DurableObject<Env> {
     } finally {
       clearTimeout(hen);
     }
-    if ((await trongHan(ghi, HAN_GHI_R2)) === HET_HAN) throw new Error('r2_qua_han');
+    if ((await trongHan(ghi, HAN.ghi_r2)) === HET_HAN) throw new Error('r2_qua_han');
+  }
+
+  private async moKhoi(y: YeuCauDoc): Promise<{ khoi: ReturnType<typeof giaiMaTep>; dau: IteratorResult<Uint8Array<ArrayBuffer>, void> } | null> {
+    const dek = await nhapDek(await moBocDek(docKek(this.env.KEK_TEP), y.don_vi, y.boc));
+    const vat = await this.env.TEP.get(y.khoa_r2);
+    if (vat === null) return null;
+    const khoi = giaiMaTep(dek, y, vat.body as ReadableStream<Uint8Array>);
+    return { khoi, dau: await khoi.next() };
   }
 
   // Tải xuống: luồng bản rõ, mọi byte trả ra đã xác thực; mã lỗi nếu không mở được. Khối đầu giải mã TRƯỚC khi trả luồng (hỏng khoá/tệp ⇒ lỗi
@@ -225,14 +243,16 @@ export class XuLyTep extends DurableObject<Env> {
       else this.dangTai.delete(y.tai_khoan);
     };
     try {
-      const dek = await nhapDek(await moBocDek(docKek(this.env.KEK_TEP), y.don_vi, y.boc));
-      const vat = await this.env.TEP.get(y.khoa_r2);
-      if (vat === null) {
+      const viec = this.moKhoi(y);
+      const mo = await trongHan(viec, TAI_XUONG.mo);
+      if (mo === HET_HAN || mo === null) {
         tra();
-        return 'khong_tim_thay';
+        // R2 trả lời muộn ⇒ đóng luồng của nó, không để treo.
+        void viec.then((m) => m?.khoi.return()).catch(() => undefined);
+        return mo === null ? 'khong_tim_thay' : 'qua_nhieu';
       }
-      const khoi = giaiMaTep(dek, y, vat.body as ReadableStream<Uint8Array>);
-      let ke: IteratorResult<Uint8Array<ArrayBuffer>, void> | null = await khoi.next();
+      const { khoi } = mo;
+      let ke: IteratorResult<Uint8Array<ArrayBuffer>, void> | null = mo.dau;
       const het = Date.now() + TAI_XUONG.ca_tep;
       const datHen = (c: ReadableByteStreamController): void => {
         clearTimeout(hen);

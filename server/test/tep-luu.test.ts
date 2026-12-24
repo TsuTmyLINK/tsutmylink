@@ -8,8 +8,8 @@ import { LoiKhoa, bocDek, docKek, moBocDek, taoDek } from '../src/khoa-du-lieu';
 import { stubDonVi } from '../src/sao-luu';
 import module from '../src/gen/kiem-tep.wasm';
 import { BoKiemTep } from '../src/kiem-tep';
-import { TAI_XUONG, type XuLyTep, hex, nhanTep, stubXuLyTep } from '../src/xu-ly-tep';
-import { type DonViGia, GOC, chay, docTho, goi, lenh, phienCua, taoDonViGia, trangThai, uuid7 } from './tien-ich';
+import { HAN, TAI_XUONG, type XuLyTep, hex, nhanTep, stubXuLyTep } from '../src/xu-ly-tep';
+import { type DonViGia, GOC, chay, docTho, goi, kichHoat, lenh, phienCua, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
 const MIB = 1024 * 1024;
 
@@ -228,7 +228,7 @@ describe('không ai chặn được người khác', () => {
           c.enqueue(new Uint8Array(10));
         },
       });
-    const han = { giua_mau: 1000, ca_tep: 1500, ca_tep_dong: 200, mien: 60_000, toc_do: 1 };
+    const han = { giua_mau: 1000, ca_tep: 1500, ca_tep_dong: 200, them_dong: 0, mien: 60_000, toc_do: 1 };
     const do_ = async (cho: boolean): Promise<number> => {
       const dau = Date.now();
       expect(await nhanTep(new BoKiemTep(module), 'a.pdf', 1_000_000, cham(), han, undefined, () => cho)).toMatchObject({ ok: false, ma: 'qua_nhieu' });
@@ -236,6 +236,11 @@ describe('không ai chặn được người khác', () => {
     };
     expect(await do_(true)).toBeLessThan(1000);
     expect(await do_(false)).toBeGreaterThan(1400);
+    // Người chờ tới muộn: tệp đang nhận còn `them_dong` tính từ lúc đó, không bị cắt ngay.
+    const dau = Date.now();
+    await nhanTep(new BoKiemTep(module), 'a.pdf', 1_000_000, cham(), { ...han, ca_tep: 5000, them_dong: 400 }, undefined, () => Date.now() - dau > 500);
+    expect(Date.now() - dau).toBeGreaterThan(850);
+    expect(Date.now() - dau).toBeLessThan(2500);
   });
 
   it('mỗi tài khoản tối đa 3 luồng tải xuống đang mở; đọc xong, huỷ, hay ngừng đọc quá hạn đều trả chỗ', async () => {
@@ -274,6 +279,162 @@ describe('không ai chặn được người khác', () => {
     } finally {
       TAI_XUONG.ngung_doc = goc;
     }
+  });
+
+  it('huỷ giữa chừng trả chỗ tải xuống; R2 không trả lời ⇒ 429 và trả chỗ', async () => {
+    const dv = await taoDonViGia();
+    const vb = await taoVb(dv);
+    const id = uuid7();
+    expect((await taiLen(dv.tb.cong_chuc_a, vb, { id, than: pdf(3 * MIB) })).status).toBe(201);
+    const [d] = await sql<{ khoa_r2: string; sha256: string; co: number }>(dv, 'SELECT khoa_r2, sha256, co FROM tep WHERE id = ?', id);
+    const [boc] = await sql<{ kek: number; boc: string }>(dv, 'SELECT kek, boc FROM khoa_du_lieu');
+    if (d === undefined || boc === undefined) throw new Error('thiếu dòng');
+    const goc = TAI_XUONG.mo;
+    try {
+      await runInDurableObject(stubXuLyTep(env, dv.don_vi), async (o: XuLyTep) => {
+        const v = o as unknown as { env: Env; dangTai: Map<string, number> };
+        const y = { ...d, id, don_vi: dv.don_vi, tai_khoan: 'huy', boc };
+        const l = await o.docTep(y);
+        if (typeof l === 'string') throw new Error(l);
+        expect(v.dangTai.get('huy')).toBe(1);
+        const doc = l.getReader();
+        await doc.read();
+        await doc.cancel();
+        expect(v.dangTai.has('huy')).toBe(false);
+
+        const e = v.env;
+        TAI_XUONG.mo = 50;
+        v.env = { ...e, TEP: { get: () => new Promise(() => undefined) } as unknown as R2Bucket };
+        try {
+          expect(await o.docTep(y)).toBe('qua_nhieu');
+        } finally {
+          v.env = e;
+        }
+        expect(v.dangTai.has('huy')).toBe(false);
+      });
+    } finally {
+      TAI_XUONG.mo = goc;
+    }
+  });
+
+  it('hai thiết bị của CÙNG tài khoản gửi song song không huỷ nhau', async () => {
+    const dv = await taoDonViGia();
+    const vb = await taoVb(dv);
+    const hai = (await kichHoat(dv.don_vi, dv.tk.cong_chuc_a)).id;
+    const than = pdf(5000);
+    let gui: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const doDang = new ReadableStream<Uint8Array>({
+      start(c) {
+        gui = c;
+        c.enqueue(than.slice(0, 100));
+      },
+    });
+    const mot = taiLen(dv.tb.cong_chuc_a, vb, { than: doDang, sha256: await bam(than), co: '5000' });
+    await new Promise((x) => setTimeout(x, 300));
+    // Thiết bị thứ hai vào hàng trong lúc thiết bị thứ nhất còn đang gửi dở.
+    const nhi = taiLen(hai, vb, { than });
+    await new Promise((x) => setTimeout(x, 300));
+    gui?.enqueue(than.slice(100));
+    gui?.close();
+    expect([(await mot).status, (await nhi).status]).toEqual([201, 201]);
+  });
+
+  it('có người chờ thật trong hàng ⇒ tệp đang gửi chậm bị cắt, người chờ gửi được', async () => {
+    const dv = await taoDonViGia();
+    const vb = await taoVb(dv);
+    const goc = { ...HAN };
+    Object.assign(HAN, { ca_tep_dong: 300, them_dong: 300 });
+    try {
+      const cham = new ReadableStream<Uint8Array>({
+        async pull(c) {
+          await new Promise((x) => setTimeout(x, 50));
+          c.enqueue(new Uint8Array(10));
+        },
+      });
+      let xong = false;
+      const cu = taiLen(dv.tb.cong_chuc_a, vb, { than: cham, sha256: 'a'.repeat(64), co: '1000000' }).finally(() => {
+        xong = true;
+      });
+      await new Promise((x) => setTimeout(x, 800));
+      expect(xong).toBe(false); // chưa ai chờ ⇒ chưa bị cắt dù quá 300 ms
+      const luc = Date.now();
+      expect((await taiLen(dv.tb.van_thu, vb, { than: pdf(1000) })).status).toBe(201);
+      expect(Date.now() - luc).toBeLessThan(5000); // không phải chờ tới hạn tốc độ tối thiểu (15 giây)
+      expect(await loiCua(await cu)).toBe('qua_nhieu');
+    } finally {
+      Object.assign(HAN, goc);
+    }
+  });
+
+  it('ghi R2 treo ⇒ lần gửi hỏng sau hạn, hàng không kẹt, dòng giữ chỗ còn lại để dọn đối tượng ghi muộn', { timeout: 20_000 }, async () => {
+    const dv = await taoDonViGia();
+    const vb = await taoVb(dv);
+    const xl = stubXuLyTep(env, dv.don_vi);
+    const goc = HAN.ghi_r2;
+    HAN.ghi_r2 = 200;
+    let e: Env | undefined;
+    await runInDurableObject(xl, (o: XuLyTep) => {
+      const v = o as unknown as { env: Env };
+      e = v.env;
+      v.env = { ...v.env, TEP: { put: () => new Promise(() => undefined) } as unknown as R2Bucket };
+    });
+    try {
+      expect((await taiLen(dv.tb.cong_chuc_a, vb, { than: pdf(3000) })).status).toBe(500);
+    } finally {
+      HAN.ghi_r2 = goc;
+      await runInDurableObject(xl, (o: XuLyTep) => {
+        (o as unknown as { env: Env | undefined }).env = e;
+      });
+    }
+    const [cho] = await sql<{ khoa_r2: string; bo: number; co: number }>(dv, 'SELECT khoa_r2, bo, co FROM tep_cho');
+    expect(cho).toMatchObject({ bo: 1, co: 0 });
+    await env.TEP.put(cho?.khoa_r2 ?? '', 'ghi muộn');
+    expect((await taiLen(dv.tb.van_thu, vb, { than: pdf(1000) })).status).toBe(201);
+    await runInDurableObject(await stub(dv), (o: DonVi) => o.baoTri(Date.now() + 2 * 3_600_000));
+    expect(await env.TEP.head(cho?.khoa_r2 ?? '')).toBeNull();
+    expect(await doiTuongR2(dv)).toHaveLength(1);
+  });
+
+  it('nhiều lần gửi của một thiết bị đan nhau khi R2 chậm ⇒ một chỗ sống, tệp đã chốt không bao giờ mất đối tượng', async () => {
+    const dv = await taoDonViGia();
+    const vb = await taoVb(dv);
+    const tb = dv.tb.cong_chuc_a;
+    await sql(dv, "INSERT INTO tep_cho (khoa_r2, id, tai_khoan, thiet_bi, van_ban, co, sha256, luc) VALUES ('do', 'x', 'x', ?, 'x', 1, 'x', ?)", tb, Date.now());
+    await runInDurableObject(await stub(dv), async (o: DonVi) => {
+      const v = o as unknown as { env: Env };
+      const e = v.env;
+      const cham = {
+        delete: async (k: string | string[]) => {
+          await new Promise((x) => setTimeout(x, 100));
+          await e.TEP.delete(k);
+        },
+      } as unknown as R2Bucket;
+      v.env = { ...e, TEP: cham };
+      try {
+        const giu = async (): Promise<string> => {
+          const k = await o.giuChoTep(tb, { id: uuid7(), van_ban: vb, ten: 'a.pdf', co: 10, sha256: 'a'.repeat(64) });
+          if (!k.ok || k.trung) throw new Error('giữ chỗ hỏng');
+          await e.TEP.put(k.khoa_r2, 'x');
+          return k.khoa_r2;
+        };
+        const chot = (k: string) => o.chotTep(tb, k, { ten: 'a.pdf', mime: 'application/pdf' });
+        const hai = await Promise.all([giu(), giu()]);
+        const ba = giu();
+        await new Promise((x) => setTimeout(x, 30));
+        const giua = hai.map((k) => chot(k).ok);
+        const cuoi = await ba;
+        // Chỗ mới nhất chốt được; các chỗ cũ thì không.
+        expect(giua).toEqual([false, false]);
+        expect(chot(cuoi).ok).toBe(true);
+        await giu();
+      } finally {
+        v.env = e;
+      }
+    });
+    const con = await sql<{ khoa_r2: string }>(dv, 'SELECT khoa_r2 FROM tep WHERE da_xoa = 0');
+    expect(con).toHaveLength(1);
+    for (const c of con) expect(await env.TEP.head(c.khoa_r2)).not.toBeNull();
+    expect(await sql(dv, 'SELECT 1 FROM tep_cho WHERE bo = 0')).toHaveLength(1);
   });
 
   it('R2 lỗi lúc dọn ⇒ neo kiểm toán của ngày vẫn được ghi', async () => {
@@ -350,7 +511,9 @@ describe('đồng bộ, xoá, trần', () => {
     expect(await gui()).toBe('ap');
     // Một người gửi - xoá lặp lại chỉ tự khoá mình, không khoá cả đơn vị.
     await chen(1, 501 * MIB, uuid7(), 1);
-    await sql(dv, 'UPDATE tep SET nguoi_tai_len = ? WHERE da_xoa = 1 AND khoa_r2 IS NOT NULL', dv.tk.cong_chuc_a);
+    await sql(dv, 'UPDATE tep SET nguoi_tai_len = ?1, nguoi_xoa = ?2 WHERE da_xoa = 1 AND khoa_r2 IS NOT NULL', dv.tk.cong_chuc_a, dv.tk.van_thu);
+    expect(await gui()).toBe('ap');
+    await sql(dv, 'UPDATE tep SET nguoi_xoa = nguoi_tai_len WHERE da_xoa = 1');
     expect(await gui()).toBe('vuot_tran_tep');
     expect((await taiLen(dv.tb.van_thu, vb, { than: pdf(1000) })).status).toBe(201);
   });
