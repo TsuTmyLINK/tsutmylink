@@ -2,7 +2,7 @@
 // Thứ tự ở mỗi đường (sau CSRF/Access/tài khoản/tần suất của api.ts): quyền từ CSDL (quyen.ts) ⇒ ánh xạ tác nhân (`chu` ⇒ hệ thống; `quan_tri`
 // ⇒ tài khoản quản trị của đơn vị qua `gan_don_vi`) ⇒ binding có chưa ⇒ đầu vào + băm hành động (đường nhạy) ⇒ RPC ⇒ dòng kiểm toán.
 // Durable Object kiểm quyền LẦN NỮA theo quyen.json của máy chủ (vd. `quan_tri` đơn vị không cấp được vai trò `quan_tri`).
-import { chu, docThan, ghi, loi, raoChan, type DuongPhien, type KetQua, type NguPhien } from './chung';
+import { LoiApi, chu, docThan, ghi, loi, raoChan, type DuongPhien, type KetQua, type NguPhien } from './chung';
 import type { CongQuanTri, TacNhan, TraVe } from './env';
 import { ghiLo, tomTat } from './kiem-toan';
 import { LENH_NHAY, MAU_UUID_V7, laLenhNhay, laUuidV7, noiDungKhoiPhuc, noiDungLenh, noiDungTao, uuidV7, type KhoiTaoGui } from './lenh-don-vi';
@@ -51,6 +51,9 @@ const HTTP_LOI: Readonly<Record<string, number>> = {
   xung_dot: 409,
   trang_thai_sai: 409,
   qua_nhieu: 429,
+  tam_ngung: 503,
+  chuyen_chua_ro: 503,
+  da_chuyen_luot_khac: 409,
   loi_may_chu: 502,
 };
 
@@ -250,6 +253,18 @@ function thamSoKhoiPhuc(req: Request): Record<string, unknown> {
   return loi(400, 'than-khong-hop-le');
 }
 
+// Mất liên lạc với máy chủ đơn vị giữa lúc chuyển ⇒ cũng là "chưa rõ", không phải lỗi thường.
+function goiKhoiPhuc(api: CongQuanTri, tn: TacNhan, dv: string, bam: string, luong: ReadableStream<Uint8Array>, chuyen: boolean) {
+  return rpc(async () => {
+    try {
+      return await api.khoiPhuc(tn, dv, bam, luong, chuyen);
+    } catch (e) {
+      if (!chuyen) throw e;
+      return { ok: false as const, loi: 'chuyen_chua_ro' };
+    }
+  });
+}
+
 async function khoiPhuc(n: NguPhien, dv: string): Promise<KetQua> {
   const tn = chiChu(n, 'don_vi.khoi_phuc');
   const api = cong(n);
@@ -265,7 +280,14 @@ async function khoiPhuc(n: NguPhien, dv: string): Promise<KetQua> {
   const chuyen = t['chuyen'];
   const ly = lyDo(t['ly_do']);
   await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.khoi_phuc', dv, noiDungKhoiPhuc(bam, chuyen));
-  const kq = await rpc(() => api.khoiPhuc(tn, dv, bam, luong, chuyen));
+  let kq: Awaited<ReturnType<typeof goiKhoiPhuc>>;
+  try {
+    kq = await goiKhoiPhuc(api, tn, dv, bam, luong, chuyen);
+  } catch (e) {
+    // Đơn vị có thể đã sang bản khôi phục ⇒ vẫn phải để lại dấu vết.
+    if (e instanceof LoiApi && e.ma === 'chuyen-chua-ro') await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, { lyDo: ly, sau: { bam, chuyen, ket_qua: 'chua_ro' } });
+    throw e;
+  }
   const kt = await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, {
     lyDo: ly,
     sau: { bam, chuyen, do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, so_tai_khoan_thieu: kq.tai_khoan_thieu.length, thu_hoi_het: kq.thu_hoi_het === true, so_may_can_ma: kq.so_may_can_ma ?? 0 },

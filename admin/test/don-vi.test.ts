@@ -8,6 +8,7 @@ import { bamHanhDong, xuLyApi } from '../worker/api';
 import { maHttpRpc } from '../worker/don-vi';
 import type { Env } from '../worker/env';
 import { jsonChuan, laUuidV7, noiDungKhoiPhuc, noiDungLenh, noiDungTao } from '../worker/lenh-don-vi';
+import { thongDiepMa } from '../web/dom';
 import { bamHanhDong as bamWeb } from '../web/goi-api';
 import { kiemChuoi, type DongDaGhi } from '../worker/kiem-toan-bam';
 import { taoD1 } from './d1-gia';
@@ -244,6 +245,24 @@ describe('rà độc lập PR #139', () => {
     expect((await guiBan(chu, lon, { ly_do: '' })).j['loi']).toBe('ly-do');
     expect((await goi(chu, 'POST', `/nhay/api/don-vi/${DV_THU}/khoi-phuc`, {})).status).toBe(415);
     expect(gia.luot.filter((l) => l.ham === 'khoiPhuc')).toHaveLength(0);
+  });
+
+  it('khôi phục chưa rõ kết quả hoặc bị lượt khác chen ⇒ mã riêng có câu dặn không làm lại; chưa rõ thì vẫn ghi kiểm toán', async () => {
+    const bam = await bamHanhDong('don_vi.khoi_phuc', DV_THU, noiDungKhoiPhuc(BAM_BAN, true));
+    const gui = () => guiBan(chu, new Uint8Array(8), { chuyen: true, bam_hanh_dong: bam });
+    const truoc = kiemToan().length;
+    gia.tra.khoiPhuc = { ok: false, loi: 'da_chuyen_luot_khac' };
+    expect(await gui()).toMatchObject({ status: 409, j: { loi: 'da-chuyen-luot-khac' } });
+    expect(kiemToan()).toHaveLength(truoc);
+    gia.tra.khoiPhuc = { ok: false, loi: 'chuyen_chua_ro' };
+    expect(await gui()).toMatchObject({ status: 503, j: { loi: 'chuyen-chua-ro' } });
+    gia.tra.khoiPhuc = () => Promise.reject(new Error('mất liên lạc'));
+    expect(await gui()).toMatchObject({ status: 503, j: { loi: 'chuyen-chua-ro' } });
+    expect((await guiBan(chu, new Uint8Array(8))).status).toBe(502);
+    const dong = kiemToan().slice(truoc);
+    expect(dong).toHaveLength(2);
+    expect(dong[0]?.sau).toContain('chua_ro');
+    for (const ma of ['chuyen-chua-ro', 'da-chuyen-luot-khac']) expect(thongDiepMa(ma)).toContain('KHÔNG khôi phục lại');
   });
 
   it('hạ vai trò khỏi quan_tri / xoá tài khoản ⇒ dòng gắn bị gỡ cùng lô (nâng lại không tự có lại quyền đơn vị)', async () => {

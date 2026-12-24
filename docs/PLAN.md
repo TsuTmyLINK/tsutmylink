@@ -1127,6 +1127,13 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 ### Phase TT8 - Gia cố, pháp lý, ra mắt hệ thống tập trung
 
 - [ ] Rà độc lập opus toàn hệ (API, DO, quyền, giao thức, app, FCM); kiểm thử xâm nhập ma trận quyền bằng công cụ tự viết; sửa hết mức cao
+  - [x] Công cụ thử xâm nhập theo thời gian `server/test/xam-nhap.test.ts` (25/12/2026): lệnh ngẫu nhiên của mọi vai trò xen đổi quyền, khoá; đối chiếu từng người
+    thấy gì với bộ phán quyết viết tay. Chạy 3 hạt giống ở mỗi PR, chạy dài bằng `XAM_NHAP=<hạt>:<số hạt>:<số bước>`
+  - [x] Rà máy chủ + trang quản trị (25/12/2026): 0 cao, 1 vừa, 5 thấp. Đã sửa: trần theo số lệnh, niêm phong nơi cũ khi chuyển đơn vị, lịch sao lưu sống lại
+    sau khi chuyển, người lạ không làm D1 ghi, chọn rõ phạm vi Lãnh đạo. Rà lại bản sửa (0 cao, 3 vừa, 6 thấp) và sửa tiếp: hai lượt khôi phục chồng nhau,
+    nơi cũ đóng hẳn sau khi chuyển, tệp bị từ chối tính chung trần. Còn: trần lệnh hợp lệ chỉ đủ khi dùng gói trả phí (O8). Chấp nhận: suy ra khoá/mở khoá (THREAT_MODEL mục 4)
+  - [ ] Rà app + giao thức (25/12/2026): 0 cao, 2 vừa, 6 thấp ⇒ sửa ở mốc E
+  - [ ] FCM: rà khi làm TT5 mốc C (chờ O7)
 - [x] Tải thử: 1 đơn vị 50 tài khoản, 20.000 văn bản; đo p95 đồng bộ, thời gian kích hoạt, hạn mức Cloudflare (25/12/2026, `server/scripts/tai-thu.mjs`,
   máy chủ cục bộ workerd trên máy phát triển - staging gói Free chỉ cho 100.000 dòng ghi/ngày). Đẩy tới 50 máy: p50 26 ms, p95 42 ms. Kích hoạt + mở phiên 50 máy
   cùng lúc: p95 1,1 giây. Nối lại 50 máy cùng lúc: p95 1,0 giây. Ảnh chụp đầu 50 máy cùng lúc: 190 giây ⇒ 19,5 giây sau khi bỏ truy vấn con thừa và

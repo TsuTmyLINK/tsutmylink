@@ -29,7 +29,7 @@ async function guiLenh(req: Request, env: Env): Promise<Response> {
   await gioiHan(env.RL_TAI_KHOAN, dt.tai_khoan);
   await gioiHan(env.RL_DON_VI, dt.don_vi);
   const kq = await stubDonVi(env, dt.do_ten).apLenh(dt.thiet_bi, lo);
-  if (!kq.ok) throw new LoiApi('thu_hoi');
+  if (!kq.ok) throw new LoiApi(kq.loi, undefined, kq.cho_giay);
   return json({ v: V, ket_qua: kq.ket_qua });
 }
 
@@ -114,7 +114,7 @@ export default {
     try {
       return await dinhTuyen(req, env);
     } catch (e) {
-      if (e instanceof LoiApi) return loi(e.ma, e.chiTiet, e.ma === 'qua_nhieu' ? { 'retry-after': '60' } : {});
+      if (e instanceof LoiApi) return loi(e.ma, e.chiTiet, e.ma === 'qua_nhieu' ? { 'retry-after': String(e.choGiay ?? 60) } : e.ma === 'tam_ngung' ? { 'retry-after': '30' } : {});
       // Không ghi thông điệp lỗi (có thể chứa dữ liệu), chỉ tên lỗi.
       console.error(JSON.stringify({ su_kien: 'loi_khong_luong', ten: e instanceof Error ? e.name : 'khac' }));
       return loi('loi_may_chu');
