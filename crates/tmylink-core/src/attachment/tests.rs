@@ -611,3 +611,39 @@ fn thu_muc_zip_qua_lon_bi_tu_choi() {
         AttachmentError::BadType
     );
 }
+
+/// `zip` lùi về EOCD trước khi EOCD cuối không dùng được ⇒ bộ kiểm có thể nhìn thư mục sạch trong khi trình đọc khác thấy macro.
+#[test]
+fn eocd_cuoi_khong_nhat_quan_bi_tu_choi() {
+    let sach = docx();
+    let macro_ = zip_of(&["[Content_Types].xml", "word/document.xml", "word/vbaProject.bin"]);
+    // ZIP sạch, nối ZIP có macro (đã dời địa chỉ thư mục), EOCD cuối khai đĩa số `dia`.
+    let noi = |dia: u16| {
+        let mut b = [sach.as_slice(), macro_.as_slice()].concat();
+        let at = b.len() - 22;
+        let start = u32::from_le_bytes([b[at + 16], b[at + 17], b[at + 18], b[at + 19]]);
+        let moi = start + u32::try_from(sach.len()).unwrap();
+        b.splice(at + 16..at + 20, moi.to_le_bytes());
+        b.splice(at + 4..at + 6, dia.to_le_bytes());
+        b
+    };
+    assert!(validate("a.docx", &noi(0)).is_err());
+    assert_eq!(validate("a.docx", &noi(1)).err(), Some(AttachmentError::BadType));
+
+    // EOCD rỗng nối sau tệp sạch; byte thừa sau EOCD; ghi chú khai dài hơn tệp.
+    let mut rong = sach.clone();
+    rong.extend_from_slice(b"PK\x05\x06");
+    rong.extend_from_slice(&[0; 18]);
+    let mut thua = sach.clone();
+    thua.push(0);
+    let mut ghi_chu = sach.clone();
+    let n = ghi_chu.len();
+    ghi_chu[n - 2] = 9;
+    for b in [&rong, &thua, &ghi_chu] {
+        assert_eq!(validate("a.docx", b).err(), Some(AttachmentError::BadType));
+    }
+
+    // Ghi chú cuối tệp khai đúng độ dài vẫn nhận.
+    ghi_chu.extend_from_slice(b"ghi chu 9");
+    assert!(validate("a.docx", &ghi_chu).is_ok());
+}

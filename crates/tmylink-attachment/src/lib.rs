@@ -346,51 +346,42 @@ fn check_ole(b: &[u8], streams: &[&str]) -> Result<(), AttachmentError> {
     Ok(())
 }
 
-/// Số mục khai trong bản ghi cuối thư mục trung tâm (EOCD) ≤ [`MAX_ZIP_ENTRIES`] - đọc TRƯỚC khi `ZipArchive` phân tích cả
-/// thư mục (tệp 20 MiB có thể khai hàng trăm nghìn mục). ZIP64 (`0xFFFF` hoặc có bộ định vị EOCD64 ngay trước) ⇒ không
-/// nhận (tệp Office cỡ này không cần).
-fn eocd_entries_ok(b: &[u8]) -> bool {
-    let start = b.len().saturating_sub(22 + 65_535);
-    let Some(pos) = b[start..].windows(4).rposition(|w| w == b"PK\x05\x06") else {
+/// Bản ghi cuối thư mục trung tâm (EOCD) cuối cùng của tệp phải tự nhất quán và trong trần - kiểm TRƯỚC khi `ZipArchive` phân tích cả
+/// thư mục (chép tên, trường phụ, ghi chú của mọi mục ra heap; máy chủ chạy bộ kiểm trong WebAssembly có trần bộ nhớ).
+/// - Một đĩa, số mục ≤ [`MAX_ZIP_ENTRIES`], thư mục ≤ [`MAX_ZIP_DIR`]; ZIP64 (`0xFFFF` hoặc có bộ định vị EOCD64 ngay trước) ⇒ không nhận.
+/// - Thư mục bắt đầu bằng một mục, kết thúc SÁT EOCD; ghi chú kết thúc đúng cuối tệp. Thiếu các điều này, `zip` lặng lẽ lùi về một EOCD
+///   trước đó: bộ kiểm nhìn một thư mục khác với thư mục vừa kiểm và khác với trình đọc khác (giấu được macro, vượt được trần).
+fn eocd_ok(b: &[u8]) -> bool {
+    let from = b.len().saturating_sub(22 + 65_535);
+    let Some(pos) = b[from..].windows(4).rposition(|w| w == b"PK\x05\x06") else {
         return false;
     };
-    let at = start + pos;
+    let at = from + pos;
     if at >= 20 && b[at - 20..].starts_with(b"PK\x06\x07") {
         return false;
     }
-    let e = &b[at..];
-    match (e.get(8..10), e.get(10..12)) {
-        (Some(disk), Some(total)) => {
-            let (disk, total) = (
-                u16::from_le_bytes([disk[0], disk[1]]),
-                u16::from_le_bytes([total[0], total[1]]),
-            );
-            disk == total && total != u16::MAX && usize::from(total) <= MAX_ZIP_ENTRIES && zip_dir_ok(e, at)
-        }
-        _ => false,
-    }
-}
-
-/// Thư mục trung tâm ≤ [`MAX_ZIP_DIR`]: `ZipArchive` chép tên, trường phụ, ghi chú của mọi mục ra heap (máy chủ chạy bộ kiểm trong
-/// WebAssembly có trần bộ nhớ). Kiểm cả cỡ khai lẫn khoảng cách thật từ đầu thư mục tới EOCD (`at`) vì cỡ khai có thể gian.
-fn zip_dir_ok(eocd: &[u8], at: usize) -> bool {
-    let u32_at = |i: usize| {
-        eocd.get(i..i + 4)
-            .and_then(|b| <[u8; 4]>::try_from(b).ok())
-            .and_then(|b| usize::try_from(u32::from_le_bytes(b)).ok())
+    let Some(e) = b[at..].first_chunk::<22>() else {
+        return false;
     };
-    match (u32_at(12), u32_at(16)) {
-        (Some(size), Some(start)) => {
-            size <= MAX_ZIP_DIR && at.checked_sub(start).is_some_and(|real| real <= MAX_ZIP_DIR)
-        }
-        _ => false,
-    }
+    let u16_at = |i: usize| usize::from(u16::from_le_bytes([e[i], e[i + 1]]));
+    let u32_at = |i: usize| usize::try_from(u32::from_le_bytes([e[i], e[i + 1], e[i + 2], e[i + 3]])).ok();
+    let (Some(size), Some(start)) = (u32_at(12), u32_at(16)) else {
+        return false;
+    };
+    u16_at(4) == 0
+        && u16_at(6) == 0
+        && u16_at(8) == u16_at(10)
+        && u16_at(10) <= MAX_ZIP_ENTRIES
+        && size <= MAX_ZIP_DIR
+        && start.checked_add(size) == Some(at)
+        && b[start..].starts_with(b"PK\x01\x02")
+        && at + 22 + u16_at(20) == b.len()
 }
 
 /// Office Open XML: thư mục trung tâm ZIP hợp lệ, có `[Content_Types].xml` + phần chính đúng loại; không có macro VBA,
 /// ActiveX, mục mã hoá; số mục và tổng cỡ giải nén khai báo có trần. Không giải nén byte nào.
 fn check_ooxml(b: &[u8], part: &str) -> Result<(), AttachmentError> {
-    if !b.starts_with(b"PK\x03\x04") || !eocd_entries_ok(b) {
+    if !b.starts_with(b"PK\x03\x04") || !eocd_ok(b) {
         return Err(AttachmentError::BadType);
     }
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(b)).map_err(|_| AttachmentError::BadType)?;
