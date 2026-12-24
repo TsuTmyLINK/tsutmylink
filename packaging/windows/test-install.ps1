@@ -78,6 +78,7 @@ if (-not $first.WaitForExit(30000)) { throw 'Nút X không đóng app khi không
 Write-Host '== Mở bằng --tray khi không ở chế độ Đơn vị: không hiện cửa sổ, xoá mục khởi động, tự thoát'
 Set-ItemProperty $run TsuTmyLINK "`"$exe`" --tray"
 $hidden = Start-Process -FilePath $exe -ArgumentList '--tray' -PassThru
+$null = $hidden.Handle # giữ handle để đọc được mã thoát sau khi tiến trình kết thúc
 $end = (Get-Date).AddSeconds(90)
 while (-not $hidden.HasExited) {
   if ((Get-Date) -gt $end) { throw 'App mở ẩn không tự thoát sau 90 giây (HomeShell không được dựng khi cửa sổ ẩn?)' }

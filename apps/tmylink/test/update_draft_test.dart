@@ -60,6 +60,23 @@ void main() {
     expect(p.docs.all, isEmpty, reason: 'không tự ghi bản ghi thật khi người dùng chưa bấm Lưu');
   });
 
+  testWidgets('ẩn xuống khay khi đang sửa dở ⇒ ghi nháp; mở lại cửa sổ ⇒ bỏ nháp, biểu mẫu còn nguyên', (tester) async {
+    final p = FakePlatform(docs: sampleDocuments(empty: true));
+    final tray = p.tray = FakeTray();
+    await pumpApp(tester, platform: p);
+    await openDocuments(tester);
+    await tester.tap(_key('doc-add').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(_key('doc-summary'), 'Kế hoạch giả đang gõ dở');
+    tray.visible.value = false;
+    await tester.pumpAndSettle();
+    expect(DocumentDraft.fromJson(p.docs.drafts[documentFormDraftSlot]!)!.texts['summary'], 'Kế hoạch giả đang gõ dở');
+    tray.visible.value = true;
+    await tester.pumpAndSettle();
+    expect(p.docs.drafts, isEmpty);
+    expect(find.text('Kế hoạch giả đang gõ dở'), findsOneWidget);
+  });
+
   testWidgets('mở biểu mẫu mà chưa sửa gì ⇒ không ghi nháp', (tester) async {
     final p = await _editingThenLocked(tester, type: false);
     await _installNow(tester, p);

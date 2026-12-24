@@ -78,6 +78,26 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('rời đơn vị khi đang đồng bộ ⇒ tắt khay, xoá mục khởi động, về Trên máy', (tester) async {
+      final u = unitPlatform();
+      final tray = u.platform.tray = FakeTray();
+      await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
+      u.engine.emit(UnitEventKind.online);
+      await tester.pumpAndSettle();
+      tray.calls.clear();
+      final leaving = u.platform.unitData!.leave();
+      await tester.pump(const Duration(milliseconds: 100));
+      await leaving;
+      await tester.pumpAndSettle();
+      expect(tray.calls, containsAllInOrder(['enabled=false', 'autostart=false']));
+      expect(find.byKey(const ValueKey('unit-mode-switch')), findsNothing);
+    });
+
+    testWidgets('bị thu hồi mà app đóng trước khi kịp báo ⇒ lần mở sau báo một lần', (tester) async {
+      final (_, s) = await pumpApp(tester, platform: FakePlatform(), prefs: {'unit.revoked_unread': true});
+      expect(s.unitRevokedUnread, isFalse);
+    });
+
     testWidgets('đọc hồ sơ lỗi tạm thời khi đang chạy ⇒ giữ nguyên chế độ Đơn vị + khay', (tester) async {
       final u = unitPlatform();
       final tray = u.platform.tray = FakeTray();

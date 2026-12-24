@@ -83,26 +83,29 @@ LangString MsgSwapFailed ${LANG_VIETNAMESE} "Không thay được bản đang c�
 LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã hoá) được GIỮ LẠI ở %APPDATA%\${COMPANY}\${PRODUCT}."
 
 !macro DoiAppDong
-  ; Chế độ Đơn vị: app chạy ẩn ở khay cả ngày ⇒ nhờ nó thoát (app chỉ nghe khi đang ẩn - windows/runner/single_instance.h), chờ tối đa
-  ; 10 giây. Đang hiện cửa sổ thì app bỏ qua, người dùng tự đóng.
-  FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
-  ${If} $0 <> 0
-    System::Call 'user32::RegisterWindowMessageW(w "TsuMIND.TmyLINK.QuitIfHidden") i .r1'
-    System::Call 'user32::PostMessageW(p r0, i r1, p 0, p 0) i .r2'
-    ${For} $2 1 20
-      FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
-      ${If} $0 = 0
-        Sleep 1000 ; cửa sổ mất trước tiến trình - chờ nhả tệp
-        ${Break}
-      ${EndIf}
-      Sleep 500
-    ${Next}
-  ${EndIf}
-  ; Ghi đè/xoá tệp của app đang chạy sẽ hỏng giữa chừng ⇒ chờ người dùng đóng app (chế độ /S: thôi, mã thoát 2).
+  ; Ghi đè/xoá tệp của app đang chạy sẽ hỏng giữa chừng ⇒ app phải đóng trước. Chế độ Đơn vị: app chạy ẩn ở khay cả ngày ⇒ nhờ nó thoát
+  ; (chỉ đồng ý khi đang ẩn - windows/runner/single_instance.h). Đang hiện cửa sổ: người dùng tự đóng; /S: thôi, mã thoát 2.
+  System::Call 'user32::RegisterWindowMessageW(w "TsuMIND.TmyLINK.QuitIfHidden") i .r1'
   ${Do}
     FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
     ${If} $0 = 0
       ${Break}
+    ${EndIf}
+    StrCpy $3 0
+    System::Call 'user32::SendMessageTimeoutW(p r0, i r1, p 0, p 0, i 2, i 5000, *p .r3) p .r2'
+    ${If} $2 <> 0
+    ${AndIf} $3 = 1
+      ${For} $2 1 20
+        Sleep 500
+        FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
+        ${If} $0 = 0
+          Sleep 1000 ; cửa sổ mất trước tiến trình - chờ nhả tệp
+          ${Break}
+        ${EndIf}
+      ${Next}
+      ${If} $0 = 0
+        ${Break}
+      ${EndIf}
     ${EndIf}
     IfSilent 0 +3
       SetErrorLevel 2

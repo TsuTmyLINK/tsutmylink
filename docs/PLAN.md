@@ -1059,6 +1059,9 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > chưa thoát; lỗi đọc hồ sơ tạm thời ⇒ giữ nguyên + thử lại giãn dần (5 giây tới 5 phút); thu hồi khi ẩn/khoá ⇒ báo khi mở lại; bộ cài/gỡ nhờ app
 > đang ẩn tự thoát (chờ 10 giây; `/S` không tự mở lại app - APP_INTEGRITY 2.7.2 - khay có lại ở lần đăng nhập kế); bản mở sau chờ bản đầu xác nhận;
 > tooltip báo khi đồng bộ đã dừng. `tray_test.dart` 17 ca.
+> Lượt 2 ĐẠT CÓ GÓP Ý (0 cao, 1 TB, 6 thấp) ⇒ sửa hết: rời đơn vị khi đang đồng bộ không tắt khay (lỗi có sẵn: `leave` báo trước khi xoá hồ sơ);
+> thử lại giãn dần đúng; cờ thu hồi lưu bền; ẩn xuống khay ghi nháp biểu mẫu; bộ cài hỏi app ở mỗi lần Thử lại; bản đầu treo ⇒ báo người dùng,
+> không mở bản hai. `tray_test.dart` 19 ca. CI chưa phủ: bộ cài `/S` khi app đang ẩn (cần máy đã kích hoạt) ⇒ gộp vào 👤 nghiệm thu.
 > **B3c - Android chạy nền**: WorkManager 15 phút (khi không có FCM) mở `UnitSync` ngắn ⇒ kéo + hiện thông báo + gửi `da_toi` rồi dừng; cần
 > kênh khoá thiết bị đăng ký được ở engine nền (hiện ở `MainActivity`), chặn hai `UnitSync` cùng bản đệm trong một tiến trình (giao diện mở thì
 > tác vụ nền bỏ lượt - tránh `4000` thay thế lẫn nhau); khoá Android `setUnlockedDeviceRequired` ⇒ máy đang khoá màn hình không ký được ⇒ lượt

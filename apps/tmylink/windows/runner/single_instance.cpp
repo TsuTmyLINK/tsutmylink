@@ -5,7 +5,8 @@ namespace {
 constexpr wchar_t kMutexName[] = L"Local\\TsuMIND.TmyLINK.Instance";
 constexpr DWORD kStepMs = 200;
 constexpr UINT kAckTimeoutMs = 2000;
-constexpr ULONGLONG kMaxWaitMs = 15000;
+constexpr ULONGLONG kMaxWaitMs = 15000;       // bản kia không có cửa sổ (đang mở hoặc đang thoát)
+constexpr ULONGLONG kMaxWaitWindowMs = 45000;  // bản kia có cửa sổ nhưng chưa trả lời (máy chậm lúc đăng nhập)
 
 }  // namespace
 
@@ -25,9 +26,12 @@ bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool
   const DWORD error = ::GetLastError();
   // Từ chối truy cập = bản đang chạy có quyền cao hơn (quản trị) ⇒ vẫn là "đã có bản chạy".
   if (mutex == nullptr ? error != ERROR_ACCESS_DENIED : error != ERROR_ALREADY_EXISTS) return true;
-  const ULONGLONG end = ::GetTickCount64() + kMaxWaitMs;
-  while (::GetTickCount64() < end) {
-    if (const HWND window = ::FindWindowW(window_class, title)) {
+  const ULONGLONG start = ::GetTickCount64();
+  bool has_window = false;
+  while (::GetTickCount64() - start < (has_window ? kMaxWaitWindowMs : kMaxWaitMs)) {
+    const HWND window = ::FindWindowW(window_class, title);
+    has_window = window != nullptr;
+    if (window) {
       bool done = !show;
       if (show) {
         DWORD pid = 0;
@@ -50,6 +54,14 @@ bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool
       if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED) return true;
     }
   }
-  // Bản kia treo: vẫn cho mở, không để người dùng mất lối vào app.
+  if (has_window) {
+    // Mở bản hai lúc này là hai bộ đồng bộ trên cùng kho ⇒ nói rõ cho người dùng thay vì tự mở.
+    ::MessageBoxW(nullptr,
+                  L"Tsu Tmy LINK đang chạy nhưng không phản hồi.\n\nMở Trình quản lý Tác vụ (Ctrl+Shift+Esc), kết thúc "
+                  L"Tsu Tmy LINK rồi mở lại app.",
+                  title, MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
+    return false;
+  }
+  // Tiến trình kia còn mà không có cửa sổ: vẫn cho mở, không để người dùng mất lối vào app.
   return true;
 }

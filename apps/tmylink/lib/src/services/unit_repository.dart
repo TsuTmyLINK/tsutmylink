@@ -456,10 +456,14 @@ final class UnitRepository extends ChangeNotifier {
   /// Rời đơn vị trên máy này: dừng, xoá bản đệm + khoá + hồ sơ. Máy chủ giữ thiết bị tới khi quản trị thu hồi.
   Future<void> leave() async {
     await stop();
-    await activator.leave();
-    _halt = null;
-    _set(const UnitStatus(UnitPhase.inactive));
-    _bump();
+    try {
+      await activator.leave();
+    } finally {
+      // `stop` đã báo `inactive` TRƯỚC khi hồ sơ bị xoá ⇒ luôn báo lần nữa để giao diện đọc lại hồ sơ.
+      _halt = null;
+      _set(const UnitStatus(UnitPhase.inactive));
+      _bump();
+    }
   }
 
   UnitEngine _need() => _engine ?? (throw StateError('chế độ Đơn vị chưa chạy'));

@@ -54,6 +54,7 @@ class _TmyAppState extends State<TmyApp> {
   DirectoryRepository? _repository;
   Future<void> _applying = Future.value();
   final _unsaved = UnsavedWork();
+  Future<void> _drafts = Future.value();
   late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
 
   /// Máy không bật PIN thì không bao giờ khoá ⇒ thêm lượt dọn bản tạm cũ mỗi khi app quay lại trước (ADR-0016).
@@ -143,8 +144,12 @@ class _TmyAppState extends State<TmyApp> {
   }
 
   void _onTrayWindow() {
-    _lock?.setWindowVisible(widget.platform.tray.windowVisible.value);
+    final visible = widget.platform.tray.windowVisible.value;
+    _lock?.setWindowVisible(visible);
     _wakeFrame();
+    // App ẩn có thể bị thoát mà người dùng không thấy biểu mẫu dở (menu khay, bộ cài, tắt máy) ⇒ ghi nháp như lúc tự cập nhật; mở
+    // lại cửa sổ thì biểu mẫu vẫn còn, bỏ nháp.
+    _drafts = _drafts.then((_) => visible ? _unsaved.discardSaved() : _unsaved.saveAll()).onError((_, _) {});
   }
 
   /// Khi vòng đời là `hidden`, Flutter không vẽ khung ⇒ `HomeShell` (nơi mở đồng bộ chế độ Đơn vị) không được dựng lúc app khởi động

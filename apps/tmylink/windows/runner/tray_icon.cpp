@@ -116,8 +116,9 @@ std::optional<LRESULT> TrayIcon::OnMessage(UINT message, WPARAM wparam, LPARAM l
     return kShowWindowAck;
   }
   if (message == QuitIfHiddenMessage()) {
-    if (hidden_) ::PostMessageW(hwnd_, kQuitMessage, 0, 0);
-    return 0;
+    if (!hidden_ || !::IsWindowEnabled(hwnd_)) return 0;
+    ::PostMessageW(hwnd_, kQuitMessage, 0, 0);
+    return kQuitAck;
   }
   if (message == taskbar_created_) {
     // Explorer khởi động (lại): mọi biểu tượng khay cũ đã mất.

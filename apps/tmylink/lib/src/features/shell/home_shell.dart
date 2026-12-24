@@ -63,9 +63,6 @@ class _HomeShellState extends State<HomeShell> {
   TrayIcon? _tray;
   AppLockController? _lock;
 
-  /// Bị thu hồi nhưng chưa báo được (cửa sổ ẩn ở khay hoặc app đang khoá).
-  bool _revokedUnread = false;
-
   /// Đọc hồ sơ / mở đồng bộ lỗi tạm thời ⇒ thử lại, giãn dần.
   Timer? _unitRetry;
   int _unitRetries = 0;
@@ -97,6 +94,8 @@ class _HomeShellState extends State<HomeShell> {
       _tray = AppScope.of(context).platform.tray..windowVisible.addListener(_onTrayWindow);
       _lock = AppScope.of(context).lock..addListener(_showRevoked);
       _settings = AppScope.of(context).settings..addListener(_onSettings);
+      // Bị thu hồi lúc ẩn/khoá rồi app đóng trước khi kịp báo.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showRevoked());
     }
     // Bấm thông báo nhắc việc ⇒ sang Sổ văn bản (màn khoá app, nếu bật, vẫn che phía trên).
     final next = AppScope.of(context).reminders.openDocuments;
@@ -131,11 +130,13 @@ class _HomeShellState extends State<HomeShell> {
     final data = _unitData;
     if (data == null || !mounted) return;
     final phase = data.status.phase;
-    if (phase == _unitPhase) return;
+    // Rời đơn vị: pha đã là `inactive` từ lúc dừng, hồ sơ xoá xong mới báo lần hai ⇒ còn giữ `_unit` thì đọc lại.
+    if (phase == _unitPhase && !(phase == UnitPhase.inactive && _unit != null)) return;
     _unitPhase = phase;
+    if (phase == UnitPhase.online) _unitRetries = 0;
     if (phase == UnitPhase.revoked) {
       unawaited(AppScope.of(context).settings.setUnitModeOn(false));
-      _revokedUnread = true;
+      unawaited(AppScope.of(context).settings.setUnitRevokedUnread(true));
       _showRevoked();
     }
     final stopped = switch (phase) {
@@ -149,8 +150,10 @@ class _HomeShellState extends State<HomeShell> {
   /// Báo thu hồi khi người dùng nhìn thấy được - không để thông báo tự hết trong cửa sổ ẩn hay sau màn khoá.
   void _showRevoked() {
     final lock = _lock;
-    if (!mounted || !_revokedUnread || lock == null || lock.locked || !lock.windowVisible) return;
-    _revokedUnread = false;
+    final settings = _settings;
+    if (!mounted || lock == null || settings == null || lock.locked || !lock.windowVisible) return;
+    if (!settings.unitRevokedUnread) return;
+    unawaited(settings.setUnitRevokedUnread(false));
     showWarning(context, AppLocalizations.of(context).uwRevokedNotice);
   }
 
@@ -170,7 +173,10 @@ class _HomeShellState extends State<HomeShell> {
       if (!mounted) return;
       unawaited(_loadUnitProfile());
       // Chỉ khi chưa từng mở được: dừng có lý do (thu hồi, cần xác thực...) thì không tự mở lại.
-      if (_unitData?.status.phase == UnitPhase.inactive) unawaited(_startUnit());
+      final data = _unitData;
+      if (data == null || data.running) return;
+      final phase = data.status.phase;
+      if (phase == UnitPhase.inactive || phase == UnitPhase.connecting) unawaited(_startUnit());
     });
   }
 
@@ -211,7 +217,6 @@ class _HomeShellState extends State<HomeShell> {
     UnitProfile? profile;
     try {
       profile = await unit.current();
-      _unitRetries = 0;
     } on Object {
       // Lỗi đọc tạm thời KHÔNG phải đã rời đơn vị: giữ nguyên trang, thông báo, khay; thử lại sau.
       _retryUnit();

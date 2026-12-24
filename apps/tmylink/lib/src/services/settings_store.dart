@@ -41,6 +41,7 @@ class SettingsStore extends ChangeNotifier {
   static const _kUnitMode = 'unit.mode_on';
   static const _kUnitAlerts = 'unit.alerts.v1';
   static const _kUnitAutostart = 'unit.autostart';
+  static const _kUnitRevokedUnread = 'unit.revoked_unread';
   static const _kUnitTrayExplained = 'unit.tray_explained';
 
   /// Chu kỳ giám sát (phút) - khớp `INTERVAL_CHOICES_MIN` của lõi; WorkManager không chạy dưới 15 phút.
@@ -156,6 +157,10 @@ class SettingsStore extends ChangeNotifier {
     await _prefs.setBool(_kUnitAutostart, v);
     notifyListeners();
   }
+
+  /// Bị thu hồi khỏi đơn vị mà chưa báo được người dùng (cửa sổ ẩn, app khoá, app đóng).
+  bool get unitRevokedUnread => _prefs.getBool(_kUnitRevokedUnread) ?? false;
+  Future<void> setUnitRevokedUnread(bool v) => _prefs.setBool(_kUnitRevokedUnread, v);
 
   /// Đã báo một lần rằng đóng cửa sổ chỉ thu app xuống khay.
   bool get unitTrayExplained => _prefs.getBool(_kUnitTrayExplained) ?? false;
