@@ -143,7 +143,7 @@ class _HomeShellState extends State<HomeShell> {
     if (phase == UnitPhase.online) _unitRetries = 0;
     if (phase == UnitPhase.revoked) {
       unawaited(AppScope.of(context).settings.setUnitModeOn(false));
-      unawaited(AppScope.of(context).settings.setUnitRevokedUnread(true));
+      unawaited(AppScope.of(context).settings.setUnitRevokedUnread(true, unsent: _unit?.snapshot?.unsent ?? 0));
       _showRevoked();
     }
     if (_temporary(data.status)) _retryUnit();
@@ -161,8 +161,10 @@ class _HomeShellState extends State<HomeShell> {
     final settings = _settings;
     if (!mounted || lock == null || settings == null || lock.locked || !lock.windowVisible) return;
     if (!settings.unitRevokedUnread) return;
+    final unsent = settings.unitRevokedUnsent;
     unawaited(settings.setUnitRevokedUnread(false));
-    showWarning(context, AppLocalizations.of(context).uwRevokedNotice);
+    final l = AppLocalizations.of(context);
+    showWarning(context, unsent > 0 ? l.uwRevokedNoticeUnsent(unsent) : l.uwRevokedNotice);
   }
 
   Future<void> _startUnit() async {
@@ -173,9 +175,8 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  /// Android: lượt nền chưa nhả bản đệm, hoặc đang dọn dữ liệu vì thu hồi ⇒ đọc lại hồ sơ + thử mở lại sau.
-  static bool _temporary(UnitStatus s) =>
-      s.phase == UnitPhase.failed && (s.code == 'unit.busy' || s.code == 'unit.not_activated');
+  /// Android: lượt nền chưa nhả bản đệm ⇒ đọc lại hồ sơ + thử mở lại sau.
+  static bool _temporary(UnitStatus s) => s.phase == UnitPhase.failed && s.code == 'unit.busy';
 
   void _retryUnit() {
     if (!mounted || (_unitRetry?.isActive ?? false)) return;
@@ -331,7 +332,11 @@ class _HomeShellState extends State<HomeShell> {
     final l = AppLocalizations.of(context);
     final data = _unitData;
     if (data == null) return;
-    if (!await confirmDanger(context, title: l.unitLeaveTitle, body: l.unitLeaveBody, action: l.unitLeave)) return;
+    // Bộ máy dừng (khoá mất, cần xác thực) thì không đọc được hàng đợi ⇒ dùng số ở lần đọc cuối.
+    final unsent = data.running ? await data.unsentWork() : _unit?.snapshot?.unsent ?? 0;
+    if (!mounted) return;
+    final body = unitLeaveText(l, unsent);
+    if (!await confirmDanger(context, title: l.unitLeaveTitle, body: body, action: l.unitLeave)) return;
     await data.leave();
     if (!mounted) return;
     await AppScope.of(context).settings.setUnitModeOn(false);

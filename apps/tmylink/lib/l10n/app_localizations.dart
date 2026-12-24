@@ -3457,8 +3457,14 @@ abstract class AppLocalizations {
   /// No description provided for @unitLeaveBody.
   ///
   /// In vi, this message translates to:
-  /// **'Bản sao dữ liệu đơn vị và khoá thiết bị trên máy này bị xoá; dữ liệu trên máy chủ không đổi. Muốn dùng lại cần mã kích hoạt mới. Báo quản trị đơn vị thu hồi thiết bị.'**
+  /// **'Bản sao dữ liệu đơn vị và khoá thiết bị trên máy này bị xoá, kể cả thao tác và tệp chưa gửi hoặc bị từ chối; dữ liệu trên máy chủ không đổi. Muốn dùng lại cần mã kích hoạt mới. Báo quản trị đơn vị thu hồi thiết bị.'**
   String get unitLeaveBody;
+
+  /// No description provided for @unitLeaveUnsent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {count} thao tác hoặc tệp chưa gửi lên máy chủ. Rời đơn vị bây giờ thì các mục này mất hẳn.'**
+  String unitLeaveUnsent(int count);
 
   /// No description provided for @unitLeft.
   ///
@@ -3639,6 +3645,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đang nối tới máy chủ đơn vị.'**
   String get uwSyncConnectingBody;
+
+  /// No description provided for @uwSyncKeyBusyBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoá thiết bị trên máy này tạm thời chưa dùng được nên chưa nối được máy chủ. App tự thử lại; nếu kéo dài, hãy khởi động lại máy. Thao tác của bạn vẫn được giữ ở mục Chưa gửi.'**
+  String get uwSyncKeyBusyBody;
 
   /// No description provided for @uwSyncOfflineBody.
   ///
@@ -3856,6 +3868,12 @@ abstract class AppLocalizations {
   /// **'Khoá thiết bị không còn dùng được (màn khoá của máy vừa đổi). Rời đơn vị trên máy này rồi xin quản trị đơn vị mã kích hoạt mới.'**
   String get uwBannerKeyLost;
 
+  /// No description provided for @uwBannerKeyMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy khoá thiết bị trên máy này. Bấm Thử lại; vẫn không được thì khởi động lại máy, sau cùng mới rời đơn vị và xin mã kích hoạt mới.'**
+  String get uwBannerKeyMissing;
+
   /// No description provided for @uwBannerReplaced.
   ///
   /// In vi, this message translates to:
@@ -3891,6 +3909,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Máy này đã bị thu hồi khỏi đơn vị. Dữ liệu đơn vị trên máy đã xoá; app về chế độ Trên máy.'**
   String get uwRevokedNotice;
+
+  /// No description provided for @uwRevokedNoticeUnsent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này đã bị thu hồi khỏi đơn vị. Dữ liệu đơn vị trên máy đã xoá, trong đó có {count} thao tác hoặc tệp chưa kịp gửi; app về chế độ Trên máy.'**
+  String uwRevokedNoticeUnsent(int count);
 
   /// No description provided for @uwLoading.
   ///
@@ -4887,6 +4911,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{files} tệp đính kèm của {docs} văn bản chưa lên đơn vị'**
   String upFilesTitle(int files, int docs);
+
+  /// No description provided for @upFilesBlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp không đưa lên được vì văn bản hoặc tên tệp có dấu hiệu văn bản mật'**
+  String upFilesBlocked(int count);
 
   /// No description provided for @upFilesHelp.
   ///

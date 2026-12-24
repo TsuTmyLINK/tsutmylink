@@ -366,9 +366,11 @@ impl Mang for MangThat {
         let _ = tcp.set_nodelay(true);
         let luong: Pin<Box<dyn Luong>> = if tls {
             let ten = rustls::pki_types::ServerName::try_from(host).map_err(|_| Loi::CauHinh("goc"))?;
-            let s = tokio_rustls::TlsConnector::from(self.tls.clone())
-                .connect(ten, tcp)
+            let bat_tay = tokio_rustls::TlsConnector::from(self.tls.clone()).connect(ten, tcp);
+            // Mạng nuốt gói sau khi TCP đã nối (cổng Wi-Fi, tường lửa) ⇒ không hạn chờ là treo tới khi mở lại app.
+            let s = tokio::time::timeout(Duration::from_secs(15), bat_tay)
                 .await
+                .map_err(|_| Loi::Mang("het_gio".into()))?
                 .map_err(|_| Loi::Mang("tls".into()))?;
             Box::pin(s)
         } else {
@@ -428,6 +430,29 @@ mod tests {
             m.url("/v1/thay-doi?tu=3").unwrap().as_str(),
             "https://api-tmylink.tsumind.com/v1/thay-doi?tu=3"
         );
+    }
+
+    /// Máy chủ nhận kết nối TCP rồi im lặng ở bước TLS ⇒ hết hạn chờ, không treo.
+    #[tokio::test]
+    async fn bat_tay_tls_im_lang_thi_het_gio() {
+        let may = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let cong = may.local_addr().unwrap().port();
+        let mang = MangThat::moi(&CauHinh {
+            goc: format!("https://127.0.0.1:{cong}"),
+            mien: "x".into(),
+            cho_phep_http_cuc_bo: false,
+        })
+        .unwrap();
+        let giu = tokio::spawn(async move {
+            let (s, _) = may.accept().await.unwrap();
+            // Từ đây đồng hồ giả tự nhảy khi không còn việc.
+            tokio::time::pause();
+            std::future::pending::<()>().await;
+            drop(s);
+        });
+        let r = tokio::time::timeout(Duration::from_secs(60), mang.mo_ws("/v1/ws?tu=0", "p")).await;
+        assert!(matches!(r, Ok(Err(Loi::Mang(ref m))) if m == "het_gio"));
+        giu.abort();
     }
 
     #[test]

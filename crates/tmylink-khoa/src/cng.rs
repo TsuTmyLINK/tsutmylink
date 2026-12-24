@@ -5,7 +5,9 @@
 
 use std::ptr;
 
-use windows_sys::Win32::Foundation::{NTE_BAD_KEYSET, NTE_NOT_FOUND};
+use windows_sys::Win32::Foundation::{
+    NTE_BAD_KEYSET, NTE_DEVICE_NOT_FOUND, NTE_NOT_FOUND, TBS_E_TPM_NOT_FOUND,
+};
 use windows_sys::Win32::Security::Cryptography::{
     BCRYPT_ECCPUBLIC_BLOB, BCRYPT_ECDSA_P256_ALGORITHM, MS_KEY_STORAGE_PROVIDER, MS_PLATFORM_CRYPTO_PROVIDER,
     NCRYPT_EXPORT_POLICY_PROPERTY, NCRYPT_KEY_HANDLE, NCRYPT_PERSIST_FLAG, NCRYPT_PROV_HANDLE,
@@ -22,6 +24,9 @@ const KHO: [(PCWSTR, bool); 2] = [
     (MS_PLATFORM_CRYPTO_PROVIDER, true),
     (MS_KEY_STORAGE_PROVIDER, false),
 ];
+
+/// Mã báo máy không có TPM (khác với TPM có nhưng đang lỗi).
+const KHONG_CO_TPM: [HRESULT; 2] = [NTE_DEVICE_NOT_FOUND, TBS_E_TPM_NOT_FOUND];
 
 fn ok(r: HRESULT) -> Result<(), LoiKhoa> {
     if r == 0 {
@@ -159,25 +164,19 @@ impl Khoa {
     }
 }
 
-/// Mở khoá ở một kho. Kho TPM không mở được kho hoặc lỗi khi mở khoá (TPM bị khoá do thử sai, chưa sẵn sàng, `TPM_E_*`)
-/// ⇒ coi như không có ở kho này để còn đi tiếp sang kho phần mềm; lỗi của kho phần mềm thì báo.
-fn mo_o(kho: PCWSTR, phan_cung: bool, ten: &[u16]) -> Result<Option<Khoa>, LoiKhoa> {
+/// Mở khoá ở một kho. Máy không có TPM ⇒ không có khoá ở kho TPM; mọi lỗi khác (TPM bị khoá do thử sai, chưa sẵn sàng...) báo
+/// nguyên, nơi gọi tự quyết: [`tim`] không được coi là mất khoá, [`xoa`] thì bỏ qua.
+fn mo_o(kho: PCWSTR, ten: &[u16]) -> Result<Option<Khoa>, LoiKhoa> {
     match Kho::mo(kho).and_then(|k| k.mo_khoa(ten)) {
-        Ok(khoa) => Ok(khoa),
-        Err(_) if phan_cung => Ok(None),
-        Err(e) => Err(e),
+        Err(LoiKhoa::HeThong(ma)) if KHONG_CO_TPM.contains(&ma.cast_signed()) => Ok(None),
+        r => r,
     }
 }
 
 /// Tìm khoá ở các kho theo thứ tự TPM ⇒ phần mềm. Giới hạn đã biết: khoá cũ trong TPM lúc TPM tạm lỗi không xoá được (xem
 /// [`xoa`]) mà sau đó TPM hồi lại ⇒ tìm ra khoá cũ, máy chủ từ chối chữ ký ⇒ kích hoạt lại là hết (không phải lỗ hổng).
 fn tim(ten: &[u16]) -> Result<Option<(Khoa, bool)>, LoiKhoa> {
-    for (kho, phan_cung) in KHO {
-        if let Some(khoa) = mo_o(kho, phan_cung, ten)? {
-            return Ok(Some((khoa, phan_cung)));
-        }
-    }
-    Ok(None)
+    crate::tim_o(KHO.iter().map(|&(kho, phan_cung)| (phan_cung, mo_o(kho, ten))))
 }
 
 pub(crate) fn tao(ten: &str) -> Result<KhoaMoi, LoiKhoa> {
@@ -190,7 +189,7 @@ pub(crate) fn tao(ten: &str) -> Result<KhoaMoi, LoiKhoa> {
             Ok((_, spki)) => return Ok(KhoaMoi { spki, phan_cung }),
             // TPM hỏng giữa chừng (đã hoàn tất nhưng không xuất được khoá công khai) ⇒ xoá dở rồi thử kho kế.
             Err(e) => {
-                if let Ok(Some(khoa)) = mo_o(kho, phan_cung, &w) {
+                if let Ok(Some(khoa)) = mo_o(kho, &w) {
                     let _ = khoa.xoa();
                 }
                 loi = e;
@@ -210,12 +209,15 @@ pub(crate) fn khoa_cong_khai(ten: &str) -> Result<Option<Vec<u8>>, LoiKhoa> {
 }
 
 /// Xoá ở mọi kho. Khoá TÌM THẤY mà xoá hỏng ⇒ báo lỗi (để `tao` không sinh khoá mới bên cạnh khoá cũ còn sống); kho TPM
-/// không mở được ⇒ bỏ qua như [`mo_o`].
+/// không mở được ⇒ bỏ qua (rời đơn vị, kích hoạt lại không được kẹt vì TPM).
 pub(crate) fn xoa(ten: &str) -> Result<(), LoiKhoa> {
     let w = utf16(ten);
     for (kho, phan_cung) in KHO {
-        if let Some(khoa) = mo_o(kho, phan_cung, &w)? {
-            khoa.xoa()?;
+        match mo_o(kho, &w) {
+            Ok(Some(khoa)) => khoa.xoa()?,
+            Ok(None) => {}
+            Err(_) if phan_cung => {}
+            Err(e) => return Err(e),
         }
     }
     Ok(())

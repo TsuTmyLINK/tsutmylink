@@ -58,8 +58,10 @@ class AppLockController extends ChangeNotifier with WidgetsBindingObserver {
     required this.biometric,
     required bool enabled,
     DateTime Function()? clock,
+    Duration Function()? elapsed,
     this.backgroundGrace = const Duration(minutes: 1),
   }) : _clock = clock ?? DateTime.now,
+       _elapsed = elapsed ?? _monotonic,
        _enabled = enabled,
        _locked = enabled;
 
@@ -72,9 +74,14 @@ class AppLockController extends ChangeNotifier with WidgetsBindingObserver {
   final BiometricAuth biometric;
   final Duration backgroundGrace;
   final DateTime Function() _clock;
+
+  /// Đồng hồ chỉ tăng: chỉnh giờ hệ thống không kéo dài được thời gian app ở nền mà chưa khoá.
+  final Duration Function() _elapsed;
+  static final _watch = Stopwatch()..start();
+  static Duration _monotonic() => _watch.elapsed;
   bool _enabled;
   bool _locked;
-  DateTime? _pausedAt;
+  ({DateTime clock, Duration elapsed})? _pausedAt;
   bool _windowVisible = true;
 
   bool get enabled => _enabled;
@@ -106,11 +113,14 @@ class AppLockController extends ChangeNotifier with WidgetsBindingObserver {
   void onLifecycle(AppLifecycleState state) {
     if (!_enabled) return;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
-      _pausedAt ??= _clock();
+      _pausedAt ??= (clock: _clock(), elapsed: _elapsed());
     } else if (state == AppLifecycleState.resumed) {
       final at = _pausedAt;
       _pausedAt = null;
-      if (at != null && _clock().difference(at) >= backgroundGrace) lock();
+      if (at == null) return;
+      // Xét cả hai đồng hồ: đồng hồ chỉ tăng đứng khi máy ngủ sâu, giờ hệ thống thì chỉnh lùi được (lùi ⇒ khoá luôn).
+      final wall = _clock().difference(at.clock);
+      if (wall.isNegative || wall >= backgroundGrace || _elapsed() - at.elapsed >= backgroundGrace) lock();
     }
   }
 

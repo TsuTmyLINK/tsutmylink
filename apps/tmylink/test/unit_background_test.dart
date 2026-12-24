@@ -88,6 +88,26 @@ void main() {
     expect(u.platform.notifier.shown, isEmpty);
   });
 
+  test('lần dọn trước bị cắt giữa chừng ⇒ lượt nền dọn nốt; bản đệm đã mất danh tính ⇒ coi là thu hồi', () async {
+    final u = unitPlatform();
+    final base = u.platform.unitData!;
+    final activator = base.activator as FakeUnitActivator;
+    u.platform.unitData = UnitRepository(
+      env: UnitEnv.staging,
+      activator: activator,
+      keys: u.keys,
+      storage: base.storage,
+      cachePath: '/gia',
+      open: ({required env, required cachePath, required dbKey, required sign}) =>
+          throw const ApiError(code: 'unit.not_activated', detail: ''),
+    );
+    final settings = await freshSettings({'unit.mode_on': true});
+    expect(await _run(u, settings), UnitBackgroundResult.revoked);
+    expect(activator.finished, 1);
+    expect(await activator.hasLocalData(), isFalse);
+    expect(settings.unitRevokedUnread, isTrue);
+  });
+
   test('chưa kích hoạt ⇒ inactive, không mở bộ máy', () async {
     final u = unitPlatform();
     await u.platform.unitData!.activator.leave();

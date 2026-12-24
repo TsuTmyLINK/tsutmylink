@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../bridge/generated/frb_generated.dart';
 import '../features/unit_work/unit_background_run.dart';
 import 'app_lock.dart';
+import 'attachment_files.dart';
 import 'device_key.dart';
 import 'key_storage.dart';
 import 'monitor_background_native.dart' show dbPath, monitorCallbackDispatcher;
@@ -102,6 +103,8 @@ Future<void> _runUnitTask() async {
   );
   switch (result) {
     case UnitBackgroundResult.inactive || UnitBackgroundResult.revoked:
+      // Bản tạm đã giải mã của tệp đơn vị không ở lại máy tới lần mở app sau.
+      await const SystemAttachmentFiles().purge();
       await Workmanager().cancelByUniqueName(_uniqueName);
     case UnitBackgroundResult.busy:
       // Lõi vừa thúc giao diện nối lại; giữ tiến trình thức một lúc để nó kịp kéo + thông báo (Android đóng băng tiến trình nền ngay

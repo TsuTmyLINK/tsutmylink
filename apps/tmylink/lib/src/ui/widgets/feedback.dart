@@ -131,24 +131,30 @@ void _toast(BuildContext context, String message, IconData icon, Color color, Du
 }
 
 /// Hộp thoại xác nhận thao tác nguy hiểm (nút Xóa màu danger, nằm ngoài cùng bên phải).
-Future<bool> confirmDanger(BuildContext context, {required String title, required String body, String? action}) async {
+Future<bool> confirmDanger(
+  BuildContext context, {
+  required String title,
+  required String body,
+  String? action,
+
+  /// Cách mở hộp thoại (chế độ Đơn vị: `showUnitDialog`, để hộp tự đóng khi máy bị thu hồi).
+  Future<bool?> Function(WidgetBuilder builder)? show,
+}) async {
   final l = AppLocalizations.of(context);
   final p = context.palette;
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(title),
-      content: SizedBox(width: 440, child: Text(body)),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
-        FilledButton(
-          style: dangerButtonStyle(p),
-          onPressed: () => Navigator.of(c).pop(true),
-          child: Text(action ?? l.actionDelete),
-        ),
-      ],
-    ),
+  Widget dialog(BuildContext c) => AlertDialog(
+    title: Text(title),
+    content: SizedBox(width: 440, child: Text(body)),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
+      FilledButton(
+        style: dangerButtonStyle(p),
+        onPressed: () => Navigator.of(c).pop(true),
+        child: Text(action ?? l.actionDelete),
+      ),
+    ],
   );
+  final ok = await (show == null ? showDialog<bool>(context: context, builder: dialog) : show(dialog));
   return ok ?? false;
 }
 

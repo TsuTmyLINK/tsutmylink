@@ -1987,7 +1987,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get unitLeaveBody =>
-      'Bản sao dữ liệu đơn vị và khoá thiết bị trên máy này bị xoá; dữ liệu trên máy chủ không đổi. Muốn dùng lại cần mã kích hoạt mới. Báo quản trị đơn vị thu hồi thiết bị.';
+      'Bản sao dữ liệu đơn vị và khoá thiết bị trên máy này bị xoá, kể cả thao tác và tệp chưa gửi hoặc bị từ chối; dữ liệu trên máy chủ không đổi. Muốn dùng lại cần mã kích hoạt mới. Báo quản trị đơn vị thu hồi thiết bị.';
+
+  @override
+  String unitLeaveUnsent(int count) {
+    return 'Còn $count thao tác hoặc tệp chưa gửi lên máy chủ. Rời đơn vị bây giờ thì các mục này mất hẳn.';
+  }
 
   @override
   String get unitLeft => 'Đã rời đơn vị trên máy này.';
@@ -2090,6 +2095,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get uwSyncConnectingBody => 'Đang nối tới máy chủ đơn vị.';
+
+  @override
+  String get uwSyncKeyBusyBody =>
+      'Khoá thiết bị trên máy này tạm thời chưa dùng được nên chưa nối được máy chủ. App tự thử lại; nếu kéo dài, hãy khởi động lại máy. Thao tác của bạn vẫn được giữ ở mục Chưa gửi.';
 
   @override
   String get uwSyncOfflineBody =>
@@ -2207,6 +2216,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Khoá thiết bị không còn dùng được (màn khoá của máy vừa đổi). Rời đơn vị trên máy này rồi xin quản trị đơn vị mã kích hoạt mới.';
 
   @override
+  String get uwBannerKeyMissing =>
+      'Không tìm thấy khoá thiết bị trên máy này. Bấm Thử lại; vẫn không được thì khởi động lại máy, sau cùng mới rời đơn vị và xin mã kích hoạt mới.';
+
+  @override
   String get uwBannerReplaced => 'Máy này vừa mở đồng bộ ở một phiên khác nên phiên này tạm dừng.';
 
   @override
@@ -2228,6 +2241,11 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get uwRevokedNotice =>
       'Máy này đã bị thu hồi khỏi đơn vị. Dữ liệu đơn vị trên máy đã xoá; app về chế độ Trên máy.';
+
+  @override
+  String uwRevokedNoticeUnsent(int count) {
+    return 'Máy này đã bị thu hồi khỏi đơn vị. Dữ liệu đơn vị trên máy đã xoá, trong đó có $count thao tác hoặc tệp chưa kịp gửi; app về chế độ Trên máy.';
+  }
 
   @override
   String get uwLoading => 'Đang tải dữ liệu đơn vị…';
@@ -2790,6 +2808,11 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String upFilesTitle(int files, int docs) {
     return '$files tệp đính kèm của $docs văn bản chưa lên đơn vị';
+  }
+
+  @override
+  String upFilesBlocked(int count) {
+    return '$count tệp không đưa lên được vì văn bản hoặc tên tệp có dấu hiệu văn bản mật';
   }
 
   @override

@@ -90,11 +90,13 @@ class _UnitRecheckState extends State<UnitRecheck> {
 
 /// Mở hộp Đôn đốc văn bản `doc`; trả người nhận + lời nhắn, hoặc null khi huỷ.
 Future<({List<String> to, String message})?> showUnitNudgeDialog(
-  BuildContext context, {
+  BuildContext context,
+  UnitWorkController c, {
   required UnitDoc doc,
   required UnitSnapshot snap,
-}) => showDialog<({List<String> to, String message})>(
-  context: context,
+}) => showUnitDialog<({List<String> to, String message})>(
+  context,
+  c,
   builder: (_) => _NudgeDialog(doc: doc, snap: snap, now: unitNow(context)),
 );
 
@@ -207,7 +209,7 @@ class _NudgeDialogState extends State<_NudgeDialog> {
 
 /// Xếp lệnh `don_doc` (không mã bản ghi, không `base_version`: máy chủ tạo một bản ghi mỗi người nhận).
 Future<void> runUnitNudge(BuildContext context, UnitWorkController c, UnitDoc doc, UnitSnapshot snap) async {
-  final r = await showUnitNudgeDialog(context, doc: doc, snap: snap);
+  final r = await showUnitNudgeDialog(context, c, doc: doc, snap: snap);
   if (r == null || !context.mounted) return;
   await _guarded(
     context,
@@ -514,10 +516,7 @@ class _NudgeCardState extends State<_NudgeCard> {
   }
 
   static Future<void> _reply(BuildContext context, UnitWorkController c, UnitNudge n) async {
-    final text = await showDialog<String>(
-      context: context,
-      builder: (_) => _ReplyDialog(initial: n.reply),
-    );
+    final text = await showUnitDialog<String>(context, c, builder: (_) => _ReplyDialog(initial: n.reply));
     if (text == null || !context.mounted) return;
     await _guarded(context, () => c.repo.send('phan_hoi_don_doc', id: n.id, data: {'phan_hoi': text}));
   }

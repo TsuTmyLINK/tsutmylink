@@ -50,10 +50,12 @@ Future<UnitBackgroundResult> runUnitBackground({
   UnitAlerts? alerts;
   final store = SettingsUnitAlertStore(settings);
   try {
+    // Lần dọn trước (thu hồi, rời đơn vị) bị cắt giữa chừng ⇒ dọn nốt, không đợi người dùng mở app.
+    await repo.activator.finishInterruptedWipe();
     final profile = await repo.activator.current();
     if (profile == null || !profile.confirmed) return UnitBackgroundResult.inactive;
     repo.beforeRevokedWipe = () async {
-      await settings.setUnitRevokedUnread(true);
+      await settings.setUnitRevokedUnread(true, unsent: controller?.snapshot?.unsent ?? 0);
       await settings.setUnitModeOn(false);
     };
     if (stopRequested?.call() ?? false) return UnitBackgroundResult.offline;

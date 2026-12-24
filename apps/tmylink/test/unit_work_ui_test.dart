@@ -7,7 +7,9 @@ import 'dart:typed_data';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tmylink/l10n/app_localizations_vi.dart';
 import 'package:tmylink/src/bridge/generated/api/unit_sync.dart';
+import 'package:tmylink/src/features/unit_work/unit_status.dart' show unitLeaveText;
 import 'package:tmylink/src/services/device_key.dart';
 
 import 'support.dart';
@@ -325,6 +327,42 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('thu hồi khi còn việc chưa gửi ⇒ báo số việc đã mất; rời đơn vị cũng báo trước', (tester) async {
+    final u = unitPlatform();
+    final (_, settings) = await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
+    u.engine.emit(UnitEventKind.online);
+    await tester.pumpAndSettle();
+    await u.platform.unitData!.send('huy_viec', id: unitDocId(1), baseVersion: 1, data: {'trang_thai': 'huy'});
+    await tester.pumpAndSettle();
+    expect(await u.platform.unitData!.unsentWork(), 1);
+    final l = AppLocalizationsVi();
+    expect(unitLeaveText(l, 1), allOf(contains('Còn 1 thao tác'), contains(l.unitLeaveBody)));
+    expect(unitLeaveText(l, 0), l.unitLeaveBody);
+    u.engine
+      ..emit(UnitEventKind.revoked)
+      ..emit(UnitEventKind.stopped);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(l.uwRevokedNoticeUnsent(1)), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(settings.unitRevokedUnread, isFalse);
+    expect(settings.unitRevokedUnsent, 0);
+  });
+
+  testWidgets('không thấy khoá thiết bị ⇒ có Thử lại trước khi phải rời đơn vị', (tester) async {
+    final u = unitPlatform();
+    await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
+    u.keys.signError = const DeviceKeyException('device_key.missing');
+    await u.engine.sign!(Uint8List(8));
+    await tester.pumpAndSettle();
+    expect(find.text(AppLocalizationsVi().uwBannerKeyMissing), findsOneWidget);
+    u.keys.signError = null;
+    await tester.tap(find.byKey(const ValueKey('unit-key-retry')));
+    await tester.pumpAndSettle();
+    expect(u.engine.opens, 2);
+    expect(find.byKey(const ValueKey('unit-alert')), findsNothing);
+  });
+
   group('rà độc lập TT4 mốc D', () {
     Future<void> openDoc(WidgetTester tester, int n) async {
       await tester.tap(find.byKey(const ValueKey('unit-kpi-overdue')));
@@ -489,7 +527,9 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('máy rộng: thu hồi khi hộp giao việc đang mở ⇒ Lưu báo chế độ đã dừng, không ném lỗi', (tester) async {
+    testWidgets('máy rộng: thu hồi khi hộp giao việc đang mở ⇒ hộp tự đóng, không còn dữ liệu đơn vị, không ném lỗi', (
+      tester,
+    ) async {
       final u = unitPlatform();
       await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
       u.engine.emit(UnitEventKind.online);
@@ -508,10 +548,8 @@ void main() {
         ..emit(UnitEventKind.revoked)
         ..emit(UnitEventKind.stopped);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('unit-dialog-save')), findsOneWidget, reason: 'hộp thoại máy rộng vẫn mở');
-      await tester.tap(find.byKey(const ValueKey('unit-dialog-save')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Chế độ Đơn vị đã dừng'), findsOneWidget);
+      expect(find.byKey(const ValueKey('unit-dialog-save')), findsNothing);
+      expect(find.text('Địa chính - Xây dựng'), findsNothing);
       expect(tester.takeException(), isNull);
       expect(u.engine.pendingList, isEmpty);
       await tester.pump(const Duration(seconds: 5));

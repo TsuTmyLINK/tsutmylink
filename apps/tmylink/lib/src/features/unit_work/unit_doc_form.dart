@@ -15,8 +15,9 @@ import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
 
 Future<void> showUnitDocForm(BuildContext context, UnitWorkController c, {UnitDoc? existing}) async {
-  final data = await showDialog<Map<String, Object?>>(
-    context: context,
+  final data = await showUnitDialog<Map<String, Object?>>(
+    context,
+    c,
     builder: (_) => _UnitDocForm(existing: existing, today: civilDate(unitToday(context).date)),
   );
   if (data == null || !context.mounted) return;

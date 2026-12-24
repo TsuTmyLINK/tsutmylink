@@ -283,21 +283,30 @@ Future<void> _runUnitAction(
     await repo.send(a.command, id: doc.id, baseVersion: doc.version, data: data);
   }
 
+  Future<bool> confirm(String title, String body) => confirmDanger(
+    context,
+    title: title,
+    body: body,
+    action: title,
+    show: (b) => showUnitDialog(context, c, builder: b),
+  );
+
   switch (a) {
     case UnitAction.register:
       await showUnitDocForm(context, c, existing: doc);
       return;
     case UnitAction.reopen:
-      if (!await confirmDanger(context, title: l.uwActReopen, body: l.uwReopenBody, action: l.uwActReopen)) return;
+      if (!await confirm(l.uwActReopen, l.uwReopenBody)) return;
       await send({'trang_thai': 'dang_xu_ly', 'ngay_hoan_thanh': null});
     case UnitAction.cancel:
-      if (!await confirmDanger(context, title: l.uwActCancel, body: l.uwCancelBody, action: l.uwActCancel)) return;
+      if (!await confirm(l.uwActCancel, l.uwCancelBody)) return;
       await send({'trang_thai': 'huy'});
     case UnitAction.reviewExtension:
       final ext = doc.waitingExtension;
       if (ext == null) return;
-      final ok = await showDialog<bool>(
-        context: context,
+      final ok = await showUnitDialog<bool>(
+        context,
+        c,
         builder: (ctx) => AlertDialog(
           title: Text(l.uwActReviewExt),
           content: Text(
@@ -325,8 +334,9 @@ Future<void> _runUnitAction(
       if (ok == null) return;
       await repo.send(a.command, id: ext.id, baseVersion: ext.version, data: {'dong_y': ok});
     case UnitAction.requestExtension:
-      final r = await showDialog<({String date, String reason})>(
-        context: context,
+      final r = await showUnitDialog<({String date, String reason})>(
+        context,
+        c,
         builder: (_) => _ExtensionDialog(after: doc.due ?? today),
       );
       if (r == null) return;
@@ -340,22 +350,25 @@ Future<void> _runUnitAction(
       if (d == null) return;
       await send({'han_xu_ly': d});
     case UnitAction.progress:
-      final r = await showDialog<({int percent, String note})>(
-        context: context,
+      final r = await showUnitDialog<({int percent, String note})>(
+        context,
+        c,
         builder: (_) => _ProgressDialog(doc: doc),
       );
       if (r == null) return;
       await send({'tien_do_phan_tram': r.percent, 'trang_thai': 'dang_xu_ly', 'ghi_chu_tien_do': r.note});
     case UnitAction.complete:
-      final r = await showDialog<({String date, String result})>(
-        context: context,
+      final r = await showUnitDialog<({String date, String result})>(
+        context,
+        c,
         builder: (_) => _CompleteDialog(today: today),
       );
       if (r == null) return;
       await send({'trang_thai': 'hoan_thanh', 'ngay_hoan_thanh': r.date, if (r.result.isNotEmpty) 'ket_qua': r.result});
     case UnitAction.assign || UnitAction.distribute || UnitAction.delegate:
-      final data = await showDialog<Map<String, Object?>>(
-        context: context,
+      final data = await showUnitDialog<Map<String, Object?>>(
+        context,
+        c,
         builder: (_) => _AssignDialog(doc: doc, snap: snap, action: a, today: today),
       );
       if (data == null) return;
