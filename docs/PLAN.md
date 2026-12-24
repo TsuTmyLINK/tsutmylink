@@ -1143,8 +1143,9 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   Bearer dùng ngăn đếm IP riêng 600/phút (thiết bị vẫn bị chặn 60/phút, đơn vị 3.000/phút); yêu cầu chưa có phiên giữ 60/phút; kích hoạt giữ 10 lần/15 phút
 - [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
 - [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
-- [ ] Website: trang `/kich-hoat/` (cài APK, bật cài từ nguồn này, quét QR), cập nhật `/tai-ve/`, giới thiệu, hướng dẫn cho Quản trị đơn vị;
-  phiếu `WEB` cho website chính
+- [x] Website: trang `/kich-hoat/` (nơi liên kết QR mở ra khi máy chưa có app; không đọc mã), hướng dẫn `/quan-tri-don-vi/`; cả hai ghi rõ đang thử nghiệm (25/12/2026)
+- [ ] Website lúc phát hành app có chế độ Đơn vị: cập nhật `/tai-ve/`, trang chủ (câu "dữ liệu chỉ nằm trên máy", "không tài khoản"), đưa hai trang trên vào menu;
+  phiếu `WEB` cho website chính. Chưa làm trước vì bản tải công khai chưa có chế độ này
 - [x] Bộ quy ước chấp nhận phiếu `XD-0088` (ADR-0044, `v13.123.0`) ⇒ khai `org_workspace` trong `network-egress.json` (23/12/2026)
 - [x] W2 (ADR-0022 mục 2.11): máy chủ ghi nơi giữ khoá theo lời khai của máy (`khoa_phan_cung`, lược đồ V7) lúc kích hoạt, hiện ở trang quản trị;
   W7: app chặn chữ có dấu mật ngay ở ô nhập chế độ Đơn vị (25/12/2026)
