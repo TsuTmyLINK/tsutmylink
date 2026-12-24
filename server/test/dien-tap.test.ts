@@ -66,18 +66,18 @@ describe('diễn tập sự cố đơn vị', () => {
     const kp = await khoiPhuc(dv, ban);
     expect(kp).toMatchObject({ da_chuyen: true, thu_hoi_het: false });
     expect((await dangNhap(thietBiGia(mat))).status).toBe(401);
-    // Mã đã dùng không dùng lại được dù bản sao lưu ghi là chưa dùng.
+    // Mã đã dùng không dùng lại được (mã không nằm trong bản sao lưu, D1 cũng đã xoá).
     expect((await kichHoatTho(maCu, await spki(await taoCapKhoa()))).status).toBe(401);
     expect((await dangNhap(thietBiGia(dv.tb.chu_tich))).status).toBe(200);
     expect((await trangThai(dv.don_vi)).chuoi_toan_ven).toBe(true);
   });
 
-  it('mất sạch dữ liệu máy chủ của đơn vị: khôi phục ra đủ văn bản, MỌI thiết bị bị thu hồi (người bị khoá sau mốc sao lưu không tự vào lại), kích hoạt lại là làm việc tiếp', async () => {
+  it('mất sạch dữ liệu máy chủ của đơn vị: khôi phục ra đủ văn bản, MỌI thiết bị bị thu hồi (người bị hạ quyền sau mốc sao lưu không tự vào lại với quyền cũ), kích hoạt lại là làm việc tiếp', async () => {
     const dv = await taoDonViGia();
     const vb = await taoVb(dv, 'Còn sau thảm hoạ');
     const ban = await saoLuuNgay(dv.don_vi);
-    // Khoá SAU mốc sao lưu: bản sao lưu ghi tài khoản này còn hoạt động.
-    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'khoa_tai_khoan', id: dv.tk.cong_chuc_a, khoa: true });
+    // Hạ quyền SAU mốc sao lưu: bản sao lưu vẫn ghi quyền cũ, D1 không biết.
+    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'sua_tai_khoan', id: dv.tk.pho_ct_b, thay: { vai_tro: 'cong_chuc', bo_phan: dv.bp.b, phu_trach: [] } });
     // DO mất dữ liệu: định tuyến trỏ tới một DO trống.
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(`mat-${uuid7()}`, dv.don_vi).run();
     const kp = await khoiPhuc(dv, ban);
@@ -88,7 +88,21 @@ describe('diễn tập sự cố đơn vị', () => {
     expect(anh.ban_ghi.map((b) => b.id)).toContain(vb);
   });
 
-  it('khoá tài khoản khẩn cấp: mọi máy của người đó bị chặn ngay, lệnh không vào, mã đang treo vô hiệu; mở khoá thì làm việc lại', async () => {
+  it('mất sạch, khôi phục nhầm bản cũ rồi khôi phục tiếp bản mới hơn: máy kích hoạt giữa hai bản KHÔNG vào lại với quyền đã bị hạ', async () => {
+    const dv = await taoDonViGia();
+    const banA = await saoLuuNgay(dv.don_vi);
+    const may2 = await kichHoat(dv.don_vi, dv.tk.pho_ct_b);
+    await taoVb(dv, 'Giữa hai bản');
+    const banB = await saoLuuNgay(dv.don_vi);
+    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'sua_tai_khoan', id: dv.tk.pho_ct_b, thay: { vai_tro: 'cong_chuc', bo_phan: dv.bp.b, phu_trach: [] } });
+    await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(`mat-${uuid7()}`, dv.don_vi).run();
+    expect(await khoiPhuc(dv, banA)).toMatchObject({ thu_hoi_het: true, so_lieu: { van_ban: 0, tai_khoan: 5, chuoi_toan_ven: true } });
+    expect(await khoiPhuc(dv, banB)).toMatchObject({ thu_hoi_het: false, so_lieu: { van_ban: 1 } });
+    expect((await dangNhap(may2)).status).toBe(401);
+    for (const tb of Object.values(dv.tb)) expect((await dangNhap(thietBiGia(tb))).status).toBe(401);
+  });
+
+  it('khoá tài khoản khẩn cấp: mọi máy của người đó bị chặn ngay, lệnh không vào, mã đang treo vô hiệu; máy lạ thu hồi TRƯỚC khi mở khoá thì không sống lại', async () => {
     const dv = await taoDonViGia();
     const may2 = await kichHoat(dv.don_vi, dv.tk.van_thu);
     const phien = [await phienCua(dv.tb.van_thu), await phienCua(may2.id)];
@@ -99,7 +113,9 @@ describe('diễn tập sự cố đơn vị', () => {
     expect((await kichHoatTho(maTreo, await spki(await taoCapKhoa()))).status).toBe(401);
     // Chỉ có dòng khoá tài khoản, không lệnh nào của người bị khoá lọt vào.
     expect((await trangThai(dv.don_vi)).so_thay_doi).toBe(truoc + 1);
+    await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'thu_hoi_thiet_bi', id: may2.id });
     await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'khoa_tai_khoan', id: dv.tk.van_thu, khoa: false });
+    expect((await dangNhap(may2)).status).toBe(401);
     expect((await dangNhap(thietBiGia(dv.tb.van_thu))).status).toBe(200);
   });
 

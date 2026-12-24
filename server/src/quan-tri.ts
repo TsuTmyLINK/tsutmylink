@@ -3,7 +3,7 @@
 // kiểm quyền theo quyen.json. Lỗi trả dạng giá trị `{ok: false, loi}` (lớp lỗi không đi qua RPC).
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { chuoi, laUuidV7 } from './chuan-hoa';
-import type { TongQuanDonVi, TrangThai } from './don-vi';
+import type { SoLieu, TongQuanDonVi, TrangThai } from './don-vi';
 import type { Env } from './env';
 import { type LenhQuanTri, type TacNhan, kiemLenhQuanTri, kiemTacNhan } from './quan-tri-kieu';
 import { LoiApi, type MaLoi } from './phan-hoi';
@@ -98,6 +98,13 @@ export async function nhatKyDonVi(env: Env, tn: TacNhan, donVi: unknown, tu: unk
   return r;
 }
 
+export async function nhatKyMoiDonVi(env: Env, tn: TacNhan, donVi: unknown, truoc: unknown, nguoi: unknown, gioiHan: unknown): Promise<Record<string, SqlStorageValue>[]> {
+  if (!Number.isSafeInteger(truoc) || (truoc as number) < 0 || !Number.isSafeInteger(gioiHan) || typeof nguoi !== 'string' || nguoi.length > 200) throw new LoiApi('du_lieu_sai');
+  const r = await stubDonVi(env, await doTen(env, donVi)).nhatKyMoi(tn, truoc as number, nguoi, gioiHan as number);
+  if (r === null) throw new LoiApi('khong_du_quyen');
+  return r;
+}
+
 // Áp một lệnh quản trị, rồi làm phần D1: định tuyến mã kích hoạt, đánh dấu thiết bị thu hồi, huỷ phiên. DO đã ghi trước và luôn tự kiểm
 // thu hồi/khoá ở mọi lệnh ⇒ D1 lỗi giữa chừng không mở lại quyền nào (chỉ làm mã mới chưa dùng được - cấp lại).
 export interface KetQuaLenhQT {
@@ -140,7 +147,7 @@ export async function khoiPhucDonVi(
   bam: unknown,
   luong: ReadableStream<Uint8Array>,
   chuyen: boolean,
-): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[]; thu_hoi_het: boolean }> {
+): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_lieu: SoLieu }> {
   if (!laUuidV7(donVi) || typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) throw new LoiApi('du_lieu_sai', 'Thiếu đơn vị hoặc băm bản sao lưu.');
   const doCu = await doTen(env, donVi);
   const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, bam).first();
@@ -167,7 +174,7 @@ export async function khoiPhucDonVi(
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(doMoi, donVi).run();
   }
   // Thiết bị + phiên giữ nguyên (định tuyến theo đơn vị, không theo tên DO); DO mới có cùng bảng thiết bị.
-  return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet };
+  return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_lieu: await stubDonVi(env, doMoi).soLieu() };
 }
 
 async function boc<T>(f: () => Promise<T>): Promise<TraVe<T>> {
@@ -201,6 +208,10 @@ export class QuanTriApi extends WorkerEntrypoint<Env> {
 
   nhatKy(tn: unknown, donVi: unknown, tu: unknown, gioiHan: unknown): Promise<TraVe<Record<string, SqlStorageValue>[]>> {
     return boc(() => nhatKyDonVi(this.env, kiemTacNhan(tn), donVi, tu, gioiHan));
+  }
+
+  nhatKyMoi(tn: unknown, donVi: unknown, truoc: unknown, nguoi: unknown, gioiHan: unknown): Promise<TraVe<Record<string, SqlStorageValue>[]>> {
+    return boc(() => nhatKyMoiDonVi(this.env, kiemTacNhan(tn), donVi, truoc, nguoi, gioiHan));
   }
 
   // Khôi phục production (T63): chỉ chủ hệ thống; trang quản trị đặt sau ứng dụng Access nhạy (/nhay/*, phiên ≤ 15 phút; passkey đã bỏ từ QT2b).

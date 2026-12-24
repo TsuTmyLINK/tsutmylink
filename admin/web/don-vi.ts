@@ -421,26 +421,36 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
         const r = await goiNhayTep(`/api/don-vi/${dv}/khoi-phuc`, f, { bam, chuyen: c, ly_do: ly }, { loai: 'don_vi.khoi_phuc', doi_tuong: dv, noi_dung: noiDungKhoiPhuc(bam, c) });
         kiemKiemToan(r.j);
         const thieu = (r.j['tai_khoan_thieu'] as string[] | undefined) ?? [];
-        await bc.taiLai(`Đã khôi phục vào ${chu(r.j['do_ten'])}${r.j['da_chuyen'] ? ', đã chuyển' : ''}.${thieu.length ? ` ${String(thieu.length)} tài khoản tạo sau mốc sao lưu cần tạo lại.` : ''}${r.j['thu_hoi_het'] === true ? ' Dữ liệu cũ đã mất nên mọi thiết bị bị thu hồi: cấp mã kích hoạt mới cho từng người.' : ''}`);
+        const sl = r.j['so_lieu'] as O | null;
+        const soLieu = sl
+          ? ` Bản này có ${chu(sl['van_ban'])} văn bản, ${chu(sl['tai_khoan'])} tài khoản, ${chu(sl['tep'])} tệp, nhật ký tới ${ngayMs(sl['nhat_ky_cuoi'])}${sl['chuoi_toan_ven'] === true ? '' : '. CHUỖI NHẬT KÝ BỊ HỎNG'}.`
+          : '';
+        await bc.taiLai(`Đã khôi phục vào ${chu(r.j['do_ten'])}${r.j['da_chuyen'] ? ', đã chuyển' : ''}.${thieu.length ? ` ${String(thieu.length)} tài khoản tạo sau mốc sao lưu cần tạo lại.` : ''}${soLieu}${r.j['thu_hoi_het'] === true ? ' Dữ liệu cũ đã mất nên mọi thiết bị bị thu hồi. Rà lại quyền từng tài khoản (người bị khoá, hạ quyền hoặc tạo sau ngày sao lưu) rồi mới cấp mã kích hoạt mới.' : ''}`);
       },
       true,
     ),
   );
 }
 
-function phanNhatKy(dv: string): HTMLElement {
+const NHAT_KY_TRANG = 100;
+
+function phanNhatKy(tq: TongQuan): HTMLElement {
+  const ten = new Map(tq.tai_khoan.map((t) => [chu(t.tai_khoan['id']), chu(t.tai_khoan['ho_ten'])]));
+  const chon = el('select', { 'aria-label': 'Người thực hiện' }, el('option', { value: '' }, 'Mọi người'), ...Array.from(ten, ([id, t]) => el('option', { value: id }, t)));
   const noi = el('div', {});
-  return el(
-    'section',
-    {},
-    el('h2', {}, 'Nhật ký đơn vị'),
-    nut('Xem 100 dòng đầu', async () => {
-      const r = await goi('GET', `/api/don-vi/${dv}/nhat-ky?gioi_han=100`);
-      const ds = r.j['nhat_ky'] as O[];
-      noi.replaceChildren(bang('Nhật ký đơn vị', ['#', 'Lúc', 'Người', 'Hành động', 'Đối tượng', 'Kết quả'], ds.map((d) => [chu(d['seq']), ngayMs(d['luc']), chu(d['nguoi']), chu(d['hanh_dong']), chu(d['doi_tuong']), chu(d['ket_qua'])])));
-    }),
-    noi,
-  );
+  // Dòng mới nhất trước; `truoc` = seq nhỏ nhất đang hiện.
+  const tai = async (truoc: number): Promise<void> => {
+    const r = await goi('GET', `/api/don-vi/${tq.don_vi.id}/nhat-ky?truoc=${String(truoc)}&nguoi=${encodeURIComponent(chon.value)}&gioi_han=${String(NHAT_KY_TRANG)}`);
+    const ds = r.j['nhat_ky'] as O[];
+    const cuoi = Number(ds.at(-1)?.['seq'] ?? 0);
+    noi.replaceChildren(
+      ds.length === 0
+        ? el('p', {}, 'Không có dòng nào.')
+        : bang('Nhật ký đơn vị', ['#', 'Lúc', 'Người', 'Hành động', 'Đối tượng', 'Kết quả'], ds.map((d) => [chu(d['seq']), ngayMs(d['luc']), ten.get(chu(d['nguoi'])) ?? chu(d['nguoi']), chu(d['hanh_dong']), chu(d['doi_tuong']), chu(d['ket_qua'])])),
+      ...(ds.length === NHAT_KY_TRANG && cuoi > 1 ? [nut('Xem dòng cũ hơn', () => tai(cuoi))] : []),
+    );
+  };
+  return el('section', {}, el('h2', {}, 'Nhật ký đơn vị'), el('div', { class: 'hang' }, chon, nut('Xem dòng mới nhất', () => tai(0))), noi);
 }
 
 async function phanMotDonVi(dv: string, bc: BoiCanh): Promise<HTMLElement[]> {
@@ -460,7 +470,7 @@ async function phanMotDonVi(dv: string, bc: BoiCanh): Promise<HTMLElement[]> {
     phanTaiKhoan(tq, bc),
   ];
   if (bc.laChu) ra.push(await phanGan(tq, bc), phanKhoiPhuc(tq, bc));
-  ra.push(phanNhatKy(dv));
+  ra.push(phanNhatKy(tq));
   return ra;
 }
 

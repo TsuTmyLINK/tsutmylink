@@ -151,6 +151,13 @@ async function nhatKy(n: NguPhien, dv: string, url: URL): Promise<KetQua> {
   const tu = soNguyen(url.searchParams.get('tu'), 0, Number.MAX_SAFE_INTEGER);
   const gh = soNguyen(url.searchParams.get('gioi_han'), NHAT_KY_MAC_DINH, NHAT_KY_TRAN);
   const api = cong(n);
+  // `truoc` (0 = từ dòng cuối): dòng mới nhất trước, lọc được theo người làm. Không có `truoc` ⇒ đọc xuôi từ `tu`.
+  if (url.searchParams.has('truoc')) {
+    const truoc = soNguyen(url.searchParams.get('truoc'), 0, Number.MAX_SAFE_INTEGER);
+    const nguoi = url.searchParams.get('nguoi') ?? '';
+    if (!/^[\w:.@-]{0,200}$/.test(nguoi)) return loi(400, 'tham-so');
+    return ok({ nhat_ky: await rpc(() => api.nhatKyMoi(tn, dv, truoc, nguoi, Math.max(gh, 1))) });
+  }
   return ok({ nhat_ky: await rpc(() => api.nhatKy(tn, dv, tu, Math.max(gh, 1))) });
 }
 
@@ -262,7 +269,7 @@ async function khoiPhuc(n: NguPhien, dv: string): Promise<KetQua> {
     lyDo: ly,
     sau: { bam, chuyen, do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, so_tai_khoan_thieu: kq.tai_khoan_thieu.length, thu_hoi_het: kq.thu_hoi_het === true },
   });
-  return ok({ do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, tai_khoan_thieu: kq.tai_khoan_thieu, thu_hoi_het: kq.thu_hoi_het === true, kiem_toan: kt });
+  return ok({ do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, tai_khoan_thieu: kq.tai_khoan_thieu, thu_hoi_het: kq.thu_hoi_het === true, so_lieu: kq.so_lieu ?? null, kiem_toan: kt });
 }
 
 // ---------- Gắn tài khoản trang ⇒ quản trị đơn vị (chỉ `chu`) ----------

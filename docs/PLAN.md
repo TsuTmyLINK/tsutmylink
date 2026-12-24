@@ -1135,7 +1135,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Sao lưu, khôi phục theo luồng (định dạng v2, `*.ndjson.gz.age`): cỡ đơn vị không còn bị chặn bởi bộ nhớ DO, trần 16 MiB và trần 8 MiB của trang quản trị.
   Hạn mức ghi gói Free vẫn chặn khôi phục đơn vị lớn ⇒ cần gói trả phí trước khi ra mắt (Q5, O8)
 - [x] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (25/12/2026, `server/test/dien-tap.test.ts` chạy lại ở
-  mỗi PR; sổ tay + biên bản `docs/runbooks/DIEN-TAP-DON-VI.md`). Sửa một lỗ hổng: dữ liệu cũ mất sạch thì khôi phục mở lại tài khoản đã khoá
+  mỗi PR; sổ tay + biên bản `docs/runbooks/DIEN-TAP-DON-VI.md`). Sửa một lỗ hổng: dữ liệu cũ mất sạch thì máy cũ vào lại được với quyền đã bị hạ sau mốc sao lưu
 - [x] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (dựng DO ở lược đồ đó, nạp, kiểm băm, nâng); khôi phục mở thế hệ `seq` mới ⇒ con trỏ cũ
   bị `410` (25/12/2026, chỉ sửa máy chủ)
 - [ ] Từ TT3: `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT. Đã đo (25/12): 50 máy chung một IP, 20.000 văn bản ⇒ lần tải đầu 286 yêu cầu (khoảng 5 phút),

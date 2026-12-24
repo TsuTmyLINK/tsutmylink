@@ -224,7 +224,7 @@ paths:
     get: { summary: "Tổng quan: don_vi, bo_phan, tai_khoan [{tai_khoan, thiet_bi, ma_cho}], tep {so, co, tran} (byte; thiếu khi máy chủ đơn vị còn bản cũ); chu thêm `gan` (tài khoản trang đã gắn)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
   /api/don-vi/{dv}/nhat-ky:
     parameters: [{ $ref: '#/components/parameters/dv' }]
-    get: { summary: "Nhật ký của đơn vị: `tu` (seq, mặc định 0), `gioi_han` (mặc định 100, trần 500); sai ⇒ 400 tham-so", security: [{ phien: [] }], responses: { "200": { description: "{nhat_ky}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' } } }
+    get: { summary: "Nhật ký của đơn vị: `tu` (seq, mặc định 0), `gioi_han` (mặc định 100, trần 500). Có `truoc` (seq, 0 = từ dòng cuối) ⇒ dòng mới nhất trước, lọc theo `nguoi` (mã người làm) nếu có; sai ⇒ 400 tham-so", security: [{ phien: [] }], responses: { "200": { description: "{nhat_ky}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' } } }
   /api/don-vi/{dv}/co-cau:
     parameters: [{ $ref: '#/components/parameters/dv' }]
     post: { summary: "Sửa cơ cấu (không nhạy) {thao_tac: them|doi_ten|xoa, id? (UUIDv7, doi_ten/xoa), ten? (them/doi_ten)}; máy chủ từ chối xoá bộ phận còn người", security: [{ phien: [] }], responses: { "200": { description: "{id, ban_ghi}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
@@ -247,7 +247,7 @@ paths:
     post:
       summary: "Khôi phục từ bản sao lưu ĐÃ GIẢI MÃ age, còn nén (chu). Thân = tệp .ndjson.gz (application/gzip, có content-length, ≤ 95 MiB), chuyển nguyên luồng tới máy chủ đơn vị; tham số ở tiêu đề x-khoi-phuc = base64url của {bam, chuyen: boolean, ly_do, bam_hanh_dong} - băm (don_vi.khoi_phuc, <dv>, {bam, chuyen: '1'|'0'}); máy chủ đòi bam khớp một lượt sao lưu ĐẠT và khớp nội dung (T63)"
       security: [{ nhay: [] }]
-      responses: { "200": { description: "{do_ten, da_chuyen, tai_khoan_thieu, thu_hoi_het} - thu_hoi_het: dữ liệu cũ đã mất nên mọi thiết bị bị thu hồi, mọi người kích hoạt lại" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "413": { $ref: '#/components/responses/Loi' } }
+      responses: { "200": { description: "{do_ten, da_chuyen, tai_khoan_thieu, thu_hoi_het, so_lieu: {van_ban, tai_khoan, tep, nhat_ky_cuoi, chuoi_toan_ven} của bản vừa nạp} - thu_hoi_het: dữ liệu cũ đã mất nên mọi thiết bị bị thu hồi, mọi người kích hoạt lại" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "413": { $ref: '#/components/responses/Loi' } }
   /nhay/api/gan-don-vi:
     post: { summary: "Gắn (chu) {tai_khoan (trang, quan_tri đang hoạt động), don_vi, tai_khoan_don_vi (quan_tri đang hoạt động của đơn vị), ly_do} - băm (don_vi.gan, <don_vi>, {tai_khoan, tai_khoan_don_vi}); trùng ⇒ 409 da-gan", security: [{ nhay: [] }], responses: { "201": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
   /nhay/api/gan-don-vi/go:
