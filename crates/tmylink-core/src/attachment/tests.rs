@@ -647,3 +647,79 @@ fn eocd_cuoi_khong_nhat_quan_bi_tu_choi() {
     ghi_chu.extend_from_slice(b"ghi chu 9");
     assert!(validate("a.docx", &ghi_chu).is_ok());
 }
+
+/// Cùng một thư mục nhưng hai trình đọc thấy hai danh sách mục: số mục khai thiếu, mục trùng tên, tên thay thế, EOCD lồng trong ghi chú.
+#[test]
+fn danh_sach_muc_zip_mo_ho_bi_tu_choi() {
+    let u16_le = |n: usize| u16::try_from(n).unwrap().to_le_bytes();
+    let macro_ = zip_of(&["[Content_Types].xml", "word/document.xml", "word/vbaProject.bin"]);
+    let at = macro_.len() - 22;
+
+    let mut khai_thieu = macro_.clone();
+    khai_thieu.splice(at + 8..at + 12, [2, 0, 2, 0]);
+    assert_eq!(
+        validate("a.docx", &khai_thieu).err(),
+        Some(AttachmentError::BadType)
+    );
+
+    // Hai mục cùng tên: đổi tên mục thứ ba (cùng độ dài) thành tên mục thứ hai, ở cả đầu mục cục bộ lẫn thư mục.
+    let trung = zip_of(&["[Content_Types].xml", "word/document.xml", "word/documenT.xml"]);
+    let ten: Vec<usize> = (0..trung.len() - 17)
+        .filter(|&i| &trung[i..i + 17] == b"word/documenT.xml")
+        .collect();
+    let mut trung_ten = trung.clone();
+    for i in ten {
+        trung_ten[i + 12] = b't';
+    }
+    assert!(validate("a.docx", &trung).is_ok());
+    assert_eq!(
+        validate("a.docx", &trung_ten).err(),
+        Some(AttachmentError::BadType)
+    );
+
+    // Tên gốc là macro, trường phụ 0x7075 khai tên khác. Mục cuối của thư mục kết thúc sát EOCD nên chèn ngay trước EOCD.
+    let goc = b"word/vbaProject.bin";
+    let muc = at - 46 - goc.len();
+    assert_eq!(&macro_[muc..muc + 4], b"PK\x01\x02");
+    let mut phu = vec![0x75, 0x70];
+    phu.extend_from_slice(&u16_le(5 + 12));
+    phu.push(1);
+    phu.extend_from_slice(&crc32(goc).to_le_bytes());
+    phu.extend_from_slice(b"word/anh.bin");
+    let mut doi_ten = macro_.clone();
+    doi_ten.splice(muc + 30..muc + 32, u16_le(phu.len()));
+    let size = u32::from_le_bytes([macro_[at + 12], macro_[at + 13], macro_[at + 14], macro_[at + 15]]);
+    doi_ten.splice(
+        at + 12..at + 16,
+        (size + u32::try_from(phu.len()).unwrap()).to_le_bytes(),
+    );
+    doi_ten.splice(at..at, phu);
+    assert_eq!(
+        validate("a.docx", &doi_ten).err(),
+        Some(AttachmentError::ActiveContent)
+    );
+
+    // Ghi chú của ZIP có macro chứa một thư mục sạch kèm EOCD hợp lệ.
+    let sach = docx();
+    let e = sach.len() - 22;
+    let start = u32::from_le_bytes([sach[e + 16], sach[e + 17], sach[e + 18], sach[e + 19]]) as usize;
+    let mut ghi_chu = sach[start..].to_vec();
+    let k = ghi_chu.len();
+    ghi_chu.splice(k - 6..k - 2, u32::try_from(macro_.len()).unwrap().to_le_bytes());
+    let mut long = macro_.clone();
+    long.splice(at + 20..at + 22, u16_le(ghi_chu.len()));
+    long.extend_from_slice(&ghi_chu);
+    assert_eq!(validate("a.docx", &long).err(), Some(AttachmentError::BadType));
+}
+
+fn crc32(b: &[u8]) -> u32 {
+    !b.iter().fold(!0_u32, |c, &x| {
+        (0..8).fold(c ^ u32::from(x), |c, _| {
+            if c & 1 == 1 {
+                (c >> 1) ^ 0xEDB8_8320
+            } else {
+                c >> 1
+            }
+        })
+    })
+}

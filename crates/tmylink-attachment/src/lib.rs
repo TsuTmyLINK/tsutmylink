@@ -351,61 +351,82 @@ fn check_ole(b: &[u8], streams: &[&str]) -> Result<(), AttachmentError> {
 /// - Một đĩa, số mục ≤ [`MAX_ZIP_ENTRIES`], thư mục ≤ [`MAX_ZIP_DIR`]; ZIP64 (`0xFFFF` hoặc có bộ định vị EOCD64 ngay trước) ⇒ không nhận.
 /// - Thư mục bắt đầu bằng một mục, kết thúc SÁT EOCD; ghi chú kết thúc đúng cuối tệp. Thiếu các điều này, `zip` lặng lẽ lùi về một EOCD
 ///   trước đó: bộ kiểm nhìn một thư mục khác với thư mục vừa kiểm và khác với trình đọc khác (giấu được macro, vượt được trần).
-fn eocd_ok(b: &[u8]) -> bool {
+/// - Đi hết thư mục ra ĐÚNG số mục khai (trình đọc theo cỡ và trình đọc theo số mục phải thấy cùng danh sách); không có EOCD khác phía
+///   trước mà ghi chú của nó nuốt trọn EOCD này.
+///
+/// Trả tên GỐC của từng mục (`zip` thay cả `name_raw` bằng trường phụ "Unicode Path" 0x7075).
+fn zip_raw_names(b: &[u8]) -> Option<Vec<&[u8]>> {
+    const EOCD: &[u8] = b"PK\x05\x06";
+    let u16_at = |i: usize| Some(usize::from(u16::from_le_bytes(*b.get(i..)?.first_chunk::<2>()?)));
+    let u32_at = |i: usize| usize::try_from(u32::from_le_bytes(*b.get(i..)?.first_chunk::<4>()?)).ok();
+    // Ghi chú của EOCD ở `i` kết thúc đúng cuối tệp.
+    let ends_file = |i: usize| u16_at(i + 20).is_some_and(|c| i + 22 + c == b.len());
+
     let from = b.len().saturating_sub(22 + 65_535);
-    let Some(pos) = b[from..].windows(4).rposition(|w| w == b"PK\x05\x06") else {
-        return false;
-    };
-    let at = from + pos;
+    let at = from + b[from..].windows(4).rposition(|w| w == EOCD)?;
     if at >= 20 && b[at - 20..].starts_with(b"PK\x06\x07") {
-        return false;
+        return None;
     }
-    let Some(e) = b[at..].first_chunk::<22>() else {
-        return false;
-    };
-    let u16_at = |i: usize| usize::from(u16::from_le_bytes([e[i], e[i + 1]]));
-    let u32_at = |i: usize| usize::try_from(u32::from_le_bytes([e[i], e[i + 1], e[i + 2], e[i + 3]])).ok();
-    let (Some(size), Some(start)) = (u32_at(12), u32_at(16)) else {
-        return false;
-    };
-    u16_at(4) == 0
-        && u16_at(6) == 0
-        && u16_at(8) == u16_at(10)
-        && u16_at(10) <= MAX_ZIP_ENTRIES
+    let (total, size, start) = (u16_at(at + 10)?, u32_at(at + 12)?, u32_at(at + 16)?);
+    let ok = u16_at(at + 4)? == 0
+        && u16_at(at + 6)? == 0
+        && u16_at(at + 8)? == total
+        && (1..=MAX_ZIP_ENTRIES).contains(&total)
         && size <= MAX_ZIP_DIR
         && start.checked_add(size) == Some(at)
-        && b[start..].starts_with(b"PK\x01\x02")
-        && at + 22 + u16_at(20) == b.len()
+        && ends_file(at)
+        && !(from..at).any(|i| b[i..].starts_with(EOCD) && ends_file(i));
+    if !ok {
+        return None;
+    }
+    let mut names = Vec::with_capacity(total);
+    let mut p = start;
+    for _ in 0..total {
+        if p >= at || !b[p..].starts_with(b"PK\x01\x02") {
+            return None;
+        }
+        let name = u16_at(p + 28)?;
+        names.push(b.get(p + 46..p + 46 + name)?);
+        p += 46 + name + u16_at(p + 30)? + u16_at(p + 32)?;
+    }
+    (p == at).then_some(names)
 }
 
 /// Office Open XML: thư mục trung tâm ZIP hợp lệ, có `[Content_Types].xml` + phần chính đúng loại; không có macro VBA,
 /// ActiveX, mục mã hoá; số mục và tổng cỡ giải nén khai báo có trần. Không giải nén byte nào.
 fn check_ooxml(b: &[u8], part: &str) -> Result<(), AttachmentError> {
-    if !b.starts_with(b"PK\x03\x04") || !eocd_ok(b) {
-        return Err(AttachmentError::BadType);
-    }
+    let raw_names = b
+        .starts_with(b"PK\x03\x04")
+        .then(|| zip_raw_names(b))
+        .flatten()
+        .ok_or(AttachmentError::BadType)?;
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(b)).map_err(|_| AttachmentError::BadType)?;
-    if zip.len() > MAX_ZIP_ENTRIES {
+    // `zip` gộp mục trùng tên: trình đọc khác có thể lấy mục kia ⇒ không nhận.
+    if zip.len() != raw_names.len() {
         return Err(AttachmentError::BadType);
     }
-    let (mut types, mut main, mut active, mut unpacked) = (false, false, false, 0_u64);
+    let norm = |n: &str| n.to_ascii_lowercase().replace('\\', "/");
+    let is_active = |n: &str| {
+        n.ends_with("vbaproject.bin")
+            || n.ends_with("vbadata.xml")
+            || n.contains("activex/")
+            || n.contains("macrosheets/")
+    };
+    // Xét cả tên gốc lẫn tên thay thế: trình đọc khác có thể dùng tên kia.
+    let mut active = raw_names
+        .iter()
+        .any(|n| is_active(&norm(&String::from_utf8_lossy(n))));
+    let (mut types, mut main, mut unpacked) = (false, false, 0_u64);
     for i in 0..zip.len() {
         let f = zip.by_index_raw(i).map_err(|_| AttachmentError::BadType)?;
         if f.encrypted() {
             return Err(AttachmentError::BadType);
         }
         unpacked = unpacked.saturating_add(f.size());
-        let name = f
-            .name()
-            .map_err(|_| AttachmentError::BadType)?
-            .to_ascii_lowercase()
-            .replace('\\', "/");
+        let name = norm(&f.name().map_err(|_| AttachmentError::BadType)?);
         types |= name == "[content_types].xml";
         main |= name.starts_with(part);
-        active |= name.ends_with("vbaproject.bin")
-            || name.ends_with("vbadata.xml")
-            || name.contains("activex/")
-            || name.contains("macrosheets/");
+        active |= is_active(&name);
     }
     if !types || !main || unpacked > MAX_ZIP_UNPACKED {
         return Err(AttachmentError::BadType);
