@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cong="${1:-8787}"
+[ -f src/gen/kiem-tep.wasm ] || { echo "Thiếu src/gen/kiem-tep.wasm - chạy: npm run build:wasm" >&2; exit 1; }
 thu_muc="$(mktemp -d)"
 trap 'rm -rf "$thu_muc"' EXIT
 npx wrangler d1 migrations apply tsutmylink-api-thu --local --env staging --persist-to "$thu_muc" >/dev/null

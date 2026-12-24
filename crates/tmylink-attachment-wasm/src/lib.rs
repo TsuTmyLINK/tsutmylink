@@ -29,6 +29,10 @@ pub extern "C" fn cap(ten: usize, noi_dung: usize) -> *mut u8 {
         return std::ptr::null_mut();
     }
     VUNG.with_borrow_mut(|v| {
+        // Một vùng cố định cho mọi tệp: bộ nhớ WASM không bao giờ co lại, cấp lại theo cỡ từng tệp thì phình tới ~120 MiB.
+        if v.dem.capacity() == 0 {
+            v.dem.reserve_exact(TRAN_TEN + MAX_FILE_BYTES);
+        }
         v.dem.clear();
         v.dem.resize(ten + noi_dung, 0);
         v.ten = ten;
@@ -96,7 +100,7 @@ pub extern "C" fn mime_dai() -> usize {
     VUNG.with_borrow(|v| v.mime.len())
 }
 
-/// Ghi đè bản rõ bằng 0; giữ vùng nhớ để dùng lại.
+/// Ghi đè nội dung tệp và tên thô bằng 0; giữ vùng nhớ để dùng lại. Chuỗi tạm lúc làm sạch tên có thể còn trong heap.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn xoa() {

@@ -6,9 +6,9 @@ name: Đồng bộ
 on:
   push:
     branches: [main]
-    paths: ['crates/tmylink-sync/**', 'crates/tmylink-core/**', 'third_party/**', 'Cargo.*', 'rust-toolchain.toml', 'server/**', 'docs/api/quyen.json', '.github/workflows/dong-bo.yml']
+    paths: ['crates/tmylink-sync/**', 'crates/tmylink-core/**', 'crates/tmylink-attachment/**', 'crates/tmylink-attachment-wasm/**', 'third_party/**', 'Cargo.*', 'rust-toolchain.toml', 'server/**', 'docs/api/quyen.json', '.github/workflows/dong-bo.yml']
   pull_request:
-    paths: ['crates/tmylink-sync/**', 'crates/tmylink-core/**', 'third_party/**', 'Cargo.*', 'rust-toolchain.toml', 'server/**', 'docs/api/quyen.json', '.github/workflows/dong-bo.yml']
+    paths: ['crates/tmylink-sync/**', 'crates/tmylink-core/**', 'crates/tmylink-attachment/**', 'crates/tmylink-attachment-wasm/**', 'third_party/**', 'Cargo.*', 'rust-toolchain.toml', 'server/**', 'docs/api/quyen.json', '.github/workflows/dong-bo.yml']
   workflow_dispatch:
 permissions: { contents: read }
 concurrency:
@@ -46,6 +46,11 @@ jobs:
       - name: Phụ thuộc máy chủ
         working-directory: server
         run: npm ci --no-audit --no-fund
+      - name: Dựng bộ kiểm tệp (WASM từ lõi Rust)
+        working-directory: server
+        run: |
+          rustup target add wasm32-unknown-unknown
+          npm run build:wasm
       - name: Dựng test trước (không tính vào thời gian chờ máy chủ)
         run: cargo test -p tmylink-sync --test hai_thiet_bi --locked --no-run
       - name: Máy chủ local + test hai thiết bị

@@ -21,7 +21,8 @@ Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Wor
    `npx wrangler r2 bucket lifecycle add <bucket> het-han-<n>-ngay --expire-days <30 production | 14 staging> --force`. Không bật URL công khai.
 4. Khoá age: production - **chủ dự án** tự sinh trên máy của mình (`age-keygen`), khoá riêng cất ngoại tuyến + kho bí mật, chỉ đưa khoá CÔNG KHAI
    (`age1…`) vào `vars.SAO_LUU_NGUOI_NHAN`. Staging - khoá riêng của staging ở `~/.config/tsumind/tsutmylink-api-thu.env` (`AGE_DANH_TINH_THU`, 600).
-5. `node scripts/kiem-cau-hinh.mjs --deploy <production|staging>` phải ĐẠT.
+5. `npm run build:wasm` (bộ kiểm tệp từ lõi Rust, cần target `wasm32-unknown-unknown`), rồi `node scripts/kiem-cau-hinh.mjs --deploy <production|staging>`
+   phải ĐẠT.
 6. `npx wrangler d1 migrations apply DB --remote [--env staging]` rồi `npx wrangler deploy [--env staging]`.
 7. Chỉ staging: `printf '%s' "$KHOA_THU" | npx wrangler secret put KHOA_THU --env staging` (giá trị từ tệp env, không in). **Production không
    bao giờ có `KHOA_THU`** (T62).

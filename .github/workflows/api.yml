@@ -31,6 +31,8 @@ jobs:
     name: Kiểm API
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      kiem_tep: ${{ steps.wasm.outputs.kiem_tep }}
     defaults:
       run:
         working-directory: server
@@ -45,6 +47,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Dựng bộ kiểm tệp (WASM từ lõi Rust)
+        id: wasm
         run: |
           rustup target add wasm32-unknown-unknown
           npm run build:wasm
@@ -98,6 +101,8 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Dựng bộ kiểm tệp (WASM từ lõi Rust)
+        env:
+          KIEM_TEP_SHA256: ${{ needs.kiem.outputs.kiem_tep }}
         run: |
           rustup target add wasm32-unknown-unknown
           npm run build:wasm
@@ -147,6 +152,8 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Dựng bộ kiểm tệp (WASM từ lõi Rust)
+        env:
+          KIEM_TEP_SHA256: ${{ needs.kiem.outputs.kiem_tep }}
         run: |
           rustup target add wasm32-unknown-unknown
           npm run build:wasm

@@ -6,6 +6,8 @@
 //   AAD     = "<sha256 bản rõ>\n<cỡ bản rõ>"
 // Cắt bớt, đảo, lặp khối, hay tráo tệp giữa hai mã/đơn vị ⇒ thẻ sai. Tệp rỗng không tồn tại (bộ kiểm từ chối).
 
+import { TRAN_TEP } from './kiem-tep';
+
 export const KHOI = 1024 * 1024;
 const THE = 16;
 const MUOI = 16;
@@ -20,6 +22,11 @@ export interface NhanTep {
 }
 
 export class LoiGiaiMa extends Error {}
+
+// Cỡ bản rõ hợp lệ: số nguyên dương (tệp rỗng không tồn tại), trong trần. Siêu dữ liệu sai ⇒ dừng, không "giải mã" ra tệp rỗng chưa xác thực.
+function kiemCo(co: number): void {
+  if (!Number.isSafeInteger(co) || co < 1 || co > TRAN_TEP) throw new LoiGiaiMa('co_sai');
+}
 
 export function coBanMa(co: number): number {
   return DAU_TEP + co + Math.ceil(co / KHOI) * THE;
@@ -39,6 +46,7 @@ function thamSo(n: NhanTep, so: number, cuoi: boolean): SubtleCryptoEncryptAlgor
 
 // `dek`: khoá HKDF (importKey 'raw' 32 byte, 'HKDF', ['deriveKey']). `roRang` trả khung nhìn MỚI mỗi lần gọi (xem BoKiemTep.noiDung).
 export async function* maHoaTep(dek: CryptoKey, n: NhanTep, roRang: () => Uint8Array<ArrayBuffer>): AsyncGenerator<Uint8Array<ArrayBuffer>, void> {
+  kiemCo(n.co);
   const muoi = crypto.getRandomValues(new Uint8Array(MUOI));
   const khoa = await khoaTep(dek, muoi, n, 'encrypt');
   const dau = new Uint8Array(DAU_TEP);
@@ -54,6 +62,7 @@ export async function* maHoaTep(dek: CryptoKey, n: NhanTep, roRang: () => Uint8A
 
 // Giải mã theo luồng: mỗi khối ra đã xác thực. Thiếu/thừa byte hoặc thẻ sai ⇒ `LoiGiaiMa` (luồng trả về app bị cắt, app thấy sai cỡ và băm).
 export async function* giaiMaTep(dek: CryptoKey, n: NhanTep, luong: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array<ArrayBuffer>, void> {
+  kiemCo(n.co);
   const doc = luong.getReader();
   const khoiMa = KHOI + THE;
   let dem = new Uint8Array(khoiMa);
@@ -91,8 +100,14 @@ export async function* giaiMaTep(dek: CryptoKey, n: NhanTep, luong: ReadableStre
       }
       yield new Uint8Array(ra);
     }
-    const con = du as Uint8Array | null;
-    if ((con !== null && con.length > 0) || !(await doc.read()).done) throw new LoiGiaiMa('thua_byte');
+    // Mọi byte đã trả đều đã xác thực; thừa byte vẫn là lỗi ⇒ bên gọi phải làm ĐỨT phản hồi, không kết thúc bình thường.
+    let con: Uint8Array | null = du;
+    for (;;) {
+      if (con !== null && con.length > 0) throw new LoiGiaiMa('thua_byte');
+      const r = await doc.read();
+      if (r.done) break;
+      con = r.value;
+    }
   } finally {
     dem = new Uint8Array(0);
     await doc.cancel().catch(() => undefined);

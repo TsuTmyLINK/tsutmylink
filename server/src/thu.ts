@@ -86,14 +86,15 @@ export async function xuLyThu(req: Request, env: Env, url: URL): Promise<Respons
 
   // Đo hạn CPU của gói với tệp thật cỡ lớn (TT6): thân là nội dung tệp, chạy trọn đường ống trong DO rồi bỏ kết quả, không ghi R2.
   if (req.method === 'POST' && p === '/thu/do-tep') {
-    const co = Number(req.headers.get('x-co') ?? '');
+    const coTho = req.headers.get('x-co') ?? '';
+    const co = Number(coTho);
     let ten: string;
     try {
       ten = decodeURIComponent(req.headers.get('x-ten-tep') ?? '');
     } catch {
       throw new LoiApi('du_lieu_sai');
     }
-    if (!Number.isSafeInteger(co) || co < 0 || req.body === null) throw new LoiApi('du_lieu_sai');
+    if (!/^\d{1,9}$/.test(coTho) || req.body === null) throw new LoiApi('du_lieu_sai');
     const dau = Date.now();
     const kq = await env.XU_LY_TEP.get(env.XU_LY_TEP.idFromName('thu'), { locationHint: 'apac' }).thuDo(ten, co, req.body as ReadableStream<Uint8Array>);
     if (!kq.ok) throw new LoiApi(kq.ma, kq.chi_tiet);
