@@ -26,7 +26,7 @@
 
 | Nền tảng | Kênh chính (ưu tiên 1) | Kênh phụ | Điều kiện "không cảnh báo" | Chi phí | Trạng thái 17/11/2026 |
 | --- | --- | --- | --- | --- | --- |
-| Windows | **Microsoft Store - gói MSIX** | winget, Scoop, tệp tải trực tiếp | Store ký lại MSIX bằng chứng chỉ Microsoft. Tệp tải trực tiếp cần Authenticode (mục 1.1) | Tài khoản cá nhân **0 đồng** (từ 09/2025) | Chưa có tài khoản Store (👤) |
+| Windows | **Microsoft Store - gói MSIX** | winget, Scoop, tệp tải trực tiếp | Store ký lại MSIX bằng chứng chỉ Microsoft. Tệp tải trực tiếp cần Authenticode (mục 1.1) | Tài khoản cá nhân **0 đồng** (từ 09/2025) | Đã có tài khoản Store chung (24/12/2026), giá trị gói ở `STORE_SUBMISSION.md` mục 1.1 |
 | macOS | **Developer ID + notarization** (tệp `.dmg`/`.pkg`), Mac App Store | Homebrew | Gatekeeper chỉ mở không hỏi khi tệp được ký Developer ID, notarize và staple | Apple Developer Program 99 USD/năm (một tài khoản dùng chung cho iOS) | Hoãn tới **đầu 2027** - xem mục 1.2 |
 | Linux | **APT/RPM ký GPG** tại `pkg.tsumind.com` | Flathub (app có giao diện), Homebrew, AppImage | Kho ký GPG, gói cài qua trình quản lý gói | 0 đồng | Có (PACKAGING.md mục 5) |
 | Android | **Google Play** (AAB) | APK trên GitHub Release, F-Droid | Play Protect + xác minh nhà phát triển (mục 1.3) | Đã có tài khoản Play | Có tài khoản (👤 đã đăng ký) |
@@ -291,7 +291,7 @@ trên `vbpl.vn` / Công báo, ghi số hiệu + ngày tra vào hồ sơ. Nhóm v
 | Luật An ninh mạng (bản sửa đổi/hợp nhất mới nhất) + nghị định hướng dẫn | Lưu nhật ký hệ thống; phối hợp/cung cấp thông tin khi có yêu cầu hợp pháp; dịch vụ có người dùng VN thuộc diện phải lưu trữ dữ liệu trong nước hay không (dịch vụ TsuMIND phần lớn lưu CỤC BỘ trên máy người dùng - `PRODUCT_POLICY.md` mục 7 - nên giảm phạm vi) |
 | Luật Bảo vệ dữ liệu cá nhân + nghị định hướng dẫn | Tối thiểu hoá dữ liệu; đồng ý rõ ràng; quyền xoá/truy cập (tsumind.com: xoá tài khoản, xuất dữ liệu); thông báo vi phạm; đánh giá tác động khi xử lý dữ liệu nhạy cảm |
 | Luật An toàn thông tin mạng + quy định cấp độ hệ thống thông tin | Phân loại hệ thống; biện pháp kỹ thuật theo cấp độ (repo UBND: áp dụng riêng, không thuộc tài liệu này) |
-| Luật Giao dịch điện tử, quy định thanh toán | Sản phẩm không mua bán (ADR-0030); ủng hộ chỉ diễn ra trên `tsumind.com/ung-ho`, không lưu dữ liệu thẻ |
+| Luật Giao dịch điện tử, quy định thanh toán | Sản phẩm không mua bán (ADR-0030), không nhận tiền ủng hộ (ADR-0047) |
 | Điều khoản nền tảng (Google Play, Microsoft Store, Apple, GitHub, winget...) | `STORE_SUBMISSION.md` mục 3 |
 | Giấy phép nguồn mở (AGPL-3.0 của hệ; MIT/GPL của bản fork) | Giữ thông báo bản quyền gốc, ghi rõ nguồn fork, công bố mã theo giấy phép |
 

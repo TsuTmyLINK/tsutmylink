@@ -1,6 +1,6 @@
 # ADR-0038: "Đồng hành" thay "Ủng hộ" trên bề mặt người dùng thấy; trang `tsumind.com/ung-ho` thành "Mời tác giả ly cà phê"
 
-- **Trạng thái**: ĐÃ CHẤP NHẬN - chủ dự án yêu cầu trực tiếp 16/12/2026 ở phiên bộ quy ước (phiếu `HD-0227`), gộp phiếu `HD-0225` (ngoại lệ
+- **Trạng thái**: ĐÃ BÃI BỎ 23/12/2026 bởi [ADR-0047](0047-khong-nhan-tien-ung-ho.md). Trước đó: ĐÃ CHẤP NHẬN - chủ dự án yêu cầu trực tiếp 16/12/2026 ở phiên bộ quy ước (phiếu `HD-0227`), gộp phiếu `HD-0225` (ngoại lệ
   GitHub Sponsors). Bộ quy ước `v13.102.0`
 - **Ngày**: 16/12/2026
 - **Sửa đổi**: 17/12/2026 - mục 2.2 (nội dung chuyển khoản có mã đối soát, tải QR dạng JPG, ô "Tùy tâm" tự cập nhật +

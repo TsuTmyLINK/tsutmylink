@@ -28,7 +28,7 @@ TEN_CU = {
     "tai-ve": "download", "huong-dan": "docs", "nhat-ky": "changelog", "bao-mat": "security", "an-toan": "security",
     "kien-truc": "architecture", "quyen-rieng-tu": "privacy", "dieu-khoan": "terms", "ban-quyen": "license",
     "chinh-sach-ky-ma": "code-signing-policy", "dinh-dang": "formats", "thu-cong": "manual", "trien-khai": "deployment",
-    "bao-cao-mau": "sample-report", "luat-phat-hien": "detection-rules", "co-so-du-lieu": "database", "tinh-chinh": "tuning", "dong-lenh": "cli", "gop-y": "feedback", "ung-ho": "https://tsumind.com/ung-ho",
+    "bao-cao-mau": "sample-report", "luat-phat-hien": "detection-rules", "co-so-du-lieu": "database", "tinh-chinh": "tuning", "dong-lenh": "cli", "gop-y": "feedback", "ung-ho": "/ (trang ủng hộ đã bỏ, ADR-0047)",
 }
 KHUON = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 BANG = Path(__file__).resolve().parent.parent / "templates" / "ui-terms.vi.json"

@@ -1,4 +1,4 @@
-# API_ACCESS.md - Cấp quyền API để agent tự động thao tác nền tảng (v1.1.0)
+# API_ACCESS.md - Cấp quyền API để agent tự động thao tác nền tảng (v1.1.1)
 
 > Phiếu KN-0044 (tsutmylink, chủ dự án giao 09/12/2026). Bổ sung, không thay thế:
 > [ADR-0003](adr/0003-pham-vi-token-theo-tai-khoan-nhom-quyen.md) (token theo tài khoản × nhóm quyền, `SECURITY_BASELINE.md` mục 12.6) và
@@ -26,7 +26,7 @@
 2. Dán giá trị **TRỰC TIẾP** vào Bitwarden Secrets Manager (không qua chat/terminal): tên `<BO>__<BIEN>`, ghi chú `quyền tóm tắt; han=YYYY-MM-DD`,
    project theo tầng - `tsumind-doc` (chỉ đọc) · `tsumind-ghi` (tầng 1/2) · `tsumind-dieu-phoi` (DNS, WAF, Access, ruleset, IAM). Chi tiết:
    `scripts/kv/README.md` mục 1.2.
-3. Ghi sổ hạn: `python3 ~/.claude/hooks/so-han.py them ...` (hook nhắc trước 14 ngày). Hạn: ghi production <= 30 ngày, còn lại <= 90 ngày.
+3. Ghi sổ hạn: `python3 ~/.claude/hooks/so-han.py them ...` (phiên điều phối nhắc từ 3 ngày trước hạn, `AGENT_PROTOCOL.md` mục 7.5). Hạn: ghi production <= 30 ngày, còn lại <= 90 ngày.
    Nền tảng không đặt được hạn (Telegram, khoá JSON Google không có Organization) ⇒ vẫn ghi sổ 90 ngày để xoay.
 4. Báo agent **tên bó**. Agent dùng `tsu-kv [--tai-khoan <tk>] chay <bo> -- <lệnh>`, chạy bước chỉ đọc (`--kiem`, kế hoạch) trước mọi lệnh ghi.
 
@@ -36,7 +36,7 @@
 | --- | --- | --- |
 | Tạo/xoay token con khi nền tảng đã có token gốc | CÓ | ADR-0031, mục 8; token gốc do chủ dự án tạo/gia hạn |
 | Tạo/gia hạn chính token gốc | KHÔNG (theo thiết kế) | Chủ dự án làm trên web; agent báo khi hết hạn/thiếu quyền (ADR-0031 mục 2.4) |
-| GitHub: repo, ruleset, Environment, secret, Pages, nhãn, PR | CÓ | `gh` tài khoản máy `tsumind-tsudev` (ADR-0004/0005); thiếu quyền org ⇒ PAT chi tiết (mục 3.1) |
+| GitHub: repo, ruleset, Environment, secret, Pages, nhãn, PR | CÓ | `gh` tài khoản máy `tsumind-dev` (ADR-0004/0005); thiếu quyền org ⇒ PAT chi tiết (mục 3.1) |
 | GitHub **OAuth App**: tạo/sửa | KHÔNG | GitHub không có API; agent soạn bảng giá trị, chủ dự án dán trên web (~2 phút) |
 | GitHub **App**: tạo | Gần như có | Luồng manifest: chủ dự án bấm MỘT lần "Create", agent đổi `code` lấy thông tin xác thực (mục 3.2) |
 | Google: màn hình đồng ý OAuth, OAuth client ID, xác minh thương hiệu | KHÔNG | Chỉ trên Console; xác minh do Google duyệt tay |
@@ -49,7 +49,7 @@
 
 ### 3.1. Tự động hoá repo/org
 
-- Mặc định: `GH_TOKEN=$(gh auth token --user tsumind-tsudev) <lệnh>` - không cần token mới.
+- Mặc định: `GH_TOKEN=$(gh auth token --user tsumind-dev) <lệnh>` - không cần token mới.
 - Thiếu quyền ⇒ **fine-grained PAT do org sở hữu**: Settings › Developer settings › Fine-grained tokens › Resource owner `tsumind-org`;
   chỉ chọn repo cần; quyền theo việc (ruleset: Administration Read and write; secret: Secrets Read and write; Environment: Environments Read
   and write); hạn <= 90 ngày (<= 30 nếu chạm production). Bó: `github-tsumind-<nhom>`, biến `GH_TOKEN`.

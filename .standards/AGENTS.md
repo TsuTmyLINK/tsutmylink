@@ -42,7 +42,7 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | **Pháp lý Việt Nam**: dữ liệu cá nhân (Luật 91/2025, NĐ 356/2025), TMĐT (NĐ 248/2026), an ninh mạng (Luật 116/2025); mẫu chính sách, hồ sơ Bộ Công an, thông báo website | [`docs/LEGAL_COMPLIANCE.md`](docs/LEGAL_COMPLIANCE.md), [`templates/legal/`](templates/legal/README.md) |
 | Quy tắc `.gitignore` | [`docs/GITIGNORE_POLICY.md`](docs/GITIGNORE_POLICY.md) |
 | Nhánh, commit, PR, phát hành | [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) |
-| **Repo đặt ở đâu trên máy, tên chuẩn `<org>/<kind>-<slug>`, `CLAUDE.md`/`AGENTS.md` tầng nào** | [`docs/PROJECTS_LAYOUT.md`](docs/PROJECTS_LAYOUT.md) (ADR-0010), kế hoạch [`docs/PROJECTS_MIGRATION.md`](docs/PROJECTS_MIGRATION.md) |
+| **Repo đặt ở đâu trên máy (`~/projects/<owner>/<repo>`), tạo/đổi tên/dời/xoá dự án, `CLAUDE.md`/`AGENTS.md` tầng nào** | [`docs/PROJECTS_LAYOUT.md`](docs/PROJECTS_LAYOUT.md) (ADR-0049), kế hoạch [`docs/PROJECTS_MIGRATION.md`](docs/PROJECTS_MIGRATION.md) |
 | Hạ tầng 0 đồng | [`docs/FREE_TIER_STACK.md`](docs/FREE_TIER_STACK.md) |
 | Chọn ngôn ngữ, framework; **mức chuẩn công cụ chung** (Flutter, Rust, Node, JDK ghim đúng `docs/toolchains.json`, ADR-0041) | [`docs/LANGUAGE_SELECTION.md`](docs/LANGUAGE_SELECTION.md) mục 7.1, [`docs/toolchains.json`](docs/toolchains.json) |
 | **Đăng nhập, đăng ký, xác minh tài khoản** | [`docs/AUTH_AND_ACCOUNT.md`](docs/AUTH_AND_ACCOUNT.md) |
@@ -66,7 +66,7 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | Cài đặt bằng lệnh (winget, Scoop, APT/RPM, Homebrew) | [`docs/PACKAGING.md`](docs/PACKAGING.md) |
 | **Cài không bị chặn**: cửa hàng, ký mã, chống báo nhầm | [`docs/DISTRIBUTION_TRUST.md`](docs/DISTRIBUTION_TRUST.md) |
 | **Apple (iOS, iPadOS, macOS)**: CI/CD từ Ubuntu, ký, TestFlight, bí mật `APPLE_*` | [`docs/APPLE_CICD.md`](docs/APPLE_CICD.md) |
-| **Chính sách sản phẩm**: **chỉ tiếng Việt** (ADR-0021), giao diện theo hệ thống, KHÔNG quảng cáo, **không bán gì - chỉ Đồng hành** (ADR-0030, chữ "Đồng hành" ADR-0038), **modal trước khi ra ngoài app**, iOS, website có hình/video, **dữ liệu chỉ ở thiết bị - không đồng bộ đám mây** | [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) |
+| **Chính sách sản phẩm**: **chỉ tiếng Việt** (ADR-0021), giao diện theo hệ thống, KHÔNG quảng cáo, **không bán gì, không donate/ủng hộ/đồng hành** (ADR-0047), **modal trước khi ra ngoài app**, iOS, website có hình/video, **dữ liệu chỉ ở thiết bị - không đồng bộ đám mây** | [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) |
 | **Toàn vẹn ứng dụng**: bản kê có chữ ký, **bắt buộc cập nhật bản mới nhất (modal khoá)** - cổng phải hoạt động THẬT (bản kê có mục sản phẩm, HD-0211), **cập nhật một chạm**, **tự mở lại app sau cập nhật** (mục 2.7.2, HD-0214), làm rối mã PRIVATE | [`docs/APP_INTEGRITY.md`](docs/APP_INTEGRITY.md) |
 | **Vị trí cài đặt + dữ liệu**: cài theo người dùng, `TsuMIND\<Sp>`, cấm Documents/OneDrive | [`docs/INSTALL_LOCATIONS.md`](docs/INSTALL_LOCATIONS.md) |
 | **Trạm điều hành + cổng xác thực tập trung**: `console.` sau Cloudflare Access, `id.` cho đăng nhập, website công khai CHỈ ĐỌC, website sản phẩm không có trang quản trị riêng (trừ ADR-0037) | [`docs/CONTROL_PLANE.md`](docs/CONTROL_PLANE.md) |
@@ -133,8 +133,11 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
   chủ dự án. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 6.7, `docs/API_ACCESS.md` mục 8.
 
 - **Sao lưu sang laptop LM + nhắc khi vắng** (chủ dự án 18/12/2026, từ `v13.112.0`, [ADR-0040](docs/adr/0040-sao-luu-lm-mot-chieu-phan-tang-va-nhac-bat-lm.md)): sao lưu một chiều bất biến,
-  ba tầng nóng/ấm/lạnh, không đồng bộ hai chiều. Đầu mỗi phiên `MUST` chạy `scripts/trang-thai-sao-luu.sh --ngan`; quá 26 giờ không có lượt ĐẠT ⇒ báo chủ dự án bật LM, cắm sạc, nối
-  cáp/mạng (quá 72 giờ: kèm nhắc `git push`). Chi tiết: `docs/AGENT_PROTOCOL.md` mục 7.4, `docs/DISK_AND_WSL_SAFETY.md` mục 7.
+  không đồng bộ hai chiều; một lượt mỗi ngày trong khung 21 giờ. Chỉ phiên điều phối repo này nhắc, tối đa một lần mỗi ngày, từ 21 giờ: `scripts/trang-thai-sao-luu.sh --ngan` mã khác 0
+  ⇒ báo chủ dự án bật LM, cắm sạc, nối cáp/mạng (quá 72 giờ: kèm nhắc `git push`). Chi tiết: `docs/AGENT_PROTOCOL.md` mục 7.4, `docs/DISK_AND_WSL_SAFETY.md` mục 7.
+
+- **Nhắc hạn token chỉ ở phiên điều phối** (chủ dự án 24/12/2026, từ `v13.140.0`, HD-0257): từ 3 ngày trước hạn, mỗi ngày một lần. Phiên khác `MUST NOT` nhắc xoay hay gia hạn
+  khoá, kể cả ở phần tổng kết; nguy cơ lộ khoá, phiếu `XK` còn mở, lỗi 401/403 chặn việc thì vẫn báo ngay. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 7.5.
 
 - **Bị chặn ⇒ phiếu** (chủ dự án 04/12/2026, từ `v13.34.0`): việc mình cần mà không tự làm được (repo, quyền, phiên khác) ⇒ ngay trong
   phiên tạo phiếu `XD` ở repo làm được + tin nhắn; ghi chú trong tệp của mình không thay được phiếu. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 7.2 điểm 8.
@@ -217,7 +220,7 @@ Chi tiết: [`docs/AGENT_PROTOCOL.md`](docs/AGENT_PROTOCOL.md).
   `tsumind-org` lẫn `tsudev-tsudev` - updater, Scoop/winget và link Release cũ chỉ còn chạy
   nhờ chuyển hướng của các tên này.
   **Cấp tài khoản** (từ `v10.8.0`, D-19): tên `tsudev-tsudev` (nay là tài khoản giữ tên; tài khoản làm việc của chủ dự án là
-  `tsumind-tsudev`) và mọi tên tài khoản/org đã đổi đi cũng bất khả xâm phạm - `MUST NOT` đổi tên, xoá hay tạo repo trùng tên cũ
+  `tsumind-dev`, trước 23/12/2026 là `tsumind-tsudev`) và mọi tên tài khoản/org đã đổi đi cũng bất khả xâm phạm - `MUST NOT` đổi tên, xoá hay tạo repo trùng tên cũ
   trong tài khoản giữ tên. `CODEOWNERS`/ruleset/updater chỉ dùng team/org, không tên người (`GIT_WORKFLOW.md` mục 7).
 
 ## 5. Chi phí 0 đồng
@@ -315,8 +318,8 @@ git grep -lP '\x{2014}' -- . | grep -v '^migrations/'
 
 - Mọi thay đổi giao diện phải dùng token trong `tokens/` - **cấm hard-code màu,
   cỡ chữ, radius**. Chi tiết: [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
-- **Màu được trùng, chỉ bố cục website phải khác** (từ `v13.77.0`, [ADR-0033](docs/adr/0033-mau-duoc-trung-chuan-app-chung.md), chủ dự án
-  10/12/2026): sản phẩm chọn màu tự do (đạt WCAG, không giống nút Xoá), khai ở `tokens/products/<id>.json`, dùng qua
+- **Màu và giao diện website được trùng** (từ `v13.143.0`, [ADR-0051](docs/adr/0051-giao-dien-website-dung-chung.md), chủ dự án 24/12/2026): website dùng chung
+  giao diện `tokens/web-default.json`, muốn khác thì khai riêng; logo và tên sản phẩm vẫn phải đúng. Sản phẩm chọn màu tự do (đạt WCAG, không giống nút Xoá), khai ở `tokens/products/<id>.json`, dùng qua
   `<html data-product="<id>">`. Chi tiết: [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) mục 1.2.
 - **Một chuẩn giao diện cho mọi app** máy tính/di động/tool (từ `v13.77.0`): tối giản, nút chính gradient cùng tông, bóng mềm, kính mờ chỉ ở
   thanh đầu, menu, hộp thoại; giữa hai app chỉ khác màu chính, logo, nội dung. Chi tiết: `docs/DESIGN_SYSTEM.md` mục 5.1, mẫu `templates/app-ui/`.
@@ -331,14 +334,16 @@ git grep -lP '\x{2014}' -- . | grep -v '^migrations/'
   trang quản trị riêng ([ADR-0037](docs/adr/0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md)). Repo sản phẩm khai `network-egress.json`, cổng `.standards/scripts/check-network-egress.sh` phải đạt. Quy tắc
   "một cổng đăng nhập" `v9.0.0` (`check-central-login.sh`) chỉ còn dùng khi gỡ đăng nhập cũ.
 - **Thứ tự nền tảng tuyệt đối** (từ `v12.0.0`, [ADR-0009](docs/adr/0009-thu-tu-nen-tang-website-windows-android.md)): website giới thiệu
-  riêng (tối giản, không trùng bố cục) → Windows hoàn thiện (`.exe` + `winget`/`scoop`) → Android. Linux/macOS/iOS **dừng**, không job
+  riêng (tối giản) → Windows hoàn thiện (`.exe` + `winget`/`scoop`) → Android. Linux/macOS/iOS **dừng**, không job
   CI `macos-*`; tới lúc cần ⇒ hỏi chủ dự án ngày rồi ghi Phase `⏰` vào PLAN. Riêng Lotus Share làm Linux song song.
   **Giao diện không hiện nền tảng đã dừng** (từ `v13.79.0`, chủ dự án 10/12/2026, HD-0151): website, app, README, cửa hàng chỉ liệt kê nền
   tảng đang phát triển - không thẻ/modal/ghi chú "Tạm dừng phát triển" của Linux/macOS/iOS; cổng `check-nen-tang-dung.py`
   ([`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) mục 5.1 điểm 4a).
 - Mọi sản phẩm **không quảng cáo, không thông báo làm phiền**: `MUST NOT` tự hiện modal,
-  thông báo, biểu ngữ hay chấm đỏ mời mua, xin Đồng hành hay xin đánh giá. Chi tiết:
+  thông báo, biểu ngữ hay chấm đỏ mời mua hay xin đánh giá. Chi tiết:
   [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) mục 3.8.
+- **Không donate, ủng hộ, đồng hành; không GitHub** (từ `v13.128.0`, [ADR-0047](docs/adr/0047-khong-nhan-tien-ung-ho.md), chủ dự án 23/12/2026): website, app, cửa hàng, README `MUST NOT` có nút,
+  liên kết, chữ hay cấu hình kêu gọi góp tiền; website và app cũng không có liên kết hay chữ giới thiệu GitHub. Cổng 5s `check-ung-ho.py`, 5n `check-lien-ket-github.py`.
 - Mọi sản phẩm phải đủ bộ logo/favicon/icon và siêu dữ liệu nối về `tsumind.com`.
   Chi tiết: [`docs/BRAND_ASSETS.md`](docs/BRAND_ASSETS.md) mục 12 và
   [`docs/ECOSYSTEM_IDENTITY.md`](docs/ECOSYSTEM_IDENTITY.md).

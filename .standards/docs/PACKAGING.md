@@ -1,4 +1,4 @@
-# PHÂN PHỐI VÀ CÀI ĐẶT BẰNG LỆNH (v1.9.0)
+# PHÂN PHỐI VÀ CÀI ĐẶT BẰNG LỆNH (v1.10.0)
 
 > Mọi app/tool TsuMIND có bản cài cho máy tính `SHOULD` cài được bằng **một lệnh terminal** qua trình quản lý gói
 > chính thống của từng hệ điều hành, với gói do chính TsuMIND đóng gói, ký và kiểm. Tài liệu này quy định kênh,
@@ -11,17 +11,17 @@
 | Nền tảng | Kênh | Lệnh người dùng | Mức |
 | --- | --- | --- | --- |
 | Windows | **winget** (kho `microsoft/winget-pkgs`) | `winget install --id tsumind.<TenChuan> -e` | `SHOULD` cho mọi app Windows |
-| Windows | **Scoop** bucket `tsumind-org/scoop-bucket` | `scoop bucket add tsumind https://tsumind.com/git/scoop-bucket` rồi `scoop install tsumind/<ten>` (mục 1.1; điều kiện chuyển tiếp ở mục 8) | `SHOULD` cho bản portable / CLI |
+| Windows | **Scoop** bucket `tsumind-org/scoop-bucket` | `scoop bucket add tsumind https://tsumind.com/git/scoop-bucket` rồi `scoop install tsumind/<ten>` (mục 1.1) | `SHOULD` cho bản portable / CLI |
 | Debian, Ubuntu, Mint | **Kho APT** ký GPG tại `https://pkg.tsumind.com/apt` | `sudo apt install tsumind-<ten>` hoặc tên thương hiệu (sau bước thêm kho, mục 5) | `SHOULD` cho app Linux |
 | Fedora, RHEL, openSUSE | **Kho RPM** ký GPG tại `https://pkg.tsumind.com/rpm` | `sudo dnf install tsumind-<ten>` | `MAY` |
-| macOS (và Linux) | **Homebrew** tap `tsumind-org/homebrew-tap` | `brew tap tsumind-org/tap https://tsumind.com/git/homebrew-tap` rồi `brew install tsumind-org/tap/<ten>` (điều kiện chuyển tiếp ở mục 8) | `SHOULD` cho app macOS |
+| macOS (và Linux) | **Homebrew** tap `tsumind-org/homebrew-tap` | `brew install --cask tsumind-org/tap/<ten>` (công thức dòng lệnh: bỏ `--cask`) | `SHOULD` cho app macOS |
 | Android | **GitHub Releases** + kho F-Droid riêng `https://pkg.tsumind.com/fdroid` (CHƯA triển khai - không đưa lên website) | Obtainium / thêm kho vào F-Droid (Obtainium cần URL repo GitHub ⇒ chỉ ghi trong README repo, KHÔNG đưa lên website - ADR-0036) | `MAY` (Play Store vẫn là kênh chính nếu có) |
 | Mọi nơi | **Lệnh cài một dòng** (mục 6) | `irm https://tsumind.com/install.ps1 \| iex` · `curl -fsSL https://tsumind.com/install.sh \| sh` | `MAY` |
 
 ### 1.1. Tên kho Scoop cục bộ (v1.4.0, phiếu HD5)
 
 - Tên kho cục bộ chuẩn là **`tsumind`** (D-18): website, README, ghi chú phát hành và script cài `MUST` in
-  `scoop bucket add tsumind https://tsumind.com/git/scoop-bucket` + `scoop install tsumind/<ten>`. Trước khi đủ điều kiện ở mục 8 thì in địa chỉ GitHub cũ.
+  `scoop bucket add tsumind https://tsumind.com/git/scoop-bucket` + `scoop install tsumind/<ten>`.
 - Tên kho cục bộ là chữ người dùng gõ trên máy họ, không phải định danh kho: máy đã thêm kho dưới tên cũ `tsudev`
   (cùng URL) vẫn `scoop update` bình thường, không cần làm gì.
 - Script cài (`install.ps1`, hướng dẫn tự động) `MUST` tìm kho theo **URL** (cả địa chỉ GitHub cũ lẫn `tsumind.com/git`) trong `scoop bucket list`: đã có (dù tên
@@ -246,9 +246,29 @@ hành tệp vào repo `-releases` công khai (mục 3.1).
   `navigator.userAgentData` / `userAgent`.
 - Trang `/apps` của tsumind.com liệt kê lệnh cài của mọi sản phẩm, vân tay khóa GPG và cách kiểm chứng.
 - Kênh chưa có gói thật thì **không** hiện tab (không hiện lệnh sẽ báo "không tìm thấy gói").
-- **Lệnh không ghi địa chỉ GitHub** (v1.9.0, ADR-0046 mục 2.1 điểm 2): `scoop bucket add tsumind https://tsumind.com/git/scoop-bucket`;
-  `brew tap tsumind-org/tap https://tsumind.com/git/homebrew-tap`. `MUST NOT` đổi trước khi phiên `tsumind` báo đã thử bằng Scoop thật trên Windows; trước đó giữ lệnh
-  cũ dạng chữ, không bấm được. `MUST NOT` dùng tên tap `tsumind/tap` (tài khoản GitHub của người khác). Nút "Tải về" dẫn tệp trên miền TsuMIND.
+- **Lệnh cài chuẩn, không ghi địa chỉ GitHub** (v1.10.0, ADR-0046 mục 2.1 điểm 2, HD-0249). Lệnh `/win`, `/linux`, `scoop bucket add` đã đo
+  trên production 23/12/2026 (tsumind, workflow `install-scripts.yml`, lượt 51344940120); lệnh winget và `brew` chưa có lượt đo tự động:
+
+  | Hệ | Lệnh chính | Thêm nguồn tay |
+  | --- | --- | --- |
+  | Windows | `irm https://tsumind.com/win/<gói> \| iex` | `scoop bucket add tsumind https://tsumind.com/git/scoop-bucket` |
+  | Windows (winget) | `winget install --id tsumind.<TenChuan> -e` | không cần |
+  | Linux | `curl -fsSL https://tsumind.com/linux/<gói> \| sh` | kho APT/DNF `pkg.tsumind.com` |
+  | macOS | `brew install --cask tsumind-org/tap/<gói>` | không cần, `brew` tự thêm |
+
+  `tsumind.com/git/<kho>` chuyển hướng 307 về nơi chứa kho, nên git in "redirecting to ..." là đúng thiết kế. `MUST NOT` đổi thành chuyển tiếp qua máy chủ:
+  bản đó trả 502 hơn nửa số lượt tải (LO-0068, đã sửa 23/12/2026; đo lại 60/60 lượt GET và 30/30 lượt clone đạt).
+
+  Nhiều gói nối bằng `+`; `win/list`, `linux/list` liệt kê gói. `<gói>` lấy từ danh mục (mục 8.1), không gõ tay. Hệ đã dừng (ADR-0009) vẫn không hiện trên giao diện.
+- `MUST NOT` in `tsumind.com/git/homebrew-tap` trong lệnh cài: chuyển hướng 307 làm Homebrew tự đổi `origin`.
+- `MUST NOT` dùng `tsumind/` làm chủ trên GitHub (`github.com/tsumind/...`, tap `tsumind/tap`, `uses: tsumind/...`): tài khoản đó của người khác. Cổng 5r chặn.
+  `scoop install tsumind/<gói>` (nhãn cục bộ) và `@tsumind/*` (npm) không thuộc diện này.
+- **Đo lệnh cài bằng công cụ thật** (`MUST`, HD-0249): `git ls-remote` đạt chưa chứng minh Scoop chạy được. Thử trên Windows PowerShell 5.1, cả khi
+  `$ErrorActionPreference = 'Stop'` (git ghi cảnh báo chuyển hướng ra stderr thì script dừng), và lặp nhiều lượt: một lượt xanh
+  không bắt được LO-0068. Script gọi `scoop bucket add` trên 5.1 `MUST` đặt `$ErrorActionPreference = 'Continue'` quanh lệnh đó.
+  Script tải bằng `irm` phải lưu KHÔNG BOM: 5.1 giữ BOM làm hỏng dòng đầu, còn `Get-Content` bỏ nên thử bằng tệp không thấy lỗi.
+  Khối `shell: powershell` trong workflow viết không dấu.
+- Nút "Tải về" dẫn tệp trên miền TsuMIND.
 - Trường hiển thị trong manifest (`homepage` Scoop/Homebrew, `PackageUrl`/`PublisherUrl`/`ReleaseNotesUrl`/`LicenseUrl` winget) `MUST`
   trỏ website TsuMIND từ bản phát hành kế (`winget show` hiện các trường này cho người dùng); URL tệp cài, `checkver`, `autoupdate` giữ GitHub.
 
