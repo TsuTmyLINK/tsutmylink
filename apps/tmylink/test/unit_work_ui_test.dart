@@ -338,6 +338,11 @@ void main() {
     final l = AppLocalizationsVi();
     expect(unitLeaveText(l, 1), allOf(contains('Còn 1 thao tác'), contains(l.unitLeaveBody)));
     expect(unitLeaveText(l, 0), l.unitLeaveBody);
+    expect(unitLeaveText(l, null), contains('Có thể còn thao tác'));
+    await settings.setUnitRevokedUnread(true, unsent: 3);
+    await settings.setUnitRevokedUnread(true);
+    expect(settings.unitRevokedUnsent, 3, reason: 'không đè số lớn hơn đang chờ báo');
+    await settings.setUnitRevokedUnread(false);
     u.engine
       ..emit(UnitEventKind.revoked)
       ..emit(UnitEventKind.stopped);

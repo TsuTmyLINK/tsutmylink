@@ -111,7 +111,7 @@
 
 - **Hạn chờ sau khi nhập sai PIN theo giờ hệ thống**: ai đã mở được màn khoá của máy thì chỉnh giờ tới trước là bỏ qua được thời gian chờ (số lần sai vẫn giữ,
   lần sai kế lại phải chờ lâu hơn). Chấp nhận: đồng hồ chỉ tăng mất khi tắt app nên không thay được, lớp chính vẫn là màn khoá của máy và khoá trong kho phần cứng.
-  Tự khoá khi ở nền đã xét cả hai đồng hồ, chỉnh giờ không né được.
+  Tự khoá khi ở nền xét cả hai đồng hồ; chỉ né được khi máy ngủ sâu rồi chỉnh lùi giờ vừa khít, cũng cần mở được màn khoá của máy.
 - Android: `FLAG_SECURE` và tự kiểm chứng thư ký đã có (P11, T1, T29); người dùng cho phép chụp màn hình thì ảnh nằm ngoài vùng mã
   hoá. Kênh `play` chưa tự kiểm tới khi có vân tay Play App Signing. Cài APK lần đầu từ trình duyệt: người dùng phải cho phép nguồn không xác định - lừa đảo
   phát tán APK giả mạo tên app là rủi ro ngoài app; biện pháp là trang Tải về chính thức + vân tay chứng thư công bố. Mất khoá APK ⇒ bản

@@ -60,9 +60,12 @@ String unitRejectReason(AppLocalizations l, String code) => switch (code) {
   };
 }
 
-/// Lời hỏi trước khi rời đơn vị, nêu số thao tác/tệp chưa gửi sẽ mất.
-String unitLeaveText(AppLocalizations l, int unsent) =>
-    unsent > 0 ? '${l.unitLeaveUnsent(unsent)}\n\n${l.unitLeaveBody}' : l.unitLeaveBody; // l10n-ok
+/// Lời hỏi trước khi rời đơn vị, nêu số thao tác/tệp chưa gửi sẽ mất (`null`: không đọc được số).
+String unitLeaveText(AppLocalizations l, int? unsent) => switch (unsent) {
+  null => '${l.unitLeaveUnsentUnknown}\n\n${l.unitLeaveBody}', // l10n-ok
+  > 0 => '${l.unitLeaveUnsent(unsent)}\n\n${l.unitLeaveBody}', // l10n-ok
+  _ => l.unitLeaveBody,
+};
 
 /// Chip trạng thái ở góc tiêu đề.
 class UnitStatusChip extends StatelessWidget {

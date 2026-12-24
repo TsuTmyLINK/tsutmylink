@@ -1990,6 +1990,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Bản sao dữ liệu đơn vị và khoá thiết bị trên máy này bị xoá, kể cả thao tác và tệp chưa gửi hoặc bị từ chối; dữ liệu trên máy chủ không đổi. Muốn dùng lại cần mã kích hoạt mới. Báo quản trị đơn vị thu hồi thiết bị.';
 
   @override
+  String get unitLeaveUnsentUnknown =>
+      'Có thể còn thao tác hoặc tệp chưa gửi lên máy chủ. Rời đơn vị bây giờ thì các mục đó mất hẳn.';
+
+  @override
   String unitLeaveUnsent(int count) {
     return 'Còn $count thao tác hoặc tệp chưa gửi lên máy chủ. Rời đơn vị bây giờ thì các mục này mất hẳn.';
   }
@@ -2098,7 +2102,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get uwSyncKeyBusyBody =>
-      'Khoá thiết bị trên máy này tạm thời chưa dùng được nên chưa nối được máy chủ. App tự thử lại; nếu kéo dài, hãy khởi động lại máy. Thao tác của bạn vẫn được giữ ở mục Chưa gửi.';
+      'Khoá thiết bị trên máy này tạm thời chưa dùng được nên chưa nối được máy chủ. App tự thử lại; nếu kéo dài, hãy khởi động lại máy. Thao tác của bạn vẫn được giữ ở mục Chưa gửi. Khởi động lại vẫn không được thì báo quản trị đơn vị; rời đơn vị rồi kích hoạt lại là cách cuối cùng vì mất các mục chưa gửi.';
 
   @override
   String get uwSyncOfflineBody =>

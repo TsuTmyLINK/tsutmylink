@@ -666,12 +666,12 @@ final class UnitRepository extends ChangeNotifier {
   /// Số lệnh chờ gửi.
   Future<int> unsentCount() async => (await _need().pending()).length;
 
-  /// Số lệnh + tệp chưa gửi sẽ mất nếu xoá dữ liệu đơn vị; 0 khi không đọc được (bộ máy đã dừng).
-  Future<int> unsentWork() async {
+  /// Số lệnh + tệp chưa gửi sẽ mất nếu xoá dữ liệu đơn vị; `null` khi không đọc được (bộ máy đã dừng).
+  Future<int?> unsentWork() async {
     try {
       return await unsentCount() + (await pendingFiles()).where((f) => f.code == null).length;
     } on Object {
-      return 0;
+      return null;
     }
   }
 

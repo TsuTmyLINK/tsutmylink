@@ -332,8 +332,8 @@ class _HomeShellState extends State<HomeShell> {
     final l = AppLocalizations.of(context);
     final data = _unitData;
     if (data == null) return;
-    // Bộ máy dừng (khoá mất, cần xác thực) thì không đọc được hàng đợi ⇒ dùng số ở lần đọc cuối.
-    final unsent = data.running ? await data.unsentWork() : _unit?.snapshot?.unsent ?? 0;
+    // Bộ máy dừng (khoá mất, cần xác thực) thì không đọc được hàng đợi ⇒ dùng số ở lần đọc cuối, chưa đọc lần nào thì nói chưa rõ.
+    final unsent = await data.unsentWork() ?? _unit?.snapshot?.unsent;
     if (!mounted) return;
     final body = unitLeaveText(l, unsent);
     if (!await confirmDanger(context, title: l.unitLeaveTitle, body: body, action: l.unitLeave)) return;

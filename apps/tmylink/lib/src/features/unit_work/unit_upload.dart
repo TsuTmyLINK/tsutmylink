@@ -250,9 +250,16 @@ Future<({List<AttachmentDto> files, int blocked})> missingFiles(
       if (there.add(a.sha256)) out.add(a);
     }
   }
-  final secret = await _confidential(local, [
-    for (final id in {for (final a in out) a.documentId}) await local.get(id),
-  ]);
+  final current = <DocumentDto>[];
+  for (final id in {for (final a in out) a.documentId}) {
+    try {
+      current.add(await local.get(id));
+    } on Object {
+      // Văn bản vừa bị xoá (hoặc không đọc được để xét dấu hiệu mật) ⇒ không mời gửi tệp của nó.
+      out.removeWhere((a) => a.documentId == id);
+    }
+  }
+  final secret = await _confidential(local, current);
   final files = [
     for (final a in out)
       if (!secret.contains(a.documentId)) a,

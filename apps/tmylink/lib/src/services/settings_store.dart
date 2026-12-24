@@ -199,8 +199,11 @@ class SettingsStore extends ChangeNotifier {
   /// Số thao tác, tệp chưa gửi đã mất theo lần thu hồi đó (đi cùng [unitRevokedUnread]).
   int get unitRevokedUnsent => _prefs.getInt(_kUnitRevokedUnsent) ?? 0;
   int _revokedVersion = 0;
+
+  /// Lượt nền và giao diện cùng gặp một lần thu hồi ⇒ bên không đọc được hàng đợi không đè số lớn hơn đang chờ báo.
   Future<void> setUnitRevokedUnread(bool v, {int unsent = 0}) async {
     _revokedVersion++;
+    if (v && unitRevokedUnread && unitRevokedUnsent > unsent) unsent = unitRevokedUnsent;
     await Future.wait([_prefs.setInt(_kUnitRevokedUnsent, unsent), _prefs.setBool(_kUnitRevokedUnread, v)]);
   }
 

@@ -187,7 +187,7 @@ class _UnitActivationPageState extends State<UnitActivationPage> {
   Future<void> _leave() async {
     final l = AppLocalizations.of(context);
     final lock = AppScope.of(context).lock;
-    final unsent = await AppScope.of(context).platform.unitData?.unsentWork() ?? 0;
+    final unsent = await AppScope.of(context).platform.unitData?.unsentWork();
     if (!mounted) return;
     final body = unitLeaveText(l, unsent);
     final ok = await confirmDanger(context, title: l.unitLeaveTitle, body: body, action: l.unitLeave);

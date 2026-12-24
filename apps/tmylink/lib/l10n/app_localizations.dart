@@ -3460,6 +3460,12 @@ abstract class AppLocalizations {
   /// **'Bản sao dữ liệu đơn vị và khoá thiết bị trên máy này bị xoá, kể cả thao tác và tệp chưa gửi hoặc bị từ chối; dữ liệu trên máy chủ không đổi. Muốn dùng lại cần mã kích hoạt mới. Báo quản trị đơn vị thu hồi thiết bị.'**
   String get unitLeaveBody;
 
+  /// No description provided for @unitLeaveUnsentUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có thể còn thao tác hoặc tệp chưa gửi lên máy chủ. Rời đơn vị bây giờ thì các mục đó mất hẳn.'**
+  String get unitLeaveUnsentUnknown;
+
   /// No description provided for @unitLeaveUnsent.
   ///
   /// In vi, this message translates to:
@@ -3649,7 +3655,7 @@ abstract class AppLocalizations {
   /// No description provided for @uwSyncKeyBusyBody.
   ///
   /// In vi, this message translates to:
-  /// **'Khoá thiết bị trên máy này tạm thời chưa dùng được nên chưa nối được máy chủ. App tự thử lại; nếu kéo dài, hãy khởi động lại máy. Thao tác của bạn vẫn được giữ ở mục Chưa gửi.'**
+  /// **'Khoá thiết bị trên máy này tạm thời chưa dùng được nên chưa nối được máy chủ. App tự thử lại; nếu kéo dài, hãy khởi động lại máy. Thao tác của bạn vẫn được giữ ở mục Chưa gửi. Khởi động lại vẫn không được thì báo quản trị đơn vị; rời đơn vị rồi kích hoạt lại là cách cuối cùng vì mất các mục chưa gửi.'**
   String get uwSyncKeyBusyBody;
 
   /// No description provided for @uwSyncOfflineBody.

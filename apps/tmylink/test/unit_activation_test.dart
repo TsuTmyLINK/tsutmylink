@@ -61,6 +61,9 @@ final class FlakyStorage implements KeyStorage {
   final Map<String, String> values = {};
   int failProfileWrites = 0;
 
+  /// Chạy một lần, ngay sau khi xoá hồ sơ.
+  void Function()? afterProfileDelete;
+
   @override
   Future<String?> read(String key) async => values[key];
 
@@ -74,7 +77,13 @@ final class FlakyStorage implements KeyStorage {
   }
 
   @override
-  Future<void> delete(String key) async => values.remove(key);
+  Future<void> delete(String key) async {
+    values.remove(key);
+    if (key != UnitSecretKeys.profile) return;
+    final f = afterProfileDelete;
+    afterProfileDelete = null;
+    f?.call();
+  }
 }
 
 ({RustUnitActivator unit, FakeDeviceKeys keys, FlakyStorage storage, List<String> calls}) _activator({
@@ -274,6 +283,20 @@ void main() {
       await a.unit.finishInterruptedWipe();
       expect(await a.unit.current(), isNotNull);
       expect(a.storage.values.keys, unorderedEquals([UnitSecretKeys.profile, UnitSecretKeys.dbKey]));
+      expect(a.keys.exists, isTrue);
+    });
+
+    test('lượt nền (isolate khác) đang dọn nốt mà giao diện kích hoạt mới ⇒ dừng, không xoá khoá mới', () async {
+      final a = _activator();
+      a.storage.values[UnitSecretKeys.wiping] = '1';
+      a.storage.afterProfileDelete = () {
+        a.storage.values.remove(UnitSecretKeys.wiping);
+        a.storage.values[UnitSecretKeys.dbKey] = 'moi';
+        a.keys.exists = true;
+      };
+      await a.unit.finishInterruptedWipe();
+      expect(a.calls, isEmpty);
+      expect(a.storage.values, {UnitSecretKeys.dbKey: 'moi'});
       expect(a.keys.exists, isTrue);
     });
 
