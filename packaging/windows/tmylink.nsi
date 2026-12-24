@@ -83,6 +83,21 @@ LangString MsgSwapFailed ${LANG_VIETNAMESE} "Không thay được bản đang c�
 LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã hoá) được GIỮ LẠI ở %APPDATA%\${COMPANY}\${PRODUCT}."
 
 !macro DoiAppDong
+  ; Chế độ Đơn vị: app chạy ẩn ở khay cả ngày ⇒ nhờ nó thoát (app chỉ nghe khi đang ẩn - windows/runner/single_instance.h), chờ tối đa
+  ; 10 giây. Đang hiện cửa sổ thì app bỏ qua, người dùng tự đóng.
+  FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
+  ${If} $0 <> 0
+    System::Call 'user32::RegisterWindowMessageW(w "TsuMIND.TmyLINK.QuitIfHidden") i .r1'
+    System::Call 'user32::PostMessageW(p r0, i r1, p 0, p 0) i .r2'
+    ${For} $2 1 20
+      FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
+      ${If} $0 = 0
+        Sleep 1000 ; cửa sổ mất trước tiến trình - chờ nhả tệp
+        ${Break}
+      ${EndIf}
+      Sleep 500
+    ${Next}
+  ${EndIf}
   ; Ghi đè/xoá tệp của app đang chạy sẽ hỏng giữa chừng ⇒ chờ người dùng đóng app (chế độ /S: thôi, mã thoát 2).
   ${Do}
     FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"

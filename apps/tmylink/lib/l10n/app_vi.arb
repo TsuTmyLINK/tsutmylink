@@ -512,6 +512,7 @@
   "uwAutostart": "Mở cùng Windows",
   "uwAutostartHelp": "App chạy ẩn ở khay hệ thống khi đăng nhập Windows để nhận đôn đốc và nhắc việc. Đóng cửa sổ chỉ thu app xuống khay; muốn tắt hẳn, bấm chuột phải biểu tượng ở khay rồi chọn Thoát.",
   "uwAutostartBlocked": "Windows đang tắt mục này. Bật lại trong Cài đặt Windows > Ứng dụng > Khởi động.",
+  "uwTrayStopped": "Đã dừng nhận đôn đốc, mở app để xem",
   "uwTrayNoticeTitle": "Tsu Tmy LINK vẫn chạy ở khay",
   "uwTrayNoticeBody": "App tiếp tục nhận đôn đốc và nhắc việc. Muốn tắt hẳn: bấm chuột phải biểu tượng ở khay rồi chọn Thoát.",
   "unitNotifyNudgeTitle": "Đôn đốc mới",

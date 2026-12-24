@@ -147,8 +147,9 @@ class _TmyAppState extends State<TmyApp> {
     _wakeFrame();
   }
 
-  /// Cửa sổ ẩn ⇒ Flutter ngừng vẽ khung, `HomeShell` (nơi mở đồng bộ chế độ Đơn vị) không bao giờ được dựng khi app khởi động ẩn ở
-  /// khay. Xin đúng một khung khi kho mở xong.
+  /// Khi vòng đời là `hidden`, Flutter không vẽ khung ⇒ `HomeShell` (nơi mở đồng bộ chế độ Đơn vị) không được dựng lúc app khởi động
+  /// ẩn ở khay. Engine Windows có báo `hidden` cho cửa sổ ẩn hay không tuỳ trạng thái cửa sổ con ⇒ không dựa vào đó: xin một khung khi
+  /// kho mở xong nếu khung đang tắt.
   void _wakeWhenOpened() => unawaited(_open.then((_) => _wakeFrame(), onError: (Object _) => _wakeFrame()));
 
   void _wakeFrame() {

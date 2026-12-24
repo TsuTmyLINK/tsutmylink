@@ -1468,6 +1468,12 @@ abstract class AppLocalizations {
   /// **'Windows đang tắt mục này. Bật lại trong Cài đặt Windows > Ứng dụng > Khởi động.'**
   String get uwAutostartBlocked;
 
+  /// No description provided for @uwTrayStopped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dừng nhận đôn đốc, mở app để xem'**
+  String get uwTrayStopped;
+
   /// No description provided for @uwTrayNoticeTitle.
   ///
   /// In vi, this message translates to:

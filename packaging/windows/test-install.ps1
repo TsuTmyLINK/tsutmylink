@@ -57,10 +57,19 @@ if (-not (Test-Path $run)) { New-Item -Path $run -Force | Out-Null }
 Write-Host '== Mở lần hai: bản sau tự thoát, bản đầu giữ nguyên'
 $first = Start-Process -FilePath $exe -PassThru
 Wait-Until { $first.Refresh(); $first.MainWindowHandle -ne 0 } 60 'cửa sổ app'
-foreach ($a in @('--after-update', '--tray')) {
+Add-Type -Namespace Tmy -Name Win -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int cmd);
+[DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr h);
+'@
+$h = $first.MainWindowHandle
+[void][Tmy.Win]::ShowWindow($h, 6)                                    # thu nhỏ
+Wait-Until { [Tmy.Win]::IsIconic($h) } 10 'cửa sổ thu nhỏ'
+# `--tray` (Windows mở lúc đăng nhập) không được làm hiện cửa sổ; mở thường thì phải hiện lại.
+foreach ($a in @('--tray', '--after-update')) {
   $second = Start-Process -FilePath $exe -ArgumentList $a -PassThru
   if (-not $second.WaitForExit(30000)) { throw "Bản mở lần hai ($a) không tự thoát" }
   if ($second.ExitCode -ne 0) { throw "Bản mở lần hai ($a) thoát mã $($second.ExitCode)" }
+  if ([Tmy.Win]::IsIconic($h) -ne ($a -eq '--tray')) { throw "Mở lần hai ($a): trạng thái cửa sổ bản đầu sai" }
 }
 if ($first.HasExited) { throw 'Bản đầu bị đóng khi mở lần hai' }
 Write-Host '== Máy không ở chế độ Đơn vị: nút X đóng app thật'
@@ -76,6 +85,7 @@ while (-not $hidden.HasExited) {
   if (-not $hidden.HasExited -and $hidden.MainWindowHandle -ne 0) { throw 'App mở bằng --tray lại hiện cửa sổ' }
   Start-Sleep -Milliseconds 200
 }
+if ($hidden.ExitCode -ne 0) { throw "App mở ẩn thoát mã $($hidden.ExitCode)" }
 if ((Get-Item $run).GetValueNames() -contains 'TsuTmyLINK') { throw 'Còn mục khởi động cùng Windows dù máy không ở chế độ Đơn vị' }
 # Bộ gỡ phải xoá mục khởi động trỏ vào bản đang gỡ.
 Set-ItemProperty $run TsuTmyLINK "`"$exe`" --tray"

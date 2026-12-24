@@ -299,6 +299,10 @@ final class FakeTray implements TrayIcon {
     autostartState.value = !on ? AutostartState.off : (blocked ? AutostartState.blocked : AutostartState.on);
   }
 
+  String status = '';
+  @override
+  Future<void> setStatus(String text) async => status = text;
+
   @override
   Future<void> show() async {
     calls.add('show');

@@ -11,13 +11,25 @@ namespace {
 
 constexpr UINT kCallbackMessage = WM_APP + 0x54;
 constexpr UINT kQuitMessage = WM_APP + 0x55;
+constexpr UINT kQuitIfNeverShownMessage = WM_APP + 0x56;
 constexpr UINT_PTR kRetryTimer = 0x7459;
 constexpr UINT kRetryMs = 2000;
-constexpr int kMaxRetries = 30;
+constexpr UINT kSlowRetryMs = 60000;  // sau kFastRetries lần, thử thưa mãi: app ẩn không biểu tượng là app vô hình
+constexpr int kFastRetries = 30;
 constexpr UINT kIconId = 1;
 constexpr UINT kMenuOpen = 1;
 constexpr UINT kMenuQuit = 2;
 constexpr wchar_t kTitle[] = L"Tsu Tmy LINK";
+
+std::wstring Utf16FromUtf8(const std::string& utf8) {
+  if (utf8.empty()) return std::wstring();
+  const int length = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8.data(), static_cast<int>(utf8.size()),
+                                           nullptr, 0);
+  if (length <= 0) return std::wstring();
+  std::wstring out(static_cast<size_t>(length), L'\0');
+  ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8.data(), static_cast<int>(utf8.size()), out.data(), length);
+  return out;
+}
 
 const char* Name(AutostartState state) {
   switch (state) {
@@ -40,6 +52,10 @@ TrayIcon::TrayIcon(HWND hwnd, flutter::BinaryMessenger* messenger, bool started_
       taskbar_created_(::RegisterWindowMessageW(L"TaskbarCreated")),
       hidden_(started_hidden),
       never_shown_(started_hidden) {
+  // App chạy quyền quản trị: vẫn nhận thông điệp từ bản mở sau và Explorer (quyền thường).
+  for (const UINT message : {ShowWindowMessage(), QuitIfHiddenMessage(), taskbar_created_}) {
+    ::ChangeWindowMessageFilterEx(hwnd_, message, MSGFLT_ALLOW, nullptr);
+  }
   channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       messenger, "tmylink/tray", &flutter::StandardMethodCodec::GetInstance());
   channel_->SetMethodCallHandler([this](const flutter::MethodCall<flutter::EncodableValue>& call,
@@ -68,7 +84,15 @@ TrayIcon::TrayIcon(HWND hwnd, flutter::BinaryMessenger* messenger, bool started_
     } else if (method == "show") {
       ShowMain();
     } else if (method == "quitIfNeverShown") {
-      if (never_shown_) ::PostMessageW(hwnd_, kQuitMessage, 0, 0);
+      ::PostMessageW(hwnd_, kQuitIfNeverShownMessage, 0, 0);
+    } else if (method == "setStatus") {
+      const std::string* text = call.arguments() ? std::get_if<std::string>(call.arguments()) : nullptr;
+      if (text == nullptr) {
+        result->Error("bad_args", "can chuoi");
+        return;
+      }
+      status_ = Utf16FromUtf8(*text);
+      if (added_) Notify(NIM_MODIFY);
     } else if (method == "remove") {
       RemoveIcon();
     } else {
@@ -89,6 +113,10 @@ TrayIcon::~TrayIcon() {
 std::optional<LRESULT> TrayIcon::OnMessage(UINT message, WPARAM wparam, LPARAM lparam) {
   if (message == ShowWindowMessage()) {
     ShowMain();
+    return kShowWindowAck;
+  }
+  if (message == QuitIfHiddenMessage()) {
+    if (hidden_) ::PostMessageW(hwnd_, kQuitMessage, 0, 0);
     return 0;
   }
   if (message == taskbar_created_) {
@@ -109,9 +137,12 @@ std::optional<LRESULT> TrayIcon::OnMessage(UINT message, WPARAM wparam, LPARAM l
       if (wparam != kRetryTimer) return std::nullopt;
       if (wanted_ && !added_) AddIcon();
       return 0;
+    case kQuitIfNeverShownMessage:
+      // Kiểm lúc xử lý: người dùng có thể vừa mở cửa sổ.
+      if (never_shown_) Quit();
+      return 0;
     case kQuitMessage:
-      RemoveIcon();
-      ::DestroyWindow(hwnd_);  // huỷ luôn đối tượng này (FlutterWindow::OnDestroy) - không đụng thành viên sau dòng này
+      Quit();
       return 0;
     case kCallbackMessage:
       // NOTIFYICON_VERSION_4: LOWORD(lparam) = sự kiện, wparam = toạ độ.
@@ -154,6 +185,7 @@ bool TrayIcon::Notify(DWORD action) {
                                                          IMAGE_ICON, ::GetSystemMetrics(SM_CXSMICON),
                                                          ::GetSystemMetrics(SM_CYSMICON), LR_SHARED));
     std::wstring tip = kTitle;
+    if (!status_.empty()) tip += L" - " + status_;
     if (!label_.empty()) tip += L" - " + label_;
     ::lstrcpynW(data.szTip, tip.c_str(), ARRAYSIZE(data.szTip));
   }
@@ -169,10 +201,9 @@ void TrayIcon::AddIcon() {
     ::KillTimer(hwnd_, kRetryTimer);
     retries_ = 0;
     Notify(NIM_SETVERSION);
-  } else if (retries_++ < kMaxRetries) {
-    ::SetTimer(hwnd_, kRetryTimer, kRetryMs, nullptr);
   } else {
-    ::KillTimer(hwnd_, kRetryTimer);  // còn TaskbarCreated; mở lại app bằng lối tắt vẫn hiện được cửa sổ
+    if (retries_ < kFastRetries) ++retries_;
+    ::SetTimer(hwnd_, kRetryTimer, retries_ < kFastRetries ? kRetryMs : kSlowRetryMs, nullptr);
   }
 }
 
@@ -203,7 +234,21 @@ void TrayIcon::ShowMain() {
   if (!enabled_) RemoveIcon();
 }
 
+void TrayIcon::Quit() {
+  if (!::IsWindowEnabled(hwnd_)) {
+    // Hộp thoại của hệ điều hành (chọn/lưu tệp) đang mở: nó chạy lồng trong plugin, huỷ engine lúc này là sập ⇒ đưa hộp thoại ra
+    // trước cho người dùng đóng, chưa thoát.
+    ShowMain();
+    ::SetForegroundWindow(::GetLastActivePopup(hwnd_));
+    return;
+  }
+  RemoveIcon();
+  ::DestroyWindow(hwnd_);  // huỷ luôn đối tượng này (FlutterWindow::OnDestroy) - không đụng thành viên sau dòng này
+}
+
 void TrayIcon::OpenMenu(int x, int y) {
+  // Menu chạy vòng lặp thông điệp lồng: cửa sổ (và đối tượng này) có thể bị huỷ trước khi menu trả về.
+  const HWND hwnd = hwnd_;
   HMENU menu = ::CreatePopupMenu();
   if (!menu) return;
   ::AppendMenuW(menu, MF_STRING, kMenuOpen, L"Mở Tsu Tmy LINK");
@@ -216,6 +261,7 @@ void TrayIcon::OpenMenu(int x, int y) {
   const int choice = static_cast<int>(
       ::TrackPopupMenuEx(menu, align | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON | TPM_RETURNCMD, x, y, hwnd_, nullptr));
   ::DestroyMenu(menu);
+  if (!::IsWindow(hwnd)) return;
   ::PostMessageW(hwnd_, WM_NULL, 0, 0);
   if (choice == static_cast<int>(kMenuOpen)) {
     ShowMain();

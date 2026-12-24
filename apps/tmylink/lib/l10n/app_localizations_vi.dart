@@ -794,6 +794,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwAutostartBlocked => 'Windows đang tắt mục này. Bật lại trong Cài đặt Windows > Ứng dụng > Khởi động.';
 
   @override
+  String get uwTrayStopped => 'Đã dừng nhận đôn đốc, mở app để xem';
+
+  @override
   String get uwTrayNoticeTitle => 'Tsu Tmy LINK vẫn chạy ở khay';
 
   @override

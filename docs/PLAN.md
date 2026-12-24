@@ -1055,6 +1055,10 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > Hello; khởi động ẩn tự xin một khung vẽ (Flutter ngừng vẽ khi cửa sổ ẩn ⇒ đồng bộ không mở); công tắc "Mở cùng Windows"; báo một lần
 > "vẫn chạy ở khay"; máy hết chế độ Đơn vị ⇒ xoá mục khởi động, bản mở ẩn tự thoát. Bộ gỡ xoá mục khởi động. **Còn lại**: bản MSIX không có mục
 > khởi động (registry ảo hoá - cần `desktop:StartupTask` trước khi nộp Store có chế độ Đơn vị); 👤 nghiệm thu khay trên máy Windows thật.
+> Rà opus PR #170: ĐẠT CÓ GÓP Ý (0 cao, 5 TB, 6 thấp) ⇒ sửa hết: cửa sổ bị huỷ khi menu khay đang mở; Thoát lúc hộp chọn tệp mở ⇒ đưa hộp ra trước,
+> chưa thoát; lỗi đọc hồ sơ tạm thời ⇒ giữ nguyên + thử lại giãn dần (5 giây tới 5 phút); thu hồi khi ẩn/khoá ⇒ báo khi mở lại; bộ cài/gỡ nhờ app
+> đang ẩn tự thoát (chờ 10 giây; `/S` không tự mở lại app - APP_INTEGRITY 2.7.2 - khay có lại ở lần đăng nhập kế); bản mở sau chờ bản đầu xác nhận;
+> tooltip báo khi đồng bộ đã dừng. `tray_test.dart` 17 ca.
 > **B3c - Android chạy nền**: WorkManager 15 phút (khi không có FCM) mở `UnitSync` ngắn ⇒ kéo + hiện thông báo + gửi `da_toi` rồi dừng; cần
 > kênh khoá thiết bị đăng ký được ở engine nền (hiện ở `MainActivity`), chặn hai `UnitSync` cùng bản đệm trong một tiến trình (giao diện mở thì
 > tác vụ nền bỏ lượt - tránh `4000` thay thế lẫn nhau); khoá Android `setUnlockedDeviceRequired` ⇒ máy đang khoá màn hình không ký được ⇒ lượt

@@ -4,7 +4,8 @@ namespace {
 
 constexpr wchar_t kMutexName[] = L"Local\\TsuMIND.TmyLINK.Instance";
 constexpr DWORD kStepMs = 200;
-constexpr int kMaxSteps = 75;  // 15 giây
+constexpr UINT kAckTimeoutMs = 2000;
+constexpr ULONGLONG kMaxWaitMs = 15000;
 
 }  // namespace
 
@@ -13,25 +14,42 @@ UINT ShowWindowMessage() {
   return message;
 }
 
+UINT QuitIfHiddenMessage() {
+  static const UINT message = ::RegisterWindowMessageW(L"TsuMIND.TmyLINK.QuitIfHidden");
+  return message;
+}
+
 bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool show) {
   // Giữ tới khi tiến trình kết thúc (hệ điều hành tự nhả) - cố ý không đóng.
   const HANDLE mutex = ::CreateMutexW(nullptr, TRUE, kMutexName);
-  if (mutex == nullptr || ::GetLastError() != ERROR_ALREADY_EXISTS) return true;
-  for (int i = 0; i < kMaxSteps; ++i) {
+  const DWORD error = ::GetLastError();
+  // Từ chối truy cập = bản đang chạy có quyền cao hơn (quản trị) ⇒ vẫn là "đã có bản chạy".
+  if (mutex == nullptr ? error != ERROR_ACCESS_DENIED : error != ERROR_ALREADY_EXISTS) return true;
+  const ULONGLONG end = ::GetTickCount64() + kMaxWaitMs;
+  while (::GetTickCount64() < end) {
     if (const HWND window = ::FindWindowW(window_class, title)) {
+      bool done = !show;
       if (show) {
         DWORD pid = 0;
         ::GetWindowThreadProcessId(window, &pid);
         ::AllowSetForegroundWindow(pid);
-        ::PostMessageW(window, ShowWindowMessage(), 0, 0);
+        DWORD_PTR ack = 0;
+        done = ::SendMessageTimeoutW(window, ShowWindowMessage(), 0, 0, SMTO_ABORTIFHUNG, kAckTimeoutMs, &ack) != 0 &&
+               ack == static_cast<DWORD_PTR>(kShowWindowAck);
       }
-      ::CloseHandle(mutex);
-      return false;
+      if (done) {
+        if (mutex) ::CloseHandle(mutex);
+        return false;
+      }
     }
-    // Không có cửa sổ: bản kia đang mở, hoặc đang thoát (vd. bộ cài mở lại app ngay sau khi app đóng) ⇒ chờ nó nhả.
-    const DWORD wait = ::WaitForSingleObject(mutex, kStepMs);
-    if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED) return true;
+    // Bản kia đang mở, đang thoát (vd. bộ cài mở lại app ngay sau khi app đóng) hoặc chưa trả lời ⇒ chờ nó nhả rồi thử lại.
+    if (mutex == nullptr) {
+      ::Sleep(kStepMs);
+    } else {
+      const DWORD wait = ::WaitForSingleObject(mutex, kStepMs);
+      if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED) return true;
+    }
   }
-  // Bản kia treo không có cửa sổ: vẫn cho mở, không để người dùng mất lối vào app.
+  // Bản kia treo: vẫn cho mở, không để người dùng mất lối vào app.
   return true;
 }

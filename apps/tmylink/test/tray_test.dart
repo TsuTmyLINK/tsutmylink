@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tmylink/l10n/app_localizations_vi.dart';
 import 'package:tmylink/src/app.dart';
 import 'package:tmylink/src/bridge/generated/api/unit_sync.dart';
 import 'package:tmylink/src/features/lock/lock_screen.dart';
@@ -57,6 +58,72 @@ void main() {
       await tester.pumpAndSettle();
       expect(tray.calls, containsAllInOrder(['enabled=false', 'autostart=false']));
       expect(tray.calls, isNot(contains('quit')));
+    });
+
+    testWidgets('thu hồi khi đang ẩn ⇒ chỉ báo khi người dùng mở lại cửa sổ', (tester) async {
+      final u = unitPlatform();
+      final tray = u.platform.tray = FakeTray();
+      await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
+      tray.visible.value = false;
+      u.engine
+        ..emit(UnitEventKind.revoked)
+        ..emit(UnitEventKind.stopped);
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      final notice = find.text(AppLocalizationsVi().uwRevokedNotice);
+      expect(notice, findsNothing);
+      tray.visible.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(notice, findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('đọc hồ sơ lỗi tạm thời khi đang chạy ⇒ giữ nguyên chế độ Đơn vị + khay', (tester) async {
+      final u = unitPlatform();
+      final tray = u.platform.tray = FakeTray();
+      await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
+      final activator = u.platform.unitData!.activator as FakeUnitActivator;
+      tray.calls.clear();
+      u.engine.emit(UnitEventKind.online);
+      await tester.pumpAndSettle();
+      activator.currentError = Exception('kho bí mật bận');
+      u.engine.emit(UnitEventKind.offline);
+      await tester.pumpAndSettle();
+      expect(tray.calls, isEmpty);
+      expect(find.byKey(const ValueKey('unit-mode-switch')), findsOneWidget);
+      activator.currentError = null;
+      await tester.pump(const Duration(seconds: 6));
+      expect(tray.calls, isEmpty);
+    });
+
+    testWidgets('khởi động ẩn mà đọc hồ sơ lỗi ⇒ không thoát, thử lại rồi đồng bộ', (tester) async {
+      final u = unitPlatform();
+      final tray = u.platform.tray = FakeTray(startedHidden: true);
+      final activator = (u.platform.unitData!.activator as FakeUnitActivator)
+        ..currentError = Exception('kho bí mật bận');
+      await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
+      expect(tray.calls, isEmpty);
+      expect(u.engine.opens, 0);
+      activator.currentError = null;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(tray.calls, ['enabled=true', 'autostart=true']);
+      expect(u.engine.opens, 1);
+    });
+
+    testWidgets('đồng bộ dừng hẳn ⇒ chú thích khay nói rõ; chạy lại ⇒ bỏ', (tester) async {
+      final u = unitPlatform();
+      final tray = u.platform.tray = FakeTray();
+      await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
+      u.engine
+        ..emit(UnitEventKind.replaced)
+        ..emit(UnitEventKind.stopped);
+      await tester.pumpAndSettle();
+      expect(tray.status, AppLocalizationsVi().uwTrayStopped);
+      await u.platform.unitData!.reconnect();
+      u.engine.emit(UnitEventKind.online);
+      await tester.pumpAndSettle();
+      expect(tray.status, isEmpty);
     });
 
     testWidgets('ẩn xuống khay lần đầu ⇒ báo đúng một lần app vẫn chạy', (tester) async {

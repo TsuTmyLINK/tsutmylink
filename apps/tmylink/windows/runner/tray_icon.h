@@ -16,7 +16,8 @@
 // đóng hẳn. Khi chưa bật (máy không ở chế độ Đơn vị), nút X đóng app như thường.
 //
 // Kênh "tmylink/tray". Dart gọi: setEnabled(bool), autostart(), setAutostart(bool) -> "unsupported|off|on|blocked", show(),
-// quitIfNeverShown(), remove(). Runner gọi Dart: "hidden" / "shown" khi cửa sổ ẩn xuống khay / hiện lại (Dart khoá app theo đó, không dựa
+// quitIfNeverShown(), remove(),
+// setStatus(chuỗi - thêm vào tooltip, rỗng = bình thường). Runner gọi Dart: "hidden" / "shown" khi cửa sổ ẩn xuống khay / hiện lại (Dart khoá app theo đó, không dựa
 // vào vòng đời của Flutter).
 class TrayIcon {
  public:
@@ -44,6 +45,7 @@ class TrayIcon {
   void HideToTray();
   void ShowMain();
   void OpenMenu(int x, int y);
+  void Quit();
   void Emit(const char* event);
 
   HWND hwnd_;
@@ -56,6 +58,7 @@ class TrayIcon {
   int retries_ = 0;
   HICON icon_ = nullptr;  // bản sao riêng
   std::wstring label_;
+  std::wstring status_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 };
 

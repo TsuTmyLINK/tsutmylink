@@ -6,10 +6,14 @@
 // Một bản app cho mỗi phiên đăng nhập (TT5 B3b). App thu ở khay vẫn chạy ⇒ bấm lối tắt lần nữa phải hiện lại cửa sổ cũ, không mở bản
 // thứ hai (hai bộ đồng bộ cùng thiết bị giành kết nối của nhau - máy chủ đóng `4000`).
 
-// Thông điệp đã đăng ký: bản chạy sau nhờ bản đang chạy hiện cửa sổ.
+// Thông điệp đã đăng ký: bản chạy sau nhờ bản đang chạy hiện cửa sổ. Bản đang chạy trả kShowWindowAck khi đã hiện.
 UINT ShowWindowMessage();
+constexpr LRESULT kShowWindowAck = 0x544D;
 
-// `true` ⇒ bản này được chạy tiếp. `false` ⇒ đã có bản đang chạy (đã nhờ nó hiện cửa sổ khi `show`), bản này phải thoát.
+// Thông điệp đã đăng ký: bộ cài (packaging/windows/tmylink.nsi) nhờ app ĐANG ẨN ở khay thoát để thay tệp. Đang hiện cửa sổ ⇒ bỏ qua.
+UINT QuitIfHiddenMessage();
+
+// `true` ⇒ bản này được chạy tiếp. `false` ⇒ đã có bản đang chạy (đã hiện cửa sổ của nó khi `show`), bản này phải thoát.
 bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool show);
 
 #endif  // RUNNER_SINGLE_INSTANCE_H_

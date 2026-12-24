@@ -93,6 +93,7 @@ void main() {
 
   testWidgets('(a) gói hợp lệ ⇒ lưu màn hình, chạy bộ cài, thoát app', (tester) async {
     final p = await _pumpLocked(tester);
+    final tray = p.tray = FakeTray();
     await tester.tap(_key('update-now'));
     await tester.pump();
     p.updater.events!.add(UpdateProgressEvent(_pkgSize, _pkgSize, _pkg));
@@ -100,6 +101,7 @@ void main() {
     await tester.pump();
     expect(p.updater.installed, [_pkg]);
     expect(p.updater.quits, 1);
+    expect(tray.calls, contains('remove'), reason: 'không để lại biểu tượng khay chết');
     expect(p.urls.opened, isEmpty);
   });
 

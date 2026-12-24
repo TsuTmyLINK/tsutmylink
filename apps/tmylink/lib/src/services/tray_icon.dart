@@ -31,6 +31,9 @@ abstract interface class TrayIcon {
   Future<void> refreshAutostart();
   Future<void> setAutostart(bool on);
 
+  /// Câu ngắn thêm vào chú thích của biểu tượng (vd. đồng bộ đã dừng); rỗng ⇒ bình thường.
+  Future<void> setStatus(String text);
+
   /// Hiện cửa sổ, đưa ra trước.
   Future<void> show();
 
@@ -56,6 +59,8 @@ final class NoTrayIcon implements TrayIcon {
   Future<void> refreshAutostart() async {}
   @override
   Future<void> setAutostart(bool on) async {}
+  @override
+  Future<void> setStatus(String text) async {}
   @override
   Future<void> show() async {}
   @override
@@ -120,6 +125,8 @@ final class ChannelTrayIcon implements TrayIcon {
   Future<void> refreshAutostart() => _autostartCall('autostart');
   @override
   Future<void> setAutostart(bool on) => _autostartCall('setAutostart', on);
+  @override
+  Future<void> setStatus(String text) => _call('setStatus', text);
   @override
   Future<void> show() => _call('show');
   @override
