@@ -460,10 +460,8 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
             .collect::<Vec<_>>()
     };
     let xong = |t: &ThietBi| t.dk.voi_ban_dem(|b| b.so_lenh_cho()).unwrap() == 0;
-    m_vt.cho(Duration::from_secs(20), |t| xong(t) && t.version(&vb) == v + 1)
-        .await;
-    m_ct.cho(Duration::from_secs(20), |t| xong(t) && t.version(&vb) == v + 1)
-        .await;
+    m_vt.cho(CHO_BUOC, |t| xong(t) && t.version(&vb) == v + 1).await;
+    m_ct.cho(CHO_BUOC, |t| xong(t) && t.version(&vb) == v + 1).await;
     let mut loi = ma_loi(&m_vt);
     loi.extend(ma_loi(&m_ct));
     assert_eq!(loi, ["xung_dot"], "đúng một lệnh bị xung đột");
@@ -488,7 +486,7 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
             obj(json!({"ghi_chu_so": "Trộn - chủ tịch"})),
         )
         .unwrap();
-    m_cc.cho(Duration::from_secs(20), |t| {
+    m_cc.cho(CHO_BUOC, |t| {
         t.doc(&vb)
             .is_some_and(|d| d["trich_yeu"] == "Trộn - văn thư" && d["ghi_chu_so"] == "Trộn - chủ tịch")
     })
