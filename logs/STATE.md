@@ -28,10 +28,12 @@
   **Mốc B (nhánh `tt6/moc-b-loi-app`)**: lõi `tmylink-sync` - hàng tệp chờ gửi và bản đệm tệp trong kho mã hoá (lược đồ bản đệm 3), gửi/tải song song với đồng bộ,
   mất quyền ⇒ nội dung rời máy trong cùng giao dịch; bài `tep_dinh_kem_giua_cac_may` với máy chủ cục bộ ĐẠT.
   👤 Production (khi dựng): chủ dự án tự sinh + cất `KEK_TEP` (runbook API-HA-TANG mục 2 điểm 8 - mất KEK là mất mọi tệp).
-  **Mốc B ĐÃ GỘP (PR #176, `0cdd50e`, rà opus 3 lượt).** **Mốc C (nhánh `tt6/moc-c-giao-dien`)**: cầu FFI, khu tệp ở chi tiết văn bản Đơn vị (đính kèm, chờ
+  **Mốc B ĐÃ GỘP (PR #176, `0cdd50e`, rà opus 3 lượt).** **Mốc C ĐÃ GỘP (PR #177, rà opus 3 lượt)**: cầu FFI, khu tệp ở chi tiết văn bản Đơn vị (đính kèm, chờ
   gửi/bị từ chối, mở, lưu ra máy, xoá), kẹp giấy ở danh sách hai chế độ, dung lượng ở Cài đặt và trang quản trị, kênh chọn tệp theo luồng của Android.
   👤 Nghiệm thu máy thật (staging): Windows đính kèm một PDF, điện thoại Android mở được, tài khoản ngoài phạm vi không thấy.
-  **Bước kế: TT7 (chuyển dữ liệu cũ + gỡ TsuLink).**
+  **TT7 mốc A (nhánh `tt7/moc-a-dua-du-lieu`)**: trang "Đưa văn bản lên đơn vị" (văn bản, rồi tệp đính kèm). PR #178.
+  Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). **Bước kế: TT8 phần không chờ chủ dự án (W7, W2, tải thử).**
+  👤 Nghiệm thu mốc A trên máy đang có dữ liệu thật: tài khoản văn thư staging, đưa vài văn bản có tệp lên, bấm lần hai không tạo bản trùng.
 
 - **24/12 - TT5 mốc B3c (Android chạy nền) ĐÃ GỘP (PR #172, `5e80fc7`)**: WorkManager 15 phút, khoá độc quyền bản đệm ở lõi Rust,
   plugin nội bộ kênh khoá thiết bị, `device_key.locked` (chi tiết PLAN TT5). Máy này không có JDK/NDK ⇒ Kotlin + APK chỉ kiểm ở CI. Rà sâu

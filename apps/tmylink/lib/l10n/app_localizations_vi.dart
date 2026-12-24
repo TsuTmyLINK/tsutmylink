@@ -2722,4 +2722,115 @@ class AppLocalizationsVi extends AppLocalizations {
   String uwFileDropBody(String name) {
     return 'Tệp \"$name\" chưa tới máy chủ. Bỏ thì phải đính kèm lại từ đầu.';
   }
+
+  @override
+  String get upTitle => 'Đưa văn bản lên đơn vị';
+
+  @override
+  String get upEntryHelp => 'Chọn văn bản đã nhập ở chế độ Trên máy để chuyển vào sổ của đơn vị.';
+
+  @override
+  String upIntro(String unit) {
+    return 'Văn bản được chọn sẽ chép vào sổ của $unit; bản trên máy này vẫn giữ nguyên. Người xử lý, hạn và ghi chú cũ được ghi vào ghi chú sổ để giao lại việc.';
+  }
+
+  @override
+  String get upNoRight => 'Chỉ văn thư và lãnh đạo được nhập văn bản vào sổ đơn vị.';
+
+  @override
+  String get upStopped => 'Chế độ Đơn vị đang dừng trên máy này. Bật lại chế độ Đơn vị rồi mở lại trang này.';
+
+  @override
+  String get upEmpty => 'Trên máy này không có văn bản nào.';
+
+  @override
+  String get upSelectAll => 'Chọn tất cả văn bản đưa lên được';
+
+  @override
+  String upSelected(int count) {
+    return 'Đã chọn $count văn bản';
+  }
+
+  @override
+  String get upSend => 'Đưa lên đơn vị';
+
+  @override
+  String upConfirmTitle(int count) {
+    return 'Đưa $count văn bản lên đơn vị?';
+  }
+
+  @override
+  String upConfirmBody(String unit) {
+    return 'Nội dung sẽ rời máy này, lưu trên máy chủ của $unit và người có quyền trong đơn vị xem được. Không đưa văn bản mật lên.';
+  }
+
+  @override
+  String upQueued(int count) {
+    return 'Đã xếp $count văn bản vào hàng gửi.';
+  }
+
+  @override
+  String get upOnUnit => 'Đã có trên đơn vị';
+
+  @override
+  String get upWaiting => 'Chờ gửi';
+
+  @override
+  String get upDuplicate => 'Có thể trùng: đơn vị đã có văn bản cùng số và ngày';
+
+  @override
+  String get upConfidential => 'Có dấu hiệu văn bản mật, không đưa lên được';
+
+  @override
+  String get upClipped => 'Nội dung quá dài, phần vượt sẽ không lên máy chủ';
+
+  @override
+  String upFilesTitle(int files, int docs) {
+    return '$files tệp đính kèm của $docs văn bản chưa lên đơn vị';
+  }
+
+  @override
+  String get upFilesHelp => 'Xem danh sách tệp rồi chọn tệp cần gửi.';
+
+  @override
+  String get upFilesPick => 'Chọn tệp';
+
+  @override
+  String get upFilesDialogTitle => 'Gửi tệp đính kèm lên đơn vị';
+
+  @override
+  String get upFilesDialogHelp => 'Tệp đơn vị đã xoá trước đây cũng hiện lại ở đây; bỏ chọn nếu không muốn gửi lại.';
+
+  @override
+  String upRejected(String reason) {
+    return 'Lần gửi trước máy chủ không nhận: $reason';
+  }
+
+  @override
+  String get upRejectedKnown =>
+      'đơn vị có thể đã có văn bản này nhưng ngoài phạm vi bạn được xem, hoặc dữ liệu không hợp lệ.';
+
+  @override
+  String get upLimitedScope =>
+      'Bạn chỉ thấy văn bản thuộc phạm vi phụ trách, nên trang này không nhận ra văn bản trùng nằm ngoài phạm vi đó.';
+
+  @override
+  String upPartial(int sent, int left, String reason) {
+    return 'Đã xếp $sent văn bản vào hàng gửi. Còn $left văn bản chưa xếp được: $reason';
+  }
+
+  @override
+  String upFilesSend(int count) {
+    return 'Gửi $count tệp';
+  }
+
+  @override
+  String upFilesQueued(int count) {
+    return 'Đã xếp $count tệp vào hàng gửi.';
+  }
+
+  @override
+  String upFilesPartial(int added, int left, String reason) {
+    return 'Đã xếp $added tệp. Còn $left tệp chưa gửi được: $reason';
+  }
 }

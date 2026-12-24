@@ -379,6 +379,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AttachmentKindLimit> dco_decode_list_attachment_kind_limit(dynamic raw);
 
   @protected
+  List<bool> dco_decode_list_bool(dynamic raw);
+
+  @protected
   List<DocStatus> dco_decode_list_doc_status(dynamic raw);
 
   @protected
@@ -975,6 +978,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AttachmentKindLimit> sse_decode_list_attachment_kind_limit(SseDeserializer deserializer);
+
+  @protected
+  List<bool> sse_decode_list_bool(SseDeserializer deserializer);
 
   @protected
   List<DocStatus> sse_decode_list_doc_status(SseDeserializer deserializer);
@@ -1611,6 +1617,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_attachment_kind_limit(List<AttachmentKindLimit> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_doc_status(List<DocStatus> self, SseSerializer serializer);

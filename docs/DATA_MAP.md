@@ -36,7 +36,7 @@ dung bàn phím, dữ liệu sử dụng/telemetry, báo lỗi tự động. Vă
 | Hàng đợi lệnh chưa gửi | Cùng kho | Như trên | Gửi xong ⇒ xoá; đăng xuất ⇒ hỏi trước khi bỏ |
 | Phiên hiện tại | Bộ nhớ | Không ghi đĩa | Hết 10 phút |
 
-Chế độ Trên máy (không tài khoản) giữ nguyên như trước ADR-0022: dữ liệu chỉ ở máy, `.tsubak` do người dùng tự xuất.
+Chế độ Trên máy (không tài khoản) giữ nguyên như trước ADR-0022: dữ liệu chỉ ở máy, `.tsubak` do người dùng tự xuất. Văn bản chỉ lên máy chủ đơn vị khi văn thư/lãnh đạo tự chọn ở "Đưa văn bản lên đơn vị" (TT7, T69).
 
 ## 3. Bên thứ ba nhận dữ liệu
 

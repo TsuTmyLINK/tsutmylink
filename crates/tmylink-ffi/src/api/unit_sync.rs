@@ -227,6 +227,8 @@ pub struct UnitFile {
     pub mime: String,
     /// Cỡ (byte).
     pub size: i64,
+    /// SHA-256 hex thường.
+    pub sha256: String,
     /// Tài khoản tải lên.
     pub uploader: String,
     /// Lúc tải lên (mili-giây Unix).
@@ -246,6 +248,8 @@ pub struct UnitPendingFile {
     pub name: String,
     /// Cỡ (byte).
     pub size: i64,
+    /// SHA-256 hex thường.
+    pub sha256: String,
     /// Mã lỗi khi máy chủ từ chối; `None` = đang chờ gửi.
     pub code: Option<String>,
 }
@@ -663,6 +667,7 @@ impl UnitSync {
                 mime: mime_theo_duoi(&t.ten),
                 name: t.ten,
                 size: t.co,
+                sha256: t.sha256,
                 uploader: t.nguoi_tai_len,
                 uploaded_at_ms: t.tai_len_luc,
                 downloaded: t.da_tai,
@@ -681,6 +686,7 @@ impl UnitSync {
                 document: t.van_ban,
                 name: t.ten,
                 size: t.co,
+                sha256: t.sha256,
                 code: t.ma_loi,
             })
             .collect())
