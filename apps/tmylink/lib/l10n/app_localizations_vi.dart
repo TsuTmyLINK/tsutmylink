@@ -2660,8 +2660,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwFileAdd => 'Đính kèm tệp';
 
   @override
-  String get uwFileHint =>
-      'PDF tối đa 30 MB, Word/Excel 20 MB, ảnh JPG/PNG 10 MB. Người được xem văn bản sẽ xem được tệp.';
+  String get uwFileHint => 'PDF tối đa 30 MB, Word/Excel 20 MB, ảnh JPG/PNG 10 MB.';
 
   @override
   String get uwFileWarnBody =>
@@ -2705,4 +2704,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get uwGotIt => 'Đã hiểu';
+
+  @override
+  String settingsAttachmentUsage(int count, String size) {
+    return 'Tệp đính kèm trên máy: $count tệp, $size';
+  }
 }

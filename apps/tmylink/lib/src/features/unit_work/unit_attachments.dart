@@ -81,7 +81,7 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
       builder: (c) => AlertDialog(
         icon: Icon(Icons.warning_amber_outlined, color: context.palette.warning),
         title: Text(l.attachmentWarnTitle),
-        content: Text(l.uwFileWarnBody),
+        content: Text('${l.uwFileWarnBody}\n\n${l.uwFileHint}'), // l10n-ok
         actions: [
           TextButton(autofocus: true, onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
           FilledButton(
@@ -168,7 +168,6 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
     final outgoing = widget.doc.item.outgoing;
     if (!canAdd && _files.isEmpty && outgoing.isEmpty) return const SizedBox.shrink();
     final now = platform.now();
-    final muted = t.bodySmall?.copyWith(color: p.textMuted);
     Widget sent(UnitAttachment a) {
       final f = a.file;
       final who = widget.snap.personName(f.uploader);
@@ -255,7 +254,6 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
                 ),
             ],
           ),
-          if (canAdd) Text(l.uwFileHint, style: muted),
           for (final a in _files) sent(a),
           for (final f in outgoing)
             ListTile(

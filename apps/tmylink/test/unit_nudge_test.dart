@@ -235,6 +235,14 @@ void main() {
       await _openDoc3(tester);
       final late = find.byKey(ValueKey('unit-receipt-$unitOfficer2'));
       final done = find.byKey(ValueKey('unit-receipt-$officer'));
+      await tester.scrollUntilVisible(
+        done,
+        100,
+        scrollable: find
+            .descendant(of: find.byKey(ValueKey('unit-detail-${unitDocId(3)}')), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
       expect(late, findsOneWidget);
       expect(tester.getTopLeft(late).dy, lessThan(tester.getTopLeft(done).dy), reason: 'Chưa nhận xếp đầu');
       expect(find.descendant(of: late, matching: find.text('Chưa nhận')), findsOneWidget);

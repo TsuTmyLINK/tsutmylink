@@ -69,6 +69,15 @@ pub struct AttachmentCount {
     pub count: u32,
 }
 
+/// Dung lượng tệp đính kèm của kho chế độ Trên máy (Cài đặt).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttachmentUsage {
+    /// Số tệp.
+    pub count: u64,
+    /// Tổng cỡ (byte).
+    pub bytes: u64,
+}
+
 fn dto(a: Attachment) -> AttachmentDto {
     AttachmentDto {
         id: a.id,
@@ -134,6 +143,12 @@ impl DirectoryHandle {
             .into_iter()
             .map(|(document_id, count)| AttachmentCount { document_id, count })
             .collect())
+    }
+
+    /// Số tệp và tổng dung lượng tệp đính kèm trong kho.
+    pub fn attachment_usage(&self) -> ApiResult<AttachmentUsage> {
+        let (count, bytes) = self.lock()?.attachment_usage()?;
+        Ok(AttachmentUsage { count, bytes })
     }
 
     /// Nội dung một tệp; hỏng ⇒ `attachment.corrupt`, không có ⇒ `attachment.not_found`.

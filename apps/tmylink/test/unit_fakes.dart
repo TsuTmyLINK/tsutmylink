@@ -478,3 +478,30 @@ void seedUnitNudges(FakeUnitEngine e) {
 }
 
 Map<String, Object?> unitDocData(UnitRecord r) => jsonDecode(r.dataJson) as Map<String, Object?>;
+
+/// Văn bản 1 có hai tệp đã gửi, một tệp chờ gửi, một tệp bị từ chối.
+void seedUnitFiles(FakeUnitEngine e) {
+  final old = e.recordList.firstWhere((r) => r.id == unitDocId(1));
+  e.put('van_ban', old.id, old.version, {
+    ...unitDocData(old),
+    'tep': [
+      for (final (n, ten, mime, co) in const [
+        (1, 'Kế hoạch rà soát hồ sơ đất đai năm 2026.pdf', 'application/pdf', 2516582),
+        (2, 'Danh sách hồ sơ.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 48210),
+      ])
+        {
+          'id': '01900000-0000-7000-8000-0000000003f$n',
+          'ten': ten,
+          'mime': mime,
+          'co': co,
+          'nguoi_tai_len': unitAccounts['van_thu'],
+          'tai_len_luc': unitFakeNow.millisecondsSinceEpoch,
+        },
+    ],
+  }, notify: false);
+  e.outgoing
+    ..add(UnitPendingFile(id: 't1', document: old.id, name: 'Biên bản họp.docx', size: 81920))
+    ..add(
+      UnitPendingFile(id: 't2', document: old.id, name: 'Ảnh hiện trạng.jpg', size: 3145728, code: 'vuot_tran_tep'),
+    );
+}

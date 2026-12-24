@@ -4675,7 +4675,7 @@ abstract class AppLocalizations {
   /// No description provided for @uwFileHint.
   ///
   /// In vi, this message translates to:
-  /// **'PDF tối đa 30 MB, Word/Excel 20 MB, ảnh JPG/PNG 10 MB. Người được xem văn bản sẽ xem được tệp.'**
+  /// **'PDF tối đa 30 MB, Word/Excel 20 MB, ảnh JPG/PNG 10 MB.'**
   String get uwFileHint;
 
   /// No description provided for @uwFileWarnBody.
@@ -4749,6 +4749,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã hiểu'**
   String get uwGotIt;
+
+  /// No description provided for @settingsAttachmentUsage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp đính kèm trên máy: {count} tệp, {size}'**
+  String settingsAttachmentUsage(int count, String size);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

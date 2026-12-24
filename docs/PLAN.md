@@ -1088,7 +1088,7 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 **Nghiệm thu**: lãnh đạo bấm Đôn đốc ⇒ điện thoại Android đang đóng app hiện thông báo trong < 10 giây (trên staging), trạng thái "đã tới" về
 máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonnet
 
-### Phase TT6 - Tệp đính kèm trên máy chủ - 🟡 A1 (PR #174), A2 (PR #175) ĐÃ GỘP + nghiệm thu staging; mốc B đang làm (nhánh `tt6/moc-b-loi-app`)
+### Phase TT6 - Tệp đính kèm trên máy chủ - 🟡 A1 (PR #174), A2 (PR #175) ĐÃ GỘP + nghiệm thu staging; B (PR #176) ĐÃ GỘP; C (nhánh `tt6/moc-c-giao-dien`) chờ gộp + 👤 nghiệm thu trên máy thật
 
 > Chia mốc: **A1** bộ kiểm dùng chung (crate `tmylink-attachment` + vỏ WASM), mã hoá theo khối, Durable Object tính toán `XuLyTep`, đường đo
 > `/thu/do-tep` ở staging (xác nhận tệp 30 MiB lọt hạn CPU gói Free TRƯỚC khi dựng phần còn lại; đo cả nhiều tệp song song - nhiều DO có thể
@@ -1102,9 +1102,10 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Dựng `attachment::validate` (Rust) sang WebAssembly cho Worker; tải lên theo luồng qua Worker, kiểm ADR-0017 ở máy chủ, mã hoá
   AES-256-GCM với DEK đơn vị bọc bởi KEK; trần đơn vị 5 GiB
 - [x] Tải xuống kiểm quyền mỗi lần, giải mã theo luồng; bản đệm tệp trong kho mã hoá của app (mốc B: `tmylink-sync` `tep.rs`, `dong_tep.rs`)
-- [ ] Cầu FFI cho tệp + mở bằng bản tạm như ADR-0016 (mốc C)
-- [ ] Trang quản trị hiện dung lượng tệp đã dùng của đơn vị trên trần 5 GiB (ADR-0022 mục 2.8) - mốc C
-- [ ] Đưa từ nhánh DK2: `FileBridge.kt`/`FileRules.kt` + test (chọn tệp theo luồng, đọc cỡ trước), kẹp giấy ở bảng văn bản, dung lượng tệp
+- [x] Cầu FFI cho tệp + mở bằng bản tạm như ADR-0016 (mốc C: `unit_attachments.dart`; dọn bản tạm cả khi thu hồi/rời đơn vị; đóng ngăn chi tiết ⇒ thôi tải)
+- [x] Trang quản trị hiện dung lượng tệp đã dùng của đơn vị trên trần 5 GiB (ADR-0022 mục 2.8) - mốc C
+- [x] Đưa từ nhánh DK2: `FileBridge.kt`/`FileRules.kt` + test (chọn tệp theo luồng, đọc cỡ trước), kẹp giấy ở bảng văn bản, dung lượng tệp ở Cài đặt
+- [ ] 👤 Nghiệm thu trên máy thật (staging): Windows đính kèm, Android mở được; tài khoản ngoài phạm vi không thấy
 - [x] Máy chủ kiểm lại dấu hiệu độ mật ở trường và tên tệp (ADR-0022 mục 2.7)
 
 **Nghiệm thu**: tệp tải lên ở máy A mở được ở máy B có quyền, máy C không quyền không thấy tệp (`404`, không lộ tồn tại; chỉ được chia sẻ thì xem được, gửi nhận `403`); tệp sai loại bị máy chủ từ chối dù app bị sửa.

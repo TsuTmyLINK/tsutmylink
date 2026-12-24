@@ -1605,7 +1605,7 @@
   "@docsAttachmentCount": {"placeholders": {"count": {"type": "int"}}},
   "errorUnitUnreachable": "Chưa tải được từ máy chủ đơn vị. Kiểm tra mạng rồi thử lại.",
   "uwFileAdd": "Đính kèm tệp",
-  "uwFileHint": "PDF tối đa 30 MB, Word/Excel 20 MB, ảnh JPG/PNG 10 MB. Người được xem văn bản sẽ xem được tệp.",
+  "uwFileHint": "PDF tối đa 30 MB, Word/Excel 20 MB, ảnh JPG/PNG 10 MB.",
   "uwFileWarnBody": "Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được gửi lên máy chủ của đơn vị; mọi người được xem văn bản này đều mở được.",
   "uwFileQueued": "Đã đính kèm {count} tệp. Tệp được gửi khi có mạng.",
   "@uwFileQueued": {"placeholders": {"count": {"type": "int"}}},
@@ -1620,5 +1620,7 @@
   "uwRejectedFilesTitle": "Tệp máy chủ không nhận",
   "uwBannerFilesDropped": "{count} tệp chưa gửi đã bị bỏ vì bạn không còn được xem văn bản chứa tệp.",
   "@uwBannerFilesDropped": {"placeholders": {"count": {"type": "int"}}},
-  "uwGotIt": "Đã hiểu"
+  "uwGotIt": "Đã hiểu",
+  "settingsAttachmentUsage": "Tệp đính kèm trên máy: {count} tệp, {size}",
+  "@settingsAttachmentUsage": {"placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}}
 }
