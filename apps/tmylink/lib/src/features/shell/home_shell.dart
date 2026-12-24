@@ -142,6 +142,7 @@ class _HomeShellState extends State<HomeShell> {
       unawaited(AppScope.of(context).settings.setUnitRevokedUnread(true));
       _showRevoked();
     }
+    if (_temporary(data.status)) _retryUnit();
     final stopped = switch (phase) {
       UnitPhase.failed || UnitPhase.keyLost || UnitPhase.replaced || UnitPhase.authRequired => true,
       _ => false,
@@ -168,6 +169,10 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  /// Android: lượt nền chưa nhả bản đệm, hoặc đang dọn dữ liệu vì thu hồi ⇒ đọc lại hồ sơ + thử mở lại sau.
+  static bool _temporary(UnitStatus s) =>
+      s.phase == UnitPhase.failed && (s.code == 'unit.busy' || s.code == 'unit.not_activated');
+
   void _retryUnit() {
     if (!mounted || (_unitRetry?.isActive ?? false)) return;
     final seconds = (5 << _unitRetries).clamp(5, 300);
@@ -179,7 +184,9 @@ class _HomeShellState extends State<HomeShell> {
       final data = _unitData;
       if (data == null || data.running) return;
       final phase = data.status.phase;
-      if (phase == UnitPhase.inactive || phase == UnitPhase.connecting) unawaited(_startUnit());
+      if (phase == UnitPhase.inactive || phase == UnitPhase.connecting || _temporary(data.status)) {
+        unawaited(_startUnit());
+      }
     });
   }
 
@@ -203,7 +210,7 @@ class _HomeShellState extends State<HomeShell> {
     if (data == null || settings == null || data.running) return;
     final UnitProfile? profile;
     try {
-      await settings.refreshFromDisk();
+      await settings.syncRevokedFromDisk();
       profile = await data.activator.current();
     } on Object {
       return;
@@ -254,6 +261,8 @@ class _HomeShellState extends State<HomeShell> {
     if (p != null && _unit != null && _unitProfile?.account == p.account) return;
     unawaited(_syncTray(active: p != null, quit: p == null && _unit == null && _unitPhase != UnitPhase.revoked));
     if (p == null && _unit == null) {
+      // Lượt dọn trước bị cắt giữa chừng ⇒ dọn nốt (xem `RustUnitActivator.hasLocalData`).
+      if (profile == null) unawaited(unit.hasLocalData().then((_) {}, onError: (Object _) {}));
       // Thu hồi / rời đơn vị lúc app đóng: sổ + lịch nhắc cũ còn lại ⇒ dọn.
       final scope = AppScope.of(context);
       if (scope.settings.unitAlertLedger != null) {

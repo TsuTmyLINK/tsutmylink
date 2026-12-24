@@ -231,6 +231,9 @@ final class UnitRepository extends ChangeNotifier {
   /// Chờ bộ máy báo `stopped` tối đa chừng này khi dừng (rồi vẫn nhả đối tượng).
   final Duration stopTimeout;
 
+  /// Chạy ngay trước khi xoá dữ liệu vì bị thu hồi (tác vụ nền ghi cờ báo người dùng: tiến trình có thể bị giết giữa lúc xoá).
+  Future<void> Function()? beforeRevokedWipe;
+
   UnitStatus _status = const UnitStatus(UnitPhase.inactive);
   int _revision = 0;
   UnitEngine? _engine;
@@ -400,6 +403,11 @@ final class UnitRepository extends ChangeNotifier {
     engine.dispose();
     final halt = _halt ?? const UnitStatus(UnitPhase.inactive);
     if (halt.phase == UnitPhase.revoked) {
+      try {
+        await beforeRevokedWipe?.call();
+      } on Object {
+        // Không chặn việc xoá.
+      }
       try {
         await activator.leave();
       } on Object {

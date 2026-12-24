@@ -90,7 +90,9 @@ class DeviceKey(context: Context) {
                 main.post { result.error(code, e.javaClass.simpleName, null) }
             } catch (e: Exception) {
                 // Chỉ tên lớp lỗi - không có dữ liệu người dùng.
-                main.post { result.error("device_key.os", e.javaClass.simpleName, null) }
+                // Có máy ném SignatureException/ProviderException thay vì InvalidKeyException khi màn hình đang khoá.
+                val code = DeviceKeyRules.refusedCode(deviceLocked = deviceLocked(), notAuthenticated = false)
+                main.post { result.error(code, e.javaClass.simpleName, null) }
             }
         }
     }

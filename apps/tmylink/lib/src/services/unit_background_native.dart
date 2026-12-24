@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,7 +28,14 @@ final class WorkManagerUnitBackground implements UnitBackground {
   WorkManagerUnitBackground();
 
   Future<void>? _init;
-  Future<void> _ready() => _init ??= Workmanager().initialize(monitorCallbackDispatcher);
+  Future<void> _ready() async {
+    try {
+      await (_init ??= Workmanager().initialize(monitorCallbackDispatcher));
+    } on Object {
+      _init = null; // lần sau thử lại
+      rethrow;
+    }
+  }
 
   @override
   Future<void> setEnabled(bool on) async {
@@ -44,15 +52,29 @@ final class WorkManagerUnitBackground implements UnitBackground {
   }
 }
 
+UnitRepository? _current;
+Future<void>? _running;
+
+/// Hệ điều hành dừng lượt nền (mất mạng, pin yếu, huỷ lịch): đóng bộ máy và chờ việc đang dở (dọn thu hồi) xong trước khi isolate mất.
+Future<void> stopUnitTask() async {
+  final repo = _current;
+  final run = _running;
+  if (repo == null || run == null) return;
+  unawaited(repo.stop());
+  await run.timeout(const Duration(seconds: 8), onTimeout: () {});
+}
+
 /// Lượt nền (isolate riêng do WorkManager dựng, cùng tiến trình với giao diện nếu app đang mở).
-Future<void> runUnitTask() async {
+Future<void> runUnitTask() => _running = _runUnitTask();
+
+Future<void> _runUnitTask() async {
   final env = unitBuildEnv();
   final keys = platformDeviceKeyStore();
   if (env == null || keys == null) return;
   await RustLib.init();
   final storage = SecureKeyStorage();
   final cachePath = unitCachePath(await dbPath());
-  final repo = UnitRepository(
+  final repo = _current = UnitRepository(
     env: env,
     activator: RustUnitActivator(
       env: env,

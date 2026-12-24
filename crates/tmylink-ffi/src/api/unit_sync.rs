@@ -40,6 +40,8 @@ const KY_TOI_DA: Duration = Duration::from_mins(2);
 const DONG_KHI_NHUONG: Duration = Duration::from_secs(2);
 /// Giao diện chờ bên đang giữ nhả tối đa chừng này (> [`DONG_KHI_NHUONG`]).
 const GIAO_DIEN_CHO: Duration = Duration::from_secs(8);
+/// Mở mà không bắt đầu trong chừng này ⇒ nhả bản đệm.
+const CHUA_CHAY_TOI_DA: Duration = Duration::from_secs(30);
 /// Tác vụ nền chờ chừng này xem bên giữ có phải bộ máy mồ côi không.
 const NEN_CHO: Duration = Duration::from_secs(4);
 
@@ -400,6 +402,8 @@ pub fn unit_activate(
 /// Xoá tệp bản đệm (sau `Revoked`, hoặc người dùng rời đơn vị). Gọi SAU khi đã `dispose()` mọi [`UnitSync`] trên tệp
 /// này (Windows không xoá được tệp đang mở).
 pub fn unit_wipe_cache(cache_path: String) -> ApiResult<()> {
+    // Tác vụ nền có thể đang chạy trên tệp này ⇒ đòi nhường trước; hết hạn chờ vẫn xoá (thu hồi không được bỏ dở).
+    let _quyen = Quyen::gianh(&cache_path, false, GIAO_DIEN_CHO);
     xoa_tep(Path::new(&cache_path)).map_err(|_| ApiError::new("unit.wipe", "không xoá được bản đệm"))
 }
 
@@ -425,7 +429,7 @@ async fn chay_co_quyen(chay: impl Future<Output = KetQua<()>> + Send, dk: DieuKh
 #[frb(opaque)]
 pub struct UnitSync {
     dk: DieuKhien,
-    cho_chay: Mutex<Option<ChoChay>>,
+    cho_chay: Arc<Mutex<Option<ChoChay>>>,
 }
 
 impl std::fmt::Debug for UnitSync {
@@ -456,10 +460,19 @@ impl UnitSync {
         }
         let mang = MangThat::moi(&env.cau_hinh())?;
         let (bo_may, dk, nhan) = DongBo::moi(mang, KyDart(Arc::new(sign)), &env.cau_hinh(), bd);
-        Ok(Self {
-            dk,
-            cho_chay: Mutex::new(Some((bo_may, nhan, quyen))),
-        })
+        let nhuong = quyen.cho_nhuong();
+        let cho_chay = Arc::new(Mutex::new(Some((bo_may, nhan, quyen))));
+        // Chưa gọi `events` mà bị đòi nhường, hoặc quá hạn (isolate mất ngay lúc `open` trả về: cầu nối làm rò đối tượng này,
+        // không bao giờ bỏ) ⇒ thu lại quyền. `Weak`: không giữ quyền hộ đối tượng đã bỏ.
+        let yeu = Arc::downgrade(&cho_chay);
+        runtime()?.spawn(async move {
+            let _ = tokio::time::timeout(CHUA_CHAY_TOI_DA, nhuong).await;
+            if let Some(c) = yeu.upgrade() {
+                let bo = c.lock().ok().and_then(|mut c| c.take());
+                drop(bo);
+            }
+        });
+        Ok(Self { dk, cho_chay })
     }
 
     /// Bắt đầu đồng bộ (một lần) và đẩy sự kiện vào `sink` tới khi bộ máy dừng. Gọi lần hai ⇒ `unit.already_started`.
@@ -772,6 +785,23 @@ mod tests {
         let e: ApiError = Loi::Mang("https://x/v1/phien lỗi tls".into()).into();
         assert_eq!((e.code.as_str(), e.detail.as_str()), ("unit.mang", "mang"));
         assert_eq!(ApiError::from(Loi::ThuHoi).code, "unit.thu_hoi");
+    }
+
+    #[test]
+    fn mo_ma_chua_chay_van_nhuong_duoc_cho_giao_dien() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("dv.db").to_string_lossy().into_owned();
+        let mut bd = mo_ban_dem(&p, vec![2; 32], true).unwrap();
+        bd.dat_danh_tinh(&DanhTinh {
+            thiet_bi: uuid(),
+            tai_khoan: uuid(),
+            don_vi: uuid(),
+        })
+        .unwrap();
+        drop(bd);
+        // Isolate mất ngay sau `open`: đối tượng bị rò, không ai gọi `events`.
+        std::mem::forget(UnitSync::open(UnitEnv::Staging, p.clone(), vec![2; 32], true, ky_rong()).unwrap());
+        assert!(Quyen::gianh(&p, false, GIAO_DIEN_CHO).is_some());
     }
 
     #[tokio::test(start_paused = true)]

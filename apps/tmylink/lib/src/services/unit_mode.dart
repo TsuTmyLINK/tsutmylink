@@ -177,8 +177,16 @@ final class RustUnitActivator implements UnitActivator {
   }
 
   @override
-  Future<bool> hasLocalData() async =>
-      await storage.read(UnitSecretKeys.profile) != null || await storage.read(UnitSecretKeys.dbKey) != null;
+  Future<bool> hasLocalData() async {
+    if (await storage.read(UnitSecretKeys.profile) != null) return true;
+    if (await storage.read(UnitSecretKeys.dbKey) == null) return false;
+    // Hồ sơ đã xoá mà khoá bản đệm còn: app bị giết giữa lúc dọn (rời/thu hồi) ⇒ dọn nốt. Đang kích hoạt thì đó là khoá mới, để yên.
+    if (_activating) return true;
+    await _cleanup();
+    return await storage.read(UnitSecretKeys.dbKey) != null;
+  }
+
+  bool _activating = false;
 
   @override
   Future<UnitProfile> confirm() async {
@@ -191,10 +199,12 @@ final class RustUnitActivator implements UnitActivator {
 
   @override
   Future<UnitProfile> activate(String code) async {
-    if (await hasLocalData()) throw StateError('đã kích hoạt');
+    if (await storage.read(UnitSecretKeys.profile) != null) throw StateError('đã kích hoạt');
     if (!await lockEnabled()) throw const UnitLockRequired();
+    _activating = true;
     try {
-      // Bản đệm cũ dở dang (lần kích hoạt trước hỏng giữa chừng) ⇒ xoá trước: lõi chỉ kích hoạt bản đệm MỚI.
+      // Bản đệm cũ dở dang (lần kích hoạt trước hỏng, hoặc app bị giết giữa lúc dọn khi rời/thu hồi: hồ sơ đã xoá mà khoá còn - khoá
+      // được sinh mới và ghi đè bên dưới) ⇒ xoá trước: lõi chỉ kích hoạt bản đệm MỚI.
       await _wipe(cachePath);
       final key = await keys.create();
       final dbKey = await _newDbKey();
@@ -231,6 +241,8 @@ final class RustUnitActivator implements UnitActivator {
     } on Object {
       await _cleanup();
       rethrow;
+    } finally {
+      _activating = false;
     }
   }
 

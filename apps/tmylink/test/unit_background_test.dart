@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:tmylink/l10n/app_localizations_vi.dart';
 import 'package:tmylink/src/bridge/generated/api/error.dart';
 import 'package:tmylink/src/bridge/generated/api/unit_sync.dart';
@@ -136,6 +137,45 @@ void main() {
     expect(u.platform.notifier.cancelled, containsAll(unitSlotIds));
   });
 
+  test('sổ thông báo isolate khác vừa ghi: đọc được mà không đè cài đặt giao diện vừa đặt', () async {
+    final settings = await freshSettings({'unit.revoked_unread': true});
+    await SharedPreferencesStorePlatform.instance.setValue('String', 'flutter.unit.alerts.v1', '{"moi":1}');
+    expect(settings.unitAlertLedger, isNull, reason: 'bản đệm của isolate này còn cũ');
+    final reading = settings.readUnitAlertLedger();
+    await settings.setUnitRevokedUnread(false);
+    expect(await reading, '{"moi":1}');
+    expect(settings.unitRevokedUnread, isFalse);
+  });
+
+  test('cờ thu hồi được ghi TRƯỚC khi xoá dữ liệu (tiến trình có thể bị giết giữa lúc xoá)', () async {
+    final u = unitPlatform(role: 'cong_chuc');
+    final settings = await freshSettings({'unit.mode_on': true});
+    final run = _run(u, settings);
+    await _tick();
+    final before = u.platform.unitData!.beforeRevokedWipe!;
+    bool? stillThere;
+    u.platform.unitData!.beforeRevokedWipe = () async {
+      await before();
+      stillThere = settings.unitRevokedUnread && await u.platform.unitData!.activator.hasLocalData();
+    };
+    u.engine
+      ..emit(UnitEventKind.revoked)
+      ..emit(UnitEventKind.stopped);
+    expect(await run, UnitBackgroundResult.revoked);
+    expect(stillThere, isTrue);
+  });
+
+  test('cần xác thực lại ⇒ vẫn làm mới lịch nhắc từ bản đệm', () async {
+    final u = unitPlatform(role: 'cong_chuc');
+    u.platform.notifier.allowed = true;
+    u.keys.signError = const DeviceKeyException('device_key.auth_required');
+    final run = _run(u, await freshSettings());
+    await _tick();
+    await u.engine.sign!(Uint8List(8));
+    expect(await run, UnitBackgroundResult.offline);
+    expect(u.platform.notifier.scheduled, isNotEmpty);
+  });
+
   group('màn chính', () {
     testWidgets('đã kích hoạt ⇒ bật lịch nền; rời đơn vị ⇒ tắt', (tester) async {
       final u = unitPlatform();
@@ -147,6 +187,30 @@ void main() {
       await leaving;
       await tester.pumpAndSettle();
       expect(bg.calls.last, isFalse);
+    });
+
+    testWidgets('lượt nền chưa nhả bản đệm ⇒ giao diện tự thử mở lại, không đứng ở lỗi', (tester) async {
+      final u = unitPlatform();
+      final real = u.platform.unitData!;
+      var tries = 0;
+      u.platform.unitData = UnitRepository(
+        env: UnitEnv.staging,
+        activator: real.activator,
+        keys: u.keys,
+        storage: real.storage,
+        cachePath: '/gia',
+        open: ({required env, required cachePath, required dbKey, required sign}) async {
+          if (tries++ == 0) throw const ApiError(code: 'unit.busy', detail: '');
+          return u.engine
+            ..opens += 1
+            ..sign = sign;
+        },
+      );
+      await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(tries, 2);
+      expect(u.platform.unitData!.running, isTrue);
     });
 
     testWidgets('lượt nền đã xử lý thu hồi lúc giao diện dừng đồng bộ ⇒ quay lại app thì về Trên máy', (tester) async {

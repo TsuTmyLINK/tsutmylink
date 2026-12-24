@@ -238,6 +238,19 @@ void main() {
       expect(a.keys.exists, isFalse);
     });
 
+    test('app bị giết giữa lúc dọn (hồ sơ đã xoá, khoá còn) ⇒ dọn nốt, kích hoạt lại được', () async {
+      final a = _activator();
+      await a.unit.activate('ABCDEFGHJKMN');
+      a.storage.values.remove(UnitSecretKeys.profile);
+      expect(await a.unit.hasLocalData(), isFalse);
+      expect(a.storage.values, isEmpty);
+      expect(a.keys.exists, isFalse);
+      await a.unit.activate('ABCDEFGHJKMN');
+      a.storage.values.remove(UnitSecretKeys.profile);
+      await a.unit.activate('ABCDEFGHJKMN');
+      expect(await a.unit.current(), isNotNull);
+    });
+
     test('hồ sơ hỏng/sai phiên bản ⇒ coi như chưa kích hoạt', () async {
       final a = _activator();
       a.storage.values[UnitSecretKeys.profile] = '{khong-phai-json';

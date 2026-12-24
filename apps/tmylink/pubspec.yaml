@@ -34,6 +34,7 @@ dependencies:
   # AndroidAuthMessages: chữ tiếng Việt cho hộp sinh trắc (local_auth không xuất lại) - KN-0057.
   local_auth_android: ^2.4.0
   shared_preferences: ^2.5.6
+  shared_preferences_platform_interface: ^2.4.2
   path_provider: ^2.1.7
   # Chọn tệp gói cấu hình `.tmypack`.
   file_selector: ^1.1.0

@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
 
 import '../data/paging.dart';
 import '../ui/theme/app_theme.dart';
@@ -158,10 +161,29 @@ class SettingsStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Đọc lại từ đĩa: tác vụ nền Android (isolate khác) có thể vừa ghi sổ thông báo / cờ thu hồi, mà SharedPreferences giữ bản đệm riêng
-  /// cho mỗi isolate.
-  Future<void> refreshFromDisk() async {
-    await _prefs.reload();
+  /// Đọc thẳng một khoá từ kho: tác vụ nền Android (isolate khác) có thể vừa ghi, mà SharedPreferences giữ bản đệm riêng cho mỗi
+  /// isolate. Không dùng `reload()`: nó thay cả bản đệm nên có thể đè giá trị giao diện vừa đặt trong lúc chờ đọc.
+  Future<Object?> _readDisk(String key) async {
+    const prefix = 'flutter.';
+    final all = await SharedPreferencesStorePlatform.instance.getAllWithParameters(
+      GetAllParameters(
+        filter: PreferencesFilter(prefix: prefix, allowList: {'$prefix$key'}),
+      ),
+    );
+    return all['$prefix$key'];
+  }
+
+  /// Android: [unitAlertLedger] mới nhất trong kho, để không kêu lặp hay ghi đè sổ tác vụ nền vừa ghi.
+  Future<String?> readUnitAlertLedger() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return unitAlertLedger;
+    return await _readDisk(_kUnitAlerts) as String?;
+  }
+
+  /// Nhận kết quả thu hồi mà tác vụ nền Android đã ghi (chỉ một chiều: cờ bật, chế độ tắt).
+  Future<void> syncRevokedFromDisk() async {
+    if (await _readDisk(_kUnitRevokedUnread) != true || unitRevokedUnread) return;
+    await _prefs.setBool(_kUnitRevokedUnread, true);
+    await _prefs.setBool(_kUnitMode, false);
     notifyListeners();
   }
 

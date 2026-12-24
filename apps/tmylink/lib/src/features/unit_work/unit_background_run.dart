@@ -51,8 +51,16 @@ Future<UnitBackgroundResult> runUnitBackground({
   try {
     final profile = await repo.activator.current();
     if (profile == null || !profile.confirmed) return UnitBackgroundResult.inactive;
+    repo.beforeRevokedWipe = () async {
+      await settings.setUnitRevokedUnread(true);
+      await settings.setUnitModeOn(false);
+    };
     await repo.start();
     if (repo.status.phase == UnitPhase.failed && repo.status.code == 'unit.busy') return UnitBackgroundResult.busy;
+
+    // Đọc bản đệm TRƯỚC khi nối: cần xác thực lại thì bộ máy dừng ngay, vẫn làm mới được lịch nhắc từ ảnh chụp này.
+    final c = controller = UnitWorkController(repo: repo, profile: profile);
+    await c.settled();
 
     // Máy đang khoá màn hình ⇒ không ký được, chờ cũng vô ích ⇒ thôi sớm.
     final online = await _until(
@@ -63,8 +71,9 @@ Future<UnitBackgroundResult> runUnitBackground({
     final connected = online && repo.status.phase == UnitPhase.online;
     if (connected) await _settle(repo, quiet, settleTimeout);
 
-    if (repo.running) {
-      final c = controller = UnitWorkController(repo: repo, profile: profile);
+    // Bộ máy dừng vì giao diện giành bản đệm (`inactive`) hoặc thu hồi ⇒ không thông báo nữa.
+    if (repo.running || repo.status.phase == UnitPhase.authRequired) {
+      await c.settled();
       final a = alerts = UnitAlerts(
         account: profile.account,
         source: c,
@@ -74,7 +83,6 @@ Future<UnitBackgroundResult> runUnitBackground({
         localizations: localizations,
         now: now,
       );
-      await c.settled();
       await a.sync();
     }
     // Chờ dừng hẳn; bị thu hồi ⇒ lớp dữ liệu xoá bản đệm, khoá, hồ sơ trong bước này.
@@ -82,8 +90,6 @@ Future<UnitBackgroundResult> runUnitBackground({
     if (repo.status.phase == UnitPhase.revoked) {
       await alerts?.close();
       await clearUnitAlerts(notifier, store);
-      await settings.setUnitModeOn(false);
-      await settings.setUnitRevokedUnread(true);
       return UnitBackgroundResult.revoked;
     }
     return connected ? UnitBackgroundResult.synced : UnitBackgroundResult.offline;
