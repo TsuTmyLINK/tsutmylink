@@ -12,11 +12,11 @@
 ## Quy trình gắn một repo
 
 1. **Kiểm điều kiện** (agent, chỉ đọc):
-   `GH_TOKEN=$(gh auth token --user tsumind-tsudev) python3 .standards/scripts/kiem-dieu-kien-cloud.py <owner>/<repo>`.
+   `GH_TOKEN=$(gh auth token --user tsumind-dev) python3 .standards/scripts/kiem-dieu-kien-cloud.py <owner>/<repo>`.
    Mã thoát 1 (có mục TRƯỢT) ⇒ sửa ở repo trước (PR thường, qua `duyet-pr.py`), chạy lại. Mục CẦN XEM ⇒ đọc tay, ghi kết luận vào PR.
 2. **Cấu hình Claude của repo**: chép `claude-settings.json` thành `.claude/settings.json`, mở PR. Máy chủ dự án chặn agent ghi
    đường dẫn `.claude/settings.json` (luật quyền của máy) ⇒ chủ dự án chép bằng một lệnh, agent commit + mở PR.
-3. **Cài Claude GitHub App** (chủ dự án, trình duyệt, đăng nhập `tsumind-tsudev`): "Only select repositories", chọn đúng repo
+3. **Cài Claude GitHub App** (chủ dự án, trình duyệt, đăng nhập `tsumind-dev`): "Only select repositories", chọn đúng repo
    đã đạt bước 1. Không chạy `/web-setup`, không ủy quyền bằng `nguyentrangtinhsu`.
 4. **Môi trường cloud** (chủ dự án, claude.ai, một lần): tên `tsumind-cloud`, mạng **Limited** (giữ "Allow package managers"),
    KHÔNG biến môi trường, KHÔNG network secret, setup script = nội dung `setup.sh`.

@@ -5,7 +5,7 @@ Chỉ đọc: gọi `gh api` (REST, GET) bằng GH_TOKEN của môi trường, k
 (chỉ in tên secret khi cần chỉ chỗ).
 
 Dùng:
-    GH_TOKEN=$(gh auth token --user tsumind-tsudev) python3 scripts/kiem-dieu-kien-cloud.py <owner>/<repo> [--json]
+    GH_TOKEN=$(gh auth token --user tsumind-dev) python3 scripts/kiem-dieu-kien-cloud.py <owner>/<repo> [--json]
 
 Mã thoát: 0 không mục nào TRƯỢT (mục CẦN XEM vẫn phải đọc tay trước khi cài App), 1 có mục TRƯỢT, 2 lỗi gọi API.
 Mục không đo trọn được bằng API (chính sách tin cậy OIDC ở nhà cung cấp, bản xem trước Pages/Vercel/Render) in CẦN XEM.

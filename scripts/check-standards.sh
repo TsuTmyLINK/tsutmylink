@@ -893,6 +893,46 @@ else
   fi
 fi
 
+# 5r. `tsumind/` không phải chủ GitHub của hệ (PACKAGING.md mục 8, HD-0249). Logic + test: scripts/check-chu-github-la.py, test-check-chu-github-la.py.
+echo
+echo "5r. Không dùng tsumind/ làm chủ trên GitHub (PACKAGING.md mục 8)"
+CL_GATE="$STD_DIR/scripts/check-chu-github-la.py"
+[[ $IS_CENTRAL == 1 ]] && CL_GATE="scripts/check-chu-github-la.py"
+if [[ ! -f "$CL_GATE" ]]; then
+  warn "thiếu $CL_GATE - nâng bộ quy ước lên >= 13.127.0 (./scripts/sync-standards.sh)"
+elif cl_out="$(python3 -I "$CL_GATE" --root "$ROOT" 2>&1)"; then
+  pass "không có địa chỉ GitHub, tap hay action thuộc tsumind/ của người khác${cl_out:+ ($cl_out)}"
+else
+  fail "dùng tsumind/ làm chủ GitHub (đúng: tsumind-org/): $(printf '%s\n' "$cl_out" | head -5 | paste -sd ';' -)"
+fi
+
+# 5s. Không donate/ủng hộ/đồng hành (PRODUCT_POLICY.md mục 3.7, ADR-0047, HD-0251). LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027.
+#     Logic + test: scripts/check-ung-ho.py, test-check-ung-ho.py. Bộ quy ước trung tâm định nghĩa quy tắc nên không tự quét.
+echo
+echo "5s. Không kêu gọi donate, ủng hộ, đồng hành (PRODUCT_POLICY.md mục 3.7)"
+UH_GATE="$STD_DIR/scripts/check-ung-ho.py"
+if [[ $IS_CENTRAL == 1 ]]; then
+  pass "bộ quy ước trung tâm (không quét chính nơi định nghĩa quy tắc)"
+elif [[ ! -f "$UH_GATE" ]]; then
+  warn "thiếu $UH_GATE - nâng bộ quy ước lên >= 13.128.0 (./scripts/sync-standards.sh)"
+else
+  uh_out="$(python3 -I "$UH_GATE" --root "$ROOT" --han 20270201 2>&1)"; uh_rc=$?
+  uh_mien="$(printf '%s\n' "$uh_out" | sed -n 's/^LƯU Ý //p' | head -1)"
+  [[ -n "$uh_mien" ]] && warn "ủng hộ: $uh_mien"
+  if [[ $uh_rc == 0 ]]; then
+    pass "không còn lời kêu gọi, liên kết hay cấu hình donate (check-ung-ho.py)"
+  else
+    uh_n="$(printf '%s\n' "$uh_out" | grep -c '^VI PHẠM' || true)"
+    uh_tom="$(printf '%s\n' "$uh_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-140 | paste -sd ';' -)"
+    [[ -n "$uh_tom" ]] || uh_tom="cổng lỗi: $(printf '%s\n' "$uh_out" | tail -2 | paste -sd ' ' -)"
+    if [[ $uh_rc == 3 ]]; then
+      warn "$uh_n chỗ còn kêu gọi ủng hộ (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I $UH_GATE --root . xem đủ): $uh_tom"
+    else
+      fail "$uh_n chỗ còn kêu gọi ủng hộ (ADR-0047): $uh_tom"
+    fi
+  fi
+fi
+
 # 5o. Không dấu vết AI ở commit mới, mô tả PR, tệp công khai (AGENT_PROTOCOL.md 6.1 lớp 3, HD-0017 mục 2.3, Phase DV1). Commit mới
 #     của nhánh/PR và mô tả PR: TRƯỢT ngay. Tệp công khai đã có từ trước: LƯU Ý tới hết 15/01/2027 (phiếu con sửa), TRƯỢT từ 16/01/2027.
 #     Lịch sử `main` KHÔNG kiểm (HD-0017 mục 2.5). CI: checkout `fetch-depth: 0` + GH_TOKEN chỉ đọc để kiểm mô tả PR.
@@ -981,6 +1021,22 @@ else
   done <<< "$gw_out"
   [[ $gw_rc -eq 0 ]] && pass "wrapper Gradle ghim checksum (hoặc repo không có wrapper)"
   if [[ $gw_rc -ne 0 ]] && { [[ $gw_rc -ne 1 ]] || ! grep -q '^TRUOT ' <<< "$gw_out"; }; then fail "cổng wrapper Gradle lỗi: $(printf '%s' "$gw_out" | tail -2 | tr '\n' ' ')"; fi
+fi
+
+# 5t. Vị trí repo trên máy: ~/projects/<owner>/<repo> trùng remote, worktree ở ~/worktrees/<owner>/<repo>/ (PROJECTS_LAYOUT.md, ADR-0049).
+#     Mức LƯU Ý, chỉ khi repo nằm dưới ~/projects hoặc ~/worktrees; CI, submodule và nơi khác bỏ qua.
+vt_goc="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [[ -z "${CI:-}" && -z "$(git rev-parse --show-superproject-working-tree 2>/dev/null)" && ( "$vt_goc" == "$HOME/projects/"* || "$vt_goc" == "$HOME/worktrees/"* ) ]]; then
+  vt_rem="$(git remote get-url origin 2>/dev/null || true)"; vt_rem="${vt_rem%.git}"; vt_rem="${vt_rem#*github.com[:/]}"
+  if [[ ! "$vt_rem" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]]; then
+    warn "vị trí repo: thiếu remote GitHub - tạo repo Private rồi đẩy lên (PROJECTS_LAYOUT.md mục 7.1)"
+  elif [[ -f "$vt_goc/.git" && "$vt_goc" != "$HOME/worktrees/$vt_rem/"* ]]; then
+    warn "vị trí worktree: phải nằm dưới ~/worktrees/$vt_rem/ (PROJECTS_LAYOUT.md mục 3.4)"
+  elif [[ -d "$vt_goc/.git" && "$vt_goc" != "$HOME/projects/$vt_rem" ]]; then
+    warn "vị trí repo: phải là ~/projects/$vt_rem - dời bằng projects-move.py theo PROJECTS_MIGRATION.md, không mv tay"
+  else
+    pass "vị trí repo trên máy đúng bố cục <owner>/<repo>"
+  fi
 fi
 
 # 5c. CODEOWNERS chỉ team org, không tên người (GIT_WORKFLOW.md mục 7, D-19). Mức LƯU Ý.
@@ -1078,7 +1134,7 @@ if [[ $IS_CENTRAL == 1 ]]; then
     fi
     if [[ -f scripts/check-products.mjs ]]; then
       if node scripts/check-products.mjs >/dev/null 2>&1; then
-        pass "lớp bản sắc sản phẩm: WCAG, không trùng bố cục website, khớp bản sinh"
+        pass "lớp bản sắc sản phẩm: WCAG, đúng danh mục, khớp bản sinh"
       else
         fail "lớp bản sắc sản phẩm lỗi - chạy: node scripts/check-products.mjs"
       fi
