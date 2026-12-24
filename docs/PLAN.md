@@ -1134,7 +1134,8 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   Hạn mức: nhập 20.000 văn bản ghi vài trăm nghìn dòng DO ⇒ đơn vị nhập sổ cũ lớn phải chia nhiều ngày hoặc dùng gói trả phí (Q5, O8)
 - [x] Sao lưu, khôi phục theo luồng (định dạng v2, `*.ndjson.gz.age`): cỡ đơn vị không còn bị chặn bởi bộ nhớ DO, trần 16 MiB và trần 8 MiB của trang quản trị.
   Hạn mức ghi gói Free vẫn chặn khôi phục đơn vị lớn ⇒ cần gói trả phí trước khi ra mắt (Q5, O8)
-- [ ] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (sổ tay sự cố mở rộng từ QT5)
+- [x] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (25/12/2026, `server/test/dien-tap.test.ts` chạy lại ở
+  mỗi PR; sổ tay + biên bản `docs/runbooks/DIEN-TAP-DON-VI.md`). Sửa một lỗ hổng: dữ liệu cũ mất sạch thì khôi phục mở lại tài khoản đã khoá
 - [x] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (dựng DO ở lược đồ đó, nạp, kiểm băm, nâng); khôi phục mở thế hệ `seq` mới ⇒ con trỏ cũ
   bị `410` (25/12/2026, chỉ sửa máy chủ)
 - [ ] Từ TT3: `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT. Đã đo (25/12): 50 máy chung một IP, 20.000 văn bản ⇒ lần tải đầu 286 yêu cầu (khoảng 5 phút),
@@ -1147,7 +1148,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Bộ quy ước chấp nhận phiếu `XD-0088` (ADR-0044, `v13.123.0`) ⇒ khai `org_workspace` trong `network-egress.json` (23/12/2026)
 - [x] W2 (ADR-0022 mục 2.11): máy chủ ghi nơi giữ khoá theo lời khai của máy (`khoa_phan_cung`, lược đồ V7) lúc kích hoạt, hiện ở trang quản trị;
   W7: app chặn chữ có dấu mật ngay ở ô nhập chế độ Đơn vị (25/12/2026)
-- [ ] W5: diễn tập khôi phục có biên bản
+- [x] W5: diễn tập khôi phục có biên bản (lượt 1 trên máy + CI). 👤 Còn: nút khôi phục trên trang quản trị staging, thu hồi máy thật, bản sao lưu production
 - [ ] Cổng ADR-0044 mục 2.3 (👤): nơi lưu dữ liệu, hợp đồng xử lý dữ liệu, hồ sơ đánh giá tác động + chuyển dữ liệu ra nước ngoài (Luật 91/2025,
   NĐ 356/2025), rà độc lập W1-W8 không còn mức cao ⇒ phát hành app có chế độ Đơn vị; thí điểm một đơn vị (O8)
 

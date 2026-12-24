@@ -140,7 +140,7 @@ export async function khoiPhucDonVi(
   bam: unknown,
   luong: ReadableStream<Uint8Array>,
   chuyen: boolean,
-): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[] }> {
+): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[]; thu_hoi_het: boolean }> {
   if (!laUuidV7(donVi) || typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) throw new LoiApi('du_lieu_sai', 'Thiếu đơn vị hoặc băm bản sao lưu.');
   const doCu = await doTen(env, donVi);
   const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, bam).first();
@@ -157,15 +157,17 @@ export async function khoiPhucDonVi(
   }
   // Trước khi chuyển: áp trạng thái an ninh HIỆN TẠI của DO cũ (khoá, vai trò, phụ trách, thiết bị thu hồi) vào DO mới - bản sao lưu cũ không
   // được mở lại quyền đã thu. Không đọc được DO cũ ⇒ không chuyển (đóng an toàn). Tài khoản tạo sau mốc sao lưu ⇒ trả về để tạo lại.
+  // DO cũ mất dữ liệu ⇒ thu hồi mọi thiết bị (`thu_hoi_het`), mọi người kích hoạt lại.
   let thieu: string[] = [];
+  let thuHoiHet = false;
   if (chuyen) {
     const moi = stubDonVi(env, doMoi);
-    thieu = (await moi.apAnNinh(await stubDonVi(env, doCu).anNinh())).tai_khoan_thieu;
+    ({ tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet } = await moi.apAnNinh(await stubDonVi(env, doCu).anNinh()));
     trangThai = await moi.trangThai();
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(doMoi, donVi).run();
   }
   // Thiết bị + phiên giữ nguyên (định tuyến theo đơn vị, không theo tên DO); DO mới có cùng bảng thiết bị.
-  return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu };
+  return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet };
 }
 
 async function boc<T>(f: () => Promise<T>): Promise<TraVe<T>> {

@@ -1963,8 +1963,10 @@ export class DonVi extends DurableObject<Env> {
 
   // Trạng thái tài khoản + thiết bị của DO đang chạy, để DO khôi phục áp lại: bản sao lưu cũ không được mở khoá lại tài khoản đã khoá, nâng
   // lại quyền đã hạ, hay hồi sinh thiết bị đã thu hồi sau mốc sao lưu.
-  anNinh(): { seq: number; tai_khoan: Record<string, SqlStorageValue>[]; thiet_bi_thu_hoi: string[] } {
+  // `rong`: DO không còn đơn vị nào (mất dữ liệu) ⇒ không biết quyền nào đã bị thu sau mốc sao lưu.
+  anNinh(): { rong: boolean; seq: number; tai_khoan: Record<string, SqlStorageValue>[]; thiet_bi_thu_hoi: string[] } {
     return {
+      rong: this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n === 0,
       seq: this.seqHienTai(),
       tai_khoan: this.sql.exec<Dong>('SELECT id, ho_ten, chuc_vu, bo_phan, vai_tro, phu_trach, trang_thai FROM tai_khoan').toArray(),
       thiet_bi_thu_hoi: this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'thu_hoi'").toArray().map((r) => r.id),
@@ -1972,7 +1974,9 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // Áp trạng thái an ninh của DO cũ vào DO vừa nạp. Tài khoản chỉ có ở DO cũ (tạo sau mốc sao lưu) ⇒ trả về để người vận hành tạo lại.
-  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[] } {
+  // DO cũ rỗng ⇒ thu hồi MỌI thiết bị, quản trị xem lại từng người khi cấp mã mới: tài khoản bị khoá sau mốc sao
+  // lưu không tự mở lại (D1 chỉ biết thiết bị đã thu hồi và mã đã huỷ, không biết tài khoản bị khoá hay hạ quyền).
+  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[]; thu_hoi_het: boolean } {
     return this.ctx.storage.transactionSync(() => {
       // Thế hệ mới: nâng bộ đếm seq VÀ điểm nén lên trên mọi con trỏ thiết bị đang giữ ⇒ con trỏ cũ nhận `410` và tải lại ảnh chụp. Nếu đếm tiếp
       // từ mốc sao lưu, seq mới đuổi kịp con trỏ cũ rồi thiết bị lặng lẽ bỏ sót thay đổi. Biên phủ thay đổi lọt vào DO cũ ngay trước khi chuyển.
@@ -1992,11 +1996,12 @@ export class DonVi extends DurableObject<Env> {
         const doi = Object.fromEntries(Object.entries(t).filter(([k, v]) => k !== 'id' && truoc[k] !== v));
         if (Object.keys(doi).length > 0) this.suaBanGhi('tai_khoan', truoc, doi, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
       }
-      for (const id of cu.thiet_bi_thu_hoi) {
+      const thuHoi = cu.rong ? this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'hoat_dong'").toArray().map((r) => r.id) : cu.thiet_bi_thu_hoi;
+      for (const id of thuHoi) {
         const truoc = this.docDong('thiet_bi', id);
         if (truoc?.['trang_thai'] === 'hoat_dong') this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
       }
-      return { tai_khoan_thieu: thieu };
+      return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong };
     });
   }
 

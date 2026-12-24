@@ -421,7 +421,7 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
         const r = await goiNhayTep(`/api/don-vi/${dv}/khoi-phuc`, f, { bam, chuyen: c, ly_do: ly }, { loai: 'don_vi.khoi_phuc', doi_tuong: dv, noi_dung: noiDungKhoiPhuc(bam, c) });
         kiemKiemToan(r.j);
         const thieu = (r.j['tai_khoan_thieu'] as string[] | undefined) ?? [];
-        await bc.taiLai(`Đã khôi phục vào ${chu(r.j['do_ten'])}${r.j['da_chuyen'] ? ', đã chuyển' : ''}.${thieu.length ? ` ${String(thieu.length)} tài khoản tạo sau mốc sao lưu cần tạo lại.` : ''}`);
+        await bc.taiLai(`Đã khôi phục vào ${chu(r.j['do_ten'])}${r.j['da_chuyen'] ? ', đã chuyển' : ''}.${thieu.length ? ` ${String(thieu.length)} tài khoản tạo sau mốc sao lưu cần tạo lại.` : ''}${r.j['thu_hoi_het'] === true ? ' Dữ liệu cũ đã mất nên mọi thiết bị bị thu hồi: cấp mã kích hoạt mới cho từng người.' : ''}`);
       },
       true,
     ),
