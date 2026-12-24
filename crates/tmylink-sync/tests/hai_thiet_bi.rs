@@ -397,8 +397,8 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
     m_ct.dk
         .them_lenh("tao_van_ban", Some(&vb), None, obj(json!({"chieu": "den", "trich_yeu": "Đo độ trễ", "bo_phan_chu_tri": bp_a, "nguoi_chu_tri": cc})))
         .unwrap();
-    m_cc.cho(Duration::from_secs(10), |t| t.doc(&vb).is_some()).await;
-    m_vt.cho(Duration::from_secs(10), |t| t.version(&vb) == 1).await;
+    m_cc.cho(CHO_BUOC, |t| t.doc(&vb).is_some()).await;
+    m_vt.cho(CHO_BUOC, |t| t.version(&vb) == 1).await;
     println!("ĐẠT  văn bản lãnh đạo tạo tới máy công chức + văn thư");
 
     // 2. Độ trễ: văn thư sửa, đo tới lúc bản đệm công chức có giá trị mới (gồm cả lúc gửi lệnh HTTP).
@@ -417,13 +417,12 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
             )
             .unwrap();
         let t1 = m_cc
-            .cho(Duration::from_secs(10), |t| {
+            .cho(CHO_BUOC, |t| {
                 t.doc(&vb).is_some_and(|d| d["ghi_chu_so"] == gia_tri.as_str())
             })
             .await;
         tre.push(t1 - t0);
-        m_vt.cho(Duration::from_secs(10), |t| t.version(&vb) == v + 1)
-            .await;
+        m_vt.cho(CHO_BUOC, |t| t.version(&vb) == v + 1).await;
     }
     let (p50, p95) = (pv(&tre, 0.5), pv(&tre, 0.95));
     println!(
@@ -539,14 +538,11 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
     m_vt2.cho(Duration::from_secs(300), |t| xong(t)).await;
     assert_eq!(ma_loi(&m_vt2), Vec::<String>::new(), "không lệnh nào bị từ chối");
     let cuoi = format!("ngoại tuyến {}", so_sua - 1);
-    m_vt.cho(Duration::from_secs(30), |t| t.version(&vb) >= v0 + so_sua)
-        .await;
+    m_vt.cho(CHO_BUOC, |t| t.version(&vb) >= v0 + so_sua).await;
     assert_eq!(m_vt.version(&vb), v0 + so_sua, "mỗi lệnh sửa áp ĐÚNG một lần");
     assert_eq!(m_vt.doc(&vb).unwrap()["ghi_chu_so"], cuoi.as_str());
-    m_vt.cho(Duration::from_secs(30), |t| {
-        moi.iter().all(|id| t.version(id) == 1)
-    })
-    .await;
+    m_vt.cho(CHO_BUOC, |t| moi.iter().all(|id| t.version(id) == 1))
+        .await;
     // Máy 1 sửa tiếp khi máy 2 đang nghe qua WebSocket chập chờn: sự kiện mất khi rớt được lấy lại từ con trỏ lúc nối lại.
     for i in 0..8 {
         sleep(Duration::from_millis(1100)).await;
@@ -559,8 +555,7 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
                 obj(json!({"ghi_chu_so": format!("trực tuyến {i}")})),
             )
             .unwrap();
-        m_vt.cho(Duration::from_secs(10), |t| t.version(&vb) == v + 1)
-            .await;
+        m_vt.cho(CHO_BUOC, |t| t.version(&vb) == v + 1).await;
     }
     let v_cuoi = m_vt.version(&vb);
     m_vt2
@@ -592,7 +587,7 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
             obj(json!({"bo_phan_chu_tri": bp_b, "nguoi_chu_tri": null})),
         )
         .unwrap();
-    m_cc.cho(Duration::from_secs(15), |t| t.doc(&vb).is_none()).await;
+    m_cc.cho(CHO_BUOC, |t| t.doc(&vb).is_none()).await;
     println!("ĐẠT  giao lại việc ⇒ thu hồi khỏi bản đệm công chức");
 
     for t in [m_vt, m_vt2, m_ct, m_cc] {
