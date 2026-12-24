@@ -25,6 +25,7 @@ import 'package:tmylink/src/services/settings_store.dart';
 import 'package:tmylink/src/services/system_badge.dart';
 import 'package:tmylink/src/services/system_directory.dart';
 import 'package:tmylink/src/services/table_files.dart';
+import 'package:tmylink/src/services/tray_icon.dart';
 import 'package:tmylink/src/services/unit_mode.dart';
 import 'package:tmylink/src/services/unit_repository.dart';
 import 'package:tmylink/src/services/update_gate.dart';
@@ -238,15 +239,23 @@ final class FakePlatform implements PlatformBindings {
   @override
   final FakeAppWindow window = FakeAppWindow();
   @override
+  TrayIcon tray = const NoTrayIcon();
+  @override
   String get coreVersion => '0.1.0';
   DirectoryOpenResult? result;
+
+  /// Giữ việc mở kho lại tới khi xong (test khởi động ẩn).
+  Future<void>? openGate;
   int resets = 0;
 
   /// Sao lưu giả (P7); `null` ⇒ ẩn mục sao lưu như trên web.
   DataBackup? backup;
 
   @override
-  Future<DirectoryOpenResult> openDirectory() async => result ?? DirectoryReady(repo, docs, backup: backup);
+  Future<DirectoryOpenResult> openDirectory() async {
+    if (openGate case final g?) await g;
+    return result ?? DirectoryReady(repo, docs, backup: backup);
+  }
 
   @override
   Future<DirectoryOpenResult> resetDirectory() async {
@@ -261,6 +270,49 @@ final class FakeAppWindow implements AppWindow {
   int backgrounded = 0;
   @override
   Future<void> moveToBackground() async => backgrounded++;
+}
+
+/// Khay Windows giả: ghi mọi lời gọi; [visible] đổi như runner báo "hidden"/"shown".
+final class FakeTray implements TrayIcon {
+  FakeTray({bool startedHidden = false}) : visible = ValueNotifier(!startedHidden);
+
+  final ValueNotifier<bool> visible;
+  final autostartState = ValueNotifier(AutostartState.off);
+
+  /// Người dùng đã tắt mục khởi động trong Cài đặt Windows.
+  bool blocked = false;
+  final calls = <String>[];
+
+  @override
+  bool get supported => true;
+  @override
+  ValueNotifier<bool> get windowVisible => visible;
+  @override
+  ValueNotifier<AutostartState> get autostart => autostartState;
+  @override
+  Future<void> setEnabled(bool on) async => calls.add('enabled=$on');
+  @override
+  Future<void> refreshAutostart() async {}
+  @override
+  Future<void> setAutostart(bool on) async {
+    calls.add('autostart=$on');
+    autostartState.value = !on ? AutostartState.off : (blocked ? AutostartState.blocked : AutostartState.on);
+  }
+
+  String status = '';
+  @override
+  Future<void> setStatus(String text) async => status = text;
+
+  @override
+  Future<void> show() async {
+    calls.add('show');
+    visible.value = true;
+  }
+
+  @override
+  Future<void> quitIfNeverShown() async => calls.add('quit');
+  @override
+  Future<void> remove() async => calls.add('remove');
 }
 
 /// Huy hiệu hệ điều hành giả: ghi lại mọi lần đặt (mức, nhãn).

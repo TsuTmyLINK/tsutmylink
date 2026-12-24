@@ -7,7 +7,10 @@ import 'package:flutter/services.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/document_repository.dart';
+import '../../services/app_lock.dart';
+import '../../services/reminders.dart';
 import '../../services/settings_store.dart';
+import '../../services/tray_icon.dart';
 import '../../services/unit_mode.dart';
 import '../../services/unit_repository.dart';
 import '../../ui/widgets/feedback.dart';
@@ -45,6 +48,7 @@ class _HomeShellState extends State<HomeShell> {
   ValueNotifier<int>? _openDashboard;
 
   bool _resumed = false;
+  bool _draftTaken = false;
 
   /// Chế độ Đơn vị (TT4 mốc D): thẻ riêng, không lẫn với 4 thẻ Trên máy.
   int _unitIndex = 0;
@@ -57,6 +61,12 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _alertsChain = Future.value();
   UnitPhase? _unitPhase;
   SettingsStore? _settings;
+  TrayIcon? _tray;
+  AppLockController? _lock;
+
+  /// Đọc hồ sơ / mở đồng bộ lỗi tạm thời ⇒ thử lại, giãn dần.
+  Timer? _unitRetry;
+  int _unitRetries = 0;
 
   @override
   void didChangeDependencies() {
@@ -78,9 +88,15 @@ class _HomeShellState extends State<HomeShell> {
       if (data != null) {
         _unitData = data..addListener(_onUnitStatus);
         unawaited(_loadUnitProfile());
-        unawaited(data.start());
+        unawaited(_startUnit());
+      } else {
+        unawaited(_syncTray(active: false, quit: true));
       }
+      _tray = AppScope.of(context).platform.tray..windowVisible.addListener(_onTrayWindow);
+      _lock = AppScope.of(context).lock..addListener(_showRevoked);
       _settings = AppScope.of(context).settings..addListener(_onSettings);
+      // Bị thu hồi lúc ẩn/khoá rồi app đóng trước khi kịp báo.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showRevoked());
     }
     // Bấm thông báo nhắc việc ⇒ sang Sổ văn bản (màn khoá app, nếu bật, vẫn che phía trên).
     final next = AppScope.of(context).reminders.openDocuments;
@@ -115,13 +131,85 @@ class _HomeShellState extends State<HomeShell> {
     final data = _unitData;
     if (data == null || !mounted) return;
     final phase = data.status.phase;
-    if (phase == _unitPhase) return;
+    // Rời đơn vị: pha đã là `inactive` từ lúc dừng, hồ sơ xoá xong mới báo lần hai ⇒ còn giữ `_unit` thì đọc lại.
+    if (phase == _unitPhase && !(phase == UnitPhase.inactive && _unit != null)) return;
     _unitPhase = phase;
+    if (phase == UnitPhase.online) _unitRetries = 0;
     if (phase == UnitPhase.revoked) {
       unawaited(AppScope.of(context).settings.setUnitModeOn(false));
-      showWarning(context, AppLocalizations.of(context).uwRevokedNotice);
+      unawaited(AppScope.of(context).settings.setUnitRevokedUnread(true));
+      _showRevoked();
     }
+    final stopped = switch (phase) {
+      UnitPhase.failed || UnitPhase.keyLost || UnitPhase.replaced || UnitPhase.authRequired => true,
+      _ => false,
+    };
+    unawaited(AppScope.of(context).platform.tray.setStatus(stopped ? AppLocalizations.of(context).uwTrayStopped : ''));
     unawaited(_loadUnitProfile());
+  }
+
+  /// Báo thu hồi khi người dùng nhìn thấy được - không để thông báo tự hết trong cửa sổ ẩn hay sau màn khoá.
+  void _showRevoked() {
+    final lock = _lock;
+    final settings = _settings;
+    if (!mounted || lock == null || settings == null || lock.locked || !lock.windowVisible) return;
+    if (!settings.unitRevokedUnread) return;
+    unawaited(settings.setUnitRevokedUnread(false));
+    showWarning(context, AppLocalizations.of(context).uwRevokedNotice);
+  }
+
+  Future<void> _startUnit() async {
+    try {
+      await _unitData?.start();
+    } on Object {
+      _retryUnit();
+    }
+  }
+
+  void _retryUnit() {
+    if (!mounted || (_unitRetry?.isActive ?? false)) return;
+    final seconds = (5 << _unitRetries).clamp(5, 300);
+    if (_unitRetries < 6) _unitRetries++;
+    _unitRetry = Timer(Duration(seconds: seconds), () {
+      if (!mounted) return;
+      unawaited(_loadUnitProfile());
+      // Chỉ khi chưa từng mở được: dừng có lý do (thu hồi, cần xác thực...) thì không tự mở lại.
+      final data = _unitData;
+      if (data == null || data.running) return;
+      final phase = data.status.phase;
+      if (phase == UnitPhase.inactive || phase == UnitPhase.connecting) unawaited(_startUnit());
+    });
+  }
+
+  /// Khay + khởi động cùng Windows theo việc máy có ở chế độ Đơn vị hay không (kể cả khi đang xem Trên máy: đôn đốc vẫn phải tới).
+  /// Ghi lại mục khởi động mỗi lần mở app: thư mục cài có thể đã đổi.
+  Future<void> _syncTray({required bool active, bool quit = false}) async {
+    final scope = AppScope.of(context);
+    final tray = scope.platform.tray;
+    if (!tray.supported) return;
+    await tray.setEnabled(active);
+    await tray.setAutostart(active && scope.settings.unitAutostart);
+    if (quit) await tray.quitIfNeverShown();
+  }
+
+  /// Lần đầu thu xuống khay ⇒ báo một lần để người dùng biết app còn chạy và cách tắt hẳn.
+  void _onTrayWindow() {
+    if (mounted && _tray!.windowVisible.value) unawaited(_restoreDraft());
+    final settings = _settings;
+    if (!mounted || settings == null || _tray!.windowVisible.value || settings.unitTrayExplained) return;
+    final l = AppLocalizations.of(context);
+    unawaited(settings.setUnitTrayExplained());
+    unawaited(
+      AppScope.of(context).platform.notifier
+          .show(
+            unitTrayNoticeId,
+            l.uwTrayNoticeTitle,
+            l.uwTrayNoticeBody,
+            payload: unitPayloadHome,
+            channel: NoticeChannel.reminders,
+          )
+          .onError((_, _) {}),
+    );
   }
 
   Future<void> _loadUnitProfile() async {
@@ -132,11 +220,14 @@ class _HomeShellState extends State<HomeShell> {
     try {
       profile = await unit.current();
     } on Object {
-      profile = null;
+      // Lỗi đọc tạm thời KHÔNG phải đã rời đơn vị: giữ nguyên trang, thông báo, khay; thử lại sau.
+      _retryUnit();
+      return;
     }
     if (!mounted) return;
     final p = profile != null && profile.confirmed ? profile : null;
     if (p != null && _unit != null && _unitProfile?.account == p.account) return;
+    unawaited(_syncTray(active: p != null, quit: p == null && _unit == null && _unitPhase != UnitPhase.revoked));
     if (p == null && _unit == null) {
       // Thu hồi / rời đơn vị lúc app đóng: sổ + lịch nhắc cũ còn lại ⇒ dọn.
       final scope = AppScope.of(context);
@@ -223,8 +314,11 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   /// Nháp đọc một lần: bỏ qua (Huỷ) thì mất, giống đóng biểu mẫu chưa lưu.
+  ///
+  /// App mở ẩn ở khay: để nháp nguyên trong kho tới khi cửa sổ hiện lần đầu - lấy ra sớm mà app bị thoát khi còn ẩn là mất nội dung.
   Future<void> _restoreDraft() async {
-    if (!mounted) return;
+    if (!mounted || _draftTaken || !AppScope.of(context).platform.tray.windowVisible.value) return;
+    _draftTaken = true;
     final documents = AppScope.of(context).documents;
     final String? raw;
     try {
@@ -268,6 +362,9 @@ class _HomeShellState extends State<HomeShell> {
     _openDashboard?.removeListener(_showDashboard);
     _unitData?.removeListener(_onUnitStatus);
     _settings?.removeListener(_onSettings);
+    _tray?.windowVisible.removeListener(_onTrayWindow);
+    _lock?.removeListener(_showRevoked);
+    _unitRetry?.cancel();
     _unitAlerts?.dispose();
     _unit?.dispose();
     super.dispose();

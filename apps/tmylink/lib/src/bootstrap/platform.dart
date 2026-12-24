@@ -14,6 +14,7 @@ import '../services/reminders.dart';
 import '../services/system_badge.dart';
 import '../services/system_directory.dart';
 import '../services/table_files.dart';
+import '../services/tray_icon.dart';
 import '../services/unit_mode.dart';
 import '../services/unit_repository.dart';
 import '../services/update_gate.dart';
@@ -94,6 +95,9 @@ abstract interface class PlatformBindings {
 
   /// Lối ra khi modal cập nhật/không chính thức đang hiện: Quay lại ⇒ đưa app xuống nền (Android; nơi khác bản rỗng).
   AppWindow get window;
+
+  /// Khay hệ thống + khởi động cùng Windows (TT5 B3b; nơi khác bản rỗng).
+  TrayIcon get tray;
 
   /// Kích hoạt chế độ Đơn vị (TT4); `null` khi bản dựng không bật (`TMY_UNIT`) hoặc nền tảng không có kho khoá thiết bị.
   UnitActivator? get unit;

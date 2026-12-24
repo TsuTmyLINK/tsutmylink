@@ -40,6 +40,9 @@ class SettingsStore extends ChangeNotifier {
   static const _kResumeTab = 'update.resume_tab';
   static const _kUnitMode = 'unit.mode_on';
   static const _kUnitAlerts = 'unit.alerts.v1';
+  static const _kUnitAutostart = 'unit.autostart';
+  static const _kUnitRevokedUnread = 'unit.revoked_unread';
+  static const _kUnitTrayExplained = 'unit.tray_explained';
 
   /// Chu kỳ giám sát (phút) - khớp `INTERVAL_CHOICES_MIN` của lõi; WorkManager không chạy dưới 15 phút.
   static const monitorIntervalChoices = [15, 30, 60, 180];
@@ -147,6 +150,21 @@ class SettingsStore extends ChangeNotifier {
       await _prefs.setString(_kUnitAlerts, v);
     }
   }
+
+  /// Windows, chế độ Đơn vị: mở ẩn ở khay khi đăng nhập (TT5 B3b). Mặc định bật (ADR-0022).
+  bool get unitAutostart => _prefs.getBool(_kUnitAutostart) ?? true;
+  Future<void> setUnitAutostart(bool v) async {
+    await _prefs.setBool(_kUnitAutostart, v);
+    notifyListeners();
+  }
+
+  /// Bị thu hồi khỏi đơn vị mà chưa báo được người dùng (cửa sổ ẩn, app khoá, app đóng).
+  bool get unitRevokedUnread => _prefs.getBool(_kUnitRevokedUnread) ?? false;
+  Future<void> setUnitRevokedUnread(bool v) => _prefs.setBool(_kUnitRevokedUnread, v);
+
+  /// Đã báo một lần rằng đóng cửa sổ chỉ thu app xuống khay.
+  bool get unitTrayExplained => _prefs.getBool(_kUnitTrayExplained) ?? false;
+  Future<void> setUnitTrayExplained() => _prefs.setBool(_kUnitTrayExplained, true);
 
   /// Đã giải thích quyền camera trước lần đầu quét mã QR ghép đôi (Android).
   bool get linkCameraExplained => _prefs.getBool(_kLinkCamera) ?? false;

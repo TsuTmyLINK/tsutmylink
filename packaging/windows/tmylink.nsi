@@ -33,6 +33,10 @@ RequestExecutionLevel user
 ; Khoá gỡ cài đặt = `productCode` trong packaging/package.json (winget dò bản đã cài theo khoá này) - KHÔNG đổi.
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\TsuTmyLINK"
 !define WINDOW_CLASS "FLUTTER_RUNNER_WIN32_WINDOW"
+; Mục khởi động cùng Windows do app ghi (windows/runner/autostart.cpp) - tên + lệnh phải khớp.
+!define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define RUN_APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+!define RUN_VALUE "TsuTmyLINK"
 
 Name "${PRODUCT}"
 OutFile "${OUTFILE}"
@@ -73,17 +77,35 @@ VIAddVersionKey /LANG=0 "OriginalFilename" "tsutmylink_${VERSION}_windows-x64-se
 ; Chỉ tiếng Việt (ADR-0021 bộ quy ước): máy đặt ngôn ngữ nào cũng thấy bộ cài tiếng Việt.
 !insertmacro MUI_LANGUAGE "Vietnamese"
 
-LangString MsgRunning ${LANG_VIETNAMESE} "${PRODUCT} đang chạy. Hãy đóng app rồi bấm Thử lại."
+LangString MsgRunning ${LANG_VIETNAMESE} "${PRODUCT} đang chạy (có thể đang ẩn ở khay hệ thống cạnh đồng hồ). Hãy bấm chuột phải biểu tượng ở khay, chọn Thoát - hoặc đóng cửa sổ app - rồi bấm Thử lại."
 LangString MsgNeed64 ${LANG_VIETNAMESE} "${PRODUCT} chỉ chạy trên Windows 10/11 64-bit."
 LangString MsgSwapFailed ${LANG_VIETNAMESE} "Không thay được bản đang cài (tệp đang bị khoá). Bản cũ được giữ nguyên."
 LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã hoá) được GIỮ LẠI ở %APPDATA%\${COMPANY}\${PRODUCT}."
 
 !macro DoiAppDong
-  ; Ghi đè/xoá tệp của app đang chạy sẽ hỏng giữa chừng ⇒ chờ người dùng đóng app (chế độ /S: thôi, mã thoát 2).
+  ; Ghi đè/xoá tệp của app đang chạy sẽ hỏng giữa chừng ⇒ app phải đóng trước. Chế độ Đơn vị: app chạy ẩn ở khay cả ngày ⇒ nhờ nó thoát
+  ; (chỉ đồng ý khi đang ẩn - windows/runner/single_instance.h). Đang hiện cửa sổ: người dùng tự đóng; /S: thôi, mã thoát 2.
+  System::Call 'user32::RegisterWindowMessageW(w "TsuMIND.TmyLINK.QuitIfHidden") i .r1'
   ${Do}
     FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
     ${If} $0 = 0
       ${Break}
+    ${EndIf}
+    StrCpy $3 0
+    System::Call 'user32::SendMessageTimeoutW(p r0, i r1, p 0, p 0, i 2, i 5000, *p .r3) p .r2'
+    ${If} $2 <> 0
+    ${AndIf} $3 = 1
+      ${For} $2 1 20
+        Sleep 500
+        FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
+        ${If} $0 = 0
+          Sleep 1000 ; cửa sổ mất trước tiến trình - chờ nhả tệp
+          ${Break}
+        ${EndIf}
+      ${Next}
+      ${If} $0 = 0
+        ${Break}
+      ${EndIf}
     ${EndIf}
     IfSilent 0 +3
       SetErrorLevel 2
@@ -321,6 +343,12 @@ Section "Uninstall"
   ; Chỉ xoá tệp của app trong $INSTDIR, KHÔNG `RMDir /r $INSTDIR` (thư mục do người dùng chọn có thể chứa tệp khác).
   ${If} ${FileExists} "$INSTDIR\${EXE}"
     RMDir /r "$INSTDIR\data"
+  ${EndIf}
+  ; Mục khởi động cùng Windows: chỉ xoá khi trỏ vào bản đang gỡ (bản portable khác giữ mục của nó).
+  ReadRegStr $0 HKCU "${RUN_KEY}" "${RUN_VALUE}"
+  ${If} $0 == '"$INSTDIR\${EXE}" --tray'
+    DeleteRegValue HKCU "${RUN_KEY}" "${RUN_VALUE}"
+    DeleteRegValue HKCU "${RUN_APPROVED_KEY}" "${RUN_VALUE}"
   ${EndIf}
   Delete "$INSTDIR\*.exe"
   Delete "$INSTDIR\*.dll"

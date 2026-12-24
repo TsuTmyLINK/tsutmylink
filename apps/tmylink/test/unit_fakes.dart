@@ -116,11 +116,15 @@ final class FakeUnitActivator implements UnitActivator {
 
   final KeyStorage storage;
 
+  /// Kho bí mật lỗi tạm thời.
+  Exception? currentError;
+
   @override
   String? parseCode(String input) => null;
 
   @override
   Future<UnitProfile?> current() async {
+    if (currentError case final e?) throw e;
     final raw = await storage.read(UnitSecretKeys.profile);
     return raw == null ? null : UnitProfile.fromJson(jsonDecode(raw));
   }

@@ -207,6 +207,8 @@ này trả `lenh_la`.
   trễ); mã theo chu kỳ 16 ngày nên lịch 14 ngày tới không đụng thông báo hôm qua/hôm kia. Giới hạn chấp nhận: ô cục bộ bị hệ điều hành bỏ
   (force-stop Android trước giờ nhắc) mà nhắc máy chủ cùng khoá về sau giờ đó ⇒ không thông báo lại (người dùng vẫn thấy ở thẻ "Nhắc việc"). Đôn đốc tới mình trong 24 giờ chưa xem ⇒ một thông báo, số đếm gộp. Sổ khoá (mã ngẫu nhiên + ngày) gắn tài khoản, giữ
   60 ngày; rời đơn vị/thu hồi/đổi tài khoản ⇒ chờ lượt đang chạy xong rồi huỷ lịch, gỡ thông báo đơn vị, xoá sổ.
+- **Windows chạy nền (TT5 mốc B3b)**: máy đã kích hoạt chế độ Đơn vị ⇒ đóng cửa sổ chỉ ẩn app xuống khay, WebSocket giữ nguyên; "Thoát" ở menu
+  khay mới dừng. Mặc định mở ẩn cùng Windows (tắt được). Một bản app mỗi phiên đăng nhập nên không tự giành kết nối (`4000`) với chính mình.
 - **"Chưa nhận"**: app của người đôn đốc tự hiện khi `toi_luc` còn trống sau 2 giờ kể từ `gui_luc` (không cần sự kiện riêng từ máy chủ).
 - **Giao khi app đóng (mốc C)**: người nhận không có phiên mở ⇒ gửi FCM tới từng thiết bị đã `dang_ky_danh_thuc`, thân chỉ
   `{"t": "<mã ngẫu nhiên>"}` (không liên kết được với bản ghi). App thức dậy ⇒ lấy phiên ⇒ kéo `thay-doi` ⇒ hiện thông báo cục bộ (`private` trên

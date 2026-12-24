@@ -4,8 +4,8 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
-FlutterWindow::FlutterWindow(const flutter::DartProject& project)
-    : project_(project) {}
+FlutterWindow::FlutterWindow(const flutter::DartProject& project, bool start_hidden)
+    : project_(project), start_hidden_(start_hidden) {}
 
 FlutterWindow::~FlutterWindow() {}
 
@@ -25,11 +25,16 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
-  update_badge_ = std::make_unique<UpdateBadge>(GetHandle(), flutter_controller_->engine()->messenger());
+  flutter::BinaryMessenger* messenger = flutter_controller_->engine()->messenger();
+  tray_ = std::make_unique<TrayIcon>(GetHandle(), messenger, start_hidden_);
+  update_badge_ = std::make_unique<UpdateBadge>(GetHandle(), messenger, [this](HICON icon, const std::wstring& label) {
+    if (tray_) tray_->SetIcon(icon, label);
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+    // Mở ẩn ở khay: cửa sổ chỉ hiện khi người dùng mở từ khay, thông báo hoặc lối tắt.
+    if (!tray_ || !tray_->hidden()) this->Show();
   });
 
   // Flutter can complete the first frame before the "show window" callback is
@@ -42,6 +47,7 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   update_badge_ = nullptr;
+  tray_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -53,6 +59,11 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Trước engine: engine tự nhận WM_CLOSE của cửa sổ cuối để hỏi framework thoát.
+  if (tray_) {
+    if (const std::optional<LRESULT> result = tray_->OnMessage(message, wparam, lparam)) return *result;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

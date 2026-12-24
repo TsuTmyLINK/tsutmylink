@@ -10,6 +10,7 @@ import '../../app_version.dart';
 import '../../data/directory_repository.dart';
 import '../../services/reminders.dart';
 import '../../services/settings_store.dart';
+import '../../services/tray_icon.dart';
 import '../../services/unit_mode.dart';
 import '../../services/update_gate.dart';
 import '../../ui/theme/app_theme.dart';
@@ -851,17 +852,68 @@ class _UnitModeEntryState extends State<_UnitModeEntry> {
     final l = AppLocalizations.of(context);
     return FutureBuilder<UnitProfile?>(
       future: _profile,
-      builder: (context, snap) => ListTile(
-        key: const ValueKey('unit-entry'),
-        leading: const Icon(Icons.apartment),
-        title: Text(switch (snap.data) {
-          UnitProfile(confirmed: true, :final unitName) => l.unitModeActiveEntry(unitName),
-          _ => l.unitModeEntry,
-        }),
-        subtitle: Text(l.unitModeEntryHelp),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => unawaited(_open()),
+      builder: (context, snap) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            key: const ValueKey('unit-entry'),
+            leading: const Icon(Icons.apartment),
+            title: Text(switch (snap.data) {
+              UnitProfile(confirmed: true, :final unitName) => l.unitModeActiveEntry(unitName),
+              _ => l.unitModeEntry,
+            }),
+            subtitle: Text(l.unitModeEntryHelp),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => unawaited(_open()),
+          ),
+          if (snap.data?.confirmed ?? false) const _AutostartSwitch(),
+        ],
       ),
+    );
+  }
+}
+
+/// Windows, chế độ Đơn vị: mở ẩn ở khay khi đăng nhập (TT5 B3b). Ẩn khi nền tảng/kênh không hỗ trợ.
+class _AutostartSwitch extends StatefulWidget {
+  const _AutostartSwitch();
+
+  @override
+  State<_AutostartSwitch> createState() => _AutostartSwitchState();
+}
+
+class _AutostartSwitchState extends State<_AutostartSwitch> {
+  bool _asked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_asked) return;
+    _asked = true;
+    // Người dùng có thể vừa tắt/bật trong Cài đặt Windows.
+    unawaited(AppScope.of(context).platform.tray.refreshAutostart());
+  }
+
+  Future<void> _toggle(bool on) async {
+    final scope = AppScope.of(context);
+    await scope.settings.setUnitAutostart(on);
+    await scope.platform.tray.setAutostart(on);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ValueListenableBuilder(
+      valueListenable: AppScope.of(context).platform.tray.autostart,
+      builder: (context, state, _) => state == AutostartState.unsupported
+          ? const SizedBox.shrink()
+          : SwitchListTile(
+              key: const ValueKey('unit-autostart'),
+              title: Text(l.uwAutostart),
+              subtitle: Text(state == AutostartState.blocked ? l.uwAutostartBlocked : l.uwAutostartHelp),
+              value: state == AutostartState.on,
+              // Bị tắt trong Cài đặt Windows ⇒ chỉ bật lại được ở đó.
+              onChanged: state == AutostartState.blocked ? null : (v) => unawaited(_toggle(v)),
+            ),
     );
   }
 }

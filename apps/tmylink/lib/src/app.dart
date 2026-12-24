@@ -54,6 +54,7 @@ class _TmyAppState extends State<TmyApp> {
   DirectoryRepository? _repository;
   Future<void> _applying = Future.value();
   final _unsaved = UnsavedWork();
+  Future<void> _drafts = Future.value();
   late Future<(DirectoryOpenResult, AppLockController)> _open = _start(widget.platform.openDirectory);
 
   /// Máy không bật PIN thì không bao giờ khoá ⇒ thêm lượt dọn bản tạm cũ mỗi khi app quay lại trước (ADR-0016).
@@ -75,6 +76,7 @@ class _TmyAppState extends State<TmyApp> {
           enabled: await AppLockController.readEnabled(widget.platform.storage),
         )..attach());
     if (_lock == null) {
+      lock.setWindowVisible(widget.platform.tray.windowVisible.value);
       _lifecycle;
       // Bản tạm giải mã của tệp đính kèm (ADR-0016): dọn khi mở app và mỗi lần app khoá.
       unawaited(widget.platform.attachmentFiles.purge());
@@ -116,6 +118,7 @@ class _TmyAppState extends State<TmyApp> {
       notifier: widget.platform.notifier,
       changes: _documentChanges,
       now: widget.platform.now,
+      onTap: () => unawaited(widget.platform.tray.show()),
     )..attach();
   }
 
@@ -137,6 +140,26 @@ class _TmyAppState extends State<TmyApp> {
     setState(() {
       _open = next;
     });
+    _wakeWhenOpened();
+  }
+
+  void _onTrayWindow() {
+    final visible = widget.platform.tray.windowVisible.value;
+    _lock?.setWindowVisible(visible);
+    _wakeFrame();
+    // App ẩn có thể bị thoát mà người dùng không thấy biểu mẫu dở (menu khay, bộ cài, tắt máy) ⇒ ghi nháp như lúc tự cập nhật; mở
+    // lại cửa sổ thì biểu mẫu vẫn còn, bỏ nháp.
+    _drafts = _drafts.then((_) => visible ? _unsaved.discardSaved() : _unsaved.saveAll()).onError((_, _) {});
+  }
+
+  /// Khi vòng đời là `hidden`, Flutter không vẽ khung ⇒ `HomeShell` (nơi mở đồng bộ chế độ Đơn vị) không được dựng lúc app khởi động
+  /// ẩn ở khay. Engine Windows có báo `hidden` cho cửa sổ ẩn hay không tuỳ trạng thái cửa sổ con ⇒ không dựa vào đó: xin một khung khi
+  /// kho mở xong nếu khung đang tắt.
+  void _wakeWhenOpened() => unawaited(_open.then((_) => _wakeFrame(), onError: (Object _) => _wakeFrame()));
+
+  void _wakeFrame() {
+    final binding = WidgetsBinding.instance;
+    if (mounted && !binding.framesEnabled) binding.scheduleForcedFrame();
   }
 
   @override
@@ -144,6 +167,8 @@ class _TmyAppState extends State<TmyApp> {
     super.initState();
     // Trước MaterialApp: Quay lại khi modal cập nhật/không chính thức đang hiện không pop trang nằm dưới modal.
     installModalBackDispatcher();
+    widget.platform.tray.windowVisible.addListener(_onTrayWindow);
+    _wakeWhenOpened();
     _updates = UpdateGateController(widget.platform.updates, now: widget.platform.now)..attach();
     _systemDirectory = SystemDirectoryController(widget.platform.systemDirectory, now: widget.platform.now)
       ..addListener(_applySystemDirectory)
@@ -152,6 +177,7 @@ class _TmyAppState extends State<TmyApp> {
 
   @override
   void dispose() {
+    widget.platform.tray.windowVisible.removeListener(_onTrayWindow);
     _lifecycle.dispose();
     _updates.dispose();
     _systemDirectory.dispose();

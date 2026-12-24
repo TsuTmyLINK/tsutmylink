@@ -7,6 +7,7 @@
 #include <shobjidl.h>
 #include <windows.h>
 
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -17,7 +18,10 @@
 // mức chỉ nhận đúng ba giá trị none/warning/critical (danh sách đóng), nhãn cắt ở 260 ký tự.
 class UpdateBadge {
  public:
-  UpdateBadge(HWND hwnd, flutter::BinaryMessenger* messenger);
+  // `on_change` nhận biểu tượng nhỏ đã ghép + nhãn (rỗng khi không có huy hiệu) mỗi lần áp - cho biểu tượng khay. Biểu tượng chỉ hợp lệ
+  // trong lời gọi.
+  using OnChange = std::function<void(HICON icon, const std::wstring& label)>;
+  UpdateBadge(HWND hwnd, flutter::BinaryMessenger* messenger, OnChange on_change);
   ~UpdateBadge();
 
   UpdateBadge(const UpdateBadge&) = delete;
@@ -34,6 +38,7 @@ class UpdateBadge {
   HICON LoadIconSized(int id, int metric) const;
 
   HWND hwnd_;
+  OnChange on_change_;
   UINT taskbar_button_created_;
   Level level_ = Level::kNone;
   std::wstring label_;

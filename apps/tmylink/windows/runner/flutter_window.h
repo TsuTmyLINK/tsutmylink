@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "tray_icon.h"
 #include "update_badge.h"
 #include "win32_window.h"
 
@@ -13,7 +14,8 @@
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  // `start_hidden`: mở ẩn ở khay (`--tray`).
+  FlutterWindow(const flutter::DartProject& project, bool start_hidden);
   virtual ~FlutterWindow();
 
  protected:
@@ -26,9 +28,13 @@ class FlutterWindow : public Win32Window {
  private:
   // The project to run.
   flutter::DartProject project_;
+  bool start_hidden_;
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Biểu tượng khay + ẩn khi đóng ở chế độ Đơn vị (TT5 B3b).
+  std::unique_ptr<TrayIcon> tray_;
 
   // Huy hiệu "bản cũ" trên thanh tác vụ + biểu tượng cửa sổ (APP_INTEGRITY.md mục 2.6).
   std::unique_ptr<UpdateBadge> update_badge_;

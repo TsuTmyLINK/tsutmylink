@@ -1450,6 +1450,42 @@ abstract class AppLocalizations {
   /// **'Thông báo đang bị tắt. Bật lại trong Cài đặt của máy để nhận đôn đốc.'**
   String get uwNotifyDenied;
 
+  /// No description provided for @uwAutostart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở cùng Windows'**
+  String get uwAutostart;
+
+  /// No description provided for @uwAutostartHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'App chạy ẩn ở khay hệ thống khi đăng nhập Windows để nhận đôn đốc và nhắc việc. Đóng cửa sổ chỉ thu app xuống khay; muốn tắt hẳn, bấm chuột phải biểu tượng ở khay rồi chọn Thoát.'**
+  String get uwAutostartHelp;
+
+  /// No description provided for @uwAutostartBlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Windows đang tắt mục này. Bật lại trong Cài đặt Windows > Ứng dụng > Khởi động.'**
+  String get uwAutostartBlocked;
+
+  /// No description provided for @uwTrayStopped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dừng nhận đôn đốc, mở app để xem'**
+  String get uwTrayStopped;
+
+  /// No description provided for @uwTrayNoticeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tsu Tmy LINK vẫn chạy ở khay'**
+  String get uwTrayNoticeTitle;
+
+  /// No description provided for @uwTrayNoticeBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'App tiếp tục nhận đôn đốc và nhắc việc. Muốn tắt hẳn: bấm chuột phải biểu tượng ở khay rồi chọn Thoát.'**
+  String get uwTrayNoticeBody;
+
   /// Tiêu đề thông báo đôn đốc (chế độ Đơn vị). Không chứa nội dung văn bản (T20).
   ///
   /// In vi, this message translates to:

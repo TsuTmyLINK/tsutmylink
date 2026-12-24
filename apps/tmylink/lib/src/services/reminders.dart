@@ -229,6 +229,7 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
     required this.notifier,
     required this.changes,
     required this.now,
+    this.onTap,
   });
 
   final DocumentRepository documents;
@@ -238,6 +239,9 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Giờ địa phương hiện tại (test cố định).
   final DateTime Function() now;
+
+  /// Bấm bất kỳ thông báo nào của app (Windows: cửa sổ có thể đang ẩn ở khay ⇒ hiện lại).
+  final VoidCallback? onTap;
 
   ReminderState _state = ReminderState.off;
   int _scheduled = 0;
@@ -266,6 +270,7 @@ class ReminderScheduler extends ChangeNotifier with WidgetsBindingObserver {
     settings.addListener(_onChange);
     WidgetsBinding.instance.addObserver(this);
     _taps = notifier.taps.listen((p) {
+      onTap?.call();
       if (p == reminderPayloadDocuments) openDocuments.value++;
       if (p == monitorPayloadDashboard) openDashboard.value++;
     });
