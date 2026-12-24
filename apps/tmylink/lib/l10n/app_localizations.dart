@@ -4773,6 +4773,138 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tệp \"{name}\" chưa tới máy chủ. Bỏ thì phải đính kèm lại từ đầu.'**
   String uwFileDropBody(String name);
+
+  /// No description provided for @upTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa văn bản lên đơn vị'**
+  String get upTitle;
+
+  /// No description provided for @upEntryHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn văn bản đã nhập ở chế độ Trên máy để chuyển vào sổ của đơn vị.'**
+  String get upEntryHelp;
+
+  /// No description provided for @upIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản được chọn sẽ chép vào sổ của {unit}; bản trên máy này vẫn giữ nguyên. Người xử lý, hạn và ghi chú cũ được ghi vào ghi chú sổ để giao lại việc.'**
+  String upIntro(String unit);
+
+  /// No description provided for @upNoRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ văn thư và lãnh đạo được nhập văn bản vào sổ đơn vị.'**
+  String get upNoRight;
+
+  /// No description provided for @upStopped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chế độ Đơn vị đang dừng trên máy này. Bật lại chế độ Đơn vị rồi mở lại trang này.'**
+  String get upStopped;
+
+  /// No description provided for @upEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên máy này không có văn bản nào.'**
+  String get upEmpty;
+
+  /// No description provided for @upSelectAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tất cả văn bản đưa lên được'**
+  String get upSelectAll;
+
+  /// No description provided for @upSelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chọn {count} văn bản'**
+  String upSelected(int count);
+
+  /// No description provided for @upSend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa lên đơn vị'**
+  String get upSend;
+
+  /// No description provided for @upConfirmTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa {count} văn bản lên đơn vị?'**
+  String upConfirmTitle(int count);
+
+  /// No description provided for @upConfirmBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung sẽ rời máy này, lưu trên máy chủ của {unit} và người có quyền trong đơn vị xem được. Không đưa văn bản mật lên.'**
+  String upConfirmBody(String unit);
+
+  /// No description provided for @upQueued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xếp {count} văn bản vào hàng gửi.'**
+  String upQueued(int count);
+
+  /// No description provided for @upOnUnit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có trên đơn vị'**
+  String get upOnUnit;
+
+  /// No description provided for @upWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ gửi'**
+  String get upWaiting;
+
+  /// No description provided for @upDuplicate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có thể trùng: đơn vị đã có văn bản cùng số và ngày'**
+  String get upDuplicate;
+
+  /// No description provided for @upConfidential.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có dấu hiệu văn bản mật, không đưa lên được'**
+  String get upConfidential;
+
+  /// No description provided for @upClipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung quá dài, phần vượt sẽ không lên máy chủ'**
+  String get upClipped;
+
+  /// No description provided for @upFilesTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'{files} tệp đính kèm của {docs} văn bản chưa lên đơn vị'**
+  String upFilesTitle(int files, int docs);
+
+  /// No description provided for @upFilesHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp gửi được sau khi máy chủ đã nhận văn bản.'**
+  String get upFilesHelp;
+
+  /// No description provided for @upFilesSend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi tệp'**
+  String get upFilesSend;
+
+  /// No description provided for @upFilesQueued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xếp {count} tệp vào hàng gửi.'**
+  String upFilesQueued(int count);
+
+  /// No description provided for @upFilesPartial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xếp {added} tệp. Còn {left} tệp chưa gửi được: {reason}'**
+  String upFilesPartial(int added, int left, String reason);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

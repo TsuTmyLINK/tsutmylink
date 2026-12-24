@@ -1113,7 +1113,9 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 ### Phase TT7 - Chuyển dữ liệu cũ + gỡ TsuLink
 
-- [ ] "Đưa dữ liệu lên đơn vị": chọn văn bản ở chế độ Trên máy ⇒ lệnh tạo thường (kiểm quyền, khử trùng lặp theo số ký hiệu + ngày)
+- [x] Mốc A "Đưa dữ liệu lên đơn vị": chọn văn bản ở chế độ Trên máy ⇒ lệnh tạo thường (kiểm quyền, khử trùng lặp theo số ký hiệu + ngày)
+  > Cài đặt > Chế độ Đơn vị. Chọn sẵn việc đang làm; đã xong và nghi trùng do người dùng chọn; nghi mật khoá hẳn. Giữ mã văn bản nên gửi lại
+  > không trùng. Tệp đính kèm gửi ở bước sau, khi máy chủ đã nhận văn bản. Người xử lý/hạn cũ vào ghi chú sổ, không tự giao việc (T69).
 - [ ] Gỡ màn ghép đôi QR, crate `tmylink-link` phần `Node`, quyền mạng nội bộ Android, `local_network` trong `network-egress.json`; `.tsubak`
   chỉ còn cho chế độ Trên máy; báo người dùng bản cũ trong ghi chú phát hành
 

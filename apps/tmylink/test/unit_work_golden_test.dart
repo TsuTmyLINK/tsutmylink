@@ -2,6 +2,8 @@
 // (công chức), Sổ đăng ký (văn thư). Golden PHẢI sinh bằng Flutter ghim (~/tools/flutter-3.50.3): `--update-goldens`.
 // Dữ liệu là dữ liệu giả (test/unit_fakes.dart).
 
+import 'dart:typed_data';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,6 +122,34 @@ void main() {
       );
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/don-vi-tep-$name-sang.png'));
+    });
+  }
+
+  // TT7 mốc A: đưa văn bản trên máy lên đơn vị.
+  for (final (name, size, theme) in const [
+    ('dien-thoai-360', Size(360, 800), 'dark'),
+    ('laptop-1366', Size(1366, 768), 'light'),
+  ]) {
+    testWidgets('golden đơn vị - đưa văn bản lên $name ($theme)', (tester) async {
+      final u = unitPlatform(role: 'van_thu');
+      u.platform.docs.addAll([
+        fakeDoc(unitDocId(1), number: '125/UBND-ĐC', summary: 'Đã đưa lên trước đó (giả)', issued: '2026-12-02'),
+        fakeDoc('m1', number: '9/MẬT', summary: 'Có dấu hiệu mật (giả)', issued: '2026-12-02'),
+        fakeDoc('m2', number: '45/snv - tcbc', summary: 'Nhập lặp số 45 (giả)', issued: '2026-11-25'),
+      ]);
+      await u.platform.docs.addAttachment(unitDocId(1), 'Kế hoạch.pdf', Uint8List(10));
+      await pumpApp(tester, platform: u.platform, prefs: {'theme': theme, 'unit.mode_on': true}, size: size);
+      u.engine.emit(UnitEventKind.online);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cài đặt').last);
+      await tester.pumpAndSettle();
+      final entry = find.byKey(const ValueKey('unit-upload-entry'));
+      await tester.scrollUntilVisible(entry, 300, scrollable: find.byType(Scrollable).last);
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/don-vi-dua-len-$name.png'));
     });
   }
 

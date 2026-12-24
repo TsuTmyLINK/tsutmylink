@@ -1037,25 +1037,22 @@ fn parse_priority(s: &str) -> std::result::Result<i64, ()> {
 /// mật/bí mật nhà nước" ở bất kỳ ô nào, hoặc chữ "MẬT" viết hoa đứng riêng (dấu chỉ độ mật). So khớp CÓ dấu - bản
 /// không dấu "mat" trùng "mặt/mất" quá nhiều. Báo nhầm thì người dùng nhập tay - an toàn hơn để lọt văn bản mật.
 fn looks_confidential(row: &Row, secrecy_cols: &[usize]) -> bool {
-    const PHRASES: [&str; 6] = [
-        "tối mật",
-        "tuyệt mật",
-        "độ mật",
-        "văn bản mật",
-        "tài liệu mật",
-        "bí mật nhà nước",
-    ];
     let marked = secrecy_cols.iter().any(|&i| {
         let v = header_key(row.cells.get(i).map_or("", String::as_str));
         !matches!(v.as_str(), "" | "thuong" | "khong" | "khong mat" | "0")
     });
     marked
-        || row.cells.iter().any(|c| {
-            let l = lower(c);
-            PHRASES.iter().any(|p| l.contains(p))
-                || c.split(|ch: char| !ch.is_alphanumeric())
-                    .any(|w| lower(w) == "mật" && w != lower(w))
-        })
+        || row.cells.iter().any(|c| text_looks_confidential(c))
+}
+
+/// Một đoạn chữ có dấu hiệu văn bản mật - cùng luật máy chủ (`server/src/chuan-hoa.ts` `coDauHieuMat`). Dùng khi nhập bảng tính và
+/// trước khi đưa văn bản lên máy chủ đơn vị (THREAT_MODEL T12, ADR-0022 mục 2.7).
+#[must_use]
+pub fn text_looks_confidential(text: &str) -> bool {
+    crate::attachment::looks_confidential(text)
+        || text
+            .split(|ch: char| !ch.is_alphanumeric())
+            .any(|w| lower(w) == "mật" && w != lower(w))
 }
 
 /// Ô bắt đầu bằng ký tự này được bảng tính hiểu là công thức.

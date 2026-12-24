@@ -39,6 +39,9 @@ final class MemoryDocumentRepository implements DocumentRepository {
 
   List<DocumentDto> get all => List.unmodifiable(_docs);
 
+  /// Thêm văn bản dựng sẵn (giữ nguyên mã).
+  void addAll(List<DocumentDto> docs) => _docs.addAll(docs);
+
   /// Nháp biểu mẫu (mô phỏng bảng `meta` của lõi).
   final drafts = <String, String>{};
 
@@ -102,6 +105,12 @@ final class MemoryDocumentRepository implements DocumentRepository {
 
   @override
   Future<void> deleteAttachment(String id) async => files.removeWhere((f) => f.meta.id == id);
+
+  /// Mô phỏng tối giản (luật thật: `tmylink-core` `text_looks_confidential`, test Rust phủ).
+  @override
+  Future<List<bool>> looksConfidential(List<String> texts) async => [
+    for (final t in texts) RegExp('MẬT|[Đđ]ộ mật').hasMatch(t),
+  ];
 
   @override
   Future<(int, int)> attachmentUsage() async => (files.length, files.fold<int>(0, (n, f) => n + f.meta.size.toInt()));

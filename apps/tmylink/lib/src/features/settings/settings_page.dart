@@ -21,6 +21,7 @@ import '../lock/set_pin_dialog.dart';
 import '../packs/import_pack.dart';
 import '../sync/sync_page.dart';
 import '../unit/unit_activation_page.dart';
+import '../unit_work/unit_upload.dart';
 import '../update/update_lock.dart';
 import 'backup_section.dart';
 
@@ -866,7 +867,24 @@ class _UnitModeEntryState extends State<_UnitModeEntry> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => unawaited(_open()),
           ),
-          if (snap.data?.confirmed ?? false) const _AutostartSwitch(),
+          if (snap.data case UnitProfile(confirmed: true) && final profile) ...[
+            if (AppScope.of(context).platform.unitData case final repo?)
+              ListTile(
+                key: const ValueKey('unit-upload-entry'),
+                leading: const Icon(Icons.drive_folder_upload_outlined),
+                title: Text(l.upTitle),
+                subtitle: Text(l.upEntryHelp),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => UnitUploadPage(repo: repo, profile: profile),
+                    ),
+                  ),
+                ),
+              ),
+            const _AutostartSwitch(),
+          ],
         ],
       ),
     );

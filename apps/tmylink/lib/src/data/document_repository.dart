@@ -87,6 +87,9 @@ abstract interface class DocumentRepository {
 
   /// Số tệp + tổng dung lượng tệp đính kèm (Cài đặt).
   Future<(int, int)> attachmentUsage();
+
+  /// Từng đoạn chữ có dấu hiệu văn bản mật hay không (cùng luật máy chủ đơn vị).
+  Future<List<bool>> looksConfidential(List<String> texts);
 }
 
 final class RustDocumentRepository implements DocumentRepository {
@@ -95,6 +98,8 @@ final class RustDocumentRepository implements DocumentRepository {
 
   @override
   Future<DocumentPage> query(DocumentQuery query) => _h.queryDocuments(query: query);
+  @override
+  Future<List<bool>> looksConfidential(List<String> texts) => textsLookConfidential(texts: texts);
   @override
   Future<DocumentDto> get(String id) => _h.getDocument(id: id);
   @override

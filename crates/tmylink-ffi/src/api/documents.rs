@@ -198,6 +198,15 @@ pub struct DocumentPage {
     pub total_pages: u32,
 }
 
+/// Từng đoạn chữ có dấu hiệu văn bản mật hay không (cùng luật máy chủ) - kiểm trước khi đưa văn bản lên đơn vị.
+#[must_use]
+pub fn texts_look_confidential(texts: Vec<String>) -> Vec<bool> {
+    texts
+        .iter()
+        .map(|t| tmylink_core::tabular::text_looks_confidential(t))
+        .collect()
+}
+
 /// Cỡ trang hợp lệ: mốc lớn nhất không vượt `n`; nhỏ hơn mốc đầu ⇒ mốc đầu (`DATA_TABLE.md` 8.1).
 #[must_use]
 pub(crate) fn normalize_page_size(n: u32) -> u32 {
