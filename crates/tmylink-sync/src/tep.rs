@@ -329,7 +329,6 @@ impl BanDem {
         khop_tep(&tx)?;
         // Bản đệm đang giữ bản MỚI hơn không còn tệp (vừa bị xoá) ⇒ vẫn là đã gửi xong.
         tx.execute("DELETE FROM tep_gui WHERE id = ?1", [id])?;
-        cat_dem(&tx, TRAN_DEM, id)?;
         tx.commit()?;
         Ok(())
     }
