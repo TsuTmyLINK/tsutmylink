@@ -8,9 +8,9 @@ import 'error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `cau_hinh`, `chay_co_quyen`, `dem`, `doi_tuong_json`, `kieu`, `mo_ban_dem`, `runtime`
+// These functions are ignored because they are not marked as `pub`: `cau_hinh`, `chay_co_quyen`, `dem`, `doi_tuong_json`, `kieu`, `mime_theo_duoi`, `mo_ban_dem`, `runtime`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `KyDart`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `ky`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `ky`
 
 /// Rút mã kích hoạt từ chữ người dùng gõ/dán (mã trần hoặc liên kết kích hoạt) hoặc nội dung QR, chuẩn hoá như máy chủ
 /// (`chuanHoaMa`: bỏ khoảng trắng/gạch, viết hoa, I/L ⇒ 1, O ⇒ 0). Sai khuôn hoặc liên kết khác ⇒ `None`.
@@ -56,8 +56,17 @@ Future<void> unitWipeCache({required String cachePath}) =>
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<UnitSync>>
 abstract class UnitSync implements RustOpaqueInterface {
+  /// Kiểm tệp (ADR-0017), xếp vào hàng gửi trong bản đệm mã hoá, gửi khi có mạng. Trả mã tệp; tệp sai ⇒ `attachment.*`.
+  Future<String> addFile({required String document, required String name, required List<int> data});
+
+  /// Thôi mọi lần tải tệp đang chờ.
+  void cancelOpen();
+
   /// Bỏ hẳn lệnh bị từ chối.
   Future<bool> dropFailed({required String key});
+
+  /// Bỏ một tệp chưa gửi hoặc bị từ chối. Lần gửi đang chạy vẫn có thể tới máy chủ.
+  Future<bool> dropFile({required String id});
 
   /// Xếp lệnh người dùng vừa thao tác và gửi ngay nếu trực tuyến. Trả khoá lệnh. `data_json` là đối tượng JSON.
   Future<String> enqueue({required String action, String? id, PlatformInt64? baseVersion, required String dataJson});
@@ -67,6 +76,9 @@ abstract class UnitSync implements RustOpaqueInterface {
 
   /// Lệnh bị từ chối, mới nhất trước.
   Future<List<UnitFailedCommand>> failed();
+
+  /// Tệp của văn bản `document` máy chủ đã nhận.
+  Future<List<UnitFile>> files({required String document});
 
   /// Danh tính trong bản đệm (`None` sau khi bị thu hồi).
   Future<UnitIdentity?> identity();
@@ -93,8 +105,15 @@ abstract class UnitSync implements RustOpaqueInterface {
     sign: sign,
   );
 
+  /// Nội dung tệp: có sẵn trên máy thì trả ngay, chưa có thì tải về, kiểm SHA-256 và giữ trong bản đệm mã hoá.
+  /// [`Self::cancel_open`] ⇒ `unit.cancelled`.
+  Future<Uint8List> openFile({required String document, required String id});
+
   /// Lệnh đang chờ gửi, theo thứ tự xếp.
   Future<List<UnitCommand>> pending();
+
+  /// Tệp chờ gửi hoặc bị từ chối, của `document` hoặc của mọi văn bản.
+  Future<List<UnitPendingFile>> pendingFiles({String? document});
 
   /// Một bản ghi.
   Future<UnitRecord?> record({required String kind, required String id});
@@ -104,6 +123,9 @@ abstract class UnitSync implements RustOpaqueInterface {
 
   /// Đưa lệnh bị từ chối về hàng đợi (vd. sau xung đột, với `base_version` mới người dùng đã xem).
   Future<bool> retryFailed({required String key, PlatformInt64? baseVersion});
+
+  /// Gửi lại tệp bị từ chối.
+  Future<bool> retryFile({required String id});
 
   /// Dừng đồng bộ (đóng WebSocket bình thường). Hàng đợi lệnh giữ nguyên trong bản đệm.
   void stop();
@@ -197,10 +219,10 @@ class UnitEvent {
   /// Loại.
   final UnitEventKind kind;
 
-  /// Mã lỗi (`Offline`, `CommandRejected`, `Error`).
+  /// Mã lỗi (`Offline`, `CommandRejected`, `FileRejected`, `Error`).
   final String? code;
 
-  /// Khoá lệnh (`CommandRejected`).
+  /// Khoá lệnh (`CommandRejected`) hoặc mã tệp (`FileRejected`).
   final String? key;
 
   /// Chờ trước lần thử kế, mili-giây (`Offline`).
@@ -212,6 +234,9 @@ class UnitEvent {
   /// Số bản ghi rời bản đệm (`DataChanged`).
   final int removed;
 
+  /// Số tệp chưa gửi bị bỏ vì người dùng không còn thấy văn bản (`DataChanged`).
+  final int filesDropped;
+
   const UnitEvent({
     required this.kind,
     this.code,
@@ -219,11 +244,18 @@ class UnitEvent {
     this.retryMs,
     required this.updated,
     required this.removed,
+    required this.filesDropped,
   });
 
   @override
   int get hashCode =>
-      kind.hashCode ^ code.hashCode ^ key.hashCode ^ retryMs.hashCode ^ updated.hashCode ^ removed.hashCode;
+      kind.hashCode ^
+      code.hashCode ^
+      key.hashCode ^
+      retryMs.hashCode ^
+      updated.hashCode ^
+      removed.hashCode ^
+      filesDropped.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -235,7 +267,8 @@ class UnitEvent {
           key == other.key &&
           retryMs == other.retryMs &&
           updated == other.updated &&
-          removed == other.removed;
+          removed == other.removed &&
+          filesDropped == other.filesDropped;
 }
 
 /// Loại sự kiện đồng bộ.
@@ -257,6 +290,9 @@ enum UnitEventKind {
 
   /// Lệnh `key` bị từ chối với `code` (nằm trong [`UnitSync::failed`]).
   commandRejected,
+
+  /// Tệp chờ gửi `key` bị máy chủ từ chối hẳn với `code` (nằm trong [`UnitSync::pending_files`]).
+  fileRejected,
 
   /// Thiết bị/tài khoản bị thu hồi - luôn theo sau bởi `Stopped`; xem đầu module.
   revoked,
@@ -294,6 +330,63 @@ class UnitFailedCommand {
           atMs == other.atMs;
 }
 
+/// Tệp đính kèm máy chủ đã nhận.
+class UnitFile {
+  /// Mã tệp.
+  final String id;
+
+  /// Tên đã làm sạch (an toàn làm tên tệp trên đĩa).
+  final String name;
+
+  /// Kiểu MIME.
+  final String mime;
+
+  /// Cỡ (byte).
+  final PlatformInt64 size;
+
+  /// Tài khoản tải lên.
+  final String uploader;
+
+  /// Lúc tải lên (mili-giây Unix).
+  final PlatformInt64 uploadedAtMs;
+
+  /// Nội dung có sẵn trên máy: mở được khi mất mạng.
+  final bool downloaded;
+
+  const UnitFile({
+    required this.id,
+    required this.name,
+    required this.mime,
+    required this.size,
+    required this.uploader,
+    required this.uploadedAtMs,
+    required this.downloaded,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      mime.hashCode ^
+      size.hashCode ^
+      uploader.hashCode ^
+      uploadedAtMs.hashCode ^
+      downloaded.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitFile &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          mime == other.mime &&
+          size == other.size &&
+          uploader == other.uploader &&
+          uploadedAtMs == other.uploadedAtMs &&
+          downloaded == other.downloaded;
+}
+
 /// Danh tính đã lưu trong bản đệm.
 class UnitIdentity {
   /// Mã thiết bị.
@@ -318,6 +411,40 @@ class UnitIdentity {
           device == other.device &&
           account == other.account &&
           unit == other.unit;
+}
+
+/// Tệp ở máy này chờ gửi hoặc bị từ chối.
+class UnitPendingFile {
+  /// Mã tệp (đổi khi gửi lại một tệp bị `du_lieu_sai`: đọc lại danh sách sau [`UnitSync::retry_file`]).
+  final String id;
+
+  /// Văn bản chứa tệp.
+  final String document;
+
+  /// Tên đã làm sạch.
+  final String name;
+
+  /// Cỡ (byte).
+  final PlatformInt64 size;
+
+  /// Mã lỗi khi máy chủ từ chối; `None` = đang chờ gửi.
+  final String? code;
+
+  const UnitPendingFile({required this.id, required this.document, required this.name, required this.size, this.code});
+
+  @override
+  int get hashCode => id.hashCode ^ document.hashCode ^ name.hashCode ^ size.hashCode ^ code.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitPendingFile &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          document == other.document &&
+          name == other.name &&
+          size == other.size &&
+          code == other.code;
 }
 
 /// Một bản ghi trong bản đệm (đã chiếu theo quyền ở máy chủ).

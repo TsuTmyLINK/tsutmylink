@@ -10,6 +10,7 @@ import '../../services/data_backup.dart';
 import '../../services/table_files.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../documents/document_attachments.dart' show formatBytes;
 
 /// Mục "Sao lưu dữ liệu" ở Cài đặt (P7, ADR-0010): xuất `.tsubak` (mã hoá mặc định BẬT) và khôi phục (gộp theo bản
 /// mới hơn). Tệp đi qua hộp thoại lưu/mở của hệ điều hành - không gửi đi đâu.
@@ -24,6 +25,15 @@ class BackupSection extends StatefulWidget {
 
 class _BackupSectionState extends State<BackupSection> {
   bool _busy = false;
+
+  /// Số tệp + dung lượng tệp đính kèm - đọc lại sau khôi phục.
+  Future<(int, int)>? _usage;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _usage ??= AppScope.of(context).documents.attachmentUsage();
+  }
 
   Future<void> _run(Future<void> Function() job) async {
     if (_busy) return;
@@ -76,7 +86,11 @@ class _BackupSectionState extends State<BackupSection> {
       final r = await widget.backup.restore(bytes!, password: password);
       scope.documentChanges.bump();
       await scope.directoryReplaced();
-      if (mounted) showInfo(context, l.backupRestored(r.applied, r.skipped));
+      if (!mounted) return;
+      setState(() {
+        _usage = scope.documents.attachmentUsage();
+      });
+      showInfo(context, l.backupRestored(r.applied, r.skipped));
     });
   }
 
@@ -101,6 +115,17 @@ class _BackupSectionState extends State<BackupSection> {
           title: Text(l.backupRestore),
           subtitle: Text(l.backupRestoreHelp),
           onTap: _restore,
+        ),
+        FutureBuilder<(int, int)>(
+          future: _usage,
+          builder: (context, snap) => switch (snap.data) {
+            (final n, final bytes) when n > 0 => ListTile(
+              key: const ValueKey('attachment-usage'),
+              leading: const Icon(Icons.attach_file),
+              title: Text(l.settingsAttachmentUsage(n, formatBytes(bytes))),
+            ),
+            _ => const SizedBox.shrink(),
+          },
         ),
         if (_busy)
           Padding(

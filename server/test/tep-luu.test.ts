@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { DonVi } from '../src/don-vi';
 import type { Env } from '../src/env';
 import { LoiKhoa, bocDek, docKek, moBocDek, taoDek } from '../src/khoa-du-lieu';
+import { tongQuanDonVi } from '../src/quan-tri';
 import { stubDonVi } from '../src/sao-luu';
 import module from '../src/gen/kiem-tep.wasm';
 import { BoKiemTep } from '../src/kiem-tep';
@@ -558,7 +559,11 @@ describe('đồng bộ, xoá, trần', () => {
     await sql(dv, 'DELETE FROM tep');
     await chen(1, 5 * 1024 * MIB - 999, uuid7(), 1);
     expect(await gui()).toBe('vuot_tran_tep');
+    await chen(2, 10, vb);
+    // Trang quản trị thấy đúng phần tính vào trần (gồm tệp đã xoá chưa dọn); số tệp chỉ đếm tệp đang dùng.
+    expect((await tongQuanDonVi(env, { loai: 'he_thong', id: 'chu' }, dv.don_vi)).tep).toEqual({ so: 2, co: 5 * 1024 * MIB - 999 + 20, tran: 5 * 1024 * MIB });
     await sql(dv, 'UPDATE tep SET khoa_r2 = NULL');
+    expect((await tongQuanDonVi(env, { loai: 'he_thong', id: 'chu' }, dv.don_vi)).tep.co).toBe(0);
     expect(await gui()).toBe('ap');
     // Một người gửi - xoá lặp lại chỉ tự khoá mình, không khoá cả đơn vị.
     await chen(1, 501 * MIB, uuid7(), 1);

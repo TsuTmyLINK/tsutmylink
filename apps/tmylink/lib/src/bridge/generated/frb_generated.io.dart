@@ -233,6 +233,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AttachmentLimits dco_decode_attachment_limits(dynamic raw);
 
   @protected
+  AttachmentUsage dco_decode_attachment_usage(dynamic raw);
+
+  @protected
   BackupFile dco_decode_backup_file(dynamic raw);
 
   @protected
@@ -446,6 +449,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UnitFailedCommand> dco_decode_list_unit_failed_command(dynamic raw);
 
   @protected
+  List<UnitFile> dco_decode_list_unit_file(dynamic raw);
+
+  @protected
+  List<UnitPendingFile> dco_decode_list_unit_pending_file(dynamic raw);
+
+  @protected
   List<UnitRecord> dco_decode_list_unit_record(dynamic raw);
 
   @protected
@@ -596,7 +605,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UnitFailedCommand dco_decode_unit_failed_command(dynamic raw);
 
   @protected
+  UnitFile dco_decode_unit_file(dynamic raw);
+
+  @protected
   UnitIdentity dco_decode_unit_identity(dynamic raw);
+
+  @protected
+  UnitPendingFile dco_decode_unit_pending_file(dynamic raw);
 
   @protected
   UnitRecord dco_decode_unit_record(dynamic raw);
@@ -816,6 +831,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AttachmentLimits sse_decode_attachment_limits(SseDeserializer deserializer);
 
   @protected
+  AttachmentUsage sse_decode_attachment_usage(SseDeserializer deserializer);
+
+  @protected
   BackupFile sse_decode_backup_file(SseDeserializer deserializer);
 
   @protected
@@ -1029,6 +1047,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UnitFailedCommand> sse_decode_list_unit_failed_command(SseDeserializer deserializer);
 
   @protected
+  List<UnitFile> sse_decode_list_unit_file(SseDeserializer deserializer);
+
+  @protected
+  List<UnitPendingFile> sse_decode_list_unit_pending_file(SseDeserializer deserializer);
+
+  @protected
   List<UnitRecord> sse_decode_list_unit_record(SseDeserializer deserializer);
 
   @protected
@@ -1179,7 +1203,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UnitFailedCommand sse_decode_unit_failed_command(SseDeserializer deserializer);
 
   @protected
+  UnitFile sse_decode_unit_file(SseDeserializer deserializer);
+
+  @protected
   UnitIdentity sse_decode_unit_identity(SseDeserializer deserializer);
+
+  @protected
+  UnitPendingFile sse_decode_unit_pending_file(SseDeserializer deserializer);
 
   @protected
   UnitRecord sse_decode_unit_record(SseDeserializer deserializer);
@@ -1437,6 +1467,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_attachment_limits(AttachmentLimits self, SseSerializer serializer);
 
   @protected
+  void sse_encode_attachment_usage(AttachmentUsage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_backup_file(BackupFile self, SseSerializer serializer);
 
   @protected
@@ -1650,6 +1683,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_unit_failed_command(List<UnitFailedCommand> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_unit_file(List<UnitFile> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_unit_pending_file(List<UnitPendingFile> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_unit_record(List<UnitRecord> self, SseSerializer serializer);
 
   @protected
@@ -1800,7 +1839,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit_failed_command(UnitFailedCommand self, SseSerializer serializer);
 
   @protected
+  void sse_encode_unit_file(UnitFile self, SseSerializer serializer);
+
+  @protected
   void sse_encode_unit_identity(UnitIdentity self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unit_pending_file(UnitPendingFile self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit_record(UnitRecord self, SseSerializer serializer);

@@ -23,9 +23,11 @@ Future<void> _pump(
   required Size size,
   String theme = 'light',
   bool nudges = false,
+  bool files = false,
 }) async {
   final u = unitPlatform(role: role);
   if (nudges) seedUnitNudges(u.engine);
+  if (files) seedUnitFiles(u.engine);
   await pumpApp(tester, platform: u.platform, prefs: {'theme': theme, 'unit.mode_on': true}, size: size);
   u.engine.emit(UnitEventKind.online);
   await tester.pumpAndSettle();
@@ -98,6 +100,26 @@ void main() {
       );
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/don-vi-bien-nhan-$name-sang.png'));
+    });
+  }
+
+  // TT6 mốc C: khu tệp đính kèm (đã gửi, chờ gửi, bị từ chối) + kẹp giấy ở danh sách.
+  for (final (name, size) in const [('dien-thoai-360', Size(360, 800)), ('laptop-1366', Size(1366, 768))]) {
+    testWidgets('golden đơn vị - tệp đính kèm $name (sáng)', (tester) async {
+      await _pump(tester, role: 'lanh_dao', size: size, files: true);
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-overdue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('unit-file-out-t2')),
+        200,
+        scrollable: find
+            .descendant(of: find.byKey(ValueKey('unit-detail-${unitDocId(1)}')), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/don-vi-tep-$name-sang.png'));
     });
   }
 

@@ -104,6 +104,18 @@ final class MemoryDocumentRepository implements DocumentRepository {
   Future<void> deleteAttachment(String id) async => files.removeWhere((f) => f.meta.id == id);
 
   @override
+  Future<(int, int)> attachmentUsage() async => (files.length, files.fold<int>(0, (n, f) => n + f.meta.size.toInt()));
+
+  @override
+  Future<Map<String, int>> attachmentCounts(List<String> documentIds) async {
+    final out = <String, int>{};
+    for (final f in files) {
+      if (documentIds.contains(f.meta.documentId)) out[f.meta.documentId] = (out[f.meta.documentId] ?? 0) + 1;
+    }
+    return out;
+  }
+
+  @override
   Future<DocumentPage> query(DocumentQuery q) async {
     queries++;
     lastQuery = q;

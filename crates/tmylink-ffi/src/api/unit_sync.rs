@@ -27,6 +27,7 @@ use tmylink_sync::mang::{CauHinh, MangThat};
 use tmylink_sync::thong_diep::{BanGhi, Kieu, Lenh};
 use tmylink_sync::{BanDem, KetQua, LenhLoi, Loi, TomTat};
 use tokio::runtime::Runtime;
+use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use super::error::{ApiError, ApiResult};
@@ -53,6 +54,10 @@ impl From<Loi> for ApiError {
             Loi::LenhSai(s) | Loi::CauHinh(s) => (*s).to_owned(),
             _ => e.ma().to_owned(),
         };
+        // Mã của bộ kiểm tệp dùng chung với chế độ Trên máy: cùng một câu báo lỗi.
+        if e.ma().starts_with("attachment.") {
+            return Self::new(e.ma(), detail);
+        }
         Self::new(&format!("unit.{}", e.ma()), detail)
     }
 }
@@ -211,6 +216,40 @@ impl From<LenhLoi> for UnitFailedCommand {
     }
 }
 
+/// Tệp đính kèm máy chủ đã nhận.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitFile {
+    /// Mã tệp.
+    pub id: String,
+    /// Tên đã làm sạch (an toàn làm tên tệp trên đĩa).
+    pub name: String,
+    /// Kiểu MIME.
+    pub mime: String,
+    /// Cỡ (byte).
+    pub size: i64,
+    /// Tài khoản tải lên.
+    pub uploader: String,
+    /// Lúc tải lên (mili-giây Unix).
+    pub uploaded_at_ms: i64,
+    /// Nội dung có sẵn trên máy: mở được khi mất mạng.
+    pub downloaded: bool,
+}
+
+/// Tệp ở máy này chờ gửi hoặc bị từ chối.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitPendingFile {
+    /// Mã tệp (đổi khi gửi lại một tệp bị `du_lieu_sai`: đọc lại danh sách sau [`UnitSync::retry_file`]).
+    pub id: String,
+    /// Văn bản chứa tệp.
+    pub document: String,
+    /// Tên đã làm sạch.
+    pub name: String,
+    /// Cỡ (byte).
+    pub size: i64,
+    /// Mã lỗi khi máy chủ từ chối; `None` = đang chờ gửi.
+    pub code: Option<String>,
+}
+
 /// Loại sự kiện đồng bộ.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnitEventKind {
@@ -226,6 +265,8 @@ pub enum UnitEventKind {
     DataChanged,
     /// Lệnh `key` bị từ chối với `code` (nằm trong [`UnitSync::failed`]).
     CommandRejected,
+    /// Tệp chờ gửi `key` bị máy chủ từ chối hẳn với `code` (nằm trong [`UnitSync::pending_files`]).
+    FileRejected,
     /// Thiết bị/tài khoản bị thu hồi - luôn theo sau bởi `Stopped`; xem đầu module.
     Revoked,
     /// Thiết bị mở kết nối mới ở nơi khác: dừng, không tự nối lại.
@@ -239,9 +280,9 @@ pub enum UnitEventKind {
 pub struct UnitEvent {
     /// Loại.
     pub kind: UnitEventKind,
-    /// Mã lỗi (`Offline`, `CommandRejected`, `Error`).
+    /// Mã lỗi (`Offline`, `CommandRejected`, `FileRejected`, `Error`).
     pub code: Option<String>,
-    /// Khoá lệnh (`CommandRejected`).
+    /// Khoá lệnh (`CommandRejected`) hoặc mã tệp (`FileRejected`).
     pub key: Option<String>,
     /// Chờ trước lần thử kế, mili-giây (`Offline`).
     pub retry_ms: Option<u64>,
@@ -249,6 +290,8 @@ pub struct UnitEvent {
     pub updated: u32,
     /// Số bản ghi rời bản đệm (`DataChanged`).
     pub removed: u32,
+    /// Số tệp chưa gửi bị bỏ vì người dùng không còn thấy văn bản (`DataChanged`).
+    pub files_dropped: u32,
 }
 
 fn dem(n: usize) -> u32 {
@@ -264,6 +307,7 @@ impl From<SuKien> for UnitEvent {
             retry_ms: None,
             updated: 0,
             removed: 0,
+            files_dropped: 0,
         };
         match s {
             SuKien::KetNoi(TrangThai::DangNoi) => e.kind = UnitEventKind::Connecting,
@@ -278,14 +322,18 @@ impl From<SuKien> for UnitEvent {
                 e.kind = UnitEventKind::DataChanged;
                 e.updated = dem(t.cap_nhat);
                 e.removed = dem(t.xoa);
+                e.files_dropped = dem(t.tep_bo);
             }
             SuKien::LenhBiTuChoi { khoa, ma_loi } => {
                 e.kind = UnitEventKind::CommandRejected;
                 e.key = Some(khoa);
                 e.code = Some(ma_loi);
             }
-            // Trạng thái hàng tệp đổi: giao diện vẽ lại (đường gọi tệp nối ở TT6 mốc C).
-            SuKien::TepBiTuChoi { .. } => e.kind = UnitEventKind::DataChanged,
+            SuKien::TepBiTuChoi { id, ma_loi } => {
+                e.kind = UnitEventKind::FileRejected;
+                e.key = Some(id);
+                e.code = Some(ma_loi);
+            }
             SuKien::ThuHoi => e.kind = UnitEventKind::Revoked,
             SuKien::BiThayThe => e.kind = UnitEventKind::Replaced,
             SuKien::Loi(ma) => {
@@ -431,6 +479,7 @@ async fn chay_co_quyen(chay: impl Future<Output = KetQua<()>> + Send, dk: DieuKh
 #[frb(opaque)]
 pub struct UnitSync {
     dk: DieuKhien,
+    thoi_mo: Arc<Notify>,
     cho_chay: Arc<Mutex<Option<ChoChay>>>,
 }
 
@@ -474,7 +523,11 @@ impl UnitSync {
                 drop(bo);
             }
         });
-        Ok(Self { dk, cho_chay })
+        Ok(Self {
+            dk,
+            thoi_mo: Arc::default(),
+            cho_chay,
+        })
     }
 
     /// Bắt đầu đồng bộ (một lần) và đẩy sự kiện vào `sink` tới khi bộ máy dừng. Gọi lần hai ⇒ `unit.already_started`.
@@ -598,12 +651,94 @@ impl UnitSync {
     pub fn drop_failed(&self, key: String) -> ApiResult<bool> {
         Ok(self.dk.voi_ban_dem(|b| b.bo_lenh_loi(&key))?)
     }
+
+    /// Tệp của văn bản `document` máy chủ đã nhận.
+    pub fn files(&self, document: String) -> ApiResult<Vec<UnitFile>> {
+        Ok(self
+            .dk
+            .voi_ban_dem(|b| b.tep_van_ban(&document))?
+            .into_iter()
+            .map(|t| UnitFile {
+                id: t.id,
+                mime: mime_theo_duoi(&t.ten),
+                name: t.ten,
+                size: t.co,
+                uploader: t.nguoi_tai_len,
+                uploaded_at_ms: t.tai_len_luc,
+                downloaded: t.da_tai,
+            })
+            .collect())
+    }
+
+    /// Tệp chờ gửi hoặc bị từ chối, của `document` hoặc của mọi văn bản.
+    pub fn pending_files(&self, document: Option<String>) -> ApiResult<Vec<UnitPendingFile>> {
+        Ok(self
+            .dk
+            .voi_ban_dem(|b| b.ds_tep_gui(document.as_deref()))?
+            .into_iter()
+            .map(|t| UnitPendingFile {
+                id: t.id,
+                document: t.van_ban,
+                name: t.ten,
+                size: t.co,
+                code: t.ma_loi,
+            })
+            .collect())
+    }
+
+    /// Kiểm tệp (ADR-0017), xếp vào hàng gửi trong bản đệm mã hoá, gửi khi có mạng. Trả mã tệp; tệp sai ⇒ `attachment.*`.
+    pub fn add_file(&self, document: String, name: String, data: Vec<u8>) -> ApiResult<String> {
+        Ok(self.dk.them_tep(&document, &name, &data)?)
+    }
+
+    /// Gửi lại tệp bị từ chối.
+    pub fn retry_file(&self, id: String) -> ApiResult<bool> {
+        Ok(self.dk.thu_lai_tep(&id)?)
+    }
+
+    /// Bỏ một tệp chưa gửi hoặc bị từ chối. Lần gửi đang chạy vẫn có thể tới máy chủ.
+    pub fn drop_file(&self, id: String) -> ApiResult<bool> {
+        Ok(self.dk.voi_ban_dem(|b| b.bo_tep_gui(&id))?)
+    }
+
+    /// Nội dung tệp: có sẵn trên máy thì trả ngay, chưa có thì tải về, kiểm SHA-256 và giữ trong bản đệm mã hoá.
+    /// [`Self::cancel_open`] ⇒ `unit.cancelled`.
+    pub async fn open_file(&self, document: String, id: String) -> ApiResult<Vec<u8>> {
+        let thoi = self.thoi_mo.notified();
+        tokio::select! {
+            kq = self.dk.mo_tep(&document, &id) => Ok(kq?),
+            () = thoi => Err(ApiError::new("unit.cancelled", "người dùng thôi mở tệp")),
+        }
+    }
+
+    /// Thôi mọi lần tải tệp đang chờ.
+    #[frb(sync)]
+    pub fn cancel_open(&self) {
+        self.thoi_mo.notify_waiters();
+    }
+}
+
+/// Kiểu MIME theo đuôi tệp, không theo lời khai của máy chủ (hệ điều hành chọn app mở theo kiểu này).
+fn mime_theo_duoi(ten: &str) -> String {
+    let duoi = ten.rsplit_once('.').map_or("", |(_, d)| d).to_lowercase();
+    tmylink_core::attachment::kinds()
+        .iter()
+        .find(|k| k.ext == duoi)
+        .map_or("application/octet-stream", |k| k.mime)
+        .to_owned()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use tmylink_sync::DanhTinh;
+
+    #[test]
+    fn mime_khong_theo_may_chu() {
+        assert_eq!(mime_theo_duoi("Kế hoạch.PDF"), "application/pdf");
+        assert_eq!(mime_theo_duoi("a.pdf.apk"), "application/octet-stream");
+        assert_eq!(mime_theo_duoi("khong-duoi"), "application/octet-stream");
+    }
 
     #[test]
     fn ma_kich_hoat_tu_lien_ket_va_chu_go() {

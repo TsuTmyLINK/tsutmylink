@@ -11,6 +11,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
 import '../../ui/widgets/record_footer.dart';
+import 'document_attachments.dart' show AttachmentMark;
 import 'document_form.dart';
 import 'document_labels.dart';
 import 'import_documents.dart';
@@ -98,6 +99,9 @@ class _DocumentsPageState extends State<DocumentsPage> {
   DocSort _sort = DocSort.dueOn;
   bool _descending = false;
   int _page = 1;
+
+  /// Số tệp đính kèm theo văn bản của trang đang hiện - biểu tượng kẹp giấy.
+  Map<String, int> _files = const {};
   int? _pageSize;
   Set<DocColumn>? _hidden;
 
@@ -207,9 +211,16 @@ class _DocumentsPageState extends State<DocumentsPage> {
     });
     try {
       final r = await scope.documents.query(_currentQuery());
+      var files = const <String, int>{};
+      try {
+        files = await scope.documents.attachmentCounts([for (final d in r.items) d.id]);
+      } on Object {
+        // Không đếm được tệp thì bảng vẫn hiện, chỉ thiếu kẹp giấy.
+      }
       if (!mounted || id != _request) return;
       setState(() {
         _data = r;
+        _files = files;
         _loading = false;
       });
     } on Object catch (e) {
@@ -656,6 +667,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
         builder: (context, c) => c.maxWidth >= 900
             ? _Table(
                 docs: data.items,
+                files: _files,
                 columns: visible,
                 direction: _direction,
                 sort: _sort,
@@ -665,7 +677,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 onEdit: _edit,
                 onDelete: _delete,
               )
-            : _Cards(docs: data.items, today: today, onEdit: _edit, onDelete: _delete),
+            : _Cards(docs: data.items, files: _files, today: today, onEdit: _edit, onDelete: _delete),
       );
       // Đang tải lại: giữ dữ liệu cũ mờ 0.5 + vòng quay (DATA_TABLE.md mục 9) - bảng không co giãn.
       body = Stack(
@@ -811,6 +823,7 @@ class _RowMenu extends StatelessWidget {
 class _Table extends StatelessWidget {
   const _Table({
     required this.docs,
+    required this.files,
     required this.columns,
     required this.direction,
     required this.sort,
@@ -821,6 +834,7 @@ class _Table extends StatelessWidget {
     required this.onDelete,
   });
   final List<DocumentDto> docs;
+  final Map<String, int> files;
   final List<DocColumn> columns;
   final DocDirection direction;
   final DocSort sort;
@@ -847,7 +861,12 @@ class _Table extends StatelessWidget {
       DocColumn.issuedOn => text(displayDate(d.issuedOn)),
       DocColumn.receivedOn => text(displayDate(d.receivedOn)),
       DocColumn.issuer => text(d.issuer, lines: 2),
-      DocColumn.summary => text(d.summary, lines: 2),
+      DocColumn.summary => Row(
+        children: [
+          Expanded(child: text(d.summary, lines: 2)),
+          if (files[d.id] case final n?) AttachmentMark(count: n),
+        ],
+      ),
       DocColumn.assignee => text(d.assignee),
       DocColumn.department => text(d.department),
       DocColumn.leader => text(d.leader),
@@ -988,8 +1007,15 @@ class _HeaderCell extends StatelessWidget {
 }
 
 class _Cards extends StatelessWidget {
-  const _Cards({required this.docs, required this.today, required this.onEdit, required this.onDelete});
+  const _Cards({
+    required this.docs,
+    required this.files,
+    required this.today,
+    required this.onEdit,
+    required this.onDelete,
+  });
   final List<DocumentDto> docs;
+  final Map<String, int> files;
   final DateTime today;
   final ValueChanged<DocumentDto> onEdit;
   final ValueChanged<DocumentDto> onDelete;
@@ -1040,7 +1066,14 @@ class _Cards extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: TsSpace.s1),
-                      Text(d.summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(d.summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
+                          ),
+                          if (files[d.id] case final n?) AttachmentMark(count: n),
+                        ],
+                      ),
                       if (meta.isNotEmpty) ...[
                         const SizedBox(height: TsSpace.s1),
                         Text(

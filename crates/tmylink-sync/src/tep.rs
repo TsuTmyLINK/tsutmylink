@@ -139,6 +139,11 @@ impl<'a> TepMoi<'a> {
     }
 }
 
+/// Kiểm loại + nội dung của tệp tải về trước khi giao cho app (cùng bộ kiểm lúc đính kèm).
+pub(crate) fn kiem_mo(ten: &str, than: &[u8]) -> KetQua<()> {
+    validate(ten, than).map(|_| ()).map_err(loi_tep)
+}
+
 /// Khớp nội dung tệp với `tep[]` của văn bản: gọi trong giao dịch áp thay đổi. Trả số tệp chờ gửi bị bỏ vì mất văn bản.
 /// - Tệp chờ gửi mà văn bản đã khai (mất trả lời của lần gửi trước) ⇒ coi là gửi xong, không gửi lại.
 /// - Nội dung không văn bản nào còn khai (đúng văn bản, mã, băm), tệp chờ gửi của văn bản không còn thấy ⇒ xoá.
@@ -228,6 +233,11 @@ impl BanDem {
         self.doc(Kieu::VanBan, van_ban)?
             .and_then(|b| tep_cua(&b).find(|t| t.id == id))
             .ok_or_else(khong_thay)
+    }
+
+    /// Tên tệp văn bản đang khai.
+    pub(crate) fn ten_tep(&self, van_ban: &str, id: &str) -> KetQua<String> {
+        Ok(self.tim_tep(van_ban, id)?.ten)
     }
 
     /// Nội dung tệp trong bản đệm; `None` = chưa tải. Đánh dấu vừa dùng.
@@ -488,6 +498,14 @@ mod tests {
         b.luu_tep_dem(&v, &t, &NoiDung::moi(PDF)).unwrap();
         b.ap_trang(&thu_hoi).unwrap();
         assert_eq!(so_dong(&b, "tep_gui"), 0);
+        let (_d, mut b) = mo(&[vb(&v, 1, &[])]);
+        them(&mut b, &v, "b.pdf").unwrap();
+        b.ap_trang_anh(true, &anh(&[])).unwrap();
+        assert_eq!(
+            (b.lay_tep_bo(), b.lay_tep_bo()),
+            (1, 0),
+            "ảnh chụp cũng phải báo tệp bị bỏ"
+        );
         // Thu hồi thiết bị xoá cả hai bảng.
         let (_d, mut b) = mo(&[vb(&v, 1, &[(&t, PDF)])]);
         them(&mut b, &v, "b.pdf").unwrap();

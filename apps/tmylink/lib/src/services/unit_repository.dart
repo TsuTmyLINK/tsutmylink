@@ -26,6 +26,14 @@ abstract interface class UnitEngine {
   Future<bool> retryFailed(String key, int? baseVersion);
   Future<bool> dropFailed(String key);
 
+  Future<List<rust.UnitFile>> files(String document);
+  Future<List<rust.UnitPendingFile>> pendingFiles();
+  Future<String> addFile(String document, String name, Uint8List data);
+  Future<bool> retryFile(String id);
+  Future<bool> dropFile(String id);
+  Future<Uint8List> openFile(String document, String id);
+  void cancelOpen();
+
   /// Nhả đối tượng lõi (sau `stopped`).
   void dispose();
 }
@@ -89,6 +97,21 @@ final class RustUnitEngine implements UnitEngine {
   Future<bool> retryFailed(String key, int? baseVersion) => _s.retryFailed(key: key, baseVersion: baseVersion);
   @override
   Future<bool> dropFailed(String key) => _s.dropFailed(key: key);
+  @override
+  Future<List<rust.UnitFile>> files(String document) => _s.files(document: document);
+  @override
+  Future<List<rust.UnitPendingFile>> pendingFiles() => _s.pendingFiles();
+  @override
+  Future<String> addFile(String document, String name, Uint8List data) =>
+      _s.addFile(document: document, name: name, data: data);
+  @override
+  Future<bool> retryFile(String id) => _s.retryFile(id: id);
+  @override
+  Future<bool> dropFile(String id) => _s.dropFile(id: id);
+  @override
+  Future<Uint8List> openFile(String document, String id) => _s.openFile(document: document, id: id);
+  @override
+  void cancelOpen() => _s.cancelOpen();
   @override
   void dispose() => _s.dispose();
 }
@@ -162,6 +185,7 @@ final class UnitItem {
     required this.data,
     this.pendingActions = const [],
     this.rejected = const [],
+    this.outgoing = const [],
   });
 
   /// `don_vi` | `bo_phan` | `tai_khoan` | `van_ban`.
@@ -180,11 +204,28 @@ final class UnitItem {
   /// Lệnh trên bản ghi này bị máy chủ từ chối, mới nhất trước.
   final List<UnitRejection> rejected;
 
+  /// Tệp đính kèm ở máy này máy chủ chưa nhận (chờ gửi hoặc bị từ chối - [UnitOutgoingFile.code]).
+  final List<UnitOutgoingFile> outgoing;
+
   /// Có thay đổi của máy này máy chủ chưa nhận.
-  bool get unsent => pendingActions.isNotEmpty;
+  bool get unsent => pendingActions.isNotEmpty || outgoing.any((f) => f.code == null);
 
   /// Chỉ có ở máy này (lệnh tạo chưa gửi).
   bool get localOnly => version == 0;
+}
+
+/// Tệp ở máy này chờ gửi ([code] null) hoặc bị máy chủ từ chối.
+typedef UnitOutgoingFile = rust.UnitPendingFile;
+
+/// Tệp đính kèm máy chủ đã nhận.
+@immutable
+final class UnitAttachment {
+  const UnitAttachment(this.file, {this.deleting = false});
+
+  final rust.UnitFile file;
+
+  /// Lệnh xoá của máy này chưa tới máy chủ.
+  final bool deleting;
 }
 
 /// Lệnh bị máy chủ từ chối.
@@ -249,6 +290,10 @@ final class UnitRepository extends ChangeNotifier {
   Future<void>? _stopping;
 
   UnitStatus get status => _status;
+
+  /// Số tệp chưa gửi bị bỏ khỏi máy vì người dùng không còn được xem văn bản, chờ báo; [ackDroppedFiles] khi đã báo.
+  int get droppedFiles => _droppedFiles;
+  int _droppedFiles = 0;
 
   /// Mã lỗi của lần ký gần nhất (`device_key.*`); null khi ký được.
   String? get lastSignError => _lastSignError;
@@ -367,7 +412,8 @@ final class UnitRepository extends ChangeNotifier {
             ),
           );
         }
-      case rust.UnitEventKind.dataChanged || rust.UnitEventKind.commandRejected:
+      case rust.UnitEventKind.dataChanged || rust.UnitEventKind.commandRejected || rust.UnitEventKind.fileRejected:
+        _droppedFiles += e.filesDropped;
         _bump();
       case rust.UnitEventKind.revoked:
         _halt = const UnitStatus(UnitPhase.revoked);
@@ -403,6 +449,7 @@ final class UnitRepository extends ChangeNotifier {
     engine.dispose();
     final halt = _halt ?? const UnitStatus(UnitPhase.inactive);
     if (halt.phase == UnitPhase.revoked) {
+      _droppedFiles = 0;
       try {
         await beforeRevokedWipe?.call();
       } on Object {
@@ -507,6 +554,12 @@ final class UnitRepository extends ChangeNotifier {
     final records = await e.records(kind);
     final pending = await e.pending();
     final failed = await e.failed();
+    final outgoing = <String, List<UnitOutgoingFile>>{};
+    if (kind == 'van_ban') {
+      for (final f in await e.pendingFiles()) {
+        (outgoing[f.document] ??= []).add(f);
+      }
+    }
     final byId = <String, List<String>>{};
     final created = <rust.UnitCommand>[];
     final known = {for (final r in records) r.id};
@@ -518,6 +571,12 @@ final class UnitRepository extends ChangeNotifier {
           for (final g in _list(_object(r.dataJson)['gia_han']))
             if (g is Map && g['id'] is String) g['id'] as String: r.id,
     };
+    final fileToDoc = <String, String>{
+      if (kind == 'van_ban')
+        for (final r in records)
+          for (final f in _list(_object(r.dataJson)['tep']))
+            if (f is Map && f['id'] is String) f['id'] as String: r.id,
+    };
     String? target(rust.UnitCommand c) {
       if (kind != 'van_ban') return c.id;
       // Đôn đốc không có mã bản ghi (máy chủ tạo một bản ghi mỗi người nhận) ⇒ "Chưa gửi"/"bị từ chối" hiện ở văn bản được đôn đốc.
@@ -526,6 +585,7 @@ final class UnitRepository extends ChangeNotifier {
         return v is String ? v : null;
       }
       if (c.action == 'duyet_gia_han') return extToDoc[c.id] ?? c.id;
+      if (c.action == 'xoa_tep') return fileToDoc[c.id] ?? c.id;
       return c.id;
     }
 
@@ -562,6 +622,7 @@ final class UnitRepository extends ChangeNotifier {
           data: _object(r.dataJson),
           pendingActions: byId[r.id] ?? const [],
           rejected: rejectedById[r.id] ?? const [],
+          outgoing: outgoing[r.id] ?? const [],
         ),
     ];
   }
@@ -605,6 +666,53 @@ final class UnitRepository extends ChangeNotifier {
     final ok = await _need().dropFailed(key);
     if (ok) _bump();
     return ok;
+  }
+
+  /// Tệp máy chủ đã nhận của văn bản.
+  Future<List<UnitAttachment>> files(String document) async {
+    final e = _need();
+    final deleting = {
+      for (final c in await e.pending())
+        if (c.action == 'xoa_tep') c.id,
+    };
+    return [for (final f in await e.files(document)) UnitAttachment(f, deleting: deleting.contains(f.id))];
+  }
+
+  /// Kiểm tệp rồi xếp vào hàng gửi (mã hoá trong bản đệm; mất mạng thì gửi sau). Lỗi: `ApiError` `attachment.*`.
+  Future<void> addFile(String document, String name, Uint8List data) async {
+    await _need().addFile(document, name, data);
+    _bump();
+  }
+
+  /// Gửi lại tệp bị từ chối.
+  Future<bool> retryFile(String id) async {
+    final ok = await _need().retryFile(id);
+    if (ok) _bump();
+    return ok;
+  }
+
+  /// Bỏ tệp chưa gửi hoặc bị từ chối.
+  Future<bool> dropFile(String id) async {
+    final ok = await _need().dropFile(id);
+    if (ok) _bump();
+    return ok;
+  }
+
+  /// Nội dung tệp (có sẵn trên máy, hoặc tải về rồi giữ lại). [cancelOpen] ⇒ `ApiError` `unit.cancelled`.
+  Future<Uint8List> openFile(String document, String id) async {
+    final data = await _need().openFile(document, id);
+    _bump();
+    return data;
+  }
+
+  /// Thôi tải tệp đang mở.
+  void cancelOpen() => _engine?.cancelOpen();
+
+  /// Đã báo người dùng về [droppedFiles].
+  void ackDroppedFiles() {
+    if (_droppedFiles == 0) return;
+    _droppedFiles = 0;
+    if (!_disposed) notifyListeners();
   }
 
   static UnitRejection _rejection(rust.UnitFailedCommand f) => UnitRejection(

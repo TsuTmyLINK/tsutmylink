@@ -28,6 +28,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val update by lazy { UpdateBridge(this) }
     private val guard by lazy { GuardBridge(this) }
     private val deviceKey by lazy { DeviceKey(this) }
+    private val files by lazy { FileBridge(this) }
     // Liên kết kích hoạt chưa giao cho Dart (TT4) + kênh để báo liên kết mới khi app đang chạy.
     private var unitLink: String? = null
     private var unitLinkChannel: MethodChannel? = null
@@ -119,6 +120,9 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+        // Chọn tệp đính kèm theo luồng (TT6): đọc cỡ trước khi chép.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/tep")
+            .setMethodCallHandler { call, result -> files.handle(call, result) }
         // Xuất sổ văn bản (P5): người dùng chọn nơi lưu qua Storage Access Framework; không cần quyền bộ nhớ.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/save_file")
             .setMethodCallHandler { call, result ->
@@ -143,9 +147,21 @@ class MainActivity : FlutterFragmentActivity() {
                     type = mime
                     putExtra(Intent.EXTRA_TITLE, name)
                 }
-                @Suppress("DEPRECATION")
-                startActivityForResult(intent, SAVE_REQUEST)
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, RequestCode.SAVE_FILE.code)
+                } catch (e: RuntimeException) {
+                    cancelSave()
+                }
             }
+    }
+
+    /** Không mở được hộp lưu, hoặc activity bị huỷ khi hộp đang mở ⇒ trả lỗi: không để Dart chờ mãi, lần sau vẫn lưu được. */
+    private fun cancelSave() {
+        val result = pending ?: return
+        pending = null
+        pendingBytes = null
+        result.error("unwritable", "không mở được nơi lưu", null)
     }
 
     @Deprecated("Deprecated in Java")
@@ -153,11 +169,12 @@ class MainActivity : FlutterFragmentActivity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (update.onActivityResult(requestCode, resultCode)) return
-        if (requestCode == AUTH_REQUEST) {
+        if (files.onActivityResult(requestCode, resultCode, data)) return
+        if (requestCode == RequestCode.AUTH.code) {
             finishAuth(resultCode == Activity.RESULT_OK)
             return
         }
-        if (requestCode != SAVE_REQUEST) return
+        if (requestCode != RequestCode.SAVE_FILE.code) return
         val result = pending ?: return
         val bytes = pendingBytes
         pending = null
@@ -225,7 +242,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
         pendingAuth = result
         @Suppress("DEPRECATION")
-        startActivityForResult(intent, AUTH_REQUEST)
+        startActivityForResult(intent, RequestCode.AUTH.code)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -268,12 +285,9 @@ class MainActivity : FlutterFragmentActivity() {
         // Activity dựng lại khi hộp xác thực đang mở ⇒ trả `false`, không để Dart chờ mãi.
         authCancel?.cancel()
         finishAuth(false)
+        files.cancel()
+        cancelSave()
         releaseMulticast()
         super.onDestroy()
-    }
-
-    private companion object {
-        const val SAVE_REQUEST = 4127
-        const val AUTH_REQUEST = 4130 // 4128 (github) và 4129 (play) thuộc UpdateBridge
     }
 }

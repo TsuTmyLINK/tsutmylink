@@ -16,6 +16,7 @@ export interface LuotGoi {
 export function tongQuanThu(dv = DV_THU): TongQuanDonVi {
   return {
     don_vi: { id: dv, ten: 'UBND xã Thử', cau_hinh_nhac: '{}' },
+    tep: { so: 3, co: 1536 * 1024 * 1024, tran: 5 * 1024 * 1024 * 1024 },
     bo_phan: [{ id: '0193f000-0000-7000-8000-00000000b001', ten: 'Văn phòng', thu_tu: 0, da_xoa: 0 }],
     tai_khoan: [
       {

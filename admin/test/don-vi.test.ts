@@ -101,6 +101,7 @@ describe('ánh xạ tác nhân', () => {
     const r = await goi(chu, 'GET', `/api/don-vi/${DV_THU}`);
     expect(r.status).toBe(200);
     expect(r.j['gan']).toEqual([]);
+    expect(r.j['tep']).toEqual({ so: 3, co: 1536 * 1024 * 1024, tran: 5 * 1024 * 1024 * 1024 });
     expect(gia.luot.map((l) => l.tn)).toEqual([
       { loai: 'he_thong', id: chu.id },
       { loai: 'he_thong', id: chu.id },

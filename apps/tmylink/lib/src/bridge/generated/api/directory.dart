@@ -48,6 +48,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Số tệp của các văn bản (chỉ văn bản có tệp) - biểu tượng kẹp giấy ở bảng.
   Future<List<AttachmentCount>> attachmentCounts({required List<String> documentIds});
 
+  /// Số tệp và tổng dung lượng tệp đính kèm trong kho.
+  Future<AttachmentUsage> attachmentUsage();
+
   /// Tạo bản sao lưu. `password` = `None` ⇒ không mã hoá (giao diện chỉ cho khi người dùng chủ động tắt, có cảnh
   /// báo). Mật khẩu < 10 ký tự ⇒ `backup.weak_password`. Argon2id mất vài giây - Dart hiện vòng chờ.
   Future<BackupFile> backupExport({String? password});

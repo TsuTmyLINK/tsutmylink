@@ -74,6 +74,8 @@ pub struct TomTat {
 #[derive(Debug)]
 pub struct BanDem {
     pub(crate) conn: Connection,
+    /// Tệp chưa gửi bị bỏ khi thay ảnh chụp, chờ [`Self::lay_tep_bo`].
+    tep_bo: usize,
 }
 
 pub(crate) fn bay_gio() -> i64 {
@@ -146,7 +148,7 @@ impl BanDem {
     /// Mở (hoặc tạo nếu `create`) bản đệm mã hoá tại `path`.
     pub fn mo(path: &Path, keys: &dyn KeyProvider, create: bool) -> KetQua<Self> {
         let conn = tmylink_core::store::open_encrypted(path, keys, create)?;
-        let mut s = Self { conn };
+        let mut s = Self { conn, tep_bo: 0 };
         s.migrate()?;
         Ok(s)
     }
@@ -312,6 +314,7 @@ impl BanDem {
             ghi_neu_moi_hon(&tx, "anh_tam", b)?;
         }
         let xong = t.trang_tiep.is_none();
+        let mut bo = 0;
         if let Some(tiep) = &t.trang_tiep {
             meta_set(&tx, "anh_tiep", tiep)?;
         } else {
@@ -326,10 +329,16 @@ impl BanDem {
             meta_del(&tx, "anh_seq")?;
             meta_del(&tx, "anh_tiep")?;
             meta_set(&tx, "con_tro", &t.seq.to_string())?;
-            crate::tep::khop_tep(&tx)?;
+            bo = crate::tep::khop_tep(&tx)?;
         }
         tx.commit()?;
+        self.tep_bo += bo;
         Ok(xong)
+    }
+
+    /// Số tệp chưa gửi bị bỏ vì ảnh chụp mới không còn văn bản của chúng, tính từ lần gọi trước.
+    pub fn lay_tep_bo(&mut self) -> usize {
+        std::mem::take(&mut self.tep_bo)
     }
 
     /// Áp một bản ghi đơn lẻ (kết quả lệnh) nếu mới hơn; không dời con trỏ.

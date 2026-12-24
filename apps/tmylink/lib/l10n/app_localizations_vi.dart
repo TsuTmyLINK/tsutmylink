@@ -2647,4 +2647,79 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get uwInboxSummaryNoCount => 'Tổng hợp văn bản quá hạn hôm nay';
+
+  @override
+  String docsAttachmentCount(int count) {
+    return '$count tệp đính kèm';
+  }
+
+  @override
+  String get errorUnitUnreachable => 'Chưa tải được từ máy chủ đơn vị. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get uwFileAdd => 'Đính kèm tệp';
+
+  @override
+  String get uwFileHint => 'PDF tối đa 30 MB, Word/Excel 20 MB, ảnh JPG/PNG 10 MB.';
+
+  @override
+  String get uwFileWarnBody =>
+      'Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được gửi lên máy chủ của đơn vị; mọi người được xem văn bản này đều mở được.';
+
+  @override
+  String uwFileQueued(int count) {
+    return 'Đã đính kèm $count tệp. Tệp được gửi khi có mạng.';
+  }
+
+  @override
+  String get uwFileWaiting => 'Chờ gửi';
+
+  @override
+  String get uwFileOnDevice => 'Có sẵn trên máy';
+
+  @override
+  String get uwFileDeleting => 'Đang chờ xoá';
+
+  @override
+  String get uwFileCancelOpen => 'Thôi tải';
+
+  @override
+  String uwFileDeleteBody(String name) {
+    return 'Xoá tệp \"$name\" khỏi văn bản? Mọi người trong đơn vị sẽ không mở được nữa.';
+  }
+
+  @override
+  String get uwFileErrRejected => 'Máy chủ không nhận tệp này: sai loại, hỏng hoặc có macro.';
+
+  @override
+  String get uwFileErrQuota => 'Đã hết chỗ cho tệp của văn bản hoặc của đơn vị.';
+
+  @override
+  String get uwRejectedFilesTitle => 'Tệp máy chủ không nhận';
+
+  @override
+  String uwBannerFilesDropped(int count) {
+    return '$count tệp chưa gửi đã bị bỏ vì bạn không còn được xem văn bản chứa tệp.';
+  }
+
+  @override
+  String get uwGotIt => 'Đã hiểu';
+
+  @override
+  String settingsAttachmentUsage(int count, String size) {
+    return 'Tệp đính kèm trên máy: $count tệp, $size';
+  }
+
+  @override
+  String uwFilePartial(int added, String names, String reason) {
+    return 'Đã đính kèm $added tệp. Không đính kèm được $names: $reason';
+  }
+
+  @override
+  String get uwFileDropTitle => 'Bỏ tệp chưa gửi?';
+
+  @override
+  String uwFileDropBody(String name) {
+    return 'Tệp \"$name\" chưa tới máy chủ. Bỏ thì phải đính kèm lại từ đầu.';
+  }
 }

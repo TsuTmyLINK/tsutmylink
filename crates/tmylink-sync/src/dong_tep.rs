@@ -99,7 +99,8 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
                         };
                         if loi_cua_tep {
                             let hong = self.bd().and_then(|mut b| b.tep_gui_hong(&t.id)).unwrap_or(0);
-                            nghi = nghi_tep_hong(hong);
+                            // Tính theo lúc tệp được CHỌN: lần thứ ba vừa hỏng thì lượt kế là của tệp khác, chưa nghỉ dài.
+                            nghi = nghi_tep_hong(hong.saturating_sub(1));
                         }
                         e
                     }

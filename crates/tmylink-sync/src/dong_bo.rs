@@ -156,6 +156,15 @@ impl DieuKhien {
 
     /// Nội dung tệp: lấy từ bản đệm, chưa có thì tải. Bỏ future này ⇒ thôi tải.
     pub async fn mo_tep(&self, van_ban: &str, id: &str) -> KetQua<Vec<u8>> {
+        let than = self.lay_tep(van_ban, id).await?;
+        // Băm chỉ chứng minh đúng tệp máy chủ khai. Chạy lại bộ kiểm loại tệp trên máy: máy chủ bị chiếm cũng không đưa được `.lnk`, `.exe`
+        // hay tệp có macro tới tay hệ điều hành.
+        let ten = khoa(&self.ban_dem)?.ten_tep(van_ban, id)?;
+        crate::tep::kiem_mo(&ten, &than)?;
+        Ok(than)
+    }
+
+    async fn lay_tep(&self, van_ban: &str, id: &str) -> KetQua<Vec<u8>> {
         if let Some(t) = khoa(&self.ban_dem)?.doc_tep_dem(van_ban, id)? {
             return Ok(t);
         }
@@ -542,6 +551,11 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             .mo_ws(&format!("/v1/ws?tu={tu}"), &phien)
             .await
             .map_err(|e| self.loi_410(e))?;
+        // Vừa qua một lần mất kết nối dài ⇒ máy chủ có thể vừa khỏi: đừng để hàng tệp nghỉ tới 15 phút. Rớt ngắn thì không, nếu không tệp hỏng
+        // lại bị gửi dồn theo mỗi lần rớt.
+        if self.lui.so_lan() >= 3 {
+            self.co_tep.notify_one();
+        }
         self.lui.dat_lai();
         self.phat(SuKien::KetNoi(TrangThai::TrucTuyen));
         let ket = self.vong_ws(&mut ws, &phien).await;
@@ -716,10 +730,14 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 return Err(self.loi_410(r.thanh_loi()));
             }
             let t = doc_trang_anh_chup(&r.than)?;
-            let xong = self.bd()?.ap_trang_anh(dau, &t)?;
+            let (xong, tep_bo) = {
+                let mut b = self.bd()?;
+                (b.ap_trang_anh(dau, &t)?, b.lay_tep_bo())
+            };
             if xong {
                 self.phat(SuKien::DuLieuDoi(TomTat {
                     cap_nhat: t.ban_ghi.len(),
+                    tep_bo,
                     ..TomTat::default()
                 }));
                 return Ok(());

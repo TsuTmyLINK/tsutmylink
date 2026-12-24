@@ -136,6 +136,10 @@ class _HomeShellState extends State<HomeShell> {
     // Rời đơn vị: pha đã là `inactive` từ lúc dừng, hồ sơ xoá xong mới báo lần hai ⇒ còn giữ `_unit` thì đọc lại.
     if (phase == _unitPhase && !(phase == UnitPhase.inactive && _unit != null)) return;
     _unitPhase = phase;
+    // Bản tạm đã giải mã của tệp đơn vị không ở lại sau khi bị thu hồi hoặc rời đơn vị.
+    if (phase == UnitPhase.revoked || phase == UnitPhase.inactive) {
+      unawaited(AppScope.of(context).platform.attachmentFiles.purge());
+    }
     if (phase == UnitPhase.online) _unitRetries = 0;
     if (phase == UnitPhase.revoked) {
       unawaited(AppScope.of(context).settings.setUnitModeOn(false));

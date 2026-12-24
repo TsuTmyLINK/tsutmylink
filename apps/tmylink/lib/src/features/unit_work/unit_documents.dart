@@ -11,6 +11,7 @@ import '../../app_scope.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
+import '../documents/document_attachments.dart' show AttachmentMark;
 import 'unit_doc_detail.dart';
 import 'unit_doc_form.dart';
 import 'unit_status.dart';
@@ -379,8 +380,10 @@ class UnitDocTile extends StatelessWidget {
                   if (doc.state.open) Text(due, style: t.bodySmall?.copyWith(color: dueColor)),
                   if (doc.state.open && doc.progress > 0) Text('${doc.progress}%', style: t.bodySmall), // l10n-ok
                   if (doc.waitingExtension != null) _Tag(l.uwKpiWaitingExt, p.warning),
+                  if (doc.fileCount > 0) AttachmentMark(count: doc.fileCount),
                   if (doc.item.unsent) _Tag(l.uwUnsentTag, p.warning),
-                  if (doc.item.rejected.isNotEmpty) _Tag(l.uwRejectedTag, p.danger),
+                  if (doc.item.rejected.isNotEmpty || doc.item.outgoing.any((f) => f.code != null))
+                    _Tag(l.uwRejectedTag, p.danger),
                 ],
               ),
             ],

@@ -30,6 +30,7 @@ interface TongQuan {
   don_vi: { id: string; ten: string };
   bo_phan: BoPhan[];
   tai_khoan: MucTk[];
+  tep?: { so: number; co: number; tran: number };
   gan?: O[];
 }
 
@@ -221,6 +222,21 @@ function phanBoPhan(tq: TongQuan, bc: BoiCanh): HTMLElement {
         }),
     ),
     el('div', { class: 'hang' }, el('label', {}, 'Bộ phận mới ', ten), nut('Thêm bộ phận', () => coCau({ thao_tac: 'them', ten: ten.value }, 'Đã thêm bộ phận.'))),
+  );
+}
+
+const MIB = 1024 * 1024;
+const dungLuong = (b: number) =>
+  b >= 1024 * MIB ? `${(b / (1024 * MIB)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} GiB` : `${(b / MIB).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MiB`;
+
+// Tệp đính kèm: đã dùng trên trần (ADR-0022 mục 2.8). Từ 80% nói rõ cách giải phóng.
+function phanTep(t: { so: number; co: number; tran: number }): HTMLElement {
+  return el(
+    'section',
+    {},
+    el('h2', {}, 'Tệp đính kèm'),
+    el('p', {}, `${t.so.toLocaleString('vi-VN')} tệp · đã dùng ${dungLuong(t.co)} trên ${dungLuong(t.tran)} (${String(Math.round((t.co / t.tran) * 100))}%). Tệp đã xoá còn tính 30 ngày.`),
+    ...(t.co >= t.tran * 0.8 ? [el('p', { role: 'status' }, 'Sắp hết chỗ: văn thư hoặc lãnh đạo xoá bớt tệp không cần, chỗ trống trở lại sau 30 ngày.')] : []),
   );
 }
 
@@ -438,6 +454,7 @@ async function phanMotDonVi(dv: string, bc: BoiCanh): Promise<HTMLElement[]> {
         await bc.taiLai();
       }),
     ),
+    ...(tq.tep ? [phanTep(tq.tep)] : []),
     phanBoPhan(tq, bc),
     phanTaiKhoan(tq, bc),
   ];
