@@ -26,10 +26,12 @@ bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool
   const DWORD error = ::GetLastError();
   // Từ chối truy cập = bản đang chạy có quyền cao hơn (quản trị) ⇒ vẫn là "đã có bản chạy".
   if (mutex == nullptr ? error != ERROR_ACCESS_DENIED : error != ERROR_ALREADY_EXISTS) return true;
-  const ULONGLONG start = ::GetTickCount64();
+  ULONGLONG start = ::GetTickCount64();
   bool has_window = false;
   while (::GetTickCount64() - start < (has_window ? kMaxWaitWindowMs : kMaxWaitMs)) {
     const HWND window = ::FindWindowW(window_class, title);
+    // Cửa sổ vừa mất: bản kia đang thoát ⇒ tính lại hạn chờ để kịp nhận mutex.
+    if (has_window && !window) start = ::GetTickCount64();
     has_window = window != nullptr;
     if (window) {
       bool done = !show;

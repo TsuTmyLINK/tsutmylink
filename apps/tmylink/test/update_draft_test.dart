@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmylink/src/data/document_repository.dart';
 import 'package:tmylink/src/features/documents/document_form.dart';
+import 'package:tmylink/src/features/shell/home_shell.dart';
 import 'package:tmylink/src/services/app_updater.dart';
 
 import 'backup_test.dart' show FakeDataBackup;
@@ -74,6 +75,31 @@ void main() {
     tray.visible.value = true;
     await tester.pumpAndSettle();
     expect(p.docs.drafts, isEmpty);
+    expect(find.text('Kế hoạch giả đang gõ dở'), findsOneWidget);
+  });
+
+  testWidgets('app mở ẩn ở khay ⇒ nháp còn nguyên trong kho; hiện cửa sổ ⇒ mở lại đúng nội dung', (tester) async {
+    final p = FakePlatform(docs: sampleDocuments(empty: true));
+    final tray = p.tray = FakeTray();
+    await pumpApp(tester, platform: p);
+    await openDocuments(tester);
+    await tester.tap(_key('doc-add').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(_key('doc-summary'), 'Kế hoạch giả đang gõ dở');
+    tray.visible.value = false;
+    await tester.pumpAndSettle();
+    final saved = p.docs.drafts[documentFormDraftSlot];
+    expect(saved, isNotNull);
+
+    // Máy khởi động lại, Windows mở app bằng `--tray`.
+    await tester.pumpWidget(const SizedBox());
+    final next = FakeTray(startedHidden: true);
+    await pumpApp(tester, platform: FakePlatform(docs: p.docs)..tray = next);
+    expect(find.byType(HomeShell), findsOneWidget);
+    expect(p.docs.drafts[documentFormDraftSlot], saved);
+    expect(_key('doc-summary'), findsNothing);
+    next.visible.value = true;
+    await tester.pumpAndSettle();
     expect(find.text('Kế hoạch giả đang gõ dở'), findsOneWidget);
   });
 

@@ -24,7 +24,7 @@
 
 - **24/12 - TT5 mốc B3b (Windows khay) trên nhánh `tt5/moc-b3b-khay-windows`**: HD-0254 XONG (repo đã ở `~/projects/TsuTmyLINK/tsutmylink`). Khay,
   một bản app, khởi động cùng Windows, khoá ngay khi ẩn (chi tiết PLAN TT5). Test app 467 đạt (18 bỏ qua), `tray_test.dart` 19 ca (thử ngược
-  đỏ); PR #170 rà opus 2 lượt ĐẠT CÓ GÓP Ý ⇒ sửa hết; C++ biên dịch thử bằng clang MinGW, bản MSVC + kiểm cài thật ở CI. Rà sâu GitHub định kỳ: 0 cảnh báo quá hạn, máy thiếu `tsuguard`.
+  đỏ); PR #170 rà opus 3 lượt ĐẠT CÓ GÓP Ý ⇒ sửa hết; C++ biên dịch thử bằng clang MinGW, bản MSVC + kiểm cài thật ở CI. Rà sâu GitHub định kỳ: 0 cảnh báo quá hạn, máy thiếu `tsuguard`.
   👤 Nghiệm thu khay trên máy Windows thật (bản dựng staging). **Bước kế: B3c Android WorkManager.**
 
 - **24/12 - TT5 mốc B3a ĐÃ GỘP (PR #166, `2d5b5c9`)** - chi tiết B3a: B3 chia B3a/B3b/B3c (chi tiết PLAN TT5). B3a: lõi Rust

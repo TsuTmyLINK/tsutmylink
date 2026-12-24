@@ -48,6 +48,7 @@ class _HomeShellState extends State<HomeShell> {
   ValueNotifier<int>? _openDashboard;
 
   bool _resumed = false;
+  bool _draftTaken = false;
 
   /// Chế độ Đơn vị (TT4 mốc D): thẻ riêng, không lẫn với 4 thẻ Trên máy.
   int _unitIndex = 0;
@@ -193,6 +194,7 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Lần đầu thu xuống khay ⇒ báo một lần để người dùng biết app còn chạy và cách tắt hẳn.
   void _onTrayWindow() {
+    if (mounted && _tray!.windowVisible.value) unawaited(_restoreDraft());
     final settings = _settings;
     if (!mounted || settings == null || _tray!.windowVisible.value || settings.unitTrayExplained) return;
     final l = AppLocalizations.of(context);
@@ -312,8 +314,11 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   /// Nháp đọc một lần: bỏ qua (Huỷ) thì mất, giống đóng biểu mẫu chưa lưu.
+  ///
+  /// App mở ẩn ở khay: để nháp nguyên trong kho tới khi cửa sổ hiện lần đầu - lấy ra sớm mà app bị thoát khi còn ẩn là mất nội dung.
   Future<void> _restoreDraft() async {
-    if (!mounted) return;
+    if (!mounted || _draftTaken || !AppScope.of(context).platform.tray.windowVisible.value) return;
+    _draftTaken = true;
     final documents = AppScope.of(context).documents;
     final String? raw;
     try {
