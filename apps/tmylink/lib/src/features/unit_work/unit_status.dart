@@ -233,7 +233,18 @@ class UnitOutgoingActions extends StatelessWidget {
           ),
         TextButton(
           key: ValueKey('unit-file-drop-${file.id}'),
-          onPressed: () => unawaited(run(c.repo.dropFile)),
+          onPressed: () async {
+            // Tệp chưa tới máy chủ: bản trong hàng gửi có thể là bản duy nhất ở máy này.
+            final ok =
+                file.code != null ||
+                await confirmDanger(
+                  context,
+                  title: l.uwFileDropTitle,
+                  body: l.uwFileDropBody(file.name),
+                  action: l.uwDiscard,
+                );
+            if (ok) await run(c.repo.dropFile);
+          },
           child: Text(l.uwDiscard),
         ),
       ],

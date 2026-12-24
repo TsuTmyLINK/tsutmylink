@@ -87,7 +87,9 @@ class _BackupSectionState extends State<BackupSection> {
       scope.documentChanges.bump();
       await scope.directoryReplaced();
       if (!mounted) return;
-      setState(() => _usage = scope.documents.attachmentUsage());
+      setState(() {
+        _usage = scope.documents.attachmentUsage();
+      });
       showInfo(context, l.backupRestored(r.applied, r.skipped));
     });
   }

@@ -69,7 +69,7 @@ class UpdateBridge(private val activity: Activity) {
 
     /** Trả `true` khi đã xử lý kết quả của màn cho phép cài ứng dụng. */
     fun onActivityResult(requestCode: Int, @Suppress("UNUSED_PARAMETER") resultCode: Int = 0): Boolean {
-        if (requestCode != PERMISSION_REQUEST) return false
+        if (requestCode != RequestCode.UPDATE_PERMISSION.code) return false
         val (path, result) = waitingPermission ?: return true
         waitingPermission = null
         if (activity.packageManager.canRequestPackageInstalls()) {
@@ -92,7 +92,7 @@ class UpdateBridge(private val activity: Activity) {
             waitingPermission = file.path to result
             val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
             @Suppress("DEPRECATION")
-            activity.startActivityForResult(intent, PERMISSION_REQUEST)
+            activity.startActivityForResult(intent, RequestCode.UPDATE_PERMISSION.code)
             return
         }
         // Đọc gói (~50 MB) + ghi phiên cài ngoài luồng giao diện (tránh ANR); trả kết quả về luồng chính.
@@ -222,8 +222,6 @@ class UpdateBridge(private val activity: Activity) {
     }
 
     private companion object {
-        const val PERMISSION_REQUEST = 4128
-
         var active: UpdateBridge? = null // bridge của activity đang RESUMED
 
         /** Phiên đã chép xong gói, chờ app ở trước mặt để `commit` (chỉ luồng chính). */

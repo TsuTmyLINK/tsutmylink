@@ -1,6 +1,7 @@
 package com.tsumind.tmylink
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
@@ -19,9 +20,7 @@ import java.security.SecureRandom
  * - `pick`: hộp chọn của hệ thống (`ACTION_OPEN_DOCUMENT`); với mỗi tệp đọc cỡ bằng `OpenableColumns.SIZE` TRƯỚC khi
  *   đọc nội dung, vượt trần ⇒ lỗi `too_large` không đọc; đạt ⇒ chép theo luồng (khối 64 KiB, đếm byte) vào
  *   `cache/tmylink-nhan/<ngẫu nhiên>.<đuôi>` trên luồng nền, trả `[{name, path, size}]`. Dart đọc rồi xoá bản chép.
- * - `save`: người dùng chọn nơi lưu (`ACTION_CREATE_DOCUMENT`), chép theo luồng một tệp app đã ghi trong
- *   `cache/tmylink-sao-luu/` tới đó, xoá bản tạm.
- * - `purge`: xoá hai thư mục trên (khi mở app, khi khoá app).
+ * - `purge`: xoá thư mục trên (khi mở app, khi khoá app).
  *
  * Không cần quyền bộ nhớ; không gửi dữ liệu đi đâu.
  */
@@ -29,13 +28,11 @@ class FileBridge(private val activity: Activity) {
     private var pending: MethodChannel.Result? = null
     private var pickLimit = 0L
     private var pickByExt: Map<String, Long> = emptyMap()
-    private var saveSource: File? = null
     private val main = Handler(Looper.getMainLooper())
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "pick" -> pick(call, result)
-            "save" -> save(call, result)
             "purge" -> {
                 purge()
                 result.success(true)
@@ -46,7 +43,7 @@ class FileBridge(private val activity: Activity) {
 
     private fun pick(call: MethodCall, result: MethodChannel.Result) {
         if (pending != null) {
-            result.error("busy", "đang chọn/lưu tệp khác", null)
+            result.error("busy", "đang chọn tệp khác", null)
             return
         }
         val max = call.argument<Number>("max")?.toLong() ?: 0L
@@ -64,59 +61,28 @@ class FileBridge(private val activity: Activity) {
             if (mimes.isNotEmpty()) putExtra(Intent.EXTRA_MIME_TYPES, mimes.toTypedArray())
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, call.argument<Boolean>("multiple") ?: false)
         }
-        @Suppress("DEPRECATION")
-        activity.startActivityForResult(intent, PICK_REQUEST)
+        try {
+            @Suppress("DEPRECATION")
+            activity.startActivityForResult(intent, RequestCode.PICK_FILE.code)
+        } catch (e: ActivityNotFoundException) {
+            // Máy không có app chọn tệp (máy quản lý, DocumentsUI bị tắt): không giữ `pending`, lần sau còn bấm được.
+            pending = null
+            result.error("io", "máy không có app chọn tệp", null)
+        }
     }
 
-    private fun save(call: MethodCall, result: MethodChannel.Result) {
-        if (pending != null) {
-            result.error("busy", "đang chọn/lưu tệp khác", null)
-            return
-        }
-        val path = call.argument<String>("path")
-        val src = path?.let { File(it) }
-        if (src == null || !src.isFile || !FileRules.isInside(File(activity.cacheDir, FileRules.SAVE_DIR), src)) {
-            result.error("bad_args", "tệp nguồn không hợp lệ", null)
-            return
-        }
-        saveSource = src
-        pending = result
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = call.argument<String>("mime") ?: "application/octet-stream"
-            putExtra(Intent.EXTRA_TITLE, call.argument<String>("name") ?: "tmylink.tsubak")
-        }
-        @Suppress("DEPRECATION")
-        activity.startActivityForResult(intent, SAVE_REQUEST)
+    /** Activity bị huỷ khi hộp chọn đang mở ⇒ trả lỗi, không để Dart chờ mãi. */
+    fun cancel() {
+        val result = pending ?: return
+        pending = null
+        result.error("io", "màn hình bị đóng khi đang chọn tệp", null)
     }
 
     /** Trả `true` nếu [requestCode] thuộc kênh này. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != PICK_REQUEST && requestCode != SAVE_REQUEST) return false
+        if (requestCode != RequestCode.PICK_FILE.code) return false
         val result = pending ?: return true
         pending = null
-        if (requestCode == SAVE_REQUEST) {
-            val src = saveSource
-            saveSource = null
-            val uri = data?.data
-            if (resultCode != Activity.RESULT_OK || uri == null || src == null) {
-                src?.delete()
-                result.success(false)
-                return true
-            }
-            background(result) {
-                try {
-                    src.inputStream().use { input ->
-                        (activity.contentResolver.openOutputStream(uri, "wt")
-                            ?: throw IllegalStateException("không mở được nơi lưu")).use { copy(input, it, Long.MAX_VALUE) }
-                    }
-                    true
-                } finally {
-                    src.delete()
-                }
-            }
-            return true
-        }
         if (resultCode != Activity.RESULT_OK || data == null) {
             result.success(emptyList<Map<String, Any>>())
             return true
@@ -208,7 +174,7 @@ class FileBridge(private val activity: Activity) {
     }
 
     private fun purge() {
-        for (d in listOf(FileRules.PICK_DIR, FileRules.SAVE_DIR)) File(activity.cacheDir, d).deleteRecursively()
+        File(activity.cacheDir, FileRules.PICK_DIR).deleteRecursively()
     }
 
     private fun token(): String {
@@ -220,9 +186,4 @@ class FileBridge(private val activity: Activity) {
     private class TooLarge(val name: String) : Exception()
 
     private class TooLargeCopy : Exception()
-
-    private companion object {
-        const val PICK_REQUEST = 4128
-        const val SAVE_REQUEST = 4129
-    }
 }

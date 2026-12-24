@@ -147,7 +147,7 @@ class MainActivity : FlutterFragmentActivity() {
                     putExtra(Intent.EXTRA_TITLE, name)
                 }
                 @Suppress("DEPRECATION")
-                startActivityForResult(intent, SAVE_REQUEST)
+                startActivityForResult(intent, RequestCode.SAVE_FILE.code)
             }
     }
 
@@ -157,11 +157,11 @@ class MainActivity : FlutterFragmentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (update.onActivityResult(requestCode, resultCode)) return
         if (files.onActivityResult(requestCode, resultCode, data)) return
-        if (requestCode == AUTH_REQUEST) {
+        if (requestCode == RequestCode.AUTH.code) {
             finishAuth(resultCode == Activity.RESULT_OK)
             return
         }
-        if (requestCode != SAVE_REQUEST) return
+        if (requestCode != RequestCode.SAVE_FILE.code) return
         val result = pending ?: return
         val bytes = pendingBytes
         pending = null
@@ -229,7 +229,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
         pendingAuth = result
         @Suppress("DEPRECATION")
-        startActivityForResult(intent, AUTH_REQUEST)
+        startActivityForResult(intent, RequestCode.AUTH.code)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -272,12 +272,8 @@ class MainActivity : FlutterFragmentActivity() {
         // Activity dựng lại khi hộp xác thực đang mở ⇒ trả `false`, không để Dart chờ mãi.
         authCancel?.cancel()
         finishAuth(false)
+        files.cancel()
         releaseMulticast()
         super.onDestroy()
-    }
-
-    private companion object {
-        const val SAVE_REQUEST = 4127
-        const val AUTH_REQUEST = 4130 // 4128 (github) và 4129 (play) thuộc UpdateBridge
     }
 }

@@ -2709,4 +2709,17 @@ class AppLocalizationsVi extends AppLocalizations {
   String settingsAttachmentUsage(int count, String size) {
     return 'Tệp đính kèm trên máy: $count tệp, $size';
   }
+
+  @override
+  String uwFilePartial(int added, String names, String reason) {
+    return 'Đã đính kèm $added tệp. Không đính kèm được $names: $reason';
+  }
+
+  @override
+  String get uwFileDropTitle => 'Bỏ tệp chưa gửi?';
+
+  @override
+  String uwFileDropBody(String name) {
+    return 'Tệp \"$name\" chưa tới máy chủ. Bỏ thì phải đính kèm lại từ đầu.';
+  }
 }

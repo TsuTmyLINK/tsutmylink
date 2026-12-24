@@ -1,7 +1,5 @@
 package com.tsumind.tmylink
 
-import java.io.File
-import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,15 +35,8 @@ class FileRulesTest {
     }
 
     @Test
-    fun chi_nhan_tep_trong_thu_muc() {
-        val root = Files.createTempDirectory("tmylink").toFile()
-        val dir = File(root, FileRules.SAVE_DIR).apply { mkdirs() }
-        val inside = File(dir, "a.tsubak").apply { writeText("x") }
-        val outside = File(root, "b.tsubak").apply { writeText("x") }
-        assertTrue(FileRules.isInside(dir, inside))
-        assertFalse(FileRules.isInside(dir, outside))
-        assertFalse(FileRules.isInside(dir, File(dir, "../b.tsubak")))
-        root.deleteRecursively()
+    fun ma_yeu_cau_khong_trung() {
+        assertEquals(RequestCode.entries.size, RequestCode.entries.map { it.code }.toSet().size)
     }
 
     private fun assertEquals(expected: Any?, actual: Any?, message: String) = org.junit.Assert.assertEquals(message, expected, actual)

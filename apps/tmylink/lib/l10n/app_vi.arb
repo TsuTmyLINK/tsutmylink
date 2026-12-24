@@ -1622,5 +1622,10 @@
   "@uwBannerFilesDropped": {"placeholders": {"count": {"type": "int"}}},
   "uwGotIt": "Đã hiểu",
   "settingsAttachmentUsage": "Tệp đính kèm trên máy: {count} tệp, {size}",
-  "@settingsAttachmentUsage": {"placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}}
+  "@settingsAttachmentUsage": {"placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}},
+  "uwFilePartial": "Đã đính kèm {added} tệp. Không đính kèm được {names}: {reason}",
+  "@uwFilePartial": {"placeholders": {"added": {"type": "int"}, "names": {"type": "String"}, "reason": {"type": "String"}}},
+  "uwFileDropTitle": "Bỏ tệp chưa gửi?",
+  "uwFileDropBody": "Tệp \"{name}\" chưa tới máy chủ. Bỏ thì phải đính kèm lại từ đầu.",
+  "@uwFileDropBody": {"placeholders": {"name": {"type": "String"}}}
 }

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tmylink/src/app_scope.dart';
 import 'package:tmylink/src/bridge/generated/api/unit_sync.dart';
 import 'package:tmylink/src/data/directory_repository.dart' show ApiError;
 import 'package:tmylink/src/features/unit_work/unit_work_model.dart';
@@ -152,6 +153,8 @@ void main() {
     expect(_key('unit-file-out-t1-lai'), findsOneWidget);
     expect(_key('unit-alert'), findsNothing);
     await _tap(tester, _key('unit-file-drop-t1-lai'));
+    expect(e.outgoing, hasLength(1), reason: 'tệp chờ gửi có thể là bản duy nhất ⇒ hỏi lại');
+    await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
     expect(e.outgoing, isEmpty);
     expect(_key('unit-file-out-t1-lai'), findsNothing);
   });
@@ -183,6 +186,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(e.cancels, 1);
     expect(p.attachmentFiles.opened, isEmpty);
+  });
+
+  testWidgets('app khoá trong lúc tải ⇒ không ghi bản rõ, không mở tệp sau màn khoá', (tester) async {
+    final (e, p) = await _pump(tester, file: _file());
+    final lock = AppScope.of(tester.element(_key('unit-files'))).lock;
+    await lock.setPin('1357');
+    final gate = e.openGate = Completer<void>();
+    await tester.tap(_key('unit-file-open-$_fileId'));
+    await tester.pump();
+    lock.lock();
+    await tester.pump();
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(lock.locked, isTrue);
+    expect(p.attachmentFiles.opened, isEmpty);
+  });
+
+  testWidgets('bấm "Thôi tải" mà lõi chưa kịp huỷ ⇒ kết quả tới sau cũng không mở', (tester) async {
+    final (e, p) = await _pump(tester, file: _file());
+    final gate = e.openGate = Completer<void>();
+    await tester.tap(_key('unit-file-open-$_fileId'));
+    await tester.pump();
+    e.openGate = null;
+    await tester.tap(find.byTooltip('Thôi tải'));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(p.attachmentFiles.opened, isEmpty);
+  });
+
+  test('lượt chọn quá số tệp hoặc quá tổng cỡ bị từ chối trước khi đọc nội dung', () {
+    Matcher code(String c) => throwsA(isA<ApiError>().having((e) => e.code, 'code', c));
+    checkAttachmentsTotal(List.filled(20, 1));
+    expect(() => checkAttachmentsTotal(List.filled(21, 1)), code('attachment.too_many'));
+    expect(() => checkAttachmentsTotal(List.filled(4, 30 * 1024 * 1024)), code('attachment.document_full'));
   });
 
   testWidgets('văn thư xoá tệp ⇒ lệnh xoa_tep theo mã tệp, không base_version; văn bản "Chưa gửi"', (tester) async {

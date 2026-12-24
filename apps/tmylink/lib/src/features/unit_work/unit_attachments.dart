@@ -37,6 +37,9 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
   /// Tệp đang tải để mở/lưu.
   String? _opening;
 
+  /// Người dùng đã bấm "Thôi tải": lõi chưa kịp nghe lệnh huỷ thì kết quả tới sau cũng không được mở.
+  bool _cancelled = false;
+
   /// Nhắc văn bản mật một lần mỗi lần mở ngăn chi tiết.
   bool _warned = false;
 
@@ -49,12 +52,14 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
   }
 
   Future<void> _load(UnitRepository repo) async {
-    _loaded = repo.revision;
+    final want = _loaded = repo.revision;
     try {
       final f = await repo.files(widget.doc.id);
-      if (mounted) setState(() => _files = f);
+      // Lượt đọc cũ về muộn không đè lượt mới.
+      if (mounted && want == _loaded) setState(() => _files = f);
     } on Object {
-      // Bộ máy vừa dừng, hoặc văn bản vừa rời máy ⇒ ngăn chi tiết sẽ đổi theo.
+      // Bộ máy vừa dừng, hoặc văn bản vừa rời máy ⇒ ngăn chi tiết sẽ đổi theo; còn mở thì lần vẽ kế đọc lại.
+      if (want == _loaded) _loaded = -1;
     }
   }
 
@@ -102,6 +107,7 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
     setState(() => _adding = true);
     var added = 0;
     Object? firstError;
+    final failed = <String>[];
     try {
       final picked = await picker.pick(typeLabel: l.attachmentsFileType);
       if (widget.doc.fileCount + picked.length > maxAttachmentsPerDocument) {
@@ -113,6 +119,7 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
           added++;
         } on ApiError catch (e) {
           firstError ??= e;
+          failed.add(f.name);
         }
       }
     } on Object catch (e) {
@@ -120,7 +127,9 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
     }
     if (!mounted) return;
     setState(() => _adding = false);
-    if (firstError != null) {
+    if (firstError != null && added > 0) {
+      showWarning(context, l.uwFilePartial(added, failed.join(', '), describeError(l, firstError)));
+    } else if (firstError != null) {
       _report(firstError);
     } else if (added > 0) {
       showInfo(context, l.uwFileQueued(added));
@@ -128,11 +137,13 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
   }
 
   Future<void> _use(UnitRepository repo, UnitAttachment a, Future<void> Function(Uint8List data) then) async {
+    final lock = AppScope.of(context).lock;
+    _cancelled = false;
     setState(() => _opening = a.file.id);
     try {
       final data = await repo.openFile(widget.doc.id, a.file.id);
-      // Đã đóng ngăn, hoặc mất quyền/thu hồi trong lúc tải ⇒ không ghi bản rõ ra đĩa.
-      if (mounted && repo.running) await then(data);
+      // Đã đóng ngăn, thôi tải, app đã khoá, hoặc thu hồi trong lúc tải ⇒ không ghi bản rõ ra đĩa. Tệp vẫn nằm trong bản đệm mã hoá.
+      if (mounted && repo.running && !_cancelled && !lock.locked) await then(data);
     } on Object catch (e) {
       _report(e);
     } finally {
@@ -191,7 +202,10 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
             if (busy)
               IconButton(
                 tooltip: l.uwFileCancelOpen,
-                onPressed: repo.cancelOpen,
+                onPressed: () {
+                  _cancelled = true;
+                  repo.cancelOpen();
+                },
                 icon: const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
               )
             else ...[

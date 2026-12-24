@@ -660,8 +660,8 @@ impl UnitSync {
             .into_iter()
             .map(|t| UnitFile {
                 id: t.id,
+                mime: mime_theo_duoi(&t.ten),
                 name: t.ten,
-                mime: t.mime,
                 size: t.co,
                 uploader: t.nguoi_tai_len,
                 uploaded_at_ms: t.tai_len_luc,
@@ -718,10 +718,27 @@ impl UnitSync {
     }
 }
 
+/// Kiểu MIME theo đuôi tệp, không theo lời khai của máy chủ (hệ điều hành chọn app mở theo kiểu này).
+fn mime_theo_duoi(ten: &str) -> String {
+    let duoi = ten.rsplit_once('.').map_or("", |(_, d)| d).to_lowercase();
+    tmylink_core::attachment::kinds()
+        .iter()
+        .find(|k| k.ext == duoi)
+        .map_or("application/octet-stream", |k| k.mime)
+        .to_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use tmylink_sync::DanhTinh;
+
+    #[test]
+    fn mime_khong_theo_may_chu() {
+        assert_eq!(mime_theo_duoi("Kế hoạch.PDF"), "application/pdf");
+        assert_eq!(mime_theo_duoi("a.pdf.apk"), "application/octet-stream");
+        assert_eq!(mime_theo_duoi("khong-duoi"), "application/octet-stream");
+    }
 
     #[test]
     fn ma_kich_hoat_tu_lien_ket_va_chu_go() {

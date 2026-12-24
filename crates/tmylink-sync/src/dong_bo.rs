@@ -156,6 +156,15 @@ impl DieuKhien {
 
     /// Nội dung tệp: lấy từ bản đệm, chưa có thì tải. Bỏ future này ⇒ thôi tải.
     pub async fn mo_tep(&self, van_ban: &str, id: &str) -> KetQua<Vec<u8>> {
+        let than = self.lay_tep(van_ban, id).await?;
+        // Băm chỉ chứng minh đúng tệp máy chủ khai. Chạy lại bộ kiểm loại tệp trên máy: máy chủ bị chiếm cũng không đưa được `.lnk`, `.exe`
+        // hay tệp có macro tới tay hệ điều hành.
+        let ten = khoa(&self.ban_dem)?.ten_tep(van_ban, id)?;
+        crate::tep::kiem_mo(&ten, &than)?;
+        Ok(than)
+    }
+
+    async fn lay_tep(&self, van_ban: &str, id: &str) -> KetQua<Vec<u8>> {
         if let Some(t) = khoa(&self.ban_dem)?.doc_tep_dem(van_ban, id)? {
             return Ok(t);
         }

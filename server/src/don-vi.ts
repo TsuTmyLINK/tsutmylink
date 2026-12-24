@@ -114,7 +114,7 @@ export interface TongQuanDonVi {
   don_vi: { id: string; ten: string; cau_hinh_nhac: string };
   bo_phan: { id: string; ten: string; thu_tu: number; da_xoa: number }[];
   tai_khoan: { tai_khoan: BanGhi; thiet_bi: BanGhi[]; ma_cho: { het_han: number }[] }[];
-  // Dung lượng tệp đính kèm tính vào trần đơn vị (gồm tệp đã xoá chưa dọn khỏi R2) và số tệp đang dùng.
+  // Dung lượng tệp đính kèm tính vào trần đơn vị (gồm tệp đã xoá chưa dọn khỏi R2 và chỗ đang giữ, như `kiemTranTep`) và số tệp đang dùng.
   tep: { so: number; co: number; tran: number };
 }
 
@@ -1857,7 +1857,7 @@ export class DonVi extends DurableObject<Env> {
     const dv = this.sql.exec<{ id: string; ten: string; cau_hinh_nhac: string }>('SELECT id, ten, cau_hinh_nhac FROM don_vi').toArray()[0];
     if (dv === undefined) return null;
     const luc = Date.now();
-    const tep = this.sql.exec<{ so: number; co: number }>('SELECT coalesce(sum(da_xoa = 0), 0) AS so, coalesce(sum(co), 0) AS co FROM tep WHERE khoa_r2 IS NOT NULL').one();
+    const tep = this.sql.exec<{ so: number; co: number }>('SELECT coalesce(sum(da_xoa = 0), 0) AS so, coalesce(sum(co), 0) + (SELECT coalesce(sum(co), 0) FROM tep_cho) AS co FROM tep WHERE khoa_r2 IS NOT NULL').one();
     return {
       don_vi: dv,
       tep: { ...tep, tran: CO_MOI_DON_VI },

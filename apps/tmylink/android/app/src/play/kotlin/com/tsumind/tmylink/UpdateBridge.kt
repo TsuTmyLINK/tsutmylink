@@ -25,7 +25,7 @@ class UpdateBridge(private val activity: Activity) {
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int = Activity.RESULT_OK): Boolean {
-        if (requestCode != PLAY_REQUEST) return false
+        if (requestCode != RequestCode.PLAY_UPDATE.code) return false
         val r = pending ?: return true
         pending = null
         if (resultCode == Activity.RESULT_OK) r.success(true) else r.error("update.cancelled", "không cập nhật", null)
@@ -44,12 +44,8 @@ class UpdateBridge(private val activity: Activity) {
                 }
                 pending = result
                 @Suppress("DEPRECATION")
-                manager.startUpdateFlowForResult(info, activity, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE), PLAY_REQUEST)
+                manager.startUpdateFlowForResult(info, activity, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE), RequestCode.PLAY_UPDATE.code)
             }
             .addOnFailureListener { result.error("update.store", "không mở được cập nhật của cửa hàng", null) }
-    }
-
-    private companion object {
-        const val PLAY_REQUEST = 4129
     }
 }

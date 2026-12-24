@@ -1,16 +1,11 @@
 package com.tsumind.tmylink
 
-import java.io.File
-
 /**
  * Luật thuần (không gọi Android) của kênh tệp theo luồng (PLAN TT6 mốc C) - tách ra để test bằng JVM.
  */
 object FileRules {
     /** Thư mục con của `cache/` nhận bản chép của tệp người dùng chọn (xoá khi dùng xong, khi mở app, khi khoá app). */
     const val PICK_DIR = "tmylink-nhan"
-
-    /** Thư mục con của `cache/` app ghi bản sao lưu tạm trước khi chép tới nơi người dùng chọn. */
-    const val SAVE_DIR = "tmylink-sao-luu"
 
     /** Đuôi (chữ thường, không dấu chấm) của tên hiển thị; không có ⇒ chuỗi rỗng. */
     fun extensionOf(name: String): String {
@@ -33,12 +28,6 @@ object FileRules {
 
     /** Đã chép [copied] byte - vượt trần thì dừng ngay, xoá bản chép dở. */
     fun exceeds(copied: Long, limit: Long): Boolean = copied > limit
-
-    /** [file] nằm trong [root] (đã chuẩn hoá đường dẫn, chặn `..` và liên kết). */
-    fun isInside(root: File, file: File): Boolean {
-        val r = root.canonicalFile.path + File.separator
-        return file.canonicalFile.path.startsWith(r)
-    }
 
     /**
      * Tên lưu bản chép: giữ đuôi (để lõi đối chiếu loại tệp) nhưng phần tên là ngẫu nhiên - tên hiển thị do nhà cung cấp

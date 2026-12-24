@@ -4755,6 +4755,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tệp đính kèm trên máy: {count} tệp, {size}'**
   String settingsAttachmentUsage(int count, String size);
+
+  /// No description provided for @uwFilePartial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đính kèm {added} tệp. Không đính kèm được {names}: {reason}'**
+  String uwFilePartial(int added, String names, String reason);
+
+  /// No description provided for @uwFileDropTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ tệp chưa gửi?'**
+  String get uwFileDropTitle;
+
+  /// No description provided for @uwFileDropBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp \"{name}\" chưa tới máy chủ. Bỏ thì phải đính kèm lại từ đầu.'**
+  String uwFileDropBody(String name);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

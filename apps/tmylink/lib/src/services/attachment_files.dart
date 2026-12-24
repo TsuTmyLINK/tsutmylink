@@ -50,6 +50,16 @@ void checkAttachmentBeforeRead(String name, int size) {
   if (size > cap) throw const ApiError(code: 'attachment.too_large', detail: 'tệp vượt trần của loại tệp');
 }
 
+/// Kiểm số tệp + tổng cỡ của một lượt chọn TRƯỚC khi đọc: không nạp cả loạt tệp lớn vào bộ nhớ rồi mới từ chối.
+void checkAttachmentsTotal(List<int> sizes) {
+  if (sizes.length > maxAttachmentsPerDocument) {
+    throw const ApiError(code: 'attachment.too_many', detail: 'quá số tệp của một văn bản');
+  }
+  if (sizes.fold<int>(0, (a, b) => a + b) > maxAttachmentBytesPerDocument) {
+    throw const ApiError(code: 'attachment.document_full', detail: 'quá tổng cỡ của một văn bản');
+  }
+}
+
 const _mimeTypes = [
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -91,6 +101,12 @@ final class SystemAttachmentFiles implements AttachmentFiles {
   /// Android đọc cả tệp ở phía native rồi mới trả về.
   static const _stream = MethodChannel('com.tsumind.tmylink/tep');
 
+  /// Tăng ở mỗi lần dọn TRỌN (khoá app, thu hồi...). [open] đang ghi dở mà số này đổi ⇒ xoá bản vừa ghi, không mở.
+  static int _epoch = 0;
+
+  /// Đang chọn tệp qua kênh Android: khoá app lúc này không được xoá bản chép đang đọc ([pickStreamed] tự xoá khi xong).
+  static bool _picking = false;
+
   /// Thư mục con của thư mục tạm (Android: `cache/`, trùng đường dẫn khai ở `res/xml/file_paths.xml`).
   static const tempFolder = 'tmylink-xem';
 
@@ -106,6 +122,13 @@ final class SystemAttachmentFiles implements AttachmentFiles {
       throw const ApiError(code: 'file.unreadable', detail: 'không mở được hộp chọn tệp');
     }
     final out = <PickedAttachment>[];
+    try {
+      checkAttachmentsTotal([for (final f in files) await f.length()]);
+    } on ApiError {
+      rethrow;
+    } on Object {
+      throw const ApiError(code: 'file.unreadable', detail: 'không đọc được tệp');
+    }
     for (final f in files) {
       try {
         checkAttachmentBeforeRead(f.name, await f.length());
@@ -122,6 +145,15 @@ final class SystemAttachmentFiles implements AttachmentFiles {
   /// Chọn tệp qua kênh Android: tệp đã chép vào thư mục tạm riêng của app ⇒ đọc rồi xoá bản chép.
   @visibleForTesting
   static Future<List<PickedAttachment>> pickStreamed(MethodChannel channel) async {
+    _picking = true;
+    try {
+      return await _pickStreamed(channel);
+    } finally {
+      _picking = false;
+    }
+  }
+
+  static Future<List<PickedAttachment>> _pickStreamed(MethodChannel channel) async {
     final List<Object?>? got;
     try {
       got = await channel.invokeMethod<List<Object?>>('pick', {
@@ -140,6 +172,7 @@ final class SystemAttachmentFiles implements AttachmentFiles {
         (name: m['name']! as String, path: m['path']! as String, size: (m['size']! as num).toInt()),
     ];
     try {
+      checkAttachmentsTotal([for (final f in files) f.size]);
       for (final f in files) {
         checkAttachmentBeforeRead(f.name, f.size);
       }
@@ -163,6 +196,7 @@ final class SystemAttachmentFiles implements AttachmentFiles {
 
   @override
   Future<void> open(String name, String mime, Uint8List data) async {
+    final epoch = _epoch;
     try {
       // Mỗi lần mở một thư mục ngẫu nhiên: không đè tệp đang mở ở app khác, không đoán được đường dẫn.
       final rnd = Random.secure();
@@ -174,6 +208,10 @@ final class SystemAttachmentFiles implements AttachmentFiles {
       if (Platform.isWindows) {
         // Mark-of-the-Web (vùng Internet): Office mở ở Protected View, SmartScreen hỏi trước khi chạy macro/nội dung.
         await File('${file.path}:Zone.Identifier').writeAsString('[ZoneTransfer]\r\nZoneId=3\r\n', flush: true);
+      }
+      if (epoch != _epoch) {
+        await dir.delete(recursive: true);
+        return;
       }
       if (Platform.isAndroid) {
         final ok = await _android.invokeMethod<bool>('open', {'path': file.path, 'mime': mime});
@@ -192,7 +230,8 @@ final class SystemAttachmentFiles implements AttachmentFiles {
 
   @override
   Future<void> purge({Duration? olderThan}) async {
-    if (Platform.isAndroid && olderThan == null) {
+    if (olderThan == null) _epoch++;
+    if (Platform.isAndroid && olderThan == null && !_picking) {
       // Bản chép tệp vừa chọn mà app bị giết trước khi xoá.
       unawaited(_stream.invokeMethod<bool>('purge').onError((_, _) => false));
     }
