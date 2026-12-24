@@ -122,7 +122,7 @@ kiem(nk.some((x) => x.hanh_dong === 'kich_hoat') && nk.some((x) => x.hanh_dong =
 kiem(!JSON.stringify(nk).includes(tb.vt.ma), 'mã kích hoạt rõ không nằm trong kiểm toán');
 // Thu hồi bằng trang quản trị nghiệm thu ở mốc B (giao diện); ở đây kiểm thiết bị lạ.
 const la = await guiCong('/v1/phien/thach-thuc', { v: 1, thiet_bi: uuid7() });
-kiem(la.status === 401 && la.j.xoa_ban_dem === true, 'thiết bị lạ ⇒ 401 thu_hoi + xoa_ban_dem');
+kiem(la.status === 503 && la.j.xoa_ban_dem === undefined, 'thiết bị lạ ⇒ 503 tam_ngung, không ra lệnh xoá bản đệm');
 const tt = (await goi(`/thu/don-vi/${dv}`)).j.trang_thai;
 kiem(tt.chuoi_toan_ven === true, 'chuỗi băm kiểm toán toàn vẹn');
 
@@ -199,10 +199,10 @@ const pdf = (co) => {
   return p;
 };
 const bam = (x) => createHash('sha256').update(x).digest('hex');
-const guiTep = async (t, idTep, than, ten = 'báo cáo giả.pdf') => {
+const guiTep = async (t, idTep, than, ten = 'báo cáo giả.pdf', vanBan = vb4) => {
   const r = await fetch(`${GOC}/v1/tep/${idTep}`, {
     method: 'PUT',
-    headers: { authorization: `Bearer ${t.phien}`, 'x-van-ban': vb4, 'x-ten-tep': encodeURIComponent(ten), 'x-sha256': bam(than) },
+    headers: { authorization: `Bearer ${t.phien}`, 'x-van-ban': vanBan, 'x-ten-tep': encodeURIComponent(ten), 'x-sha256': bam(than) },
     body: than,
   });
   return { status: r.status, j: await r.json() };
@@ -235,5 +235,27 @@ const [f6] = await lenh(tb.vt, { loai: 'xoa_tep', id: lon6 });
 kiem(f6?.ket_qua === 'ap', 'văn thư xoá tệp 30 MiB (dọn khỏi R2 sau 30 ngày)');
 kiem((await goi(`/thu/don-vi/${dv}`)).j.trang_thai.chuoi_toan_ven === true, 'chuỗi kiểm toán toàn vẹn sau thao tác tệp');
 
-console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A (staging): ${soLoi} mục TRƯỢT`);
+// ---------- VB1: thùng rác (ADR-0023) ----------
+const docGet = async (t, duong) => {
+  const x = await fetch(`${GOC}${duong}`, { headers: { authorization: `Bearer ${t.phien}` } });
+  return x.json();
+};
+const vbRac = uuid7();
+await lenh(tb.ct, { loai: 'tao_van_ban', id: vbRac, du_lieu: { chieu: 'den', trich_yeu: 'Văn bản giả vào thùng rác', bo_phan_chu_tri: bp, nguoi_chu_tri: tk.cc } });
+const tepRac = uuid7();
+kiem((await guiTep(tb.cc, tepRac, pdf(5000), 'rac.pdf', vbRac)).status === 201, 'văn bản sắp xoá có tệp');
+const tuRac = (await goi(`/thu/don-vi/${dv}`)).j.trang_thai.seq;
+const thayRac = async (tu) => (await docGet(tb.cc, `/v1/thay-doi?tu=${tu}`)).thay_doi.filter((x) => x.id === vbRac).map((x) => x.loai).join();
+const mot = async (t, loai) => { const [k] = await lenh(t, { loai, id: vbRac, base_version: 1 }); return k?.ma_loi ?? k?.ket_qua; };
+kiem((await mot(tb.cc, 'xoa_van_ban')) === 'khong_du_quyen', 'công chức xoá văn bản ⇒ khong_du_quyen');
+kiem((await mot(tb.vt, 'xoa_van_ban')) === 'ap' && (await thayRac(tuRac)) === 'thu_hoi', 'văn thư xoá ⇒ máy công chức nhận thu_hoi');
+const racVt = (await docGet(tb.vt, '/v1/thung-rac')).van_ban.find((x) => x.id === vbRac);
+kiem(racVt?.xoa_han === false && (await docGet(tb.cc, '/v1/thung-rac')).van_ban.length === 0, 'thùng rác: văn thư thấy, công chức không thấy');
+kiem((await mot(tb.vt, 'khoi_phuc_van_ban')) === 'ap' && (await thayRac(tuRac)) === 'ban_ghi', 'khôi phục ⇒ văn bản về lại máy công chức');
+await mot(tb.vt, 'xoa_van_ban');
+kiem((await mot(tb.vt, 'xoa_han_van_ban')) === 'khong_du_quyen' && (await mot(tb.ct, 'xoa_han_van_ban')) === 'ap', 'chỉ lãnh đạo xoá hẳn được');
+kiem((await mot(tb.ct, 'khoi_phuc_van_ban')) === 'khong_tim_thay' && (await taiTep(tb.ct, tepRac)).status === 404 && (await thayRac(tuRac)) === 'xoa', 'xoá hẳn ⇒ không khôi phục được, tệp 404, máy nhận xoa');
+kiem((await goi(`/thu/don-vi/${dv}`)).j.trang_thai.chuoi_toan_ven === true, 'chuỗi kiểm toán toàn vẹn sau thùng rác');
+
+console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A + VB1 mốc A (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A + VB1 mốc A (staging): ${soLoi} mục TRƯỢT`);
 process.exit(soLoi === 0 ? 0 : 1);
