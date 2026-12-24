@@ -42,6 +42,8 @@ pub const NHIP_DA_TOI: Duration = Duration::from_secs(3);
 pub const NHIP_PING: Duration = Duration::from_secs(30);
 /// Không nhận gì (kể cả `pong`) trong chừng này ⇒ coi kết nối đã chết, nối lại.
 pub const IM_LANG_TOI_DA: Duration = Duration::from_secs(75);
+/// Bị [`DieuKhien::noi_ngay`] gọi lúc trực tuyến: chờ hồi đáp tối đa chừng này.
+pub const THU_TOI_DA: Duration = Duration::from_secs(8);
 /// Kéo `GET /v1/thay-doi` qua HTTP ít nhất một lần mỗi chừng này (TT4, việc TT3 chuyển sang): máy chủ chỉ đẩy qua WebSocket
 /// thay đổi thiết bị THẤY, nên thiết bị ít việc có con trỏ đứng yên tới khi tụt dưới điểm nén (`4409`/`410` ⇒ chụp lại cả
 /// bản đệm). Lượt kéo dời con trỏ qua cả thay đổi không thấy (`den`). Kiểm ở đầu mỗi lượt nối (đổi phiên mỗi
@@ -94,6 +96,7 @@ pub enum SuKien {
 pub struct DieuKhien {
     ban_dem: Arc<Mutex<BanDem>>,
     co_lenh: Arc<Notify>,
+    noi_ngay: Arc<Notify>,
     dung: Arc<watch::Sender<bool>>,
 }
 
@@ -125,6 +128,12 @@ impl DieuKhien {
         self.co_lenh.notify_one();
     }
 
+    /// Đang lùi dần sau lỗi mạng ⇒ thử nối ngay, không chờ hết hạn. Đang trực tuyến ⇒ `ping` ngay, không ai đáp trong
+    /// [`THU_TOI_DA`] thì coi là kết nối đã chết (máy vừa ngủ dậy). Đang nối ⇒ không làm gì.
+    pub fn noi_ngay(&self) {
+        self.noi_ngay.notify_waiters();
+    }
+
     /// Dừng bộ máy (đóng WebSocket bình thường).
     pub fn dung(&self) {
         let _ = self.dung.send(true);
@@ -145,6 +154,7 @@ pub struct DongBo<M: Mang, K: KyThietBi> {
     ban_dem: Arc<Mutex<BanDem>>,
     bao: mpsc::UnboundedSender<SuKien>,
     co_lenh: Arc<Notify>,
+    noi_ngay: Arc<Notify>,
     dung: watch::Receiver<bool>,
     phien: Option<PhienDung>,
     lui: LuiDan,
@@ -190,6 +200,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         let dk = DieuKhien {
             ban_dem: Arc::new(Mutex::new(ban_dem)),
             co_lenh: Arc::new(Notify::new()),
+            noi_ngay: Arc::new(Notify::new()),
             dung: Arc::new(dung_tx),
         };
         let s = Self {
@@ -199,6 +210,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             ban_dem: dk.ban_dem.clone(),
             bao,
             co_lenh: dk.co_lenh.clone(),
+            noi_ngay: dk.noi_ngay.clone(),
             dung: dung_rx,
             phien: None,
             lui: LuiDan::mac_dinh(),
@@ -335,6 +347,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             let mut dung = self.dung.clone();
             tokio::select! {
                 () = sleep(cho) => {}
+                // Máy chủ bảo chờ (`Retry-After`) thì không cắt ngang.
+                () = self.noi_ngay.notified(), if cho_may_chu.is_none() => {}
                 _ = dung.wait_for(|d| *d) => return Ok(()),
             }
         }
@@ -438,6 +452,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             Lenh,
             DoiPhien,
             DaToi,
+            Thu,
+            KhongDap,
             Dung,
         }
         // Kết nối mới: máy chủ có thể chưa áp lần gửi trên kết nối cũ ⇒ được gửi lại mọi mã còn trống `toi_luc`.
@@ -447,6 +463,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         let mut ping = Instant::now() + NHIP_PING;
         let mut nhan_cuoi = Instant::now();
         let mut dung = self.dung.clone();
+        let noi_ngay = self.noi_ngay.clone();
+        let mut han_dap: Option<Instant> = None;
         loop {
             let viec = tokio::select! {
                 r = ws.nhan() => Viec::Nhan(r),
@@ -454,11 +472,14 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 () = self.co_lenh.notified() => Viec::Lenh,
                 () = sleep_until(doi_phien) => Viec::DoiPhien,
                 () = sleep_until(bao_sau.unwrap_or(doi_phien)), if bao_sau.is_some() => Viec::DaToi,
+                () = noi_ngay.notified() => Viec::Thu,
+                () = sleep_until(han_dap.unwrap_or(doi_phien)), if han_dap.is_some() => Viec::KhongDap,
                 _ = dung.wait_for(|d| *d) => Viec::Dung,
             };
             match viec {
                 Viec::Nhan(r) => {
                     nhan_cuoi = Instant::now();
+                    han_dap = None;
                     match r? {
                         SuKienWs::VanBan(t) => {
                             if let ThongDiepWs::ThayDoi(trang) = doc_ws(&t)? {
@@ -481,7 +502,16 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                     ws.gui("ping").await?;
                     ping = Instant::now() + NHIP_PING;
                 }
-                Viec::Lenh => self.gui_het_lenh(phien).await?,
+                Viec::Thu => {
+                    ws.gui("ping").await?;
+                    han_dap = han_dap.or(Some(Instant::now() + THU_TOI_DA));
+                }
+                Viec::KhongDap => return Err(Loi::Mang("im_lang".into())),
+                Viec::Lenh => {
+                    self.gui_het_lenh(phien).await?;
+                    // Gửi lâu trên mạng chậm: hồi đáp có thể đã nằm sẵn ⇒ tính lại hạn, không báo chết nhầm.
+                    han_dap = han_dap.map(|_| Instant::now() + THU_TOI_DA);
+                }
                 Viec::DaToi => bao_sau = self.bao_da_toi(ws).await?,
                 Viec::DoiPhien => {
                     self.phien = None;

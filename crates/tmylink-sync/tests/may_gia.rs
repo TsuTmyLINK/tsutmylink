@@ -889,6 +889,40 @@ async fn ws_4400_lui_dan_roi_noi_lai_khong_dung() {
     assert!(t.dung_va_cho().await.is_ok());
 }
 
+/// TT5 B3c: thúc lúc "trực tuyến" mà kết nối đã chết lặng ⇒ phát hiện trong vài giây, không chờ hết 75 giây im lặng.
+#[tokio::test(start_paused = true)]
+async fn noi_ngay_phat_hien_ket_noi_chet_lang() {
+    let mut t = dung(&[], Box::new(khong_co), vec![Ok(vec![]), Ok(vec![])]);
+    t.cho(truc_tuyen).await;
+    tokio::time::sleep(Duration::from_millis(10)).await;
+    let luc = tokio::time::Instant::now();
+    t.dk.noi_ngay();
+    t.cho(truc_tuyen).await;
+    assert!(luc.elapsed() < Duration::from_secs(12), "{:?}", luc.elapsed());
+    assert_eq!(t.may.dem("WS "), 2);
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
+/// TT5 B3c: tác vụ nền thúc bộ máy đang lùi dần ⇒ nối lại ngay, không chờ hết hạn lùi.
+#[tokio::test(start_paused = true)]
+async fn noi_ngay_cat_ngang_lui_dan() {
+    let mut t = dung_voi(
+        &[],
+        Box::new(khong_co),
+        vec![Ok(vec![SuKienWs::Dong(Some(4400))]), Ok(vec![])],
+        Some(0),
+        |b| b.voi_lui_dan(LuiDan::moi(Duration::from_hours(9), Duration::from_hours(9))),
+    );
+    t.cho(|s| matches!(s, SuKien::KetNoi(TrangThai::NgoaiTuyen { .. })))
+        .await;
+    tokio::time::sleep(Duration::from_millis(10)).await;
+    let luc = tokio::time::Instant::now();
+    t.dk.noi_ngay();
+    t.cho(truc_tuyen).await;
+    assert!(luc.elapsed() < Duration::from_secs(1), "{:?}", luc.elapsed());
+    assert!(t.dung_va_cho().await.is_ok());
+}
+
 /// TT5 B3: mỗi lượt nối dọn nhắc cũ hơn 60 ngày (máy chủ xoá không gửi `xoa`) và báo giao diện vẽ lại; nhắc mới giữ.
 #[tokio::test(start_paused = true)]
 async fn moi_luot_noi_don_nhac_cu_va_bao_du_lieu_doi() {

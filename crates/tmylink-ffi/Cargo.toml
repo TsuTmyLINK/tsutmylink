@@ -18,7 +18,7 @@ flutter_rust_bridge = "=2.13.0"
 # Nhập/xuất sổ văn bản CSV/XLSX (P5) + giám sát truy cập chỉ HEAD (P6, ADR-0007).
 tmylink-core = { workspace = true, features = ["tabular", "monitor"] }
 # Runtime riêng cho lượt kiểm mạng (đồng bộ với cầu: hàm chạy trên nhóm luồng của flutter_rust_bridge).
-tokio = { workspace = true, features = ["rt-multi-thread"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "sync"] }
 argon2 = { version = "0.6.0", default-features = false, features = ["alloc"] }
 subtle = "2.6.1"
 zeroize.workspace = true
@@ -36,7 +36,7 @@ qrcode = { version = "0.15.0", default-features = false }
 rqrr = { version = "0.11.0", default-features = false }
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"] }
 tempfile.workspace = true
 sha2.workspace = true
 rusqlite.workspace = true

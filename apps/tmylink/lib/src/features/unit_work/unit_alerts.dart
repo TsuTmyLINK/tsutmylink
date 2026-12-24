@@ -329,7 +329,7 @@ final class SettingsUnitAlertStore implements UnitAlertStore {
   final SettingsStore settings;
 
   @override
-  Future<String?> read() async => settings.unitAlertLedger;
+  Future<String?> read() => settings.readUnitAlertLedger();
 
   @override
   Future<void> write(String? value) => settings.setUnitAlertLedger(value);

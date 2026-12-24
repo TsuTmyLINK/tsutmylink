@@ -20,6 +20,9 @@ abstract final class UnitSecretKeys {
 
   /// Hồ sơ đã kích hoạt (JSON: thiết bị, tài khoản, đơn vị, họ tên, tên đơn vị) - dữ liệu cá nhân nên để kho bí mật.
   static const profile = 'tmylink.unit_profile.v1';
+
+  /// Có mặt ⇒ đang dọn dữ liệu đơn vị (rời/thu hồi); còn lại lúc mở app ⇒ lượt dọn trước bị cắt giữa chừng.
+  static const wiping = 'tmylink.unit_wiping.v1';
 }
 
 /// Thiết bị đã kích hoạt.
@@ -117,6 +120,10 @@ abstract interface class UnitActivator {
   /// Máy còn dữ liệu chế độ Đơn vị (hồ sơ HOẶC khoá bản đệm) - kể cả khi hồ sơ hỏng. Dùng để chặn tắt khoá app.
   Future<bool> hasLocalData();
 
+  /// Dọn nốt khi lượt dọn trước (rời/thu hồi) bị cắt giữa chừng. Chỉ dựa vào dấu [UnitSecretKeys.wiping], KHÔNG suy từ việc hồ sơ đọc
+  /// ra rỗng: kho khoá lỗi tạm thời không được làm mất dữ liệu còn tốt.
+  Future<void> finishInterruptedWipe();
+
   /// Người dùng xác nhận họ tên + đơn vị.
   Future<UnitProfile> confirm();
 
@@ -180,6 +187,19 @@ final class RustUnitActivator implements UnitActivator {
   Future<bool> hasLocalData() async =>
       await storage.read(UnitSecretKeys.profile) != null || await storage.read(UnitSecretKeys.dbKey) != null;
 
+  /// Kích hoạt, rời, dọn nốt chạy lần lượt: lượt dọn muộn không được xoá khoá của lần kích hoạt vừa bắt đầu.
+  Future<void> _queue = Future.value();
+  Future<T> _serial<T>(Future<T> Function() run) {
+    final r = _queue.then((_) => run());
+    _queue = r.then((_) {}, onError: (Object _) {});
+    return r;
+  }
+
+  @override
+  Future<void> finishInterruptedWipe() => _serial(() async {
+    if (await storage.read(UnitSecretKeys.wiping) != null) await _cleanup();
+  });
+
   @override
   Future<UnitProfile> confirm() async {
     final p = await current();
@@ -190,12 +210,16 @@ final class RustUnitActivator implements UnitActivator {
   }
 
   @override
-  Future<UnitProfile> activate(String code) async {
-    if (await hasLocalData()) throw StateError('đã kích hoạt');
+  Future<UnitProfile> activate(String code) => _serial(() => _activateOnce(code));
+
+  Future<UnitProfile> _activateOnce(String code) async {
+    if (await storage.read(UnitSecretKeys.profile) != null) throw StateError('đã kích hoạt');
     if (!await lockEnabled()) throw const UnitLockRequired();
     try {
-      // Bản đệm cũ dở dang (lần kích hoạt trước hỏng giữa chừng) ⇒ xoá trước: lõi chỉ kích hoạt bản đệm MỚI.
+      // Bản đệm cũ dở dang (lần kích hoạt trước hỏng, hoặc app bị giết giữa lúc dọn khi rời/thu hồi: hồ sơ đã xoá mà khoá còn - khoá
+      // được sinh mới và ghi đè bên dưới) ⇒ xoá trước: lõi chỉ kích hoạt bản đệm MỚI.
       await _wipe(cachePath);
+      await storage.delete(UnitSecretKeys.wiping);
       final key = await keys.create();
       final dbKey = await _newDbKey();
       await storage.write(UnitSecretKeys.dbKey, base64Encode(dbKey));
@@ -235,11 +259,16 @@ final class RustUnitActivator implements UnitActivator {
   }
 
   @override
-  Future<void> leave() => _cleanup(strict: true);
+  Future<void> leave() => _serial(() => _cleanup(strict: true));
 
-  /// Dọn theo thứ tự hồ sơ ⇒ bản đệm ⇒ khoá. `strict`: báo lỗi bước đầu tiên hỏng (vẫn làm các bước sau).
+  /// Dọn theo thứ tự dấu ⇒ hồ sơ ⇒ bản đệm ⇒ khoá ⇒ gỡ dấu (chỉ khi mọi bước xong; còn dấu thì lần mở app sau dọn nốt). `strict`: báo lỗi bước đầu tiên hỏng (vẫn làm các bước sau).
   Future<void> _cleanup({bool strict = false}) async {
     Object? first;
+    try {
+      await storage.write(UnitSecretKeys.wiping, '1');
+    } on Object {
+      // Không ghi được dấu vẫn phải xoá.
+    }
     for (final step in <Future<void> Function()>[
       () => storage.delete(UnitSecretKeys.profile),
       () => _wipe(cachePath),
@@ -250,6 +279,13 @@ final class RustUnitActivator implements UnitActivator {
         await step();
       } on Object catch (e) {
         first ??= e;
+      }
+    }
+    if (first == null) {
+      try {
+        await storage.delete(UnitSecretKeys.wiping);
+      } on Object {
+        // Còn dấu ⇒ lần sau dọn lại, vô hại.
       }
     }
     if (strict && first != null) throw first;

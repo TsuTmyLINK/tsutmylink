@@ -4,6 +4,7 @@
 //! bởi `scripts/gen-bridge.sh` - KHÔNG sửa tay; CI sinh lại và so `git diff`.
 
 pub mod api;
+mod doc_quyen;
 #[allow(
     missing_docs,
     unsafe_code,

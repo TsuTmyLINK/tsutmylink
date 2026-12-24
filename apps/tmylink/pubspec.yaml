@@ -18,6 +18,9 @@ dependencies:
   flutter_rust_bridge: 2.13.0
   tmylink_ffi:
     path: rust_builder
+  # Kênh khoá thiết bị (Android Keystore) cho cả engine nền (TT5 B3c).
+  tmylink_device_key:
+    path: device_key
   # Giao diện dùng chung TsuMIND: theme thanh điều hướng an toàn tương phản (DESIGN_SYSTEM.md mục 1).
   tsumind_ui:
     git:
@@ -31,6 +34,7 @@ dependencies:
   # AndroidAuthMessages: chữ tiếng Việt cho hộp sinh trắc (local_auth không xuất lại) - KN-0057.
   local_auth_android: ^2.4.0
   shared_preferences: ^2.5.6
+  shared_preferences_platform_interface: ^2.4.2
   path_provider: ^2.1.7
   # Chọn tệp gói cấu hình `.tmypack`.
   file_selector: ^1.1.0

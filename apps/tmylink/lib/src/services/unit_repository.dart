@@ -48,7 +48,25 @@ final class RustUnitEngine implements UnitEngine {
     required String cachePath,
     required List<int> dbKey,
     required Future<Uint8List> Function(Uint8List data) sign,
-  }) async => RustUnitEngine._(await rust.UnitSync.open(env: env, cachePath: cachePath, dbKey: dbKey, sign: sign));
+  }) => _openAs(false, env, cachePath, dbKey, sign);
+
+  /// Cho tác vụ nền: giao diện đang giữ bản đệm ⇒ `ApiError` `unit.busy` (lõi `doc_quyen.rs`).
+  static Future<UnitEngine> openBackground({
+    required rust.UnitEnv env,
+    required String cachePath,
+    required List<int> dbKey,
+    required Future<Uint8List> Function(Uint8List data) sign,
+  }) => _openAs(true, env, cachePath, dbKey, sign);
+
+  static Future<UnitEngine> _openAs(
+    bool background,
+    rust.UnitEnv env,
+    String cachePath,
+    List<int> dbKey,
+    Future<Uint8List> Function(Uint8List data) sign,
+  ) async => RustUnitEngine._(
+    await rust.UnitSync.open(env: env, cachePath: cachePath, dbKey: dbKey, background: background, sign: sign),
+  );
 
   @override
   Stream<rust.UnitEvent> events() => _s.events();
@@ -213,6 +231,9 @@ final class UnitRepository extends ChangeNotifier {
   /// Chờ bộ máy báo `stopped` tối đa chừng này khi dừng (rồi vẫn nhả đối tượng).
   final Duration stopTimeout;
 
+  /// Chạy ngay trước khi xoá dữ liệu vì bị thu hồi (tác vụ nền ghi cờ báo người dùng: tiến trình có thể bị giết giữa lúc xoá).
+  Future<void> Function()? beforeRevokedWipe;
+
   UnitStatus _status = const UnitStatus(UnitPhase.inactive);
   int _revision = 0;
   UnitEngine? _engine;
@@ -228,6 +249,10 @@ final class UnitRepository extends ChangeNotifier {
   Future<void>? _stopping;
 
   UnitStatus get status => _status;
+
+  /// Mã lỗi của lần ký gần nhất (`device_key.*`); null khi ký được.
+  String? get lastSignError => _lastSignError;
+  String? _lastSignError;
 
   /// Tăng mỗi khi bản đệm hoặc hàng đợi lệnh đổi.
   int get revision => _revision;
@@ -298,15 +323,18 @@ final class UnitRepository extends ChangeNotifier {
   /// Ký thách thức phiên. Lõi Rust chờ hàm này; thất bại PHẢI trả rỗng, không ném.
   Future<Uint8List> _sign(Uint8List data) async {
     try {
-      return await keys.sign(data);
+      final signature = await keys.sign(data);
+      _lastSignError = null;
+      return signature;
     } on DeviceKeyException catch (e) {
+      _lastSignError = e.code;
       switch (e.code) {
         case 'device_key.auth_required':
           _haltWith(const UnitStatus(UnitPhase.authRequired));
         case 'device_key.invalidated' || 'device_key.missing':
           _haltWith(UnitStatus(UnitPhase.keyLost, code: e.code));
         default:
-        // Lỗi tạm của kho khoá ⇒ lõi lùi dần rồi thử lại.
+        // Lỗi tạm của kho khoá (máy đang khoá màn hình `device_key.locked`...) ⇒ lõi lùi dần rồi thử lại.
       }
       return Uint8List(0);
     } on Object {
@@ -375,6 +403,11 @@ final class UnitRepository extends ChangeNotifier {
     engine.dispose();
     final halt = _halt ?? const UnitStatus(UnitPhase.inactive);
     if (halt.phase == UnitPhase.revoked) {
+      try {
+        await beforeRevokedWipe?.call();
+      } on Object {
+        // Không chặn việc xoá.
+      }
       try {
         await activator.leave();
       } on Object {
@@ -623,6 +656,9 @@ final class UnitSyncActivator implements UnitActivator {
 
   @override
   Future<bool> hasLocalData() => inner.hasLocalData();
+
+  @override
+  Future<void> finishInterruptedWipe() => inner.finishInterruptedWipe();
 
   @override
   Future<UnitProfile> activate(String code) => inner.activate(code);

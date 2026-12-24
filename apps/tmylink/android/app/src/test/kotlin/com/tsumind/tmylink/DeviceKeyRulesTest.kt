@@ -26,6 +26,14 @@ class DeviceKeyRulesTest {
     }
 
     @Test
+    fun mayDangKhoaKhongPhaiHetHanXacThuc() {
+        assertEquals("device_key.locked", DeviceKeyRules.refusedCode(deviceLocked = true, notAuthenticated = true))
+        assertEquals("device_key.locked", DeviceKeyRules.refusedCode(deviceLocked = true, notAuthenticated = false))
+        assertEquals("device_key.auth_required", DeviceKeyRules.refusedCode(deviceLocked = false, notAuthenticated = true))
+        assertEquals("device_key.os", DeviceKeyRules.refusedCode(deviceLocked = false, notAuthenticated = false))
+    }
+
+    @Test
     fun hanXacThucMotBuoiLamViec() {
         assertEquals(14_400, DeviceKeyRules.AUTH_SECONDS)
     }

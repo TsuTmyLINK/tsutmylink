@@ -32,6 +32,8 @@ import '../services/system_badge.dart';
 import '../services/system_directory.dart';
 import '../services/table_files.dart';
 import '../services/tray_icon.dart';
+import '../services/unit_background.dart';
+import '../services/unit_background_native.dart';
 import '../services/unit_mode.dart';
 import '../services/unit_repository.dart';
 import '../services/update_gate.dart';
@@ -112,6 +114,8 @@ final class _NativeBindings implements PlatformBindings {
   final DeviceGuard guard = ChannelDeviceGuard.forPlatform();
   @override
   final AppWindow window = Platform.isAndroid ? const ChannelAppWindow() : const NoAppWindow();
+  @override
+  final UnitBackground unitBackground = platformUnitBackground();
   @override
   late final UnitActivator? unit = switch ((_unitActivator, unitData)) {
     (final a?, final d?) => UnitSyncActivator(a, d),

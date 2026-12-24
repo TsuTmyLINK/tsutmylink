@@ -1,0 +1,19 @@
+name: tmylink_device_key
+description: "Kênh khoá thiết bị chế độ Đơn vị (Android Keystore) - plugin nội bộ để engine nền của WorkManager cũng có kênh này."
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+  flutter: '>=3.50.3'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.tsumind.tmylink
+        pluginClass: DeviceKeyPlugin

@@ -66,6 +66,7 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Đọc hồ sơ / mở đồng bộ lỗi tạm thời ⇒ thử lại, giãn dần.
   Timer? _unitRetry;
+  AppLifecycleListener? _lifecycle;
   int _unitRetries = 0;
 
   @override
@@ -92,6 +93,7 @@ class _HomeShellState extends State<HomeShell> {
       } else {
         unawaited(_syncTray(active: false, quit: true));
       }
+      _lifecycle = AppLifecycleListener(onResume: () => unawaited(_onResume()));
       _tray = AppScope.of(context).platform.tray..windowVisible.addListener(_onTrayWindow);
       _lock = AppScope.of(context).lock..addListener(_showRevoked);
       _settings = AppScope.of(context).settings..addListener(_onSettings);
@@ -140,6 +142,7 @@ class _HomeShellState extends State<HomeShell> {
       unawaited(AppScope.of(context).settings.setUnitRevokedUnread(true));
       _showRevoked();
     }
+    if (_temporary(data.status)) _retryUnit();
     final stopped = switch (phase) {
       UnitPhase.failed || UnitPhase.keyLost || UnitPhase.replaced || UnitPhase.authRequired => true,
       _ => false,
@@ -166,6 +169,10 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  /// Android: lượt nền chưa nhả bản đệm, hoặc đang dọn dữ liệu vì thu hồi ⇒ đọc lại hồ sơ + thử mở lại sau.
+  static bool _temporary(UnitStatus s) =>
+      s.phase == UnitPhase.failed && (s.code == 'unit.busy' || s.code == 'unit.not_activated');
+
   void _retryUnit() {
     if (!mounted || (_unitRetry?.isActive ?? false)) return;
     final seconds = (5 << _unitRetries).clamp(5, 300);
@@ -177,7 +184,9 @@ class _HomeShellState extends State<HomeShell> {
       final data = _unitData;
       if (data == null || data.running) return;
       final phase = data.status.phase;
-      if (phase == UnitPhase.inactive || phase == UnitPhase.connecting) unawaited(_startUnit());
+      if (phase == UnitPhase.inactive || phase == UnitPhase.connecting || _temporary(data.status)) {
+        unawaited(_startUnit());
+      }
     });
   }
 
@@ -185,11 +194,37 @@ class _HomeShellState extends State<HomeShell> {
   /// Ghi lại mục khởi động mỗi lần mở app: thư mục cài có thể đã đổi.
   Future<void> _syncTray({required bool active, bool quit = false}) async {
     final scope = AppScope.of(context);
+    // Android: đồng bộ nền theo WorkManager khi app đóng (B3c). Lỗi lịch của hệ điều hành không được chặn chế độ Đơn vị.
+    unawaited(scope.platform.unitBackground.setEnabled(active).onError((_, _) {}));
     final tray = scope.platform.tray;
     if (!tray.supported) return;
     await tray.setEnabled(active);
     await tray.setAutostart(active && scope.settings.unitAutostart);
     if (quit) await tray.quitIfNeverShown();
+  }
+
+  /// Quay lại app khi đồng bộ của giao diện KHÔNG chạy (vd. cần xác thực lại): tác vụ nền có thể đã ghi sổ thông báo, hoặc đã xử lý thu hồi.
+  Future<void> _onResume() async {
+    final data = _unitData;
+    final settings = _settings;
+    if (data == null || settings == null || data.running) return;
+    final UnitProfile? profile;
+    try {
+      await settings.syncRevokedFromDisk();
+      profile = await data.activator.current();
+    } on Object {
+      return;
+    }
+    if (!mounted) return;
+    if (profile == null && _unit != null) {
+      // Hồ sơ đã bị xoá ở lượt nền ⇒ đưa lớp dữ liệu về `inactive` rồi dọn giao diện đơn vị.
+      await _startUnit();
+      if (mounted) await _loadUnitProfile();
+    } else if (profile != null && profile.confirmed && data.status.phase == UnitPhase.inactive) {
+      // Bộ máy dừng mà không có lý do cần người dùng xử lý (vd. tiến trình bị đóng băng lúc đang mở) ⇒ mở lại.
+      unawaited(_startUnit());
+    }
+    _showRevoked();
   }
 
   /// Lần đầu thu xuống khay ⇒ báo một lần để người dùng biết app còn chạy và cách tắt hẳn.
@@ -218,7 +253,10 @@ class _HomeShellState extends State<HomeShell> {
     if (unit == null || data == null) return;
     UnitProfile? profile;
     try {
+      await unit.finishInterruptedWipe();
       profile = await unit.current();
+      // Mở app đúng lúc lượt nền vừa xử lý thu hồi ⇒ nhận cờ để báo ngay.
+      if (profile == null) await _settings?.syncRevokedFromDisk();
     } on Object {
       // Lỗi đọc tạm thời KHÔNG phải đã rời đơn vị: giữ nguyên trang, thông báo, khay; thử lại sau.
       _retryUnit();
@@ -228,6 +266,7 @@ class _HomeShellState extends State<HomeShell> {
     final p = profile != null && profile.confirmed ? profile : null;
     if (p != null && _unit != null && _unitProfile?.account == p.account) return;
     unawaited(_syncTray(active: p != null, quit: p == null && _unit == null && _unitPhase != UnitPhase.revoked));
+    if (profile == null) _showRevoked();
     if (p == null && _unit == null) {
       // Thu hồi / rời đơn vị lúc app đóng: sổ + lịch nhắc cũ còn lại ⇒ dọn.
       final scope = AppScope.of(context);
@@ -360,6 +399,7 @@ class _HomeShellState extends State<HomeShell> {
   void dispose() {
     _openDocuments?.removeListener(_showDocuments);
     _openDashboard?.removeListener(_showDashboard);
+    _lifecycle?.dispose();
     _unitData?.removeListener(_onUnitStatus);
     _settings?.removeListener(_onSettings);
     _tray?.windowVisible.removeListener(_onTrayWindow);

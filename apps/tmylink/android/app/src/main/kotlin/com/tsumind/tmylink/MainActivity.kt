@@ -99,8 +99,9 @@ class MainActivity : FlutterFragmentActivity() {
         // Chống chụp màn hình + tự kiểm bản chính thức (P11).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/guard")
             .setMethodCallHandler { call, result -> guard.handle(call, result) }
-        // Khoá thiết bị chế độ Đơn vị (TT4, THREAT_MODEL T53): Android Keystore, khoá riêng không rời kho.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/device_key")
+        // Khoá thiết bị chế độ Đơn vị (TT4, THREAT_MODEL T53): Android Keystore, khoá riêng không rời kho. Kênh do `DeviceKeyPlugin` đăng ký
+        // (cả engine nền); ở đây THAY bộ xử lý (sau `super`) để thêm `authenticate` - việc duy nhất cần activity.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DeviceKey.CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "authenticate") {
                     confirmCredential(call.argument<String>("title"), call.argument<String>("reason"), result)

@@ -13,6 +13,7 @@ import 'key_storage.dart';
 import 'monitor_service.dart';
 import 'reminder_notifier_native.dart';
 import 'settings_store.dart';
+import 'unit_background_native.dart';
 
 /// Tên tệp kho (SQLCipher v4) trong thư mục hỗ trợ của app - dùng chung cho app và tác vụ nền.
 const dbFileName = 'tmylink.db';
@@ -65,30 +66,44 @@ final class WorkManagerMonitorBackground implements MonitorBackground {
 /// `true` (không để hệ điều hành thử lại dồn dập - lượt kế theo chu kỳ).
 @pragma('vm:entry-point')
 void monitorCallbackDispatcher() {
-  Workmanager().executeTask((task, input) async {
-    if (task != _taskName) return true;
-    DirectoryHandle? h;
-    try {
-      WidgetsFlutterBinding.ensureInitialized();
-      await RustLib.init();
-      final path = await dbPath();
-      if (!storeExists(path: path)) return true;
-      final stored = await SecureKeyStorage().read(SecretKeys.dbKey);
-      if (stored == null) return true;
-      h = await DirectoryHandle.open(path: path, dbKey: base64Decode(stored), create: false);
-      // Công tắc tổng ở kho: đã tắt ⇒ lõi trả 0 lượt, không gửi gì (lịch còn sót cũng vô hại).
-      final prefs = await SharedPreferences.getInstance();
-      final r = await h.runDueChecks(
-        intervalMin: SettingsStore.readMonitorInterval(prefs),
-        slowMs: SettingsStore.readMonitorSlow(prefs),
-      );
-      final l = lookupAppLocalizations(SettingsStore.appLocale);
-      await notifyMonitorEvents(LocalReminderNotifier(), l, r.events);
-    } on Object {
-      // Không ghi log nội dung (URL, tên hệ thống) ra logcat.
-    } finally {
-      h?.dispose();
-    }
-    return true;
-  });
+  Workmanager().executeTask(
+    (task, input) async {
+      if (task == unitTaskName) {
+        try {
+          WidgetsFlutterBinding.ensureInitialized();
+          await runUnitTask();
+        } on Object {
+          // Không ghi log; lượt kế theo chu kỳ.
+        }
+        return true;
+      }
+      if (task != _taskName) return true;
+      DirectoryHandle? h;
+      try {
+        WidgetsFlutterBinding.ensureInitialized();
+        await RustLib.init();
+        final path = await dbPath();
+        if (!storeExists(path: path)) return true;
+        final stored = await SecureKeyStorage().read(SecretKeys.dbKey);
+        if (stored == null) return true;
+        h = await DirectoryHandle.open(path: path, dbKey: base64Decode(stored), create: false);
+        // Công tắc tổng ở kho: đã tắt ⇒ lõi trả 0 lượt, không gửi gì (lịch còn sót cũng vô hại).
+        final prefs = await SharedPreferences.getInstance();
+        final r = await h.runDueChecks(
+          intervalMin: SettingsStore.readMonitorInterval(prefs),
+          slowMs: SettingsStore.readMonitorSlow(prefs),
+        );
+        final l = lookupAppLocalizations(SettingsStore.appLocale);
+        await notifyMonitorEvents(LocalReminderNotifier(), l, r.events);
+      } on Object {
+        // Không ghi log nội dung (URL, tên hệ thống) ra logcat.
+      } finally {
+        h?.dispose();
+      }
+      return true;
+    },
+    onTaskStopped: (task, _) async {
+      if (task == unitTaskName) await stopUnitTask();
+    },
+  );
 }
