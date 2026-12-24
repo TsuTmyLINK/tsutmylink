@@ -18,6 +18,9 @@ dependencies:
   flutter_rust_bridge: 2.13.0
   tmylink_ffi:
     path: rust_builder
+  # Kênh khoá thiết bị (Android Keystore) cho cả engine nền (TT5 B3c).
+  tmylink_device_key:
+    path: device_key
   # Giao diện dùng chung TsuMIND: theme thanh điều hướng an toàn tương phản (DESIGN_SYSTEM.md mục 1).
   tsumind_ui:
     git:

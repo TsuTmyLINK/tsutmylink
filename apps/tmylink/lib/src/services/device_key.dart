@@ -12,7 +12,7 @@ const unitDeviceKeyName = 'tmylink.unit_device_key.v1';
 final class DeviceKeyException implements Exception {
   const DeviceKeyException(this.code);
 
-  /// `device_key.unsupported` | `no_lock_screen` | `auth_required` | `invalidated` | `missing` | `bad_name` | `os`.
+  /// `device_key.unsupported` | `no_lock_screen` | `auth_required` | `locked` | `invalidated` | `missing` | `bad_name` | `os`.
   final String code;
 
   @override

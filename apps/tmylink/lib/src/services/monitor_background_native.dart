@@ -13,6 +13,7 @@ import 'key_storage.dart';
 import 'monitor_service.dart';
 import 'reminder_notifier_native.dart';
 import 'settings_store.dart';
+import 'unit_background_native.dart';
 
 /// Tên tệp kho (SQLCipher v4) trong thư mục hỗ trợ của app - dùng chung cho app và tác vụ nền.
 const dbFileName = 'tmylink.db';
@@ -66,6 +67,15 @@ final class WorkManagerMonitorBackground implements MonitorBackground {
 @pragma('vm:entry-point')
 void monitorCallbackDispatcher() {
   Workmanager().executeTask((task, input) async {
+    if (task == unitTaskName) {
+      try {
+        WidgetsFlutterBinding.ensureInitialized();
+        await runUnitTask();
+      } on Object {
+        // Không ghi log; lượt kế theo chu kỳ.
+      }
+      return true;
+    }
     if (task != _taskName) return true;
     DirectoryHandle? h;
     try {

@@ -25,15 +25,23 @@ use tmylink_sync::dong_bo::{DieuKhien, DongBo, SuKien, TrangThai, kich_hoat};
 use tmylink_sync::ky::KyThietBi;
 use tmylink_sync::mang::{CauHinh, MangThat};
 use tmylink_sync::thong_diep::{BanGhi, Kieu, Lenh};
-use tmylink_sync::{BanDem, KetQua, LenhLoi, Loi};
+use tmylink_sync::{BanDem, KetQua, LenhLoi, Loi, TomTat};
 use tokio::runtime::Runtime;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use super::error::{ApiError, ApiResult};
+use crate::doc_quyen::Quyen;
 use crate::frb_generated::StreamSink;
 
 /// Chờ hàm ký của Dart tối đa chừng này (hộp thoại xác thực của hệ điều hành) rồi coi là ký thất bại.
 const KY_TOI_DA: Duration = Duration::from_mins(2);
+/// Bị đòi nhường bản đệm ⇒ đóng WebSocket tử tế trong chừng này rồi cắt (đang chờ HTTP cũng bỏ: mỗi thay đổi bản đệm là một
+/// giao dịch đồng bộ, lệnh gửi dở gửi lại cùng `khoa`).
+const DONG_KHI_NHUONG: Duration = Duration::from_secs(2);
+/// Giao diện chờ bên đang giữ nhả tối đa chừng này (> [`DONG_KHI_NHUONG`]).
+const GIAO_DIEN_CHO: Duration = Duration::from_secs(8);
+/// Tác vụ nền chờ chừng này xem bên giữ có phải bộ máy mồ côi không.
+const NEN_CHO: Duration = Duration::from_secs(4);
 
 impl From<Loi> for ApiError {
     fn from(e: Loi) -> Self {
@@ -395,7 +403,23 @@ pub fn unit_wipe_cache(cache_path: String) -> ApiResult<()> {
     xoa_tep(Path::new(&cache_path)).map_err(|_| ApiError::new("unit.wipe", "không xoá được bản đệm"))
 }
 
-type ChoChay = (DongBo<MangThat, KyDart>, UnboundedReceiver<SuKien>);
+type ChoChay = (DongBo<MangThat, KyDart>, UnboundedReceiver<SuKien>, Quyen);
+
+/// Chạy bộ máy tới khi xong hoặc bị đòi nhường, rồi mới nhả quyền trên bản đệm.
+async fn chay_co_quyen(chay: impl Future<Output = KetQua<()>> + Send, dk: DieuKhien, quyen: Quyen) {
+    // `Box::pin`, không `std::pin::pin!`: bộ sinh mã cầu không đọc được cú pháp `super let` mà macro đó bung ra.
+    let mut chay = Box::pin(chay);
+    tokio::select! {
+        _ = &mut chay => {}
+        () = quyen.cho_nhuong() => {
+            dk.dung();
+            let _ = tokio::time::timeout(DONG_KHI_NHUONG, &mut chay).await;
+        }
+    }
+    // Bỏ bộ máy (nhả bản đệm) TRƯỚC khi nhả quyền.
+    drop(chay);
+    drop(quyen);
+}
 
 /// Bộ máy đồng bộ của một bản đệm đã kích hoạt.
 #[frb(opaque)]
@@ -413,12 +437,19 @@ impl std::fmt::Debug for UnitSync {
 impl UnitSync {
     /// Mở bản đệm đã kích hoạt (chưa nối mạng - gọi [`Self::events`] để bắt đầu). `sign` ký ES256 bằng khoá thiết bị,
     /// trả chữ ký DER hoặc thô 64 byte; thất bại ⇒ trả danh sách RỖNG (không ném).
+    ///
+    /// Mỗi bản đệm chỉ một bộ máy trong tiến trình (`doc_quyen.rs`). `background` = tác vụ nền Android: giao diện đang giữ ⇒
+    /// thúc nó nối lại ngay và trả lỗi `unit.busy`. Giao diện (`false`) thì đòi bên đang giữ nhường.
     pub fn open(
         env: UnitEnv,
         cache_path: String,
         db_key: Vec<u8>,
+        background: bool,
         sign: impl Fn(Vec<u8>) -> DartFnFuture<Vec<u8>> + Send + Sync + 'static,
     ) -> ApiResult<UnitSync> {
+        let cho = if background { NEN_CHO } else { GIAO_DIEN_CHO };
+        let quyen = Quyen::gianh(&cache_path, background, cho)
+            .ok_or_else(|| ApiError::new("unit.busy", "bản đệm đang được đồng bộ"))?;
         let bd = mo_ban_dem(&cache_path, db_key, false)?;
         if bd.danh_tinh()?.is_none() {
             return Err(ApiError::new("unit.not_activated", "bản đệm chưa kích hoạt"));
@@ -427,24 +458,39 @@ impl UnitSync {
         let (bo_may, dk, nhan) = DongBo::moi(mang, KyDart(Arc::new(sign)), &env.cau_hinh(), bd);
         Ok(Self {
             dk,
-            cho_chay: Mutex::new(Some((bo_may, nhan))),
+            cho_chay: Mutex::new(Some((bo_may, nhan, quyen))),
         })
     }
 
     /// Bắt đầu đồng bộ (một lần) và đẩy sự kiện vào `sink` tới khi bộ máy dừng. Gọi lần hai ⇒ `unit.already_started`.
     pub fn events(&self, sink: StreamSink<UnitEvent>) -> ApiResult<()> {
-        let (bo_may, mut nhan) = self
+        let (bo_may, mut nhan, quyen) = self
             .cho_chay
             .lock()
             .map_err(|_| ApiError::new("internal.poisoned", "khoá hỏng"))?
             .take()
             .ok_or_else(|| ApiError::new("unit.already_started", "đồng bộ đã chạy"))?;
         let rt = runtime()?;
-        rt.spawn(bo_may.chay());
+        let tay = quyen.tay();
+        rt.spawn(chay_co_quyen(bo_may.chay(), self.dk.clone(), quyen));
+        let dk = self.dk.clone();
         rt.spawn(async move {
-            while let Some(s) = nhan.recv().await {
-                // Dart thôi nghe ⇒ bộ máy vẫn chạy tới khi `stop`.
-                let _ = sink.add(s.into());
+            loop {
+                let su_kien = tokio::select! {
+                    s = nhan.recv() => match s {
+                        Some(s) => s,
+                        None => break,
+                    },
+                    // Tác vụ nền gọi: thử nối ngay + gửi một sự kiện rỗng để biết Dart còn nghe không.
+                    () = tay.cho_goi() => {
+                        dk.noi_ngay();
+                        SuKien::DuLieuDoi(TomTat::default())
+                    }
+                };
+                // Isolate đã mất (Android huỷ activity, tiến trình còn) ⇒ bộ máy mồ côi: dừng, nhả bản đệm.
+                if sink.add(su_kien.into()).is_err() {
+                    tay.tu_nhuong();
+                }
             }
         });
         Ok(())
@@ -542,7 +588,7 @@ impl UnitSync {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tmylink_sync::{DanhTinh, TomTat};
+    use tmylink_sync::DanhTinh;
 
     #[test]
     fn ma_kich_hoat_tu_lien_ket_va_chu_go() {
@@ -603,10 +649,10 @@ mod tests {
     fn mo_ban_dem_chua_kich_hoat_bi_tu_choi_va_khoa_sai_do_dai() {
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("dv.db").to_string_lossy().into_owned();
-        let e = UnitSync::open(UnitEnv::Staging, p.clone(), vec![1; 31], ky_rong()).unwrap_err();
+        let e = UnitSync::open(UnitEnv::Staging, p.clone(), vec![1; 31], false, ky_rong()).unwrap_err();
         assert_eq!(e.code, "db.bad_key_length");
         drop(mo_ban_dem(&p, vec![1; 32], true).unwrap());
-        let e = UnitSync::open(UnitEnv::Staging, p, vec![1; 32], ky_rong()).unwrap_err();
+        let e = UnitSync::open(UnitEnv::Staging, p, vec![1; 32], false, ky_rong()).unwrap_err();
         assert_eq!(e.code, "unit.not_activated");
     }
 
@@ -624,7 +670,10 @@ mod tests {
         .unwrap();
         drop(bd);
 
-        let s = UnitSync::open(UnitEnv::Staging, p.clone(), vec![2; 32], ky_rong()).unwrap();
+        let s = UnitSync::open(UnitEnv::Staging, p.clone(), vec![2; 32], false, ky_rong()).unwrap();
+        // Giao diện đang giữ ⇒ tác vụ nền bị từ chối.
+        let ban = UnitSync::open(UnitEnv::Staging, p.clone(), vec![2; 32], true, ky_rong()).unwrap_err();
+        assert_eq!(ban.code, "unit.busy");
         assert_eq!(s.identity().unwrap().unwrap().account, tk);
         assert_eq!(s.records("van_ban".into()).unwrap().len(), 0);
         assert_eq!(s.records("la".into()).unwrap_err().code, "unit.bad_kind");
@@ -723,6 +772,31 @@ mod tests {
         let e: ApiError = Loi::Mang("https://x/v1/phien lỗi tls".into()).into();
         assert_eq!((e.code.as_str(), e.detail.as_str()), ("unit.mang", "mang"));
         assert_eq!(ApiError::from(Loi::ThuHoi).code, "unit.thu_hoi");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn bi_doi_nhuong_thi_dung_va_nha_ban_dem_ke_ca_khi_bo_may_treo() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("dv.db").to_string_lossy().into_owned();
+        let mut bd = mo_ban_dem(&p, vec![2; 32], true).unwrap();
+        bd.dat_danh_tinh(&DanhTinh {
+            thiet_bi: uuid(),
+            tai_khoan: uuid(),
+            don_vi: uuid(),
+        })
+        .unwrap();
+        drop(bd);
+        let s = UnitSync::open(UnitEnv::Staging, p.clone(), vec![2; 32], true, ky_rong()).unwrap();
+        let (_, _, quyen) = s.cho_chay.lock().unwrap().take().unwrap();
+        let tay = quyen.tay();
+        // Bộ máy treo mãi trong một lời gọi mạng.
+        let t = tokio::spawn(chay_co_quyen(std::future::pending(), s.dk.clone(), quyen));
+        tay.tu_nhuong();
+        tokio::time::timeout(DONG_KHI_NHUONG * 2, t)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(Quyen::gianh(&p, true, Duration::ZERO).is_some());
     }
 
     #[tokio::test]

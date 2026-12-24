@@ -21,7 +21,7 @@ final class UnitWorkController extends ChangeNotifier {
   UnitSnapshot? _snapshot;
   Object? _error;
   int _loadedRevision = -1;
-  bool _loading = false;
+  Future<void>? _run;
   bool _again = false;
   bool _disposed = false;
 
@@ -56,33 +56,35 @@ final class UnitWorkController extends ChangeNotifier {
     }
   }
 
+  /// Xong khi lượt nạp đang chạy (nếu có) đã xong - tác vụ nền đọc [snapshot] sau bước này.
+  Future<void> settled() => _run ?? Future.value();
+
   /// Nạp lại từ bản đệm; gọi chồng ⇒ chạy thêm đúng một lượt sau lượt đang chạy.
-  Future<void> reload() async {
-    if (_loading) {
+  Future<void> reload() {
+    if (_run case final r?) {
       _again = true;
-      return;
+      return r;
     }
-    _loading = true;
-    try {
-      do {
-        _again = false;
-        if (!repo.running) break;
-        final rev = repo.revision;
-        try {
-          _snapshot = await UnitSnapshot.load(repo, account: profile.account, unitName: profile.unitName);
-          _error = null;
-          _loadedRevision = rev;
-        } on StateError {
-          // Bộ máy vừa dừng giữa chừng (thu hồi, rời đơn vị): giữ ảnh chụp cũ tới khi giao diện đổi chế độ.
-          break;
-        } on Object catch (e) {
-          _error = e;
-        }
-        if (repo.revision != rev) _again = true;
-      } while (_again && !_disposed);
-    } finally {
-      _loading = false;
-    }
+    return _run = _reload().whenComplete(() => _run = null);
+  }
+
+  Future<void> _reload() async {
+    do {
+      _again = false;
+      if (!repo.running) break;
+      final rev = repo.revision;
+      try {
+        _snapshot = await UnitSnapshot.load(repo, account: profile.account, unitName: profile.unitName);
+        _error = null;
+        _loadedRevision = rev;
+      } on StateError {
+        // Bộ máy vừa dừng giữa chừng (thu hồi, rời đơn vị): giữ ảnh chụp cũ tới khi giao diện đổi chế độ.
+        break;
+      } on Object catch (e) {
+        _error = e;
+      }
+      if (repo.revision != rev) _again = true;
+    } while (_again && !_disposed);
     if (!_disposed) notifyListeners();
   }
 

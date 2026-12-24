@@ -94,6 +94,7 @@ pub enum SuKien {
 pub struct DieuKhien {
     ban_dem: Arc<Mutex<BanDem>>,
     co_lenh: Arc<Notify>,
+    noi_ngay: Arc<Notify>,
     dung: Arc<watch::Sender<bool>>,
 }
 
@@ -125,6 +126,11 @@ impl DieuKhien {
         self.co_lenh.notify_one();
     }
 
+    /// Đang lùi dần sau lỗi mạng ⇒ thử nối ngay, không chờ hết hạn. Đang nối/trực tuyến ⇒ không làm gì.
+    pub fn noi_ngay(&self) {
+        self.noi_ngay.notify_waiters();
+    }
+
     /// Dừng bộ máy (đóng WebSocket bình thường).
     pub fn dung(&self) {
         let _ = self.dung.send(true);
@@ -145,6 +151,7 @@ pub struct DongBo<M: Mang, K: KyThietBi> {
     ban_dem: Arc<Mutex<BanDem>>,
     bao: mpsc::UnboundedSender<SuKien>,
     co_lenh: Arc<Notify>,
+    noi_ngay: Arc<Notify>,
     dung: watch::Receiver<bool>,
     phien: Option<PhienDung>,
     lui: LuiDan,
@@ -190,6 +197,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         let dk = DieuKhien {
             ban_dem: Arc::new(Mutex::new(ban_dem)),
             co_lenh: Arc::new(Notify::new()),
+            noi_ngay: Arc::new(Notify::new()),
             dung: Arc::new(dung_tx),
         };
         let s = Self {
@@ -199,6 +207,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             ban_dem: dk.ban_dem.clone(),
             bao,
             co_lenh: dk.co_lenh.clone(),
+            noi_ngay: dk.noi_ngay.clone(),
             dung: dung_rx,
             phien: None,
             lui: LuiDan::mac_dinh(),
@@ -335,6 +344,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             let mut dung = self.dung.clone();
             tokio::select! {
                 () = sleep(cho) => {}
+                // Máy chủ bảo chờ (`Retry-After`) thì không cắt ngang.
+                () = self.noi_ngay.notified(), if cho_may_chu.is_none() => {}
                 _ = dung.wait_for(|d| *d) => return Ok(()),
             }
         }

@@ -26,6 +26,7 @@ import 'package:tmylink/src/services/system_badge.dart';
 import 'package:tmylink/src/services/system_directory.dart';
 import 'package:tmylink/src/services/table_files.dart';
 import 'package:tmylink/src/services/tray_icon.dart';
+import 'package:tmylink/src/services/unit_background.dart';
 import 'package:tmylink/src/services/unit_mode.dart';
 import 'package:tmylink/src/services/unit_repository.dart';
 import 'package:tmylink/src/services/update_gate.dart';
@@ -238,6 +239,8 @@ final class FakePlatform implements PlatformBindings {
   final FakeDeviceGuard guard = FakeDeviceGuard();
   @override
   final FakeAppWindow window = FakeAppWindow();
+  @override
+  UnitBackground unitBackground = const NoUnitBackground();
   @override
   TrayIcon tray = const NoTrayIcon();
   @override
@@ -812,4 +815,12 @@ final class FakeDeviceGuard implements DeviceGuard {
   Future<void> setCaptureAllowed(bool v) async => allow = v;
   @override
   Future<bool?> official() async => officialResult;
+}
+
+/// Lịch đồng bộ nền chế độ Đơn vị giả: ghi mọi lần bật/tắt.
+final class FakeUnitBackground implements UnitBackground {
+  final calls = <bool>[];
+
+  @override
+  Future<void> setEnabled(bool on) async => calls.add(on);
 }

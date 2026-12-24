@@ -158,6 +158,13 @@ class SettingsStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Đọc lại từ đĩa: tác vụ nền Android (isolate khác) có thể vừa ghi sổ thông báo / cờ thu hồi, mà SharedPreferences giữ bản đệm riêng
+  /// cho mỗi isolate.
+  Future<void> refreshFromDisk() async {
+    await _prefs.reload();
+    notifyListeners();
+  }
+
   /// Bị thu hồi khỏi đơn vị mà chưa báo được người dùng (cửa sổ ẩn, app khoá, app đóng).
   bool get unitRevokedUnread => _prefs.getBool(_kUnitRevokedUnread) ?? false;
   Future<void> setUnitRevokedUnread(bool v) => _prefs.setBool(_kUnitRevokedUnread, v);

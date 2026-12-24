@@ -1067,6 +1067,11 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > kênh khoá thiết bị đăng ký được ở engine nền (hiện ở `MainActivity`), chặn hai `UnitSync` cùng bản đệm trong một tiến trình (giao diện mở thì
 > tác vụ nền bỏ lượt - tránh `4000` thay thế lẫn nhau); khoá Android `setUnlockedDeviceRequired` ⇒ máy đang khoá màn hình không ký được ⇒ lượt
 > nền chỉ chạy được khi máy đang mở khoá (giới hạn chấp nhận tới mốc C FCM - ghi T53).
+> B3c (nhánh `tt5/moc-b3c-android-chay-nen`, 24/12): lõi `doc_quyen.rs` - mỗi bản đệm một bộ máy trong tiến trình: giao diện đòi bên giữ nhường
+> (đóng WebSocket 2 giây rồi cắt), tác vụ nền gặp giao diện ⇒ `unit.busy` + thúc nó nối lại (`noi_ngay`), bộ máy mồ côi (activity huỷ, tiến trình
+> còn) tự nhả. App: `unit_background_run.dart` (nối ≤ 45 giây ⇒ chờ bản đệm yên 5 giây ⇒ `UnitAlerts` ⇒ dừng; thu hồi ⇒ dọn + cờ báo khi mở),
+> `WorkManagerUnitBackground` (chung điểm vào với giám sát truy cập), plugin nội bộ `apps/tmylink/device_key` để engine nền có kênh khoá.
+> `device_key.locked` tách khỏi `auth_required`: máy khoá màn hình là lỗi tạm, app không đòi xác thực thừa. `unit_background_test.dart` 9 ca.
 
 - [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo

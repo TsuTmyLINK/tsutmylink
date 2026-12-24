@@ -3607,6 +3607,7 @@ fn wire__crate__api__unit_sync__UnitSync_open_impl(
             let api_env = <crate::api::unit_sync::UnitEnv>::sse_decode(&mut deserializer);
             let api_cache_path = <String>::sse_decode(&mut deserializer);
             let api_db_key = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_background = <bool>::sse_decode(&mut deserializer);
             let api_sign =
                 decode_DartFn_Inputs_list_prim_u_8_strict_Output_list_prim_u_8_strict_AnyhowException(
                     <flutter_rust_bridge::DartOpaque>::sse_decode(&mut deserializer),
@@ -3614,8 +3615,13 @@ fn wire__crate__api__unit_sync__UnitSync_open_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::error::ApiError>((move || {
-                    let output_ok =
-                        crate::api::unit_sync::UnitSync::open(api_env, api_cache_path, api_db_key, api_sign)?;
+                    let output_ok = crate::api::unit_sync::UnitSync::open(
+                        api_env,
+                        api_cache_path,
+                        api_db_key,
+                        api_background,
+                        api_sign,
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }

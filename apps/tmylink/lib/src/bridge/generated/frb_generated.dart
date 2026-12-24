@@ -409,6 +409,7 @@ abstract class RustLibApi extends BaseApi {
     required UnitEnv env,
     required String cachePath,
     required List<int> dbKey,
+    required bool background,
     required FutureOr<Uint8List> Function(Uint8List) sign,
   });
 
@@ -2792,6 +2793,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required UnitEnv env,
     required String cachePath,
     required List<int> dbKey,
+    required bool background,
     required FutureOr<Uint8List> Function(Uint8List) sign,
   }) {
     return handler.executeNormal(
@@ -2801,6 +2803,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_unit_env(env, serializer);
           sse_encode_String(cachePath, serializer);
           sse_encode_list_prim_u_8_loose(dbKey, serializer);
+          sse_encode_bool(background, serializer);
           sse_encode_DartFn_Inputs_list_prim_u_8_strict_Output_list_prim_u_8_strict_AnyhowException(sign, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 83, port: port_);
         },
@@ -2810,14 +2813,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_api_error,
         ),
         constMeta: kCrateApiUnitSyncUnitSyncOpenConstMeta,
-        argValues: [env, cachePath, dbKey, sign],
+        argValues: [env, cachePath, dbKey, background, sign],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiUnitSyncUnitSyncOpenConstMeta =>
-      const TaskConstMeta(debugName: "UnitSync_open", argNames: ["env", "cachePath", "dbKey", "sign"]);
+      const TaskConstMeta(debugName: "UnitSync_open", argNames: ["env", "cachePath", "dbKey", "background", "sign"]);
 
   @override
   Future<List<UnitCommand>> crateApiUnitSyncUnitSyncPending({required UnitSync that}) {

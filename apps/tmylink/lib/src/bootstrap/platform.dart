@@ -15,6 +15,7 @@ import '../services/system_badge.dart';
 import '../services/system_directory.dart';
 import '../services/table_files.dart';
 import '../services/tray_icon.dart';
+import '../services/unit_background.dart';
 import '../services/unit_mode.dart';
 import '../services/unit_repository.dart';
 import '../services/update_gate.dart';
@@ -98,6 +99,9 @@ abstract interface class PlatformBindings {
 
   /// Khay hệ thống + khởi động cùng Windows (TT5 B3b; nơi khác bản rỗng).
   TrayIcon get tray;
+
+  /// Đồng bộ nền chế độ Đơn vị khi app đóng (TT5 B3c; chỉ Android, nơi khác bản rỗng).
+  UnitBackground get unitBackground;
 
   /// Kích hoạt chế độ Đơn vị (TT4); `null` khi bản dựng không bật (`TMY_UNIT`) hoặc nền tảng không có kho khoá thiết bị.
   UnitActivator? get unit;

@@ -66,6 +66,7 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Đọc hồ sơ / mở đồng bộ lỗi tạm thời ⇒ thử lại, giãn dần.
   Timer? _unitRetry;
+  AppLifecycleListener? _lifecycle;
   int _unitRetries = 0;
 
   @override
@@ -92,6 +93,7 @@ class _HomeShellState extends State<HomeShell> {
       } else {
         unawaited(_syncTray(active: false, quit: true));
       }
+      _lifecycle = AppLifecycleListener(onResume: () => unawaited(_onResume()));
       _tray = AppScope.of(context).platform.tray..windowVisible.addListener(_onTrayWindow);
       _lock = AppScope.of(context).lock..addListener(_showRevoked);
       _settings = AppScope.of(context).settings..addListener(_onSettings);
@@ -185,11 +187,34 @@ class _HomeShellState extends State<HomeShell> {
   /// Ghi lại mục khởi động mỗi lần mở app: thư mục cài có thể đã đổi.
   Future<void> _syncTray({required bool active, bool quit = false}) async {
     final scope = AppScope.of(context);
+    // Android: đồng bộ nền theo WorkManager khi app đóng (B3c). Lỗi lịch của hệ điều hành không được chặn chế độ Đơn vị.
+    unawaited(scope.platform.unitBackground.setEnabled(active).onError((_, _) {}));
     final tray = scope.platform.tray;
     if (!tray.supported) return;
     await tray.setEnabled(active);
     await tray.setAutostart(active && scope.settings.unitAutostart);
     if (quit) await tray.quitIfNeverShown();
+  }
+
+  /// Quay lại app khi đồng bộ của giao diện KHÔNG chạy (vd. cần xác thực lại): tác vụ nền có thể đã ghi sổ thông báo, hoặc đã xử lý thu hồi.
+  Future<void> _onResume() async {
+    final data = _unitData;
+    final settings = _settings;
+    if (data == null || settings == null || data.running) return;
+    final UnitProfile? profile;
+    try {
+      await settings.refreshFromDisk();
+      profile = await data.activator.current();
+    } on Object {
+      return;
+    }
+    if (!mounted) return;
+    if (profile == null && _unit != null) {
+      // Hồ sơ đã bị xoá ở lượt nền ⇒ đưa lớp dữ liệu về `inactive` rồi dọn giao diện đơn vị.
+      await _startUnit();
+      if (mounted) await _loadUnitProfile();
+    }
+    _showRevoked();
   }
 
   /// Lần đầu thu xuống khay ⇒ báo một lần để người dùng biết app còn chạy và cách tắt hẳn.
@@ -360,6 +385,7 @@ class _HomeShellState extends State<HomeShell> {
   void dispose() {
     _openDocuments?.removeListener(_showDocuments);
     _openDashboard?.removeListener(_showDashboard);
+    _lifecycle?.dispose();
     _unitData?.removeListener(_onUnitStatus);
     _settings?.removeListener(_onSettings);
     _tray?.windowVisible.removeListener(_onTrayWindow);

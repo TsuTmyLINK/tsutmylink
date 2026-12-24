@@ -12,6 +12,13 @@ object DeviceKeyRules {
     fun validAlias(alias: String): Boolean =
         alias.length in 1..64 && alias.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "._-" }
 
+    // Mã lỗi khi kho khoá từ chối ký: máy đang khoá (tạm thời) xét trước quá hạn xác thực.
+    fun refusedCode(deviceLocked: Boolean, notAuthenticated: Boolean): String = when {
+        deviceLocked -> "device_key.locked"
+        notAuthenticated -> "device_key.auth_required"
+        else -> "device_key.os"
+    }
+
     /** Tên máy gửi máy chủ khi kích hoạt: "Hãng Kiểu" (bỏ hãng lặp ở đầu kiểu), chỉ ký tự in được, tối đa 64 ký tự. */
     fun deviceName(manufacturer: String?, model: String?): String {
         val hang = manufacturer.orEmpty().trim().replaceFirstChar { it.uppercase() }

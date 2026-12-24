@@ -8,7 +8,7 @@ import 'error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `cau_hinh`, `dem`, `doi_tuong_json`, `kieu`, `mo_ban_dem`, `runtime`
+// These functions are ignored because they are not marked as `pub`: `cau_hinh`, `chay_co_quyen`, `dem`, `doi_tuong_json`, `kieu`, `mo_ban_dem`, `runtime`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `KyDart`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `ky`
 
@@ -76,12 +76,22 @@ abstract class UnitSync implements RustOpaqueInterface {
 
   /// Mở bản đệm đã kích hoạt (chưa nối mạng - gọi [`Self::events`] để bắt đầu). `sign` ký ES256 bằng khoá thiết bị,
   /// trả chữ ký DER hoặc thô 64 byte; thất bại ⇒ trả danh sách RỖNG (không ném).
+  ///
+  /// Mỗi bản đệm chỉ một bộ máy trong tiến trình (`doc_quyen.rs`). `background` = tác vụ nền Android: giao diện đang giữ ⇒
+  /// thúc nó nối lại ngay và trả lỗi `unit.busy`. Giao diện (`false`) thì đòi bên đang giữ nhường.
   static Future<UnitSync> open({
     required UnitEnv env,
     required String cachePath,
     required List<int> dbKey,
+    required bool background,
     required FutureOr<Uint8List> Function(Uint8List) sign,
-  }) => RustLib.instance.api.crateApiUnitSyncUnitSyncOpen(env: env, cachePath: cachePath, dbKey: dbKey, sign: sign);
+  }) => RustLib.instance.api.crateApiUnitSyncUnitSyncOpen(
+    env: env,
+    cachePath: cachePath,
+    dbKey: dbKey,
+    background: background,
+    sign: sign,
+  );
 
   /// Lệnh đang chờ gửi, theo thứ tự xếp.
   Future<List<UnitCommand>> pending();

@@ -209,6 +209,9 @@ này trả `lenh_la`.
   60 ngày; rời đơn vị/thu hồi/đổi tài khoản ⇒ chờ lượt đang chạy xong rồi huỷ lịch, gỡ thông báo đơn vị, xoá sổ.
 - **Windows chạy nền (TT5 mốc B3b)**: máy đã kích hoạt chế độ Đơn vị ⇒ đóng cửa sổ chỉ ẩn app xuống khay, WebSocket giữ nguyên; "Thoát" ở menu
   khay mới dừng. Mặc định mở ẩn cùng Windows (tắt được). Một bản app mỗi phiên đăng nhập nên không tự giành kết nối (`4000`) với chính mình.
+- **Android chạy nền (TT5 mốc B3c)**: WorkManager khoảng 15 phút một lượt khi có mạng và pin không yếu (hệ điều hành có thể hoãn khi Doze): lấy
+  phiên, mở WebSocket, nhận phần còn thiếu, hiện thông báo số đếm, gửi `da_toi`, đóng. App đang mở ⇒ lượt nền nhường kết nối của giao diện
+  (không tự gây `4000`). Máy đang khoá màn hình không ký được ⇒ bỏ lượt; "đã tới" vì vậy có thể trễ tới khi mở khoá máy (mốc C dùng FCM).
 - **"Chưa nhận"**: app của người đôn đốc tự hiện khi `toi_luc` còn trống sau 2 giờ kể từ `gui_luc` (không cần sự kiện riêng từ máy chủ).
 - **Giao khi app đóng (mốc C)**: người nhận không có phiên mở ⇒ gửi FCM tới từng thiết bị đã `dang_ky_danh_thuc`, thân chỉ
   `{"t": "<mã ngẫu nhiên>"}` (không liên kết được với bản ghi). App thức dậy ⇒ lấy phiên ⇒ kéo `thay-doi` ⇒ hiện thông báo cục bộ (`private` trên

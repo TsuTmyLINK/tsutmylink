@@ -15,6 +15,7 @@ import android.security.keystore.UserNotAuthenticatedException
 import androidx.annotation.RequiresApi
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.security.InvalidKeyException
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -33,7 +34,7 @@ import java.util.concurrent.Executors
  *
  * Ràng buộc khoá:
  * - Bắt buộc màn khoá an toàn (`isDeviceSecure`) - không có ⇒ `device_key.no_lock_screen`.
- * - `setUnlockedDeviceRequired` (API 28+): không ký được khi máy đang khoá.
+ * - `setUnlockedDeviceRequired` (API 28+): không ký được khi máy đang khoá ⇒ `device_key.locked` (lỗi tạm).
  * - Xác thực người dùng có thời hạn [DeviceKeyRules.AUTH_SECONDS] (mở khoá máy bằng mật khẩu/PIN/hình vẽ hoặc sinh trắc
  *   mạnh làm mới): đồng bộ ký thách thức mỗi ~8 phút nên không thể đòi xác thực mỗi lần ký. Quá hạn ⇒
  *   `device_key.auth_required` (app hỏi xác thực rồi ký lại). Đổi màn khoá ⇒ khoá vô hiệu ⇒ `device_key.invalidated`
@@ -77,16 +78,25 @@ class DeviceKey(context: Context) {
                 main.post { result.success(value) }
             } catch (e: DeviceKeyError) {
                 main.post { result.error(e.code, e.message, null) }
-            } catch (e: UserNotAuthenticatedException) {
-                main.post { result.error("device_key.auth_required", "cần xác thực người dùng", null) }
             } catch (e: KeyPermanentlyInvalidatedException) {
                 main.post { result.error("device_key.invalidated", "khoá vô hiệu (đổi màn khoá)", null) }
+            } catch (e: InvalidKeyException) {
+                // Máy đang khoá màn hình (`setUnlockedDeviceRequired`) KHÁC quá hạn xác thực: mở khoá máy là ký lại được, không
+                // bắt người dùng xác thực thêm.
+                val code = DeviceKeyRules.refusedCode(
+                    deviceLocked = deviceLocked(),
+                    notAuthenticated = e is UserNotAuthenticatedException,
+                )
+                main.post { result.error(code, e.javaClass.simpleName, null) }
             } catch (e: Exception) {
                 // Chỉ tên lớp lỗi - không có dữ liệu người dùng.
                 main.post { result.error("device_key.os", e.javaClass.simpleName, null) }
             }
         }
     }
+
+    private fun deviceLocked(): Boolean =
+        (app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isDeviceLocked
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
@@ -177,10 +187,11 @@ class DeviceKey(context: Context) {
 
     private class DeviceKeyError(val code: String, message: String) : Exception(message)
 
-    private companion object {
-        const val KEYSTORE = "AndroidKeyStore"
+    companion object {
+        const val CHANNEL = "com.tsumind.tmylink/device_key"
+        private const val KEYSTORE = "AndroidKeyStore"
 
         // Một luồng nền dùng chung cho mọi instance (activity tạo lại không sinh thêm luồng); thao tác kho khoá tuần tự.
-        val worker: ExecutorService = Executors.newSingleThreadExecutor()
+        private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     }
 }
