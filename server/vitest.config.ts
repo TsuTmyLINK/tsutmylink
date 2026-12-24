@@ -20,6 +20,7 @@ export default defineConfig(async () => {
             SAO_LUU_NGUOI_NHAN: nguoiNhan,
             TEST_DANH_TINH_AGE: danhTinh,
             TEST_MIGRATIONS: migrations,
+            XAM_NHAP: process.env['XAM_NHAP'] ?? '',
           },
         },
       }),

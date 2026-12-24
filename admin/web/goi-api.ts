@@ -83,8 +83,12 @@ export async function goiNhayTep(duong: string, tep: Blob, than: Than, hd: HanhD
   const bam = await bamHanhDong(hd.loai, hd.doi_tuong, hd.noi_dung);
   const chu = new TextEncoder().encode(JSON.stringify({ ...than, bam_hanh_dong: bam }));
   const ts = btoa(Array.from(chu, (b) => String.fromCharCode(b)).join('')).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-  const r = await goiTho('POST', `/nhay${duong}`, undefined, { noi_dung: tep, tieu_de: { 'content-type': 'application/gzip', 'x-khoi-phuc': ts } });
+  // Kèm chuyển mà đứt mạng, hoặc biên Cloudflare trả lỗi không có mã ⇒ đơn vị có thể đã chuyển xong: phải dặn không bấm lại.
+  const chuaRo = than['chuyen'] === true ? 'chuyen-chua-ro' : 'loi';
+  const r = await goiTho('POST', `/nhay${duong}`, undefined, { noi_dung: tep, tieu_de: { 'content-type': 'application/gzip', 'x-khoi-phuc': ts } }).catch(() => {
+    throw new LoiGoi(0, chuaRo);
+  });
   if (r.chuyen || (r.status === 403 && r.j['loi'] === 'can-xac-thuc-lai')) chuyenXacNhan();
-  if (r.status >= 400) throw new LoiGoi(r.status, typeof r.j['loi'] === 'string' ? r.j['loi'] : 'loi');
+  if (r.status >= 400) throw new LoiGoi(r.status, typeof r.j['loi'] === 'string' ? r.j['loi'] : r.status >= 500 ? chuaRo : 'loi');
   return r;
 }

@@ -137,12 +137,21 @@ function chonVaiTro(laChu: boolean, hienTai: unknown): HTMLSelectElement {
   return s;
 }
 
-function chonPhuTrach(bp: BoPhan[], hienTai: unknown): { o: HTMLElement; gia: () => string[] } {
+function chonPhuTrach(bp: BoPhan[], hienTai: unknown): { o: HTMLElement; gia: () => string[]; toan: () => boolean } {
   const co = Array.isArray(hienTai) ? (hienTai as unknown[]) : [];
   const hop = bp.filter((x) => !x.da_xoa).map((b) => ({ b, o: el('input', { type: 'checkbox', value: b.id, ...(co.includes(b.id) ? { checked: true } : {}) }) }));
+  // Lãnh đạo không có bộ phận phụ trách = thấy TOÀN đơn vị (quyen.json lanh_dao_pham_vi): phải chọn rõ, quên tích không được thành quyền Chủ tịch.
+  const toan = el('input', { type: 'checkbox', ...(hienTai !== undefined && co.length === 0 ? { checked: true } : {}) });
   return {
-    o: el('fieldset', {}, el('legend', {}, 'Phụ trách bộ phận (Lãnh đạo)'), ...hop.map(({ b, o }) => el('label', {}, o, ` ${b.ten}`))),
+    o: el(
+      'fieldset',
+      {},
+      el('legend', {}, 'Phạm vi của Lãnh đạo'),
+      el('label', {}, toan, ' Toàn đơn vị (như Chủ tịch)'),
+      ...hop.map(({ b, o }) => el('label', {}, o, ` Phụ trách ${b.ten}`)),
+    ),
     gia: () => hop.filter(({ o }) => o.checked).map(({ b }) => b.id),
+    toan: () => toan.checked,
   };
 }
 
@@ -152,7 +161,8 @@ function bieuMauTk(tq: TongQuan, bc: BoiCanh, hienTai: O | null): HTMLDialogElem
   const chucVu = el('input', { maxlength: '200', value: chu(hienTai?.['chuc_vu']), 'aria-label': 'Chức vụ' });
   const boPhan = chonBoPhan(tq.bo_phan, hienTai?.['bo_phan']);
   const vai = chonVaiTro(bc.laChu, hienTai?.['vai_tro'] ?? 'cong_chuc');
-  const pt = chonPhuTrach(tq.bo_phan, hienTai?.['phu_trach']);
+  const pt = chonPhuTrach(tq.bo_phan, hienTai?.['vai_tro'] === 'lanh_dao' ? (hienTai['phu_trach'] ?? []) : undefined);
+  const loiPv = el('p', { role: 'alert' });
   const dv = tq.don_vi.id;
   const h = hop(
     hienTai ? `Sửa ${chu(hienTai['ho_ten'])}` : 'Thêm tài khoản',
@@ -161,6 +171,7 @@ function bieuMauTk(tq: TongQuan, bc: BoiCanh, hienTai: O | null): HTMLDialogElem
     el('label', {}, 'Bộ phận ', boPhan),
     el('label', {}, 'Vai trò ', vai),
     pt.o,
+    loiPv,
   );
   them(
     h,
@@ -172,17 +183,22 @@ function bieuMauTk(tq: TongQuan, bc: BoiCanh, hienTai: O | null): HTMLDialogElem
         return Promise.resolve();
       }),
       nut(hienTai ? 'Lưu' : 'Tạo tài khoản', async () => {
+        if (vai.value === 'lanh_dao' && pt.toan() === pt.gia().length > 0) {
+          loiPv.textContent = 'Lãnh đạo: chọn "Toàn đơn vị" hoặc ít nhất một bộ phận phụ trách, không chọn cả hai.';
+          return;
+        }
         h.close();
         const tt = { ho_ten: hoTen.value.trim(), chuc_vu: chucVu.value.trim(), bo_phan: boPhan.value || null, vai_tro: vai.value, phu_trach: pt.gia() };
+        const phamVi = vai.value === 'lanh_dao' && pt.toan() ? ' - thấy TOÀN BỘ văn bản của đơn vị' : '';
         if (hienTai) {
           // Chỉ gửi trường đã đổi (máy chủ từ chối lệnh sửa rỗng).
           const thay: Record<string, unknown> = {};
           for (const [k, v] of Object.entries(tt)) if (JSON.stringify(v) !== JSON.stringify(hienTai[k] ?? (k === 'phu_trach' ? [] : k === 'bo_phan' ? null : ''))) thay[k] = v;
           if (Object.keys(thay).length === 0) return;
-          if ((await lenh(dv, { loai: 'sua_tai_khoan', id: chu(hienTai['id']), thay }, `Sửa tài khoản ${chu(hienTai['ho_ten'])}`)) === null) return;
+          if ((await lenh(dv, { loai: 'sua_tai_khoan', id: chu(hienTai['id']), thay }, `Sửa tài khoản ${chu(hienTai['ho_ten'])}${phamVi}`)) === null) return;
           await bc.taiLai('Đã sửa tài khoản.');
         } else {
-          if ((await lenh(dv, { loai: 'tao_tai_khoan', ...tt }, `Tạo tài khoản ${tt.ho_ten} (${VAI_TRO_DV[tt.vai_tro] ?? tt.vai_tro})`)) === null) return;
+          if ((await lenh(dv, { loai: 'tao_tai_khoan', ...tt }, `Tạo tài khoản ${tt.ho_ten} (${VAI_TRO_DV[tt.vai_tro] ?? tt.vai_tro})${phamVi}`)) === null) return;
           await bc.taiLai('Đã tạo tài khoản. Bấm "Cấp mã" để kích hoạt thiết bị đầu tiên.');
         }
       }),

@@ -62,6 +62,11 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'r2-doi': 'Có bản khác vừa lên trong lúc ký. Xem lịch sử rồi thử lại.',
   'chua-noi-api': 'Môi trường này chưa nối máy chủ đơn vị.',
   'loi-may-chu': 'Máy chủ đơn vị đang lỗi. Thử lại sau.',
+  'chuyen-chua-ro':
+    'CHƯA RÕ đơn vị đã chuyển sang bản khôi phục hay chưa. KHÔNG khôi phục lại ngay. Đợi 5 phút, tải lại trang, mở Nhật ký đơn vị: có dòng khoi_phuc_the_he mới trong khoảng 10 phút gần đây là đã chuyển xong.',
+  'da-chuyen-luot-khac':
+    'Một lượt khôi phục khác đang chuyển hoặc vừa chuyển đơn vị này. KHÔNG khôi phục lại: làm lại có thể mất việc mọi người vừa ghi. Đợi 5 phút, tải lại trang rồi xem Nhật ký đơn vị.',
+  'tam-ngung': 'Đơn vị đang được khôi phục. Đợi khoảng 5 phút rồi tải lại trang.',
   'du-lieu-sai': 'Dữ liệu chưa hợp lệ, xem lại các trường đã nhập.',
   'truong-la': 'Dữ liệu có trường không được phép.',
   'khong-tim-thay': 'Không tìm thấy (có thể vừa bị xoá). Tải lại.',
