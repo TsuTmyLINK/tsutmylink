@@ -75,6 +75,7 @@ class _TmyAppState extends State<TmyApp> {
           enabled: await AppLockController.readEnabled(widget.platform.storage),
         )..attach());
     if (_lock == null) {
+      lock.setWindowVisible(widget.platform.tray.windowVisible.value);
       _lifecycle;
       // Bản tạm giải mã của tệp đính kèm (ADR-0016): dọn khi mở app và mỗi lần app khoá.
       unawaited(widget.platform.attachmentFiles.purge());
@@ -116,6 +117,7 @@ class _TmyAppState extends State<TmyApp> {
       notifier: widget.platform.notifier,
       changes: _documentChanges,
       now: widget.platform.now,
+      onTap: () => unawaited(widget.platform.tray.show()),
     )..attach();
   }
 
@@ -137,6 +139,21 @@ class _TmyAppState extends State<TmyApp> {
     setState(() {
       _open = next;
     });
+    _wakeWhenOpened();
+  }
+
+  void _onTrayWindow() {
+    _lock?.setWindowVisible(widget.platform.tray.windowVisible.value);
+    _wakeFrame();
+  }
+
+  /// Cửa sổ ẩn ⇒ Flutter ngừng vẽ khung, `HomeShell` (nơi mở đồng bộ chế độ Đơn vị) không bao giờ được dựng khi app khởi động ẩn ở
+  /// khay. Xin đúng một khung khi kho mở xong.
+  void _wakeWhenOpened() => unawaited(_open.then((_) => _wakeFrame(), onError: (Object _) => _wakeFrame()));
+
+  void _wakeFrame() {
+    final binding = WidgetsBinding.instance;
+    if (mounted && !binding.framesEnabled) binding.scheduleForcedFrame();
   }
 
   @override
@@ -144,6 +161,8 @@ class _TmyAppState extends State<TmyApp> {
     super.initState();
     // Trước MaterialApp: Quay lại khi modal cập nhật/không chính thức đang hiện không pop trang nằm dưới modal.
     installModalBackDispatcher();
+    widget.platform.tray.windowVisible.addListener(_onTrayWindow);
+    _wakeWhenOpened();
     _updates = UpdateGateController(widget.platform.updates, now: widget.platform.now)..attach();
     _systemDirectory = SystemDirectoryController(widget.platform.systemDirectory, now: widget.platform.now)
       ..addListener(_applySystemDirectory)
@@ -152,6 +171,7 @@ class _TmyAppState extends State<TmyApp> {
 
   @override
   void dispose() {
+    widget.platform.tray.windowVisible.removeListener(_onTrayWindow);
     _lifecycle.dispose();
     _updates.dispose();
     _systemDirectory.dispose();

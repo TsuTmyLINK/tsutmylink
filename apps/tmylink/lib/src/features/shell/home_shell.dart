@@ -7,7 +7,9 @@ import 'package:flutter/services.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/document_repository.dart';
+import '../../services/reminders.dart';
 import '../../services/settings_store.dart';
+import '../../services/tray_icon.dart';
 import '../../services/unit_mode.dart';
 import '../../services/unit_repository.dart';
 import '../../ui/widgets/feedback.dart';
@@ -57,6 +59,7 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _alertsChain = Future.value();
   UnitPhase? _unitPhase;
   SettingsStore? _settings;
+  TrayIcon? _tray;
 
   @override
   void didChangeDependencies() {
@@ -79,7 +82,10 @@ class _HomeShellState extends State<HomeShell> {
         _unitData = data..addListener(_onUnitStatus);
         unawaited(_loadUnitProfile());
         unawaited(data.start());
+      } else {
+        unawaited(_syncTray(active: false, quit: true));
       }
+      _tray = AppScope.of(context).platform.tray..windowVisible.addListener(_onTrayWindow);
       _settings = AppScope.of(context).settings..addListener(_onSettings);
     }
     // Bấm thông báo nhắc việc ⇒ sang Sổ văn bản (màn khoá app, nếu bật, vẫn che phía trên).
@@ -124,19 +130,54 @@ class _HomeShellState extends State<HomeShell> {
     unawaited(_loadUnitProfile());
   }
 
+  /// Khay + khởi động cùng Windows theo việc máy có ở chế độ Đơn vị hay không (kể cả khi đang xem Trên máy: đôn đốc vẫn phải tới).
+  /// Ghi lại mục khởi động mỗi lần mở app: thư mục cài có thể đã đổi.
+  Future<void> _syncTray({required bool active, bool quit = false}) async {
+    final scope = AppScope.of(context);
+    final tray = scope.platform.tray;
+    if (!tray.supported) return;
+    await tray.setEnabled(active);
+    await tray.setAutostart(active && scope.settings.unitAutostart);
+    if (quit) await tray.quitIfNeverShown();
+  }
+
+  /// Lần đầu thu xuống khay ⇒ báo một lần để người dùng biết app còn chạy và cách tắt hẳn.
+  void _onTrayWindow() {
+    final settings = _settings;
+    if (!mounted || settings == null || _tray!.windowVisible.value || settings.unitTrayExplained) return;
+    final l = AppLocalizations.of(context);
+    unawaited(settings.setUnitTrayExplained());
+    unawaited(
+      AppScope.of(context).platform.notifier
+          .show(
+            unitTrayNoticeId,
+            l.uwTrayNoticeTitle,
+            l.uwTrayNoticeBody,
+            payload: unitPayloadHome,
+            channel: NoticeChannel.reminders,
+          )
+          .onError((_, _) {}),
+    );
+  }
+
   Future<void> _loadUnitProfile() async {
     final unit = AppScope.of(context).platform.unit;
     final data = _unitData;
     if (unit == null || data == null) return;
     UnitProfile? profile;
+    var failed = false;
     try {
       profile = await unit.current();
     } on Object {
-      profile = null;
+      failed = true;
     }
     if (!mounted) return;
     final p = profile != null && profile.confirmed ? profile : null;
     if (p != null && _unit != null && _unitProfile?.account == p.account) return;
+    // Đọc hồ sơ lỗi ⇒ giữ nguyên khay + mục khởi động, không coi là đã rời đơn vị.
+    if (!failed) {
+      unawaited(_syncTray(active: p != null, quit: p == null && _unit == null && _unitPhase != UnitPhase.revoked));
+    }
     if (p == null && _unit == null) {
       // Thu hồi / rời đơn vị lúc app đóng: sổ + lịch nhắc cũ còn lại ⇒ dọn.
       final scope = AppScope.of(context);
@@ -268,6 +309,7 @@ class _HomeShellState extends State<HomeShell> {
     _openDashboard?.removeListener(_showDashboard);
     _unitData?.removeListener(_onUnitStatus);
     _settings?.removeListener(_onSettings);
+    _tray?.windowVisible.removeListener(_onTrayWindow);
     _unitAlerts?.dispose();
     _unit?.dispose();
     super.dispose();

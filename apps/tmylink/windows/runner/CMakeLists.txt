@@ -7,8 +7,11 @@ project(runner LANGUAGES CXX)
 #
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
+  "autostart.cpp"
   "flutter_window.cpp"
   "main.cpp"
+  "single_instance.cpp"
+  "tray_icon.cpp"
   "update_badge.cpp"
   "utils.cpp"
   "win32_window.cpp"

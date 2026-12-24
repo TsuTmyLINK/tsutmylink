@@ -42,6 +42,9 @@ const unitNudgeNoticeId = 7301;
 /// Payload khi bấm ⇒ mở màn chính chế độ Đơn vị.
 const unitPayloadHome = 'unit';
 
+/// Báo một lần "app vẫn chạy ở khay" (Windows, TT5 B3b).
+const unitTrayNoticeId = 7302;
+
 /// Đôn đốc cũ hơn chừng này không thông báo nữa (máy để lâu không mở - người dùng sẽ thấy trong thẻ "Nhắc việc").
 const unitNudgeNotifyWindow = Duration(hours: 24);
 

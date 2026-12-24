@@ -784,6 +784,23 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwNotifyDenied => 'Thông báo đang bị tắt. Bật lại trong Cài đặt của máy để nhận đôn đốc.';
 
   @override
+  String get uwAutostart => 'Mở cùng Windows';
+
+  @override
+  String get uwAutostartHelp =>
+      'App chạy ẩn ở khay hệ thống khi đăng nhập Windows để nhận đôn đốc và nhắc việc. Đóng cửa sổ chỉ thu app xuống khay; muốn tắt hẳn, bấm chuột phải biểu tượng ở khay rồi chọn Thoát.';
+
+  @override
+  String get uwAutostartBlocked => 'Windows đang tắt mục này. Bật lại trong Cài đặt Windows > Ứng dụng > Khởi động.';
+
+  @override
+  String get uwTrayNoticeTitle => 'Tsu Tmy LINK vẫn chạy ở khay';
+
+  @override
+  String get uwTrayNoticeBody =>
+      'App tiếp tục nhận đôn đốc và nhắc việc. Muốn tắt hẳn: bấm chuột phải biểu tượng ở khay rồi chọn Thoát.';
+
+  @override
   String get unitNotifyNudgeTitle => 'Đôn đốc mới';
 
   @override

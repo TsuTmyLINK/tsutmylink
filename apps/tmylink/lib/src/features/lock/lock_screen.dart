@@ -24,18 +24,32 @@ class _LockScreenState extends State<LockScreen> {
   int _wait = 0;
   bool _busy = false;
   Timer? _timer;
+  bool _prompted = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_initWait());
-    if (widget.controller.settings.biometricEnabled) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _biometric());
+    widget.controller.addListener(_autoBiometric);
+    _autoBiometric();
+  }
+
+  /// Tự hỏi sinh trắc một lần mỗi khi màn khoá hiện ra. Cửa sổ đang ẩn ở khay ⇒ chờ người dùng mở lại, không bật hộp Windows Hello.
+  void _autoBiometric() {
+    if (!widget.controller.windowVisible) {
+      _prompted = false;
+      return;
     }
+    if (_prompted || !widget.controller.settings.biometricEnabled) return;
+    _prompted = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _biometric())
+      ..ensureVisualUpdate();
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_autoBiometric);
     _timer?.cancel();
     _c.dispose();
     super.dispose();

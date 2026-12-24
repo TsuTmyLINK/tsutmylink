@@ -51,6 +51,35 @@ if ($app.HasExited) { throw "App đã cài thoát sớm (mã $($app.ExitCode))" 
 Stop-Process -Id $app.Id
 Wait-Until { $app.HasExited } 15 'app dừng'
 
+# TT5 B3b: một bản app mỗi phiên đăng nhập (single_instance.cpp) + mở ẩn ở khay (tray_icon.cpp).
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if (-not (Test-Path $run)) { New-Item -Path $run -Force | Out-Null }
+Write-Host '== Mở lần hai: bản sau tự thoát, bản đầu giữ nguyên'
+$first = Start-Process -FilePath $exe -PassThru
+Wait-Until { $first.Refresh(); $first.MainWindowHandle -ne 0 } 60 'cửa sổ app'
+foreach ($a in @('--after-update', '--tray')) {
+  $second = Start-Process -FilePath $exe -ArgumentList $a -PassThru
+  if (-not $second.WaitForExit(30000)) { throw "Bản mở lần hai ($a) không tự thoát" }
+  if ($second.ExitCode -ne 0) { throw "Bản mở lần hai ($a) thoát mã $($second.ExitCode)" }
+}
+if ($first.HasExited) { throw 'Bản đầu bị đóng khi mở lần hai' }
+Write-Host '== Máy không ở chế độ Đơn vị: nút X đóng app thật'
+if (-not $first.CloseMainWindow()) { throw 'Không gửi được lệnh đóng cửa sổ' }
+if (-not $first.WaitForExit(30000)) { throw 'Nút X không đóng app khi không ở chế độ Đơn vị' }
+Write-Host '== Mở bằng --tray khi không ở chế độ Đơn vị: không hiện cửa sổ, xoá mục khởi động, tự thoát'
+Set-ItemProperty $run TsuTmyLINK "`"$exe`" --tray"
+$hidden = Start-Process -FilePath $exe -ArgumentList '--tray' -PassThru
+$end = (Get-Date).AddSeconds(90)
+while (-not $hidden.HasExited) {
+  if ((Get-Date) -gt $end) { throw 'App mở ẩn không tự thoát sau 90 giây (HomeShell không được dựng khi cửa sổ ẩn?)' }
+  $hidden.Refresh()
+  if (-not $hidden.HasExited -and $hidden.MainWindowHandle -ne 0) { throw 'App mở bằng --tray lại hiện cửa sổ' }
+  Start-Sleep -Milliseconds 200
+}
+if ((Get-Item $run).GetValueNames() -contains 'TsuTmyLINK') { throw 'Còn mục khởi động cùng Windows dù máy không ở chế độ Đơn vị' }
+# Bộ gỡ phải xoá mục khởi động trỏ vào bản đang gỡ.
+Set-ItemProperty $run TsuTmyLINK "`"$exe`" --tray"
+
 Write-Host '== Gỡ im lặng'
 # Trình gỡ NSIS tự chép ra thư mục tạm rồi chạy lại ⇒ không chờ được tiến trình, chờ khoá gỡ cài đặt biến mất.
 Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
@@ -59,6 +88,7 @@ Wait-Until { -not (Test-Path $exe) } 30 'tmylink.exe bị xoá'
 foreach ($f in @($lnk, (Join-Path $dir 'data'), (Join-Path $dir 'flutter_windows.dll'))) {
   if (Test-Path $f) { throw "Còn sót sau khi gỡ: $f" }
 }
+if ((Get-Item $run).GetValueNames() -contains 'TsuTmyLINK') { throw 'Còn mục khởi động cùng Windows sau khi gỡ' }
 if (-not (Test-Path $canary)) { throw "Gỡ cài đặt đã xoá dữ liệu người dùng: $data" }
 
 # ---- Cập nhật một chạm ----

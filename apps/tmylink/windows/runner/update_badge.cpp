@@ -33,8 +33,8 @@ bool HighContrast() {
 
 }  // namespace
 
-UpdateBadge::UpdateBadge(HWND hwnd, flutter::BinaryMessenger* messenger)
-    : hwnd_(hwnd), taskbar_button_created_(::RegisterWindowMessageW(L"TaskbarButtonCreated")) {
+UpdateBadge::UpdateBadge(HWND hwnd, flutter::BinaryMessenger* messenger, OnChange on_change)
+    : hwnd_(hwnd), on_change_(std::move(on_change)), taskbar_button_created_(::RegisterWindowMessageW(L"TaskbarButtonCreated")) {
   channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       messenger, "tmylink/update_badge", &flutter::StandardMethodCodec::GetInstance());
   channel_->SetMethodCallHandler([this](const flutter::MethodCall<flutter::EncodableValue>& call,
@@ -127,6 +127,8 @@ void UpdateBadge::Apply() {
     if (icon_small_) ::DestroyIcon(icon_small_);
     icon_small_ = new_small;
   }
+
+  if (on_change_) on_change_(icon_small_, label_);
 
   // Overlay thanh tác vụ. Trước khi nút được tạo lời gọi thất bại - áp lại khi nhận TaskbarButtonCreated.
   if (!taskbar_ && !taskbar_failed_) {

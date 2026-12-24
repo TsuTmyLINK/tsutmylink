@@ -1048,6 +1048,13 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > chu kỳ 16 ngày; sổ lệch tài khoản ⇒ dọn lịch cũ; thu hồi lúc app đóng ⇒ mở app dọn sổ; chuỗi `_alertsChain` nối các lần đổi hồ sơ; `1.0`
 > là số nguyên. Test 21 ca (thử ngược đỏ). **B3b - Windows khay**: đóng cửa sổ ở chế độ
 > Đơn vị ⇒ thu xuống khay giữ WebSocket, menu Mở/Thoát, tuỳ chọn khởi động cùng Windows (bật mặc định ở chế độ Đơn vị, khoá `HKCU\...\Run`).
+> B3b (nhánh `tt5/moc-b3b-khay-windows`, 24/12): runner C++ không thêm phụ thuộc - `tray_icon` (kênh `tmylink/tray`; X ⇒ ẩn khi máy đã kích hoạt
+> chế độ Đơn vị, kể cả đang xem Trên máy; menu Mở/Thoát; biểu tượng + tooltip theo huy hiệu "bản cũ"; thêm lại khi Explorer khởi động lại),
+> `single_instance` (một bản mỗi phiên đăng nhập, bản sau nhờ bản đầu hiện cửa sổ - không thì hai bộ đồng bộ giành nhau `4000`), `autostart`
+> (`HKCU\...\Run` = `"<exe>" --tray`, tôn trọng mục người dùng tắt trong Windows). App: ẩn xuống khay ⇒ khoá PIN NGAY; đang ẩn không bật Windows
+> Hello; khởi động ẩn tự xin một khung vẽ (Flutter ngừng vẽ khi cửa sổ ẩn ⇒ đồng bộ không mở); công tắc "Mở cùng Windows"; báo một lần
+> "vẫn chạy ở khay"; máy hết chế độ Đơn vị ⇒ xoá mục khởi động, bản mở ẩn tự thoát. Bộ gỡ xoá mục khởi động. **Còn lại**: bản MSIX không có mục
+> khởi động (registry ảo hoá - cần `desktop:StartupTask` trước khi nộp Store có chế độ Đơn vị); 👤 nghiệm thu khay trên máy Windows thật.
 > **B3c - Android chạy nền**: WorkManager 15 phút (khi không có FCM) mở `UnitSync` ngắn ⇒ kéo + hiện thông báo + gửi `da_toi` rồi dừng; cần
 > kênh khoá thiết bị đăng ký được ở engine nền (hiện ở `MainActivity`), chặn hai `UnitSync` cùng bản đệm trong một tiến trình (giao diện mở thì
 > tác vụ nền bỏ lượt - tránh `4000` thay thế lẫn nhau); khoá Android `setUnlockedDeviceRequired` ⇒ máy đang khoá màn hình không ký được ⇒ lượt

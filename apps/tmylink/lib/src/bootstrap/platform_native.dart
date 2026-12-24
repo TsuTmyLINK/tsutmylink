@@ -31,13 +31,15 @@ import '../services/reminders.dart';
 import '../services/system_badge.dart';
 import '../services/system_directory.dart';
 import '../services/table_files.dart';
+import '../services/tray_icon.dart';
 import '../services/unit_mode.dart';
 import '../services/unit_repository.dart';
 import '../services/update_gate.dart';
 import '../services/url_opener.dart';
 import 'platform.dart';
 
-Future<PlatformBindings> loadPlatform() async {
+/// [startedHidden]: Windows mở app lúc đăng nhập, cửa sổ đang ẩn ở khay ([trayStartArg]).
+Future<PlatformBindings> loadPlatform({bool startedHidden = false}) async {
   await RustLib.init();
   final db = await dbPath();
   final updates = RustUpdateChecker(
@@ -59,7 +61,8 @@ Future<PlatformBindings> loadPlatform() async {
   // Bản tốt cuối của Danh bạ hệ thống: dữ liệu bền (mất thì mất cả mức chống hạ phiên bản, `store.rs`) nhưng của TỪNG máy, không
   // theo hồ sơ roaming ⇒ Windows ở %LOCALAPPDATA% ngoài `Cache`; nền tảng khác cạnh kho trong hộp cát của app.
   final systemDirectory = RustSystemDirectorySource(dir: systemDirectoryDir(File(db).parent.path));
-  return _NativeBindings(SecureKeyStorage(), db, updates, updater, systemDirectory);
+  final TrayIcon tray = Platform.isWindows ? ChannelTrayIcon(startedHidden: startedHidden) : const NoTrayIcon();
+  return _NativeBindings(SecureKeyStorage(), db, updates, updater, systemDirectory, tray);
 }
 
 /// Thư mục bản tốt cuối Danh bạ hệ thống: Windows `%LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\danhba`; nơi khác `<thư mục kho>/danhba`.
@@ -72,7 +75,7 @@ String systemDirectoryDir(String storeDir) {
 }
 
 final class _NativeBindings implements PlatformBindings {
-  _NativeBindings(this.storage, this._path, this.updates, this.updater, this.systemDirectory);
+  _NativeBindings(this.storage, this._path, this.updates, this.updater, this.systemDirectory, this.tray);
 
   @override
   final KeyStorage storage;
@@ -101,6 +104,8 @@ final class _NativeBindings implements PlatformBindings {
   final AppUpdater updater;
   @override
   final RustSystemDirectorySource systemDirectory;
+  @override
+  final TrayIcon tray;
   @override
   final SystemBadge systemBadge = Platform.isWindows ? ChannelSystemBadge() : const NoSystemBadge();
   @override

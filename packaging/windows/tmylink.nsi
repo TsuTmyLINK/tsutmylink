@@ -33,6 +33,10 @@ RequestExecutionLevel user
 ; Khoá gỡ cài đặt = `productCode` trong packaging/package.json (winget dò bản đã cài theo khoá này) - KHÔNG đổi.
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\TsuTmyLINK"
 !define WINDOW_CLASS "FLUTTER_RUNNER_WIN32_WINDOW"
+; Mục khởi động cùng Windows do app ghi (windows/runner/autostart.cpp) - tên + lệnh phải khớp.
+!define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define RUN_APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+!define RUN_VALUE "TsuTmyLINK"
 
 Name "${PRODUCT}"
 OutFile "${OUTFILE}"
@@ -73,7 +77,7 @@ VIAddVersionKey /LANG=0 "OriginalFilename" "tsutmylink_${VERSION}_windows-x64-se
 ; Chỉ tiếng Việt (ADR-0021 bộ quy ước): máy đặt ngôn ngữ nào cũng thấy bộ cài tiếng Việt.
 !insertmacro MUI_LANGUAGE "Vietnamese"
 
-LangString MsgRunning ${LANG_VIETNAMESE} "${PRODUCT} đang chạy. Hãy đóng app rồi bấm Thử lại."
+LangString MsgRunning ${LANG_VIETNAMESE} "${PRODUCT} đang chạy (có thể đang ẩn ở khay hệ thống cạnh đồng hồ). Hãy bấm chuột phải biểu tượng ở khay, chọn Thoát - hoặc đóng cửa sổ app - rồi bấm Thử lại."
 LangString MsgNeed64 ${LANG_VIETNAMESE} "${PRODUCT} chỉ chạy trên Windows 10/11 64-bit."
 LangString MsgSwapFailed ${LANG_VIETNAMESE} "Không thay được bản đang cài (tệp đang bị khoá). Bản cũ được giữ nguyên."
 LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã hoá) được GIỮ LẠI ở %APPDATA%\${COMPANY}\${PRODUCT}."
@@ -321,6 +325,12 @@ Section "Uninstall"
   ; Chỉ xoá tệp của app trong $INSTDIR, KHÔNG `RMDir /r $INSTDIR` (thư mục do người dùng chọn có thể chứa tệp khác).
   ${If} ${FileExists} "$INSTDIR\${EXE}"
     RMDir /r "$INSTDIR\data"
+  ${EndIf}
+  ; Mục khởi động cùng Windows: chỉ xoá khi trỏ vào bản đang gỡ (bản portable khác giữ mục của nó).
+  ReadRegStr $0 HKCU "${RUN_KEY}" "${RUN_VALUE}"
+  ${If} $0 == '"$INSTDIR\${EXE}" --tray'
+    DeleteRegValue HKCU "${RUN_KEY}" "${RUN_VALUE}"
+    DeleteRegValue HKCU "${RUN_APPROVED_KEY}" "${RUN_VALUE}"
   ${EndIf}
   Delete "$INSTDIR\*.exe"
   Delete "$INSTDIR\*.dll"

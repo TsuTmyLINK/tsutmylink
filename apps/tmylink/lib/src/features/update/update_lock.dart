@@ -219,6 +219,7 @@ class _UpdateLockModalState extends State<UpdateLockModal> {
       }
       await settings?.saveResumeTab();
       await _updater.install(pkg);
+      await widget.platform.tray.remove();
       await _updater.quit();
     } on Object catch (e) {
       _updater.clean();

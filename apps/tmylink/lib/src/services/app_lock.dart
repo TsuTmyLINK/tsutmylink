@@ -75,9 +75,21 @@ class AppLockController extends ChangeNotifier with WidgetsBindingObserver {
   bool _enabled;
   bool _locked;
   DateTime? _pausedAt;
+  bool _windowVisible = true;
 
   bool get enabled => _enabled;
   bool get locked => _locked && _enabled;
+
+  /// Cửa sổ đang hiện; `false` khi app thu ở khay Windows ([setWindowVisible]).
+  bool get windowVisible => _windowVisible;
+
+  /// Ẩn xuống khay = đóng app dưới mắt người dùng ⇒ khoá NGAY (không chờ [backgroundGrace]), như khi mở lại app đã đóng.
+  void setWindowVisible(bool visible) {
+    if (visible == _windowVisible) return;
+    _windowVisible = visible;
+    if (!visible && _enabled) _locked = true;
+    notifyListeners();
+  }
 
   void attach() => WidgetsBinding.instance.addObserver(this);
 
@@ -148,7 +160,7 @@ class AppLockController extends ChangeNotifier with WidgetsBindingObserver {
     if (!await biometric.authenticate(text)) return false;
     await _resetFailures();
     _unlock();
-    return true;
+    return !locked;
   }
 
   /// Bật khoá với PIN mới (hoặc đổi PIN).
@@ -175,7 +187,8 @@ class AppLockController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _unlock() {
-    if (!_locked) return;
+    // Xác thực xong sau khi cửa sổ đã ẩn xuống khay ⇒ vẫn khoá.
+    if (!_locked || !_windowVisible) return;
     _locked = false;
     notifyListeners();
   }
