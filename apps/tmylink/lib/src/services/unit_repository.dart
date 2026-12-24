@@ -658,6 +658,9 @@ final class UnitSyncActivator implements UnitActivator {
   Future<bool> hasLocalData() => inner.hasLocalData();
 
   @override
+  Future<void> finishInterruptedWipe() => inner.finishInterruptedWipe();
+
+  @override
   Future<UnitProfile> activate(String code) => inner.activate(code);
 
   @override

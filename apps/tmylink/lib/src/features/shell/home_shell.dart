@@ -220,6 +220,9 @@ class _HomeShellState extends State<HomeShell> {
       // Hồ sơ đã bị xoá ở lượt nền ⇒ đưa lớp dữ liệu về `inactive` rồi dọn giao diện đơn vị.
       await _startUnit();
       if (mounted) await _loadUnitProfile();
+    } else if (profile != null && profile.confirmed && data.status.phase == UnitPhase.inactive) {
+      // Bộ máy dừng mà không có lý do cần người dùng xử lý (vd. tiến trình bị đóng băng lúc đang mở) ⇒ mở lại.
+      unawaited(_startUnit());
     }
     _showRevoked();
   }
@@ -250,7 +253,10 @@ class _HomeShellState extends State<HomeShell> {
     if (unit == null || data == null) return;
     UnitProfile? profile;
     try {
+      await unit.finishInterruptedWipe();
       profile = await unit.current();
+      // Mở app đúng lúc lượt nền vừa xử lý thu hồi ⇒ nhận cờ để báo ngay.
+      if (profile == null) await _settings?.syncRevokedFromDisk();
     } on Object {
       // Lỗi đọc tạm thời KHÔNG phải đã rời đơn vị: giữ nguyên trang, thông báo, khay; thử lại sau.
       _retryUnit();
@@ -260,9 +266,8 @@ class _HomeShellState extends State<HomeShell> {
     final p = profile != null && profile.confirmed ? profile : null;
     if (p != null && _unit != null && _unitProfile?.account == p.account) return;
     unawaited(_syncTray(active: p != null, quit: p == null && _unit == null && _unitPhase != UnitPhase.revoked));
+    if (profile == null) _showRevoked();
     if (p == null && _unit == null) {
-      // Lượt dọn trước bị cắt giữa chừng ⇒ dọn nốt (xem `RustUnitActivator.hasLocalData`).
-      if (profile == null) unawaited(unit.hasLocalData().then((_) {}, onError: (Object _) {}));
       // Thu hồi / rời đơn vị lúc app đóng: sổ + lịch nhắc cũ còn lại ⇒ dọn.
       final scope = AppScope.of(context);
       if (scope.settings.unitAlertLedger != null) {

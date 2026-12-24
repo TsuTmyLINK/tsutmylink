@@ -133,6 +133,9 @@ final class FakeUnitActivator implements UnitActivator {
   Future<bool> hasLocalData() async => await storage.read(UnitSecretKeys.profile) != null;
 
   @override
+  Future<void> finishInterruptedWipe() async {}
+
+  @override
   Future<UnitProfile> confirm() async {
     final c = (await current())!.copyWith(confirmed: true);
     await storage.write(UnitSecretKeys.profile, jsonEncode(c.toJson()));

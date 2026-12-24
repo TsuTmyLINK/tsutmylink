@@ -35,6 +35,7 @@ Future<UnitBackgroundResult> runUnitBackground({
   required SettingsStore settings,
   required AppLocalizations localizations,
   required DateTime Function() now,
+  bool Function()? stopRequested,
 
   /// Hạn nối được máy chủ.
   Duration connectTimeout = const Duration(seconds: 45),
@@ -55,6 +56,7 @@ Future<UnitBackgroundResult> runUnitBackground({
       await settings.setUnitRevokedUnread(true);
       await settings.setUnitModeOn(false);
     };
+    if (stopRequested?.call() ?? false) return UnitBackgroundResult.offline;
     await repo.start();
     if (repo.status.phase == UnitPhase.failed && repo.status.code == 'unit.busy') return UnitBackgroundResult.busy;
 

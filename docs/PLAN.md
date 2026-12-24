@@ -1072,7 +1072,7 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > còn) tự nhả. App: `unit_background_run.dart` (nối ≤ 45 giây ⇒ chờ bản đệm yên 5 giây ⇒ `UnitAlerts` ⇒ dừng; thu hồi ⇒ dọn + cờ báo khi mở),
 > `WorkManagerUnitBackground` (chung điểm vào với giám sát truy cập), plugin nội bộ `apps/tmylink/device_key` để engine nền có kênh khoá.
 > `device_key.locked` tách khỏi `auth_required`: máy khoá màn hình là lỗi tạm, app không đòi xác thực thừa. Rà opus lượt 1 ĐẠT CÓ GÓP Ý ⇒ sửa: mở mà chưa chạy
-> vẫn nhường được, dọn thu hồi dở thì dọn nốt + cờ báo ghi trước khi xoá, sổ thông báo đọc thẳng từ kho, hệ điều hành dừng lượt nền thì đóng
+> vẫn nhường được, dọn thu hồi dở thì dọn nốt (theo dấu `unit_wiping` trong kho khoá) + cờ báo ghi trước khi xoá, sổ thông báo đọc thẳng từ kho, hệ điều hành dừng lượt nền thì đóng
 > bộ máy tử tế, thúc lúc trực tuyến thì `ping` hạn 8 giây. Chấp nhận: giao diện đang hiện ở "cần xác thực lại" chỉ biết thu hồi khi quay lại app.
 
 - [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm

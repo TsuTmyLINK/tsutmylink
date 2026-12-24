@@ -54,18 +54,22 @@ final class WorkManagerUnitBackground implements UnitBackground {
 
 UnitRepository? _current;
 Future<void>? _running;
+bool _stopRequested = false;
 
 /// Hệ điều hành dừng lượt nền (mất mạng, pin yếu, huỷ lịch): đóng bộ máy và chờ việc đang dở (dọn thu hồi) xong trước khi isolate mất.
 Future<void> stopUnitTask() async {
-  final repo = _current;
+  _stopRequested = true;
   final run = _running;
-  if (repo == null || run == null) return;
-  unawaited(repo.stop());
+  if (run == null) return;
+  if (_current case final repo?) unawaited(repo.stop());
   await run.timeout(const Duration(seconds: 8), onTimeout: () {});
 }
 
 /// Lượt nền (isolate riêng do WorkManager dựng, cùng tiến trình với giao diện nếu app đang mở).
-Future<void> runUnitTask() => _running = _runUnitTask();
+Future<void> runUnitTask() {
+  _stopRequested = false;
+  return _running = _runUnitTask();
+}
 
 Future<void> _runUnitTask() async {
   final env = unitBuildEnv();
@@ -94,6 +98,7 @@ Future<void> _runUnitTask() async {
     settings: SettingsStore(await SharedPreferences.getInstance()),
     localizations: lookupAppLocalizations(SettingsStore.appLocale),
     now: DateTime.now,
+    stopRequested: () => _stopRequested,
   );
   switch (result) {
     case UnitBackgroundResult.inactive || UnitBackgroundResult.revoked:

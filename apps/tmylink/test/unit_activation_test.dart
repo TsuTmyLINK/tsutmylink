@@ -127,6 +127,9 @@ final class FakeUnit implements UnitActivator {
   Future<bool> hasLocalData() async => profile != null;
 
   @override
+  Future<void> finishInterruptedWipe() async {}
+
+  @override
   Future<UnitProfile> confirm() async => profile = profile!.copyWith(confirmed: true);
 
   @override
@@ -238,17 +241,39 @@ void main() {
       expect(a.keys.exists, isFalse);
     });
 
-    test('app bị giết giữa lúc dọn (hồ sơ đã xoá, khoá còn) ⇒ dọn nốt, kích hoạt lại được', () async {
+    test('app bị giết giữa lúc dọn ⇒ dọn nốt theo dấu, kích hoạt lại được', () async {
       final a = _activator();
       await a.unit.activate('ABCDEFGHJKMN');
-      a.storage.values.remove(UnitSecretKeys.profile);
-      expect(await a.unit.hasLocalData(), isFalse);
+      a.storage.values
+        ..remove(UnitSecretKeys.profile)
+        ..[UnitSecretKeys.wiping] = '1';
+      await a.unit.finishInterruptedWipe();
       expect(a.storage.values, isEmpty);
       expect(a.keys.exists, isFalse);
       await a.unit.activate('ABCDEFGHJKMN');
-      a.storage.values.remove(UnitSecretKeys.profile);
-      await a.unit.activate('ABCDEFGHJKMN');
       expect(await a.unit.current(), isNotNull);
+    });
+
+    test('hồ sơ đọc ra rỗng mà không có dấu đang dọn ⇒ KHÔNG xoá gì', () async {
+      final a = _activator();
+      await a.unit.activate('ABCDEFGHJKMN');
+      a.storage.values.remove(UnitSecretKeys.profile);
+      await a.unit.finishInterruptedWipe();
+      expect(a.storage.values, contains(UnitSecretKeys.dbKey));
+      expect(a.keys.exists, isTrue);
+    });
+
+    test('kích hoạt bấm trong lúc đang dọn nốt ⇒ chờ dọn xong, khoá mới còn nguyên', () async {
+      final a = _activator();
+      a.storage.values[UnitSecretKeys.wiping] = '1';
+      final wipe = a.unit.finishInterruptedWipe();
+      final p = a.unit.activate('ABCDEFGHJKMN');
+      await wipe;
+      await p;
+      await a.unit.finishInterruptedWipe();
+      expect(await a.unit.current(), isNotNull);
+      expect(a.storage.values.keys, unorderedEquals([UnitSecretKeys.profile, UnitSecretKeys.dbKey]));
+      expect(a.keys.exists, isTrue);
     });
 
     test('hồ sơ hỏng/sai phiên bản ⇒ coi như chưa kích hoạt', () async {

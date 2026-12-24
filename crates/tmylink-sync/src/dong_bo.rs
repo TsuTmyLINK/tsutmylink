@@ -507,7 +507,11 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                     han_dap = han_dap.or(Some(Instant::now() + THU_TOI_DA));
                 }
                 Viec::KhongDap => return Err(Loi::Mang("im_lang".into())),
-                Viec::Lenh => self.gui_het_lenh(phien).await?,
+                Viec::Lenh => {
+                    self.gui_het_lenh(phien).await?;
+                    // Gửi lâu trên mạng chậm: hồi đáp có thể đã nằm sẵn ⇒ tính lại hạn, không báo chết nhầm.
+                    han_dap = han_dap.map(|_| Instant::now() + THU_TOI_DA);
+                }
                 Viec::DaToi => bao_sau = self.bao_da_toi(ws).await?,
                 Viec::DoiPhien => {
                     self.phien = None;
