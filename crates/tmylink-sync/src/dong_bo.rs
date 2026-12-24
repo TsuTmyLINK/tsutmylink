@@ -28,6 +28,7 @@ use crate::ky::{KyThietBi, chu_ky_tho};
 use crate::loi::{KetQua, Loi};
 use crate::lui_dan::LuiDan;
 use crate::mang::{CauHinh, KenhWs, Mang, SuKienWs};
+use crate::tep::TepMoi;
 use crate::thong_diep::{
     KichHoat, LoaiKetQua, TOI_DA_DA_TOI, TRAN_LO, ThongDiepWs, chuoi_ky_phien, doc_ket_qua_lenh,
     doc_kich_hoat, doc_phien, doc_thach_thuc, doc_trang_anh_chup, doc_trang_thay_doi, doc_ws, dung_da_toi,
@@ -140,7 +141,8 @@ impl DieuKhien {
 
     /// Kiểm tệp, xếp vào hàng gửi và gửi ngay nếu có mạng. Trả mã tệp.
     pub fn them_tep(&self, van_ban: &str, ten: &str, than: &[u8]) -> KetQua<String> {
-        let id = khoa(&self.ban_dem)?.them_tep_gui(van_ban, ten, than)?;
+        let t = TepMoi::kiem(ten, than)?;
+        let id = khoa(&self.ban_dem)?.them_tep_gui(van_ban, &t)?;
         self.co_tep.notify_one();
         Ok(id)
     }

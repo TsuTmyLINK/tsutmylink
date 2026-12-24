@@ -1,7 +1,7 @@
 //! Tệp đính kèm trong bản đệm chế độ Đơn vị (TT6, dong-bo.md mục 6): hàng tệp chờ gửi và nội dung tệp đã tải về, đều nằm trong kho mã hoá.
 //!
 //! Bất biến:
-//! - Mất quyền thấy văn bản, tệp bị xoá ⇒ nội dung rời máy trong CÙNG giao dịch áp thay đổi đó ([`don_mo_coi`]).
+//! - Mất quyền thấy văn bản, tệp bị xoá ⇒ nội dung rời máy trong CÙNG giao dịch áp thay đổi đó ([`khop_tep`]).
 //! - Nội dung chỉ vào bản đệm khi đúng cỡ và băm SHA-256 mà văn bản khai.
 //! - Tệp chờ gửi đã qua bộ kiểm ADR-0017 trước khi vào hàng (máy chủ kiểm lại bằng cùng bộ kiểm).
 
@@ -101,19 +101,72 @@ fn tep_cua(b: &BanGhi) -> impl Iterator<Item = Tep> + '_ {
         .filter_map(doc_tep)
 }
 
-/// Xoá nội dung tệp mà không văn bản nào trong bản đệm còn khai, và tệp chờ gửi của văn bản không còn thấy. Gọi trong giao dịch áp thay đổi.
-pub(crate) fn don_mo_coi(tx: &Connection) -> KetQua<()> {
+/// Nội dung tệp kèm băm. Dựng NGOÀI khoá bản đệm: băm và kiểm 30 MiB không được chặn đồng bộ và giao diện.
+#[derive(Debug)]
+pub struct NoiDung<'a> {
+    than: &'a [u8],
+    sha256: String,
+}
+
+impl<'a> NoiDung<'a> {
+    /// Tính băm.
+    #[must_use]
+    pub fn moi(than: &'a [u8]) -> Self {
+        Self {
+            than,
+            sha256: sha256_hex(than),
+        }
+    }
+}
+
+/// Tệp người dùng chọn, đã qua bộ kiểm ADR-0017.
+#[derive(Debug)]
+pub struct TepMoi<'a> {
+    ten: String,
+    mime: &'static str,
+    noi_dung: NoiDung<'a>,
+}
+
+impl<'a> TepMoi<'a> {
+    /// Kiểm tên, loại, cỡ, nội dung.
+    pub fn kiem(ten: &str, than: &'a [u8]) -> KetQua<Self> {
+        let (ten, loai) = validate(ten, than).map_err(loi_tep)?;
+        Ok(Self {
+            ten,
+            mime: loai.mime,
+            noi_dung: NoiDung::moi(than),
+        })
+    }
+}
+
+/// Khớp nội dung tệp với `tep[]` của văn bản: gọi trong giao dịch áp thay đổi. Trả số tệp chờ gửi bị bỏ vì mất văn bản.
+/// - Tệp chờ gửi mà văn bản đã khai (mất trả lời của lần gửi trước) ⇒ coi là gửi xong, không gửi lại.
+/// - Nội dung không văn bản nào còn khai (đúng văn bản, mã, băm), tệp chờ gửi của văn bản không còn thấy ⇒ xoá.
+pub(crate) fn khop_tep(tx: &Connection) -> KetQua<usize> {
+    const DA_KHAI: &str = "EXISTS (SELECT 1 FROM ban_ghi b, json_each(b.du_lieu, '$.tep') j
+        WHERE b.kieu = 'van_ban' AND b.id = t.van_ban AND json_extract(j.value, '$.id') = t.id
+          AND json_extract(j.value, '$.sha256') = t.sha256)";
     tx.execute(
-        "DELETE FROM tep_dem WHERE NOT EXISTS (
-           SELECT 1 FROM ban_ghi b, json_each(b.du_lieu, '$.tep') j
-           WHERE b.kieu = 'van_ban' AND b.id = tep_dem.van_ban AND json_extract(j.value, '$.id') = tep_dem.id)",
-        [],
+        &format!(
+            "INSERT OR REPLACE INTO tep_dem (id, van_ban, co, sha256, dung_luc, than)
+             SELECT id, van_ban, co, sha256, ?1, than FROM tep_gui t WHERE {DA_KHAI}"
+        ),
+        [bay_gio()],
     )?;
-    tx.execute(
+    tx.execute(&format!("DELETE FROM tep_gui AS t WHERE {DA_KHAI}"), [])?;
+    tx.execute(&format!("DELETE FROM tep_dem AS t WHERE NOT {DA_KHAI}"), [])?;
+    Ok(tx.execute(
         "DELETE FROM tep_gui WHERE NOT EXISTS (SELECT 1 FROM ban_ghi b WHERE b.kieu = 'van_ban' AND b.id = tep_gui.van_ban)",
         [],
-    )?;
-    Ok(())
+    )?)
+}
+
+/// Áp bản ghi trong TRẢ LỜI một yêu cầu, chỉ khi bản đệm còn giữ nó: tin thu hồi có thể tới trước trả lời, và máy chủ không gửi lại thu hồi.
+pub(crate) fn ghi_neu_con(tx: &rusqlite::Transaction<'_>, b: &BanGhi) -> KetQua<bool> {
+    let con = tx
+        .prepare_cached("SELECT 1 FROM ban_ghi WHERE kieu = ?1 AND id = ?2")?
+        .exists([b.kieu.ten(), &b.id])?;
+    Ok(con && ghi_neu_moi_hon(tx, "ban_ghi", b)?)
 }
 
 /// Bỏ tệp lâu chưa mở nhất tới khi tổng dưới `toi_da`; `giu` không bao giờ bị bỏ.
@@ -125,20 +178,6 @@ fn cat_dem(tx: &Connection, toi_da: i64, giu: &str) -> KetQua<()> {
         params![toi_da, giu],
     )?;
     Ok(())
-}
-
-fn ghi_dem(tx: &Connection, id: &str, van_ban: &str, than: &[u8], toi_da: i64) -> KetQua<()> {
-    tx.execute(
-        "INSERT OR REPLACE INTO tep_dem (id, van_ban, co, dung_luc, than) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![
-            id,
-            van_ban,
-            i64::try_from(than.len()).unwrap_or(i64::MAX),
-            bay_gio(),
-            than
-        ],
-    )?;
-    cat_dem(tx, toi_da, id)
 }
 
 const COT_GUI: &str = "id, van_ban, ten, mime, co, sha256, ma_loi";
@@ -163,10 +202,12 @@ impl BanDem {
         let Some(b) = self.doc(Kieu::VanBan, van_ban)? else {
             return Ok(Vec::new());
         };
-        let mut st = self.conn.prepare("SELECT 1 FROM tep_dem WHERE id = ?1")?;
+        let mut st = self
+            .conn
+            .prepare("SELECT 1 FROM tep_dem WHERE id = ?1 AND van_ban = ?2 AND sha256 = ?3")?;
         tep_cua(&b)
             .map(|mut t| {
-                t.da_tai = st.exists([&t.id])?;
+                t.da_tai = st.exists([t.id.as_str(), van_ban, &t.sha256])?;
                 Ok(t)
             })
             .collect()
@@ -180,10 +221,14 @@ impl BanDem {
 
     /// Nội dung tệp trong bản đệm; `None` = chưa tải. Đánh dấu vừa dùng.
     pub fn doc_tep_dem(&mut self, van_ban: &str, id: &str) -> KetQua<Option<Vec<u8>>> {
-        self.tim_tep(van_ban, id)?;
+        let t = self.tim_tep(van_ban, id)?;
         let than = self
             .conn
-            .query_row("SELECT than FROM tep_dem WHERE id = ?1", [id], |r| r.get(0))
+            .query_row(
+                "SELECT than FROM tep_dem WHERE id = ?1 AND van_ban = ?2 AND sha256 = ?3",
+                [id, van_ban, &t.sha256],
+                |r| r.get(0),
+            )
             .optional()?;
         if than.is_some() {
             self.conn.execute(
@@ -195,23 +240,27 @@ impl BanDem {
     }
 
     /// Cất nội dung vừa tải. Văn bản hoặc tệp không còn thấy (thu hồi trong lúc tải) ⇒ lỗi, KHÔNG cất; sai cỡ/băm ⇒ `attachment.corrupt`.
-    pub fn luu_tep_dem(&mut self, van_ban: &str, id: &str, than: &[u8]) -> KetQua<()> {
+    pub fn luu_tep_dem(&mut self, van_ban: &str, id: &str, nd: &NoiDung<'_>) -> KetQua<()> {
         let t = self.tim_tep(van_ban, id)?;
-        if i64::try_from(than.len()) != Ok(t.co) || sha256_hex(than) != t.sha256 {
+        if i64::try_from(nd.than.len()) != Ok(t.co) || nd.sha256 != t.sha256 {
             return Err(Loi::Kho(tmylink_core::Error::AttachmentCorrupt));
         }
         let tx = self.conn.transaction()?;
-        ghi_dem(&tx, id, van_ban, than, TRAN_DEM)?;
+        tx.execute(
+            "INSERT OR REPLACE INTO tep_dem (id, van_ban, co, sha256, dung_luc, than) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![id, van_ban, t.co, t.sha256, bay_gio(), nd.than],
+        )?;
+        cat_dem(&tx, TRAN_DEM, id)?;
         tx.commit()?;
         Ok(())
     }
 
     // ------------------------------------------------------------ hàng chờ gửi
 
-    /// Kiểm tệp rồi xếp vào hàng gửi; trả mã tệp. Trần văn bản tính cả tệp máy chủ đã nhận lẫn tệp đang chờ.
-    pub fn them_tep_gui(&mut self, van_ban: &str, ten: &str, than: &[u8]) -> KetQua<String> {
-        let (ten, loai) = validate(ten, than).map_err(loi_tep)?;
-        let co = i64::try_from(than.len()).unwrap_or(i64::MAX);
+    /// Xếp tệp đã kiểm vào hàng gửi; trả mã tệp. Trần văn bản tính cả tệp máy chủ đã nhận lẫn tệp đang chờ.
+    pub fn them_tep_gui(&mut self, van_ban: &str, t: &TepMoi<'_>) -> KetQua<String> {
+        let nd = &t.noi_dung;
+        let co = i64::try_from(nd.than.len()).unwrap_or(i64::MAX);
         let b = self.doc(Kieu::VanBan, van_ban)?.ok_or_else(khong_thay)?;
         let (mut so, mut tong) = tep_cua(&b).fold((0_i64, 0_i64), |(n, s), t| (n + 1, s + t.co));
         let tx = self.conn.transaction()?;
@@ -235,7 +284,7 @@ impl BanDem {
         let id = uuid_moi();
         tx.execute(
             "INSERT INTO tep_gui (id, van_ban, ten, mime, co, sha256, tao_luc, than) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-            params![id, van_ban, ten, loai.mime, co, sha256_hex(than), bay_gio(), than],
+            params![id, van_ban, t.ten, t.mime, co, nd.sha256, bay_gio(), nd.than],
         )?;
         tx.commit()?;
         Ok(id)
@@ -255,7 +304,7 @@ impl BanDem {
         Ok(self
             .conn
             .query_row(
-                &format!("SELECT {COT_GUI}, than FROM tep_gui WHERE ma_loi IS NULL ORDER BY thu_tu LIMIT 1"),
+                &format!("SELECT {COT_GUI}, than FROM tep_gui WHERE ma_loi IS NULL ORDER BY lan_hong / 3, thu_tu LIMIT 1"),
                 [],
                 |r| Ok((doc_gui(r)?, r.get(7)?)),
             )
@@ -265,18 +314,19 @@ impl BanDem {
     /// Máy chủ đã nhận tệp: áp văn bản kèm theo, chuyển nội dung sang bản đệm (người gửi mở lại không phải tải) - một giao dịch.
     pub fn xong_tep_gui(&mut self, id: &str, b: &BanGhi) -> KetQua<()> {
         let tx = self.conn.transaction()?;
-        ghi_neu_moi_hon(&tx, "ban_ghi", b)?;
-        let cho: Option<(String, Vec<u8>)> = tx
-            .query_row("SELECT van_ban, than FROM tep_gui WHERE id = ?1", [id], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })
-            .optional()?;
-        if let Some((van_ban, than)) = cho {
-            ghi_dem(&tx, id, &van_ban, &than, TRAN_DEM)?;
-            tx.execute("DELETE FROM tep_gui WHERE id = ?1", [id])?;
-        }
-        don_mo_coi(&tx)?;
+        ghi_neu_con(&tx, b)?;
+        khop_tep(&tx)?;
+        // Bản đệm đang giữ bản MỚI hơn không còn tệp (vừa bị xoá) ⇒ vẫn là đã gửi xong.
+        tx.execute("DELETE FROM tep_gui WHERE id = ?1", [id])?;
+        cat_dem(&tx, TRAN_DEM, id)?;
         tx.commit()?;
+        Ok(())
+    }
+
+    /// Máy chủ lỗi với riêng tệp này (5xx, trả lời không đọc được): cứ 3 lần thì nhường các tệp sau.
+    pub fn tep_gui_hong(&mut self, id: &str) -> KetQua<()> {
+        self.conn
+            .execute("UPDATE tep_gui SET lan_hong = lan_hong + 1 WHERE id = ?1", [id])?;
         Ok(())
     }
 
@@ -288,11 +338,13 @@ impl BanDem {
         Ok(())
     }
 
-    /// Đưa tệp bị từ chối về hàng chờ. Trả `false` nếu không có tệp đó.
+    /// Đưa tệp bị từ chối về hàng chờ. `du_lieu_sai` = mã tệp đã dùng (vd. máy chủ nhận rồi người khác xoá) ⇒ đổi mã mới. Trả `false` nếu không
+    /// có tệp đó.
     pub fn thu_lai_tep_gui(&mut self, id: &str) -> KetQua<bool> {
         Ok(self.conn.execute(
-            "UPDATE tep_gui SET ma_loi = NULL WHERE id = ?1 AND ma_loi IS NOT NULL",
-            [id],
+            "UPDATE tep_gui SET id = CASE ma_loi WHEN 'du_lieu_sai' THEN ?2 ELSE id END, ma_loi = NULL, lan_hong = 0
+             WHERE id = ?1 AND ma_loi IS NOT NULL",
+            [id, &uuid_moi()],
         )? > 0)
     }
 
@@ -305,7 +357,7 @@ impl BanDem {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::thong_diep::{PhanTu, TrangAnhChup, TrangThayDoi};
+    use crate::thong_diep::{KetQuaLenh, LoaiKetQua, PhanTu, TrangAnhChup, TrangThayDoi};
     use serde_json::{Map, json};
     use tmylink_core::MemoryKeyProvider;
 
@@ -358,6 +410,10 @@ mod tests {
         }
     }
 
+    fn them(b: &mut BanDem, van_ban: &str, ten: &str) -> KetQua<String> {
+        b.them_tep_gui(van_ban, &TepMoi::kiem(ten, PDF)?)
+    }
+
     fn so_dong(b: &BanDem, bang: &str) -> i64 {
         b.conn
             .query_row(&format!("SELECT count(*) FROM {bang}"), [], |r| r.get(0))
@@ -373,8 +429,8 @@ mod tests {
             id: v.clone(),
             seq: 2,
         });
-        // Bốn đường mất tệp: thu hồi văn bản, tệp bị xoá, ảnh chụp mới không còn, kết quả lệnh xoá.
-        let cach: [&dyn Fn(&mut BanDem); 4] = [
+        // Mọi đường mất tệp: thu hồi văn bản, tệp bị xoá, ảnh chụp mới không còn, bản ghi lẻ, kết quả lệnh `xoa_tep`.
+        let cach: [&dyn Fn(&mut BanDem); 5] = [
             &|b| {
                 b.ap_trang(&thu_hoi).unwrap();
             },
@@ -387,10 +443,14 @@ mod tests {
             &|b| {
                 b.ap_ban_ghi(&vb(&v, 2, &[])).unwrap();
             },
+            &|b| {
+                b.them_lenh("xoa_tep", Some(&t), None, Map::new()).unwrap();
+                ket_qua_lenh(b, vb(&v, 2, &[]));
+            },
         ];
         for f in cach {
             let (_d, mut b) = mo(std::slice::from_ref(&ban));
-            b.luu_tep_dem(&v, &t, PDF).unwrap();
+            b.luu_tep_dem(&v, &t, &NoiDung::moi(PDF)).unwrap();
             assert!(b.tep_van_ban(&v).unwrap()[0].da_tai);
             assert_eq!(b.doc_tep_dem(&v, &t).unwrap().as_deref(), Some(PDF));
             f(&mut b);
@@ -398,16 +458,111 @@ mod tests {
             assert!(b.doc_tep_dem(&v, &t).is_err());
         }
         let (_d, mut b) = mo(&[ban]);
-        b.them_tep_gui(&v, "b.pdf", PDF).unwrap();
-        b.luu_tep_dem(&v, &t, PDF).unwrap();
+        them(&mut b, &v, "b.pdf").unwrap();
+        b.luu_tep_dem(&v, &t, &NoiDung::moi(PDF)).unwrap();
         b.ap_trang(&thu_hoi).unwrap();
         assert_eq!(so_dong(&b, "tep_gui"), 0);
         // Thu hồi thiết bị xoá cả hai bảng.
         let (_d, mut b) = mo(&[vb(&v, 1, &[(&t, PDF)])]);
-        b.them_tep_gui(&v, "b.pdf", PDF).unwrap();
-        b.luu_tep_dem(&v, &t, PDF).unwrap();
+        them(&mut b, &v, "b.pdf").unwrap();
+        b.luu_tep_dem(&v, &t, &NoiDung::moi(PDF)).unwrap();
         b.xoa_sach().unwrap();
         assert_eq!(so_dong(&b, "tep_gui") + so_dong(&b, "tep_dem"), 0);
+    }
+
+    /// Trả lời `ap` cho lệnh đầu hàng, kèm bản ghi.
+    fn ket_qua_lenh(b: &mut BanDem, bg: BanGhi) {
+        let lo = b.lay_lo(1).unwrap();
+        let kq = KetQuaLenh {
+            khoa: lo[0].khoa.clone(),
+            ket_qua: LoaiKetQua::Ap,
+            ma_loi: None,
+            seq: Some(3),
+            ban_ghi: Some(bg),
+        };
+        b.xu_ly_ket_qua(&lo, &[kq]).unwrap();
+    }
+
+    #[test]
+    fn tra_loi_toi_sau_thu_hoi_khong_dua_van_ban_tro_lai() {
+        let v = uuid_moi();
+        let thu_hoi = trang(PhanTu::ThuHoi {
+            kieu: Kieu::VanBan,
+            id: v.clone(),
+            seq: 3,
+        });
+        // Trả lời gửi tệp.
+        let (_d, mut b) = mo(&[vb(&v, 1, &[])]);
+        let t = them(&mut b, &v, "a.pdf").unwrap();
+        assert_eq!(
+            b.ap_trang(&thu_hoi).unwrap().tep_bo,
+            1,
+            "phải báo có tệp chưa gửi bị bỏ"
+        );
+        b.xong_tep_gui(&t, &vb(&v, 2, &[(&t, PDF)])).unwrap();
+        assert!(b.doc(Kieu::VanBan, &v).unwrap().is_none());
+        assert_eq!(so_dong(&b, "tep_dem"), 0);
+        // Trả lời lệnh thường.
+        let (_d, mut b) = mo(&[vb(&v, 1, &[])]);
+        b.them_lenh("cap_nhat_tien_do", Some(&v), Some(1), Map::new())
+            .unwrap();
+        b.ap_trang(&thu_hoi).unwrap();
+        ket_qua_lenh(&mut b, vb(&v, 2, &[]));
+        assert!(b.doc(Kieu::VanBan, &v).unwrap().is_none());
+        // Văn bản vừa tạo thì chưa có trong bản đệm: vẫn phải áp.
+        b.them_lenh("tao_van_ban", Some(&v), None, Map::new()).unwrap();
+        ket_qua_lenh(&mut b, vb(&v, 1, &[]));
+        assert!(b.doc(Kieu::VanBan, &v).unwrap().is_some());
+    }
+
+    #[test]
+    fn van_ban_da_khai_tep_dang_cho_thi_khong_gui_lai() {
+        let v = uuid_moi();
+        let (_d, mut b) = mo(&[vb(&v, 1, &[])]);
+        let t = them(&mut b, &v, "a.pdf").unwrap();
+        b.ap_trang(&trang(PhanTu::BanGhi(vb(&v, 2, &[(&t, PDF)]))))
+            .unwrap();
+        assert!(b.tep_gui_ke().unwrap().is_none());
+        assert_eq!(b.doc_tep_dem(&v, &t).unwrap().as_deref(), Some(PDF));
+        // Tệp gửi xong nhưng bản đệm đã có bản mới hơn không còn tệp ⇒ rời hàng, không gửi mãi.
+        let t = them(&mut b, &v, "b.pdf").unwrap();
+        b.ap_trang(&trang(PhanTu::BanGhi(vb(&v, 9, &[])))).unwrap();
+        b.xong_tep_gui(&t, &vb(&v, 8, &[(&t, PDF)])).unwrap();
+        assert_eq!(so_dong(&b, "tep_gui") + so_dong(&b, "tep_dem"), 0);
+    }
+
+    #[test]
+    fn hang_gui_nhuong_tep_hong_va_doi_ma_khi_ma_da_dung() {
+        let v = uuid_moi();
+        let (_d, mut b) = mo(&[vb(&v, 1, &[])]);
+        let mot = them(&mut b, &v, "a.pdf").unwrap();
+        let hai = them(&mut b, &v, "b.pdf").unwrap();
+        let ke = |b: &BanDem| b.tep_gui_ke().unwrap().unwrap().0.id;
+        for _ in 0..3 {
+            assert_eq!(ke(&b), mot);
+            b.tep_gui_hong(&mot).unwrap();
+        }
+        assert_eq!(ke(&b), hai);
+        b.tep_gui_loi(&hai, "vuot_tran_tep").unwrap();
+        assert!(b.thu_lai_tep_gui(&hai).unwrap());
+        assert_eq!(ke(&b), hai, "lỗi khác: giữ mã");
+        b.tep_gui_loi(&hai, "du_lieu_sai").unwrap();
+        assert!(b.thu_lai_tep_gui(&hai).unwrap());
+        assert!(![&mot, &hai].contains(&&ke(&b)), "mã đã dùng: đổi mã mới");
+    }
+
+    #[test]
+    fn hai_van_ban_khai_cung_ma_tep_khong_lan_noi_dung() {
+        let (v1, v2, t) = (uuid_moi(), uuid_moi(), uuid_moi());
+        let khac = [PDF, b" "].concat();
+        let (_d, mut b) = mo(&[vb(&v1, 1, &[(&t, PDF)]), vb(&v2, 1, &[(&t, &khac)])]);
+        b.luu_tep_dem(&v1, &t, &NoiDung::moi(PDF)).unwrap();
+        assert!(!b.tep_van_ban(&v2).unwrap()[0].da_tai);
+        assert_eq!(b.doc_tep_dem(&v2, &t).unwrap(), None);
+        // Cùng văn bản mà băm đổi ⇒ bản cũ bị bỏ.
+        b.ap_trang(&trang(PhanTu::BanGhi(vb(&v1, 2, &[(&t, &khac)]))))
+            .unwrap();
+        assert_eq!(so_dong(&b, "tep_dem"), 0);
     }
 
     #[test]
@@ -417,19 +572,23 @@ mod tests {
         let mut sai = PDF.to_vec();
         sai[10] ^= 1;
         assert_eq!(
-            b.luu_tep_dem(&v, &t, &sai).unwrap_err().ma(),
+            b.luu_tep_dem(&v, &t, &NoiDung::moi(&sai)).unwrap_err().ma(),
             "attachment.corrupt"
         );
         assert_eq!(
-            b.luu_tep_dem(&v, &t, &PDF[1..]).unwrap_err().ma(),
+            b.luu_tep_dem(&v, &t, &NoiDung::moi(&PDF[1..])).unwrap_err().ma(),
             "attachment.corrupt"
         );
         assert_eq!(
-            b.luu_tep_dem(&v, &uuid_moi(), PDF).unwrap_err().ma(),
+            b.luu_tep_dem(&v, &uuid_moi(), &NoiDung::moi(PDF))
+                .unwrap_err()
+                .ma(),
             "attachment.not_found"
         );
         assert_eq!(
-            b.luu_tep_dem(&uuid_moi(), &t, PDF).unwrap_err().ma(),
+            b.luu_tep_dem(&uuid_moi(), &t, &NoiDung::moi(PDF))
+                .unwrap_err()
+                .ma(),
             "attachment.not_found"
         );
         assert_eq!(b.doc_tep_dem(&v, &t).unwrap(), None);
@@ -439,20 +598,17 @@ mod tests {
     fn hang_gui_kiem_loai_tran_va_vong_doi() {
         let v = uuid_moi();
         let (_d, mut b) = mo(&[vb(&v, 1, &[])]);
+        assert_eq!(them(&mut b, &v, "a.exe").unwrap_err().ma(), "attachment.bad_type");
         assert_eq!(
-            b.them_tep_gui(&v, "a.exe", PDF).unwrap_err().ma(),
-            "attachment.bad_type"
-        );
-        assert_eq!(
-            b.them_tep_gui(&v, "TỐI MẬT.pdf", PDF).unwrap_err().ma(),
+            them(&mut b, &v, "TỐI MẬT.pdf").unwrap_err().ma(),
             "attachment.confidential"
         );
         assert_eq!(
-            b.them_tep_gui(&uuid_moi(), "a.pdf", PDF).unwrap_err().ma(),
+            them(&mut b, &uuid_moi(), "a.pdf").unwrap_err().ma(),
             "attachment.not_found"
         );
-        let mot = b.them_tep_gui(&v, "một.pdf", PDF).unwrap();
-        let hai = b.them_tep_gui(&v, "hai.pdf", PDF).unwrap();
+        let mot = them(&mut b, &v, "một.pdf").unwrap();
+        let hai = them(&mut b, &v, "hai.pdf").unwrap();
         assert_eq!(b.tep_gui_ke().unwrap().unwrap().0.id, mot);
         // Bị từ chối hẳn ⇒ không chặn tệp sau; thử lại ⇒ về đúng chỗ cũ.
         b.tep_gui_loi(&mot, "vuot_tran_tep").unwrap();
@@ -470,12 +626,9 @@ mod tests {
         assert!(b.bo_tep_gui(&hai).unwrap());
         assert!(b.tep_gui_ke().unwrap().is_none());
         for _ in 0..19 {
-            b.them_tep_gui(&v, "a.pdf", PDF).unwrap();
+            them(&mut b, &v, "a.pdf").unwrap();
         }
-        assert_eq!(
-            b.them_tep_gui(&v, "a.pdf", PDF).unwrap_err().ma(),
-            "attachment.too_many"
-        );
+        assert_eq!(them(&mut b, &v, "a.pdf").unwrap_err().ma(), "attachment.too_many");
     }
 
     #[test]
@@ -484,7 +637,7 @@ mod tests {
         for (i, id) in ["a", "b", "c"].iter().enumerate() {
             b.conn
                 .execute(
-                    "INSERT INTO tep_dem (id, van_ban, co, dung_luc, than) VALUES (?1, 'v', 10, ?2, x'00')",
+                    "INSERT INTO tep_dem (id, van_ban, co, sha256, dung_luc, than) VALUES (?1, 'v', 10, '', ?2, x'00')",
                     params![id, i64::try_from(i).unwrap()],
                 )
                 .unwrap();

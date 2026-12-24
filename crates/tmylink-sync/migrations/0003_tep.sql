@@ -6,11 +6,12 @@ CREATE TABLE tep_dem (
   id TEXT PRIMARY KEY,
   van_ban TEXT NOT NULL,
   co INTEGER NOT NULL,
+  sha256 TEXT NOT NULL,
   dung_luc INTEGER NOT NULL,
   than BLOB NOT NULL
 ) STRICT;
 
--- Tệp chờ gửi, theo `thu_tu`. `id` tạo MỘT lần khi người dùng chọn tệp: gửi lại sau mất mạng không tạo tệp thứ hai.
+-- Tệp chờ gửi, theo `thu_tu`; tệp làm máy chủ lỗi nhiều lần (`lan_hong`) nhường tệp sau. `id` tạo MỘT lần khi người dùng chọn tệp: gửi lại sau mất mạng không tạo tệp thứ hai.
 CREATE TABLE tep_gui (
   thu_tu INTEGER PRIMARY KEY AUTOINCREMENT,
   id TEXT NOT NULL UNIQUE,
@@ -21,5 +22,6 @@ CREATE TABLE tep_gui (
   sha256 TEXT NOT NULL,
   tao_luc INTEGER NOT NULL,
   ma_loi TEXT,
+  lan_hong INTEGER NOT NULL DEFAULT 0,
   than BLOB NOT NULL
 ) STRICT;

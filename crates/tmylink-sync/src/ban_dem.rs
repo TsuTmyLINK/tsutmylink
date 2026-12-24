@@ -66,6 +66,8 @@ pub struct TomTat {
     pub lenh_xong: usize,
     /// Lệnh bị từ chối.
     pub lenh_loi: usize,
+    /// Tệp chưa gửi bị bỏ vì người dùng không còn thấy văn bản.
+    pub tep_bo: usize,
 }
 
 /// Bản đệm đã mở khoá.
@@ -259,7 +261,24 @@ impl BanDem {
         {
             meta_set(&tx, "con_tro", &t.den.to_string())?;
         }
-        crate::tep::don_mo_coi(&tx)?;
+        let co_van_ban = t.thay_doi.iter().any(|p| {
+            matches!(
+                p,
+                PhanTu::BanGhi(BanGhi {
+                    kieu: Kieu::VanBan,
+                    ..
+                }) | PhanTu::ThuHoi {
+                    kieu: Kieu::VanBan,
+                    ..
+                } | PhanTu::Xoa {
+                    kieu: Kieu::VanBan,
+                    ..
+                }
+            )
+        });
+        if co_van_ban {
+            tom.tep_bo = crate::tep::khop_tep(&tx)?;
+        }
         tx.commit()?;
         Ok(tom)
     }
@@ -307,7 +326,7 @@ impl BanDem {
             meta_del(&tx, "anh_seq")?;
             meta_del(&tx, "anh_tiep")?;
             meta_set(&tx, "con_tro", &t.seq.to_string())?;
-            crate::tep::don_mo_coi(&tx)?;
+            crate::tep::khop_tep(&tx)?;
         }
         tx.commit()?;
         Ok(xong)
@@ -317,7 +336,7 @@ impl BanDem {
     pub fn ap_ban_ghi(&mut self, b: &BanGhi) -> KetQua<bool> {
         let tx = self.conn.transaction()?;
         let ghi = ghi_neu_moi_hon(&tx, "ban_ghi", b)?;
-        crate::tep::don_mo_coi(&tx)?;
+        crate::tep::khop_tep(&tx)?;
         tx.commit()?;
         Ok(ghi)
     }
@@ -553,8 +572,13 @@ impl BanDem {
             let Some(l) = lo.iter().find(|l| l.khoa == k.khoa) else {
                 continue;
             };
+            // Chỉ `tao_van_ban` được đưa văn bản MỚI vào bản đệm; lệnh khác mà bản đệm không còn văn bản ⇒ đã bị thu hồi trước khi trả lời tới.
             if let Some(b) = &k.ban_ghi
-                && ghi_neu_moi_hon(&tx, "ban_ghi", b)?
+                && if l.loai == "tao_van_ban" {
+                    ghi_neu_moi_hon(&tx, "ban_ghi", b)?
+                } else {
+                    crate::tep::ghi_neu_con(&tx, b)?
+                }
             {
                 tom.cap_nhat += 1;
             }
@@ -577,7 +601,7 @@ impl BanDem {
                 }
             }
         }
-        crate::tep::don_mo_coi(&tx)?;
+        crate::tep::khop_tep(&tx)?;
         tx.commit()?;
         Ok(tom)
     }
@@ -835,6 +859,7 @@ mod tests {
         let (_d, mut b) = mo();
         let x = uuid_moi();
         let y = uuid_moi();
+        b.ap_ban_ghi(&bg(Kieu::VanBan, &x, 4, "x4")).unwrap();
         let k1 = b
             .them_lenh(
                 "sua_thong_tin_so",

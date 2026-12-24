@@ -174,7 +174,8 @@ impl KenhWs for WsThat {
 pub struct MangThat {
     goc: reqwest::Url,
     http: reqwest::Client,
-    http_tep: reqwest::Client,
+    http_gui: reqwest::Client,
+    http_tai: reqwest::Client,
     tls: Arc<rustls::ClientConfig>,
 }
 
@@ -231,17 +232,23 @@ impl MangThat {
             .timeout(Duration::from_mins(5))
             .build()
             .map_err(|_| Loi::CauHinh("http"))?;
-        // Tệp: máy chủ có thể giữ yêu cầu 2 phút chờ lượt + 5 phút nhận + ghi R2 mà chưa trả byte nào ⇒ chỉ có hạn tổng (tải xuống tối đa
-        // 10 phút phía máy chủ); kết nối chết lặng do keepalive TCP phát hiện.
-        let http_tep = chung()
-            .tcp_keepalive(Duration::from_secs(20))
-            .timeout(Duration::from_mins(11))
+        // Gửi tệp: máy chủ có thể giữ yêu cầu 2 phút chờ lượt + 5 phút nhận + ghi R2 mà chưa trả byte nào ⇒ chỉ có hạn tổng; kết nối chết
+        // lặng do keepalive TCP phát hiện. Tải xuống: byte đầu tới trong 30 giây (hạn mở R2) nên im 60 giây là hỏng.
+        let tep = || {
+            chung()
+                .tcp_keepalive(Duration::from_secs(20))
+                .timeout(Duration::from_mins(11))
+        };
+        let http_gui = tep().build().map_err(|_| Loi::CauHinh("http"))?;
+        let http_tai = tep()
+            .read_timeout(Duration::from_secs(60))
             .build()
             .map_err(|_| Loi::CauHinh("http"))?;
         Ok(Self {
             goc,
             http,
-            http_tep,
+            http_gui,
+            http_tai,
             tls: Arc::new(tls),
         })
     }
@@ -318,7 +325,7 @@ impl Mang for MangThat {
         than: Vec<u8>,
     ) -> KetQua<PhanHoi> {
         let mut yc = self
-            .http_tep
+            .http_gui
             .put(self.url(duong)?)
             .header("content-type", "application/octet-stream")
             .bearer_auth(phien)
@@ -332,7 +339,7 @@ impl Mang for MangThat {
     async fn tai_tep(&self, duong: &str, phien: &str, co: usize) -> KetQua<PhanHoi> {
         // Thân lỗi JSON có thể dài hơn một tệp rất nhỏ.
         doc_phan_hoi(
-            self.http_tep.get(self.url(duong)?).bearer_auth(phien),
+            self.http_tai.get(self.url(duong)?).bearer_auth(phien),
             co.max(4096),
         )
         .await

@@ -14,7 +14,7 @@ use crate::ky::KyThietBi;
 use crate::loi::{KetQua, Loi};
 use crate::lui_dan::LuiDan;
 use crate::mang::{Mang, PhanHoi};
-use crate::tep::TepGui;
+use crate::tep::{NoiDung, TepGui};
 use crate::thong_diep::doc_ket_qua_tep;
 
 /// Yêu cầu mở một tệp chưa có trong bản đệm.
@@ -81,7 +81,18 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
                         lui.dat_lai();
                         continue;
                     }
-                    Err(e) => e,
+                    Err(e) => {
+                        // Mạng và giới hạn tần suất không phải lỗi của tệp: giữ nguyên thứ tự.
+                        let loi_cua_tep = match &e {
+                            Loi::MayChu { trang_thai, .. } => !matches!(trang_thai, 401 | 408 | 429 | 503),
+                            Loi::ThongDiep(_) => true,
+                            _ => false,
+                        };
+                        if loi_cua_tep {
+                            let _ = self.bd().and_then(|mut b| b.tep_gui_hong(&t.id));
+                        }
+                        e
+                    }
                 },
                 Err(e) => e,
             };
@@ -123,9 +134,10 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
                 Ok(())
             }
             400 | 403 | 404 | 413 | 422 => {
+                // Không có mã lỗi của API (trang chặn của nhà cung cấp, bản đang triển khai) ⇒ chưa phải lời từ chối: thử lại sau.
                 let ma = match r.thanh_loi() {
                     Loi::MayChu { loi, .. } if !loi.is_empty() => loi,
-                    _ => "tu_choi".to_owned(),
+                    e => return Err(e),
                 };
                 self.bd()?.tep_gui_loi(&t.id, &ma)?;
                 let _ = self.bao.send(SuKien::TepBiTuChoi {
@@ -174,7 +186,8 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
                 .await?;
             match r.trang_thai {
                 200 => {
-                    self.bd()?.luu_tep_dem(van_ban, id, &r.than)?;
+                    let nd = NoiDung::moi(&r.than);
+                    self.bd()?.luu_tep_dem(van_ban, id, &nd)?;
                     return Ok(r.than);
                 }
                 404 => return Err(Loi::Kho(tmylink_core::Error::AttachmentNotFound)),
