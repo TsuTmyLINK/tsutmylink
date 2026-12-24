@@ -5,6 +5,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/chuan-hoa';
 import type { DonVi } from '../src/don-vi';
+import { napBan, xuatBan } from './ban-thu';
 import { uuid7 } from './tien-ich';
 
 const NAM = 400 * 24 * 3600 * 1000;
@@ -44,10 +45,11 @@ describe('neo chuỗi kiểm toán', () => {
       // Dòng trẻ hơn 12 tháng vẫn không xoá được.
       expect(() => st.storage.sql.exec('DELETE FROM nhat_ky')).toThrow(/12 thang/);
     });
-    const ban = await runInDurableObject(stub, (o: DonVi) => o.xuatSaoLuu());
+    const ban = await xuatBan(stub);
     const moi = env.DON_VI.get(env.DON_VI.idFromName(`${dv}~nap`));
-    await runInDurableObject(moi, async (o: DonVi) => {
-      const tt = await o.nhapSaoLuu(ban as unknown as Record<string, unknown>, `${dv}~nap`);
+    expect(await napBan(moi, ban, `${dv}~nap`)).toBe('dat');
+    await runInDurableObject(moi, (o: DonVi) => {
+      const tt = o.trangThai();
       expect(tt.chuoi_toan_ven).toBe(true);
       expect(tt.bam_du_lieu).toBe(ban.bam);
     });

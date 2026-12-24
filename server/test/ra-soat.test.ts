@@ -1,28 +1,17 @@
 // Test cho các phát hiện của lượt rà độc lập PR #130 (T63 bản sao lưu giả mạo, Alarm bền, quyền lãnh đạo phụ trách, nhật ký chỉ thêm).
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { Decrypter } from 'age-encryption';
 import { describe, expect, it } from 'vitest';
-import { sha256Hex } from '../src/chuan-hoa';
 import { lenhQuanTri } from '../src/quan-tri';
+import { type Ban, banR2, khoiPhuc, moGoi, napBan } from './ban-thu';
 import { denMocSaoLuu, goi, guiLo, lenh, taoDonViGia, uuid7 } from './tien-ich';
 
 const VB = { chieu: 'den', trich_yeu: 'Văn bản giả', do_khan: 0 };
 
-type Ban = { luoc_do: number; bam: string; seq: number; don_vi: string; bang: Record<string, { cot: string[]; dong: (string | number | null)[][] }> };
-
 async function banSaoLuu(donVi: string): Promise<Ban> {
   const r = await goi('/thu/sao-luu', { v: 1, don_vi: donVi });
   const [k] = (await r.json<{ ket_qua: { khoa_r2: string }[] }>()).ket_qua;
-  const o = await env.SAO_LUU.get(k?.khoa_r2 ?? '');
-  const d = new Decrypter();
-  d.addIdentity(env.TEST_DANH_TINH_AGE);
-  return JSON.parse(await d.decrypt(new Uint8Array(await (o as R2ObjectBody).arrayBuffer()), 'text')) as Ban;
-}
-
-// Kẻ có bản rõ sửa dữ liệu rồi TÍNH LẠI băm cho khớp.
-function bamLai(b: Ban): Ban {
-  return { ...b, bam: sha256Hex(JSON.stringify({ luoc_do: b.luoc_do, bang: b.bang })) };
+  return moGoi(await banR2(k?.khoa_r2 ?? ''));
 }
 
 function cot(b: Ban, bang: string, ten: string): number {
@@ -34,7 +23,7 @@ describe('bản sao lưu giả mạo (T63)', () => {
     const dv = await taoDonViGia();
     const b = await banSaoLuu(dv.don_vi);
     for (const d of b.bang['tai_khoan']?.dong ?? []) d[cot(b, 'tai_khoan', 'vai_tro')] = 'quan_tri';
-    const r = await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: bamLai(b), chuyen: true });
+    const r = await khoiPhuc(dv.don_vi, b, true);
     expect(r.status).toBe(400);
     expect((await r.json<{ chi_tiet: string }>()).chi_tiet).toMatch(/không khớp lượt sao lưu/);
     const d = await env.DB.prepare('SELECT do_ten FROM don_vi WHERE id = ?').bind(dv.don_vi).first<{ do_ten: string }>();
@@ -71,10 +60,9 @@ describe('bản sao lưu giả mạo (T63)', () => {
       const b = structuredClone(goc);
       sua(b);
       const stub = env.DON_VI.get(env.DON_VI.idFromName(`${dv.don_vi}~thu-${uuid7()}`));
-      await runInDurableObject(stub, async (o, st) => {
-        await expect(o.nhapSaoLuu(bamLai(b), 'x'), ten).rejects.toThrow(/^NAP: /);
-        expect(st.storage.sql.exec('SELECT count(*) AS n FROM don_vi').one()['n'], ten).toBe(0);
-      });
+      expect(await napBan(stub, b, 'x'), ten).toMatch(/^NAP: /);
+      const con = await runInDurableObject(stub, (_o, st) => ['don_vi', 'van_ban', 'nhat_ky'].map((t) => st.storage.sql.exec(`SELECT count(*) AS n FROM ${t}`).one()['n']));
+      expect(con, ten).toEqual([0, 0, 0]);
     }
   });
 });
@@ -83,7 +71,7 @@ describe('Alarm sao lưu bền', () => {
   it('DO bị bỏ: Alarm xoá lịch và đánh dấu thôi, đánh thức lạnh không đặt lại', async () => {
     const dv = await taoDonViGia();
     const b = await banSaoLuu(dv.don_vi);
-    const kp = await (await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: b, chuyen: true })).json<{ do_ten: string }>();
+    const kp = await (await khoiPhuc(dv.don_vi, b, true)).json<{ do_ten: string }>();
     // DO GỐC giờ không còn được định tuyến.
     const cu = env.DON_VI.get(env.DON_VI.idFromName(dv.don_vi));
     await denMocSaoLuu(cu);
@@ -142,7 +130,7 @@ describe('khôi phục giữ trạng thái an ninh hiện tại (rà độc lậ
     await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'sua_tai_khoan', id: dv.tk.chu_tich, thay: { phu_trach: [dv.bp.a] } });
     const moi = uuid7();
     await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'tao_tai_khoan', id: moi, ho_ten: 'Mới', chuc_vu: '', bo_phan: dv.bp.a, vai_tro: 'cong_chuc', phu_trach: [] });
-    const r = await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: b, chuyen: true });
+    const r = await khoiPhuc(dv.don_vi, b, true);
     expect(r.status).toBe(200);
     const kp = await r.json<{ do_ten: string; tai_khoan_thieu: string[]; trang_thai: { chuoi_toan_ven: boolean } }>();
     expect(kp.tai_khoan_thieu).toEqual([moi]);

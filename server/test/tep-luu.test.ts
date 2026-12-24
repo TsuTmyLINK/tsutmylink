@@ -10,6 +10,7 @@ import { stubDonVi } from '../src/sao-luu';
 import module from '../src/gen/kiem-tep.wasm';
 import { BoKiemTep } from '../src/kiem-tep';
 import { HAN, TAI_XUONG, type XuLyTep, hex, nhanTep, stubXuLyTep } from '../src/xu-ly-tep';
+import { napBan, xuatBan } from './ban-thu';
 import { type DonViGia, GOC, chay, docTho, goi, kichHoat, lenh, phienCua, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
 const MIB = 1024 * 1024;
@@ -85,6 +86,22 @@ async function doiTuongR2(dv: DonViGia): Promise<string[]> {
 }
 
 describe('tải lên, tải xuống', () => {
+  it('ảnh chụp mang đủ tệp đính kèm, kể cả văn bản ở hai đầu và giữa một khối đọc', async () => {
+    const dv = await taoDonViGia();
+    const vb: string[] = [];
+    for (let i = 0; i < 5; i++) vb.push(await taoVb(dv));
+    vb.sort();
+    const co = new Map<string, string>();
+    for (const v of [vb[0] ?? '', vb[2] ?? '', vb[4] ?? '']) {
+      const id = uuid7();
+      expect((await taiLen(dv.tb.cong_chuc_a, v, { id, than: pdf(2000) })).status).toBe(201);
+      co.set(v, id);
+    }
+    const anh = await (await goi('/v1/anh-chup', undefined, { khoa: await phienCua(dv.tb.cong_chuc_a) })).json<{ ban_ghi: { id: string; kieu: string; du_lieu: { tep?: { id: string }[] } }[] }>();
+    const thay = anh.ban_ghi.filter((b) => b.kieu === 'van_ban').map((b) => [b.id, (b.du_lieu.tep ?? []).map((t) => t.id)]);
+    expect(thay).toEqual(vb.map((v) => [v, co.has(v) ? [co.get(v)] : []]));
+  });
+
   it('công chức xử lý gửi tệp nhiều khối ⇒ người thấy văn bản tải về đúng từng byte; người ngoài phạm vi nhận 404', async () => {
     const dv = await taoDonViGia();
     const vb = await taoVb(dv);
@@ -682,11 +699,11 @@ describe('dọn dẹp, sao lưu', () => {
     const id = uuid7();
     const than = pdf(1500);
     expect((await taiLen(dv.tb.cong_chuc_a, vb, { id, than })).status).toBe(201);
-    const ban = await runInDurableObject(await stub(dv), (o: DonVi) => o.xuatSaoLuu());
+    const ban = await xuatBan(await stub(dv));
     expect(ban.bang['khoa_du_lieu']?.dong).toHaveLength(1);
     expect(ban.bang['tep_cho']).toBeUndefined();
     const moi = `kp-${uuid7()}`;
-    await runInDurableObject(stubDonVi(env, moi), (o: DonVi) => o.nhapSaoLuu(ban as unknown as Record<string, unknown>, moi));
+    expect(await napBan(stubDonVi(env, moi), ban, moi)).toBe('dat');
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(moi, dv.don_vi).run();
     const r = await taiXuong(dv.tb.van_thu, id);
     expect(r.status).toBe(200);

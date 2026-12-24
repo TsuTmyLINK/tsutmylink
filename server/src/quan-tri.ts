@@ -137,17 +137,18 @@ export async function lenhQuanTri(env: Env, tn: TacNhan, donVi: unknown, x: unkn
 export async function khoiPhucDonVi(
   env: Env,
   donVi: unknown,
-  ban: unknown,
+  bam: unknown,
+  luong: ReadableStream<Uint8Array>,
   chuyen: boolean,
 ): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[] }> {
-  if (!laUuidV7(donVi) || !laDoiTuong(ban) || ban['don_vi'] !== donVi) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không thuộc đơn vị này.');
+  if (!laUuidV7(donVi) || typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) throw new LoiApi('du_lieu_sai', 'Thiếu đơn vị hoặc băm bản sao lưu.');
   const doCu = await doTen(env, donVi);
-  const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, ban['bam']).first();
+  const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, bam).first();
   if (nguon === null) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không khớp lượt sao lưu nào của máy chủ.');
   const doMoi = `${donVi}~kp-${String(Date.now())}`;
   let trangThai: TrangThai;
   try {
-    trangThai = await stubDonVi(env, doMoi).nhapSaoLuu(ban, doMoi);
+    trangThai = await stubDonVi(env, doMoi).nhapSaoLuu(luong, bam, donVi, doMoi);
   } catch (e) {
     // Chỉ lỗi có chủ đích (tiền tố NAP:) mới thành 400 kèm lý do; lỗi khác (hạ tầng, SQLite) ⇒ 500 không chi tiết.
     const m = e instanceof Error ? /NAP: (.*)$/s.exec(e.message) : null;
@@ -201,10 +202,12 @@ export class QuanTriApi extends WorkerEntrypoint<Env> {
   }
 
   // Khôi phục production (T63): chỉ chủ hệ thống; trang quản trị đặt sau ứng dụng Access nhạy (/nhay/*, phiên ≤ 15 phút; passkey đã bỏ từ QT2b).
-  khoiPhuc(tn: unknown, donVi: unknown, ban: unknown, chuyen: unknown): Promise<TraVe<Awaited<ReturnType<typeof khoiPhucDonVi>>>> {
+  // `luong`: bản sao lưu đã giải mã age, còn nén gzip; `bam`: băm ở dòng cuối của bản, phải khớp một lượt sao lưu đạt VÀ khớp nội dung.
+  khoiPhuc(tn: unknown, donVi: unknown, bam: unknown, luong: unknown, chuyen: unknown): Promise<TraVe<Awaited<ReturnType<typeof khoiPhucDonVi>>>> {
     return boc(async () => {
       chiHeThong(kiemTacNhan(tn));
-      return khoiPhucDonVi(this.env, donVi, ban, chuyen === true);
+      if (!(luong instanceof ReadableStream)) throw new LoiApi('du_lieu_sai');
+      return khoiPhucDonVi(this.env, donVi, bam, luong as ReadableStream<Uint8Array>, chuyen === true);
     });
   }
 }

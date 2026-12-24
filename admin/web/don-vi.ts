@@ -3,7 +3,8 @@
 // Chỉ dựng DOM bằng API an toàn; QR vẽ bằng SVG dựng từ ma trận điểm (không innerHTML, chạy dưới CSP hiện có). Máy chủ là nơi quyết quyền.
 import { encode } from 'uqr';
 import { bang, baoLoi, baoXong, chu, el, nut, them, type O } from './dom';
-import { goi, goiNhay, hoiLyDoNhay } from './goi-api';
+import { BAN_TOI_DA, docTomTat } from './ban-sao-luu';
+import { goi, goiNhay, goiNhayTep, hoiLyDoNhay } from './goi-api';
 import { noiDungKhoiPhuc, noiDungLenh, noiDungTao, type KhoiTaoGui } from '../worker/lenh-don-vi';
 
 export const VAI_TRO_DV: Readonly<Record<string, string>> = {
@@ -380,7 +381,7 @@ async function phanGan(tq: TongQuan, bc: BoiCanh): Promise<HTMLElement> {
 
 function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
   const dv = tq.don_vi.id;
-  const tep = el('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'Tệp sao lưu đã giải mã' });
+  const tep = el('input', { type: 'file', accept: '.gz,application/gzip', 'aria-label': 'Tệp sao lưu đã giải mã' });
   const chuyen = el('input', { type: 'checkbox' });
   return el(
     'section',
@@ -389,7 +390,7 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
     el(
       'p',
       {},
-      'Giải mã bản sao lưu bằng khoá age TRÊN MÁY của bạn (khoá riêng không lên máy chủ), rồi chọn tệp JSON đã giải mã (tối đa 8 MiB). Máy chủ chỉ nhận bản khớp một lượt sao lưu đã ghi nhận. Không đánh dấu "chuyển" thì bản khôi phục nằm riêng để đối chiếu.',
+      'Giải mã bản sao lưu bằng khoá age TRÊN MÁY của bạn (khoá riêng không lên máy chủ), rồi chọn tệp .ndjson.gz đã giải mã (tối đa 95 MiB, không cần giải nén). Máy chủ chỉ nhận bản khớp một lượt sao lưu đã ghi nhận. Không đánh dấu "chuyển" thì bản khôi phục nằm riêng để đối chiếu.',
     ),
     el('div', { class: 'hang' }, tep, el('label', {}, chuyen, ' Chuyển đơn vị sang bản khôi phục (giữ khoá/thu hồi hiện tại)')),
     nut(
@@ -400,26 +401,24 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
           baoXong('Chưa chọn tệp.');
           return;
         }
-        if (f.size > 8 * 1024 * 1024) {
-          baoXong('Tệp quá 8 MiB.');
+        if (f.size > BAN_TOI_DA) {
+          baoXong('Tệp quá 95 MiB.');
           return;
         }
-        let ban: unknown;
-        try {
-          ban = JSON.parse(await f.text());
-        } catch {
-          baoXong('Tệp không phải JSON hợp lệ (đã giải mã chưa?).');
+        const ban = await docTomTat(f);
+        if (ban === null) {
+          baoXong('Tệp không phải bản sao lưu đã giải mã (chạy age -d trước, giữ nguyên đuôi .gz).');
           return;
         }
-        const bam = typeof ban === 'object' && ban !== null ? (ban as O)['bam'] : undefined;
-        if (typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) {
-          baoXong('Tệp không có trường bam hợp lệ.');
+        if (ban.don_vi !== dv) {
+          baoXong('Bản sao lưu này của đơn vị khác.');
           return;
         }
+        const bam = ban.bam;
         const c = chuyen.checked;
-        const ly = await hoiLyDoNhay(`Khôi phục ${tq.don_vi.ten} từ bản ${bam.slice(0, 12)}…${c ? ' VÀ chuyển đơn vị sang bản này' : ' (chưa chuyển)'}`);
+        const ly = await hoiLyDoNhay(`Khôi phục ${tq.don_vi.ten} từ bản ngày ${ngayMs(ban.luc)} (${bam.slice(0, 12)}…)${c ? ' VÀ chuyển đơn vị sang bản này' : ' (chưa chuyển)'}`);
         if (!ly) return;
-        const r = await goiNhay(`/api/don-vi/${dv}/khoi-phuc`, { ban, chuyen: c, ly_do: ly }, { loai: 'don_vi.khoi_phuc', doi_tuong: dv, noi_dung: noiDungKhoiPhuc(bam, c) });
+        const r = await goiNhayTep(`/api/don-vi/${dv}/khoi-phuc`, f, { bam, chuyen: c, ly_do: ly }, { loai: 'don_vi.khoi_phuc', doi_tuong: dv, noi_dung: noiDungKhoiPhuc(bam, c) });
         kiemKiemToan(r.j);
         const thieu = (r.j['tai_khoan_thieu'] as string[] | undefined) ?? [];
         await bc.taiLai(`Đã khôi phục vào ${chu(r.j['do_ten'])}${r.j['da_chuyen'] ? ', đã chuyển' : ''}.${thieu.length ? ` ${String(thieu.length)} tài khoản tạo sau mốc sao lưu cần tạo lại.` : ''}`);

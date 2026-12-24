@@ -24,17 +24,17 @@ export function chay(req: Request, e: Env = env): Promise<Response> {
   return worker.fetch(req as Request<unknown, IncomingRequestCfProperties>, e);
 }
 
-export function goi(duong: string, than?: unknown, tuyChon: { khoa?: string | null; phuongThuc?: string; ip?: string } = {}): Promise<Response> {
+export function goi(duong: string, than?: unknown, tuyChon: { khoa?: string | null; phuongThuc?: string; ip?: string; kieu?: string } = {}): Promise<Response> {
   const h: Record<string, string> = {};
   if (tuyChon.khoa !== null) h['authorization'] = `Bearer ${tuyChon.khoa ?? KHOA_THU}`;
-  if (than !== undefined) h['content-type'] = 'application/json';
+  if (than !== undefined) h['content-type'] = tuyChon.kieu ?? 'application/json';
   // Mỗi lời gọi một "IP" riêng (trừ khi test chỉ định) để giới hạn theo IP không làm đỏ test khác.
   h['cf-connecting-ip'] = tuyChon.ip ?? uuid7();
   return chay(
     new Request(`${GOC}${duong}`, {
       method: tuyChon.phuongThuc ?? (than === undefined ? 'GET' : 'POST'),
       headers: h,
-      ...(than === undefined ? {} : { body: typeof than === 'string' ? than : JSON.stringify(than) }),
+      ...(than === undefined ? {} : { body: typeof than === 'string' || than instanceof Uint8Array ? (than as BodyInit) : JSON.stringify(than) }),
     }),
   );
 }

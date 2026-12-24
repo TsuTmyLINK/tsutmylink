@@ -13,7 +13,9 @@ import { isoLuc } from './tien-ich';
 // Vòng import có chủ đích: api.ts gắn DUONG_DON_VI vào bảng định tuyến; các hàm dưới chỉ dùng lúc chạy.
 import { kiemHanhDong, lyDo } from './api';
 
-export const THAN_KHOI_PHUC_TOI_DA = 8 * 1024 * 1024;
+// Bản sao lưu đã nén; Cloudflare chặn thân yêu cầu ở 100 MB.
+export const THAN_KHOI_PHUC_TOI_DA = 95 * 1024 * 1024;
+export const KIEU_BAN = 'application/gzip';
 const NHAT_KY_MAC_DINH = 100;
 const NHAT_KY_TRAN = 500;
 
@@ -227,19 +229,35 @@ async function lenhNhay(n: NguPhien, dv: string): Promise<KetQua> {
   return ok({ id: lenh['id'], ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt, ...(kq.ma ? { ma: kq.ma } : {}) });
 }
 
+// Tham số đi bằng tiêu đề `x-khoi-phuc` (base64url của JSON) vì thân là chính tệp; không để ở URL (lý do sẽ lọt vào nhật ký truy cập).
+function thamSoKhoiPhuc(req: Request): Record<string, unknown> {
+  const h = req.headers.get('x-khoi-phuc') ?? '';
+  if (!/^[A-Za-z0-9_-]{1,8192}$/.test(h)) return loi(400, 'than-khong-hop-le');
+  try {
+    const v: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(h.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))));
+    if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v as Record<string, unknown>;
+  } catch {
+    /* rơi xuống lỗi chung */
+  }
+  return loi(400, 'than-khong-hop-le');
+}
+
 async function khoiPhuc(n: NguPhien, dv: string): Promise<KetQua> {
   const tn = chiChu(n, 'don_vi.khoi_phuc');
   const api = cong(n);
-  const t = docThan(n);
-  const ban = t['ban'];
-  if (typeof ban !== 'object' || ban === null || Array.isArray(ban)) return loi(400, 'ban');
-  const bam = (ban as Record<string, unknown>)['bam'];
+  if (n.req.headers.get('content-type') !== KIEU_BAN) return loi(415, 'kieu-noi-dung');
+  const luong = n.req.body as ReadableStream<Uint8Array> | null;
+  const dai = n.req.headers.get('content-length') ?? '';
+  if (luong === null || !/^[1-9]\d*$/.test(dai)) return loi(400, 'ban');
+  if (Number(dai) > THAN_KHOI_PHUC_TOI_DA) return loi(413, 'qua-lon');
+  const t = thamSoKhoiPhuc(n.req);
+  const bam = t['bam'];
   if (typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) return loi(400, 'ban');
   if (typeof t['chuyen'] !== 'boolean') return loi(400, 'chuyen');
   const chuyen = t['chuyen'];
   const ly = lyDo(t['ly_do']);
   await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.khoi_phuc', dv, noiDungKhoiPhuc(bam, chuyen));
-  const kq = await rpc(() => api.khoiPhuc(tn, dv, ban, chuyen));
+  const kq = await rpc(() => api.khoiPhuc(tn, dv, bam, luong, chuyen));
   const kt = await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, {
     lyDo: ly,
     sau: { bam, chuyen, do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, so_tai_khoan_thieu: kq.tai_khoan_thieu.length },

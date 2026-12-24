@@ -62,6 +62,16 @@ async function nhay(b: Ban, duong: string, than: Record<string, unknown>, hd: [s
   return goi(b, 'POST', `/nhay${duong}`, { ...than, bam_hanh_dong: await bamHanhDong(...hd) });
 }
 
+// Khôi phục: thân là tệp nén, tham số ở tiêu đề. `doi` đè tham số SAU khi đã tính băm hành động.
+async function guiBan(b: Ban, tep: Uint8Array<ArrayBuffer>, doi: Record<string, unknown> = {}, dai = String(tep.length)): Promise<{ status: number; j: J }> {
+  const bam = await bamHanhDong('don_vi.khoi_phuc', DV_THU, noiDungKhoiPhuc(BAM_BAN, false));
+  const chu8 = new TextEncoder().encode(JSON.stringify({ bam: BAM_BAN, chuyen: false, ly_do: 'thử nghiệm', bam_hanh_dong: bam, ...doi }));
+  const ts = btoa(String.fromCharCode(...chu8)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  const headers = new Headers({ origin: ORIGIN, 'cf-connecting-ip': '203.0.113.9', 'x-tmy-yeu-cau': '1', 'content-type': 'application/gzip', 'content-length': dai, 'x-khoi-phuc': ts });
+  const { res } = await xuLyApi(new Request(`${ORIGIN}/nhay/api/don-vi/${DV_THU}/khoi-phuc`, { method: 'POST', headers, body: tep }), env, danhTinh(b.email, true));
+  return { status: res.status, j: await res.json<J>() };
+}
+
 const lenhNhay = (b: Ban, dv: string, lenh: Record<string, unknown>) => nhay(b, `/api/don-vi/${dv}/lenh`, { lenh, ly_do: 'thu nghiem' }, ['don_vi.lenh', dv, noiDungLenh(lenh)]);
 
 const kiemToan = () => sqlite.prepare('SELECT * FROM kiem_toan ORDER BY id').all() as unknown as DongDaGhi[];
@@ -210,15 +220,12 @@ describe('đường nhạy, băm hành động, binding', () => {
 });
 
 describe('trần thân theo đường', () => {
-  it('khôi phục nhận ~7 MiB; quá 8 MiB ⇒ 413; đường khác vẫn 413 từ 16 KiB', async () => {
-    const lon = 'x'.repeat(7 * 1024 * 1024);
-    const than = (dem: string) => JSON.stringify({ ban: { bam: BAM_BAN, don_vi: DV_THU, dem }, chuyen: false, ly_do: 'thu nghiem' });
-    const bam = await bamHanhDong('don_vi.khoi_phuc', DV_THU, noiDungKhoiPhuc(BAM_BAN, false));
-    const ok = await goiTho(chu, 'POST', `/nhay/api/don-vi/${DV_THU}/khoi-phuc`, than(lon).replace(/}$/, `,"bam_hanh_dong":"${bam}"}`));
+  it('khôi phục chuyển nguyên luồng tệp nén; khai quá 95 MiB ⇒ 413; đường khác vẫn 413 từ 16 KiB', async () => {
+    const ok = await guiBan(chu, new Uint8Array(12 * 1024 * 1024));
     expect(ok.status, JSON.stringify(ok.j)).toBe(200);
-    expect(gia.luot.filter((l) => l.ham === 'khoiPhuc')).toHaveLength(1);
+    expect(gia.luot.filter((l) => l.ham === 'khoiPhuc').map((l) => l.doi)).toEqual([[DV_THU, BAM_BAN, 12 * 1024 * 1024, false]]);
     expect(kiemToan().at(-1)).toMatchObject({ hanh_dong: 'don_vi.khoi_phuc' });
-    expect((await goiTho(chu, 'POST', `/nhay/api/don-vi/${DV_THU}/khoi-phuc`, than('x'.repeat(8 * 1024 * 1024 + 1)))).status).toBe(413);
+    expect((await guiBan(chu, new Uint8Array(1), {}, String(95 * 1024 * 1024 + 1))).status).toBe(413);
     const vua = JSON.stringify({ thao_tac: 'them', ten: 'x'.repeat(17 * 1024) });
     expect((await goiTho(chu, 'POST', `/api/don-vi/${DV_THU}/co-cau`, vua)).status).toBe(413);
     expect((await goiTho(chu, 'POST', `/nhay/api/don-vi/${DV_THU}/lenh`, vua)).status).toBe(413);
@@ -227,14 +234,16 @@ describe('trần thân theo đường', () => {
 });
 
 describe('rà độc lập PR #139', () => {
-  it('thân lớn tới /khoi-phuc chỉ được đọc tới 8 MiB khi người gửi là chu còn phiên nhạy; vai trò khác bị cắt ở 16 KiB (413) trước bước danh tính', async () => {
-    const lon = JSON.stringify({ ban: { bam: BAM_BAN, dem: 'x'.repeat(64 * 1024) }, chuyen: false, ly_do: 'thu nghiem' });
-    for (const vai of ['quan_tri', 'giam_sat']) {
-      const b = seedTk(`${vai}-lon@example.com`, vai);
-      expect((await goiTho(b, 'POST', `/nhay/api/don-vi/${DV_THU}/khoi-phuc`, lon)).status, vai).toBe(413);
-    }
-    // chu: qua trần, tới bước băm (thiếu bam_hanh_dong ⇒ 400).
-    expect((await goiTho(chu, 'POST', `/nhay/api/don-vi/${DV_THU}/khoi-phuc`, lon)).j['loi']).toBe('bam-hanh-dong');
+  it('tệp khôi phục chỉ được chuyển đi khi người gửi là chu còn phiên nhạy, đúng băm hành động; vai trò khác bị cắt ở 16 KiB trước bước danh tính', async () => {
+    const lon = new Uint8Array(64 * 1024);
+    for (const vai of ['quan_tri', 'giam_sat']) expect((await guiBan(seedTk(`${vai}-lon@example.com`, vai), lon)).status, vai).toBe(413);
+    // Thiếu hoặc sai băm hành động, sai tham số, sai kiểu nội dung ⇒ không gọi máy chủ đơn vị.
+    expect((await guiBan(chu, lon, { bam_hanh_dong: undefined })).j['loi']).toBe('bam-hanh-dong');
+    expect((await guiBan(chu, lon, { chuyen: true })).j['loi']).toBe('hanh-dong-da-doi');
+    expect((await guiBan(chu, lon, { bam: 'x' })).j['loi']).toBe('ban');
+    expect((await guiBan(chu, lon, { ly_do: '' })).j['loi']).toBe('ly-do');
+    expect((await goi(chu, 'POST', `/nhay/api/don-vi/${DV_THU}/khoi-phuc`, {})).status).toBe(415);
+    expect(gia.luot.filter((l) => l.ham === 'khoiPhuc')).toHaveLength(0);
   });
 
   it('hạ vai trò khỏi quan_tri / xoá tài khoản ⇒ dòng gắn bị gỡ cùng lô (nâng lại không tự có lại quyền đơn vị)', async () => {

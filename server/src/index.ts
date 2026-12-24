@@ -9,7 +9,7 @@ import { kichHoat, moPhien, thachThuc, xacThuc } from './phien';
 import { QuanTriApi } from './quan-tri';
 import { stubDonVi } from './sao-luu';
 import { docJson } from './than';
-import { TRANG_KEO, giaiConTro, maConTro, soTruyVan, thamSo } from './dong-bo';
+import { TRANG_ANH, TRANG_KEO, giaiConTro, maConTro, soTruyVan, thamSo } from './dong-bo';
 import { taiLen, taiXuong } from './tep';
 import { moThu, xuLyThu } from './thu';
 import { XuLyTep } from './xu-ly-tep';
@@ -53,7 +53,7 @@ async function anhChup(req: Request, env: Env, url: URL): Promise<Response> {
   const ts = thamSo(url, ['trang']);
   const conTro = ts['trang'] === undefined ? null : giaiConTro(ts['trang']);
   await gioiHan(env.RL_KEO, dt.thiet_bi);
-  const kq = await stubDonVi(env, dt.do_ten).anhChup(dt.thiet_bi, conTro, TRANG_KEO);
+  const kq = await stubDonVi(env, dt.do_ten).anhChup(dt.thiet_bi, conTro, TRANG_ANH);
   if (!kq.ok) throw new LoiApi(kq.loi);
   return json({ v: V, ban_ghi: kq.ban_ghi, seq: kq.seq, trang_tiep: kq.tiep === null ? null : maConTro(kq.tiep) });
 }

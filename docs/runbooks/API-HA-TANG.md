@@ -51,8 +51,10 @@ thử bản sao lưu bị sửa. Mỗi lần chạy để lại một đơn vị
 
 ## 4. Sao lưu
 
-- Mỗi DO đặt Alarm 02:30 giờ VN; tới giờ: xuất mọi bảng nghiệp vụ + `thay_doi` + `nhat_ky` + `lenh_da_ap` + bộ đếm `seq`, băm SHA-256 toàn bộ, mã
-  hoá `age` bằng `SAO_LUU_NGUOI_NHAN`, ghi `<don_vi>/<YYYY-MM-DD>/<luc>.json.age` (không ghi đè), ghi một dòng D1 `sao_luu` (đạt/lỗi, `seq`, băm).
+- Mỗi DO đặt Alarm 02:30 giờ VN; tới giờ: xuất mọi bảng nghiệp vụ + `thay_doi` + `nhat_ky` + `lenh_da_ap` + bộ đếm `seq` theo luồng, băm SHA-256,
+  nén gzip, mã hoá `age` bằng `SAO_LUU_NGUOI_NHAN`, ghi `<don_vi>/<YYYY-MM-DD>/<luc>.ndjson.gz.age` (nhiều phần, không ghi đè), ghi một dòng D1 `sao_luu` (đạt/lỗi, `seq`, băm).
+- Định dạng v2 (`server/src/ban-sao-luu.ts`): dòng đầu (đơn vị, lược đồ, `seq`), mỗi bảng một dòng tên cột rồi từng dòng dữ liệu, dòng cuối mang băm.
+  Dữ liệu đổi trong lúc xuất ⇒ bỏ lượt tải và xuất lại, tối đa 5 lần. Bản v1 (`*.json.age`, chỉ từng có ở staging) không nạp được nữa.
 - Chỉ DO đang được định tuyến (D1 `don_vi.do_ten`) mới sao lưu; DO cũ sau khôi phục và DO diễn tập tự thôi đặt lịch.
 - Kiểm hằng tuần (tới khi TT8 có cảnh báo tự động):
   `npx wrangler d1 execute DB --remote [--env staging] --command "SELECT ngay, ket_qua, count(*) FROM sao_luu GROUP BY 1, 2 ORDER BY 1 DESC LIMIT 14"`.
@@ -61,11 +63,13 @@ thử bản sao lưu bị sửa. Mỗi lần chạy để lại một đơn vị
 
 Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO MỚI, kiểm băm trước và sau, đổi định tuyến là bước riêng; DO cũ giữ để đối chiếu.
 
-- **Staging / diễn tập**: như `nghiem-thu-thu.mjs` - tải bản `.json.age`, giải mã ở máy, `POST /thu/khoi-phuc {v, don_vi, ban_sao_luu, chuyen}`
-  (`chuyen: true` đổi định tuyến sang DO mới).
-- **Production**: CHƯA có đường khôi phục (không có `/thu`). TT2 nối điểm cuối khôi phục vào trang quản trị (sau Cloudflare Access, ứng dụng
-  nhạy 15 phút) gọi RPC của Worker API qua service binding; diễn tập khôi phục production là tiêu chí TT8 trước khi ra mắt.
+- **Staging / diễn tập**: như `nghiem-thu-thu.mjs` - tải bản `.ndjson.gz.age`, `age -d` ở máy (ra tệp `.ndjson.gz`, KHÔNG cần giải nén),
+  `POST /thu/khoi-phuc?don_vi=…&bam=…` thân `application/gzip` (`&chuyen=1` đổi định tuyến sang DO mới).
+- **Production** (không có `/thu`): trang quản trị, mục đơn vị, chọn tệp `.ndjson.gz` đã giải mã (chỉ `chu`, phiên nhạy 15 phút, tối đa 95 MiB đã nén -
+  đơn vị 20.000 văn bản khoảng 4 MB). Trình duyệt đọc đơn vị, ngày, băm rồi gửi nguyên tệp; máy chủ nạp theo luồng. Diễn tập khôi phục production là tiêu chí TT8 trước khi ra mắt.
 
+- **Hạn mức ghi**: khôi phục ghi lại mọi dòng của đơn vị. Gói Free cho 100.000 dòng ghi/ngày, đơn vị 20.000 văn bản cần vài trăm nghìn dòng ⇒ khôi phục
+  đơn vị lớn (kể cả diễn tập) PHẢI ở gói trả phí; hết hạn mức giữa chừng thì lần nạp hỏng và các đơn vị khác có thể cũng không ghi được tới hết ngày.
 - Bản sao lưu của lược đồ CŨ hơn máy chủ nạp được: DO mới dựng đúng lược đồ đó, nạp, kiểm băm, rồi nâng. Bản của lược đồ MỚI hơn máy chủ bị từ chối
   (đã lùi phiên bản Worker) ⇒ triển khai lại bản Worker mới trước khi khôi phục.
 - Chuyển định tuyến (`chuyen: true`) nâng `seq` và `version` văn bản thêm 1.000.000 ⇒ mọi thiết bị tải lại ảnh chụp một lần, không bỏ sót thay đổi; lệnh

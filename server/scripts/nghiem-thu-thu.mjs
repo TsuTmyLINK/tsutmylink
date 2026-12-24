@@ -10,6 +10,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash, randomBytes, webcrypto } from 'node:crypto';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
 const GOC = 'https://api-thu-tmylink.tsumind.com';
 const BUCKET = 'tsutmylink-api-saoluu-thu';
@@ -132,13 +133,18 @@ const tam = mkdtempSync(join(tmpdir(), 'tt1-kp-'));
 try {
   const tep = join(tam, 'ban.age');
   execFileSync('npx', ['wrangler', 'r2', 'object', 'get', `${BUCKET}/${sl.khoa_r2}`, '--file', tep, '--remote'], { stdio: ['ignore', 'ignore', 'inherit'] });
-  const ro = execFileSync('age', ['-d', '-i', '-', tep], { input: AGE_DANH_TINH_THU, maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
-  const ban = JSON.parse(ro);
-  kiem(ban.bam === tt.bam_du_lieu && ban.seq === tt.seq, 'giải mã bản sao lưu ở máy người vận hành, băm khớp');
-  const kp = await goi('/thu/khoi-phuc', { v: 1, don_vi: dv, ban_sao_luu: ban });
+  // Giải mã age ra vẫn là gzip; gửi nguyên tệp nén.
+  const gz = execFileSync('age', ['-d', '-i', '-', tep], { input: AGE_DANH_TINH_THU, maxBuffer: 128 * 1024 * 1024 });
+  const dong = gunzipSync(gz).toString('utf8').trimEnd().split('\n');
+  const bam = JSON.parse(dong.at(-1)).bam;
+  kiem(bam === tt.bam_du_lieu && JSON.parse(dong[0]).seq === tt.seq, 'giải mã bản sao lưu ở máy người vận hành, băm khớp');
+  const nap = async (than) => {
+    const r = await fetch(`${GOC}/thu/khoi-phuc?don_vi=${dv}&bam=${bam}`, { method: 'POST', headers: { authorization: `Bearer ${KHOA_THU}`, 'content-type': 'application/gzip' }, body: than });
+    return { status: r.status, j: await r.json() };
+  };
+  const kp = await nap(gz);
   kiem(kp.status === 200 && kp.j.trang_thai.bam_du_lieu === tt.bam_du_lieu && kp.j.trang_thai.chuoi_toan_ven, `khôi phục vào DO mới ${kp.j.do_ten}: cùng băm dữ liệu, chuỗi toàn vẹn`);
-  ban.bang.van_ban.dong[0][6] = 'bị sửa';
-  const hong = await goi('/thu/khoi-phuc', { v: 1, don_vi: dv, ban_sao_luu: ban });
+  const hong = await nap(gzipSync(dong.map((d) => d.replace('Đã sửa bởi chủ tịch', 'bị sửa')).join('\n') + '\n'));
   kiem(hong.status === 400, 'bản sao lưu bị sửa ⇒ từ chối');
 } finally {
   rmSync(tam, { recursive: true, force: true });

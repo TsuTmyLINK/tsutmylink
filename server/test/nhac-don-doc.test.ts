@@ -2,11 +2,11 @@
 // biên nhận đã xem/phản hồi, thông điệp WebSocket `da_toi`, nhắc + đôn đốc đi qua đồng bộ đã chiếu theo quyền.
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { Decrypter } from 'age-encryption';
 import { describe, expect, it } from 'vitest';
 import type { DonVi as DoDonVi } from '../src/don-vi';
 import { CAU_HINH_NHAC_MAC_DINH, docCauHinhNhac, lanNhacKe, mocHomNay, ngayLamViecTruoc } from '../src/nhac';
 import { ngayVietNam } from '../src/sao-luu';
+import { type Ban, banR2, khoiPhuc, moGoi } from './ban-thu';
 import { GOC, chay, goi, kichHoat, lenh, phienCua, uuid7 } from './tien-ich';
 
 // Tháng 1/2099: 09 là thứ sáu, 10-11 cuối tuần, 12 thứ hai.
@@ -358,15 +358,10 @@ describe('WebSocket da_toi', () => {
 
 // ---------- các ca rà độc lập PR #159 ----------
 
-async function banSaoLuu(donVi: string): Promise<Record<string, unknown>> {
+async function banSaoLuu(donVi: string): Promise<Ban> {
   const r = await goi('/thu/sao-luu', { v: 1, don_vi: donVi });
   expect(r.status).toBe(200);
-  const khoa = (await r.json<{ ket_qua: { khoa_r2: string }[] }>()).ket_qua[0]?.khoa_r2 ?? '';
-  const o = await env.SAO_LUU.get(khoa);
-  if (o === null) throw new Error('thiếu đối tượng R2');
-  const d = new Decrypter();
-  d.addIdentity(env.TEST_DANH_TINH_AGE);
-  return JSON.parse(await d.decrypt(new Uint8Array(await o.arrayBuffer()), 'text')) as Record<string, unknown>;
+  return moGoi(await banR2((await r.json<{ ket_qua: { khoa_r2: string }[] }>()).ket_qua[0]?.khoa_r2 ?? ''));
 }
 
 type CoDatLich = { datLich: (moi?: boolean) => Promise<void> };
@@ -389,7 +384,7 @@ describe('rà độc lập PR #159', () => {
   it('DO không còn được định tuyến (diễn tập) tới giờ nhắc ⇒ không tạo nhắc, thôi đặt lịch', async () => {
     const m = await donVi();
     await taoVb(m, ngayVietNam(Date.now()), true);
-    const kp = await (await goi('/thu/khoi-phuc', { v: 1, don_vi: m.id, ban_sao_luu: await banSaoLuu(m.id) })).json<{ do_ten: string }>();
+    const kp = await (await khoiPhuc(m.id, await banSaoLuu(m.id))).json<{ do_ten: string }>();
     const s = env.DON_VI.get(env.DON_VI.idFromName(kp.do_ten));
     await runInDurableObject(s, (_o, st) => {
       st.storage.sql.exec("UPDATE _meta SET gia_tri = ? WHERE khoa = 'sao_luu_ke'", String(Date.now() + 86400000));
@@ -408,7 +403,7 @@ describe('rà độc lập PR #159', () => {
     await runInDurableObject(stub(m), (o) => o.chayNhac(luc(12)));
     expect(await runInDurableObject(stub(m), (o) => o.donNhac(luc(12) + 61 * 86400000))).toBe(2);
     const ban = await banSaoLuu(m.id);
-    const r = await goi('/thu/khoi-phuc', { v: 1, don_vi: m.id, ban_sao_luu: ban });
+    const r = await khoiPhuc(m.id, ban);
     expect(r.status).toBeLessThan(300);
   });
 
