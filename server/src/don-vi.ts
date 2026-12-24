@@ -1226,12 +1226,14 @@ export class DonVi extends DurableObject<Env> {
 
   // Bước 1 của tải lên: quyền, trần, chống gửi trùng, giữ chỗ. Lần gửi mới của cùng thiết bị thay lần đang chạy (mỗi thiết bị một tệp một lúc).
   async giuChoTep(thietBi: string, t: { id: string; van_ban: string; ten: string; co: number; sha256: string }): Promise<KetQuaGiuCho> {
-    const nguoi = this.nguoiCuaThietBi(thietBi);
+    const nguoiDau = this.nguoiCuaThietBi(thietBi);
     const donVi = this.idDonVi();
-    if (nguoi === null || donVi === null) return { ok: false, ma: 'thu_hoi' };
+    if (nguoiDau === null || donVi === null) return { ok: false, ma: 'thu_hoi' };
     try {
-      // `await` duy nhất trước khi giữ chỗ: từ đây tới hết giao dịch chạy liền một mạch, quyền và bảng không đổi giữa chừng.
+      // `await` duy nhất trước khi giữ chỗ; danh tính đọc LẠI sau đó, rồi chạy liền một mạch tới hết giao dịch.
       const boc = await this.layBocDek(donVi);
+      const nguoi = this.nguoiCuaThietBi(thietBi);
+      if (nguoi === null) return { ok: false, ma: 'thu_hoi' };
       const vb = this.vanBanNhanTep(nguoi, t.van_ban);
       const cu = this.docTepBang(t.id);
       if (cu !== null) {
@@ -1245,16 +1247,19 @@ export class DonVi extends DurableObject<Env> {
       const khoaR2 = `${donVi}/${t.id}/${uuidV7(Date.now())}`;
       this.ctx.storage.transactionSync(() => {
         // Mỗi thiết bị nhiều nhất MỘT chỗ sống: bỏ chỗ cũ trong cùng giao dịch với chỗ mới.
+        for (const c of this.sql.exec<Dong>('SELECT id, tai_khoan FROM tep_cho WHERE thiet_bi = ? AND bo = 0', thietBi).toArray())
+          this.ghiNhatKy({ nguoi: sv(c['tai_khoan']), thiet_bi: thietBi, hanh_dong: 'them_tep', doi_tuong: `tep:${sv(c['id'])}`, ket_qua: 'tu_choi:thay_the', bam_truoc: null, bam_sau: null });
         this.sql.exec('UPDATE tep_cho SET bo = 1 WHERE thiet_bi = ?', thietBi);
         const tran = this.kiemTranTep(t.van_ban, nguoi.id, t.co);
         if (tran !== null) throw new LoiLenh(tran);
         this.sql.exec('INSERT INTO tep_cho (khoa_r2, id, tai_khoan, thiet_bi, van_ban, co, sha256, luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', khoaR2, t.id, nguoi.id, thietBi, t.van_ban, t.co, t.sha256, Date.now());
       });
-      await this.donChoDaBo(thietBi);
+      // Không chờ: R2 treo không được chặn lần gửi mới.
+      this.ctx.waitUntil(this.donChoDaBo(thietBi));
       return { ok: true, trung: false, don_vi: donVi, khoa_r2: khoaR2, boc };
     } catch (e) {
       const ma = this.maLoiTep(e);
-      this.tuChoiTep(nguoi, thietBi, 'them_tep', t.id, ma);
+      this.tuChoiTep(nguoiDau, thietBi, 'them_tep', t.id, ma);
       return { ok: false, ma };
     }
   }
@@ -1302,7 +1307,8 @@ export class DonVi extends DurableObject<Env> {
     if (cho === undefined) return;
     // Đặt cờ TRƯỚC mọi `await`: chốt và huỷ loại trừ nhau.
     this.sql.exec('UPDATE tep_cho SET bo = 1 WHERE khoa_r2 = ?', khoaR2);
-    this.ctx.storage.transactionSync(() => {
+    // Đã bị lần gửi mới thay ⇒ dòng kiểm toán `thay_the` ghi lúc đó rồi.
+    if (cho['bo'] === 0) this.ctx.storage.transactionSync(() => {
       this.ghiNhatKy({ nguoi: sv(cho['tai_khoan']), thiet_bi: thietBi, hanh_dong: 'them_tep', doi_tuong: `tep:${sv(cho['id'])}`, ket_qua: `tu_choi:${ma}`, bam_truoc: null, bam_sau: null });
     });
     await this.xoaCho(khoaR2);
@@ -1310,23 +1316,25 @@ export class DonVi extends DurableObject<Env> {
 
   // Tải xuống: thấy văn bản ⇒ tải được tệp (quyen.json `xem.tep`). Ghi kiểm toán mọi lần.
   async moTep(thietBi: string, id: string): Promise<KetQuaMoTep> {
-    const nguoi = this.nguoiCuaThietBi(thietBi);
+    const nguoiDau = this.nguoiCuaThietBi(thietBi);
     const donVi = this.idDonVi();
-    if (nguoi === null || donVi === null) return { ok: false, ma: 'thu_hoi' };
+    if (nguoiDau === null || donVi === null) return { ok: false, ma: 'thu_hoi' };
     try {
+      const boc = await this.layBocDek(donVi);
+      const nguoi = this.nguoiCuaThietBi(thietBi);
+      if (nguoi === null) return { ok: false, ma: 'thu_hoi' };
       const t = this.docTepBang(id);
       const vb = t === null || t['da_xoa'] !== 0 ? null : this.docVanBan(sv(t['van_ban']));
       const khoaR2 = chuoiHoacNull(t?.['khoa_r2']);
       if (t === null || vb === null || khoaR2 === null || chieuVanBan(nguoi, vanBanRa(vb), vanBanQuyen(vb)) === null || !duocXem('tep', nguoi, { van_ban: vanBanQuyen(vb) }))
         throw new LoiLenh('khong_tim_thay');
-      const boc = await this.layBocDek(donVi);
       this.ctx.storage.transactionSync(() => {
         this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: 'tai_tep', doi_tuong: `tep:${id}`, ket_qua: 'ap', bam_truoc: null, bam_sau: null });
       });
       return { ok: true, don_vi: donVi, khoa_r2: khoaR2, sha256: sv(t['sha256']), co: Number(t['co']), boc };
     } catch (e) {
       const ma = this.maLoiTep(e);
-      this.tuChoiTep(nguoi, thietBi, 'tai_tep', id, ma);
+      this.tuChoiTep(nguoiDau, thietBi, 'tai_tep', id, ma);
       return { ok: false, ma };
     }
   }

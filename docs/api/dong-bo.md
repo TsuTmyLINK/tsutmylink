@@ -227,7 +227,7 @@ này trả `lenh_la`.
   3. **Chốt** (`DonVi`): kiểm LẠI quyền ⇒ tạo bản ghi `tep`, văn bản tăng `version` ⇒ `201 {ket_qua: "ap", ban_ghi: <văn bản>}`.
   Bước nào hỏng ⇒ xoá đối tượng R2, đánh dấu bỏ chỗ giữ (dòng giữ lại một giờ để xoá lần nữa, phòng R2 ghi muộn), ghi kiểm toán `tu_choi`; Worker chết giữa chừng ⇒ bảo trì hằng ngày dọn sau 1 giờ.
   Chống giữ hàng đợi: ≤ 20 giây giữa hai mẩu, ≥ 64 KiB/giây sau 15 giây đầu, ≤ 5 phút cả tệp, ≤ 2 phút chờ tới lượt, ≤ 8 tệp trong hàng; có người khác đang chờ thì tệp
-  đang nhận chỉ còn tới mốc muộn hơn trong hai: 60 giây từ lúc bắt đầu, 45 giây từ lúc có người chờ (30 MiB cần khoảng 0,5 MiB/giây lúc đông) ⇒ quá thì `429 qua_nhieu` (app thử lại, lùi dần có ngẫu nhiên). Mỗi thiết bị một tệp đang gửi: lần gửi mới thay lần cũ
+  đang nhận chỉ còn tới mốc muộn hơn trong hai: 60 giây từ lúc bắt đầu, 45 giây từ lúc có người chờ (30 MiB cần khoảng 0,5 MiB/giây lúc đông) ⇒ quá thì `429 qua_nhieu` (app thử lại, lùi dần có ngẫu nhiên). Mỗi thiết bị một tệp đang gửi: lần gửi mới thay lần cũ (kiểm toán `tu_choi:thay_the`)
   ⇒ app gửi TUẦN TỰ. Mỗi tài khoản gửi cùng lúc tối đa 2 thiết bị. Mỗi người tối đa 500 MiB tệp mình gửi rồi TỰ xoá còn chờ dọn (gửi - xoá lặp lại không chiếm hết trần đơn vị).
 - **Danh sách tệp nhúng trong văn bản** (như `gia_han`, KHÔNG là loại đồng bộ riêng): `van_ban.tep[]` = `{id, ten, mime, co, sha256, nguoi_tai_len,
   tai_len_luc}`, chỉ tệp chưa xoá. Thêm/xoá tệp ⇒ một thay đổi của văn bản với trường `tep`; thu hồi, chiếu quyền, nén, ảnh chụp đi cùng văn bản.

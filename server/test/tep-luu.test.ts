@@ -210,6 +210,8 @@ describe('tải lên, tải xuống', () => {
     expect((await taiLen(dv.tb.cong_chuc_a, vb, { than })).status).toBe(201);
     expect(await loiCua(await cu)).toBe('qua_nhieu');
     expect(daHuy).toBe(true);
+    const nk = (await docTho(dv.don_vi, 'nhat-ky')).filter((d) => d['hanh_dong'] === 'them_tep').map((d) => d['ket_qua']);
+    expect(nk).toEqual(['tu_choi:thay_the', 'ap']);
     expect(await doiTuongR2(dv)).toHaveLength(1);
   });
 });
@@ -435,6 +437,32 @@ describe('không ai chặn được người khác', () => {
     expect(con).toHaveLength(1);
     for (const c of con) expect(await env.TEP.head(c.khoa_r2)).not.toBeNull();
     expect(await sql(dv, 'SELECT 1 FROM tep_cho WHERE bo = 0')).toHaveLength(1);
+  });
+
+  it('thiết bị bị thu hồi trong lúc chờ khoá dữ liệu ⇒ không giữ được chỗ, không nhận lại bản ghi, không mở được tệp', async () => {
+    const dv = await taoDonViGia();
+    const vb = await taoVb(dv);
+    const tb = dv.tb.cong_chuc_a;
+    const id = uuid7();
+    const than = pdf(1000);
+    expect((await taiLen(tb, vb, { id, than })).status).toBe(201);
+    const t = { id, van_ban: vb, ten: 'báo cáo.pdf', co: than.length, sha256: await bam(than) };
+    await runInDurableObject(await stub(dv), async (o: DonVi, st) => {
+      const v = o as unknown as { layBocDek: (d: string) => Promise<unknown> };
+      const goc = v.layBocDek.bind(o);
+      const thuHoi = (bat: boolean) => st.storage.sql.exec('UPDATE thiet_bi SET trang_thai = ? WHERE id = ?', bat ? 'thu_hoi' : 'hoat_dong', tb);
+      v.layBocDek = async (d) => {
+        const k = await goc(d);
+        thuHoi(true);
+        return k;
+      };
+      expect(await o.giuChoTep(tb, t)).toEqual({ ok: false, ma: 'thu_hoi' });
+      thuHoi(false);
+      expect(await o.moTep(tb, id)).toEqual({ ok: false, ma: 'thu_hoi' });
+      thuHoi(false);
+      v.layBocDek = goc;
+      expect(await o.giuChoTep(tb, t)).toMatchObject({ ok: true, trung: true });
+    });
   });
 
   it('R2 lỗi lúc dọn ⇒ neo kiểm toán của ngày vẫn được ghi', async () => {
