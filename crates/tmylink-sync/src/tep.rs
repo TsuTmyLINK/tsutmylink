@@ -488,6 +488,14 @@ mod tests {
         b.luu_tep_dem(&v, &t, &NoiDung::moi(PDF)).unwrap();
         b.ap_trang(&thu_hoi).unwrap();
         assert_eq!(so_dong(&b, "tep_gui"), 0);
+        let (_d, mut b) = mo(&[vb(&v, 1, &[])]);
+        them(&mut b, &v, "b.pdf").unwrap();
+        b.ap_trang_anh(true, &anh(&[])).unwrap();
+        assert_eq!(
+            (b.lay_tep_bo(), b.lay_tep_bo()),
+            (1, 0),
+            "ảnh chụp cũng phải báo tệp bị bỏ"
+        );
         // Thu hồi thiết bị xoá cả hai bảng.
         let (_d, mut b) = mo(&[vb(&v, 1, &[(&t, PDF)])]);
         them(&mut b, &v, "b.pdf").unwrap();

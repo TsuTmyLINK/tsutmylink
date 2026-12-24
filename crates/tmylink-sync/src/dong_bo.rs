@@ -542,6 +542,11 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             .mo_ws(&format!("/v1/ws?tu={tu}"), &phien)
             .await
             .map_err(|e| self.loi_410(e))?;
+        // Vừa qua một lần mất kết nối dài ⇒ máy chủ có thể vừa khỏi: đừng để hàng tệp nghỉ tới 15 phút. Rớt ngắn thì không, nếu không tệp hỏng
+        // lại bị gửi dồn theo mỗi lần rớt.
+        if self.lui.so_lan() >= 3 {
+            self.co_tep.notify_one();
+        }
         self.lui.dat_lai();
         self.phat(SuKien::KetNoi(TrangThai::TrucTuyen));
         let ket = self.vong_ws(&mut ws, &phien).await;
@@ -716,10 +721,14 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 return Err(self.loi_410(r.thanh_loi()));
             }
             let t = doc_trang_anh_chup(&r.than)?;
-            let xong = self.bd()?.ap_trang_anh(dau, &t)?;
+            let (xong, tep_bo) = {
+                let mut b = self.bd()?;
+                (b.ap_trang_anh(dau, &t)?, b.lay_tep_bo())
+            };
             if xong {
                 self.phat(SuKien::DuLieuDoi(TomTat {
                     cap_nhat: t.ban_ghi.len(),
+                    tep_bo,
                     ..TomTat::default()
                 }));
                 return Ok(());

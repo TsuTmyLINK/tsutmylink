@@ -19,6 +19,7 @@ use tmylink_sync::dong_bo::{DieuKhien, DongBo, DongHo, NHIP_DA_TOI, SuKien, Tran
 use tmylink_sync::ky::KyThietBi;
 use tmylink_sync::lui_dan::LuiDan;
 use tmylink_sync::mang::{CauHinh, KenhWs, Mang, PhanHoi, SuKienWs};
+use tmylink_sync::tep::TepMoi;
 use tmylink_sync::thong_diep::{BanGhi, Kieu, TrangAnhChup, uuid_moi};
 use tmylink_sync::{BanDem, DanhTinh, KetQua, Loi};
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -1334,4 +1335,61 @@ async fn tep_hong_nhuong_tep_sau_va_gui_thua() {
         }
         t.dung_va_cho().await.unwrap();
     }
+}
+
+/// Hai tệp nằm sẵn trong hàng lúc mở app (không có thông báo nào): tệp lành không phải chờ kỳ nghỉ dài của tệp hỏng.
+/// Mất kết nối rồi nối lại được thì kỳ nghỉ dài bị cắt.
+#[tokio::test(start_paused = true)]
+async fn tep_lanh_co_san_khong_cho_tep_hong_va_noi_lai_thi_thu_ngay() {
+    let vb = uuid_moi();
+    let hong: Arc<Mutex<String>> = Arc::default();
+    let (v, h) = (vb.clone(), hong.clone());
+    let xu_ly: XuLy = Box::new(move |duong, _| {
+        let id = duong.strip_prefix("PUT /v1/tep/")?.to_owned();
+        Some(if *h.lock().unwrap() == id {
+            loi(500, "loi_may_chu")
+        } else {
+            nhan_tep(&v, 2, &id)
+        })
+    });
+    let mut t = dung(&[van_ban_co_tep(&vb, 1, &[])], xu_ly, vec![Ok(vec![])]);
+    let xep = |ten: &str| {
+        let tep = TepMoi::kiem(ten, PDF).unwrap();
+        t.dk.voi_ban_dem(|b| b.them_tep_gui(&vb, &tep)).unwrap()
+    };
+    let (mot, hai) = (xep("a.pdf"), xep("b.pdf"));
+    hong.lock().unwrap().clone_from(&mot);
+    t.cho(truc_tuyen).await;
+    tokio::time::sleep(Duration::from_secs(20)).await;
+    let lan = |id: &str| t.may.dem(&format!("PUT /v1/tep/{id}"));
+    assert_eq!(lan(&hai), 1, "tệp lành phải đi ngay sau lần hỏng thứ ba");
+    t.dung_va_cho().await.unwrap();
+}
+
+/// WebSocket báo văn bản đã có tệp trong lúc lần gửi lại đang bay, rồi `400` mới tới ⇒ tệp đã xong, không báo bị từ chối.
+#[tokio::test(start_paused = true)]
+async fn tu_choi_toi_sau_khi_tep_da_duoc_nhan_thi_khong_bao() {
+    let vb = uuid_moi();
+    let v = vb.clone();
+    let tay: Arc<Mutex<Option<DieuKhien>>> = Arc::default();
+    let k = tay.clone();
+    let xu_ly: XuLy = Box::new(move |duong, _| {
+        let id = duong.strip_prefix("PUT /v1/tep/")?.to_owned();
+        let dk = k.lock().unwrap().clone().unwrap();
+        dk.voi_ban_dem(|b| b.ap_ban_ghi(&van_ban_co_tep(&v, 2, &[&id])))
+            .unwrap();
+        Some(loi(400, "du_lieu_sai"))
+    });
+    let mut t = dung(&[van_ban_co_tep(&vb, 1, &[])], xu_ly, vec![Ok(vec![])]);
+    *tay.lock().unwrap() = Some(t.dk.clone());
+    t.cho(truc_tuyen).await;
+    let id = t.dk.them_tep(&vb, "a.pdf", PDF).unwrap();
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert_eq!(t.may.dem(&format!("PUT /v1/tep/{id}")), 1);
+    while let Ok(s) = t.su_kien.try_recv() {
+        assert!(!matches!(s, SuKien::TepBiTuChoi { .. }), "{s:?}");
+    }
+    assert!(t.dk.voi_ban_dem(|b| b.tep_van_ban(&vb)).unwrap()[0].da_tai);
+    *tay.lock().unwrap() = None;
+    t.dung_va_cho().await.unwrap();
 }
