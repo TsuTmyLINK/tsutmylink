@@ -1,0 +1,194 @@
+// Rà độc lập toàn hệ (TT8): trần theo số lệnh, không ghi hộ người lạ, chuyển đơn vị không để việc rơi vào khe, lịch sao lưu sống lại sau khi chuyển.
+import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
+import { env } from 'cloudflare:workers';
+import { describe, expect, it } from 'vitest';
+import type { DonVi } from '../src/don-vi';
+import type { Env } from '../src/env';
+import { mangIp } from '../src/phien';
+import { khoiPhucDonVi, lenhQuanTri } from '../src/quan-tri';
+import { stubDonVi } from '../src/sao-luu';
+import { saoLuuNgay } from './ban-thu';
+import { type DonViGia, GOC, capMa, chay, denMocSaoLuu, goi, guiLo, kichHoatTho, lenh, phienCua, spki, taoCapKhoa, taoDonViGia, trangThai, uuid7 } from './tien-ich';
+
+const CHU = { loai: 'he_thong', id: 'chu-test' } as const;
+const luong = (b: Uint8Array<ArrayBuffer>): ReadableStream<Uint8Array> => new Response(b).body as ReadableStream<Uint8Array>;
+const doTen = async (dv: DonViGia): Promise<string> => (await env.DB.prepare('SELECT do_ten FROM don_vi WHERE id = ?').bind(dv.don_vi).first<{ do_ten: string }>())?.do_ten ?? '';
+const loLa = (n: number): unknown => ({ v: 1, lenh: Array.from({ length: n }, () => ({ khoa: uuid7(), loai: 'lenh_khong_co', du_lieu: {} })) });
+
+// Chen việc vào ĐÚNG lúc Worker sắp đổi định tuyến.
+function truocKhiChuyen(viec: () => Promise<void>): Env {
+  const DB = new Proxy(env.DB, {
+    get(goc, k) {
+      if (k !== 'prepare') return Reflect.get(goc, k) as unknown;
+      return (cau: string) => {
+        const st = goc.prepare(cau);
+        if (!cau.startsWith('UPDATE don_vi SET do_ten')) return st;
+        return {
+          bind: (...x: unknown[]) => ({
+            run: async () => {
+              await viec();
+              return st.bind(...x).run();
+            },
+          }),
+        };
+      };
+    },
+  });
+  return { ...env, DB };
+}
+
+describe('trần theo số lệnh', () => {
+  it('lệnh bị từ chối: quá 200 trong một phút ⇒ cả lô 429 và KHÔNG ghi thêm dòng kiểm toán nào; máy khác không ảnh hưởng', async () => {
+    const dv = await taoDonViGia();
+    const truoc = (await trangThai(dv.don_vi)).so_nhat_ky;
+    const ma: number[] = [];
+    for (let i = 0; i < 6; i++) ma.push((await guiLo(dv.tb.cong_chuc_a, loLa(100))).status);
+    // Phút có thể đổi giữa chừng một lần ⇒ nhiều nhất 4 lô lọt.
+    expect(ma.filter((x) => x === 200).length).toBeLessThanOrEqual(4);
+    expect(ma.at(-1)).toBe(429);
+    expect((await trangThai(dv.don_vi)).so_nhat_ky - truoc).toBe(ma.filter((x) => x === 200).length * 100);
+    expect((await lenh(dv.tb.van_thu, { loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Việc' } }))[0]?.ket_qua).toBe('ap');
+  });
+
+  it('trần ngày: đã đủ số lệnh trong ngày ⇒ 429; sang ngày khác ⇒ nhận lại', async () => {
+    const dv = await taoDonViGia();
+    const tb = dv.tb.van_thu;
+    const tao = (): Promise<Response> => guiLo(tb, { v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Việc' } }] });
+    const dat = (ngayLui: number, soLenh: number, tuChoi: number): Promise<void> =>
+      runInDurableObject(stubDonVi(env, dv.don_vi), (_o: DonVi, st) => {
+        const ngay = Math.floor(Date.now() / 86_400_000) - ngayLui;
+        st.storage.sql.exec('INSERT OR REPLACE INTO _meta (khoa, gia_tri) VALUES (?, ?)', `dem_lenh:${tb}`, [0, ngay, 0, soLenh, 0, tuChoi].join(','));
+      });
+    await dat(0, 25_000, 0);
+    const r = await tao();
+    expect(r.status).toBe(429);
+    expect(r.headers.get('retry-after')).toBe('60');
+    await dat(0, 10, 2000);
+    expect((await tao()).status).toBe(429);
+    await dat(1, 25_000, 2000);
+    expect((await tao()).status).toBe(200);
+  });
+});
+
+describe('người chưa đăng nhập không làm D1 ghi', () => {
+  it('mã thiết bị bịa và thân kích hoạt sai khuôn ⇒ không thêm dòng đếm nào', async () => {
+    const dem = async (): Promise<number> => (await env.DB.prepare('SELECT count(*) AS n FROM dem_tan_suat').first<{ n: number }>())?.n ?? -1;
+    const truoc = await dem();
+    for (let i = 0; i < 5; i++) {
+      expect((await goi('/v1/phien/thach-thuc', { v: 1, thiet_bi: uuid7() }, { khoa: null })).status).toBe(401);
+      expect((await goi('/v1/phien', { v: 1, thiet_bi: uuid7(), thach_thuc: 'x', chu_ky: 'y' }, { khoa: null })).status).toBe(401);
+      expect((await kichHoatTho('sai', 'x')).status).toBe(401);
+    }
+    expect(await dem()).toBe(truoc);
+  });
+
+  it('IPv6: đổi địa chỉ trong cùng /64 không né được trần kích hoạt', async () => {
+    expect(mangIp('2001:db8:0:12::1')).toBe(mangIp('2001:0db8:0000:0012:ffff:1:2:3'));
+    expect(mangIp('2001:db8:0:13::1')).not.toBe(mangIp('2001:db8:0:12::1'));
+    expect(mangIp('::1')).toBe('0:0:0:0::/64');
+    expect(mangIp('192.0.2.7')).toBe('192.0.2.7');
+    const dai = `2001:db8:${Math.floor(Math.random() * 65_000).toString(16)}:1`;
+    const ma: number[] = [];
+    for (let i = 1; i <= 21; i++) ma.push((await kichHoatTho('ABCDEFGH0000', 'x', { ip: `${dai}::${i.toString(16)}` })).status);
+    expect(ma.at(-1)).toBe(429);
+  });
+});
+
+describe('chuyển đơn vị khi khôi phục', () => {
+  it('việc gửi tới trong lúc chuyển bị từ chối rõ ràng (503), không báo thành công rồi mất; WebSocket đang mở bị đóng', async () => {
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    const ma = await capMa(dv.don_vi, dv.tk.cong_chuc_a);
+    const khoaMoi = await spki(await taoCapKhoa());
+    const mo = await chay(new Request(`${GOC}/v1/ws?tu=0`, { headers: { upgrade: 'websocket', authorization: `Bearer ${await phienCua(dv.tb.van_thu)}`, 'cf-connecting-ip': uuid7() } }));
+    const ws = mo.webSocket;
+    if (ws === null) throw new Error('không mở được ws');
+    ws.accept();
+    const dong = new Promise<number>((xong) => {
+      ws.addEventListener('close', (e) => {
+        xong(e.code);
+      });
+    });
+    const kq: Record<string, unknown> = {};
+    const kp = await khoiPhucDonVi(
+      truocKhiChuyen(async () => {
+        const l = await guiLo(dv.tb.chu_tich, { v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Trong khe' } }] });
+        kq['lenh'] = l.status;
+        kq['cho'] = l.headers.get('retry-after');
+        kq['quan_tri'] = await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'sua_tai_khoan', id: dv.tk.chu_tich, thay: { vai_tro: 'cong_chuc', bo_phan: dv.bp.a } }).then(() => 'ap', () => 'tu_choi');
+        kq['kich_hoat'] = (await kichHoatTho(ma, khoaMoi)).status;
+        kq['ws'] = (await chay(new Request(`${GOC}/v1/ws?tu=0`, { headers: { upgrade: 'websocket', authorization: `Bearer ${await phienCua(dv.tb.van_thu)}`, 'cf-connecting-ip': uuid7() } }))).status;
+      }),
+      dv.don_vi,
+      ban.bam,
+      luong(ban.gz),
+      true,
+    );
+    expect(kq).toEqual({ lenh: 503, cho: '30', quan_tri: 'tu_choi', kich_hoat: 503, ws: 503 });
+    expect(await dong).toBe(4401);
+    expect(kp.da_chuyen).toBe(true);
+    // Nơi mới nhận việc ngay.
+    expect((await lenh(dv.tb.chu_tich, { loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Sau chuyển' } }))[0]?.ket_qua).toBe('ap');
+  });
+
+  it('chuyển hỏng ⇒ nơi cũ được mở lại ngay; niêm phong bỏ quên ⇒ tự hết sau 5 phút', async () => {
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    const hong = truocKhiChuyen(() => Promise.reject(new Error('D1 hỏng')));
+    await expect(khoiPhucDonVi(hong, dv.don_vi, ban.bam, luong(ban.gz), true)).rejects.toThrow('D1 hỏng');
+    expect(await doTen(dv)).toBe(dv.don_vi);
+    const tao = async (): Promise<number> => (await guiLo(dv.tb.chu_tich, { v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'x' } }] })).status;
+    expect(await tao()).toBe(200);
+    const niem = (lui: number): Promise<void> =>
+      runInDurableObject(stubDonVi(env, dv.don_vi), (_o: DonVi, st) => {
+        st.storage.sql.exec("INSERT OR REPLACE INTO _meta (khoa, gia_tri) VALUES ('niem_phong', ?)", String(Date.now() - lui));
+      });
+    await niem(0);
+    expect(await tao()).toBe(503);
+    await niem(5 * 60 * 1000 + 1);
+    expect(await tao()).toBe(200);
+  });
+
+  it('Alarm nổ ở nơi mới TRƯỚC lúc chuyển (đánh dấu thôi lịch) ⇒ sau khi chuyển vẫn có lịch và sao lưu đạt', async () => {
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    let moi = '';
+    const e = truocKhiChuyen(async () => {
+      // Tên DO mới chỉ Worker biết: lấy từ dấu thời gian trong bảng của chính nó sau; ở đây chạy Alarm qua mọi DO khôi phục đang có.
+      for (const s of tenDaTao) {
+        await denMocSaoLuu(stubDonVi(env, s));
+        await runDurableObjectAlarm(stubDonVi(env, s));
+        moi = s;
+      }
+    });
+    const tenDaTao: string[] = [];
+    const DON_VI = new Proxy(env.DON_VI, {
+      get(goc, k) {
+        const v = Reflect.get(goc, k) as unknown;
+        if (k === 'idFromName')
+          return (t: string) => {
+            if (t.includes('~kp-') && !tenDaTao.includes(t)) tenDaTao.push(t);
+            return goc.idFromName(t);
+          };
+        return typeof v === 'function' ? (v as (...x: unknown[]) => unknown).bind(goc) : v;
+      },
+    });
+    const kp = await khoiPhucDonVi({ ...e, DON_VI }, dv.don_vi, ban.bam, luong(ban.gz), true);
+    expect(moi).toBe(kp.do_ten);
+    const xem = (): Promise<{ alarm: number | null; thoi: number }> =>
+      runInDurableObject(stubDonVi(env, kp.do_ten), async (_o: DonVi, st) => ({
+        alarm: await st.storage.getAlarm(),
+        thoi: st.storage.sql.exec("SELECT 1 FROM _meta WHERE khoa = 'thoi_sao_luu'").toArray().length,
+      }));
+    expect(await xem()).toMatchObject({ thoi: 0, alarm: expect.any(Number) as number });
+    expect((await saoLuuNgay(kp.do_ten)).bam).not.toBe('');
+
+    // Lưới an toàn: `batLich` không chạy được ⇒ lô lệnh đầu tiên bật lại.
+    await runInDurableObject(stubDonVi(env, kp.do_ten), async (_o: DonVi, st) => {
+      st.storage.sql.exec("INSERT INTO _meta (khoa, gia_tri) VALUES ('thoi_sao_luu', '1')");
+      await st.storage.deleteAlarm();
+    });
+    await lenh(dv.tb.chu_tich, { loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'x' } });
+    await expect.poll(xem).toMatchObject({ thoi: 0, alarm: expect.any(Number) as number });
+  });
+});
