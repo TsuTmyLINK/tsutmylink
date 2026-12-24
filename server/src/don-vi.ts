@@ -141,7 +141,8 @@ const KHOI_BAN = 500;
 const LAN_SAO_LUU = 5;
 // Nạp bản sao lưu: xả xuống SQLite khi đủ chừng này ký tự; quá hạn mà chưa chốt (DO khởi động lại giữa chừng) thì Alarm xoá phần dở.
 const KHOI_NAP_KY_TU = 2_000_000;
-const HAN_NAP_MS = 3600 * 1000;
+// 25 giờ: nếu hỏng vì hết hạn mức ghi trong ngày thì tới lúc dọn hạn mức đã về.
+const HAN_NAP_MS = 25 * 3600 * 1000;
 // Khoảng nhảy của seq và version mỗi lần khôi phục (`apAnNinh`).
 const BIEN_THE_HE = 1_000_000;
 // Cột tài khoản đi qua đồng bộ (danh sách TRẮNG - cột thêm sau không tự lộ); cột chỉ quản trị còn bị chieuTaiKhoan bỏ với vai trò khác.
