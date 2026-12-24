@@ -1,0 +1,58 @@
+---
+// Hướng dẫn cho người giữ vai trò Quản trị đơn vị (TT8). Tên nút lấy đúng từ admin/web/don-vi.ts.
+import Trang from '../layouts/Trang.astro';
+---
+<Trang tieuDe="Hướng dẫn quản trị đơn vị" moTa="Việc của quản trị đơn vị khi dùng Tsu Tmy LINK: tạo bộ phận, tài khoản, cấp mã kích hoạt, thu hồi máy bị mất, khoá tài khoản và xem nhật ký." duongDan="/quan-tri-don-vi/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Hướng dẫn quản trị đơn vị</h1>
+      <div class="chu-y">
+        <p><b>Chế độ Đơn vị đang thử nghiệm.</b></p>
+        <p>Trang này dành cho đơn vị tham gia thử. Bản tải công khai chưa có chế độ này.</p>
+        <p>Khác với bản công khai (dữ liệu chỉ nằm trên máy của bạn), chế độ Đơn vị lưu văn bản trên máy chủ trung tâm. Trong thời gian thử chỉ dùng dữ liệu giả.</p>
+      </div>
+      <p>Bạn làm mọi việc dưới đây ở trang quản trị, trong mục đơn vị của mình. Đường dẫn trang và quyền vào trang do TsuMIND cấp khi lập đơn vị. Quản trị đơn vị không xem được văn bản và không giao việc.</p>
+
+      <h2 id="lap">1. Lập đơn vị</h2>
+      <ol class="buoc">
+        <li>Thêm các bộ phận theo đúng cơ cấu hiện tại của đơn vị.</li>
+        <li>Tạo tài khoản cho từng người: họ tên, chức vụ, bộ phận, vai trò. Không dùng chung tài khoản, vì nhật ký ghi theo từng người.</li>
+        <li>Chọn vai trò vừa đủ cho việc đang làm. Người chỉ xử lý việc được giao thì để vai trò công chức.</li>
+      </ol>
+
+      <h2 id="ma">2. Cấp mã kích hoạt</h2>
+      <ol class="buoc">
+        <li>Ở dòng của người đó, cấp mã kích hoạt. Trang hiện mã QR và mã 12 ký tự đúng một lần.</li>
+        <li>Đưa mã trực tiếp cho người nhận. Không gửi vào nhóm chat.</li>
+        <li>Chỉ cho họ trang <a href="/kich-hoat/">Kích hoạt chế độ Đơn vị</a> để làm theo.</li>
+      </ol>
+      <p>Mã hết hạn sau 24 giờ và chỉ dùng cho một máy. Cấp mã mới thì mã cũ chưa dùng của người đó mất hiệu lực.</p>
+
+      <h2 id="mat-may">3. Mất máy, nghi bị chiếm tài khoản, nghỉ việc</h2>
+      <div class="bang"><table>
+        <thead><tr><th scope="col">Tình huống</th><th scope="col">Việc cần làm</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Mất hoặc hỏng máy</th><td>Thu hồi máy đó, rồi cấp mã mới cho máy thay thế. Máy bị thu hồi mất quyền ngay và xoá dữ liệu đơn vị khi có mạng.</td></tr>
+          <tr><th scope="row">Nghi người khác dùng tài khoản</th><td>Khoá tài khoản trước. Xem nhật ký, thu hồi mọi máy lạ, rồi mới mở khoá. Mở khoá khi chưa thu hồi thì máy lạ vào lại được. Máy của chính người đó đã nối mạng trong lúc bị khoá thì cũng thu hồi rồi cấp mã mới; việc chưa gửi trên máy ấy sẽ mất.</td></tr>
+          <tr><th scope="row">Mất máy hoặc lộ tài khoản quản trị đơn vị</th><td>Báo TsuMIND ngay. Bạn không tự khoá hay thu hồi được tài khoản quản trị.</td></tr>
+          <tr><th scope="row">Chuyển bộ phận, đổi việc</th><td>Sửa bộ phận và vai trò của tài khoản. Quyền đổi ngay, phần văn bản không còn được xem sẽ rời khỏi máy của họ khi máy có mạng.</td></tr>
+          <tr><th scope="row">Nghỉ việc</th><td>Báo lãnh đạo giao lại văn bản đang xử lý cho người khác trong app. Xong thì thu hồi các máy và khoá tài khoản.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="dinh-ky">4. Xem lại mỗi tháng</h2>
+      <ul>
+        <li>Tài khoản của người đã nghỉ hoặc chuyển đi còn mở không.</li>
+        <li>Mỗi người có đúng những máy họ đang dùng không.</li>
+        <li>Nhật ký đơn vị có lượt tải tệp hay lượt bị từ chối bất thường không.</li>
+      </ul>
+
+      <h2 id="luu-y">Điều cần nhớ</h2>
+      <ul>
+        <li>Không nhập văn bản mật hay thông tin bí mật nhà nước vào hệ thống. App và máy chủ từ chối văn bản có dấu hiệu mật, nhưng không thay được người kiểm.</li>
+        <li>Máy chủ sao lưu mỗi ngày một lần lúc 2 giờ 30 sáng. Cần khôi phục thì báo TsuMIND, đơn vị không tự khôi phục được.</li>
+        <li>Tệp người dùng đã tự lưu ra máy thì không thu hồi được.</li>
+      </ul>
+    </article>
+  </div>
+</Trang>

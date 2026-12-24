@@ -1,0 +1,44 @@
+---
+// Nơi mở ra khi liên kết trong mã QR kích hoạt chế độ Đơn vị (`/kich-hoat#<MÃ>`) KHÔNG vào thẳng app (chưa cài app, hoặc mở bằng máy tính).
+// Mã nằm sau dấu `#` nên trình duyệt không gửi lên máy chủ; trang KHÔNG đọc, không hiện, không lưu mã (T53, T55).
+import Trang from '../layouts/Trang.astro';
+---
+<Trang tieuDe="Kích hoạt chế độ Đơn vị" moTa="Cách cài Tsu Tmy LINK và kích hoạt tài khoản đơn vị trên điện thoại Android, máy tính Windows bằng mã QR hoặc mã 12 ký tự do quản trị đơn vị cấp." duongDan="/kich-hoat/">
+  <div class="khung tai-lieu">
+    <article class="van-ban">
+      <h1>Kích hoạt chế độ Đơn vị</h1>
+      <div class="chu-y">
+        <p><b>Chế độ Đơn vị đang thử nghiệm.</b></p>
+        <p>Bản tải công khai chưa có chế độ này. Chỉ làm theo trang này khi quản trị đơn vị đã cấp cho bạn bản cài thử và mã kích hoạt.</p>
+        <p>Khác với bản công khai (dữ liệu chỉ nằm trên máy của bạn), chế độ Đơn vị lưu văn bản trên máy chủ trung tâm. Trong thời gian thử chỉ dùng dữ liệu giả.</p>
+      </div>
+      <p>Bạn tới đây vì vừa quét mã QR hoặc bấm liên kết kích hoạt mà máy chưa mở được app. Cài app trước, rồi dùng lại chính mã đó.</p>
+
+      <h2 id="android">Điện thoại Android</h2>
+      <ol class="buoc">
+        <li>Đặt màn khoá cho điện thoại (mã PIN, hình vẽ hoặc mật khẩu) nếu chưa có. App cần màn khoá để giữ khoá thiết bị.</li>
+        <li>Cài app từ tệp APK. Android hỏi quyền cài ứng dụng từ nguồn này thì cho phép, cài xong có thể tắt lại quyền đó.</li>
+        <li>Mở app, đặt mã PIN khoá app, vào <b>Cài đặt</b> › <b>Kích hoạt tài khoản đơn vị</b>.</li>
+        <li>Bấm <b>Quét mã QR kích hoạt</b> hoặc gõ mã 12 ký tự.</li>
+        <li>Đối chiếu họ tên và đơn vị rồi bấm <b>Đúng, hoàn tất</b>. Sai người thì bấm <b>Không phải tôi</b> và báo quản trị đơn vị.</li>
+      </ol>
+
+      <h2 id="windows">Máy tính Windows</h2>
+      <ol class="buoc">
+        <li>Cài app, mở app và đặt mã PIN khoá app.</li>
+        <li>Vào <b>Cài đặt</b> › <b>Kích hoạt tài khoản đơn vị</b>, gõ mã 12 ký tự hoặc dán liên kết kích hoạt.</li>
+        <li>Đối chiếu họ tên và đơn vị rồi bấm <b>Đúng, hoàn tất</b>.</li>
+      </ol>
+
+      <h2 id="ma">Về mã kích hoạt</h2>
+      <ul>
+        <li>Mỗi mã dùng một lần, cho một máy, hết hạn sau 24 giờ. Mã sai, đã dùng hoặc hết hạn thì xin quản trị đơn vị cấp mã mới.</li>
+        <li>Mỗi tài khoản có tối đa 3 máy. Đủ rồi thì nhờ quản trị đơn vị thu hồi một máy cũ.</li>
+        <li>Không chụp, không chuyển tiếp mã: ai có mã trước thì vào được bằng tên bạn. Lỡ lộ mã thì báo quản trị đơn vị cấp mã khác, mã cũ chưa dùng mất hiệu lực ngay. Nếu người khác đã dùng mã đó thì nhờ thu hồi máy của họ.</li>
+        <li>Trang này không đọc và không lưu mã trong liên kết. Không nhập mã vào bất kỳ trang web nào, kể cả trang này.</li>
+        <li>Mất máy hoặc đổi máy: báo quản trị đơn vị thu hồi máy cũ rồi cấp mã cho máy mới.</li>
+      </ul>
+      <p>Bạn quản lý tài khoản của đơn vị? Xem <a href="/quan-tri-don-vi/">hướng dẫn cho quản trị đơn vị</a>.</p>
+    </article>
+  </div>
+</Trang>
