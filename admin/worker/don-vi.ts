@@ -111,7 +111,7 @@ async function dsDonVi(n: NguPhien): Promise<KetQua> {
 }
 
 // Thiết bị: chỉ các cột trang cần (không khoá công khai, không mã đánh thức dù máy chủ có lỡ trả).
-const COT_THIET_BI = ['id', 'ten', 'nen_tang', 'trang_thai', 'tao_luc', 'dang_nhap_luc'] as const;
+const COT_THIET_BI = ['id', 'ten', 'nen_tang', 'khoa_phan_cung', 'trang_thai', 'tao_luc', 'dang_nhap_luc'] as const;
 
 async function chiTietDonVi(n: NguPhien, dv: string): Promise<KetQua> {
   const tn = await tacNhan(n, dv, 'don_vi.xem');

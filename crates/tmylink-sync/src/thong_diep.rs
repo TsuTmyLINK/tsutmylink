@@ -655,12 +655,19 @@ pub fn dung_phien(thiet_bi: &str, thach_thuc: &str, chu_ky_b64u: &str) -> Vec<u8
 
 /// Thân `POST /v1/thiet-bi/kich-hoat`.
 #[must_use]
-pub fn dung_kich_hoat(ma: &str, khoa_cong_khai_b64u: &str, ten_thiet_bi: &str, nen_tang: &str) -> Vec<u8> {
+pub fn dung_kich_hoat(
+    ma: &str,
+    khoa_cong_khai_b64u: &str,
+    ten_thiet_bi: &str,
+    nen_tang: &str,
+    phan_cung: bool,
+) -> Vec<u8> {
     goc([
         ("ma", Value::from(ma)),
         ("khoa_cong_khai", Value::from(khoa_cong_khai_b64u)),
         ("ten_thiet_bi", Value::from(ten_thiet_bi)),
         ("nen_tang", Value::from(nen_tang)),
+        ("khoa_phan_cung", Value::from(phan_cung)),
     ])
 }
 

@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import 'unit_sensitive.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
 
@@ -170,13 +171,13 @@ class _NudgeDialogState extends State<_NudgeDialog> {
                           ),
                   ),
               const SizedBox(height: TsSpace.s2),
-              TextField(
+              UnitTextField(
                 key: const ValueKey('unit-nudge-message'),
                 controller: _message,
                 maxLength: unitNudgeTextMax,
                 minLines: 2,
                 maxLines: 4,
-                decoration: InputDecoration(labelText: l.uwNudgeMessage),
+                label: l.uwNudgeMessage,
               ),
             ],
           ),
@@ -184,8 +185,9 @@ class _NudgeDialogState extends State<_NudgeDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.uwCancelAction)),
-        FilledButton(
+        UnitSubmitButton(
           key: const ValueKey('unit-nudge-send'),
+          fields: [_message],
           onPressed: _picked.isEmpty
               ? null
               : () => Navigator.of(context).pop((
@@ -546,20 +548,21 @@ class _ReplyDialogState extends State<_ReplyDialog> {
       title: Text(l.uwActReply),
       content: SizedBox(
         width: 420,
-        child: TextField(
+        child: UnitTextField(
           key: const ValueKey('unit-reply-text'),
           controller: _text,
           autofocus: true,
           maxLength: unitNudgeTextMax,
           minLines: 2,
           maxLines: 5,
-          decoration: InputDecoration(labelText: l.uwNudgeReplyHint),
+          label: l.uwNudgeReplyHint,
         ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.uwCancelAction)),
-        FilledButton(
+        UnitSubmitButton(
           key: const ValueKey('unit-reply-send'),
+          fields: [_text],
           // Máy chủ: 1-500 ký tự, không rỗng.
           onPressed: value.isEmpty ? null : () => Navigator.of(context).pop(value),
           child: Text(l.uwActReply),

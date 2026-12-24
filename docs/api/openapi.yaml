@@ -253,6 +253,7 @@ components:
         khoa_cong_khai: { type: string, description: "SPKI DER của khoá P-256, base64url" }
         ten_thiet_bi: { type: string, maxLength: 80 }
         nen_tang: { enum: [android, windows] }
+        khoa_phan_cung: { type: boolean, description: "Khoá riêng nằm trong TPM/StrongBox/TEE theo lời khai của máy; thiếu = không rõ" }
     KichHoatKetQua:
       type: object
       required: [v, thiet_bi, tai_khoan, don_vi]

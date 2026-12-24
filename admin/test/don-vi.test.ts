@@ -291,6 +291,7 @@ describe('kiểm toán + lỗi RPC + dữ liệu trả ra', () => {
     expect(s).not.toContain('BÍ-MẬT-KHÔNG-HIỆN');
     expect(s).not.toContain('fcm-khong-hien');
     expect(s).toContain('Máy A');
+    expect(s).toContain('"khoa_phan_cung":0');
   });
 
   it('nhật ký: mặc định 100, trần 500, sai khuôn ⇒ 400 tham-so', async () => {

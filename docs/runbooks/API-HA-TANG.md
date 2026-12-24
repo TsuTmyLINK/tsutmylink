@@ -63,6 +63,11 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
 - **Production**: CHƯA có đường khôi phục (không có `/thu`). TT2 nối điểm cuối khôi phục vào trang quản trị (sau Cloudflare Access, ứng dụng
   nhạy 15 phút) gọi RPC của Worker API qua service binding; diễn tập khôi phục production là tiêu chí TT8 trước khi ra mắt.
 
+- Bản sao lưu của lược đồ CŨ hơn máy chủ nạp được: DO mới dựng đúng lược đồ đó, nạp, kiểm băm, rồi nâng. Bản của lược đồ MỚI hơn máy chủ bị từ chối
+  (đã lùi phiên bản Worker) ⇒ triển khai lại bản Worker mới trước khi khôi phục.
+- Chuyển định tuyến (`chuyen: true`) nâng `seq` thêm 1.000.000 trên mốc cao nhất ⇒ mọi thiết bị tải lại ảnh chụp một lần, không bỏ sót thay đổi. Băm dữ
+  liệu sau khi chuyển vì vậy khác bản sao lưu; so băm ở lần nạp diễn tập (không `chuyen`).
+
 - Tệp đính kèm sau khôi phục: DO mới dùng lại đối tượng R2 cũ. Tệp gửi SAU thời điểm bản sao lưu còn ở bucket `tsutmylink-tep[-thu]` nhưng không có dòng
   nào trỏ tới: liệt kê `<don_vi>/` ở bucket, đối chiếu cột `tep.khoa_r2`, giữ 30 ngày rồi xoá phần thừa.
 

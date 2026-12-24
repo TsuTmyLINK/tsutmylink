@@ -304,7 +304,14 @@ void main() {
       expect(tile.onChanged, isNull);
       expect(tile.value, isFalse);
       expect(find.text('Đã đôn đốc lúc 08:15 02/12'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('unit-nudge-send'))).onPressed, isNull);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.descendant(of: find.byKey(const ValueKey('unit-nudge-send')), matching: find.byType(FilledButton)),
+            )
+            .onPressed,
+        isNull,
+      );
     });
 
     testWidgets(
@@ -330,7 +337,14 @@ void main() {
         expect(find.byKey(const ValueKey('unit-nudge-seen-$unitNudgeFresh')), findsNothing, reason: 'đã xem (chờ gửi)');
         await tester.tap(find.byKey(const ValueKey('unit-nudge-reply-$unitNudgeFresh')));
         await tester.pumpAndSettle();
-        expect(tester.widget<FilledButton>(find.byKey(const ValueKey('unit-reply-send'))).onPressed, isNull);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.descendant(of: find.byKey(const ValueKey('unit-reply-send')), matching: find.byType(FilledButton)),
+              )
+              .onPressed,
+          isNull,
+        );
         await tester.enterText(find.byKey(const ValueKey('unit-reply-text')), ' Đã gửi báo cáo ');
         await tester.pump();
         await tester.tap(find.byKey(const ValueKey('unit-reply-send')));

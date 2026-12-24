@@ -111,9 +111,10 @@ final class MemoryDocumentRepository implements DocumentRepository {
 
   /// Mô phỏng tối giản (luật thật: `tmylink-core` `text_looks_confidential`, test Rust phủ).
   @override
-  Future<List<bool>> looksConfidential(List<String> texts) async => [
-    for (final t in texts) RegExp('MẬT|[Đđ]ộ mật').hasMatch(t),
-  ];
+  Future<List<bool>> looksConfidential(List<String> texts) async => [for (final t in texts) looksConfidentialNow(t)];
+
+  @override
+  bool looksConfidentialNow(String text) => RegExp('MẬT|[Đđ]ộ mật').hasMatch(text);
 
   @override
   Future<(int, int)> attachmentUsage() async => (files.length, files.fold<int>(0, (n, f) => n + f.meta.size.toInt()));

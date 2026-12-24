@@ -31,8 +31,10 @@
   **Mốc B ĐÃ GỘP (PR #176, `0cdd50e`, rà opus 3 lượt).** **Mốc C ĐÃ GỘP (PR #177, rà opus 3 lượt)**: cầu FFI, khu tệp ở chi tiết văn bản Đơn vị (đính kèm, chờ
   gửi/bị từ chối, mở, lưu ra máy, xoá), kẹp giấy ở danh sách hai chế độ, dung lượng ở Cài đặt và trang quản trị, kênh chọn tệp theo luồng của Android.
   👤 Nghiệm thu máy thật (staging): Windows đính kèm một PDF, điện thoại Android mở được, tài khoản ngoài phạm vi không thấy.
-  **TT7 mốc A (nhánh `tt7/moc-a-dua-du-lieu`)**: trang "Đưa văn bản lên đơn vị" (văn bản, rồi tệp đính kèm). PR #178.
-  Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). **Bước kế: TT8 phần không chờ chủ dự án (W7, W2, tải thử).**
+  **TT7 mốc A (nhánh `tt7/moc-a-dua-du-lieu`)**: trang "Đưa văn bản lên đơn vị" (văn bản, rồi tệp đính kèm). ĐÃ GỘP (PR #178, `ad6c2fd`, rà opus 2 lượt).
+  **TT8 mốc A (nhánh `tt8/chan-mat-va-muc-khoa`)**: W7 chặn chữ mật ở ô nhập, W2 nơi giữ khoá thiết bị (lược đồ V7), nạp bản sao lưu lược đồ cũ,
+  thế hệ `seq` sau khôi phục, 5 góp ý thấp của PR #178. Kế tiếp: tải thử 50 tài khoản/20.000 văn bản + `RL_IP`.
+  Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 
   👤 Nghiệm thu mốc A trên máy đang có dữ liệu thật: tài khoản văn thư staging, đưa vài văn bản có tệp lên, bấm lần hai không tạo bản trùng.
 
 - **24/12 - TT5 mốc B3c (Android chạy nền) ĐÃ GỘP (PR #172, `5e80fc7`)**: WorkManager 15 phút, khoá độc quyền bản đệm ở lõi Rust,

@@ -297,7 +297,7 @@ async fn kich_hoat_tb(mc: &MayChu, don_vi: &str, tai_khoan: &str) -> (tempfile::
     .unwrap();
     let mang = MangThat::moi(&mc.ch).unwrap();
     let dt = loop {
-        match kich_hoat(&mang, &mut bd, &ma, &spki, "Máy thử TT3", "windows").await {
+        match kich_hoat(&mang, &mut bd, &ma, &spki, "Máy thử TT3", "windows", false).await {
             Err(Loi::MayChu {
                 trang_thai: 429,
                 cho_giay,

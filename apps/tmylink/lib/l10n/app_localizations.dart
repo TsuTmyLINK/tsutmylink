@@ -3790,6 +3790,12 @@ abstract class AppLocalizations {
   /// **'Trạng thái văn bản đã đổi nên không làm được việc này nữa.'**
   String get uwErrBadState;
 
+  /// No description provided for @uwErrSensitiveInput.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có dấu hiệu văn bản mật. Sửa lại nội dung thì mới gửi được.'**
+  String get uwErrSensitiveInput;
+
   /// No description provided for @uwErrSensitive.
   ///
   /// In vi, this message translates to:
@@ -4941,6 +4947,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã xếp {count} tệp vào hàng gửi.'**
   String upFilesQueued(int count);
+
+  /// No description provided for @upFilesLocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'ứng dụng đã khoá. Mở khoá rồi gửi tiếp.'**
+  String get upFilesLocked;
 
   /// No description provided for @upFilesPartial.
   ///

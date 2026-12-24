@@ -51,19 +51,25 @@ describe('sao lưu và khôi phục', () => {
     const goc = await trangThai(dv.don_vi);
     const ban = await giaiMa((await saoLuu(dv.don_vi)).khoa_r2);
 
+    // Diễn tập (không chuyển): dữ liệu y hệt bản gốc, cùng băm.
+    const thuNap = await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: ban });
+    expect((await thuNap.json<{ trang_thai: typeof goc }>()).trang_thai).toEqual(goc);
+
     const r = await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: ban, chuyen: true });
     expect(r.status).toBe(200);
     const kp = await r.json<{ do_ten: string; da_chuyen: boolean; trang_thai: typeof goc }>();
     expect(kp.do_ten).not.toBe(dv.don_vi);
-    expect(kp.trang_thai).toEqual(goc);
+    // Chuyển thật: chỉ bộ đếm seq + điểm nén nhảy sang thế hệ mới (khoi-phuc-the-he.test.ts), dữ liệu và kiểm toán giữ nguyên.
+    expect(kp.trang_thai).toEqual({ ...goc, seq: kp.trang_thai.seq, bam_du_lieu: kp.trang_thai.bam_du_lieu });
+    expect(kp.trang_thai.seq).toBeGreaterThan(goc.seq);
 
-    // Định tuyến đã sang DO mới: đọc lại qua /thu ra đúng văn bản, seq nối tiếp, idempotency còn nhớ khoá cũ.
+    // Định tuyến đã sang DO mới: đọc lại qua /thu ra đúng văn bản, seq tăng tiếp, idempotency còn nhớ khoá cũ.
     const vb = await goi(`/thu/don-vi/${dv.don_vi}/van-ban/${id}`);
     expect((await vb.json<{ van_ban: Record<string, unknown> }>()).van_ban).toMatchObject({ trich_yeu: 'Đã sửa', version: 2 });
     const [lai] = await lenh(dv.tb.van_thu, { khoa, loai: 'tao_van_ban', id, du_lieu: VB });
     expect(lai?.ket_qua).toBe('trung');
     const [moi] = await lenh(dv.tb.van_thu, { loai: 'sua_thong_tin_so', id, base_version: 2, du_lieu: { so_ky_hieu: '8/BC' } });
-    expect(moi?.seq).toBe(goc.seq + 1);
+    expect(moi?.seq).toBe(kp.trang_thai.seq + 1);
   });
 
   it('bản sao lưu bị sửa (một ô) ⇒ từ chối, định tuyến không đổi', async () => {

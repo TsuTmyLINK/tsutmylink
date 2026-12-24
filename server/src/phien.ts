@@ -34,16 +34,17 @@ async function thietBiD1(env: Env, id: string): Promise<ThietBiD1 | null> {
   return env.DB.prepare('SELECT t.don_vi, t.tai_khoan, t.thu_hoi, d.do_ten FROM thiet_bi t JOIN don_vi d ON d.id = t.don_vi WHERE t.id = ?').bind(id).first<ThietBiD1>();
 }
 
-// POST /v1/thiet-bi/kich-hoat {v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang}
+// POST /v1/thiet-bi/kich-hoat {v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang, khoa_phan_cung?}
 export async function kichHoat(req: Request, env: Env): Promise<Response> {
   const ip = req.headers.get('cf-connecting-ip') ?? 'khong-ro';
   await demCuaSo(env.DB, sha256Hex(`kich-hoat-ip\n${ip}`), KICH_HOAT_IP);
   const than = await docJson(req);
-  chiCoKhoa(than, ['v', 'ma', 'khoa_cong_khai', 'ten_thiet_bi', 'nen_tang']);
+  chiCoKhoa(than, ['v', 'ma', 'khoa_cong_khai', 'ten_thiet_bi', 'nen_tang'], ['khoa_phan_cung']);
   const ten = chuoi(than['ten_thiet_bi'], 100);
   const nenTang = than['nen_tang'];
   const khoa = than['khoa_cong_khai'];
-  if (ten === null || ten === '' || (nenTang !== 'windows' && nenTang !== 'android') || typeof khoa !== 'string' || khoa.length > 512) throw new LoiApi('du_lieu_sai');
+  const phanCung = than['khoa_phan_cung'] ?? null;
+  if (ten === null || ten === '' || (nenTang !== 'windows' && nenTang !== 'android') || typeof khoa !== 'string' || khoa.length > 512 || (phanCung !== null && typeof phanCung !== 'boolean')) throw new LoiApi('du_lieu_sai');
   const ma = chuanHoaMa(than['ma']);
   if (ma === null) throw new LoiApi('ma_khong_hop_le');
   const bam = bamMa(ma);
@@ -55,7 +56,7 @@ export async function kichHoat(req: Request, env: Env): Promise<Response> {
   if (dinhTuyen === null) throw new LoiApi('ma_khong_hop_le');
   const id = uuidV7(luc);
   const stub = stubDonVi(env, dinhTuyen.do_ten);
-  const kq = await stub.kichHoat(bam, id, khoa, ten, nenTang);
+  const kq = await stub.kichHoat(bam, id, khoa, ten, nenTang, phanCung);
   if (!kq.ok) {
     if (kq.loi === 'qua_nhieu_thiet_bi') throw new LoiApi('khong_du_quyen', 'Tài khoản đã có 3 thiết bị. Nhờ quản trị thu hồi một thiết bị cũ.');
     throw new LoiApi(kq.loi);

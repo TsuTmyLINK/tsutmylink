@@ -1129,15 +1129,17 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [ ] Rà độc lập opus toàn hệ (API, DO, quyền, giao thức, app, FCM); kiểm thử xâm nhập ma trận quyền bằng công cụ tự viết; sửa hết mức cao
 - [ ] Tải thử: 1 đơn vị 50 tài khoản, 20.000 văn bản; đo p95 đồng bộ, thời gian kích hoạt, hạn mức Cloudflare
 - [ ] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (sổ tay sự cố mở rộng từ QT5)
-- [ ] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (nâng khi nạp); khôi phục ⇒ "thế hệ" mới trong con trỏ/phiên để con trỏ cũ (≤ seq
-  mới) bị `410` thay vì lặng lẽ bỏ sót lịch sử mới; xét lại `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT (kéo, ảnh chụp, nối lại WebSocket)
+- [x] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (dựng DO ở lược đồ đó, nạp, kiểm băm, nâng); khôi phục mở thế hệ `seq` mới ⇒ con trỏ cũ
+  bị `410` (25/12/2026, chỉ sửa máy chủ)
+- [ ] Từ TT3: xét lại `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT (kéo, ảnh chụp, nối lại WebSocket)
 - [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
 - [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
 - [ ] Website: trang `/kich-hoat/` (cài APK, bật cài từ nguồn này, quét QR), cập nhật `/tai-ve/`, giới thiệu, hướng dẫn cho Quản trị đơn vị;
   phiếu `WEB` cho website chính
 - [x] Bộ quy ước chấp nhận phiếu `XD-0088` (ADR-0044, `v13.123.0`) ⇒ khai `org_workspace` trong `network-egress.json` (23/12/2026)
-- [ ] Từ đối chiếu W1-W8 (ADR-0022 mục 2.11): W2 máy chủ ghi mức bảo vệ khoá của từng thiết bị (`phan_cung` TPM/StrongBox hay phần mềm-DPAPI)
-  lúc kích hoạt + hiện ở trang quản trị; W7 app chặn trường chữ có dấu mật trước khi gửi ở chế độ Đơn vị; W5 diễn tập khôi phục có biên bản
+- [x] W2 (ADR-0022 mục 2.11): máy chủ ghi nơi giữ khoá theo lời khai của máy (`khoa_phan_cung`, lược đồ V7) lúc kích hoạt, hiện ở trang quản trị;
+  W7: app chặn chữ có dấu mật ngay ở ô nhập chế độ Đơn vị (25/12/2026)
+- [ ] W5: diễn tập khôi phục có biên bản
 - [ ] Cổng ADR-0044 mục 2.3 (👤): nơi lưu dữ liệu, hợp đồng xử lý dữ liệu, hồ sơ đánh giá tác động + chuyển dữ liệu ra nước ngoài (Luật 91/2025,
   NĐ 356/2025), rà độc lập W1-W8 không còn mức cao ⇒ phát hành app có chế độ Đơn vị; thí điểm một đơn vị (O8)
 

@@ -52,6 +52,7 @@ final class UploadItem {
     required this.state,
     required this.clipped,
     this.rejections = const [],
+    this.twin = false,
   });
 
   final DocumentDto doc;
@@ -65,6 +66,9 @@ final class UploadItem {
 
   /// Lệnh tạo cũ của văn bản này bị từ chối (bỏ đi khi gửi lại).
   final List<UnitRejection> rejections;
+
+  /// Trùng số ký hiệu và ngày với văn bản khác (hiện kèm cả khi trạng thái chính là "bị từ chối").
+  final bool twin;
 
   bool get finished => doc.status == DocStatus.done || doc.status == DocStatus.cancelled;
 }
@@ -141,25 +145,35 @@ Future<List<UploadItem>> planUpload(AppLocalizations l, DocumentRepository local
   }
   final onUnit = {for (final d in unit.docs) d.id: d};
   final keys = {for (final d in unit.live) ?uploadKey(incoming: d.incoming, number: d.number, issuedOn: d.issuedOn)};
-  return [
-    for (final (i, d) in docs.indexed)
+  final out = <UploadItem>[];
+  for (final (i, d) in docs.indexed) {
+    final there = onUnit[d.id];
+    final open = there == null && !secret.contains(d.id);
+    final k = open
+        ? uploadKey(incoming: d.direction == DocDirection.incoming, number: d.number, issuedOn: d.issuedOn)
+        : null;
+    // Giữ chỗ số ký hiệu cả khi lần trước bị từ chối: bản nhập lặp phía dưới vẫn là nghi trùng.
+    final twin = k != null && !keys.add(k);
+    out.add(
       UploadItem(
         doc: d,
         data: data[i].$1,
         clipped: data[i].$2,
         rejections: rejected[d.id] ?? const [],
-        state: () {
-          final there = onUnit[d.id];
-          if (there != null) return there.item.localOnly ? UploadState.waiting : UploadState.onUnit;
-          if (secret.contains(d.id)) return UploadState.confidential;
-          final k = uploadKey(incoming: d.direction == DocDirection.incoming, number: d.number, issuedOn: d.issuedOn);
-          // Giữ chỗ số ký hiệu cả khi lần trước bị từ chối: bản nhập lặp phía dưới vẫn là nghi trùng.
-          final fresh = k == null || keys.add(k);
-          if (rejected.containsKey(d.id)) return UploadState.rejected;
-          return fresh ? UploadState.ready : UploadState.duplicate;
-        }(),
+        twin: twin,
+        state: there != null
+            ? (there.item.localOnly ? UploadState.waiting : UploadState.onUnit)
+            : !open
+            ? UploadState.confidential
+            : rejected.containsKey(d.id)
+            ? UploadState.rejected
+            : twin
+            ? UploadState.duplicate
+            : UploadState.ready,
       ),
-  ];
+    );
+  }
+  return out;
 }
 
 /// Mã các văn bản có dấu hiệu mật. Xét NGUYÊN VĂN mọi trường chữ trên máy (không phải bản đã cắt theo trần máy chủ - dấu hiệu nằm ở phần
@@ -294,14 +308,21 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
       _again = true;
       return p;
     }
-    return _planning = _planLoop().whenComplete(() => _planning = null);
+    return _planning = _planLoop();
   }
 
   Future<void> _planLoop() async {
-    do {
-      _again = false;
-      await _planOnce();
-    } while (_again && mounted);
+    // `_planOnce` có thể xong ngay (chưa có ảnh chụp) ⇒ nhường một nhịp để `_plan` gán `_planning` trước khi bỏ ở dưới.
+    await null;
+    try {
+      do {
+        _again = false;
+        await _planOnce();
+      } while (_again && mounted);
+    } finally {
+      // Bỏ ngay trong cùng nhịp với lần kiểm `_again` cuối: không khe nào để một lần gọi bị bỏ sót.
+      _planning = null;
+    }
   }
 
   /// Danh sách đã phản ánh mọi lệnh/tệp vừa xếp.
@@ -389,13 +410,18 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
             data: {...i.data, ...UnitPermissions.createExtras(now.me)},
           );
           sent++;
-          for (final r in i.rejections) {
-            await widget.repo.discard(r.key);
-          }
         } on ApiError catch (e) {
           // Một văn bản không xếp được không chặn văn bản khác.
           first ??= e;
           left++;
+          continue;
+        }
+        try {
+          for (final r in i.rejections) {
+            await widget.repo.discard(r.key);
+          }
+        } on ApiError {
+          // Lệnh hỏng cũ chưa bỏ được: vẫn nằm ở danh sách việc bị từ chối, người dùng bỏ ở đó; văn bản này đã xếp xong.
         }
       }
       if (!mounted) return;
@@ -424,16 +450,17 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
     );
     if (chosen == null || chosen.isEmpty || !mounted || _busy) return;
     setState(() => _busy = true);
-    var files = const <AttachmentDto>[];
+    var total = chosen.length;
     var added = 0;
     Object? first;
     try {
       // Tính lại: trong lúc hộp mở, tệp có thể đã lên bằng đường khác.
       await _unit.settled();
-      files = [
+      final files = [
         for (final a in await missingFiles(scope.documents, widget.repo, _unit.snapshot ?? s))
           if (chosen.contains(a.id)) a,
       ];
+      total = files.length;
       for (final a in files) {
         // App đã khoá hoặc trang đã đóng ⇒ thôi giải mã tệp; mở lại trang thì làm tiếp phần còn lại.
         if (!mounted || scope.lock.locked) break;
@@ -454,11 +481,15 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
       if (mounted) setState(() => _busy = false);
     }
     if (!mounted) return;
-    if (first == null) {
-      if (added > 0) showInfo(context, l.upFilesQueued(added));
-    } else {
-      final why = first is StateError ? l.uwModeStopped : describeError(l, first);
-      showWarning(context, l.upFilesPartial(added, files.length - added, why));
+    if (added < total) {
+      final why = switch (first) {
+        null => l.upFilesLocked,
+        StateError() => l.uwModeStopped,
+        final e => describeError(l, e),
+      };
+      showWarning(context, l.upFilesPartial(added, total - added, why));
+    } else if (added > 0) {
+      showInfo(context, l.upFilesQueued(added));
     }
   }
 
@@ -578,6 +609,7 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
         children: [
           Text(line),
           if (note != null) Text(note, style: TextStyle(color: color)),
+          if (i.twin && i.state == UploadState.rejected) Text(l.upDuplicate, style: TextStyle(color: p.warning)),
           if (i.clipped && i.state.selectable) Text(l.upClipped, style: TextStyle(color: p.warning)),
         ],
       ),

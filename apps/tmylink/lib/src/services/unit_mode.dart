@@ -107,6 +107,7 @@ typedef UnitActivateFn = Future<rust.UnitActivation> Function({
   required List<int> publicKeySpki,
   required String deviceName,
   required String platform,
+  required bool hardwareKey,
 });
 
 /// Kích hoạt / rời đơn vị trên máy này.
@@ -231,6 +232,7 @@ final class RustUnitActivator implements UnitActivator {
         publicKeySpki: key.publicKeySpki,
         deviceName: key.deviceName,
         platform: keys.platform,
+        hardwareKey: key.hardware,
       );
       final p = UnitProfile(
         device: r.device,

@@ -826,7 +826,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
 }
 
 /// Kích hoạt thiết bị bằng mã quản trị cấp (dong-bo.md mục 2.3) và ghi danh tính vào bản đệm (phải trống).
-/// `khoa_cong_khai_spki` là SPKI DER của khoá P-256 vừa sinh trong kho khoá phần cứng. Trả trọn kết quả máy chủ (kèm họ
+/// `khoa_cong_khai_spki` là SPKI DER của khoá P-256 vừa sinh; `phan_cung`: khoá nằm trong TPM/StrongBox/TEE (máy chủ ghi để quản trị biết). Trả trọn kết quả máy chủ (kèm họ
 /// tên + tên đơn vị để màn kích hoạt xác nhận "đúng người, đúng đơn vị").
 pub async fn kich_hoat<M: Mang>(
     mang: &M,
@@ -835,6 +835,7 @@ pub async fn kich_hoat<M: Mang>(
     khoa_cong_khai_spki: &[u8],
     ten_thiet_bi: &str,
     nen_tang: &str,
+    phan_cung: bool,
 ) -> KetQua<KichHoat> {
     if !(1..=64).contains(&ma.len()) || !ma.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-') {
         return Err(Loi::LenhSai("mã kích hoạt"));
@@ -847,6 +848,7 @@ pub async fn kich_hoat<M: Mang>(
         &URL_SAFE_NO_PAD.encode(khoa_cong_khai_spki),
         ten_thiet_bi,
         nen_tang,
+        phan_cung,
     );
     let r = mang.gui("/v1/thiet-bi/kich-hoat", None, Some(than)).await?;
     if r.trang_thai != 201 && r.trang_thai != 200 {

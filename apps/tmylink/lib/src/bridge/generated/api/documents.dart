@@ -10,6 +10,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `date`, `dto`, `normalize_page_size`, `query_filter`, `to_document`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
 
+/// Đoạn chữ có dấu hiệu văn bản mật hay không - đồng bộ, dùng ngay khi gõ.
+bool textLooksConfidential({required String text}) =>
+    RustLib.instance.api.crateApiDocumentsTextLooksConfidential(text: text);
+
 /// Từng đoạn chữ có dấu hiệu văn bản mật hay không (cùng luật máy chủ) - kiểm trước khi đưa văn bản lên đơn vị.
 Future<List<bool>> textsLookConfidential({required List<String> texts}) =>
     RustLib.instance.api.crateApiDocumentsTextsLookConfidential(texts: texts);

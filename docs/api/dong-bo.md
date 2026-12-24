@@ -15,7 +15,7 @@ thời điểm là mili-giây Unix UTC. Mọi bản ghi có `version` (số nguy
 | `don_vi` | `id`, `ten`, `cau_hinh_nhac` | Một mỗi DO |
 | `bo_phan` | `id`, `ten`, `thu_tu`, `da_xoa` | Cơ cấu |
 | `tai_khoan` | `id`, `ho_ten`, `chuc_vu`, `bo_phan`, `vai_tro`, `phu_trach[]`, `trang_thai` (`hoat_dong`/`khoa`) | Không email, SĐT, CCCD |
-| `thiet_bi` | `id`, `tai_khoan`, `ten`, `nen_tang`, `khoa_cong_khai` (SPKI P-256), `danh_thuc` (mã FCM, mã hoá), `trang_thai` | Tối đa 3 hoạt động mỗi tài khoản |
+| `thiet_bi` | `id`, `tai_khoan`, `ten`, `nen_tang`, `khoa_cong_khai` (SPKI P-256), `khoa_phan_cung` (1/0/NULL, lời khai của máy lúc kích hoạt, chỉ hiện cho quản trị), `danh_thuc` (mã FCM, mã hoá), `trang_thai` | Tối đa 3 hoạt động mỗi tài khoản |
 | `van_ban` | `chieu` (`den`/`di`), `so_ky_hieu`, `ngay_ban_hanh`, `ngay_den`, `co_quan_ban_hanh`, `trich_yeu`, `do_khan` (0 thường, 1 khẩn, 2 hoả tốc), `ghi_chu_so`; giao việc: `bo_phan_chu_tri`, `nguoi_chu_tri`, `bo_phan_phoi_hop[]`, `nguoi_phoi_hop[]`, `lanh_dao_chi_dao`, `y_kien_chi_dao`, `han_xu_ly`, `ket_qua_du_kien`, `chia_se[]`; tiến độ: `trang_thai` (`moi`/`dang_xu_ly`/`hoan_thanh`/`huy`), `tien_do_phan_tram`, `ghi_chu_tien_do`, `ngay_hoan_thanh`, `ket_qua`; `xoa_luc` (thùng rác) | Không có trường độ mật (ADR-0022 mục 2.7) |
 | `gia_han` | `id`, `van_ban`, `nguoi_de_nghi`, `han_de_nghi`, `ly_do`, `trang_thai` (`cho`/`dong_y`/`tu_choi`), `nguoi_duyet` | Đi qua đồng bộ NHÚNG trong `van_ban.gia_han[]` (mục 4) |
 | `nhac` | `id`, `van_ban`, `nguoi_nhan`, `moc` (`truoc_3`/`truoc_1`/`dung_han`/`qua_han`/`tong_hop`), `ngay`, `da_toi`, `da_xem` | Máy chủ tạo |
@@ -35,7 +35,7 @@ tên tệp ⇒ `422 nghi_van_ban_mat`.
    chứa `https://tmylink.tsumind.com/kich-hoat#<mã>`.
 2. App tạo cặp khoá **ECDSA P-256** (ES256 - có ở Android Keystore mọi máy và Windows TPM; Ed25519 không có trên TPM) trong kho khoá phần cứng,
    không xuất được. Android: `setUserAuthenticationRequired(true)` với thời hạn 4 giờ (mở khoá máy làm mới; TT4 mốc B - lý do ở THREAT_MODEL T53), `setUnlockedDeviceRequired` (API 28+), StrongBox khi có. Máy đang khoá ⇒ không ký được ⇒ đồng bộ nền chờ tới khi mở khoá.
-3. `POST /v1/thiet-bi/kich-hoat` `{v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang}` ⇒
+3. `POST /v1/thiet-bi/kich-hoat` `{v, ma, khoa_cong_khai, ten_thiet_bi, nen_tang, khoa_phan_cung?}` ⇒
    `{v, thiet_bi, tai_khoan: {id, ho_ten, ...}, don_vi: {id, ten, ...}}` (đối tượng - app hiện họ tên + tên đơn vị để người dùng xác nhận). Mã dùng một lần;
    sai ⇒ `401 ma_khong_hop_le` (không phân biệt sai, hết hạn, đã dùng hay đã huỷ); mã đúng gửi kèm khoá công khai hỏng ⇒ `400` và đếm vào mã,
    5 lần ⇒ mã bị huỷ (mã sai không gắn được với mã nào: chống đoán bằng 60 bit + 10 lần / 15 phút / IP); tài khoản đã có 3 thiết bị ⇒
@@ -110,7 +110,8 @@ theo văn bản - `quyen.json` `xem.gia_han`, nên thu hồi/chiếu/nén đi c�
 ảnh chụp, WebSocket, và kết quả lệnh `ap`/`xung_dot`/`trung`) dùng MỘT hàm chiếu theo quyền HIỆN TẠI của người hỏi.
 
 - `GET /v1/thay-doi?tu=<seq>&gioi_han=<1..500, mặc định 500>` ⇒ `{v, thay_doi: [...], den: <seq>, con_nua: bool}`. Tham số lạ ⇒ `400 truong_la`;
-  số sai khuôn ⇒ `400 du_lieu_sai`; `tu` lớn hơn `seq` hiện tại (vd. đơn vị vừa khôi phục từ bản sao lưu cũ hơn) ⇒ `410 can_tai_lai`. `gioi_han` đếm DÒNG của nhật ký thay đổi; một bản ghi đổi nhiều lần trong trang
+  số sai khuôn ⇒ `400 du_lieu_sai`; `tu` lớn hơn `seq` hiện tại ⇒ `410 can_tai_lai`. Khôi phục từ bản sao lưu nâng `seq` và điểm nén
+  lên trên mọi con trỏ đã cấp ⇒ con trỏ trước khôi phục luôn nhận `410`. `gioi_han` đếm DÒNG của nhật ký thay đổi; một bản ghi đổi nhiều lần trong trang
   chỉ ra MỘT phần tử (trạng thái hiện tại, ở vị trí lần đổi cuối). Mỗi phần tử là MỘT trong:
   - `{loai: "ban_ghi", kieu, id, version, seq, du_lieu}` - bản ghi người hỏi được thấy, trạng thái HIỆN TẠI đã chiếu trường theo quyền (có thể
     mới hơn `den`; app áp khi `version` lớn hơn bản đang giữ);

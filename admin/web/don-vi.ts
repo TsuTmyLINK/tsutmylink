@@ -14,6 +14,8 @@ export const VAI_TRO_DV: Readonly<Record<string, string>> = {
   cong_chuc: 'Công chức',
 };
 const TRANG_THAI: Readonly<Record<string, string>> = { hoat_dong: 'Hoạt động', khoa: 'Đã khoá', thu_hoi: 'Đã thu hồi' };
+// Lời khai của máy lúc kích hoạt (máy chủ không kiểm được) ⇒ ghi rõ "máy báo".
+const noiGiuKhoa = (x: unknown): string => (x === 1 ? 'Máy báo khoá nằm trong chip bảo mật' : x === 0 ? 'Máy báo khoá lưu bằng phần mềm' : 'Không rõ nơi giữ khoá');
 const NEN_TANG: Readonly<Record<string, string>> = { windows: 'Windows', android: 'Android' };
 
 interface BoPhan {
@@ -257,7 +259,7 @@ function phanTaiKhoan(tq: TongQuan, bc: BoiCanh): HTMLElement {
               'li',
               {},
               `${chu(b['ten'])} · ${NEN_TANG[chu(b['nen_tang'])] ?? chu(b['nen_tang'])} · ${TRANG_THAI[chu(b['trang_thai'])] ?? chu(b['trang_thai'])}`,
-              el('small', {}, `Kích hoạt ${ngayMs(b['tao_luc'])}${b['dang_nhap_luc'] ? ` · vào gần nhất ${ngayMs(b['dang_nhap_luc'])}` : ''}`),
+              el('small', {}, `${noiGiuKhoa(b['khoa_phan_cung'])} · Kích hoạt ${ngayMs(b['tao_luc'])}${b['dang_nhap_luc'] ? ` · vào gần nhất ${ngayMs(b['dang_nhap_luc'])}` : ''}`),
               ...(b['trang_thai'] === 'hoat_dong'
                 ? [
                     nut(

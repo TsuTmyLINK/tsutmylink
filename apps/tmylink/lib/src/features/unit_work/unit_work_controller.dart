@@ -65,26 +65,33 @@ final class UnitWorkController extends ChangeNotifier {
       _again = true;
       return r;
     }
-    return _run = _reload().whenComplete(() => _run = null);
+    return _run = _reload();
   }
 
   Future<void> _reload() async {
-    do {
-      _again = false;
-      if (!repo.running) break;
-      final rev = repo.revision;
-      try {
-        _snapshot = await UnitSnapshot.load(repo, account: profile.account, unitName: profile.unitName);
-        _error = null;
-        _loadedRevision = rev;
-      } on StateError {
-        // Bộ máy vừa dừng giữa chừng (thu hồi, rời đơn vị): giữ ảnh chụp cũ tới khi giao diện đổi chế độ.
-        break;
-      } on Object catch (e) {
-        _error = e;
-      }
-      if (repo.revision != rev) _again = true;
-    } while (_again && !_disposed);
+    // Có thể xong ngay (bộ máy đã dừng) ⇒ nhường một nhịp để `reload` gán `_run` trước khi bỏ ở dưới.
+    await null;
+    try {
+      do {
+        _again = false;
+        if (!repo.running) break;
+        final rev = repo.revision;
+        try {
+          _snapshot = await UnitSnapshot.load(repo, account: profile.account, unitName: profile.unitName);
+          _error = null;
+          _loadedRevision = rev;
+        } on StateError {
+          // Bộ máy vừa dừng giữa chừng (thu hồi, rời đơn vị): giữ ảnh chụp cũ tới khi giao diện đổi chế độ.
+          break;
+        } on Object catch (e) {
+          _error = e;
+        }
+        if (repo.revision != rev) _again = true;
+      } while (_again && !_disposed);
+    } finally {
+      // Cùng nhịp với lần kiểm `_again` cuối: không khe nào để một lần gọi bị bỏ sót.
+      _run = null;
+    }
     if (!_disposed) notifyListeners();
   }
 
