@@ -245,7 +245,7 @@ paths:
   /nhay/api/don-vi/{dv}/khoi-phuc:
     parameters: [{ $ref: '#/components/parameters/dv' }]
     post:
-      summary: "Khôi phục từ bản sao lưu ĐÃ GIẢI MÃ (chu, thân ≤ 8 MiB - đường duy nhất vượt 16 KiB) {ban, chuyen: boolean, ly_do} - băm (don_vi.khoi_phuc, <dv>, {bam: ban.bam, chuyen: '1'|'0'}); máy chủ đòi ban.bam khớp một lượt sao lưu ĐẠT (T63)"
+      summary: "Khôi phục từ bản sao lưu ĐÃ GIẢI MÃ age, còn nén (chu). Thân = tệp .ndjson.gz (application/gzip, có content-length, ≤ 95 MiB), chuyển nguyên luồng tới máy chủ đơn vị; tham số ở tiêu đề x-khoi-phuc = base64url của {bam, chuyen: boolean, ly_do, bam_hanh_dong} - băm (don_vi.khoi_phuc, <dv>, {bam, chuyen: '1'|'0'}); máy chủ đòi bam khớp một lượt sao lưu ĐẠT và khớp nội dung (T63)"
       security: [{ nhay: [] }]
       responses: { "200": { description: "{do_ten, da_chuyen, tai_khoan_thieu}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "413": { $ref: '#/components/responses/Loi' } }
   /nhay/api/gan-don-vi:

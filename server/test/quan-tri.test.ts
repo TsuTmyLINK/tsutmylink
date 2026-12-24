@@ -1,9 +1,10 @@
 // Cổng quản trị đơn vị (quyen.json hành động kênh quan_tri_web): bậc vai trò (`thap_hon`), không tự nâng quyền, không đụng chính mình, chỉ chủ
 // hệ thống tạo đơn vị + cấp vai trò quan_tri, khuôn chặt, kiểm toán, D1 đồng bộ với DO.
-import { env } from 'cloudflare:workers';
+import { env, exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { QuanTriApi, danhSachDonVi, lenhQuanTri, nhatKyDonVi, taoDonVi, tongQuanDonVi } from '../src/quan-tri';
 import { LoiApi } from '../src/phan-hoi';
+import { saoLuuNgay } from './ban-thu';
 import { kichHoatTho, spki, taoCapKhoa, uuid7 } from './tien-ich';
 
 const CHU = { loai: 'he_thong', id: 'chu-test' } as const;
@@ -157,7 +158,18 @@ describe('cấp mã, tổng quan, kiểm toán', () => {
     const api = new QuanTriApi({ waitUntil: () => undefined, passThroughOnException: () => undefined, props: {} } as unknown as ExecutionContext, env);
     expect(await api.tongQuan({ loai: 'he_thong', id: 'chu-test', la: 1 }, dv)).toMatchObject({ ok: false, loi: 'du_lieu_sai' });
     expect(await api.tongQuan({ loai: 'quan_tri', tai_khoan: 'khong-phai-uuid' }, dv)).toMatchObject({ ok: false, loi: 'du_lieu_sai' });
-    expect(await api.khoiPhuc({ loai: 'quan_tri', tai_khoan: uuid7() }, dv, {}, true)).toMatchObject({ ok: false, loi: 'khong_du_quyen' });
+    expect(await api.khoiPhuc({ loai: 'quan_tri', tai_khoan: uuid7() }, dv, 'a'.repeat(64), new Response('x').body, true)).toMatchObject({ ok: false, loi: 'khong_du_quyen' });
     expect(await api.tongQuan(CHU, dv)).toMatchObject({ ok: true });
+  });
+
+  it('khôi phục qua RPC THẬT (service binding): luồng tệp nén đi trọn qua hai lần chuyển, nạp ra đơn vị cùng băm', async () => {
+    const { dv } = await donViCoQuanTri();
+    const { gz, bam } = await saoLuuNgay(dv);
+    const cong = (exports as unknown as { QuanTriApi: Pick<QuanTriApi, 'khoiPhuc'> }).QuanTriApi;
+    const kq = await cong.khoiPhuc(CHU, dv, bam, new Response(gz).body, false);
+    expect(kq).toMatchObject({ ok: true });
+    expect(JSON.stringify(kq)).toContain(bam);
+    expect(await cong.khoiPhuc(CHU, dv, bam, new Response(gz.slice(0, 200)).body, false)).toMatchObject({ ok: false, loi: 'du_lieu_sai' });
+    expect(await cong.khoiPhuc(CHU, dv, bam, 'khong phai luong', false)).toMatchObject({ ok: false, loi: 'du_lieu_sai' });
   });
 });

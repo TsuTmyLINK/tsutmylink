@@ -21,14 +21,15 @@ export async function bamHanhDong(loai: string, doiTuong: string, noiDung: Reado
   return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-async function goiTho(phuongThuc: 'GET' | 'POST', duong: string, than?: Than): Promise<{ status: number; j: Than; chuyen: boolean }> {
+async function goiTho(phuongThuc: 'GET' | 'POST', duong: string, than?: Than, tep?: { noi_dung: Blob; tieu_de: Record<string, string> }): Promise<{ status: number; j: Than; chuyen: boolean }> {
   const h: Record<string, string> = { accept: 'application/json' };
   if (phuongThuc === 'POST') {
     h['content-type'] = 'application/json';
     h['x-tmy-yeu-cau'] = '1';
   }
+  if (tep) Object.assign(h, tep.tieu_de);
   // `manual`: Access đòi đăng nhập lại ⇒ phản hồi chuyển hướng (khác origin) thành `opaqueredirect`, không đi theo bằng fetch.
-  const res = await fetch(duong, { method: phuongThuc, headers: h, credentials: 'same-origin', redirect: 'manual', ...(phuongThuc === 'POST' ? { body: JSON.stringify(than ?? {}) } : {}) });
+  const res = await fetch(duong, { method: phuongThuc, headers: h, credentials: 'same-origin', redirect: 'manual', ...(phuongThuc === 'POST' ? { body: tep ? tep.noi_dung : JSON.stringify(than ?? {}) } : {}) });
   if (res.type === 'opaqueredirect') return { status: 0, j: {}, chuyen: true };
   const j = (await res.json().catch(() => ({}))) as Than;
   return { status: res.status, j, chuyen: false };
@@ -72,6 +73,17 @@ export interface HanhDong {
 export async function goiNhay(duong: string, than: Than, hd: HanhDong): Promise<{ status: number; j: Than }> {
   const bam = await bamHanhDong(hd.loai, hd.doi_tuong, hd.noi_dung);
   const r = await goiTho('POST', `/nhay${duong}`, { ...than, bam_hanh_dong: bam });
+  if (r.chuyen || (r.status === 403 && r.j['loi'] === 'can-xac-thuc-lai')) chuyenXacNhan();
+  if (r.status >= 400) throw new LoiGoi(r.status, typeof r.j['loi'] === 'string' ? r.j['loi'] : 'loi');
+  return r;
+}
+
+// Thao tác nhạy gửi một tệp nén: thân là chính tệp, tham số ở tiêu đề `x-khoi-phuc` (base64url của JSON).
+export async function goiNhayTep(duong: string, tep: Blob, than: Than, hd: HanhDong): Promise<{ status: number; j: Than }> {
+  const bam = await bamHanhDong(hd.loai, hd.doi_tuong, hd.noi_dung);
+  const chu = new TextEncoder().encode(JSON.stringify({ ...than, bam_hanh_dong: bam }));
+  const ts = btoa(Array.from(chu, (b) => String.fromCharCode(b)).join('')).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  const r = await goiTho('POST', `/nhay${duong}`, undefined, { noi_dung: tep, tieu_de: { 'content-type': 'application/gzip', 'x-khoi-phuc': ts } });
   if (r.chuyen || (r.status === 403 && r.j['loi'] === 'can-xac-thuc-lai')) chuyenXacNhan();
   if (r.status >= 400) throw new LoiGoi(r.status, typeof r.j['loi'] === 'string' ? r.j['loi'] : 'loi');
   return r;

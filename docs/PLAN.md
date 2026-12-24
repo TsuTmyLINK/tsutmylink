@@ -1127,11 +1127,18 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 ### Phase TT8 - Gia cố, pháp lý, ra mắt hệ thống tập trung
 
 - [ ] Rà độc lập opus toàn hệ (API, DO, quyền, giao thức, app, FCM); kiểm thử xâm nhập ma trận quyền bằng công cụ tự viết; sửa hết mức cao
-- [ ] Tải thử: 1 đơn vị 50 tài khoản, 20.000 văn bản; đo p95 đồng bộ, thời gian kích hoạt, hạn mức Cloudflare
+- [x] Tải thử: 1 đơn vị 50 tài khoản, 20.000 văn bản; đo p95 đồng bộ, thời gian kích hoạt, hạn mức Cloudflare (25/12/2026, `server/scripts/tai-thu.mjs`,
+  máy chủ cục bộ workerd trên máy phát triển - staging gói Free chỉ cho 100.000 dòng ghi/ngày). Đẩy tới 50 máy: p50 26 ms, p95 42 ms. Kích hoạt + mở phiên 50 máy
+  cùng lúc: p95 1,1 giây. Nối lại 50 máy cùng lúc: p95 1,0 giây. Ảnh chụp đầu 50 máy cùng lúc: 190 giây ⇒ 19,5 giây sau khi bỏ truy vấn con thừa và
+  nâng trang lên 2.000 bản ghi (730 ⇒ 286 yêu cầu, máy nặng nhất 18 MiB chưa nén). Sao lưu: 1,8 giây, tệp 3,9 MB (bản cũ ước 36 MB, không khôi phục được vì vượt trần).
+  Hạn mức: nhập 20.000 văn bản ghi vài trăm nghìn dòng DO ⇒ đơn vị nhập sổ cũ lớn phải chia nhiều ngày hoặc dùng gói trả phí (Q5, O8)
+- [x] Sao lưu, khôi phục theo luồng (định dạng v2, `*.ndjson.gz.age`): cỡ đơn vị không còn bị chặn bởi bộ nhớ DO, trần 16 MiB và trần 8 MiB của trang quản trị
 - [ ] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (sổ tay sự cố mở rộng từ QT5)
 - [x] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (dựng DO ở lược đồ đó, nạp, kiểm băm, nâng); khôi phục mở thế hệ `seq` mới ⇒ con trỏ cũ
   bị `410` (25/12/2026, chỉ sửa máy chủ)
-- [ ] Từ TT3: xét lại `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT (kéo, ảnh chụp, nối lại WebSocket)
+- [ ] Từ TT3: `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT. Đã đo (25/12): 50 máy chung một IP, 20.000 văn bản ⇒ lần tải đầu 286 yêu cầu (khoảng 5 phút),
+  cả phòng nối lại 150 yêu cầu (khoảng 2,5 phút); app tự lùi dần nên vẫn xong, chỉ chậm. 👤 Nới mức là hạ bảo vệ ⇒ chờ chủ dự án quyết. Đề xuất: yêu cầu có phiên
+  Bearer dùng ngăn đếm IP riêng 600/phút (thiết bị vẫn bị chặn 60/phút, đơn vị 3.000/phút); yêu cầu chưa có phiên giữ 60/phút; kích hoạt giữ 10 lần/15 phút
 - [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
 - [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
 - [ ] Website: trang `/kich-hoat/` (cài APK, bật cài từ nguồn này, quét QR), cập nhật `/tai-ve/`, giới thiệu, hướng dẫn cho Quản trị đơn vị;

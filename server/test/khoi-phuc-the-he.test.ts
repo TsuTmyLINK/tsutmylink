@@ -2,32 +2,18 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { sha256Hex } from '../src/chuan-hoa';
 import type { DonVi } from '../src/don-vi';
 import { BANG_SAO_LUU, LUOC_DO, dungLaiLuocDo } from '../src/luoc-do';
+import { type Ban, khoiPhuc, napBan, xuatBan } from './ban-thu';
 import { goi, lenh, phienCua, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
-type Ban = ReturnType<DonVi['xuatSaoLuu']>;
 type Gia = Awaited<ReturnType<typeof taoDonViGia>>;
 
 const VB = { chieu: 'den', trich_yeu: 'Văn bản giả', do_khan: 0 };
 const doRong = () => env.DON_VI.get(env.DON_VI.idFromName(`thu-${uuid7()}`));
-const bam = (b: Ban): string => sha256Hex(JSON.stringify({ luoc_do: b.luoc_do, bang: b.bang }));
-
 async function xuat(dv: Gia): Promise<Ban> {
   const r = await env.DB.prepare('SELECT do_ten FROM don_vi WHERE id = ?').bind(dv.don_vi).first<{ do_ten: string }>();
-  return runInDurableObject(env.DON_VI.get(env.DON_VI.idFromName(r?.do_ten ?? '')), (o: DonVi) => o.xuatSaoLuu());
-}
-
-async function nap(dich: DurableObjectStub<DonVi>, b: Ban): Promise<string> {
-  return runInDurableObject(dich, async (o: DonVi) => {
-    try {
-      await o.nhapSaoLuu(b as unknown as Record<string, unknown>, 'thu');
-      return 'dat';
-    } catch (e) {
-      return String(e);
-    }
-  });
+  return xuatBan(env.DON_VI.get(env.DON_VI.idFromName(r?.do_ten ?? '')));
 }
 
 async function taoVanBan(dv: Gia, so: number): Promise<void> {
@@ -52,8 +38,7 @@ async function chieuVe(b: Ban, n: number): Promise<Ban> {
     const dong = p.dong.filter((d) => t !== 'bo_dem' || n >= 4 || d[0] !== 'diem_nen');
     bang[t] = { cot: c, dong: dong.map((d) => viTri.map((i) => d[i] ?? null)) };
   }
-  const ra = { ...b, luoc_do: n, bang };
-  return { ...ra, bam: bam(ra) };
+  return { ...b, luoc_do: n, bang };
 }
 
 describe('nạp bản sao lưu lược đồ cũ', () => {
@@ -64,8 +49,9 @@ describe('nạp bản sao lưu lược đồ cũ', () => {
     for (let n = 1; n < LUOC_DO.length; n++) {
       const cu = await chieuVe(goc, n);
       const dich = doRong();
-      expect(await nap(dich, cu), `lược đồ ${String(n)}`).toBe('dat');
-      const { tt, sau } = await runInDurableObject(dich, (o: DonVi) => ({ tt: o.trangThai(), sau: o.xuatSaoLuu() }));
+      expect(await napBan(dich, cu), `lược đồ ${String(n)}`).toBe('dat');
+      const tt = await runInDurableObject(dich, (o: DonVi) => o.trangThai());
+      const sau = await xuatBan(dich);
       expect(tt).toMatchObject({ luoc_do: LUOC_DO.length, seq: goc.seq, chuoi_toan_ven: true });
       expect(sau.bang['van_ban']).toEqual(goc.bang['van_ban']);
       expect(sau.bang['thiet_bi']?.cot).toEqual(goc.bang['thiet_bi']?.cot);
@@ -79,13 +65,12 @@ describe('nạp bản sao lưu lược đồ cũ', () => {
     const goc = await xuat(dv);
     const dich = doRong();
     for (const n of [LUOC_DO.length + 1, 0, 1.5]) {
-      const b = { ...goc, luoc_do: n };
-      expect(await nap(dich, { ...b, bam: bam(b) })).toContain('NAP: bản sao lưu lược đồ');
+      expect(await napBan(dich, { ...goc, luoc_do: n })).toContain('NAP: bản sao lưu lược đồ');
     }
     const sai = { ...(await chieuVe(goc, 5)), luoc_do: 6 };
-    expect(await nap(dich, { ...sai, bam: bam(sai) })).toContain('NAP: ');
+    expect(await napBan(dich, sai)).toContain('NAP: ');
     expect(await runInDurableObject(dich, (o: DonVi) => o.trangThai())).toMatchObject({ luoc_do: LUOC_DO.length, seq: 0 });
-    expect(await nap(dich, goc)).toBe('dat');
+    expect(await napBan(dich, goc)).toBe('dat');
   });
 });
 
@@ -100,9 +85,9 @@ describe('thế hệ mới sau khôi phục', () => {
     await taoVanBan(dv, 2);
     const conTro = (await trangThai(dv.don_vi)).seq;
     expect(conTro).toBe(b.seq + 2);
-    expect((await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: b, chuyen: true })).status).toBe(200);
+    expect((await khoiPhuc(dv.don_vi, b, true)).status).toBe(200);
     // Bộ đếm đang đứng ở điểm nén, chưa có thay đổi mới.
-    expect(await nap(doRong(), await xuat(dv))).toBe('dat');
+    expect(await napBan(doRong(), await xuat(dv))).toBe('dat');
     // Nhiều thay đổi hơn số đã mất: đếm tiếp từ mốc sao lưu thì con trỏ cũ sẽ kéo tiếp và bỏ sót.
     await taoVanBan(dv, 4);
     const khoa = await phienCua(dv.tb.van_thu);
@@ -120,7 +105,7 @@ describe('thế hệ mới sau khôi phục', () => {
     const b = await xuat(dv);
     // Máy A đã thấy version 3 rồi mất mạng, còn giữ một lệnh sửa trích yếu soạn trên version 3.
     for (const v of [1, 2]) expect((await sua(v, { ghi_chu_so: `trước ${String(v)}` }))?.ket_qua).toBe('ap');
-    expect((await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: b, chuyen: true })).status).toBe(200);
+    expect((await khoiPhuc(dv.don_vi, b, true)).status).toBe(200);
     // Sau khôi phục: người khác sửa trích yếu, rồi thêm hai lần sửa trường khác (đếm tiếp thì tới version 4 > 3).
     const goc = 1_000_001;
     expect((await sua(goc, { trich_yeu: 'Chữ mới' }))?.ket_qua).toBe('ap');

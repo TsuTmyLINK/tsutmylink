@@ -11,8 +11,6 @@ import { chiCoKhoa, docJson } from './than';
 import { laUuidV7 } from './chuan-hoa';
 import { LoiTruong } from './van-ban';
 
-const TRAN_KHOI_PHUC = 16 * 1024 * 1024;
-
 export function moThu(env: Env): boolean {
   return env.MOI_TRUONG === 'staging' && typeof env.KHOA_THU === 'string' && env.KHOA_THU.length >= 32;
 }
@@ -101,13 +99,14 @@ export async function xuLyThu(req: Request, env: Env, url: URL): Promise<Respons
     return json({ v: V, ten: kq.ten, mime: kq.mime, co: kq.co, sha256: kq.sha256, ban_ma: kq.ban_ma, ms: Date.now() - dau });
   }
 
-  // Diễn tập khôi phục: nạp bản sao lưu ĐÃ GIẢI MÃ (giải mã ở máy người vận hành, khoá riêng không lên máy chủ) vào một DO MỚI. `chuyen: true`
-  // ⇒ đổi định tuyến của đơn vị sang DO mới (DO cũ giữ nguyên để đối chiếu). Không bao giờ ghi đè DO đang có dữ liệu.
+  // Diễn tập khôi phục: thân = bản sao lưu ĐÃ GIẢI MÃ age, còn nén gzip (giải mã ở máy người vận hành, khoá riêng không lên máy chủ), nạp theo
+  // luồng vào một DO MỚI. `chuyen=1` ⇒ đổi định tuyến của đơn vị sang DO mới (DO cũ giữ nguyên để đối chiếu). Không bao giờ ghi đè DO đang có dữ liệu.
   if (req.method === 'POST' && p === '/thu/khoi-phuc') {
-    const than = await docJson(req, TRAN_KHOI_PHUC);
-    chiCoKhoa(than, ['v', 'don_vi', 'ban_sao_luu'], ['chuyen']);
-    await doTenCua(env, than['don_vi']);
-    return json({ v: V, ...(await khoiPhucDonVi(env, than['don_vi'], than['ban_sao_luu'], than['chuyen'] === true)) });
+    if (req.headers.get('content-type') !== 'application/gzip' || req.body === null) throw new LoiApi('du_lieu_sai');
+    const ts = url.searchParams;
+    const donVi = ts.get('don_vi') ?? '';
+    await doTenCua(env, donVi);
+    return json({ v: V, ...(await khoiPhucDonVi(env, donVi, ts.get('bam'), req.body as ReadableStream<Uint8Array>, ts.get('chuyen') === '1')) });
   }
 
   throw new LoiApi('khong_tim_thay');

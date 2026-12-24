@@ -125,8 +125,8 @@ theo văn bản - `quyen.json` `xem.gia_han`, nên thu hồi/chiếu/nén đi c�
 - **Nén**: dòng `thay_doi` cũ hơn 30 ngày bị bỏ nếu bản ghi đó còn dòng mới hơn; dòng cuối của mỗi bản ghi luôn giữ. `diem_nen` = `seq` lớn nhất
   đã nén; `tu` nhỏ hơn `diem_nen` ⇒ `410 can_tai_lai`.
 - **Ảnh chụp**: `GET /v1/anh-chup` (tuỳ chọn `?trang=<con_tro>`) ⇒ `{v, ban_ghi, seq, trang_tiep}` - mọi bản ghi người hỏi thấy (phần tử
-  `ban_ghi`), theo loại (`don_vi`, `bo_phan`, `tai_khoan`, `van_ban`) rồi `id`, tối đa 500 bản ghi và quét tối đa 2 000 dòng mỗi trang (trang có
-  thể ít hoặc rỗng mà vẫn còn `trang_tiep`); `trang_tiep: null` = trang cuối. `seq` cố
+  `ban_ghi`), theo loại (`don_vi`, `bo_phan`, `tai_khoan`, `van_ban`) rồi `id`, tối đa 2 000 bản ghi, khoảng 3,5 triệu ký tự (giữ dưới trần 16 MiB của app)
+  và quét tối đa 5 000 dòng mỗi trang (trang có thể ít hoặc rỗng mà vẫn còn `trang_tiep`); `trang_tiep: null` = trang cuối. `seq` cố
   định từ trang đầu (con trỏ mang theo); bản ghi đổi giữa các trang có thể mới hơn `seq` - vô hại vì sau đó app kéo `thay-doi` từ `seq`. Con trỏ
   là chuỗi mờ (≤ 200 ký tự), hỏng ⇒ `400 du_lieu_sai`. App **khởi đầu bằng ảnh chụp** (lần đầu sau kích hoạt, sau `410`, sau `4409`): thay bản
   đệm bằng ảnh chụp rồi kéo `thay-doi` từ `seq` đó.

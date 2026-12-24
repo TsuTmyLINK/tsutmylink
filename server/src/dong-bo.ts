@@ -59,6 +59,10 @@ export function docGan(x: unknown): GanWs | null {
 }
 
 export const TRANG_KEO = 500;
+// Trang ảnh chụp lớn hơn trang kéo để lần tải đầu tốn ít yêu cầu; app nhận tối đa 2.000 phần tử và 16 MiB mỗi trang (`thong_diep.rs`), chữ tiếng Việt
+// tới 3 byte một ký tự.
+export const TRANG_ANH = 2000;
+export const TRANG_ANH_KY_TU = 3_500_000;
 // Mã đóng WebSocket (dong-bo.md mục 4).
 export const DONG = {
   thayThe: 4000,

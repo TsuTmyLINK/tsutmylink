@@ -10,6 +10,7 @@ import { stubDonVi } from '../src/sao-luu';
 import module from '../src/gen/kiem-tep.wasm';
 import { BoKiemTep } from '../src/kiem-tep';
 import { HAN, TAI_XUONG, type XuLyTep, hex, nhanTep, stubXuLyTep } from '../src/xu-ly-tep';
+import { napBan, xuatBan } from './ban-thu';
 import { type DonViGia, GOC, chay, docTho, goi, kichHoat, lenh, phienCua, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
 const MIB = 1024 * 1024;
@@ -682,11 +683,11 @@ describe('dọn dẹp, sao lưu', () => {
     const id = uuid7();
     const than = pdf(1500);
     expect((await taiLen(dv.tb.cong_chuc_a, vb, { id, than })).status).toBe(201);
-    const ban = await runInDurableObject(await stub(dv), (o: DonVi) => o.xuatSaoLuu());
+    const ban = await xuatBan(await stub(dv));
     expect(ban.bang['khoa_du_lieu']?.dong).toHaveLength(1);
     expect(ban.bang['tep_cho']).toBeUndefined();
     const moi = `kp-${uuid7()}`;
-    await runInDurableObject(stubDonVi(env, moi), (o: DonVi) => o.nhapSaoLuu(ban as unknown as Record<string, unknown>, moi));
+    expect(await napBan(stubDonVi(env, moi), ban, moi)).toBe('dat');
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(moi, dv.don_vi).run();
     const r = await taiXuong(dv.tb.van_thu, id);
     expect(r.status).toBe(200);

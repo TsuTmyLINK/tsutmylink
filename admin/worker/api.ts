@@ -10,7 +10,7 @@ import { kiemChuoi, type DongDaGhi } from './kiem-toan-bam';
 import { chu, docThan, ghi, loi, LoiApi, raoChan, type DuongPhien, type KetQua, type Ngu, type NguPhien } from './chung';
 import { DUONG_DANH_BA } from './danh-ba/duong';
 import { DUONG_PHAT_HANH } from './danh-ba/phat-hanh';
-import { DUONG_DON_VI, RE_KHOI_PHUC, THAN_KHOI_PHUC_TOI_DA } from './don-vi';
+import { DUONG_DON_VI, KIEU_BAN, RE_KHOI_PHUC } from './don-vi';
 import { docNguoiDung, kiemCsrf } from './danh-tinh';
 import { canHaiNguoi, SQL_HAI_NGUOI, SQL_NGUOI_PHAT_HANH } from '../ky/luat';
 import { json } from './phan-hoi';
@@ -772,11 +772,10 @@ async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<Ke
   if (!ghiYeuCau && req.method !== 'GET') return { res: json({ loi: 'phuong-thuc' }, 405), ma: 'phuong-thuc' };
   if (ghiYeuCau && !kiemCsrf(req, `https://${env.TEN_MIEN}`)) return { res: json({ loi: 'csrf' }, 403), ma: 'csrf' };
   // Đọc xong thân TRƯỚC, rồi mới lấy giờ (giữ thân lại không kéo dài được cửa sổ 15 phút).
-  // Trần thân theo đường: chỉ khôi phục đơn vị (đường nhạy, chỉ `chu`) nhận bản sao lưu lớn; mọi đường khác giữ 16 KiB.
-  // Chỉ nâng trần SAU khi biết người gửi có thể là `chu` còn phiên nhạy (không để mọi vai trò đẩy 8 MiB vào isolate trước bước danh tính/tần suất);
-  // sau khi đọc vẫn kiểm lại đầy đủ như mọi đường (nhayConHan theo `bay`, docNguoiDung, chiChu).
-  const tran = laNhay && RE_KHOI_PHUC.test(duong) && (await coTheKhoiPhuc(env, dt)) ? THAN_KHOI_PHUC_TOI_DA : THAN_TOI_DA;
-  const than = ghiYeuCau ? await docChuThan(req, tran) : '';
+  // Khôi phục đơn vị (đường nhạy, chỉ `chu` còn phiên nhạy) gửi bản sao lưu nén: thân KHÔNG đọc ở đây mà chuyển nguyên luồng cho máy chủ đơn vị,
+  // sau khi mọi bước kiểm danh tính, tần suất, băm hành động đã qua (`khoiPhuc`). Mọi trường hợp khác giữ trần 16 KiB.
+  const laTep = ghiYeuCau && laNhay && RE_KHOI_PHUC.test(duong) && req.headers.get('content-type') === KIEU_BAN && (await coTheKhoiPhuc(env, dt));
+  const than = ghiYeuCau && !laTep ? await docChuThan(req, THAN_TOI_DA) : '';
   const bay = Date.now();
   // Đường nhạy: JWT của ứng dụng Access thứ hai, `iat` ≤ 15 phút; cấu hình thiếu/lẫn ⇒ đóng (access-jwt.ts `nhayConHan`).
   const nhay = laNhay && nhayConHan(dt, tachDs(env.ACCESS_AUD_NHAY), tachDs(env.ACCESS_AUD), Math.floor(bay / 1000));

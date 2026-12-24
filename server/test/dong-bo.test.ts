@@ -243,6 +243,33 @@ describe('GET /v1/thay-doi', () => {
 });
 
 describe('GET /v1/anh-chup', () => {
+  it('trang dừng theo số ký tự: nối các trang lại đủ, không trùng, không sót; mỗi trang ít nhất một bản ghi', async () => {
+    const dv = await taoDonViGia();
+    for (let i = 0; i < 12; i++) await lenh(dv.tb.van_thu, { loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: `Văn bản ${String(i)} ${'x'.repeat(400)}` } });
+    const stub = env.DON_VI.get(env.DON_VI.idFromName(dv.don_vi));
+    await runInDurableObject(stub, (o: DonVi) => {
+      const doc = (tranKyTu?: number): { id: string[]; trang: number } => {
+        const id: string[] = [];
+        let trang = 0;
+        for (let c: Parameters<DonVi['anhChup']>[1] = null; ; ) {
+          const r = o.anhChup(dv.tb.van_thu, c, 2000, tranKyTu);
+          if (!r.ok) throw new Error(r.loi);
+          trang++;
+          if (r.tiep !== null) expect(r.ban_ghi.length).toBeGreaterThan(0);
+          id.push(...r.ban_ghi.map((b) => `${b.kieu}:${b.id}`));
+          if (r.tiep === null) return { id, trang };
+          c = r.tiep;
+        }
+      };
+      const du = doc();
+      expect(du.trang).toBe(1);
+      const nho = doc(1500);
+      expect(nho.trang).toBeGreaterThan(4);
+      expect(nho.id).toEqual(du.id);
+      expect(new Set(nho.id).size).toBe(nho.id.length);
+    });
+  });
+
   it('trả đúng tập bản ghi người hỏi thấy, ghép trang theo con trỏ, seq cố định từ trang đầu', async () => {
     const { dv, a, b } = await chuanBi();
     const r = await goi('/v1/anh-chup', undefined, { khoa: await phienCua(dv.tb.cong_chuc_a) });
