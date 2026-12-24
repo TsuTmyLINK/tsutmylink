@@ -205,8 +205,16 @@ class SettingsStore extends ChangeNotifier {
     _revokedVersion++;
     if (v) {
       final android = defaultTargetPlatform == TargetPlatform.android;
-      final unread = android ? await _readDisk(_kUnitRevokedUnread) : unitRevokedUnread;
-      final waiting = android ? await _readDisk(_kUnitRevokedUnsent) : unitRevokedUnsent;
+      Object? unread = unitRevokedUnread;
+      Object? waiting = unitRevokedUnsent;
+      // Đọc kho lỗi ⇒ dùng số trong bộ nhớ: không được bỏ lỡ việc ghi cờ, người dùng phải được báo.
+      if (android) {
+        try {
+          (unread, waiting) = (await _readDisk(_kUnitRevokedUnread), await _readDisk(_kUnitRevokedUnsent));
+        } on Exception {
+          // Giữ hai giá trị trên.
+        }
+      }
       if (unread == true && waiting is int && waiting > unsent) unsent = waiting;
     }
     await Future.wait([_prefs.setInt(_kUnitRevokedUnsent, unsent), _prefs.setBool(_kUnitRevokedUnread, v)]);

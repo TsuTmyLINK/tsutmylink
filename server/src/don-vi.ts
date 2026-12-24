@@ -33,6 +33,9 @@ import {
   DONG,
   type KetQuaAnh,
   type KetQuaKeo,
+  type KetQuaThungRac,
+  type DongThungRac,
+  TRANG_THUNG_RAC,
   KIEU_DONG_BO,
   type KieuDongBo,
   type PhanTu,
@@ -177,6 +180,9 @@ const GIU_CHO_MS = 15 * 60 * 1000;
 const DON_CHO_MS = 3600 * 1000;
 // Tệp đã xoá còn ở R2 bằng thời gian giữ bản sao lưu (30 ngày) để khôi phục được.
 const GIU_TEP_XOA_MS = 30 * 24 * 3600 * 1000;
+// Thùng rác (ADR-0023): tự xoá hẳn sau 30 ngày; một người xoá hẳn tối đa ngần này văn bản trong 24 giờ (máy lãnh đạo bị chiếm không xoá sạch được sổ).
+const GIU_THUNG_RAC_MS = 30 * 24 * 3600 * 1000;
+const XOA_HAN_MOI_NGAY = 20;
 
 class LoiLenh extends Error {
   constructor(
@@ -209,6 +215,8 @@ function vanBanRa(d: Dong): BanGhiRa {
   const o: BanGhiRa = {};
   for (const [k, v] of Object.entries(d)) o[k] = v instanceof ArrayBuffer ? null : v;
   for (const c of COT_MANG_VB) o[c] = mangChuoi(d[c]);
+  // Chỉ có giá trị khi văn bản ở thùng rác, mà văn bản đó không ra app theo đường này.
+  delete o['nguoi_xoa'];
   return o;
 }
 
@@ -533,6 +541,12 @@ export class DonVi extends DurableObject<Env> {
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'bao_tri_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
     }
+    // Trước dọn tệp: tệp của văn bản vừa xoá hẳn đi luôn trong lượt này.
+    try {
+      this.donThungRac(luc);
+    } catch (e) {
+      console.error(JSON.stringify({ su_kien: 'don_thung_rac_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
+    }
     // Riêng, sau neo kiểm toán: R2 lỗi không được làm mất neo của ngày.
     try {
       await this.donTep(luc);
@@ -682,6 +696,8 @@ export class DonVi extends DurableObject<Env> {
     if (Object.keys(l.du_lieu).some((k) => !(phanHoi && k === 'phan_hoi'))) throw new LoiLenh('du_lieu_sai');
     const truoc = this.sql.exec<Dong>('SELECT * FROM don_doc WHERE id = ?', l.id).toArray()[0];
     if (truoc === undefined || !duocLam(l.loai, nguoi, { nguoi_nhan: sv(truoc['nguoi_nhan']) })) throw new LoiLenh('khong_tim_thay');
+    // Văn bản đã xoá hẳn: không nhận thêm chữ nào cho nó.
+    if (phanHoi && this.docVanBan(sv(truoc['van_ban'])) === null) throw new LoiLenh('khong_tim_thay');
     const luc = Date.now();
     const doi: Record<string, SqlStorageValue> = { toi_luc: truoc['toi_luc'] ?? luc, xem_luc: truoc['xem_luc'] ?? luc };
     if (phanHoi) {
@@ -835,6 +851,9 @@ export class DonVi extends DurableObject<Env> {
       this.ghiDemLenh(thietBi, d, lo.length, ketQua.filter((k) => k.ket_qua === 'tu_choi').length);
     }
     if (ketQua.some((k) => k.ket_qua === 'ap')) this.dayTatCa();
+    // Tệp của văn bản xoá hẳn: xoá khỏi R2 ngay; lỗi thì lượt dọn hằng ngày làm lại.
+    if (lo.some((l, i) => l.loai === 'xoa_han_van_ban' && ketQua[i]?.ket_qua === 'ap'))
+      this.ctx.waitUntil(this.donTep(Date.now()).catch((e: unknown) => { console.error(JSON.stringify({ su_kien: 'don_tep_loi', don_vi: this.idDonVi(), loi: e instanceof Error ? e.name : 'khac' })); }));
     return { ok: true, ket_qua: ketQua };
   }
 
@@ -904,6 +923,10 @@ export class DonVi extends DurableObject<Env> {
       case 'xac_nhan_da_xem':
       case 'phan_hoi_don_doc':
         return this.traLoiDonDoc(thietBi, nguoi, l);
+      case 'xoa_van_ban':
+      case 'khoi_phuc_van_ban':
+      case 'xoa_han_van_ban':
+        return this.thungRacLenh(thietBi, nguoi, l);
       default:
         if (LENH_SUA_VB.includes(l.loai)) return this.suaVanBan(thietBi, nguoi, l, h.truong ?? []);
         throw new LoiLenh('lenh_la');
@@ -937,7 +960,8 @@ export class DonVi extends DurableObject<Env> {
       throw new LoiLenh('khong_du_quyen');
     if (mat) throw new LoiLenh('nghi_van_ban_mat');
     this.kiemGiao(gt, null);
-    if (this.docVanBan(l.id) !== null) throw new LoiLenh('du_lieu_sai');
+    // Mã của văn bản đã xoá hẳn không dùng lại: lệnh tạo cũ gửi lại muộn không được làm văn bản sống lại (nén luôn giữ dòng cuối của mỗi mã).
+    if (this.docVanBan(l.id) !== null || this.sql.exec("SELECT 1 FROM thay_doi WHERE loai_ban_ghi = 'van_ban' AND id = ? LIMIT 1", l.id).toArray().length > 0) throw new LoiLenh('du_lieu_sai');
     const seq = this.seqKe();
     const cot = Object.keys(gt);
     this.sql.exec(
@@ -1045,6 +1069,96 @@ export class DonVi extends DurableObject<Env> {
     this.chamDonDoc(l.id, phamViVanBan(truoc), phamViVanBan(sau), nguoi.id, l.loai);
     this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: l.loai, doi_tuong: `van_ban:${l.id}`, ket_qua: 'ap', bam_truoc: sha256Hex(JSON.stringify(truoc)), bam_sau: sha256Hex(JSON.stringify(sau)) });
     return this.ketQuaAp(l.khoa, seq, nguoi, sau);
+  }
+
+  // ---------- thùng rác (VB1, ADR-0023, dong-bo.md mục 3b) ----------
+
+  // Ba lệnh chỉ bật/tắt dấu xoá hoặc xoá hẳn, không ghi trường nội dung ⇒ `base_version` cũ vẫn áp, không có `xung_dot`. Văn bản trong thùng rác
+  // mà người gửi không khôi phục được ⇒ `khong_tim_thay`, như không tồn tại.
+  private thungRacLenh(thietBi: string, nguoi: Nguoi, l: Lenh): KetQuaLenh {
+    if (l.id === undefined || l.base_version === undefined || Object.keys(l.du_lieu).length > 0) throw new LoiLenh('du_lieu_sai');
+    const truoc = this.docVanBan(l.id);
+    if (truoc === null) throw new LoiLenh('khong_tim_thay');
+    const q = vanBanQuyen(truoc);
+    const trongRac = truoc['xoa_luc'] !== null;
+    if (trongRac ? l.loai === 'xoa_van_ban' || !duocLam('khoi_phuc_van_ban', nguoi, { van_ban: q }) : !duocXemVanBan(nguoi, q)) throw new LoiLenh('khong_tim_thay');
+    if (!duocLam(l.loai, nguoi, { van_ban: q })) throw new LoiLenh('khong_du_quyen');
+    if (l.base_version > Number(truoc['version'])) throw new LoiLenh('du_lieu_sai');
+    if (l.loai === 'xoa_han_van_ban') {
+      if (!trongRac) throw new LoiLenh('trang_thai_sai');
+      const n = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM thay_doi WHERE lenh = 'xoa_han_van_ban' AND loai_ban_ghi = 'van_ban' AND nguoi = ? AND luc > ?", nguoi.id, Date.now() - 24 * 3600 * 1000).one().n;
+      if (n >= XOA_HAN_MOI_NGAY) throw new LoiLenh('qua_nhieu');
+      return { khoa: l.khoa, ket_qua: 'ap', seq: this.xoaHan(truoc, nguoi.id, thietBi) };
+    }
+    if (l.loai === 'khoi_phuc_van_ban' && !trongRac) {
+      const bam = sha256Hex(JSON.stringify(truoc));
+      this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: l.loai, doi_tuong: `van_ban:${l.id}`, ket_qua: 'ap_khong_doi', bam_truoc: bam, bam_sau: bam });
+      return this.ketQuaAp(l.khoa, Number(truoc['seq']), nguoi, truoc);
+    }
+    const xoa = l.loai === 'xoa_van_ban';
+    const seq = this.seqKe();
+    const version = Number(truoc['version']) + 1;
+    this.sql.exec('UPDATE van_ban SET xoa_luc = ?, nguoi_xoa = ?, version = ?, seq = ? WHERE id = ?', xoa ? Date.now() : null, xoa ? nguoi.id : null, version, seq, l.id);
+    const sau = this.docVanBan(l.id);
+    if (sau === null) throw new Error('van_ban vừa đổi không đọc lại được');
+    this.ghiThayDoi('van_ban', l.id, version, seq, nguoi.id, l.loai, ['xoa_luc'], phamViVanBan(sau));
+    this.chamDonDoc(l.id, phamViVanBan(truoc), phamViVanBan(sau), nguoi.id, l.loai);
+    this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: l.loai, doi_tuong: `van_ban:${l.id}`, ket_qua: 'ap', bam_truoc: sha256Hex(JSON.stringify(truoc)), bam_sau: sha256Hex(JSON.stringify(sau)) });
+    return this.ketQuaAp(l.khoa, seq, nguoi, sau);
+  }
+
+  // Xoá nội dung một văn bản đang trong thùng rác. Gọi trong giao dịch. Đôn đốc giữ dòng đã bỏ chữ: máy người nhận phải nhận được bản trống. Tệp
+  // giữ dòng trống tới khi `donTep` xoá xong đối tượng R2.
+  private xoaHan(truoc: Dong, nguoi: string, thietBi: string | null): number {
+    const id = sv(truoc['id']);
+    const lenh = 'xoa_han_van_ban';
+    for (const d of this.sql.exec<{ id: string; version: number }>('SELECT id, version FROM don_doc WHERE van_ban = ?', id).toArray()) {
+      const s = this.seqKe();
+      this.sql.exec("UPDATE don_doc SET loi_nhan = '', phan_hoi = NULL, version = ?, seq = ? WHERE id = ?", d.version + 1, s, d.id);
+      this.ghiThayDoi('don_doc', d.id, d.version + 1, s, nguoi, lenh, ['loi_nhan', 'phan_hoi']);
+    }
+    this.sql.exec("DELETE FROM thay_doi WHERE loai_ban_ghi = 'nhac' AND id IN (SELECT id FROM nhac WHERE van_ban = ?) AND seq < (SELECT max(seq) FROM thay_doi)", id);
+    this.sql.exec('DELETE FROM nhac WHERE van_ban = ?', id);
+    this.sql.exec('DELETE FROM gia_han WHERE van_ban = ?', id);
+    this.sql.exec('DELETE FROM tep WHERE van_ban = ? AND khoa_r2 IS NULL', id);
+    this.sql.exec("UPDATE tep SET ten = '', mime = '', sha256 = '', da_xoa = 1, xoa_luc = 0, nguoi_xoa = ? WHERE van_ban = ?", nguoi, id);
+    this.sql.exec('DELETE FROM van_ban WHERE id = ?', id);
+    const seq = this.seqKe();
+    this.ghiThayDoi('van_ban', id, Number(truoc['version']) + 1, seq, nguoi, lenh, ['xoa_luc'], phamViVanBan(truoc));
+    this.ghiNhatKy({ nguoi, thiet_bi: thietBi, hanh_dong: lenh, doi_tuong: `van_ban:${id}`, ket_qua: 'ap', bam_truoc: sha256Hex(JSON.stringify(truoc)), bam_sau: null });
+    return seq;
+  }
+
+  // Lượt tự dọn hằng ngày. Tối đa 1000 văn bản mỗi lượt, phần còn lại để ngày sau.
+  donThungRac(luc: number): number {
+    const ds = this.sql.exec<Dong>('SELECT * FROM van_ban WHERE xoa_luc IS NOT NULL AND xoa_luc < ? ORDER BY xoa_luc LIMIT 1000', luc - GIU_THUNG_RAC_MS).toArray();
+    for (const d of ds) this.ctx.storage.transactionSync(() => this.xoaHan(d, 'he_thong', null));
+    return ds.length;
+  }
+
+  // `GET /v1/thung-rac`: chỉ văn bản người hỏi khôi phục được, mới xoá trước.
+  thungRac(thietBi: string): KetQuaThungRac {
+    const nguoi = this.nguoiCuaThietBi(thietBi);
+    if (nguoi === null) return { ok: false, loi: this.vangMat() };
+    const ra: DongThungRac[] = [];
+    for (const d of this.sql.exec<Dong>('SELECT * FROM van_ban WHERE xoa_luc IS NOT NULL ORDER BY xoa_luc DESC, id DESC')) {
+      const q = { van_ban: vanBanQuyen(d) };
+      if (!duocLam('khoi_phuc_van_ban', nguoi, q)) continue;
+      if (ra.length === TRANG_THUNG_RAC) return { ok: true, van_ban: ra, con_nua: true };
+      ra.push({
+        id: sv(d['id']),
+        version: Number(d['version']),
+        chieu: sv(d['chieu']),
+        so_ky_hieu: sv(d['so_ky_hieu']),
+        ngay_ban_hanh: chuoiHoacNull(d['ngay_ban_hanh']),
+        co_quan_ban_hanh: sv(d['co_quan_ban_hanh']),
+        trich_yeu: sv(d['trich_yeu']),
+        xoa_luc: Number(d['xoa_luc']),
+        nguoi_xoa: chuoiHoacNull(d['nguoi_xoa']),
+        xoa_han: duocLam('xoa_han_van_ban', nguoi, q),
+      });
+    }
+    return { ok: true, van_ban: ra, con_nua: false };
   }
 
   // Văn bản như trả cho app: cột + tệp đính kèm + đề nghị gia hạn gần nhất nhúng vào (tệp và gia hạn thấy theo văn bản - quyen.json `xem.gia_han`; nhúng thì thu hồi,
@@ -1511,6 +1625,8 @@ export class DonVi extends DurableObject<Env> {
             this.ghiNhatKy({ nguoi: sv(c['tai_khoan']), thiet_bi: sv(c['thiet_bi']), hanh_dong: 'them_tep', doi_tuong: `tep:${sv(c['id'])}`, ket_qua: 'tu_choi:bo_do', bam_truoc: null, bam_sau: null });
         }
         for (const k of xoa) this.sql.exec('UPDATE tep SET khoa_r2 = NULL WHERE khoa_r2 = ?', k);
+        // Dòng trống của văn bản đã xoá hẳn (`xoaHan`) hết việc.
+        this.sql.exec('DELETE FROM tep WHERE xoa_luc = 0 AND da_xoa = 1 AND khoa_r2 IS NULL');
       });
       tong += cho.length + xoa.length;
     }

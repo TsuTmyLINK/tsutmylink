@@ -128,7 +128,13 @@ const V6: readonly string[] = [
 // Chỉ để quản trị biết, không dùng làm điều kiện cấp quyền: máy chủ chưa kiểm được lời khai.
 const V7: readonly string[] = [`ALTER TABLE thiet_bi ADD COLUMN khoa_phan_cung INTEGER CHECK (khoa_phan_cung IN (0, 1))`];
 
-export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6, V7];
+// V8 (VB1, ADR-0023): ai bỏ văn bản vào thùng rác; chỉ mục cho danh sách thùng rác và lượt tự dọn.
+const V8: readonly string[] = [
+  `ALTER TABLE van_ban ADD COLUMN nguoi_xoa TEXT`,
+  `CREATE INDEX van_ban_thung_rac ON van_ban (xoa_luc) WHERE xoa_luc IS NOT NULL`,
+];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6, V7, V8];
 
 // Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
 export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [

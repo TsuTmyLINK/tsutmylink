@@ -177,7 +177,14 @@
     },
     "khoi_phuc_van_ban": {
       "doi_tuong": "van_ban",
-      "cho_phep": { "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] }
+      "cho_phep": { "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] },
+      "ghi_chu": "Ai khôi phục được văn bản nào thì thấy văn bản đó ở GET /v1/thung-rac."
+    },
+    "xoa_han_van_ban": {
+      "doi_tuong": "van_ban",
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] },
+      "gioi_han": "20 văn bản / người / 24 giờ",
+      "ghi_chu": "Chỉ văn bản đang trong thùng rác; không khôi phục được (ADR-0023). Văn thư không có quyền: người nhập sổ không tự làm mất dấu văn bản mình nhập."
     },
     "dang_ky_danh_thuc": {
       "doi_tuong": "thiet_bi",
