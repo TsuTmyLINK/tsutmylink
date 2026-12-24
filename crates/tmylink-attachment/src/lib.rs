@@ -412,9 +412,14 @@ fn check_ooxml(b: &[u8], part: &str) -> Result<(), AttachmentError> {
         .ok_or(AttachmentError::BadType)?;
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(b)).map_err(|_| AttachmentError::BadType)?;
     // Tên phần của Office không phân biệt hoa thường; mục trùng tên thì mỗi trình đọc lấy một mục ⇒ không nhận.
-    let unique: std::collections::HashSet<String> = raw_names
+    // So trên byte gốc: tên không phải UTF-8 không bị gộp nhầm.
+    let unique: std::collections::HashSet<Vec<u8>> = raw_names
         .iter()
-        .map(|n| norm(&String::from_utf8_lossy(n)))
+        .map(|n| {
+            n.iter()
+                .map(|&c| if c == b'\\' { b'/' } else { c.to_ascii_lowercase() })
+                .collect()
+        })
         .collect();
     if unique.len() != raw_names.len() || zip.len() != raw_names.len() {
         return Err(AttachmentError::BadType);

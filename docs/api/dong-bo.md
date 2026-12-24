@@ -226,8 +226,9 @@ này trả `lenh_la`.
      ADR-0017 (WebAssembly từ mã Rust của app) ⇒ băm khớp ⇒ mã hoá ⇒ ghi R2 `<don_vi>/<id>/<lần gửi>` (mỗi lần gửi một khoá, không bao giờ đè).
   3. **Chốt** (`DonVi`): kiểm LẠI quyền ⇒ tạo bản ghi `tep`, văn bản tăng `version` ⇒ `201 {ket_qua: "ap", ban_ghi: <văn bản>}`.
   Bước nào hỏng ⇒ xoá đối tượng R2 + chỗ giữ, ghi kiểm toán `tu_choi`; Worker chết giữa chừng ⇒ bảo trì hằng ngày dọn sau 1 giờ.
-  Chống giữ hàng đợi: ≤ 20 giây giữa hai mẩu, ≥ 64 KiB/giây sau 15 giây đầu, ≤ 5 phút cả tệp, ≤ 2 phút chờ tới lượt, ≤ 8 tệp trong hàng ⇒ quá thì
-  `429 qua_nhieu` (thử lại được). Mỗi tài khoản một tệp đang gửi: lần gửi mới thay lần cũ.
+  Chống giữ hàng đợi: ≤ 20 giây giữa hai mẩu, ≥ 64 KiB/giây sau 15 giây đầu, ≤ 5 phút cả tệp, ≤ 2 phút chờ tới lượt, ≤ 8 tệp trong hàng; có người khác đang chờ thì tệp
+  đang nhận chỉ còn 60 giây ⇒ quá thì `429 qua_nhieu` (app thử lại, lùi dần có ngẫu nhiên). Mỗi thiết bị một tệp đang gửi: lần gửi mới thay lần cũ
+  ⇒ app gửi TUẦN TỰ. Mỗi người tối đa 500 MiB tệp đã gửi rồi bị xoá còn chờ dọn (gửi - xoá lặp lại không chiếm hết trần đơn vị).
 - **Danh sách tệp nhúng trong văn bản** (như `gia_han`, KHÔNG là loại đồng bộ riêng): `van_ban.tep[]` = `{id, ten, mime, co, sha256, nguoi_tai_len,
   tai_len_luc}`, chỉ tệp chưa xoá. Thêm/xoá tệp ⇒ một thay đổi của văn bản với trường `tep`; thu hồi, chiếu quyền, nén, ảnh chụp đi cùng văn bản.
 - Lệnh `xoa_tep`: `id` = mã tệp, `du_lieu` `{}`, không `base_version`. Tệp biến khỏi văn bản ngay; bản mã ở R2 dọn sau 30 ngày (bằng thời gian giữ
@@ -240,7 +241,8 @@ này trả `lenh_la`.
   byte. Khoá riêng từng tệp = HKDF-SHA256(DEK đơn vị, muối, `tmylink-tep-v1\n<don_vi>\n<id>`); nonce = 7 byte 0 ‖ số khối u32 BE ‖ cờ khối cuối;
   dữ liệu liên kết `<sha256>\n<cỡ>`. Giải mã theo luồng, chỉ trả byte đã xác thực; cắt, đảo, lặp khối hay tráo tệp đều bị từ chối.
 - `GET /v1/tep/{id}` kiểm quyền xem văn bản ⇒ ghi kiểm toán `tai_tep` ⇒ giải mã theo luồng ⇒ trả kèm `X-Sha256`; app kiểm băm trước khi lưu vào bản
-  đệm. Khối đầu giải mã trước khi trả tiêu đề (tệp hỏng ⇒ `500`); hỏng giữa chừng ⇒ kết nối bị ngắt, không kết thúc bình thường.
+  đệm. Tối đa 3 luồng đang mở mỗi tài khoản (16 mỗi DO xử lý) ⇒ quá thì `429`; bên nhận ngừng đọc 30 giây hoặc quá 10 phút
+  ⇒ bị ngắt. Khối đầu giải mã trước khi trả tiêu đề (tệp hỏng ⇒ `500`); hỏng giữa chừng ⇒ kết nối bị ngắt, không kết thúc bình thường.
 - Không cấp URL ký trực tiếp tới R2.
 
 ## 7. Mã lỗi

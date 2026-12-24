@@ -186,6 +186,7 @@ paths:
         - { name: X-Van-Ban, in: header, required: true, schema: { $ref: "#/components/schemas/Id" } }
         - { name: X-Ten-Tep, in: header, required: true, schema: { type: string, maxLength: 600 } }
         - { name: X-Sha256, in: header, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+        - { name: Content-Length, in: header, required: true, schema: { type: integer, minimum: 1, maximum: 31457280 } }
       requestBody:
         required: true
         content:
@@ -210,7 +211,11 @@ paths:
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Loi" }
         "404": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
+        "500": { $ref: "#/components/responses/Loi" }
+        "503": { $ref: "#/components/responses/Loi" }
 components:
   securitySchemes:
     phien:

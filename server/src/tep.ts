@@ -49,7 +49,7 @@ export async function taiLen(req: Request, env: Env, url: URL): Promise<Response
   let ma: string = 'loi_may_chu';
   try {
     const kq = await stubXuLyTep(env, cho.don_vi).luuTep(
-      { tai_khoan: dt.tai_khoan, don_vi: cho.don_vi, id, ten, co, sha256, boc: cho.boc, khoa_r2: cho.khoa_r2 },
+      { thiet_bi: dt.thiet_bi, don_vi: cho.don_vi, id, ten, co, sha256, boc: cho.boc, khoa_r2: cho.khoa_r2 },
       req.body as ReadableStream<Uint8Array>,
     );
     if (!kq.ok) {
@@ -76,10 +76,10 @@ export async function taiXuong(req: Request, env: Env, url: URL): Promise<Respon
   await gioiHan(env.RL_TAI_KHOAN, dt.tai_khoan);
   const t = await stubDonVi(env, dt.do_ten).moTep(dt.thiet_bi, id);
   if (!t.ok) throw new LoiApi(t.ma);
-  const luong = await stubXuLyTep(env, t.don_vi).docTep({ don_vi: t.don_vi, id, sha256: t.sha256, co: t.co, boc: t.boc, khoa_r2: t.khoa_r2 });
-  if (luong === null) {
-    console.error(JSON.stringify({ su_kien: 'tep_mat_o_r2', don_vi: t.don_vi, tep: id }));
-    throw new LoiApi('khong_tim_thay');
+  const luong = await stubXuLyTep(env, t.don_vi).docTep({ tai_khoan: dt.tai_khoan, don_vi: t.don_vi, id, sha256: t.sha256, co: t.co, boc: t.boc, khoa_r2: t.khoa_r2 });
+  if (typeof luong === 'string') {
+    if (luong === 'khong_tim_thay') console.error(JSON.stringify({ su_kien: 'tep_mat_o_r2', don_vi: t.don_vi, tep: id }));
+    throw new LoiApi(luong);
   }
   return new Response(luong.pipeThrough(new FixedLengthStream(t.co)), {
     // Luôn là dữ liệu nhị phân tải về: không trình duyệt nào được dựng nội dung tệp ở nguồn gốc của API.

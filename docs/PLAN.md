@@ -1093,7 +1093,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 > Chia mốc: **A1** bộ kiểm dùng chung (crate `tmylink-attachment` + vỏ WASM), mã hoá theo khối, Durable Object tính toán `XuLyTep`, đường đo
 > `/thu/do-tep` ở staging (xác nhận tệp 30 MiB lọt hạn CPU gói Free TRƯỚC khi dựng phần còn lại; đo cả nhiều tệp song song - nhiều DO có thể
 > chung 128 MB, kết quả quyết định A2 dùng một `XuLyTep` mỗi đơn vị hay dùng chung có trần).
-> A2 phải có trước khi mở `PUT`: tốc độ tải lên tối thiểu, mỗi tài khoản một tệp đang gửi, hạn chờ trong hàng (rà độc lập PR #174, TB2). **A2** DEK/KEK, R2, `PUT`/`GET /v1/tep/{id}`,
+> A2 phải có trước khi mở `PUT`: tốc độ tải lên tối thiểu, mỗi thiết bị một tệp đang gửi, hạn chờ trong hàng (rà độc lập PR #174, TB2). **A2** DEK/KEK, R2, `PUT`/`GET /v1/tep/{id}`,
 > lệnh `xoa_tep`, trần đơn vị, đồng bộ loại `tep`, nghiệm thu staging. **B** lõi app: tải lên/xuống, bản đệm tệp mã hoá. **C** giao diện.
 > **Số đo A1 trên staging (gói Free, 24/12/2026)**: 37/37 lượt tệp 30 MiB đạt (đơn lẻ 2,2-2,9 giây ở máy chủ; 4 tệp cùng lúc và 3 luồng × 10 tệp cũng
 > đạt), tệp nhỏ 41/42 (một `404` ngay sau deploy, 40 lượt sau không lặp lại - nhiều khả năng bản cũ còn phục vụ vài giây) ⇒ KHÔNG cần Workers Paid, giữ trần 30 MiB.
@@ -1102,6 +1102,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Dựng `attachment::validate` (Rust) sang WebAssembly cho Worker; tải lên theo luồng qua Worker, kiểm ADR-0017 ở máy chủ, mã hoá
   AES-256-GCM với DEK đơn vị bọc bởi KEK; trần đơn vị 5 GiB
 - [ ] Tải xuống kiểm quyền mỗi lần, giải mã theo luồng; bản đệm tệp trong kho mã hoá của app; mở bằng bản tạm như ADR-0016
+- [ ] Trang quản trị hiện dung lượng tệp đã dùng của đơn vị trên trần 5 GiB (ADR-0022 mục 2.8) - mốc C
 - [ ] Đưa từ nhánh DK2: `FileBridge.kt`/`FileRules.kt` + test (chọn tệp theo luồng, đọc cỡ trước), kẹp giấy ở bảng văn bản, dung lượng tệp
 - [x] Máy chủ kiểm lại dấu hiệu độ mật ở trường và tên tệp (ADR-0022 mục 2.7)
 

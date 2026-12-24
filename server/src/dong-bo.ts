@@ -5,7 +5,7 @@ import { LoiApi } from './phan-hoi';
 import type { BanGhi } from './quyen';
 
 // Loại bản ghi app nhận qua đồng bộ, theo thứ tự ảnh chụp (chỉ THÊM ở cuối: con trỏ ảnh chụp mang chỉ số loại). Loại khác (thiết bị, mã kích
-// hoạt, nhật ký...) KHÔNG đi qua đồng bộ; gia hạn nhúng trong văn bản (TT4); nhắc + đôn đốc từ TT5; tệp thêm ở TT6.
+// hoạt, nhật ký...) KHÔNG đi qua đồng bộ; gia hạn nhúng trong văn bản (TT4); nhắc + đôn đốc từ TT5; tệp nhúng trong văn bản (TT6).
 export const KIEU_DONG_BO = ['don_vi', 'bo_phan', 'tai_khoan', 'van_ban', 'nhac', 'don_doc'] as const;
 export type KieuDongBo = (typeof KIEU_DONG_BO)[number];
 

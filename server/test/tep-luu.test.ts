@@ -6,7 +6,9 @@ import type { DonVi } from '../src/don-vi';
 import type { Env } from '../src/env';
 import { LoiKhoa, bocDek, docKek, moBocDek, taoDek } from '../src/khoa-du-lieu';
 import { stubDonVi } from '../src/sao-luu';
-import { HAN, hex, stubXuLyTep } from '../src/xu-ly-tep';
+import module from '../src/gen/kiem-tep.wasm';
+import { BoKiemTep } from '../src/kiem-tep';
+import { TAI_XUONG, type XuLyTep, hex, nhanTep, stubXuLyTep } from '../src/xu-ly-tep';
 import { type DonViGia, GOC, chay, docTho, goi, lenh, phienCua, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
 const MIB = 1024 * 1024;
@@ -148,7 +150,7 @@ describe('tải lên, tải xuống', () => {
     expect(await ma({ than, co: String(30 * MIB + 1) })).toBe('qua_lon');
     for (const co of ['', '0', '-1', '1e3']) expect(await ma({ than, co })).toBe('du_lieu_sai');
     expect(await doiTuongR2(dv)).toEqual([]);
-    expect(await sql(dv, 'SELECT * FROM tep_cho')).toEqual([]);
+    expect(await sql(dv, 'SELECT * FROM tep_cho WHERE bo = 0 OR co > 0')).toEqual([]);
     expect(await sql(dv, 'SELECT * FROM tep')).toEqual([]);
   });
 
@@ -187,10 +189,10 @@ describe('tải lên, tải xuống', () => {
     const r = await taiLen(dv.tb.cong_chuc_a, vb, { than: cham, sha256: await bam(than), co: '4000' });
     expect(r.status).toBe(404);
     expect(await doiTuongR2(dv)).toEqual([]);
-    expect(await sql(dv, 'SELECT * FROM tep_cho')).toEqual([]);
+    expect(await sql(dv, 'SELECT * FROM tep_cho WHERE bo = 0 OR co > 0')).toEqual([]);
   });
 
-  it('lần gửi mới của cùng tài khoản thay lần đang treo', async () => {
+  it('lần gửi mới của cùng thiết bị thay lần đang treo', async () => {
     const dv = await taoDonViGia();
     const vb = await taoVb(dv);
     const than = pdf(4000);
@@ -209,7 +211,84 @@ describe('tải lên, tải xuống', () => {
     expect(await loiCua(await cu)).toBe('qua_nhieu');
     expect(daHuy).toBe(true);
     expect(await doiTuongR2(dv)).toHaveLength(1);
-    expect(HAN.toc_do).toBeGreaterThan(0);
+  });
+});
+
+describe('không ai chặn được người khác', () => {
+  it('hai thiết bị của hai người gửi song song đều được; có người chờ thì tệp gửi chậm bị cắt sớm', async () => {
+    const dv = await taoDonViGia();
+    const vb = await taoVb(dv);
+    const r = await Promise.all([dv.tb.cong_chuc_a, dv.tb.van_thu, dv.tb.chu_tich].map((tb) => taiLen(tb, vb, { than: pdf(5000) })));
+    expect(r.map((x) => x.status)).toEqual([201, 201, 201]);
+
+    const cham = (): ReadableStream<Uint8Array> =>
+      new ReadableStream({
+        async pull(c) {
+          await new Promise((x) => setTimeout(x, 20));
+          c.enqueue(new Uint8Array(10));
+        },
+      });
+    const han = { giua_mau: 1000, ca_tep: 1500, ca_tep_dong: 200, mien: 60_000, toc_do: 1 };
+    const do_ = async (cho: boolean): Promise<number> => {
+      const dau = Date.now();
+      expect(await nhanTep(new BoKiemTep(module), 'a.pdf', 1_000_000, cham(), han, undefined, () => cho)).toMatchObject({ ok: false, ma: 'qua_nhieu' });
+      return Date.now() - dau;
+    };
+    expect(await do_(true)).toBeLessThan(1000);
+    expect(await do_(false)).toBeGreaterThan(1400);
+  });
+
+  it('mỗi tài khoản tối đa 3 luồng tải xuống đang mở; đọc xong, huỷ, hay ngừng đọc quá hạn đều trả chỗ', async () => {
+    const dv = await taoDonViGia();
+    const vb = await taoVb(dv);
+    const id = uuid7();
+    const than = pdf(3 * MIB);
+    expect((await taiLen(dv.tb.cong_chuc_a, vb, { id, than })).status).toBe(201);
+    const mo = await Promise.all([1, 2, 3].map(() => taiXuong(dv.tb.van_thu, id)));
+    expect(mo.map((x) => x.status)).toEqual([200, 200, 200]);
+    const bon = await taiXuong(dv.tb.van_thu, id);
+    expect([bon.status, await loiCua(bon)]).toEqual([429, 'qua_nhieu']);
+    expect((await taiXuong(dv.tb.chu_tich, id)).status).toBe(200);
+    expect(await bam(new Uint8Array(await (mo[0] ?? new Response()).arrayBuffer()))).toBe(await bam(than));
+    const lai = await taiXuong(dv.tb.van_thu, id);
+    expect(lai.status).toBe(200);
+
+    // Ngừng đọc quá hạn: luồng hỏng, không kết thúc êm, chỗ được trả.
+    const goc = TAI_XUONG.ngung_doc;
+    TAI_XUONG.ngung_doc = 100;
+    try {
+      const t = await runInDurableObject(stubXuLyTep(env, dv.don_vi), async (o: XuLyTep) => {
+        const d = (await sql<{ khoa_r2: string; sha256: string; co: number }>(dv, 'SELECT khoa_r2, sha256, co FROM tep WHERE id = ?', id))[0];
+        const [k] = await sql<{ kek: number; boc: string }>(dv, 'SELECT kek, boc FROM khoa_du_lieu');
+        if (d === undefined || k === undefined) throw new Error('thiếu dòng');
+        const y = { ...d, id, don_vi: dv.don_vi, tai_khoan: 'ngung-doc', boc: k };
+        const l = await o.docTep(y);
+        if (typeof l === 'string') return l;
+        await new Promise((x) => setTimeout(x, 300));
+        const hong = await new Response(l).arrayBuffer().then(() => 'het', () => 'hong');
+        const m = await o.docTep(y);
+        if (typeof m !== 'string') await m.cancel();
+        return `${hong}:${typeof m}`;
+      });
+      expect(t).toBe('hong:object');
+    } finally {
+      TAI_XUONG.ngung_doc = goc;
+    }
+  });
+
+  it('R2 lỗi lúc dọn ⇒ neo kiểm toán của ngày vẫn được ghi', async () => {
+    const dv = await taoDonViGia();
+    await sql(dv, "INSERT INTO tep_cho (khoa_r2, id, tai_khoan, thiet_bi, van_ban, co, sha256, luc) VALUES ('k', 'x', 'x', 'x', 'x', 1, 'x', 1)");
+    await runInDurableObject(await stub(dv), async (o: DonVi) => {
+      const v = o as unknown as { env: Env };
+      const goc = v.env;
+      const hong = { delete: () => Promise.reject(new Error('r2')) } as unknown as R2Bucket;
+      v.env = { DB: goc.DB, TEP: hong } as Env;
+      await o.baoTri(Date.now());
+      v.env = goc;
+    });
+    const n = await env.DB.prepare('SELECT count(*) AS n FROM neo_kiem_toan WHERE don_vi = ?').bind(dv.don_vi).first<{ n: number }>();
+    expect(n?.n).toBe(1);
   });
 });
 
@@ -269,6 +348,11 @@ describe('đồng bộ, xoá, trần', () => {
     expect(await gui()).toBe('vuot_tran_tep');
     await sql(dv, 'UPDATE tep SET khoa_r2 = NULL');
     expect(await gui()).toBe('ap');
+    // Một người gửi - xoá lặp lại chỉ tự khoá mình, không khoá cả đơn vị.
+    await chen(1, 501 * MIB, uuid7(), 1);
+    await sql(dv, 'UPDATE tep SET nguoi_tai_len = ? WHERE da_xoa = 1 AND khoa_r2 IS NOT NULL', dv.tk.cong_chuc_a);
+    expect(await gui()).toBe('vuot_tran_tep');
+    expect((await taiLen(dv.tb.van_thu, vb, { than: pdf(1000) })).status).toBe(201);
   });
 });
 
@@ -307,6 +391,10 @@ describe('khoá dữ liệu', () => {
       await datKek(`7:${b64(7)}`);
       const r = await taiXuong(dv.tb.cong_chuc_a, id);
       expect([r.status, await loiCua(r)]).toEqual([503, 'tam_ngung']);
+      await datKek(`1:${b64(9)}`);
+      const saiGiaTri = await taiXuong(dv.tb.cong_chuc_a, id);
+      expect([saiGiaTri.status, await loiCua(saiGiaTri)]).toEqual([503, 'tam_ngung']);
+      expect(await loiCua(await taiLen(dv.tb.cong_chuc_a, vb, { than }))).toBe('tam_ngung');
       await datKek(undefined);
       expect(await loiCua(await taiLen(dv.tb.cong_chuc_a, vb, { than }))).toBe('tam_ngung');
       await datKek(`7:${b64(7)},${goc}`);
@@ -350,7 +438,7 @@ describe('dọn dẹp, sao lưu', () => {
     await sql(dv, 'UPDATE tep SET xoa_luc = ? WHERE id = ?', bay - 31 * 24 * 3600 * 1000, xoaCu);
     const doDang = `${dv.don_vi}/${uuid7()}/${uuid7()}`;
     await env.TEP.put(doDang, 'x');
-    await sql(dv, "INSERT INTO tep_cho (khoa_r2, id, tai_khoan, van_ban, co, sha256, luc) VALUES (?, 'x', 'x', 'x', 1, 'x', ?)", doDang, bay - 2 * 3600 * 1000);
+    await sql(dv, "INSERT INTO tep_cho (khoa_r2, id, tai_khoan, thiet_bi, van_ban, co, sha256, luc) VALUES (?, 'x', 'x', 'x', 'x', 1, 'x', ?)", doDang, bay - 2 * 3600 * 1000);
 
     const don = async (): Promise<number> => runInDurableObject(await stub(dv), (o: DonVi) => o.donTep(bay));
     const s = await stub(dv);
@@ -364,6 +452,8 @@ describe('dọn dẹp, sao lưu', () => {
     expect(con).toHaveLength(2);
     expect(con.some((k) => k.includes(giu)) && con.some((k) => k.includes(xoaMoi))).toBe(true);
     expect(await don()).toBe(0);
+    expect((await docTho(dv.don_vi, 'nhat-ky')).some((d) => d['doi_tuong'] === 'tep:x' && d['ket_qua'] === 'tu_choi:bo_do')).toBe(true);
+    expect((await trangThai(dv.don_vi)).chuoi_toan_ven).toBe(true);
     expect((await taiXuong(dv.tb.van_thu, giu)).status).toBe(200);
   });
 

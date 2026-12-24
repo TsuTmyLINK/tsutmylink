@@ -113,13 +113,14 @@ const V5: readonly string[] = [
 ];
 
 // V6 (TT6): tệp đính kèm. `khoa_du_lieu`: DEK đơn vị đã bọc (khoa-du-lieu.ts) - nằm trong bản sao lưu, vô dụng nếu thiếu KEK. `tep.khoa_r2`: đối
-// tượng R2 của lần tải lên đã chốt (NULL ⇒ đã dọn khỏi R2). `tep_cho`: chỗ giữ của lần tải lên đang chạy, KHÔNG vào bản sao lưu.
+// tượng R2 của lần tải lên đã chốt (NULL ⇒ đã dọn khỏi R2). `tep_cho`: chỗ giữ của lần tải lên đang chạy (`bo` = 1: đã bỏ, dòng còn lại để dọn R2 lần nữa; `co` = 0: đã
+// xoá đối tượng), KHÔNG vào bản sao lưu.
 const V6: readonly string[] = [
   `CREATE TABLE khoa_du_lieu (id INTEGER PRIMARY KEY CHECK (id = 1), kek INTEGER NOT NULL, boc TEXT NOT NULL, tao_luc INTEGER NOT NULL)`,
   `ALTER TABLE tep ADD COLUMN khoa_r2 TEXT`,
   `ALTER TABLE tep ADD COLUMN xoa_luc INTEGER`,
-  `CREATE TABLE tep_cho (khoa_r2 TEXT PRIMARY KEY, id TEXT NOT NULL, tai_khoan TEXT NOT NULL, van_ban TEXT NOT NULL, co INTEGER NOT NULL,
-     sha256 TEXT NOT NULL, luc INTEGER NOT NULL, bo INTEGER NOT NULL DEFAULT 0 CHECK (bo IN (0, 1)))`,
+  `CREATE TABLE tep_cho (khoa_r2 TEXT PRIMARY KEY, id TEXT NOT NULL, tai_khoan TEXT NOT NULL, thiet_bi TEXT NOT NULL, van_ban TEXT NOT NULL,
+     co INTEGER NOT NULL, sha256 TEXT NOT NULL, luc INTEGER NOT NULL, bo INTEGER NOT NULL DEFAULT 0 CHECK (bo IN (0, 1)))`,
 ];
 
 export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6];

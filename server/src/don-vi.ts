@@ -157,6 +157,8 @@ const GIA_HAN_NHUNG = 10;
 const TEP_MOI_VAN_BAN = 20;
 const CO_MOI_VAN_BAN = 100 * 1024 * 1024;
 const CO_MOI_DON_VI = 5 * 1024 * 1024 * 1024;
+// Tệp một người đã gửi rồi bị xoá mà còn ở R2: có trần riêng để gửi - xoá lặp lại không chiếm hết trần của cả đơn vị.
+const CO_DA_XOA_MOI_NGUOI = 500 * 1024 * 1024;
 // Chỗ giữ quá hạn này không còn tính vào trần (lần tải lên dài nhất: chờ 2 phút + gửi 5 phút + ghi R2); sau một giờ thì dọn cả đối tượng R2.
 const GIU_CHO_MS = 15 * 60 * 1000;
 const DON_CHO_MS = 3600 * 1000;
@@ -426,13 +428,18 @@ export class DonVi extends DurableObject<Env> {
       this.sql.exec('DELETE FROM ma_kich_hoat WHERE het_han < ?', luc - 30 * 24 * 3600 * 1000);
       this.sql.exec('DELETE FROM lenh_da_ap WHERE luc < ?', luc - GIU_LENH_MS);
       this.donNhac(luc);
-      await this.donTep(luc);
       const c = this.cuoiChuoi();
       await this.env.DB.prepare('INSERT OR REPLACE INTO neo_kiem_toan (don_vi, ngay, seq, bam_chuoi, luc) VALUES (?, ?, ?, ?, ?)')
         .bind(dv, ngayVietNam(luc), c.seq, c.bam_chuoi, luc)
         .run();
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'bao_tri_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
+    }
+    // Riêng, sau neo kiểm toán: R2 lỗi không được làm mất neo của ngày.
+    try {
+      await this.donTep(luc);
+    } catch (e) {
+      console.error(JSON.stringify({ su_kien: 'don_tep_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
     }
   }
 
@@ -1155,20 +1162,21 @@ export class DonVi extends DurableObject<Env> {
     return vb;
   }
 
-  private kiemTranTep(vanBan: string, co: number): MaLoi | null {
-    const moc = Date.now() - GIU_CHO_MS;
+  private kiemTranTep(vanBan: string, nguoi: string, co: number): MaLoi | null {
+    const moc = String(Date.now() - GIU_CHO_MS);
     const tong = (dieuKienTep: string, dieuKienCho: string, ...ts: SqlStorageValue[]): { n: number; co: number } =>
       this.sql
         .exec<{ n: number; co: number }>(
           `SELECT count(*) AS n, coalesce(sum(co), 0) AS co FROM (SELECT co FROM tep WHERE ${dieuKienTep}
-             UNION ALL SELECT co FROM tep_cho WHERE bo = 0 AND luc > ${String(moc)}${dieuKienCho})`,
+             UNION ALL SELECT co FROM tep_cho WHERE ${dieuKienCho})`,
           ...ts,
         )
         .one();
-    const vb = tong('van_ban = ?1 AND da_xoa = 0', ' AND van_ban = ?1', vanBan);
+    const vb = tong('van_ban = ?1 AND da_xoa = 0', `van_ban = ?1 AND bo = 0 AND luc > ${moc}`, vanBan);
     if (vb.n >= TEP_MOI_VAN_BAN || vb.co + co > CO_MOI_VAN_BAN) return 'vuot_tran_tep';
-    // Tệp đã xoá mà còn ở R2 vẫn chiếm chỗ của đơn vị (không lách trần bằng cách gửi rồi xoá).
-    return tong('khoa_r2 IS NOT NULL', '').co + co > CO_MOI_DON_VI ? 'vuot_tran_tep' : null;
+    if (tong('nguoi_tai_len = ?1 AND da_xoa = 1 AND khoa_r2 IS NOT NULL', '0', nguoi).co > CO_DA_XOA_MOI_NGUOI) return 'vuot_tran_tep';
+    // Mọi thứ có thể còn nằm ở R2 đều tính vào trần đơn vị: tệp đã xoá chưa dọn, chỗ giữ dở dang.
+    return tong('khoa_r2 IS NOT NULL', '1').co + co > CO_MOI_DON_VI ? 'vuot_tran_tep' : null;
   }
 
   // DEK đã bọc của đơn vị: sinh ở tệp đầu tiên; KEK đổi ⇒ bọc lại (không mã hoá lại tệp).
@@ -1197,7 +1205,18 @@ export class DonVi extends DurableObject<Env> {
     return 'tam_ngung';
   }
 
-  // Bước 1 của tải lên: quyền, trần, chống gửi trùng, giữ chỗ. Lần gửi mới của cùng tài khoản thay lần đang chạy (mỗi tài khoản một tệp một lúc).
+  // Bỏ một chỗ giữ: xoá đối tượng R2 nhưng GIỮ dòng (`bo` = 1, `co` = 0) để `donTep` xoá lại sau một giờ - lần ghi R2 cũ có thể hoàn tất muộn.
+  private async xoaCho(khoaR2: string): Promise<void> {
+    this.sql.exec('UPDATE tep_cho SET bo = 1 WHERE khoa_r2 = ?', khoaR2);
+    await this.env.TEP.delete(khoaR2);
+    this.sql.exec('UPDATE tep_cho SET co = 0 WHERE khoa_r2 = ?', khoaR2);
+  }
+
+  private async boChoCu(thietBi: string): Promise<void> {
+    for (const r of this.sql.exec<{ k: string }>('SELECT khoa_r2 AS k FROM tep_cho WHERE thiet_bi = ? AND co > 0', thietBi).toArray()) await this.xoaCho(r.k);
+  }
+
+  // Bước 1 của tải lên: quyền, trần, chống gửi trùng, giữ chỗ. Lần gửi mới của cùng thiết bị thay lần đang chạy (mỗi thiết bị một tệp một lúc).
   async giuChoTep(thietBi: string, t: { id: string; van_ban: string; ten: string; co: number; sha256: string }): Promise<KetQuaGiuCho> {
     const nguoi = this.nguoiCuaThietBi(thietBi);
     const donVi = this.idDonVi();
@@ -1214,11 +1233,11 @@ export class DonVi extends DurableObject<Env> {
       }
       if (coDauHieuMat(t.ten)) throw new LoiLenh('nghi_van_ban_mat');
       const khoaR2 = `${donVi}/${t.id}/${uuidV7(Date.now())}`;
+      await this.boChoCu(thietBi);
       this.ctx.storage.transactionSync(() => {
-        this.sql.exec('UPDATE tep_cho SET bo = 1 WHERE tai_khoan = ?', nguoi.id);
-        const tran = this.kiemTranTep(t.van_ban, t.co);
+        const tran = this.kiemTranTep(t.van_ban, nguoi.id, t.co);
         if (tran !== null) throw new LoiLenh(tran);
-        this.sql.exec('INSERT INTO tep_cho (khoa_r2, id, tai_khoan, van_ban, co, sha256, luc) VALUES (?, ?, ?, ?, ?, ?, ?)', khoaR2, t.id, nguoi.id, t.van_ban, t.co, t.sha256, Date.now());
+        this.sql.exec('INSERT INTO tep_cho (khoa_r2, id, tai_khoan, thiet_bi, van_ban, co, sha256, luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', khoaR2, t.id, nguoi.id, thietBi, t.van_ban, t.co, t.sha256, Date.now());
       });
       return { ok: true, trung: false, don_vi: donVi, khoa_r2: khoaR2, boc: await this.layBocDek(donVi) };
     } catch (e) {
@@ -1232,8 +1251,8 @@ export class DonVi extends DurableObject<Env> {
   chotTep(thietBi: string, khoaR2: string, t: { ten: string; mime: string }): KetQuaChot {
     const nguoi = this.nguoiCuaThietBi(thietBi);
     if (nguoi === null) return { ok: false, ma: 'thu_hoi' };
-    const cho = this.sql.exec<Dong>('SELECT * FROM tep_cho WHERE khoa_r2 = ? AND tai_khoan = ? AND bo = 0', khoaR2, nguoi.id).toArray()[0];
-    if (cho === undefined) return { ok: false, ma: 'qua_nhieu', chi_tiet: 'Có lần tải lên mới hơn của cùng tài khoản.' };
+    const cho = this.sql.exec<Dong>('SELECT * FROM tep_cho WHERE khoa_r2 = ? AND thiet_bi = ? AND bo = 0', khoaR2, thietBi).toArray()[0];
+    if (cho === undefined) return { ok: false, ma: 'qua_nhieu', chi_tiet: 'Có lần tải lên mới hơn từ cùng thiết bị.' };
     const id = sv(cho['id']);
     try {
       const sau = this.ctx.storage.transactionSync(() => {
@@ -1269,12 +1288,12 @@ export class DonVi extends DurableObject<Env> {
   async huyChoTep(thietBi: string, khoaR2: string, ma: string): Promise<void> {
     const cho = this.sql.exec<Dong>('SELECT * FROM tep_cho WHERE khoa_r2 = ?', khoaR2).toArray()[0];
     if (cho === undefined) return;
+    // Đặt cờ TRƯỚC mọi `await`: chốt và huỷ loại trừ nhau.
     this.sql.exec('UPDATE tep_cho SET bo = 1 WHERE khoa_r2 = ?', khoaR2);
     this.ctx.storage.transactionSync(() => {
       this.ghiNhatKy({ nguoi: sv(cho['tai_khoan']), thiet_bi: thietBi, hanh_dong: 'them_tep', doi_tuong: `tep:${sv(cho['id'])}`, ket_qua: `tu_choi:${ma}`, bam_truoc: null, bam_sau: null });
     });
-    await this.env.TEP.delete(khoaR2);
-    this.sql.exec('DELETE FROM tep_cho WHERE khoa_r2 = ?', khoaR2);
+    await this.xoaCho(khoaR2);
   }
 
   // Tải xuống: thấy văn bản ⇒ tải được tệp (quyen.json `xem.tep`). Ghi kiểm toán mọi lần.
@@ -1337,17 +1356,25 @@ export class DonVi extends DurableObject<Env> {
   // chung đối tượng R2 với DO mới, không được xoá.
   async donTep(luc: number): Promise<number> {
     if ((await this.dinhTuyen()) !== true) return 0;
-    const cho = this.sql.exec<{ k: string }>('SELECT khoa_r2 AS k FROM tep_cho WHERE luc < ? LIMIT 500', luc - DON_CHO_MS).toArray().map((r) => r.k);
-    const xoa = this.sql.exec<{ k: string }>('SELECT khoa_r2 AS k FROM tep WHERE da_xoa = 1 AND khoa_r2 IS NOT NULL AND xoa_luc < ? LIMIT 500', luc - GIU_TEP_XOA_MS).toArray().map((r) => r.k);
-    if (cho.length > 0) {
-      await this.env.TEP.delete(cho);
-      for (const k of cho) this.sql.exec('DELETE FROM tep_cho WHERE khoa_r2 = ?', k);
+    let tong = 0;
+    // R2 xoá tối đa 1000 khoá mỗi lần; tối đa 10 lô mỗi ngày.
+    for (let lo = 0; lo < 10; lo++) {
+      const cho = this.sql.exec<Dong>('SELECT khoa_r2, id, tai_khoan, thiet_bi, bo FROM tep_cho WHERE luc < ? LIMIT 500', luc - DON_CHO_MS).toArray();
+      const xoa = this.sql.exec<{ k: string }>('SELECT khoa_r2 AS k FROM tep WHERE da_xoa = 1 AND khoa_r2 IS NOT NULL AND xoa_luc < ? LIMIT 500', luc - GIU_TEP_XOA_MS).toArray().map((r) => r.k);
+      if (cho.length + xoa.length === 0) break;
+      await this.env.TEP.delete([...cho.map((c) => sv(c['khoa_r2'])), ...xoa]);
+      this.ctx.storage.transactionSync(() => {
+        for (const c of cho) {
+          this.sql.exec('DELETE FROM tep_cho WHERE khoa_r2 = ?', sv(c['khoa_r2']));
+          // Worker chết giữa chừng (chưa ai huỷ hay chốt) ⇒ lần gửi này chưa có dòng kiểm toán nào.
+          if (c['bo'] === 0)
+            this.ghiNhatKy({ nguoi: sv(c['tai_khoan']), thiet_bi: sv(c['thiet_bi']), hanh_dong: 'them_tep', doi_tuong: `tep:${sv(c['id'])}`, ket_qua: 'tu_choi:bo_do', bam_truoc: null, bam_sau: null });
+        }
+        for (const k of xoa) this.sql.exec('UPDATE tep SET khoa_r2 = NULL WHERE khoa_r2 = ?', k);
+      });
+      tong += cho.length + xoa.length;
     }
-    if (xoa.length > 0) {
-      await this.env.TEP.delete(xoa);
-      for (const k of xoa) this.sql.exec('UPDATE tep SET khoa_r2 = NULL WHERE khoa_r2 = ?', k);
-    }
-    return cho.length + xoa.length;
+    return tong;
   }
 
   // ---------- ghi bản ghi chung (quản trị, kích hoạt) ----------

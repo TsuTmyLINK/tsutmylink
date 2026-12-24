@@ -163,7 +163,7 @@ describe('bộ kiểm tệp: Office, ảnh, dùng lại, bộ nhớ, hoảng', (
         daHuy = true;
       },
     });
-    expect(await nhanTep(new BoKiemTep(module), 'a.pdf', 100, treo, { giua_mau: 30, ca_tep: 1000, mien: 1000, toc_do: 1 })).toMatchObject({ ok: false, ma: 'qua_nhieu' });
+    expect(await nhanTep(new BoKiemTep(module), 'a.pdf', 100, treo, { giua_mau: 30, ca_tep: 1000, ca_tep_dong: 1000, mien: 1000, toc_do: 1 })).toMatchObject({ ok: false, ma: 'qua_nhieu' });
     expect(daHuy).toBe(true);
   });
 

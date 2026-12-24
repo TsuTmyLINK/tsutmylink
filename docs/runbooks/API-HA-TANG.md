@@ -63,6 +63,9 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
 - **Production**: CHƯA có đường khôi phục (không có `/thu`). TT2 nối điểm cuối khôi phục vào trang quản trị (sau Cloudflare Access, ứng dụng
   nhạy 15 phút) gọi RPC của Worker API qua service binding; diễn tập khôi phục production là tiêu chí TT8 trước khi ra mắt.
 
+- Tệp đính kèm sau khôi phục: DO mới dùng lại đối tượng R2 cũ. Tệp gửi SAU thời điểm bản sao lưu còn ở bucket `tsutmylink-tep[-thu]` nhưng không có dòng
+  nào trỏ tới: liệt kê `<don_vi>/` ở bucket, đối chiếu cột `tep.khoa_r2`, giữ 30 ngày rồi xoá phần thừa.
+
 ## 6. Sự cố thường gặp
 
 | Hiện tượng | Nguyên nhân | Xử lý |
