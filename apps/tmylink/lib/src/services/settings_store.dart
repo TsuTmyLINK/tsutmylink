@@ -181,7 +181,9 @@ class SettingsStore extends ChangeNotifier {
 
   /// Nhận kết quả thu hồi mà tác vụ nền Android đã ghi (chỉ một chiều: cờ bật, chế độ tắt).
   Future<void> syncRevokedFromDisk() async {
-    if (await _readDisk(_kUnitRevokedUnread) != true || unitRevokedUnread) return;
+    // Cờ được đặt lại (đã báo người dùng) trong lúc chờ đọc ⇒ giá trị vừa đọc đã cũ, bỏ - không báo hai lần.
+    final version = _revokedVersion;
+    if (await _readDisk(_kUnitRevokedUnread) != true || unitRevokedUnread || version != _revokedVersion) return;
     await _prefs.setBool(_kUnitRevokedUnread, true);
     await _prefs.setBool(_kUnitMode, false);
     notifyListeners();
@@ -189,7 +191,11 @@ class SettingsStore extends ChangeNotifier {
 
   /// Bị thu hồi khỏi đơn vị mà chưa báo được người dùng (cửa sổ ẩn, app khoá, app đóng).
   bool get unitRevokedUnread => _prefs.getBool(_kUnitRevokedUnread) ?? false;
-  Future<void> setUnitRevokedUnread(bool v) => _prefs.setBool(_kUnitRevokedUnread, v);
+  int _revokedVersion = 0;
+  Future<void> setUnitRevokedUnread(bool v) {
+    _revokedVersion++;
+    return _prefs.setBool(_kUnitRevokedUnread, v);
+  }
 
   /// Đã báo một lần rằng đóng cửa sổ chỉ thu app xuống khay.
   bool get unitTrayExplained => _prefs.getBool(_kUnitTrayExplained) ?? false;

@@ -22,11 +22,13 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- **24/12 - TT5 mốc B3c (Android chạy nền) trên nhánh `tt5/moc-b3c-android-chay-nen`**: WorkManager 15 phút, khoá độc quyền bản đệm ở lõi Rust,
+- **24/12 - TT5 mốc B3c (Android chạy nền) ĐÃ GỘP (PR #172, `5e80fc7`)**: WorkManager 15 phút, khoá độc quyền bản đệm ở lõi Rust,
   plugin nội bộ kênh khoá thiết bị, `device_key.locked` (chi tiết PLAN TT5). Máy này không có JDK/NDK ⇒ Kotlin + APK chỉ kiểm ở CI. Rà sâu
   GitHub 24/12 lượt 2: 0 vi phạm (lượt trước báo thiếu `tsuguard` vì PATH không có `~/.cargo/bin`).
   👤 Nghiệm thu trên điện thoại Android thật (bản staging): đóng app, đôn đốc ⇒ có thông báo sau khoảng 15 phút khi máy đang mở khoá.
-  **Bước kế: mốc C FCM (chờ 👤 O7)**; O7 chưa có ⇒ TT6.
+  Rà opus 3 lượt, CI xanh (APK, test Kotlin, Windows).
+  **Bước kế: mốc C FCM (chờ 👤 O7)**; O7 chưa có ⇒ TT6 đang làm ở nhánh `tt6/moc-a-tep-may-chu`
+  (worktree `~/worktrees/TsuTmyLINK/tsutmylink/tt6-moc-a`).
 
 - **24/12 - TT5 mốc B3b (Windows khay) ĐÃ GỘP (PR #170, `212cd17`)**: HD-0254 XONG (repo đã ở `~/projects/TsuTmyLINK/tsutmylink`). Khay,
   một bản app, khởi động cùng Windows, khoá ngay khi ẩn (chi tiết PLAN TT5). `tray_test.dart` 19 ca, `update_draft_test.dart`
