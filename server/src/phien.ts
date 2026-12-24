@@ -26,6 +26,9 @@ export async function demCuaSo(db: D1Database, khoa: string, gh: { tran: number;
 // Một thuê bao IPv6 có cả dải /64: đếm theo dải, không thì đổi địa chỉ là né được trần. IPv4 giữ nguyên.
 export function mangIp(ip: string): string {
   if (!ip.includes(':')) return ip;
+  // IPv4 ánh xạ (`::ffff:192.0.2.7`) là một máy IPv4, không phải một dải IPv6.
+  const v4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip)?.[1];
+  if (v4 !== undefined) return v4;
   const [dau = '', cuoi] = ip.toLowerCase().split('::');
   const a = dau === '' ? [] : dau.split(':');
   const b = cuoi === undefined || cuoi === '' ? [] : cuoi.split(':');

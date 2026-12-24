@@ -93,6 +93,7 @@ export class LoiApi extends Error {
   constructor(
     readonly ma: MaLoi,
     readonly chiTiet?: string,
+    readonly choGiay?: number,
   ) {
     super(ma);
   }

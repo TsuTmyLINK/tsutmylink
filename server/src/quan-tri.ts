@@ -178,19 +178,34 @@ export async function khoiPhucDonVi(
     const cu = stubDonVi(env, doCu);
     const batDau = Date.now();
     try {
-      await cu.niemPhong();
+      if (!(await cu.niemPhong(doMoi)) || (await doTen(env, donVi)) !== doCu)
+        throw new LoiApi('xung_dot', 'Một lượt khôi phục khác vừa chuyển hoặc đang chuyển đơn vị này. Tải lại trang rồi xem lại trước khi làm tiếp.');
       ({ tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay } = await moi.apAnNinh(await cu.anNinh()));
       trangThai = await moi.trangThai();
       if (Date.now() - batDau > HAN_CHUYEN_MS) throw new Error('chuyển đơn vị quá lâu, niêm phong sắp hết');
-      await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(doMoi, donVi).run();
+      const r = await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ? AND do_ten = ?').bind(doMoi, donVi, doCu).run();
+      if (r.meta.changes !== 1) throw new LoiApi('xung_dot', 'Đơn vị vừa được chuyển ở lượt khác. Tải lại trang rồi xem lại.');
     } catch (e) {
-      // Chưa chuyển ⇒ nơi cũ nhận việc lại ngay (không gọi được thì niêm phong tự hết).
-      try {
-        await cu.boNiemPhong();
-      } catch {
-        console.error(JSON.stringify({ su_kien: 'bo_niem_phong_loi', don_vi: donVi }));
+      // D1 có thể đã ghi mà mất phản hồi ⇒ đọc lại rồi mới kết luận.
+      const nay = await doTen(env, donVi).catch(() => null);
+      if (nay === null) {
+        console.error(JSON.stringify({ su_kien: 'chuyen_chua_ro', don_vi: donVi }));
+        throw new LoiApi('tam_ngung', 'Chưa rõ đơn vị đã chuyển hay chưa. Đợi 5 phút, tải lại trang và xem đơn vị đang ở bản nào trước khi làm lại.');
       }
-      throw e;
+      if (nay !== doMoi) {
+        // Chưa chuyển ⇒ nơi cũ nhận việc lại ngay (không gọi được thì niêm phong tự hết).
+        try {
+          await cu.boNiemPhong(doMoi);
+        } catch {
+          console.error(JSON.stringify({ su_kien: 'bo_niem_phong_loi', don_vi: donVi }));
+        }
+        throw e;
+      }
+    }
+    try {
+      await cu.daChuyenDi(doMoi);
+    } catch {
+      console.error(JSON.stringify({ su_kien: 'niem_phong_han_loi', don_vi: donVi }));
     }
     // Đã chuyển: lỗi từ đây không được báo thành khôi phục hỏng. DO mới còn tự bật lịch ở lô lệnh đầu tiên (`tuBatLich`).
     try {

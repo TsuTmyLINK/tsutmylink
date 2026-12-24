@@ -2,7 +2,8 @@
 // quản trị đổi vai trò, bộ phận, phụ trách, khoá/mở khoá xen giữa. Sau mỗi bước, bộ phán quyết VIẾT TAY dưới đây (không gọi `quyen.ts`) kiểm:
 //  1. lệnh được áp thì người gửi phải có quyền; bản ghi không thấy thì trả đúng `khong_tim_thay`, không kèm gì;
 //  2. máy kéo dần thay đổi giữ ĐÚNG tập bản ghi người đó được thấy: không thừa (lộ, thiếu thu hồi), không thiếu, đúng phiên bản;
-//  3. phản hồi không chứa chữ của bản ghi không được thấy, không báo thu hồi thứ người đó chưa từng thấy.
+//  3. phản hồi không chứa chữ (hiện tại hoặc từng có) của bản ghi không được thấy, không báo thu hồi thứ người đó chưa từng thấy.
+// Giới hạn: chỉ văn bản và đôn đốc, qua HTTP. Nhắc việc, danh bạ tài khoản, WebSocket và tệp có bài riêng (`nhac-don-doc.test.ts`, `dong-bo.test.ts`, `tep.test.ts`).
 // `ma-tran-quyen.test.ts` kiểm từng ô ở trạng thái đứng yên; bài này kiểm các lần CHUYỂN trạng thái.
 // Chạy dài khi cần: XAM_NHAP=<hạt đầu>:<số hạt>:<số bước> npx vitest run test/xam-nhap.test.ts
 import { runInDurableObject } from 'cloudflare:test';
@@ -116,7 +117,8 @@ function duocLam(n: Nguoi, l: LenhThu, that: That): boolean {
     case 'khoi_phuc_van_ban':
       return n.vai_tro === 'van_thu' || ld;
     case 'giao_viec': {
-      const bp = dl['bo_phan_chu_tri'];
+      // Lãnh đạo phụ trách: bộ phận chủ trì SAU lệnh phải trong phạm vi; gỡ bộ phận (null) hoặc không gửi thì xét bộ phận đang có.
+      const bp = dl['bo_phan_chu_tri'] ?? v.bo_phan_chu_tri;
       return ld && (n.phu_trach.length === 0 || typeof bp !== 'string' || n.phu_trach.includes(bp));
     }
     case 'chia_se':
@@ -407,7 +409,10 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
     return `đổi quyền ${id.slice(-4)} thành ${vai}`;
   };
 
+  // Mọi trích yếu từng có của mỗi văn bản: người đã mất quyền xem cũng không được nhận lại chữ cũ.
+  const chuCu = new Map<string, Set<string>>();
   const ghiThay = (): void => {
+    for (const v of that.vb.values()) chuCu.set(v.id, (chuCu.get(v.id) ?? new Set()).add(v.trich_yeu));
     for (const m of may) {
       const n = that.nguoi.get(m.nguoi);
       if (n === undefined) continue;
@@ -420,7 +425,7 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
   const chuKin = async (n: Nguoi): Promise<string[]> => {
     const loiNhan = await runInDurableObject(stubDonVi(env, dv), (_o: DonVi, st) => st.storage.sql.exec<{ id: string; loi_nhan: string }>('SELECT id, loi_nhan FROM don_doc').toArray());
     return [
-      ...Array.from(that.vb.values()).filter((v) => !thayVb(n, v)).map((v) => v.trich_yeu),
+      ...Array.from(that.vb.values()).filter((v) => !thayVb(n, v)).flatMap((v) => [v.trich_yeu, ...(chuCu.get(v.id) ?? [])]),
       ...loiNhan.filter((x) => { const d = that.dd.get(x.id); return d === undefined || !thayDd(n, d, that.vb.get(d.van_ban)); }).map((x) => x.loi_nhan),
     ];
   };
@@ -465,6 +470,8 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
         const moi: LenhThu[] = [
           sua('sua_thong_tin_so', { ghi_chu_so: 'chiếm' }),
           sua('giao_viec', { bo_phan_chu_tri: bpDau, nguoi_chu_tri: null }),
+          sua('giao_viec', { bo_phan_chu_tri: null }),
+          sua('giao_viec', { han_xu_ly: '2099-10-01' }),
           sua('phan_phoi', { y_kien_chi_dao: 'chiếm' }),
           sua('phan_cong_trong_bo_phan', { nguoi_phoi_hop: v.nguoi_phoi_hop.includes(n.id) ? [] : [n.id] }),
           sua('chia_se', { chia_se: [n.id] }),

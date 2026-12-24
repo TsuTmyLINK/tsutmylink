@@ -51,6 +51,7 @@ const HTTP_LOI: Readonly<Record<string, number>> = {
   xung_dot: 409,
   trang_thai_sai: 409,
   qua_nhieu: 429,
+  tam_ngung: 503,
   loi_may_chu: 502,
 };
 

@@ -62,6 +62,7 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'r2-doi': 'Có bản khác vừa lên trong lúc ký. Xem lịch sử rồi thử lại.',
   'chua-noi-api': 'Môi trường này chưa nối máy chủ đơn vị.',
   'loi-may-chu': 'Máy chủ đơn vị đang lỗi. Thử lại sau.',
+  'tam-ngung': 'Đơn vị đang được khôi phục. Đợi khoảng 5 phút rồi tải lại trang.',
   'du-lieu-sai': 'Dữ liệu chưa hợp lệ, xem lại các trường đã nhập.',
   'truong-la': 'Dữ liệu có trường không được phép.',
   'khong-tim-thay': 'Không tìm thấy (có thể vừa bị xoá). Tải lại.',

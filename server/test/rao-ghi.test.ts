@@ -1,8 +1,9 @@
 // Rà độc lập toàn hệ (TT8): trần theo số lệnh, không ghi hộ người lạ, chuyển đơn vị không để việc rơi vào khe, lịch sao lưu sống lại sau khi chuyển.
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DonVi } from '../src/don-vi';
+import type { Lenh } from '../src/lenh';
 import type { Env } from '../src/env';
 import { mangIp } from '../src/phien';
 import { khoiPhucDonVi, lenhQuanTri } from '../src/quan-tri';
@@ -62,11 +63,32 @@ describe('trần theo số lệnh', () => {
     await dat(0, 25_000, 0);
     const r = await tao();
     expect(r.status).toBe(429);
-    expect(r.headers.get('retry-after')).toBe('60');
+    expect(r.headers.get('retry-after')).toBe('3600');
     await dat(0, 10, 2000);
     expect((await tao()).status).toBe(429);
     await dat(1, 25_000, 2000);
     expect((await tao()).status).toBe(200);
+  });
+});
+
+describe('tệp bị từ chối tính chung trần', () => {
+  it('hỏi tệp bằng mã bịa: quá trần thì 429 và không ghi thêm dòng kiểm toán', async () => {
+    const dv = await taoDonViGia();
+    const tb = dv.tb.cong_chuc_a;
+    const o = stubDonVi(env, dv.don_vi);
+    const truoc = (await trangThai(dv.don_vi)).so_nhat_ky;
+    const ma: string[] = [];
+    for (let i = 0; i < 450; i++) {
+      const r = await o.moTep(tb, uuid7());
+      ma.push(r.ok ? 'ok' : r.ma);
+    }
+    const ghi = ma.filter((x) => x === 'khong_tim_thay').length;
+    // Phút có thể đổi giữa chừng một lần.
+    expect(ghi).toBeLessThanOrEqual(400);
+    expect(ma.at(-1)).toBe('qua_nhieu');
+    expect((await trangThai(dv.don_vi)).so_nhat_ky - truoc).toBe(ghi);
+    expect((await o.giuChoTep(tb, { id: uuid7(), van_ban: uuid7(), ten: 'a.pdf', co: 1, sha256: '0'.repeat(64) })).ok).toBe(false);
+    expect((await trangThai(dv.don_vi)).so_nhat_ky - truoc).toBe(ghi);
   });
 });
 
@@ -87,6 +109,7 @@ describe('người chưa đăng nhập không làm D1 ghi', () => {
     expect(mangIp('2001:db8:0:13::1')).not.toBe(mangIp('2001:db8:0:12::1'));
     expect(mangIp('::1')).toBe('0:0:0:0::/64');
     expect(mangIp('192.0.2.7')).toBe('192.0.2.7');
+    expect(mangIp('::ffff:192.0.2.7')).toBe('192.0.2.7');
     const dai = `2001:db8:${Math.floor(Math.random() * 65_000).toString(16)}:1`;
     const ma: number[] = [];
     for (let i = 1; i <= 21; i++) ma.push((await kichHoatTho('ABCDEFGH0000', 'x', { ip: `${dai}::${i.toString(16)}` })).status);
@@ -141,12 +164,113 @@ describe('chuyển đơn vị khi khôi phục', () => {
     expect(await tao()).toBe(200);
     const niem = (lui: number): Promise<void> =>
       runInDurableObject(stubDonVi(env, dv.don_vi), (_o: DonVi, st) => {
-        st.storage.sql.exec("INSERT OR REPLACE INTO _meta (khoa, gia_tri) VALUES ('niem_phong', ?)", String(Date.now() - lui));
+        st.storage.sql.exec("INSERT OR REPLACE INTO _meta (khoa, gia_tri) VALUES ('niem_phong', ?)", `${String(Date.now() - lui)},khac,`);
       });
     await niem(0);
     expect(await tao()).toBe(503);
     await niem(5 * 60 * 1000 + 1);
     expect(await tao()).toBe(200);
+  });
+
+  it('đã chuyển ⇒ nơi cũ không nhận ghi nữa dù quá 5 phút; trỏ tay về nơi cũ ⇒ tự mở', async () => {
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    const kp = await khoiPhucDonVi(env, dv.don_vi, ban.bam, luong(ban.gz), true);
+    const cu = stubDonVi(env, dv.don_vi);
+    const lo = (): Lenh[] => [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'x' } }];
+    await runInDurableObject(cu, (_o: DonVi, st) => {
+      st.storage.sql.exec("UPDATE _meta SET gia_tri = '1,' || substr(gia_tri, instr(gia_tri, ',') + 1) WHERE khoa = 'niem_phong'");
+    });
+    expect(await cu.apLenh(dv.tb.chu_tich, lo())).toEqual({ ok: false, loi: 'tam_ngung' });
+    expect(await cu.apLenh(dv.tb.chu_tich, lo())).toEqual({ ok: false, loi: 'tam_ngung' });
+    await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ? AND do_ten = ?').bind(dv.don_vi, dv.don_vi, kp.do_ten).run();
+    await cu.apLenh(dv.tb.chu_tich, lo());
+    await vi.waitFor(async () => {
+      expect((await cu.apLenh(dv.tb.chu_tich, lo())).ok).toBe(true);
+    });
+  });
+
+  it('hai lượt khôi phục chồng nhau ⇒ lượt sau bị từ chối, quyền vừa hạ và việc vừa làm ở nơi mới còn nguyên', async () => {
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    const vb = uuid7();
+    // Lượt B đọc nơi cũ, rồi lượt A chuyển xong trọn vẹn và mọi người làm việc tiếp, rồi B mới tới bước chuyển.
+    let daChen = false;
+    const DB = new Proxy(env.DB, {
+      get(goc, k) {
+        if (k !== 'prepare') return Reflect.get(goc, k) as unknown;
+        return (cau: string) => {
+          const st = goc.prepare(cau);
+          if (!cau.includes('FROM sao_luu')) return st;
+          return {
+            bind: (...x: unknown[]) => ({
+              first: async () => {
+                if (!daChen) {
+                  daChen = true;
+                  await khoiPhucDonVi(env, dv.don_vi, ban.bam, luong(ban.gz), true);
+                  await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'sua_tai_khoan', id: dv.tk.chu_tich, thay: { vai_tro: 'cong_chuc', bo_phan: dv.bp.a } });
+                  expect((await lenh(dv.tb.van_thu, { loai: 'tao_van_ban', id: vb, du_lieu: { chieu: 'den', trich_yeu: 'Sau lượt A' } }))[0]?.ket_qua).toBe('ap');
+                }
+                return st.bind(...x).first();
+              },
+            }),
+          };
+        };
+      },
+    });
+    await expect(khoiPhucDonVi({ ...env, DB }, dv.don_vi, ban.bam, luong(ban.gz), true)).rejects.toMatchObject({ ma: 'xung_dot' });
+    const con = await runInDurableObject(stubDonVi(env, await doTen(dv)), (_o: DonVi, st) => ({
+      vai: st.storage.sql.exec<{ v: string }>('SELECT vai_tro AS v FROM tai_khoan WHERE id = ?', dv.tk.chu_tich).one().v,
+      vb: st.storage.sql.exec<{ n: number }>('SELECT count(*) AS n FROM van_ban WHERE id = ?', vb).one().n,
+    }));
+    expect(con).toEqual({ vai: 'cong_chuc', vb: 1 });
+  });
+
+  it('lượt đang chuyển không bị lượt khác gỡ niêm phong', async () => {
+    const dv = await taoDonViGia();
+    const o = stubDonVi(env, dv.don_vi);
+    expect(await o.niemPhong('a')).toBe(true);
+    expect(await o.niemPhong('b')).toBe(false);
+    await o.boNiemPhong('b');
+    expect(await o.apLenh(dv.tb.chu_tich, [])).toEqual({ ok: false, loi: 'tam_ngung' });
+    await o.boNiemPhong('a');
+    expect((await o.apLenh(dv.tb.chu_tich, [])).ok).toBe(true);
+  });
+
+  it('D1 đã ghi mà báo lỗi ⇒ vẫn là chuyển xong; đọc lại cũng lỗi ⇒ báo chưa rõ và giữ niêm phong', async () => {
+    const matPhanHoi = (docHong: boolean): Env => {
+      let da = false;
+      const DB = new Proxy(env.DB, {
+        get(goc, k) {
+          if (k !== 'prepare') return Reflect.get(goc, k) as unknown;
+          return (cau: string) => {
+            const st = goc.prepare(cau);
+            if (docHong && da && cau.startsWith('SELECT do_ten')) throw new Error('D1 hỏng');
+            if (!cau.startsWith('UPDATE don_vi SET do_ten')) return st;
+            return {
+              bind: (...x: unknown[]) => ({
+                run: async () => {
+                  await st.bind(...x).run();
+                  da = true;
+                  throw new Error('mất phản hồi');
+                },
+              }),
+            };
+          };
+        },
+      });
+      return { ...env, DB };
+    };
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    const kp = await khoiPhucDonVi(matPhanHoi(false), dv.don_vi, ban.bam, luong(ban.gz), true);
+    expect(kp.da_chuyen).toBe(true);
+    expect(await doTen(dv)).toBe(kp.do_ten);
+
+    const dv2 = await taoDonViGia();
+    const ban2 = await saoLuuNgay(dv2.don_vi);
+    await expect(khoiPhucDonVi(matPhanHoi(true), dv2.don_vi, ban2.bam, luong(ban2.gz), true)).rejects.toMatchObject({ ma: 'tam_ngung' });
+    expect(await stubDonVi(env, dv2.don_vi).apLenh(dv2.tb.chu_tich, [])).toEqual({ ok: false, loi: 'tam_ngung' });
   });
 
   it('Alarm nổ ở nơi mới TRƯỚC lúc chuyển (đánh dấu thôi lịch) ⇒ sau khi chuyển vẫn có lịch và sao lưu đạt', async () => {
