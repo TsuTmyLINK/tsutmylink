@@ -10,6 +10,7 @@ import '../../ui/theme/tokens.g.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_doc_detail.dart' show clampDate;
 import 'unit_documents.dart';
+import 'unit_sensitive.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
 
@@ -131,16 +132,20 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                 ),
                 const SizedBox(height: TsSpace.s3),
                 TextFormField(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   key: const ValueKey('unit-form-number'),
                   controller: _number,
                   maxLength: 100,
-                  decoration: InputDecoration(labelText: l.uwFieldNumber),
+                  decoration: InputDecoration(labelText: l.uwFieldNumber, errorMaxLines: 3),
+                  validator: (v) => sensitiveError(context, v),
                 ),
                 TextFormField(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   key: const ValueKey('unit-form-issuer'),
                   controller: _issuer,
                   maxLength: 300,
-                  decoration: InputDecoration(labelText: l.uwFieldIssuer),
+                  decoration: InputDecoration(labelText: l.uwFieldIssuer, errorMaxLines: 3),
+                  validator: (v) => sensitiveError(context, v),
                 ),
                 Row(
                   children: [
@@ -157,13 +162,14 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                 ),
                 const SizedBox(height: TsSpace.s3),
                 TextFormField(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   key: const ValueKey('unit-form-summary'),
                   controller: _summary,
                   maxLength: 2000,
                   minLines: 2,
                   maxLines: 5,
-                  decoration: InputDecoration(labelText: l.uwFieldSummary),
-                  validator: (v) => (v ?? '').trim().isEmpty ? l.uwRequired : null,
+                  decoration: InputDecoration(labelText: l.uwFieldSummary, errorMaxLines: 3),
+                  validator: (v) => (v ?? '').trim().isEmpty ? l.uwRequired : sensitiveError(context, v),
                 ),
                 DropdownButtonFormField<int>(
                   initialValue: _urgency,
@@ -177,9 +183,11 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                 ),
                 const SizedBox(height: TsSpace.s3),
                 TextFormField(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   controller: _note,
                   maxLength: 4000,
-                  decoration: InputDecoration(labelText: l.uwFieldRegistryNote),
+                  decoration: InputDecoration(labelText: l.uwFieldRegistryNote, errorMaxLines: 3),
+                  validator: (v) => sensitiveError(context, v),
                 ),
               ],
             ),

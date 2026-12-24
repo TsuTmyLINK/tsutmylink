@@ -10,7 +10,7 @@ là **bên xử lý**. Sửa tệp này cùng lúc với mọi thay đổi lư�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Đơn vị, bộ phận | tên, thứ tự, cấu hình nhắc | Không | DO đơn vị; tên đơn vị ở D1 | Mọi tài khoản của đơn vị | Cơ cấu, phân quyền | Khi đơn vị còn dùng | Đơn vị ngừng dùng ⇒ xoá DO + R2 sau 90 ngày |
 | Tài khoản | họ tên, chức vụ, bộ phận, vai trò, phụ trách, trạng thái | **Có** (cơ bản) | DO đơn vị | Mọi tài khoản của đơn vị (để giao việc); trạng thái khoá, thiết bị: chỉ quản trị | Danh tính, giao việc | Tới khi xoá tài khoản | Khoá ⇒ ẩn khỏi danh sách giao việc; xoá ⇒ thay họ tên bằng "Tài khoản đã xoá" trong lịch sử, xoá bản ghi sau 12 tháng |
-| Thiết bị | tên do người dùng đặt, nền tảng, khoá công khai P-256, lần đăng nhập cuối | **Có** (định danh thiết bị) | DO đơn vị; mã thiết bị ⇒ đơn vị ở D1 | Chủ tài khoản, quản trị | Đăng nhập, thu hồi | Tới khi thu hồi + 90 ngày | Tự động sau 90 ngày kể từ thu hồi |
+| Thiết bị | tên do người dùng đặt, nền tảng, khoá công khai P-256, nơi giữ khoá theo lời khai của máy (chip bảo mật hoặc phần mềm), lần đăng nhập cuối | **Có** (định danh thiết bị) | DO đơn vị; mã thiết bị ⇒ đơn vị ở D1 | Chủ tài khoản, quản trị | Đăng nhập, thu hồi | Tới khi thu hồi + 90 ngày | Tự động sau 90 ngày kể từ thu hồi |
 | Mã đánh thức FCM | mã do Google cấp cho cài đặt app | **Có** (định danh) | DO đơn vị, mã hoá AES-GCM | Không ai (chỉ máy chủ dùng) | Đánh thức app khi có nhắc/đôn đốc | Tới khi thu hồi thiết bị hoặc app báo mã mới | Thu hồi thiết bị ⇒ xoá ngay |
 | Mã kích hoạt | băm SHA-256, hạn | Không (một lần) | DO đơn vị | Không ai | Gắn thiết bị | 24 giờ | Dùng hoặc hết hạn ⇒ xoá |
 | Phiên | băm, thiết bị, hạn | Không | DO đơn vị (bộ nhớ + lưu trữ) | Không ai | Xác thực yêu cầu | 10 phút | Hết hạn ⇒ xoá |

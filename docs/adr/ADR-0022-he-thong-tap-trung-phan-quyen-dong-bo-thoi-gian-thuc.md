@@ -195,12 +195,12 @@ nên **không nhận văn bản mật, tối mật, tuyệt mật**, kể cả k
 | # | Hiện trạng | Còn thiếu |
 | --- | --- | --- |
 | W1 | Quản trị đơn vị cấp tài khoản (TT2), không tự đăng ký. Bảng `tai_khoan` chỉ có họ tên, chức vụ, bộ phận, vai trò, phạm vi phụ trách | - |
-| W2 | Khoá thiết bị ES256 không xuất được: Android Keystore/StrongBox, Windows CNG TPM rồi lùi KSP phần mềm (Windows tự bảo vệ bằng DPAPI) - `crates/tmylink-khoa`. Khoá app bắt buộc. Không mật khẩu, OTP. Phiên 10 phút (`HAN_PHIEN_MS`), gắn thiết bị; thu hồi chặn ngay | Máy chủ CHƯA ghi mức bảo vệ của từng thiết bị (TPM / phần mềm-DPAPI / StrongBox / TEE): thêm trường lúc kích hoạt + hiện ở trang quản trị (ghi PLAN TT8) |
+| W2 | Khoá thiết bị ES256 không xuất được: Android Keystore/StrongBox, Windows CNG TPM rồi lùi KSP phần mềm (Windows tự bảo vệ bằng DPAPI) - `crates/tmylink-khoa`. Khoá app bắt buộc. Không mật khẩu, OTP. Phiên 10 phút (`HAN_PHIEN_MS`), gắn thiết bị; thu hồi chặn ngay | - (`khoa_phan_cung` ghi lúc kích hoạt, trang quản trị hiện theo lời khai của máy - TT8) |
 | W3 | Quyền tính ở máy chủ cho từng bản ghi + trường, mặc định từ chối, lọc trước khi gửi (`server/src/quyen.ts`); `server/test/ma-tran-quyen.test.ts` sinh MỌI hành động x vai trò x phạm vi từ `docs/api/quyen.json`, chạy cả đầu-cuối | - |
 | W4 | Mỗi đơn vị một Durable Object | Mã hoá tệp lớp ứng dụng, khoá riêng từng đơn vị - TT6 |
 | W5 | `nhat_ky` chỉ thêm (trigger chặn sửa, giữ 12 tháng, chuỗi băm). Sao lưu hằng ngày mã hoá `age` bằng khoá công khai, khoá riêng không ở máy chủ | Diễn tập khôi phục có biên bản - TT8 |
 | W6 | Không telemetry, Analytics, Crashlytics, cấu hình từ xa (cổng egress). Chế độ Trên máy dùng đủ chức năng không cần tài khoản | - |
-| W7 | Máy chủ từ chối `nghi_van_ban_mat` (`server/src/van-ban.ts`); app chặn tệp có dấu mật (`tmylink-core`) và hiện lỗi máy chủ; không cấu hình nào mở | App chặn trường chữ có dấu mật TRƯỚC khi gửi ở biểu mẫu chế độ Đơn vị - kiểm ở rà TT8 |
+| W7 | Máy chủ từ chối `nghi_van_ban_mat` (`server/src/van-ban.ts`); app chặn tệp có dấu mật (`tmylink-core`) và hiện lỗi máy chủ; không cấu hình nào mở | - (`unit_sensitive.dart` chặn ngay ở ô nhập - TT8) |
 | W8 | Công tắc chế độ + chip trạng thái (TT4 mốc D); dữ liệu Trên máy không tự lên máy chủ | Chọn từng mục để đưa lên - TT7 (chuyển dữ liệu cũ) |
 
 Bản dựng phát hành không gọi máy chủ thử: máy chủ thử chỉ tới được qua `UnitEnv.staging`, chỉ sinh khi dựng với `TMY_UNIT=staging`;

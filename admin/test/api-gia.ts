@@ -21,7 +21,7 @@ export function tongQuanThu(dv = DV_THU): TongQuanDonVi {
     tai_khoan: [
       {
         tai_khoan: { id: TKDV_QT, ho_ten: 'Quản trị xã', vai_tro: 'quan_tri', trang_thai: 'hoat_dong' },
-        thiet_bi: [{ id: 't1', ten: 'Máy A', nen_tang: 'windows', trang_thai: 'hoat_dong', tao_luc: 1, dang_nhap_luc: 2, khoa_cong_khai: 'BÍ-MẬT-KHÔNG-HIỆN', danh_thuc: 'fcm-khong-hien' }],
+        thiet_bi: [{ id: 't1', ten: 'Máy A', nen_tang: 'windows', khoa_phan_cung: 0, trang_thai: 'hoat_dong', tao_luc: 1, dang_nhap_luc: 2, khoa_cong_khai: 'BÍ-MẬT-KHÔNG-HIỆN', danh_thuc: 'fcm-khong-hien' }],
         ma_cho: [],
       },
       { tai_khoan: { id: TKDV_CC, ho_ten: 'Công chức', vai_tro: 'cong_chuc', trang_thai: 'hoat_dong' }, thiet_bi: [], ma_cho: [] },

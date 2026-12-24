@@ -198,6 +198,13 @@ pub struct DocumentPage {
     pub total_pages: u32,
 }
 
+/// Đoạn chữ có dấu hiệu văn bản mật hay không - đồng bộ, dùng ngay khi gõ.
+#[must_use]
+#[flutter_rust_bridge::frb(sync)]
+pub fn text_looks_confidential(text: &str) -> bool {
+    tmylink_core::tabular::text_looks_confidential(text)
+}
+
 /// Từng đoạn chữ có dấu hiệu văn bản mật hay không (cùng luật máy chủ) - kiểm trước khi đưa văn bản lên đơn vị.
 #[must_use]
 pub fn texts_look_confidential(texts: Vec<String>) -> Vec<bool> {

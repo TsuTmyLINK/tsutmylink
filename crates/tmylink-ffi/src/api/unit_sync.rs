@@ -424,7 +424,8 @@ pub fn unit_qr_scan_luma(width: u32, height: u32, row_stride: u32, luma: Vec<u8>
 /// Kích hoạt thiết bị bằng `code` quản trị cấp (QR hoặc gõ tay). Tạo bản đệm mới ở `cache_path` (phải chưa kích hoạt) và
 /// ghi danh tính. `public_key_spki` = SPKI DER của khoá P-256 vừa sinh trong kho khoá nền tảng; `platform` =
 /// `android` | `windows`. Lỗi: `unit.may_chu` (chi tiết có mã máy chủ, vd. `ma_sai`, `ma_het_han`), `unit.mang`,
-/// `unit.lenh_sai` (mã sai khuôn / bản đệm đã kích hoạt).
+/// `unit.lenh_sai` (mã sai khuôn / bản đệm đã kích hoạt). `hardware_key`: khoá nằm trong TPM/StrongBox/TEE.
+#[expect(clippy::too_many_arguments, reason = "tham số có tên ở phía Dart")]
 pub fn unit_activate(
     env: UnitEnv,
     cache_path: String,
@@ -433,6 +434,7 @@ pub fn unit_activate(
     public_key_spki: Vec<u8>,
     device_name: String,
     platform: String,
+    hardware_key: bool,
 ) -> ApiResult<UnitActivation> {
     let mut bd = mo_ban_dem(&cache_path, db_key, true)?;
     let mang = MangThat::moi(&env.cau_hinh())?;
@@ -443,6 +445,7 @@ pub fn unit_activate(
         &public_key_spki,
         &device_name,
         &platform,
+        hardware_key,
     ))?;
     Ok(UnitActivation {
         device: k.thiet_bi,

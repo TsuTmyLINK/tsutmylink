@@ -101,6 +101,7 @@ final class FlakyStorage implements KeyStorage {
           required publicKeySpki,
           required deviceName,
           required platform,
+          required hardwareKey,
         }) async {
           calls.add('activate:$code:$deviceName:$platform:${publicKeySpki.length}');
           if (error != null) throw error;

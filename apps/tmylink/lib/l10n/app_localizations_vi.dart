@@ -2170,6 +2170,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwErrBadState => 'Trạng thái văn bản đã đổi nên không làm được việc này nữa.';
 
   @override
+  String get uwErrSensitiveInput => 'Có dấu hiệu văn bản mật. Sửa lại nội dung thì mới gửi được.';
+
+  @override
   String get uwErrSensitive => 'Nội dung có dấu hiệu văn bản mật, không được đưa lên hệ thống.';
 
   @override
@@ -2828,6 +2831,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String upFilesQueued(int count) {
     return 'Đã xếp $count tệp vào hàng gửi.';
   }
+
+  @override
+  String get upFilesLocked => 'ứng dụng đã khoá. Mở khoá rồi gửi tiếp.';
 
   @override
   String upFilesPartial(int added, int left, String reason) {

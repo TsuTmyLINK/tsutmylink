@@ -30,7 +30,7 @@ Future<String?> unitQrScanLuma({
 /// Kích hoạt thiết bị bằng `code` quản trị cấp (QR hoặc gõ tay). Tạo bản đệm mới ở `cache_path` (phải chưa kích hoạt) và
 /// ghi danh tính. `public_key_spki` = SPKI DER của khoá P-256 vừa sinh trong kho khoá nền tảng; `platform` =
 /// `android` | `windows`. Lỗi: `unit.may_chu` (chi tiết có mã máy chủ, vd. `ma_sai`, `ma_het_han`), `unit.mang`,
-/// `unit.lenh_sai` (mã sai khuôn / bản đệm đã kích hoạt).
+/// `unit.lenh_sai` (mã sai khuôn / bản đệm đã kích hoạt). `hardware_key`: khoá nằm trong TPM/StrongBox/TEE.
 Future<UnitActivation> unitActivate({
   required UnitEnv env,
   required String cachePath,
@@ -39,6 +39,7 @@ Future<UnitActivation> unitActivate({
   required List<int> publicKeySpki,
   required String deviceName,
   required String platform,
+  required bool hardwareKey,
 }) => RustLib.instance.api.crateApiUnitSyncUnitActivate(
   env: env,
   cachePath: cachePath,
@@ -47,6 +48,7 @@ Future<UnitActivation> unitActivate({
   publicKeySpki: publicKeySpki,
   deviceName: deviceName,
   platform: platform,
+  hardwareKey: hardwareKey,
 );
 
 /// Xoá tệp bản đệm (sau `Revoked`, hoặc người dùng rời đơn vị). Gọi SAU khi đã `dispose()` mọi [`UnitSync`] trên tệp

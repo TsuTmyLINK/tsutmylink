@@ -1436,6 +1436,7 @@
   "uwErrNotFound": "Văn bản không còn, hoặc bạn không còn được xem văn bản này.",
   "uwErrBadDate": "Ngày hoặc hạn không hợp lệ.",
   "uwErrBadState": "Trạng thái văn bản đã đổi nên không làm được việc này nữa.",
+  "uwErrSensitiveInput": "Có dấu hiệu văn bản mật. Sửa lại nội dung thì mới gửi được.",
   "uwErrSensitive": "Nội dung có dấu hiệu văn bản mật, không được đưa lên hệ thống.",
   "uwErrBadPerson": "Người được chọn không hợp lệ (đã khoá hoặc không thuộc bộ phận).",
   "uwErrDependency": "Thao tác trước đó trên cùng văn bản bị từ chối.",
@@ -1666,6 +1667,7 @@
   "@upFilesSend": {"placeholders": {"count": {"type": "int"}}},
   "upFilesQueued": "Đã xếp {count} tệp vào hàng gửi.",
   "@upFilesQueued": {"placeholders": {"count": {"type": "int"}}},
+  "upFilesLocked": "ứng dụng đã khoá. Mở khoá rồi gửi tiếp.",
   "upFilesPartial": "Đã xếp {added} tệp. Còn {left} tệp chưa gửi được: {reason}",
   "@upFilesPartial": {"placeholders": {"added": {"type": "int"}, "left": {"type": "int"}, "reason": {"type": "String"}}}
 }

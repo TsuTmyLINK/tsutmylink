@@ -124,7 +124,11 @@ const V6: readonly string[] = [
      co INTEGER NOT NULL, sha256 TEXT NOT NULL, luc INTEGER NOT NULL, bo INTEGER NOT NULL DEFAULT 0 CHECK (bo IN (0, 1)))`,
 ];
 
-export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6];
+// V7 (TT8, W2): nơi giữ khoá riêng của thiết bị theo LỜI KHAI của máy lúc kích hoạt (1 = TPM/StrongBox/TEE, 0 = phần mềm, NULL = máy không khai).
+// Chỉ để quản trị biết, không dùng làm điều kiện cấp quyền: máy chủ chưa kiểm được lời khai.
+const V7: readonly string[] = [`ALTER TABLE thiet_bi ADD COLUMN khoa_phan_cung INTEGER CHECK (khoa_phan_cung IN (0, 1))`];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6, V7];
 
 // Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
 export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [
@@ -156,14 +160,24 @@ export function phienBanLuocDo(sql: SqlStorage): number {
   return r[0]?.phien_ban ?? 0;
 }
 
+// Đưa DO RỖNG về đúng lược đồ `phienBan` để nạp bản sao lưu cũ; sau khi nạp, `apLuocDo` nâng dữ liệu lên bản hiện hành bằng chính các bước đã
+// chạy trên DO thật. Người gọi phải kiểm DO rỗng trước và gọi trong `transactionSync`.
+export function dungLaiLuocDo(sql: SqlStorage, phienBan: number): void {
+  // Bảng `_*` (siêu dữ liệu của bản DO, bảng nội bộ của nền tảng) và `sqlite_*` giữ nguyên.
+  const bang = sql.exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").toArray();
+  for (const { name } of bang) if (/^[a-z][a-z_]*$/.test(name) && !name.startsWith('sqlite_')) sql.exec(`DROP TABLE ${name}`);
+  sql.exec('UPDATE _luoc_do SET phien_ban = 0');
+  apLuocDo(sql, phienBan);
+}
+
 // Gọi trong `transactionSync`: lỗi giữa chừng ⇒ không bước nào được ghi.
-export function apLuocDo(sql: SqlStorage): number {
+export function apLuocDo(sql: SqlStorage, den = LUOC_DO.length): number {
   // Siêu dữ liệu riêng của bản DO (vd. tên DO để biết mình còn được định tuyến không). KHÔNG nằm trong bản sao lưu.
   sql.exec('CREATE TABLE IF NOT EXISTS _meta (khoa TEXT PRIMARY KEY, gia_tri TEXT NOT NULL)');
   const hien = phienBanLuocDo(sql);
-  for (let i = hien; i < LUOC_DO.length; i++) {
+  for (let i = hien; i < den; i++) {
     for (const cau of LUOC_DO[i] ?? []) sql.exec(cau);
     sql.exec('UPDATE _luoc_do SET phien_ban = ?', i + 1);
   }
-  return LUOC_DO.length;
+  return Math.max(hien, den);
 }

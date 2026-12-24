@@ -90,6 +90,9 @@ abstract interface class DocumentRepository {
 
   /// Từng đoạn chữ có dấu hiệu văn bản mật hay không (cùng luật máy chủ đơn vị).
   Future<List<bool>> looksConfidential(List<String> texts);
+
+  /// Như [looksConfidential] cho một đoạn, trả ngay (kiểm khi gõ).
+  bool looksConfidentialNow(String text);
 }
 
 final class RustDocumentRepository implements DocumentRepository {
@@ -100,6 +103,8 @@ final class RustDocumentRepository implements DocumentRepository {
   Future<DocumentPage> query(DocumentQuery query) => _h.queryDocuments(query: query);
   @override
   Future<List<bool>> looksConfidential(List<String> texts) => textsLookConfidential(texts: texts);
+  @override
+  bool looksConfidentialNow(String text) => textLooksConfidential(text: text);
   @override
   Future<DocumentDto> get(String id) => _h.getDocument(id: id);
   @override

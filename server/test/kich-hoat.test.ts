@@ -3,7 +3,7 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { lenhQuanTri } from '../src/quan-tri';
+import { lenhQuanTri, tongQuanDonVi } from '../src/quan-tri';
 import {
   capMa,
   dangNhap,
@@ -113,12 +113,25 @@ describe('kích hoạt thiết bị', () => {
     expect(cuoi?.status).toBe(429);
   });
 
+  it('nơi giữ khoá theo lời khai của máy: ghi 1/0, máy cũ không khai ⇒ null; quản trị thấy', async () => {
+    const dv = await taoDonViTho();
+    for (const khai of [true, false, undefined]) {
+      const ma = await capMa(dv.don_vi, dv.tk.van_thu);
+      const than = { v: 1, ma, khoa_cong_khai: await spki(await taoCapKhoa()), ten_thiet_bi: 'Máy', nen_tang: 'windows', ...(khai === undefined ? {} : { khoa_phan_cung: khai }) };
+      expect((await goi('/v1/thiet-bi/kich-hoat', than, { khoa: null })).status).toBe(201);
+    }
+    const tq = await tongQuanDonVi(env, CHU, dv.don_vi);
+    const tb = tq.tai_khoan.find((t) => t.tai_khoan['id'] === dv.tk.van_thu)?.thiet_bi ?? [];
+    expect(tb.map((t) => t['khoa_phan_cung']).sort()).toEqual([1, 0, null].sort());
+  });
+
   it('khuôn chặt: trường lạ, nền tảng lạ, tên rỗng ⇒ 400', async () => {
     const k = await spki(await taoCapKhoa());
     for (const than of [
       { v: 1, ma: 'x', khoa_cong_khai: k, ten_thiet_bi: 'a', nen_tang: 'windows', la: 1 },
       { v: 1, ma: 'x', khoa_cong_khai: k, ten_thiet_bi: 'a', nen_tang: 'ios' },
       { v: 1, ma: 'x', khoa_cong_khai: k, ten_thiet_bi: '  ', nen_tang: 'android' },
+      { v: 1, ma: 'x', khoa_cong_khai: k, ten_thiet_bi: 'a', nen_tang: 'android', khoa_phan_cung: 1 },
     ]) {
       expect((await goi('/v1/thiet-bi/kich-hoat', than, { khoa: null })).status).toBe(400);
     }

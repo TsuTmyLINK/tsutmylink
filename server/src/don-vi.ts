@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { chuoi, coDauHieuMat, laUuidV7, sha256Hex } from './chuan-hoa';
 import type { Env } from './env';
 import type { Lenh } from './lenh';
-import { BANG_SAO_LUU, LUOC_DO, apLuocDo, phienBanLuocDo } from './luoc-do';
+import { BANG_SAO_LUU, LUOC_DO, apLuocDo, dungLaiLuocDo, phienBanLuocDo } from './luoc-do';
 import type { MaLoi } from './phan-hoi';
 import { type BocDek, LoiKhoa, bocDek, docKek, moBocDek, taoDek } from './khoa-du-lieu';
 import { type KetQuaSaoLuu, lanSaoLuuKe, maHoa, ngayVietNam } from './sao-luu';
@@ -144,6 +144,8 @@ const TRANG_WS_TOI_DA = 2;
 const ANH_QUET_TOI_DA = 2000;
 // Trường giao việc mà lãnh đạo phụ trách chỉ được đặt khi bộ phận chủ trì trong phạm vi.
 const TRUONG_GIAO_PHAM_VI = ['bo_phan_chu_tri', 'nguoi_chu_tri', 'han_xu_ly', 'ket_qua_du_kien'];
+// Khoảng nhảy của seq và version mỗi lần khôi phục (`apAnNinh`).
+const BIEN_THE_HE = 1_000_000;
 // Cột tài khoản đi qua đồng bộ (danh sách TRẮNG - cột thêm sau không tự lộ); cột chỉ quản trị còn bị chieuTaiKhoan bỏ với vai trò khác.
 const COT_TK_DONG_BO = ['id', 'ho_ten', 'chuc_vu', 'bo_phan', 'vai_tro', 'phu_trach', 'trang_thai', 'version', 'seq'];
 // Cột tài khoản chỉ quản trị thấy: lần đổi chỉ chạm các cột này không phát tới vai trò khác (không suy ra được khoá/mở khoá).
@@ -1868,7 +1870,7 @@ export class DonVi extends DurableObject<Env> {
         .map((t) => ({
           tai_khoan: { ...dongRa(t), phu_trach: mangChuoi(t['phu_trach']) },
           thiet_bi: this.sql
-            .exec<Dong>('SELECT id, ten, nen_tang, trang_thai, tao_luc, dang_nhap_luc FROM thiet_bi WHERE tai_khoan = ? ORDER BY tao_luc', t['id'])
+            .exec<Dong>('SELECT id, ten, nen_tang, khoa_phan_cung, trang_thai, tao_luc, dang_nhap_luc FROM thiet_bi WHERE tai_khoan = ? ORDER BY tao_luc', t['id'])
             .toArray()
             .map(dongRa),
           ma_cho: this.sql
@@ -1887,7 +1889,7 @@ export class DonVi extends DurableObject<Env> {
 
   // ---------- kích hoạt thiết bị + phiên ----------
 
-  async kichHoat(bam: string, thietBi: string, khoaCongKhai: string, ten: string, nenTang: 'windows' | 'android'): Promise<KetQuaKichHoat> {
+  async kichHoat(bam: string, thietBi: string, khoaCongKhai: string, ten: string, nenTang: 'windows' | 'android', phanCung: boolean | null): Promise<KetQuaKichHoat> {
     // Nhập khoá trước (bất đồng bộ), mọi bước đọc/ghi sau nằm trong MỘT giao dịch đồng bộ.
     const khoa = await nhapKhoaCongKhai(khoaCongKhai);
     const luc = Date.now();
@@ -1914,7 +1916,7 @@ export class DonVi extends DurableObject<Env> {
         return { ok: false, loi: 'qua_nhieu_thiet_bi' };
       }
       this.sql.exec('UPDATE ma_kich_hoat SET dung_luc = ? WHERE bam = ?', luc, bam);
-      this.themBanGhi('thiet_bi', thietBi, { tai_khoan: idTk, ten, nen_tang: nenTang, khoa_cong_khai: khoaCongKhai, trang_thai: 'hoat_dong', tao_luc: luc }, idTk, thietBi, 'kich_hoat');
+      this.themBanGhi('thiet_bi', thietBi, { tai_khoan: idTk, ten, nen_tang: nenTang, khoa_cong_khai: khoaCongKhai, khoa_phan_cung: phanCung === null ? null : Number(phanCung), trang_thai: 'hoat_dong', tao_luc: luc }, idTk, thietBi, 'kich_hoat');
       return {
         ok: true,
         tai_khoan: { id: idTk, ho_ten: sv(tk['ho_ten']), chuc_vu: sv(tk['chuc_vu']), vai_tro: tk['vai_tro'] as VaiTro, bo_phan: chuoiHoacNull(tk['bo_phan']) },
@@ -1937,8 +1939,9 @@ export class DonVi extends DurableObject<Env> {
 
   // Trạng thái tài khoản + thiết bị của DO đang chạy, để DO khôi phục áp lại: bản sao lưu cũ không được mở khoá lại tài khoản đã khoá, nâng
   // lại quyền đã hạ, hay hồi sinh thiết bị đã thu hồi sau mốc sao lưu.
-  anNinh(): { tai_khoan: Record<string, SqlStorageValue>[]; thiet_bi_thu_hoi: string[] } {
+  anNinh(): { seq: number; tai_khoan: Record<string, SqlStorageValue>[]; thiet_bi_thu_hoi: string[] } {
     return {
+      seq: this.seqHienTai(),
       tai_khoan: this.sql.exec<Dong>('SELECT id, ho_ten, chuc_vu, bo_phan, vai_tro, phu_trach, trang_thai FROM tai_khoan').toArray(),
       thiet_bi_thu_hoi: this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'thu_hoi'").toArray().map((r) => r.id),
     };
@@ -1947,6 +1950,12 @@ export class DonVi extends DurableObject<Env> {
   // Áp trạng thái an ninh của DO cũ vào DO vừa nạp. Tài khoản chỉ có ở DO cũ (tạo sau mốc sao lưu) ⇒ trả về để người vận hành tạo lại.
   apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[] } {
     return this.ctx.storage.transactionSync(() => {
+      // Thế hệ mới: nâng bộ đếm seq VÀ điểm nén lên trên mọi con trỏ thiết bị đang giữ ⇒ con trỏ cũ nhận `410` và tải lại ảnh chụp. Nếu đếm tiếp
+      // từ mốc sao lưu, seq mới đuổi kịp con trỏ cũ rồi thiết bị lặng lẽ bỏ sót thay đổi. Biên phủ thay đổi lọt vào DO cũ ngay trước khi chuyển.
+      const moc = Math.max(this.seqHienTai(), cu.seq) + BIEN_THE_HE;
+      this.sql.exec("UPDATE bo_dem SET gia_tri = ? WHERE ten IN ('seq', 'diem_nen')", moc);
+      // Version cũng nhảy: lệnh soạn trước khôi phục (`base_version` cũ) thiếu dấu vết ⇒ `xung_dot`, không lặng lẽ đè thay đổi mới có cùng số.
+      for (const bang of ['van_ban', 'gia_han']) this.sql.exec(`UPDATE ${bang} SET version = version + ?`, BIEN_THE_HE);
       const thieu: string[] = [];
       for (const t of cu.tai_khoan) {
         const truoc = this.docDong('tai_khoan', sv(t['id']));
@@ -2056,7 +2065,10 @@ export class DonVi extends DurableObject<Env> {
 
   private xuatBang(): BanSaoLuu['bang'] {
     const bang: BanSaoLuu['bang'] = {};
+    const co = new Set(this.sql.exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").toArray().map((r) => r.name));
     for (const [ten, thuTu] of BANG_SAO_LUU) {
+      // Chỉ thiếu khi đang ở lược đồ cũ giữa lúc nạp bản sao lưu cũ (`nhapSaoLuu`).
+      if (!co.has(ten)) continue;
       const c = this.sql.exec(`SELECT * FROM ${ten} ORDER BY ${thuTu}`);
       const dong = [...c.raw()];
       bang[ten] = { cot: c.columnNames, dong };
@@ -2101,14 +2113,17 @@ export class DonVi extends DurableObject<Env> {
   // Nạp bản sao lưu vào DO RỖNG (không bao giờ ghi đè dữ liệu đang có). Kiểm băm trước và sau khi nạp; lệch ⇒ huỷ cả giao dịch.
   async nhapSaoLuu(tho: Record<string, unknown>, doTen: string): Promise<TrangThai> {
     const b = kiemBanSaoLuu(tho);
-    if (b.luoc_do !== LUOC_DO.length) throw new Error(`NAP: bản sao lưu lược đồ ${String(b.luoc_do)}, máy chủ lược đồ ${String(LUOC_DO.length)}`);
+    if (!Number.isInteger(b.luoc_do) || b.luoc_do < 1 || b.luoc_do > LUOC_DO.length)
+      throw new Error(`NAP: bản sao lưu lược đồ ${String(b.luoc_do)}, máy chủ lược đồ ${String(LUOC_DO.length)}`);
     if (this.bamDuLieu(b.luoc_do, b.bang) !== b.bam) throw new Error('NAP: băm bản sao lưu không khớp nội dung');
     this.ctx.storage.transactionSync(() => {
       if (this.seqHienTai() !== 0 || this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n > 0) throw new Error('NAP: DO đích không rỗng');
+      // Bản sao lưu lược đồ cũ: nạp vào đúng lược đồ đó rồi mới nâng.
+      if (b.luoc_do < LUOC_DO.length) dungLaiLuocDo(this.sql, b.luoc_do);
+      const co = Object.keys(this.xuatBang());
       // Dòng do lược đồ gieo sẵn (bộ đếm, neo) được thay bằng dòng của bản sao lưu.
-      this.sql.exec('DELETE FROM bo_dem');
-      this.sql.exec('DELETE FROM neo_kiem_toan');
-      for (const [ten] of BANG_SAO_LUU) {
+      for (const ten of ['bo_dem', 'neo_kiem_toan']) if (co.includes(ten)) this.sql.exec(`DELETE FROM ${ten}`);
+      for (const ten of co) {
         const phan = b.bang[ten];
         if (phan === undefined) throw new Error(`NAP: thiếu bảng ${ten}`);
         const cotDich = this.sql.exec(`SELECT * FROM ${ten} LIMIT 0`).columnNames;
@@ -2119,15 +2134,17 @@ export class DonVi extends DurableObject<Env> {
           this.sql.exec(cau, ...d);
         }
       }
-      if (this.bamDuLieu(LUOC_DO.length, this.xuatBang()) !== b.bam) throw new Error('NAP: dữ liệu sau khi nạp lệch băm');
+      if (this.bamDuLieu(b.luoc_do, this.xuatBang()) !== b.bam) throw new Error('NAP: dữ liệu sau khi nạp lệch băm');
+      apLuocDo(this.sql);
       // Băm chỉ chống hỏng ngẫu nhiên (ai sửa bản rõ cũng tính lại được); nguồn gốc kiểm ở Worker (băm phải khớp một lượt sao lưu ĐẠT trong D1).
       // Ở đây kiểm nhất quán nội tại để bản nạp không làm hỏng DO: đúng một đơn vị đúng mã, bộ đếm seq khớp, chuỗi kiểm toán toàn vẹn.
       const dvs = this.sql.exec<{ id: string }>('SELECT id FROM don_vi').toArray();
       if (dvs.length !== 1 || dvs[0]?.id !== b.don_vi) throw new Error('NAP: bảng don_vi phải có đúng một dòng của đơn vị này');
       const seqDem = this.sql.exec<{ gia_tri: number }>("SELECT gia_tri FROM bo_dem WHERE ten = 'seq'").toArray()[0]?.gia_tri;
       const seqMax = this.sql.exec<{ m: number | null }>('SELECT max(seq) AS m FROM thay_doi').one().m ?? 0;
-      if (seqDem !== b.seq || seqDem !== seqMax) throw new Error('NAP: bộ đếm seq lệch nhật ký thay đổi');
       const nen = this.sql.exec<{ gia_tri: number }>("SELECT gia_tri FROM bo_dem WHERE ten = 'diem_nen'").toArray()[0]?.gia_tri;
+      // Đơn vị từng khôi phục mà chưa có thay đổi mới: bộ đếm đứng ở điểm nén, trên dòng cuối của nhật ký (`apAnNinh`).
+      if (seqDem !== b.seq || seqDem !== Math.max(seqMax, nen ?? 0)) throw new Error('NAP: bộ đếm seq lệch nhật ký thay đổi');
       if (this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM bo_dem').one().n !== 2 || nen === undefined || nen < 0 || nen > seqDem)
         throw new Error('NAP: điểm nén lệch bộ đếm seq');
       if (!this.chuoiToanVen()) throw new Error('NAP: chuỗi băm kiểm toán không toàn vẹn');

@@ -263,6 +263,48 @@ void main() {
     expect(e.failedList, isEmpty);
   });
 
+  testWidgets('từng bị từ chối mà còn trùng số và ngày với văn bản đơn vị ⇒ hiện cả hai lời báo', (tester) async {
+    await _pump(
+      tester,
+      before: (e) {
+        e.put('van_ban', unitDocId(50), 3, {
+          'chieu': 'den',
+          'so_ky_hieu': '01/BC-A',
+          'ngay_ban_hanh': '2026-11-20',
+          'trich_yeu': 'Đã có ở đơn vị',
+        }, notify: false);
+        e.failedList.add(
+          UnitFailedCommand(
+            command: UnitCommand(key: 'cu', action: 'tao_van_ban', id: _id(1), dataJson: '{}'),
+            code: 'du_lieu_sai',
+            atMs: 1,
+          ),
+        );
+      },
+      docs: [fakeDoc(_id(1), number: '01/BC-A', issued: '2026-11-20')],
+    );
+    expect(find.textContaining('ngoài phạm vi bạn được xem'), findsOneWidget);
+    expect(find.text('Có thể trùng: đơn vị đã có văn bản cùng số và ngày'), findsOneWidget);
+  });
+
+  testWidgets('đơn vị dừng khi hộp chọn tệp đang mở ⇒ không tệp nào rời máy, báo đúng số còn lại', (tester) async {
+    final (e, local) = await _pump(tester);
+    await local.addAttachment(_id(1), 'quet.pdf', Uint8List.fromList([1, 2, 3]));
+    await _send(tester);
+    _accept(e);
+    await tester.pumpAndSettle();
+    await tester.tap(_key('upload-files-send'));
+    await tester.pumpAndSettle();
+    e
+      ..emit(UnitEventKind.revoked)
+      ..emit(UnitEventKind.stopped);
+    await tester.pumpAndSettle();
+    await tester.tap(_key('upload-files-confirm'));
+    await tester.pumpAndSettle();
+    expect(e.outgoing, isEmpty);
+    expect(find.textContaining('Đã xếp 0 tệp. Còn 1 tệp chưa gửi được'), findsOneWidget);
+  });
+
   test('ngày ngoài khoảng máy chủ nhận ⇒ vào ghi chú, không làm hỏng lệnh', () {
     final (d, _) = uploadData(l, fakeDoc(_id(1), issued: '2926-11-20'));
     expect(d.containsKey('ngay_ban_hanh'), isFalse);

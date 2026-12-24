@@ -45,7 +45,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -440133450;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -765055675;
 
 // Section: executor
 
@@ -4736,6 +4736,35 @@ fn wire__crate__api__system_directory__system_directory_source_impl(
         },
     )
 }
+fn wire__crate__api__documents__text_looks_confidential_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "text_looks_confidential",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::documents::text_looks_confidential(&api_text))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__documents__texts_look_confidential_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -4796,6 +4825,7 @@ fn wire__crate__api__unit_sync__unit_activate_impl(
             let api_public_key_spki = <Vec<u8>>::sse_decode(&mut deserializer);
             let api_device_name = <String>::sse_decode(&mut deserializer);
             let api_platform = <String>::sse_decode(&mut deserializer);
+            let api_hardware_key = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::error::ApiError>((move || {
@@ -4807,6 +4837,7 @@ fn wire__crate__api__unit_sync__unit_activate_impl(
                         api_public_key_spki,
                         api_device_name,
                         api_platform,
+                        api_hardware_key,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -7604,14 +7635,14 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        121 => wire__crate__api__documents__texts_look_confidential_impl(port, ptr, rust_vec_len, data_len),
-        122 => wire__crate__api__unit_sync__unit_activate_impl(port, ptr, rust_vec_len, data_len),
-        124 => wire__crate__api__unit_sync__unit_qr_scan_luma_impl(port, ptr, rust_vec_len, data_len),
-        125 => wire__crate__api__unit_sync__unit_wipe_cache_impl(port, ptr, rust_vec_len, data_len),
-        128 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
-        130 => wire__crate__api__integrity__update_gate_check_impl(port, ptr, rust_vec_len, data_len),
-        131 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
-        132 => wire__crate__api__update__update_install_scoop_impl(port, ptr, rust_vec_len, data_len),
+        122 => wire__crate__api__documents__texts_look_confidential_impl(port, ptr, rust_vec_len, data_len),
+        123 => wire__crate__api__unit_sync__unit_activate_impl(port, ptr, rust_vec_len, data_len),
+        125 => wire__crate__api__unit_sync__unit_qr_scan_luma_impl(port, ptr, rust_vec_len, data_len),
+        126 => wire__crate__api__unit_sync__unit_wipe_cache_impl(port, ptr, rust_vec_len, data_len),
+        129 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
+        131 => wire__crate__api__integrity__update_gate_check_impl(port, ptr, rust_vec_len, data_len),
+        132 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
+        133 => wire__crate__api__update__update_install_scoop_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -7649,11 +7680,12 @@ fn pde_ffi_dispatcher_sync_impl(
         115 => wire__crate__api__link__qr_encode_impl(ptr, rust_vec_len, data_len),
         117 => wire__crate__api__directory__store_exists_impl(ptr, rust_vec_len, data_len),
         120 => wire__crate__api__system_directory__system_directory_source_impl(ptr, rust_vec_len, data_len),
-        123 => wire__crate__api__unit_sync__unit_activation_code_impl(ptr, rust_vec_len, data_len),
-        126 => wire__crate__api__update__update_checked_path_impl(ptr, rust_vec_len, data_len),
-        127 => wire__crate__api__update__update_clean_impl(ptr, rust_vec_len, data_len),
-        129 => wire__crate__api__integrity__update_gate_cached_impl(ptr, rust_vec_len, data_len),
-        133 => wire__crate__api__update__update_route_impl(ptr, rust_vec_len, data_len),
+        121 => wire__crate__api__documents__text_looks_confidential_impl(ptr, rust_vec_len, data_len),
+        124 => wire__crate__api__unit_sync__unit_activation_code_impl(ptr, rust_vec_len, data_len),
+        127 => wire__crate__api__update__update_checked_path_impl(ptr, rust_vec_len, data_len),
+        128 => wire__crate__api__update__update_clean_impl(ptr, rust_vec_len, data_len),
+        130 => wire__crate__api__integrity__update_gate_cached_impl(ptr, rust_vec_len, data_len),
+        134 => wire__crate__api__update__update_route_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

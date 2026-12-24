@@ -14,6 +14,7 @@ import 'unit_attachments.dart';
 import 'unit_doc_form.dart';
 import 'unit_documents.dart';
 import 'unit_nudge.dart';
+import 'unit_sensitive.dart';
 import 'unit_status.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
@@ -440,21 +441,22 @@ class _ProgressDialogState extends State<_ProgressDialog> {
                 SizedBox(width: 48, child: Text('${_percent.round()}%')), // l10n-ok
               ],
             ),
-            TextField(
+            UnitTextField(
               key: const ValueKey('unit-progress-note'),
               controller: _note,
               maxLength: 4000,
               minLines: 2,
               maxLines: 5,
-              decoration: InputDecoration(labelText: l.uwFieldProgressNote),
+              label: l.uwFieldProgressNote,
             ),
           ],
         ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.uwCancelAction)),
-        FilledButton(
+        UnitSubmitButton(
           key: const ValueKey('unit-dialog-save'),
+          fields: [_note],
           onPressed: () => Navigator.of(context).pop((percent: _percent.round(), note: _note.text.trim())),
           child: Text(l.uwSave),
         ),
@@ -507,21 +509,22 @@ class _CompleteDialogState extends State<_CompleteDialog> {
               },
             ),
             const SizedBox(height: TsSpace.s3),
-            TextField(
+            UnitTextField(
               key: const ValueKey('unit-complete-result'),
               controller: _result,
               maxLength: 4000,
               minLines: 2,
               maxLines: 5,
-              decoration: InputDecoration(labelText: l.uwFieldResult),
+              label: l.uwFieldResult,
             ),
           ],
         ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.uwCancelAction)),
-        FilledButton(
+        UnitSubmitButton(
           key: const ValueKey('unit-dialog-save'),
+          fields: [_result],
           onPressed: () => Navigator.of(context).pop((date: _date, result: _result.text.trim())),
           child: Text(l.uwActComplete),
         ),
@@ -571,21 +574,22 @@ class _ExtensionDialogState extends State<_ExtensionDialog> {
               },
             ),
             const SizedBox(height: TsSpace.s3),
-            TextField(
+            UnitTextField(
               key: const ValueKey('unit-ext-reason'),
               controller: _reason,
               maxLength: 2000,
               minLines: 2,
               maxLines: 4,
-              decoration: InputDecoration(labelText: l.uwExtReason),
+              label: l.uwExtReason,
             ),
           ],
         ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.uwCancelAction)),
-        FilledButton(
+        UnitSubmitButton(
           key: const ValueKey('unit-dialog-save'),
+          fields: [_reason],
           onPressed: _date == null
               ? null
               : () => Navigator.of(context).pop((date: _date!, reason: _reason.text.trim())),
@@ -806,13 +810,13 @@ class _AssignDialogState extends State<_AssignDialog> {
                   onChanged: (v) => setState(() => _leader = v),
                 ),
                 const SizedBox(height: TsSpace.s3),
-                TextField(
+                UnitTextField(
                   key: const ValueKey('unit-assign-instruction'),
                   controller: _instruction,
                   maxLength: 4000,
                   minLines: 2,
                   maxLines: 5,
-                  decoration: InputDecoration(labelText: l.uwFieldInstruction),
+                  label: l.uwFieldInstruction,
                 ),
               ],
               if (_assign) ...[
@@ -831,11 +835,7 @@ class _AssignDialogState extends State<_AssignDialog> {
                   },
                 ),
                 const SizedBox(height: TsSpace.s3),
-                TextField(
-                  controller: _expected,
-                  maxLength: 4000,
-                  decoration: InputDecoration(labelText: l.uwFieldExpected),
-                ),
+                UnitTextField(controller: _expected, maxLength: 4000, label: l.uwFieldExpected),
               ],
             ],
           ),
@@ -843,8 +843,10 @@ class _AssignDialogState extends State<_AssignDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.uwCancelAction)),
-        FilledButton(
+        UnitSubmitButton(
           key: const ValueKey('unit-dialog-save'),
+          // Chỉ xét ô đang hiện: chữ cũ ở ô ẩn không được gửi, không được khoá nút.
+          fields: [if (!_delegate) _instruction, if (_assign) _expected],
           onPressed: _valid ? () => Navigator.of(context).pop(_result()) : null,
           child: Text(title),
         ),
