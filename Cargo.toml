@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/tmylink-core", "crates/tmylink-cli", "crates/tmylink-ffi", "crates/tmylink-link", "crates/tmylink-url", "crates/tmylink-url-wasm", "crates/tmylink-sync", "crates/tmylink-khoa"]
+members = ["crates/tmylink-core", "crates/tmylink-cli", "crates/tmylink-ffi", "crates/tmylink-link", "crates/tmylink-url", "crates/tmylink-url-wasm", "crates/tmylink-attachment", "crates/tmylink-attachment-wasm", "crates/tmylink-sync", "crates/tmylink-khoa"]
 exclude = ["third_party"]
 
 [workspace.package]
@@ -14,6 +14,7 @@ publish = false
 tmylink-core = { path = "crates/tmylink-core", default-features = false }
 tmylink-link = { path = "crates/tmylink-link" }
 tmylink-url = { path = "crates/tmylink-url" }
+tmylink-attachment = { path = "crates/tmylink-attachment" }
 tmylink-sync = { path = "crates/tmylink-sync", default-features = false }
 tmylink-khoa = { path = "crates/tmylink-khoa" }
 # P7 - đồng bộ thiết bị (ADR-0008, phiếu HD1R): ghim THẺ có chú thích v0.10.0 (commit 8afaf74, có `Node::open_with_store`).

@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 tmylink-url.workspace = true
+tmylink-attachment.workspace = true
 rusqlite.workspace = true
 thiserror.workspace = true
 zeroize.workspace = true
