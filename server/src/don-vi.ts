@@ -2011,7 +2011,7 @@ export class DonVi extends DurableObject<Env> {
   // Áp trạng thái an ninh của DO cũ vào DO vừa nạp. Tài khoản chỉ có ở DO cũ (tạo sau mốc sao lưu) ⇒ trả về để người vận hành tạo lại.
   // Thiết bị nào DO cũ không ghi là đang hoạt động thì thu hồi: gồm máy đã thu hồi, và máy DO cũ không biết (DO cũ rỗng, mất một phần, hoặc chính
   // nó là bản khôi phục cũ hơn). Không biết ⇒ đóng: việc hạ quyền sau mốc sao lưu có thể đã mất dấu, quản trị xem lại từng người khi cấp mã mới.
-  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[]; thu_hoi_het: boolean } {
+  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_thu_hoi: number } {
     return this.ctx.storage.transactionSync(() => {
       // Thế hệ mới: nâng bộ đếm seq VÀ điểm nén lên trên mọi con trỏ thiết bị đang giữ ⇒ con trỏ cũ nhận `410` và tải lại ảnh chụp. Nếu đếm tiếp
       // từ mốc sao lưu, seq mới đuổi kịp con trỏ cũ rồi thiết bị lặng lẽ bỏ sót thay đổi. Biên phủ thay đổi lọt vào DO cũ ngay trước khi chuyển.
@@ -2032,10 +2032,13 @@ export class DonVi extends DurableObject<Env> {
         if (Object.keys(doi).length > 0) this.suaBanGhi('tai_khoan', truoc, doi, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
       }
       const conDung = new Set(cu.thiet_bi_hoat_dong);
+      let soMay = 0;
       for (const truoc of this.sql.exec<Dong>("SELECT * FROM thiet_bi WHERE trang_thai = 'hoat_dong'").toArray()) {
-        if (!conDung.has(sv(truoc['id']))) this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
+        if (conDung.has(sv(truoc['id']))) continue;
+        this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
+        soMay++;
       }
-      return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong };
+      return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong, so_may_thu_hoi: soMay };
     });
   }
 

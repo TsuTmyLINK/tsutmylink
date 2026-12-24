@@ -1,8 +1,8 @@
 // Diễn tập sự cố đơn vị (TT8, W5): mỗi bài là MỘT câu chuyện nối liền như người vận hành làm thật, chạy lại ở mỗi PR. Biên bản: docs/runbooks/DIEN-TAP-DON-VI.md.
 import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { describe, expect, it } from 'vitest';
-import type { DonVi } from '../src/don-vi';
+import { describe, expect, it, vi } from 'vitest';
+import { DonVi } from '../src/don-vi';
 import type { Env } from '../src/env';
 import { khoiPhucDonVi, lenhQuanTri } from '../src/quan-tri';
 import { stubDonVi } from '../src/sao-luu';
@@ -97,9 +97,28 @@ describe('diễn tập sự cố đơn vị', () => {
     await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'sua_tai_khoan', id: dv.tk.pho_ct_b, thay: { vai_tro: 'cong_chuc', bo_phan: dv.bp.b, phu_trach: [] } });
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(`mat-${uuid7()}`, dv.don_vi).run();
     expect(await khoiPhuc(dv, banA)).toMatchObject({ thu_hoi_het: true, so_lieu: { van_ban: 0, tai_khoan: 5, chuoi_toan_ven: true } });
-    expect(await khoiPhuc(dv, banB)).toMatchObject({ thu_hoi_het: false, so_lieu: { van_ban: 1 } });
+    expect(await khoiPhuc(dv, banB)).toMatchObject({ thu_hoi_het: false, so_may_thu_hoi: 6, so_lieu: { van_ban: 1 } });
     expect((await dangNhap(may2)).status).toBe(401);
     for (const tb of Object.values(dv.tb)) expect((await dangNhap(thietBiGia(tb))).status).toBe(401);
+  });
+
+  it('lỗi khi đọc số liệu bản vừa nạp ⇒ đơn vị CHƯA bị chuyển; số liệu là của bản sao lưu, không lẫn dòng nhật ký lúc khôi phục', async () => {
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    const cuoi = await runInDurableObject(stubDonVi(env, dv.don_vi), (o: DonVi) => o.soLieu().nhat_ky_cuoi);
+    const hong = vi.spyOn(DonVi.prototype, 'soLieu').mockImplementation(() => {
+      throw new Error('hỏng');
+    });
+    try {
+      await expect(khoiPhuc(dv, ban)).rejects.toThrow();
+      expect(hong).toHaveBeenCalledOnce();
+    } finally {
+      hong.mockRestore();
+    }
+    expect(await doHienTai(dv)).toBe(dv.don_vi);
+    const kp = await khoiPhuc(dv, ban);
+    expect(kp.so_lieu.nhat_ky_cuoi).toBe(cuoi);
+    expect(kp.so_may_thu_hoi).toBe(0);
   });
 
   it('khoá tài khoản khẩn cấp: mọi máy của người đó bị chặn ngay, lệnh không vào, mã đang treo vô hiệu; máy lạ thu hồi TRƯỚC khi mở khoá thì không sống lại', async () => {
