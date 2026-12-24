@@ -1,6 +1,10 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
+
+const MIB: usize = 1024 * 1024;
+/// Chữ ký OLE2 (chép riêng: test không dựa vào hằng của bộ kiểm).
+const OLE_MAGIC: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
 use crate::key::MemoryKeyProvider;
 use crate::model::Document;
 
@@ -104,12 +108,12 @@ fn sanitize_name_cases() {
     let long = format!("{}.pdf", "a".repeat(500));
     let n = sanitize_name(&long).unwrap();
     assert_eq!(n.chars().count(), MAX_NAME_CHARS);
-    assert_eq!(split_ext(&n).map(|x| x.1), Some("pdf"));
+    assert_eq!(n.rsplit_once('.').map(|x| x.1), Some("pdf"));
     // Chữ có dấu 3 byte: trần byte cắt trước trần ký tự, không cắt giữa ký tự.
     let n = sanitize_name(&format!("{}.pdf", "ắ".repeat(500))).unwrap();
     assert!(n.len() <= MAX_NAME_BYTES, "{}", n.len());
     assert_eq!(n.chars().count(), 65 + 4);
-    assert_eq!(split_ext(&n).map(|x| x.1), Some("pdf"));
+    assert_eq!(n.rsplit_once('.').map(|x| x.1), Some("pdf"));
 }
 
 #[test]
@@ -129,39 +133,39 @@ fn confidential_names() {
 
 #[test]
 fn classify_by_magic_and_extension() {
-    assert_eq!(classify("a.pdf", PDF).unwrap().1.mime, "application/pdf");
-    assert_eq!(classify("a.DOCX", &docx()).unwrap().1.ext, "docx");
-    assert_eq!(classify("a.xlsx", &xlsx()).unwrap().1.ext, "xlsx");
-    assert_eq!(classify("a.doc", &doc_ole()).unwrap().1.ext, "doc");
+    assert_eq!(validate("a.pdf", PDF).unwrap().1.mime, "application/pdf");
+    assert_eq!(validate("a.DOCX", &docx()).unwrap().1.ext, "docx");
+    assert_eq!(validate("a.xlsx", &xlsx()).unwrap().1.ext, "xlsx");
+    assert_eq!(validate("a.doc", &doc_ole()).unwrap().1.ext, "doc");
     let xls = ole_of(&[("Root Entry", 5), ("Workbook", 2)]);
-    assert_eq!(classify("a.xls", &xls).unwrap().1.ext, "xls");
-    assert!(classify("a.xls", &ole_of(&[("Root Entry", 5), ("Book", 2)])).is_ok());
-    assert!(classify("a.jpg", &[0xFF, 0xD8, 0xFF, 0xE0, 1]).is_ok());
-    assert!(classify("a.JPEG", &[0xFF, 0xD8, 0xFF, 0xE0, 1]).is_ok());
-    assert!(classify("a.png", PNG).is_ok());
+    assert_eq!(validate("a.xls", &xls).unwrap().1.ext, "xls");
+    assert!(validate("a.xls", &ole_of(&[("Root Entry", 5), ("Book", 2)])).is_ok());
+    assert!(validate("a.jpg", &[0xFF, 0xD8, 0xFF, 0xE0, 1]).is_ok());
+    assert!(validate("a.JPEG", &[0xFF, 0xD8, 0xFF, 0xE0, 1]).is_ok());
+    assert!(validate("a.png", PNG).is_ok());
     // Đuôi không khớp nội dung, đuôi thực thi, tệp rỗng.
-    assert_eq!(classify("a.pdf", &docx()).err(), Some(AttachmentError::BadType));
-    assert_eq!(classify("a.docx", &xlsx()).err(), Some(AttachmentError::BadType));
+    assert_eq!(validate("a.pdf", &docx()).err(), Some(AttachmentError::BadType));
+    assert_eq!(validate("a.docx", &xlsx()).err(), Some(AttachmentError::BadType));
     assert_eq!(
-        classify("a.xls", &doc_ole()).err(),
+        validate("a.xls", &doc_ole()).err(),
         Some(AttachmentError::BadType)
     );
-    assert_eq!(classify("a.doc", &xls).err(), Some(AttachmentError::BadType));
+    assert_eq!(validate("a.doc", &xls).err(), Some(AttachmentError::BadType));
     assert_eq!(
-        classify("a.exe", b"MZ\x90\x00").err(),
-        Some(AttachmentError::BadType)
-    );
-    assert_eq!(
-        classify("a.docx.exe", &docx()).err(),
+        validate("a.exe", b"MZ\x90\x00").err(),
         Some(AttachmentError::BadType)
     );
     assert_eq!(
-        classify("a.js", b"alert(1)").err(),
+        validate("a.docx.exe", &docx()).err(),
         Some(AttachmentError::BadType)
     );
-    assert_eq!(classify("a.pdf", b"").err(), Some(AttachmentError::Empty));
     assert_eq!(
-        classify("Văn bản TỐI MẬT.pdf", PDF).err(),
+        validate("a.js", b"alert(1)").err(),
+        Some(AttachmentError::BadType)
+    );
+    assert_eq!(validate("a.pdf", b"").err(), Some(AttachmentError::Empty));
+    assert_eq!(
+        validate("Văn bản TỐI MẬT.pdf", PDF).err(),
         Some(AttachmentError::Confidential)
     );
 }
@@ -176,10 +180,10 @@ fn only_seven_everyday_kinds() {
     for n in [
         "a.txt", "a.pptx", "a.ppt", "a.odt", "a.ods", "a.docm", "a.xlsm", "a.zip", "a.rtf", "a.svg", "a.html",
     ] {
-        assert_eq!(classify(n, &docx()).err(), Some(AttachmentError::BadType), "{n}");
+        assert_eq!(validate(n, &docx()).err(), Some(AttachmentError::BadType), "{n}");
     }
     assert_eq!(
-        classify("ghi chu.txt", "Nội dung".as_bytes()).err(),
+        validate("ghi chu.txt", "Nội dung".as_bytes()).err(),
         Some(AttachmentError::BadType)
     );
 }
@@ -198,21 +202,21 @@ fn size_caps_per_kind() {
     // Ảnh 10 MiB + 1 byte bị từ chối dù dưới trần chung; PDF quá trần chung bị từ chối trước khi kiểm nội dung.
     let mut img = vec![0_u8; 10 * MIB + 1];
     img[..3].copy_from_slice(&[0xFF, 0xD8, 0xFF]);
-    assert_eq!(classify("anh.jpg", &img).err(), Some(AttachmentError::TooLarge));
+    assert_eq!(validate("anh.jpg", &img).err(), Some(AttachmentError::TooLarge));
     img.truncate(10 * MIB);
-    assert!(classify("anh.jpg", &img).is_ok());
+    assert!(validate("anh.jpg", &img).is_ok());
     let mut ole = doc_ole();
     ole.resize(10 * MIB + 1, 0);
-    assert_eq!(classify("a.doc", &ole).err(), Some(AttachmentError::TooLarge));
+    assert_eq!(validate("a.doc", &ole).err(), Some(AttachmentError::TooLarge));
     let big = vec![b'%'; MAX_FILE_BYTES + 1];
-    assert_eq!(classify("a.pdf", &big).err(), Some(AttachmentError::TooLarge));
+    assert_eq!(validate("a.pdf", &big).err(), Some(AttachmentError::TooLarge));
 }
 
 #[test]
 fn pdf_structure_and_active_content() {
     // Thiếu %%EOF ở cuối (cụt/ghép) ⇒ không nhận.
     assert_eq!(
-        classify("a.pdf", b"%PDF-1.7\n1 0 obj\n").err(),
+        validate("a.pdf", b"%PDF-1.7\n1 0 obj\n").err(),
         Some(AttachmentError::BadType)
     );
     for bad in [
@@ -228,7 +232,7 @@ fn pdf_structure_and_active_content() {
         pdf.extend_from_slice(bad);
         pdf.extend_from_slice(b"\n%%EOF\n");
         assert_eq!(
-            classify("a.pdf", &pdf).err(),
+            validate("a.pdf", &pdf).err(),
             Some(AttachmentError::ActiveContent),
             "{}",
             String::from_utf8_lossy(bad)
@@ -236,7 +240,7 @@ fn pdf_structure_and_active_content() {
     }
     // Tên gần giống không bị tính.
     let ok = b"%PDF-1.7\n/JSON /Launcher /JavaScripts\n%%EOF";
-    assert!(classify("a.pdf", ok).is_ok());
+    assert!(validate("a.pdf", ok).is_ok());
     // Tệp nhúng không có /Type /EmbeddedFile (chỉ cây tên), biểu mẫu XFA, mở tài liệu nhúng, nhập dữ liệu.
     for bad in [
         &b"/Names << /EmbeddedFiles 3 0 R >>"[..],
@@ -248,7 +252,7 @@ fn pdf_structure_and_active_content() {
         pdf.extend_from_slice(bad);
         pdf.extend_from_slice(b"\n%%EOF\n");
         assert_eq!(
-            classify("a.pdf", &pdf).err(),
+            validate("a.pdf", &pdf).err(),
             Some(AttachmentError::ActiveContent)
         );
     }
@@ -272,26 +276,26 @@ fn pdf_binary_stream_is_not_scanned() {
         b"/Type /XObject /Subtype /Image /Filter /DCTDecode /Length 30",
         noisy,
     );
-    assert!(classify("a.pdf", &img).is_ok());
+    assert!(validate("a.pdf", &img).is_ok());
     let flate = pdf_with_stream(b"/Filter [/FlateDecode] /Length 30", noisy);
-    assert!(classify("a.pdf", &flate).is_ok());
+    assert!(validate("a.pdf", &flate).is_ok());
     // Dữ liệu luồng thường không bị quét; luồng đối tượng /ObjStm KHÔNG nén thì có; tên sau `endstream` vẫn bị quét.
-    assert!(classify("a.pdf", &pdf_with_stream(b"/Length 14", b"/S /JavaScript")).is_ok());
+    assert!(validate("a.pdf", &pdf_with_stream(b"/Length 14", b"/S /JavaScript")).is_ok());
     let objstm = pdf_with_stream(b"/Type /ObjStm /N 1 /First 4 /Length 20", b"3 0 << /S /Launch >>");
     assert_eq!(
-        classify("a.pdf", &objstm).err(),
+        validate("a.pdf", &objstm).err(),
         Some(AttachmentError::ActiveContent)
     );
     let packed = pdf_with_stream(
         b"/Type /ObjStm /Filter /FlateDecode /Length 6",
         b"/JS\x00\x01\x02",
     );
-    assert!(classify("a.pdf", &packed).is_ok());
+    assert!(validate("a.pdf", &packed).is_ok());
     let mut after = pdf_with_stream(b"/Filter /FlateDecode", b"\x00\x01");
     let at = after.len() - 6;
     after.splice(at..at, b"3 0 obj << /S /Launch >> endobj\n".iter().copied());
     assert_eq!(
-        classify("a.pdf", &after).err(),
+        validate("a.pdf", &after).err(),
         Some(AttachmentError::ActiveContent)
     );
     // Rà độc lập lượt 2: `/Filter stream` trong ghi chú hoặc chuỗi không được làm bỏ qua đối tượng thật ở sau.
@@ -300,12 +304,12 @@ fn pdf_binary_stream_is_not_scanned() {
         b"%PDF-1.7\n9 0 obj (/Filter stream\n) endobj\n1 0 obj << /S /Launch >> endobj\n2 0 obj (endstream) endobj\n%%EOF",
         b"%PDF-1.7\n9 0 obj << /Filter /F >> (x) stream\n1 0 obj << /S /Launch >> endobj\nendstream\n%%EOF",
     ] {
-        assert_eq!(classify("a.pdf", evil).err(), Some(AttachmentError::ActiveContent));
+        assert_eq!(validate("a.pdf", evil).err(), Some(AttachmentError::ActiveContent));
     }
     // Chuỗi (kể cả chuỗi đã mã hoá của PDF đặt mật khẩu, ngoặc lồng, ký tự thoát) không bị quét tên.
     let strings =
         b"%PDF-1.7\n1 0 obj << /Title (a /JS b \\) (c) /JS) /Author (x\xff/Launch\x00) >> endobj\n%%EOF";
-    assert!(classify("a.pdf", strings).is_ok());
+    assert!(validate("a.pdf", strings).is_ok());
     // 2 MiB byte giả ngẫu nhiên trong luồng nén: luôn nhận.
     let mut x: u32 = 0x1234_5678;
     let random: Vec<u8> = (0..2 * MIB)
@@ -316,7 +320,7 @@ fn pdf_binary_stream_is_not_scanned() {
             x.to_le_bytes()[0]
         })
         .collect();
-    assert!(classify("a.pdf", &pdf_with_stream(b"/Filter /DCTDecode", &random)).is_ok());
+    assert!(validate("a.pdf", &pdf_with_stream(b"/Filter /DCTDecode", &random)).is_ok());
 }
 
 #[test]
@@ -328,17 +332,17 @@ fn ooxml_structure_and_active_content() {
         zip_of(&["META-INF/MANIFEST.MF", "a.class"]),
         b"PK\x03\x04\x14\x00\x06\x00rest".to_vec(),
     ] {
-        assert_eq!(classify("a.docx", &bad).err(), Some(AttachmentError::BadType));
+        assert_eq!(validate("a.docx", &bad).err(), Some(AttachmentError::BadType));
     }
     // Macro VBA (.docm/.xlsm đổi đuôi), ActiveX.
     let docm = zip_of(&["[Content_Types].xml", "word/document.xml", "word/vbaProject.bin"]);
     assert_eq!(
-        classify("a.docx", &docm).err(),
+        validate("a.docx", &docm).err(),
         Some(AttachmentError::ActiveContent)
     );
     let xlsm = zip_of(&["[Content_Types].xml", "xl/workbook.xml", "xl/vbaProject.bin"]);
     assert_eq!(
-        classify("a.xlsx", &xlsm).err(),
+        validate("a.xlsx", &xlsm).err(),
         Some(AttachmentError::ActiveContent)
     );
     let ax = zip_of(&[
@@ -347,14 +351,14 @@ fn ooxml_structure_and_active_content() {
         "word/activeX/activeX1.xml",
     ]);
     assert_eq!(
-        classify("a.docx", &ax).err(),
+        validate("a.docx", &ax).err(),
         Some(AttachmentError::ActiveContent)
     );
     // Macro Excel 4.0 (XLM) ở OOXML, tên mục dùng `\\`.
     for m in ["xl/macrosheets/sheet1.xml", "xl/intlmacrosheets/sheet1.xml"] {
         let z = zip_of(&["[Content_Types].xml", "xl/workbook.xml", m]);
         assert_eq!(
-            classify("a.xlsx", &z).err(),
+            validate("a.xlsx", &z).err(),
             Some(AttachmentError::ActiveContent),
             "{m}"
         );
@@ -365,33 +369,33 @@ fn ooxml_structure_and_active_content() {
         "word\\activeX\\activeX1.xml",
     ]);
     assert_eq!(
-        classify("a.docx", &bs).err(),
+        validate("a.docx", &bs).err(),
         Some(AttachmentError::ActiveContent)
     );
     // Bộ định vị ZIP64 ngay trước EOCD ⇒ không nhận.
     let mut z64 = docx();
     let n = z64.len();
     z64.splice(n - 22..n - 22, b"PK\x06\x07".iter().copied().chain([0_u8; 16]));
-    assert_eq!(classify("a.docx", &z64).err(), Some(AttachmentError::BadType));
+    assert_eq!(validate("a.docx", &z64).err(), Some(AttachmentError::BadType));
     // EOCD khai quá số mục ⇒ từ chối trước khi phân tích thư mục trung tâm.
     let mut lie = docx();
     let n = lie.len();
     lie[n - 12..n - 10].copy_from_slice(&u16::MAX.to_le_bytes());
     lie[n - 10..n - 8].copy_from_slice(&u16::MAX.to_le_bytes());
-    assert_eq!(classify("a.docx", &lie).err(), Some(AttachmentError::BadType));
+    assert_eq!(validate("a.docx", &lie).err(), Some(AttachmentError::BadType));
     // Đối tượng nhúng thường (bảng Excel trong Word) vẫn nhận.
     let emb = zip_of(&[
         "[Content_Types].xml",
         "word/document.xml",
         "word/embeddings/oleObject1.bin",
     ]);
-    assert!(classify("a.docx", &emb).is_ok());
+    assert!(validate("a.docx", &emb).is_ok());
     // Quá số mục.
     let names: Vec<String> = (0..=MAX_ZIP_ENTRIES).map(|i| format!("word/m{i}.xml")).collect();
     let mut many: Vec<&str> = vec!["[Content_Types].xml"];
     many.extend(names.iter().map(String::as_str));
     assert_eq!(
-        classify("a.docx", &zip_of(&many)).err(),
+        validate("a.docx", &zip_of(&many)).err(),
         Some(AttachmentError::BadType)
     );
 }
@@ -401,13 +405,13 @@ fn ole_macros_and_lookalike_text() {
     let with = |extra: &str| ole_of(&[("Root Entry", 5), ("WordDocument", 2), (extra, 1)]);
     for m in ["Macros", "_VBA_PROJECT_CUR", "VBA"] {
         assert_eq!(
-            classify("a.doc", &with(m)).err(),
+            validate("a.doc", &with(m)).err(),
             Some(AttachmentError::ActiveContent),
             "{m}"
         );
     }
     assert_eq!(
-        classify(
+        validate(
             "a.xls",
             &ole_of(&[("Root Entry", 5), ("Workbook", 2), ("_VBA_PROJECT_CUR", 1)])
         )
@@ -419,26 +423,26 @@ fn ole_macros_and_lookalike_text() {
     let units: Vec<u8> = "xem Macros".encode_utf16().flat_map(u16::to_le_bytes).collect();
     text.extend_from_slice(&[0; 7]);
     text.extend_from_slice(&units);
-    assert!(classify("a.doc", &text).is_ok());
+    assert!(validate("a.doc", &text).is_ok());
     // Mục `Macros` khai sai độ dài tên vẫn bị bắt.
     let mut lying = with("Macros");
     let last = lying.len() - 128;
     lying[last + 64] = 0x7E;
     assert_eq!(
-        classify("a.doc", &lying).err(),
+        validate("a.doc", &lying).err(),
         Some(AttachmentError::ActiveContent)
     );
     // OLE phiên bản 4 (cung 4096 byte): thư mục ở 4096 + k*4096, vẫn căn 128.
     let mut v4 = ole_of(&[]);
     v4.resize(4096, 0);
     v4.extend_from_slice(&ole_of(&[("Root Entry", 5), ("WordDocument", 2), ("Macros", 1)])[512..]);
-    assert_eq!(classify("a.doc", &v4).err(), Some(AttachmentError::ActiveContent));
+    assert_eq!(validate("a.doc", &v4).err(), Some(AttachmentError::ActiveContent));
     v4.truncate(4096 + 256);
-    assert!(classify("a.doc", &v4).is_ok());
+    assert!(validate("a.doc", &v4).is_ok());
     // .docx có mật khẩu (vỏ OLE) ⇒ không nhận.
     let enc = ole_of(&[("Root Entry", 5), ("EncryptedPackage", 2)]);
-    assert_eq!(classify("a.docx", &enc).err(), Some(AttachmentError::BadType));
-    assert_eq!(classify("a.doc", &enc).err(), Some(AttachmentError::BadType));
+    assert_eq!(validate("a.docx", &enc).err(), Some(AttachmentError::BadType));
+    assert_eq!(validate("a.doc", &enc).err(), Some(AttachmentError::BadType));
 }
 
 #[test]
@@ -583,4 +587,139 @@ fn migration_v6_maps_priority_by_label() {
         .map(|id| s.get::<Document>(id).unwrap().unwrap().data.priority)
         .collect();
     assert_eq!(got, vec![0, 1, 1]);
+}
+
+/// Thư mục trung tâm quá lớn, hoặc khai cỡ nhỏ mà đầu thư mục nằm xa cuối tệp ⇒ từ chối trước khi phân tích.
+#[test]
+fn thu_muc_zip_qua_lon_bi_tu_choi() {
+    let ok = docx();
+    assert!(validate("a.docx", &ok).is_ok());
+    let at = ok.windows(4).rposition(|w| w == b"PK\x05\x06").unwrap();
+
+    let mut khai_lon = ok.clone();
+    khai_lon.splice(at + 12..at + 16, 3_000_000_u32.to_le_bytes());
+    assert_eq!(
+        validate("a.docx", &khai_lon).unwrap_err(),
+        AttachmentError::BadType
+    );
+
+    let mut khai_gian = ok[..at].to_vec();
+    khai_gian.resize(at + 3 * MIB, 0);
+    khai_gian.extend_from_slice(&ok[at..]);
+    assert_eq!(
+        validate("a.docx", &khai_gian).unwrap_err(),
+        AttachmentError::BadType
+    );
+}
+
+/// `zip` lùi về EOCD trước khi EOCD cuối không dùng được ⇒ bộ kiểm có thể nhìn thư mục sạch trong khi trình đọc khác thấy macro.
+#[test]
+fn eocd_cuoi_khong_nhat_quan_bi_tu_choi() {
+    let sach = docx();
+    let macro_ = zip_of(&["[Content_Types].xml", "word/document.xml", "word/vbaProject.bin"]);
+    // ZIP sạch, nối ZIP có macro (đã dời địa chỉ thư mục), EOCD cuối khai đĩa số `dia`.
+    let noi = |dia: u16| {
+        let mut b = [sach.as_slice(), macro_.as_slice()].concat();
+        let at = b.len() - 22;
+        let start = u32::from_le_bytes([b[at + 16], b[at + 17], b[at + 18], b[at + 19]]);
+        let moi = start + u32::try_from(sach.len()).unwrap();
+        b.splice(at + 16..at + 20, moi.to_le_bytes());
+        b.splice(at + 4..at + 6, dia.to_le_bytes());
+        b
+    };
+    assert!(validate("a.docx", &noi(0)).is_err());
+    assert_eq!(validate("a.docx", &noi(1)).err(), Some(AttachmentError::BadType));
+
+    // EOCD rỗng nối sau tệp sạch; byte thừa sau EOCD; ghi chú khai dài hơn tệp.
+    let mut rong = sach.clone();
+    rong.extend_from_slice(b"PK\x05\x06");
+    rong.extend_from_slice(&[0; 18]);
+    let mut thua = sach.clone();
+    thua.push(0);
+    let mut ghi_chu = sach.clone();
+    let n = ghi_chu.len();
+    ghi_chu[n - 2] = 9;
+    for b in [&rong, &thua, &ghi_chu] {
+        assert_eq!(validate("a.docx", b).err(), Some(AttachmentError::BadType));
+    }
+
+    // Ghi chú cuối tệp khai đúng độ dài vẫn nhận.
+    ghi_chu.extend_from_slice(b"ghi chu 9");
+    assert!(validate("a.docx", &ghi_chu).is_ok());
+}
+
+/// Cùng một thư mục nhưng hai trình đọc thấy hai danh sách mục: số mục khai thiếu, mục trùng tên, tên thay thế, EOCD lồng trong ghi chú.
+#[test]
+fn danh_sach_muc_zip_mo_ho_bi_tu_choi() {
+    let u16_le = |n: usize| u16::try_from(n).unwrap().to_le_bytes();
+    let macro_ = zip_of(&["[Content_Types].xml", "word/document.xml", "word/vbaProject.bin"]);
+    let at = macro_.len() - 22;
+
+    let mut khai_thieu = macro_.clone();
+    khai_thieu.splice(at + 8..at + 12, [2, 0, 2, 0]);
+    assert_eq!(
+        validate("a.docx", &khai_thieu).err(),
+        Some(AttachmentError::BadType)
+    );
+
+    // Hai mục cùng tên: đổi tên mục thứ ba (cùng độ dài) thành tên mục thứ hai, ở cả đầu mục cục bộ lẫn thư mục.
+    let trung = zip_of(&["[Content_Types].xml", "word/document.xml", "word/documenT.xml"]);
+    let ten: Vec<usize> = (0..trung.len() - 17)
+        .filter(|&i| &trung[i..i + 17] == b"word/documenT.xml")
+        .collect();
+    let mut trung_ten = trung.clone();
+    for i in ten {
+        trung_ten[i + 12] = b't';
+    }
+    assert!(validate("a.docx", &trung).is_ok());
+    assert_eq!(
+        validate("a.docx", &trung_ten).err(),
+        Some(AttachmentError::BadType)
+    );
+
+    // Tên gốc là macro, trường phụ 0x7075 khai tên khác. Mục cuối của thư mục kết thúc sát EOCD nên chèn ngay trước EOCD.
+    let goc = b"word/vbaProject.bin";
+    let muc = at - 46 - goc.len();
+    assert_eq!(&macro_[muc..muc + 4], b"PK\x01\x02");
+    let mut phu = vec![0x75, 0x70];
+    phu.extend_from_slice(&u16_le(5 + 12));
+    phu.push(1);
+    phu.extend_from_slice(&crc32(goc).to_le_bytes());
+    phu.extend_from_slice(b"word/anh.bin");
+    let mut doi_ten = macro_.clone();
+    doi_ten.splice(muc + 30..muc + 32, u16_le(phu.len()));
+    let size = u32::from_le_bytes([macro_[at + 12], macro_[at + 13], macro_[at + 14], macro_[at + 15]]);
+    doi_ten.splice(
+        at + 12..at + 16,
+        (size + u32::try_from(phu.len()).unwrap()).to_le_bytes(),
+    );
+    doi_ten.splice(at..at, phu);
+    assert_eq!(
+        validate("a.docx", &doi_ten).err(),
+        Some(AttachmentError::ActiveContent)
+    );
+
+    // Ghi chú của ZIP có macro chứa một thư mục sạch kèm EOCD hợp lệ.
+    let sach = docx();
+    let e = sach.len() - 22;
+    let start = u32::from_le_bytes([sach[e + 16], sach[e + 17], sach[e + 18], sach[e + 19]]) as usize;
+    let mut ghi_chu = sach[start..].to_vec();
+    let k = ghi_chu.len();
+    ghi_chu.splice(k - 6..k - 2, u32::try_from(macro_.len()).unwrap().to_le_bytes());
+    let mut long = macro_.clone();
+    long.splice(at + 20..at + 22, u16_le(ghi_chu.len()));
+    long.extend_from_slice(&ghi_chu);
+    assert_eq!(validate("a.docx", &long).err(), Some(AttachmentError::BadType));
+}
+
+fn crc32(b: &[u8]) -> u32 {
+    !b.iter().fold(!0_u32, |c, &x| {
+        (0..8).fold(c ^ u32::from(x), |c, _| {
+            if c & 1 == 1 {
+                (c >> 1) ^ 0xEDB8_8320
+            } else {
+                c >> 1
+            }
+        })
+    })
 }

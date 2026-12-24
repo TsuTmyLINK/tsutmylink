@@ -1,0 +1,16 @@
+[package]
+name = "tmylink-attachment"
+description = "Bộ kiểm tệp đính kèm dùng chung app và máy chủ (ADR-0017): loại, cấu trúc, tên, dấu hiệu mật"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+unicode-normalization.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

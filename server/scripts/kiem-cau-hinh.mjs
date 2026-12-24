@@ -21,7 +21,8 @@ if (i >= 0 && deploy !== 'production' && deploy !== 'staging') loi.push('--deplo
 const TAI_KHOAN = '9541f44e84433a32b013ec31bae14848';
 const KHOA_AGE = /^age1[02-9ac-hj-np-z]{58}$/;
 if (cfg.account_id !== TAI_KHOAN) loi.push(`account_id phải là tài khoản ghim ${TAI_KHOAN}`);
-if (cfg.migrations?.[0]?.new_sqlite_classes?.[0] !== 'DonVi') loi.push('migrations: DonVi phải là lớp Durable Object lưu trữ SQLite');
+const MIGRATIONS = [{ tag: 'v1', new_sqlite_classes: ['DonVi'] }, { tag: 'v2', new_sqlite_classes: ['XuLyTep'] }];
+if (JSON.stringify(cfg.migrations) !== JSON.stringify(MIGRATIONS)) loi.push('migrations phải đúng: v1 DonVi, v2 XuLyTep (đều SQLite) - thêm lớp thì sửa cả cổng này');
 
 const st = cfg.env?.staging;
 if (st === undefined) loi.push('thiếu env.staging');
@@ -42,6 +43,9 @@ for (const [ten, c] of Object.entries(moiTruong)) {
   if (!('SAO_LUU_NGUOI_NHAN' in v)) loi.push(`${ten}: thiếu vars.SAO_LUU_NGUOI_NHAN (khoá công khai age)`);
   if (v.SAO_LUU_NGUOI_NHAN && !KHOA_AGE.test(v.SAO_LUU_NGUOI_NHAN)) loi.push(`${ten}: SAO_LUU_NGUOI_NHAN phải là khoá CÔNG KHAI age (age1...), không bao giờ khoá riêng`);
   if (c.durable_objects?.bindings?.[0]?.class_name !== 'DonVi' || c.durable_objects.bindings[0].name !== 'DON_VI') loi.push(`${ten}: thiếu binding DON_VI ⇒ DonVi`);
+  if (ten !== 'production' && 'migrations' in c) loi.push(`${ten}: không khai đè migrations (dùng chung cấp trên cùng)`);
+  if (c.durable_objects?.bindings?.length !== 2) loi.push(`${ten}: đúng hai binding Durable Object`);
+  if (c.durable_objects?.bindings?.[1]?.class_name !== 'XuLyTep' || c.durable_objects.bindings[1].name !== 'XU_LY_TEP') loi.push(`${ten}: thiếu binding XU_LY_TEP ⇒ XuLyTep`);
   if (c.d1_databases?.length !== 1) loi.push(`${ten}: đúng một D1`);
   if (c.r2_buckets?.length !== 1 || c.r2_buckets[0].binding !== 'SAO_LUU') loi.push(`${ten}: đúng một R2 SAO_LUU`);
   const rl = (c.ratelimits ?? []).map((r) => r.name).sort().join(',');

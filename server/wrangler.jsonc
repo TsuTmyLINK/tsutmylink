@@ -13,8 +13,8 @@
   "preview_urls": false,
   "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
   "routes": [{ "pattern": "api-tmylink.tsumind.com", "custom_domain": true }],
-  "durable_objects": { "bindings": [{ "name": "DON_VI", "class_name": "DonVi" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DonVi"] }],
+  "durable_objects": { "bindings": [{ "name": "DON_VI", "class_name": "DonVi" }, { "name": "XU_LY_TEP", "class_name": "XuLyTep" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DonVi"] }, { "tag": "v2", "new_sqlite_classes": ["XuLyTep"] }],
   "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-api", "database_id": "", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "SAO_LUU", "bucket_name": "tsutmylink-api-saoluu" }],
   // `SAO_LUU_NGUOI_NHAN`: khoá CÔNG KHAI age (age1...). Khoá riêng KHÔNG ở máy chủ (ADR-0022 mục 2.9). Trống ⇒ deploy bị từ chối.
@@ -35,7 +35,7 @@
       "preview_urls": false,
       "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
       "routes": [{ "pattern": "api-thu-tmylink.tsumind.com", "custom_domain": true }],
-      "durable_objects": { "bindings": [{ "name": "DON_VI", "class_name": "DonVi" }] },
+      "durable_objects": { "bindings": [{ "name": "DON_VI", "class_name": "DonVi" }, { "name": "XU_LY_TEP", "class_name": "XuLyTep" }] },
       "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-api-thu", "database_id": "066ac46b-b045-430c-a400-30757f330767", "migrations_dir": "migrations" }],
       "r2_buckets": [{ "binding": "SAO_LUU", "bucket_name": "tsutmylink-api-saoluu-thu" }],
       // Khoá age CÔNG KHAI riêng của staging; khoá riêng ở máy vận hành (~/.config/tsumind/tsutmylink-api-thu.env). Bucket hết hạn 14 ngày.

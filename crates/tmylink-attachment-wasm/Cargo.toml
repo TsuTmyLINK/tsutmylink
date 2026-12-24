@@ -1,0 +1,26 @@
+[package]
+name = "tmylink-attachment-wasm"
+description = "Vỏ WASM của tmylink-attachment cho máy chủ đơn vị (ABI C tối giản, không wasm-bindgen)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tmylink-attachment.workspace = true
+
+# Không kế thừa lint của workspace: xuất hàm ra WASM cần `no_mangle` (tính là `unsafe_code`). Không có khối `unsafe` nào.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+doc_markdown = "allow"

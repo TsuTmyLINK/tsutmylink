@@ -9,10 +9,10 @@ name: API
 on:
   push:
     branches: [main]
-    paths: ["server/**", "docs/api/quyen.json", ".github/workflows/api.yml"]
+    paths: ["server/**", "docs/api/quyen.json", "crates/tmylink-attachment/**", "crates/tmylink-attachment-wasm/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".github/workflows/api.yml"]
   pull_request:
     branches: [main]
-    paths: ["server/**", "docs/api/quyen.json", ".github/workflows/api.yml"]
+    paths: ["server/**", "docs/api/quyen.json", "crates/tmylink-attachment/**", "crates/tmylink-attachment-wasm/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".github/workflows/api.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,8 @@ jobs:
     name: Kiểm API
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      kiem_tep: ${{ steps.wasm.outputs.kiem_tep }}
     defaults:
       run:
         working-directory: server
@@ -44,6 +46,11 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Dựng bộ kiểm tệp (WASM từ lõi Rust)
+        id: wasm
+        run: |
+          rustup target add wasm32-unknown-unknown
+          npm run build:wasm
       - name: Bất biến cấu hình (workers_dev/preview_urls tắt, staging tách production, không khoá thử trong vars, không cron)
         run: node scripts/kiem-cau-hinh.mjs
       - name: Typecheck (strict)
@@ -93,6 +100,12 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Dựng bộ kiểm tệp (WASM từ lõi Rust)
+        env:
+          KIEM_TEP_SHA256: ${{ needs.kiem.outputs.kiem_tep }}
+        run: |
+          rustup target add wasm32-unknown-unknown
+          npm run build:wasm
       - run: node scripts/kiem-cau-hinh.mjs --deploy staging
       - name: Áp migration D1 + deploy
         env:
@@ -138,6 +151,12 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Dựng bộ kiểm tệp (WASM từ lõi Rust)
+        env:
+          KIEM_TEP_SHA256: ${{ needs.kiem.outputs.kiem_tep }}
+        run: |
+          rustup target add wasm32-unknown-unknown
+          npm run build:wasm
       - name: Cấu hình đủ để deploy (database_id, khoá công khai sao lưu không trống)
         run: node scripts/kiem-cau-hinh.mjs --deploy production
       - name: Áp migration D1 + deploy

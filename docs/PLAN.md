@@ -1088,7 +1088,14 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 **Nghiệm thu**: lãnh đạo bấm Đôn đốc ⇒ điện thoại Android đang đóng app hiện thông báo trong < 10 giây (trên staging), trạng thái "đã tới" về
 máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonnet
 
-### Phase TT6 - Tệp đính kèm trên máy chủ
+### Phase TT6 - Tệp đính kèm trên máy chủ - 🟡 mốc A1 đang làm (nhánh `tt6/moc-a-tep-may-chu`)
+
+> Chia mốc: **A1** bộ kiểm dùng chung (crate `tmylink-attachment` + vỏ WASM), mã hoá theo khối, Durable Object tính toán `XuLyTep`, đường đo
+> `/thu/do-tep` ở staging (xác nhận tệp 30 MiB lọt hạn CPU gói Free TRƯỚC khi dựng phần còn lại; đo cả nhiều tệp song song - nhiều DO có thể
+> chung 128 MB, kết quả quyết định A2 dùng một `XuLyTep` mỗi đơn vị hay dùng chung có trần).
+> A2 phải có trước khi mở `PUT`: tốc độ tải lên tối thiểu, mỗi tài khoản một tệp đang gửi, hạn chờ trong hàng (rà độc lập PR #174, TB2). **A2** DEK/KEK, R2, `PUT`/`GET /v1/tep/{id}`,
+> lệnh `xoa_tep`, trần đơn vị, đồng bộ loại `tep`, nghiệm thu staging. **B** lõi app: tải lên/xuống, bản đệm tệp mã hoá. **C** giao diện.
+> Không đạt hạn CPU ở A1 ⇒ dừng, trình chủ dự án phương án (Workers Paid hoặc hạ trần cỡ tệp).
 
 - [ ] Dựng `attachment::validate` (Rust) sang WebAssembly cho Worker; tải lên theo luồng qua Worker, kiểm ADR-0017 ở máy chủ, mã hoá
   AES-256-GCM với DEK đơn vị bọc bởi KEK; trần đơn vị 5 GiB
