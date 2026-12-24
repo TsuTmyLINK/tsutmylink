@@ -205,7 +205,8 @@ final class FakeUnitActivator implements UnitActivator {
   Future<bool> hasLocalData() async => await storage.read(UnitSecretKeys.profile) != null;
 
   @override
-  Future<void> finishInterruptedWipe() async {}
+  Future<void> finishInterruptedWipe() async => finished++;
+  int finished = 0;
 
   @override
   Future<UnitProfile> confirm() async {

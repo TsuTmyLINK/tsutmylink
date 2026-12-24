@@ -87,7 +87,7 @@ export type KetQuaKichHoat =
   | { ok: true; tai_khoan: { id: string; ho_ten: string; chuc_vu: string; vai_tro: VaiTro; bo_phan: string | null }; don_vi: { id: string; ten: string } }
   | { ok: false; loi: 'ma_khong_hop_le' | 'du_lieu_sai' | 'qua_nhieu_thiet_bi' | 'tam_ngung' };
 
-export type KetQuaPhien = { ok: true; tai_khoan: string; vai_tro: VaiTro; seq_hien_tai: number } | { ok: false; loi: 'thu_hoi' | 'chu_ky_sai' };
+export type KetQuaPhien = { ok: true; tai_khoan: string; vai_tro: VaiTro; seq_hien_tai: number } | { ok: false; loi: 'thu_hoi' | 'tam_ngung' | 'chu_ky_sai' };
 
 // Kết quả lệnh quản trị + việc Worker phải làm tiếp ở D1 (định tuyến mã, đánh dấu thu hồi, huỷ phiên).
 export type KetQuaQuanTri =
@@ -306,6 +306,12 @@ export class DonVi extends DurableObject<Env> {
 
   private idDonVi(): string | null {
     return this.sql.exec<{ id: string }>('SELECT id FROM don_vi').toArray()[0]?.id ?? null;
+  }
+
+  // Không tìm thấy thiết bị. DO trống (mất sạch dữ liệu, chưa khôi phục) ⇒ `tam_ngung`: `thu_hoi` làm app tự xoá bản đệm và việc chưa gửi, có thể
+  // là bản duy nhất còn lại của việc trong ngày.
+  private vangMat(): 'thu_hoi' | 'tam_ngung' {
+    return this.idDonVi() === null ? 'tam_ngung' : 'thu_hoi';
   }
 
   private ganTen(doTen: string): void {
@@ -812,7 +818,7 @@ export class DonVi extends DurableObject<Env> {
 
   apLenh(thietBi: string, lo: Lenh[]): TraLo {
     const nguoi = this.nguoiCuaThietBi(thietBi);
-    if (nguoi === null) return { ok: false, loi: 'thu_hoi' };
+    if (nguoi === null) return { ok: false, loi: this.vangMat() };
     if (this.dangNiemPhong()) return { ok: false, loi: 'tam_ngung' };
     // Vượt trần ⇒ từ chối cả lô trước khi ghi bất cứ thứ gì (app giữ hàng đợi và thử lại).
     const d = this.demLenh(thietBi);
@@ -1337,7 +1343,7 @@ export class DonVi extends DurableObject<Env> {
   async giuChoTep(thietBi: string, t: { id: string; van_ban: string; ten: string; co: number; sha256: string }): Promise<KetQuaGiuCho> {
     const nguoiDau = this.nguoiCuaThietBi(thietBi);
     const donVi = this.idDonVi();
-    if (nguoiDau === null || donVi === null) return { ok: false, ma: 'thu_hoi' };
+    if (nguoiDau === null || donVi === null) return { ok: false, ma: this.vangMat() };
     if (this.quaTuChoi(this.demLenh(thietBi))) return { ok: false, ma: 'qua_nhieu' };
     try {
       // `await` duy nhất trước khi giữ chỗ; danh tính đọc LẠI sau đó, rồi chạy liền một mạch tới hết giao dịch.
@@ -1430,7 +1436,7 @@ export class DonVi extends DurableObject<Env> {
   async moTep(thietBi: string, id: string): Promise<KetQuaMoTep> {
     const nguoiDau = this.nguoiCuaThietBi(thietBi);
     const donVi = this.idDonVi();
-    if (nguoiDau === null || donVi === null) return { ok: false, ma: 'thu_hoi' };
+    if (nguoiDau === null || donVi === null) return { ok: false, ma: this.vangMat() };
     if (this.quaTuChoi(this.demLenh(thietBi))) return { ok: false, ma: 'qua_nhieu' };
     try {
       const boc = await this.layBocDek(donVi);
@@ -1688,7 +1694,7 @@ export class DonVi extends DurableObject<Env> {
 
   keoThayDoi(thietBi: string, tu: number, gioiHan: number): KetQuaKeo {
     const nguoi = this.nguoiCuaThietBi(thietBi);
-    if (nguoi === null) return { ok: false, loi: 'thu_hoi' };
+    if (nguoi === null) return { ok: false, loi: this.vangMat() };
     return this.keo(nguoi, tu, Math.min(Math.max(gioiHan, 1), TRANG_KEO));
   }
 
@@ -1702,7 +1708,7 @@ export class DonVi extends DurableObject<Env> {
   // `seq` - vô hại vì app kéo `thay-doi` từ `seq` sau đó (áp theo `version`).
   anhChup(thietBi: string, conTro: ConTroAnh | null, gioiHan: number, tranKyTu = TRANG_ANH_KY_TU): KetQuaAnh {
     const nguoi = this.nguoiCuaThietBi(thietBi);
-    if (nguoi === null) return { ok: false, loi: 'thu_hoi' };
+    if (nguoi === null) return { ok: false, loi: this.vangMat() };
     const seq = conTro?.s ?? this.seqHienTai();
     if (seq > this.seqHienTai()) return { ok: false, loi: 'du_lieu_sai' };
     // Quyền của chính người hỏi đổi giữa các trang ⇒ làm lại từ đầu.
@@ -1759,7 +1765,7 @@ export class DonVi extends DurableObject<Env> {
     const het = Number(req.headers.get('x-het-han'));
     const tu = Number(url.searchParams.get('tu'));
     if (!Number.isSafeInteger(het) || !Number.isSafeInteger(tu) || tu < 0) return loi('du_lieu_sai');
-    if (this.nguoiCuaThietBi(tb) === null) return loi('thu_hoi');
+    if (this.nguoiCuaThietBi(tb) === null) return loi(this.vangMat());
     if (this.dangNiemPhong()) return loi('tam_ngung', undefined, { 'retry-after': '30' });
     const cu = this.ctx
       .getWebSockets(tb)
@@ -2175,7 +2181,7 @@ export class DonVi extends DurableObject<Env> {
         thietBi,
       )
       .toArray()[0];
-    if (r === undefined) return { ok: false, loi: 'thu_hoi' };
+    if (r === undefined) return { ok: false, loi: this.vangMat() };
     const khoa = await nhapKhoaCongKhai(r['khoa_cong_khai']);
     const dung = khoa !== null && (await kiemChuKy(khoa, duLieu, chuKy));
     const idTk = sv(r['id']);

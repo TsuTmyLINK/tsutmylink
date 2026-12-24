@@ -19,7 +19,7 @@ export type PhanTu =
 
 export type KetQuaKeo =
   | { ok: true; thay_doi: PhanTu[]; den: number; con_nua: boolean }
-  | { ok: false; loi: 'thu_hoi' | 'can_tai_lai' | 'du_lieu_sai' };
+  | { ok: false; loi: 'thu_hoi' | 'tam_ngung' | 'can_tai_lai' | 'du_lieu_sai' };
 
 export interface ConTroAnh {
   // seq của ảnh chụp (cố định từ trang đầu), loại đang đọc (chỉ số trong KIEU_DONG_BO), id cuối đã đọc.
@@ -30,7 +30,7 @@ export interface ConTroAnh {
 
 export type KetQuaAnh =
   | { ok: true; ban_ghi: Extract<PhanTu, { loai: 'ban_ghi' }>[]; seq: number; tiep: ConTroAnh | null }
-  | { ok: false; loi: 'thu_hoi' | 'can_tai_lai' | 'du_lieu_sai' };
+  | { ok: false; loi: 'thu_hoi' | 'tam_ngung' | 'can_tai_lai' | 'du_lieu_sai' };
 
 // Gắn vào từng WebSocket (serializeAttachment - còn sau khi DO ngủ đông).
 export interface GanWs {

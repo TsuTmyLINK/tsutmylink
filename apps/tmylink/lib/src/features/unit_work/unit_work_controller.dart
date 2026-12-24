@@ -3,7 +3,8 @@
 
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
 import '../../services/unit_mode.dart';
 import '../../services/unit_repository.dart';
@@ -144,6 +145,20 @@ final class UnitWorkController extends ChangeNotifier {
     repo.removeListener(_onRepo);
     super.dispose();
   }
+}
+
+/// Mở hộp thoại của chế độ Đơn vị: như `showDialog`, nhưng hộp tự đóng (trả null) khi bị thu hồi, rời đơn vị hoặc tắt chế độ - dữ liệu
+/// đơn vị không được ở lại màn hình.
+Future<T?> showUnitDialog<T>(BuildContext context, UnitWorkController c, {required WidgetBuilder builder}) {
+  final nav = Navigator.of(context, rootNavigator: true);
+  final route = DialogRoute<T>(
+    context: context,
+    builder: builder,
+    barrierColor: DialogTheme.of(context).barrierColor ?? Colors.black54,
+    themes: InheritedTheme.capture(from: context, to: nav.context),
+  );
+  c.trackPage(route);
+  return nav.push(route);
 }
 
 /// Đưa [UnitWorkController] xuống cây widget.

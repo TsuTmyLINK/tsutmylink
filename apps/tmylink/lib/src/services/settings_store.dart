@@ -45,6 +45,7 @@ class SettingsStore extends ChangeNotifier {
   static const _kUnitAlerts = 'unit.alerts.v1';
   static const _kUnitAutostart = 'unit.autostart';
   static const _kUnitRevokedUnread = 'unit.revoked_unread';
+  static const _kUnitRevokedUnsent = 'unit.revoked_unsent';
   static const _kUnitTrayExplained = 'unit.tray_explained';
 
   /// Chu kỳ giám sát (phút) - khớp `INTERVAL_CHOICES_MIN` của lõi; WorkManager không chạy dưới 15 phút.
@@ -183,7 +184,10 @@ class SettingsStore extends ChangeNotifier {
   Future<void> syncRevokedFromDisk() async {
     // Cờ được đặt lại (đã báo người dùng) trong lúc chờ đọc ⇒ giá trị vừa đọc đã cũ, bỏ - không báo hai lần.
     final version = _revokedVersion;
-    if (await _readDisk(_kUnitRevokedUnread) != true || unitRevokedUnread || version != _revokedVersion) return;
+    if (await _readDisk(_kUnitRevokedUnread) != true) return;
+    final unsent = await _readDisk(_kUnitRevokedUnsent);
+    if (unitRevokedUnread || version != _revokedVersion) return;
+    await _prefs.setInt(_kUnitRevokedUnsent, unsent is int ? unsent : 0);
     await _prefs.setBool(_kUnitRevokedUnread, true);
     await _prefs.setBool(_kUnitMode, false);
     notifyListeners();
@@ -191,10 +195,21 @@ class SettingsStore extends ChangeNotifier {
 
   /// Bị thu hồi khỏi đơn vị mà chưa báo được người dùng (cửa sổ ẩn, app khoá, app đóng).
   bool get unitRevokedUnread => _prefs.getBool(_kUnitRevokedUnread) ?? false;
+
+  /// Số thao tác, tệp chưa gửi đã mất theo lần thu hồi đó (đi cùng [unitRevokedUnread]).
+  int get unitRevokedUnsent => _prefs.getInt(_kUnitRevokedUnsent) ?? 0;
   int _revokedVersion = 0;
-  Future<void> setUnitRevokedUnread(bool v) {
+
+  /// Lượt nền và giao diện cùng gặp một lần thu hồi ⇒ bên không đọc được hàng đợi không đè số lớn hơn đang chờ báo.
+  Future<void> setUnitRevokedUnread(bool v, {int unsent = 0}) async {
     _revokedVersion++;
-    return _prefs.setBool(_kUnitRevokedUnread, v);
+    if (v) {
+      final android = defaultTargetPlatform == TargetPlatform.android;
+      final unread = android ? await _readDisk(_kUnitRevokedUnread) : unitRevokedUnread;
+      final waiting = android ? await _readDisk(_kUnitRevokedUnsent) : unitRevokedUnsent;
+      if (unread == true && waiting is int && waiting > unsent) unsent = waiting;
+    }
+    await Future.wait([_prefs.setInt(_kUnitRevokedUnsent, unsent), _prefs.setBool(_kUnitRevokedUnread, v)]);
   }
 
   /// Đã báo một lần rằng đóng cửa sổ chỉ thu app xuống khay.

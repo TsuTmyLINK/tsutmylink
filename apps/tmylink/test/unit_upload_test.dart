@@ -243,6 +243,27 @@ void main() {
     expect(find.text('1 tệp đính kèm của 1 văn bản chưa lên đơn vị'), findsOneWidget);
   });
 
+  testWidgets('văn bản đã lên đơn vị rồi mới ghi dấu hiệu mật ở máy ⇒ tệp của nó không được mời gửi, có báo', (
+    tester,
+  ) async {
+    final (e, local) = await _pump(tester);
+    await local.addAttachment(_id(1), 'a.pdf', Uint8List(3));
+    await _send(tester);
+    _accept(e);
+    await tester.pumpAndSettle();
+    expect(_key('upload-files'), findsOneWidget);
+    final i = local.all.indexWhere((d) => d.id == _id(1));
+    expect(i, isNonNegative);
+    await local.delete(_id(1));
+    local.addAll([fakeDoc(_id(1), number: '01/BC-A', summary: 'Độ mật: MẬT', issued: '2026-11-20')]);
+    await local.addAttachment(_id(1), 'a.pdf', Uint8List(3));
+    e.emit(UnitEventKind.dataChanged);
+    await tester.pumpAndSettle();
+    expect(_key('upload-files'), findsNothing);
+    expect(_key('upload-files-blocked'), findsOneWidget);
+    expect(e.outgoing, isEmpty);
+  });
+
   testWidgets('máy chủ từ chối lệnh tạo ⇒ nói lý do, không chọn sẵn; gửi lại thì bỏ lệnh hỏng cũ', (tester) async {
     final (e, _) = await _pump(
       tester,

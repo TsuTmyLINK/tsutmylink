@@ -90,15 +90,22 @@ export async function kichHoat(req: Request, env: Env): Promise<Response> {
   return json({ v: V, thiet_bi: id, tai_khoan: kq.tai_khoan, don_vi: kq.don_vi }, 201);
 }
 
+// Đã thu hồi ⇒ app phải xoá bản đệm của chế độ Đơn vị. Không có dòng nào (thu hồi không bao giờ xoá dòng ⇒ mã bịa, hoặc D1 mất/lùi dữ liệu) ⇒
+// chỉ báo tạm ngưng: không ra lệnh cho máy đang tốt xoá dữ liệu.
+function conDung<T extends { thu_hoi: number }>(r: T | null): T {
+  if (r === null) throw new LoiApi('tam_ngung');
+  if (r.thu_hoi !== 0) throw new LoiApi('thu_hoi');
+  return r;
+}
+
 // POST /v1/phien/thach-thuc {v, thiet_bi}
 export async function thachThuc(req: Request, env: Env): Promise<Response> {
   const than = await docJson(req);
   chiCoKhoa(than, ['v', 'thiet_bi']);
   const tb = than['thiet_bi'];
   if (!laUuidV7(tb)) throw new LoiApi('du_lieu_sai');
-  // Thiết bị lạ hoặc đã thu hồi: app phải xoá bản đệm của chế độ Đơn vị. Tra TRƯỚC khi đếm: mã thiết bị bịa không làm D1 ghi dòng nào.
-  const r = await thietBiD1(env, tb);
-  if (r === null || r.thu_hoi !== 0) throw new LoiApi('thu_hoi');
+  // Tra TRƯỚC khi đếm: mã thiết bị bịa không làm D1 ghi dòng nào.
+  conDung(await thietBiD1(env, tb));
   await demCuaSo(env.DB, sha256Hex(`phien-tb\n${tb}`), PHIEN_THIET_BI);
   const tt = ngauNhien(32);
   const luc = Date.now();
@@ -115,15 +122,13 @@ export async function moPhien(req: Request, env: Env): Promise<Response> {
   chiCoKhoa(than, ['v', 'thiet_bi', 'thach_thuc', 'chu_ky']);
   const { thiet_bi: tb, thach_thuc: tt, chu_ky: ck } = than;
   if (!laUuidV7(tb) || typeof tt !== 'string' || tt.length > 64 || typeof ck !== 'string' || ck.length > 128) throw new LoiApi('du_lieu_sai');
-  const co = await thietBiD1(env, tb);
-  if (co === null || co.thu_hoi !== 0) throw new LoiApi('thu_hoi');
+  conDung(await thietBiD1(env, tb));
   await demCuaSo(env.DB, sha256Hex(`phien-tb\n${tb}`), PHIEN_THIET_BI);
   const luc = Date.now();
   // Thách thức dùng một lần: xoá TRƯỚC khi kiểm chữ ký (thử lại cùng thách thức luôn thất bại).
   const dung = await env.DB.prepare('DELETE FROM thach_thuc WHERE bam = ? AND thiet_bi = ? RETURNING het_han').bind(sha256Hex(tt), tb).first<{ het_han: number }>();
   if (dung === null || dung.het_han < luc) throw new LoiApi('chu_ky_sai');
-  const r = await thietBiD1(env, tb);
-  if (r === null || r.thu_hoi !== 0) throw new LoiApi('thu_hoi');
+  const r = conDung(await thietBiD1(env, tb));
   const kq = await stubDonVi(env, r.do_ten).xacMinhPhien(tb, chuoiKyPhien(tb, tt, env.TEN_MIEN), ck);
   if (!kq.ok) throw new LoiApi(kq.loi);
   const phien = ngauNhien(32);

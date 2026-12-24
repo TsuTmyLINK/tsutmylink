@@ -225,7 +225,12 @@ Future<List<DocumentDto>> allLocalDocuments(DocumentRepository local) async {
 }
 
 /// Tệp ở máy của văn bản đã có trên đơn vị mà đơn vị chưa có (so nội dung bằng SHA-256, gồm cả tệp đang chờ gửi hoặc bị từ chối).
-Future<List<AttachmentDto>> missingFiles(DocumentRepository local, UnitRepository repo, UnitSnapshot unit) async {
+/// `blocked`: số tệp không mời gửi vì văn bản trên máy hoặc tên tệp của nó có dấu hiệu mật (có thể vừa sửa sau khi đưa lên).
+Future<({List<AttachmentDto> files, int blocked})> missingFiles(
+  DocumentRepository local,
+  UnitRepository repo,
+  UnitSnapshot unit,
+) async {
   final docs = [
     for (final d in unit.docs)
       if (UnitPermissions.canAddFile(unit.me, d)) d,
@@ -245,7 +250,21 @@ Future<List<AttachmentDto>> missingFiles(DocumentRepository local, UnitRepositor
       if (there.add(a.sha256)) out.add(a);
     }
   }
-  return out;
+  final current = <DocumentDto>[];
+  for (final id in {for (final a in out) a.documentId}) {
+    try {
+      current.add(await local.get(id));
+    } on Object {
+      // Văn bản vừa bị xoá (hoặc không đọc được để xét dấu hiệu mật) ⇒ không mời gửi tệp của nó.
+      out.removeWhere((a) => a.documentId == id);
+    }
+  }
+  final secret = await _confidential(local, current);
+  final files = [
+    for (final a in out)
+      if (!secret.contains(a.documentId)) a,
+  ];
+  return (files: files, blocked: out.length - files.length);
 }
 
 class UnitUploadPage extends StatefulWidget {
@@ -263,6 +282,7 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
   UnitSnapshot? _seen;
   List<UploadItem>? _items;
   List<AttachmentDto> _files = const [];
+  int _blockedFiles = 0;
   Object? _error;
   final _selected = <String>{};
 
@@ -343,7 +363,8 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
       if (!mounted) return;
       setState(() {
         _items = items;
-        _files = files;
+        _files = files.files;
+        _blockedFiles = files.blocked;
         _error = null;
         if (!_preselected) {
           _preselected = true;
@@ -457,7 +478,7 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
       // Tính lại: trong lúc hộp mở, tệp có thể đã lên bằng đường khác.
       await _unit.settled();
       final files = [
-        for (final a in await missingFiles(scope.documents, widget.repo, _unit.snapshot ?? s))
+        for (final a in (await missingFiles(scope.documents, widget.repo, _unit.snapshot ?? s)).files)
           if (chosen.contains(a.id)) a,
       ];
       total = files.length;
@@ -539,6 +560,12 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
                   onPressed: _busy ? null : () => unawaited(_sendFiles(s)),
                   child: Text(l.upFilesPick),
                 ),
+              ),
+            if (_blockedFiles > 0)
+              ListTile(
+                key: const ValueKey('upload-files-blocked'),
+                leading: Icon(Icons.gpp_maybe_outlined, color: context.palette.danger),
+                title: Text(l.upFilesBlocked(_blockedFiles)),
               ),
             CheckboxListTile(
               key: const ValueKey('upload-all'),

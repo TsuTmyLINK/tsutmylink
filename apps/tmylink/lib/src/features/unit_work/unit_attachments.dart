@@ -30,6 +30,7 @@ class UnitAttachments extends StatefulWidget {
 
 class _UnitAttachmentsState extends State<UnitAttachments> {
   UnitRepository? _repo;
+  late UnitWorkController _unit;
   List<UnitAttachment> _files = const [];
   int _loaded = -1;
   bool _adding = false;
@@ -47,7 +48,8 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // [UnitWorkScope] báo mỗi khi bản đệm đổi ⇒ đọc lại danh sách.
-    final repo = _repo = UnitWorkScope.of(context).repo;
+    _unit = UnitWorkScope.of(context);
+    final repo = _repo = _unit.repo;
     if (repo.running && repo.revision != _loaded) unawaited(_load(repo));
   }
 
@@ -81,8 +83,9 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
 
   Future<bool> _confirmWarning(AppLocalizations l) async {
     if (_warned) return true;
-    final ok = await showDialog<bool>(
-      context: context,
+    final ok = await showUnitDialog<bool>(
+      context,
+      _unit,
       builder: (c) => AlertDialog(
         icon: Icon(Icons.warning_amber_outlined, color: context.palette.warning),
         title: Text(l.attachmentWarnTitle),
@@ -173,6 +176,7 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
       title: l.attachmentDelete,
       body: l.uwFileDeleteBody(a.file.name),
       action: l.attachmentDelete,
+      show: (b) => showUnitDialog(context, _unit, builder: b),
     )) {
       return;
     }

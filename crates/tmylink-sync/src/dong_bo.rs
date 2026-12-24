@@ -42,6 +42,8 @@ pub const TUOI_PHIEN: Duration = Duration::from_mins(8);
 pub const NHIP_DA_TOI: Duration = Duration::from_secs(3);
 /// Nhịp `ping` (dong-bo.md mục 4).
 pub const NHIP_PING: Duration = Duration::from_secs(30);
+/// Dừng: chờ lượt nối đang chạy đóng êm tối đa chừng này rồi bỏ.
+pub const CHO_DUNG: Duration = Duration::from_secs(1);
 /// Không nhận gì (kể cả `pong`) trong chừng này ⇒ coi kết nối đã chết, nối lại.
 pub const IM_LANG_TOI_DA: Duration = Duration::from_secs(75);
 /// Bị [`DieuKhien::noi_ngay`] gọi lúc trực tuyến: chờ hồi đáp tối đa chừng này.
@@ -298,6 +300,8 @@ pub struct DongBo<M: Mang, K: KyThietBi> {
     da_bao: HashSet<String>,
     /// Lần gửi `da_toi` cuối (giãn nhịp theo [`NHIP_DA_TOI`]).
     bao_cuoi: Option<Instant>,
+    /// Máy chủ báo gửi lệnh quá nhiều (`429`): chưa gửi tiếp trước mốc này. Chỉ hoãn GỬI, vẫn nối và nhận thay đổi.
+    hoan_gui: Option<Instant>,
 }
 
 /// Đồng hồ thực, mili-giây Unix.
@@ -362,6 +366,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             dong_ho: Arc::new(bay_gio_ms),
             da_bao: HashSet::new(),
             bao_cuoi: None,
+            hoan_gui: None,
         };
         (s, dk, nhan)
     }
@@ -461,7 +466,20 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 return Ok(());
             }
             self.phat(SuKien::KetNoi(TrangThai::DangNoi));
-            let loi = match self.mot_luot().await {
+            // Dừng khi đang nối (mạng nuốt gói, máy chủ chậm) không phải chờ hết hạn mạng: vòng WebSocket tự nghe lệnh dừng và
+            // có [`CHO_DUNG`] để đóng êm, quá hạn thì bỏ lượt. Bỏ giữa chừng như app bị tắt: lệnh còn trong hàng, máy chủ khử trùng
+            // lặp theo khoá.
+            let mut dung = self.dung.clone();
+            let bo = async move {
+                drop(dung.wait_for(|d| *d).await);
+                sleep(CHO_DUNG).await;
+            };
+            let luot = tokio::select! {
+                biased;
+                r = self.mot_luot() => r,
+                () = bo => return Ok(()),
+            };
+            let loi = match luot {
                 Ok(Het::NoiLai) => continue,
                 Ok(Het::Dung) => return Ok(()),
                 Ok(Het::ThayThe) => {
@@ -542,7 +560,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 r => r?,
             }
         }
-        self.gui_het_lenh(&phien).await?;
+        self.gui_lenh_theo_han(&phien).await?;
         let Some(tu) = self.bd()?.con_tro()? else {
             return Ok(Het::NoiLai);
         };
@@ -600,6 +618,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 r = ws.nhan() => Viec::Nhan(r),
                 () = sleep_until(ping) => Viec::Ping,
                 () = self.co_lenh.notified() => Viec::Lenh,
+                () = sleep_until(self.hoan_gui.unwrap_or(doi_phien)), if self.hoan_gui.is_some() => Viec::Lenh,
                 () = sleep_until(doi_phien) => Viec::DoiPhien,
                 () = sleep_until(bao_sau.unwrap_or(doi_phien)), if bao_sau.is_some() => Viec::DaToi,
                 () = noi_ngay.notified() => Viec::Thu,
@@ -638,7 +657,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 }
                 Viec::KhongDap => return Err(Loi::Mang("im_lang".into())),
                 Viec::Lenh => {
-                    self.gui_het_lenh(phien).await?;
+                    self.gui_lenh_theo_han(phien).await?;
                     // Gửi lâu trên mạng chậm: hồi đáp có thể đã nằm sẵn ⇒ tính lại hạn, không báo chết nhầm.
                     han_dap = han_dap.map(|_| Instant::now() + THU_TOI_DA);
                 }
@@ -771,6 +790,27 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
     }
 
     // ------------------------------------------------------------ lệnh
+
+    /// Như [`Self::gui_het_lenh`], nhưng `429` thì hoãn việc gửi thay vì làm hỏng lượt nối: máy chạm trần lệnh vẫn phải nhận việc
+    /// mới, nhắc và đôn đốc.
+    async fn gui_lenh_theo_han(&mut self, phien: &str) -> KetQua<()> {
+        if self.hoan_gui.is_some_and(|t| t > Instant::now()) {
+            return Ok(());
+        }
+        self.hoan_gui = None;
+        match self.gui_het_lenh(phien).await {
+            Err(Loi::MayChu {
+                trang_thai: 429,
+                cho_giay,
+                ..
+            }) => {
+                self.hoan_gui =
+                    Some(Instant::now() + Duration::from_secs(cho_giay.unwrap_or(60).clamp(1, 3600)));
+                Ok(())
+            }
+            r => r,
+        }
+    }
 
     async fn gui_het_lenh(&mut self, phien: &str) -> KetQua<()> {
         loop {

@@ -13,6 +13,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../lock/set_pin_dialog.dart';
 import '../sync/pair_dialogs.dart';
+import '../unit_work/unit_status.dart' show unitLeaveText;
 
 /// Câu báo lỗi kích hoạt cho người dùng (mã máy chủ: `docs/api/dong-bo.md` mục 2).
 String unitErrorText(AppLocalizations l, Object e) {
@@ -186,7 +187,10 @@ class _UnitActivationPageState extends State<UnitActivationPage> {
   Future<void> _leave() async {
     final l = AppLocalizations.of(context);
     final lock = AppScope.of(context).lock;
-    final ok = await confirmDanger(context, title: l.unitLeaveTitle, body: l.unitLeaveBody, action: l.unitLeave);
+    final unsent = await AppScope.of(context).platform.unitData?.unsentWork();
+    if (!mounted) return;
+    final body = unitLeaveText(l, unsent);
+    final ok = await confirmDanger(context, title: l.unitLeaveTitle, body: body, action: l.unitLeave);
     if (!ok || !mounted) return;
     if (lock.enabled && !await confirmCurrentPin(context, lock)) return;
     try {

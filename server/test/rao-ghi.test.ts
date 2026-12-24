@@ -125,8 +125,8 @@ describe('người chưa đăng nhập không làm D1 ghi', () => {
     const dem = async (): Promise<number> => (await env.DB.prepare('SELECT count(*) AS n FROM dem_tan_suat').first<{ n: number }>())?.n ?? -1;
     const truoc = await dem();
     for (let i = 0; i < 5; i++) {
-      expect((await goi('/v1/phien/thach-thuc', { v: 1, thiet_bi: uuid7() }, { khoa: null })).status).toBe(401);
-      expect((await goi('/v1/phien', { v: 1, thiet_bi: uuid7(), thach_thuc: 'x', chu_ky: 'y' }, { khoa: null })).status).toBe(401);
+      expect((await goi('/v1/phien/thach-thuc', { v: 1, thiet_bi: uuid7() }, { khoa: null })).status).toBe(503);
+      expect((await goi('/v1/phien', { v: 1, thiet_bi: uuid7(), thach_thuc: 'x', chu_ky: 'y' }, { khoa: null })).status).toBe(503);
       expect((await kichHoatTho('sai', 'x')).status).toBe(401);
     }
     expect(await dem()).toBe(truoc);

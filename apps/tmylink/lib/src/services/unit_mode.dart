@@ -198,7 +198,7 @@ final class RustUnitActivator implements UnitActivator {
 
   @override
   Future<void> finishInterruptedWipe() => _serial(() async {
-    if (await storage.read(UnitSecretKeys.wiping) != null) await _cleanup();
+    if (await storage.read(UnitSecretKeys.wiping) != null) await _cleanup(resume: true);
   });
 
   @override
@@ -264,10 +264,12 @@ final class RustUnitActivator implements UnitActivator {
   Future<void> leave() => _serial(() => _cleanup(strict: true));
 
   /// Dọn theo thứ tự dấu ⇒ hồ sơ ⇒ bản đệm ⇒ khoá ⇒ gỡ dấu (chỉ khi mọi bước xong; còn dấu thì lần mở app sau dọn nốt). `strict`: báo lỗi bước đầu tiên hỏng (vẫn làm các bước sau).
-  Future<void> _cleanup({bool strict = false}) async {
+  /// `resume` (dọn nốt): lượt nền Android ở isolate khác nên [_serial] không chặn được kích hoạt mới ở giao diện ⇒ đọc lại dấu trước TỪNG
+  /// bước, dấu mất (kích hoạt mới đã bắt đầu) thì dừng.
+  Future<void> _cleanup({bool strict = false, bool resume = false}) async {
     Object? first;
     try {
-      await storage.write(UnitSecretKeys.wiping, '1');
+      if (!resume) await storage.write(UnitSecretKeys.wiping, '1');
     } on Object {
       // Không ghi được dấu vẫn phải xoá.
     }
@@ -278,6 +280,7 @@ final class RustUnitActivator implements UnitActivator {
       keys.delete,
     ]) {
       try {
+        if (resume && await storage.read(UnitSecretKeys.wiping) == null) return;
         await step();
       } on Object catch (e) {
         first ??= e;

@@ -60,6 +60,13 @@ String unitRejectReason(AppLocalizations l, String code) => switch (code) {
   };
 }
 
+/// Lời hỏi trước khi rời đơn vị, nêu số thao tác/tệp chưa gửi sẽ mất (`null`: không đọc được số).
+String unitLeaveText(AppLocalizations l, int? unsent) => switch (unsent) {
+  null => '${l.unitLeaveUnsentUnknown}\n\n${l.unitLeaveBody}', // l10n-ok
+  > 0 => '${l.unitLeaveUnsent(unsent)}\n\n${l.unitLeaveBody}', // l10n-ok
+  _ => l.unitLeaveBody,
+};
+
 /// Chip trạng thái ở góc tiêu đề.
 class UnitStatusChip extends StatelessWidget {
   const UnitStatusChip({super.key});
@@ -82,8 +89,9 @@ class UnitStatusChip extends StatelessWidget {
 }
 
 /// Bảng chi tiết đồng bộ: trạng thái, số chưa gửi, lệnh bị từ chối (Thử lại / Bỏ).
-Future<void> showUnitSyncSheet(BuildContext context, UnitWorkController c) => showDialog<void>(
-  context: context,
+Future<void> showUnitSyncSheet(BuildContext context, UnitWorkController c) => showUnitDialog<void>(
+  context,
+  c,
   builder: (_) => UnitWorkScope(controller: c, child: const _SyncDialog()),
 );
 
@@ -102,6 +110,7 @@ class _SyncDialog extends StatelessWidget {
     final body = switch (s.phase) {
       UnitPhase.online => l.uwSyncOnlineBody,
       UnitPhase.connecting => l.uwSyncConnectingBody,
+      UnitPhase.offline when c.repo.lastSignError == 'device_key.os' => l.uwSyncKeyBusyBody,
       UnitPhase.offline => l.uwSyncOfflineBody,
       _ => l.uwSyncPausedBody,
     };
@@ -242,6 +251,7 @@ class UnitOutgoingActions extends StatelessWidget {
                   title: l.uwFileDropTitle,
                   body: l.uwFileDropBody(file.name),
                   action: l.uwDiscard,
+                  show: (b) => showUnitDialog(context, c, builder: b),
                 );
             if (ok) await run(c.repo.dropFile);
           },
@@ -272,7 +282,11 @@ class UnitAlertBanner extends StatelessWidget {
         l.uwReauth,
         () => unawaited(_reauth(context, c)),
       ),
-      UnitPhase.keyLost => (l.uwBannerKeyLost, l.unitLeave, onLeave),
+      UnitPhase.keyLost => (
+        s.code == 'device_key.missing' ? l.uwBannerKeyMissing : l.uwBannerKeyLost,
+        l.unitLeave,
+        onLeave,
+      ),
       UnitPhase.replaced => (l.uwBannerReplaced, l.uwReconnect, () => unawaited(c.repo.reconnect())),
       UnitPhase.failed => (
         s.code == 'phien_ban_la' || s.code == 'cau_hinh' ? l.uwBannerUpdateApp : l.uwBannerFailed(s.code ?? '?'),
@@ -295,6 +309,13 @@ class UnitAlertBanner extends StatelessWidget {
             Icon(Icons.warning_amber_rounded, color: p.warning),
             const SizedBox(width: TsSpace.s3),
             Expanded(child: Text(text)),
+            // Không thấy khoá có thể chỉ là lỗi nhất thời của kho khoá ⇒ cho thử lại trước khi phải rời đơn vị (mất việc chưa gửi).
+            if (s.phase == UnitPhase.keyLost && s.code == 'device_key.missing')
+              TextButton(
+                key: const ValueKey('unit-key-retry'),
+                onPressed: () => unawaited(c.repo.reconnect()),
+                child: Text(l.uwRetry),
+              ),
             if (action != null) TextButton(onPressed: onAction, child: Text(action)),
           ],
         ),

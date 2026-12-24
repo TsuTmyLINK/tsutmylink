@@ -9,6 +9,7 @@ import 'support.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late DateTime now;
+  late Duration ran;
   late MemoryKeyStorage storage;
   late FakeBiometric bio;
 
@@ -22,11 +23,13 @@ void main() {
       biometric: bio,
       enabled: await AppLockController.readEnabled(storage),
       clock: () => now,
+      elapsed: () => ran,
     );
   }
 
   setUp(() {
     now = DateTime(2026, 12, 2, 8);
+    ran = Duration.zero;
     storage = MemoryKeyStorage();
     bio = FakeBiometric();
   });
@@ -68,6 +71,23 @@ void main() {
     now = now.add(const Duration(seconds: 61));
     c.onLifecycle(AppLifecycleState.resumed);
     expect(c.locked, isTrue);
+  });
+
+  test('chỉnh lùi giờ hệ thống không giữ app khỏi bị khoá; máy ngủ sâu (đồng hồ chỉ tăng đứng) vẫn khoá', () async {
+    final c = await make();
+    Future<bool> back(Duration wall, Duration mono) async {
+      await c.unlockWithPin('2468');
+      c.onLifecycle(AppLifecycleState.paused);
+      now = now.add(wall);
+      ran += mono;
+      c.onLifecycle(AppLifecycleState.resumed);
+      return c.locked;
+    }
+
+    expect(await back(const Duration(seconds: 5), const Duration(hours: 1)), isTrue);
+    expect(await back(const Duration(minutes: -10), const Duration(seconds: 1)), isTrue);
+    expect(await back(const Duration(hours: 1), Duration.zero), isTrue);
+    expect(await back(const Duration(seconds: 5), const Duration(seconds: 5)), isFalse);
   });
 
   test('sinh trắc chỉ dùng được khi đã bật và hệ điều hành xác thực', () async {

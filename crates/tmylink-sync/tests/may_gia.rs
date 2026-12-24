@@ -36,6 +36,8 @@ struct MayGia {
     /// Mỗi lần `mo_ws` lấy một mục: sự kiện kết nối sẽ nhận (hết ⇒ treo như kết nối im) hoặc lỗi nâng cấp.
     ws: Mutex<VecDeque<KetQua<Vec<SuKienWs>>>>,
     nhat_ky: Mutex<Vec<String>>,
+    /// Mở WebSocket không bao giờ xong (mạng nuốt gói).
+    treo_ws: std::sync::atomic::AtomicBool,
     /// Số phiên đã cấp: mỗi lần một mã khác.
     so_phien: Mutex<u32>,
     tai_khoan: String,
@@ -156,6 +158,9 @@ impl Mang for MangGia {
 
     async fn mo_ws(&self, duong: &str, _phien: &str) -> KetQua<WsGia> {
         self.0.ghi(format!("WS {duong}"));
+        if self.0.treo_ws.load(std::sync::atomic::Ordering::Relaxed) {
+            std::future::pending::<()>().await;
+        }
         match self.0.ws.lock().unwrap().pop_front() {
             Some(Ok(s)) => Ok(WsGia(s.into(), self.0.clone())),
             Some(Err(e)) => Err(e),
@@ -267,6 +272,7 @@ fn dung_voi(
         xu_ly: Mutex::new(xu_ly),
         ws: Mutex::new(ws.into()),
         nhat_ky: Mutex::new(Vec::new()),
+        treo_ws: std::sync::atomic::AtomicBool::new(false),
         so_phien: Mutex::new(0),
         tai_khoan,
     });
@@ -367,6 +373,81 @@ fn ap_het(than: &Value) -> PhanHoi {
 }
 
 // ---------------------------------------------------------------- kịch bản
+
+/// Chạm trần số lệnh (`429`) ⇒ vẫn mở WebSocket và nhận thay đổi; lệnh còn trong hàng, hết hạn chờ thì tự gửi lại.
+#[tokio::test(start_paused = true)]
+async fn qua_nhieu_lenh_van_nhan_thay_doi() {
+    let a = ban_ghi(&uuid_moi(), 1, 3, "A");
+    let mut lan = 0;
+    let xu_ly: XuLy = Box::new(move |duong, than| {
+        if duong != "/v1/lenh" {
+            return None;
+        }
+        lan += 1;
+        if lan == 1 {
+            let mut r = phan_hoi(429, &json!({"v": 1, "loi": "qua_nhieu"}));
+            r.cho_giay = Some(60);
+            return Some(r);
+        }
+        let l = &than.unwrap()["lenh"][0];
+        Some(phan_hoi(
+            200,
+            &json!({"v": 1, "ket_qua": [{"khoa": l["khoa"], "ket_qua": "tu_choi", "ma_loi": "khong_du_quyen"}]}),
+        ))
+    });
+    let b = ban_ghi(&uuid_moi(), 1, 6, "B");
+    let thay_doi = json!({"v": 1, "loai": "thay_doi", "den": 6, "thay_doi": [phan_tu(&b)]}).to_string();
+    let mut t = dung(
+        std::slice::from_ref(&a),
+        xu_ly,
+        vec![Ok(vec![SuKienWs::VanBan(thay_doi)])],
+    );
+    t.dk.voi_ban_dem(|bd| bd.them_lenh("cap_nhat_van_ban", Some(&a.id), Some(1), Map::new()))
+        .unwrap();
+    t.cho(|s| *s == SuKien::KetNoi(TrangThai::TrucTuyen)).await;
+    timeout(Duration::from_secs(5), async {
+        while t.ids().len() < 2 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("không nhận thay đổi khi chạm trần lệnh");
+    assert_eq!(t.may.dem("/v1/lenh"), 1);
+    let truoc = tokio::time::Instant::now();
+    t.cho(|s| matches!(s, SuKien::LenhBiTuChoi { .. })).await;
+    assert!(
+        truoc.elapsed() >= Duration::from_secs(50),
+        "{:?}",
+        truoc.elapsed()
+    );
+    assert_eq!(t.may.dem("/v1/lenh"), 2);
+    assert_eq!(t.may.dem("WS "), 1);
+    t.dung_va_cho().await.unwrap();
+}
+
+/// Bấm dừng (rời đơn vị, đóng app) khi đang kẹt ở bước mở WebSocket ⇒ dừng trong vài giây, lệnh chưa gửi còn nguyên.
+#[tokio::test(start_paused = true)]
+async fn dung_khi_dang_ket_o_buoc_noi() {
+    let a = ban_ghi(&uuid_moi(), 1, 3, "A");
+    let mut t = dung(std::slice::from_ref(&a), Box::new(|_, _| None), vec![]);
+    t.may.treo_ws.store(true, std::sync::atomic::Ordering::Relaxed);
+    timeout(Duration::from_secs(60), async {
+        while t.may.dem("WS ") == 0 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .unwrap();
+    t.dk.voi_ban_dem(|bd| bd.them_lenh("cap_nhat_van_ban", Some(&a.id), Some(1), Map::new()))
+        .unwrap();
+    let ket = timeout(Duration::from_secs(3), t.dung_va_cho()).await;
+    assert!(matches!(ket, Ok(Ok(()))), "{ket:?}");
+    t.dk.voi_ban_dem(|bd| {
+        assert_eq!(bd.so_lenh_cho()?, 1);
+        Ok(())
+    })
+    .unwrap();
+}
 
 /// WebSocket đóng 4401 ⇒ lấy phiên mới ⇒ máy chủ trả `401 thu_hoi` ⇒ XOÁ SẠCH bản đệm (bản ghi, lệnh chờ, lệnh lỗi,
 /// danh tính, con trỏ), phát `ThuHoi`, dừng hẳn (không thử lại).

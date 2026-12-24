@@ -351,6 +351,13 @@ final class UnitRepository extends ChangeNotifier {
     try {
       engine = await _open(env: env, cachePath: cachePath, dbKey: dbKey, sign: _sign);
     } on ApiError catch (e) {
+      if (e.code == 'unit.not_activated') {
+        // Hồ sơ đã xác nhận mà bản đệm không còn danh tính: lõi đã xoá sạch vì thu hồi nhưng app bị tắt trước khi dọn hồ sơ và khoá ⇒
+        // dọn nốt và báo, nếu không máy kẹt ở lỗi mở mãi.
+        await _wipeRevoked();
+        _set(const UnitStatus(UnitPhase.revoked));
+        return _bump();
+      }
       return _set(UnitStatus(UnitPhase.failed, code: e.code));
     }
     if (_disposed) {
@@ -451,24 +458,26 @@ final class UnitRepository extends ChangeNotifier {
     unawaited(sub?.cancel());
     engine.dispose();
     final halt = _halt ?? const UnitStatus(UnitPhase.inactive);
-    if (halt.phase == UnitPhase.revoked) {
-      _droppedFiles = 0;
-      try {
-        await beforeRevokedWipe?.call();
-      } on Object {
-        // Không chặn việc xoá.
-      }
-      try {
-        await activator.leave();
-      } on Object {
-        // `leave` vẫn làm mọi bước dù một bước hỏng: hồ sơ, khoá bản đệm, khoá thiết bị đã xoá thì máy không còn dùng
-        // được dữ liệu đơn vị. Tệp bản đệm xoá hỏng (Windows: lõi chưa nhả tệp khi hết hạn chờ) chỉ còn bản mã không khoá;
-        // lần kích hoạt sau xoá tệp trước tiên (`RustUnitActivator.activate`).
-      }
-    }
+    if (halt.phase == UnitPhase.revoked) await _wipeRevoked();
     _set(halt);
     _bump();
     done.complete();
+  }
+
+  Future<void> _wipeRevoked() async {
+    _droppedFiles = 0;
+    try {
+      await beforeRevokedWipe?.call();
+    } on Object {
+      // Không chặn việc xoá.
+    }
+    try {
+      await activator.leave();
+    } on Object {
+      // `leave` vẫn làm mọi bước dù một bước hỏng: hồ sơ, khoá bản đệm, khoá thiết bị đã xoá thì máy không còn dùng
+      // được dữ liệu đơn vị. Tệp bản đệm xoá hỏng (Windows: lõi chưa nhả tệp khi hết hạn chờ) chỉ còn bản mã không khoá;
+      // lần kích hoạt sau xoá tệp trước tiên (`RustUnitActivator.activate`).
+    }
   }
 
   /// Dừng đồng bộ (hàng đợi lệnh giữ nguyên trong bản đệm).
@@ -656,6 +665,15 @@ final class UnitRepository extends ChangeNotifier {
 
   /// Số lệnh chờ gửi.
   Future<int> unsentCount() async => (await _need().pending()).length;
+
+  /// Số lệnh + tệp chưa gửi sẽ mất nếu xoá dữ liệu đơn vị; `null` khi không đọc được (bộ máy đã dừng).
+  Future<int?> unsentWork() async {
+    try {
+      return await unsentCount() + (await pendingFiles()).where((f) => f.code == null).length;
+    } on Object {
+      return null;
+    }
+  }
 
   /// Gửi lại lệnh bị từ chối (vd. sau `xung_dot`, với `baseVersion` mới người dùng đã xem).
   Future<bool> retry(String key, {int? baseVersion}) async {

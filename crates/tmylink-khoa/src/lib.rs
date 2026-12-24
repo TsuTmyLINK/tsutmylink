@@ -12,7 +12,7 @@ mod cng;
 pub mod spki;
 
 /// Lỗi kho khoá. Không mang chi tiết hệ thống ngoài mã `HRESULT` (không có dữ liệu người dùng).
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[derive(Debug, Clone, thiserror::Error, PartialEq, Eq)]
 pub enum LoiKhoa {
     /// Nền tảng không có kho khoá này (ngoài Windows).
     #[error("nền tảng không hỗ trợ khoá thiết bị")]
@@ -46,6 +46,24 @@ fn kiem_ten(ten: &str) -> Result<(), LoiKhoa> {
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'));
     if hop_le { Ok(()) } else { Err(LoiKhoa::TenSai) }
+}
+
+/// Chọn khoá từ kết quả mở lần lượt từng kho (`true` = TPM). TPM lỗi mà kho phần mềm cũng không có khoá ⇒ báo LỖI TPM, không
+/// báo "không có khoá": khoá có thể vẫn nằm trong TPM, app phải thử lại thay vì bảo người dùng rời đơn vị.
+#[cfg(any(windows, test))]
+fn tim_o<T>(
+    cac_kho: impl Iterator<Item = (bool, Result<Option<T>, LoiKhoa>)>,
+) -> Result<Option<(T, bool)>, LoiKhoa> {
+    let mut loi_tpm = None;
+    for (phan_cung, ket) in cac_kho {
+        match ket {
+            Ok(Some(khoa)) => return Ok(Some((khoa, phan_cung))),
+            Ok(None) => {}
+            Err(e) if phan_cung => loi_tpm = Some(e),
+            Err(e) => return Err(e),
+        }
+    }
+    loi_tpm.map_or(Ok(None), Err)
 }
 
 /// Sinh khoá P-256 mới tên `ten` (khoá cũ cùng tên, nếu có, bị xoá trước - kích hoạt lại luôn dùng khoá mới).
@@ -105,6 +123,17 @@ pub fn xoa(ten: &str) -> Result<(), LoiKhoa> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tpm_loi_tam_khong_bi_coi_la_mat_khoa() {
+        let loi = LoiKhoa::HeThong(0x8028_0803);
+        let tim = |tpm, mem| tim_o([(true, tpm), (false, mem)].into_iter());
+        assert_eq!(tim(Err(loi.clone()), Ok(None)), Err(loi.clone()));
+        assert_eq!(tim(Err(loi.clone()), Ok(Some(1))), Ok(Some((1, false))));
+        assert_eq!(tim(Ok(Some(2)), Err(loi.clone())), Ok(Some((2, true))));
+        assert_eq!(tim(Ok(None), Ok(None)), Ok(None));
+        assert_eq!(tim(Ok(None), Err(loi.clone())), Err(loi));
+    }
 
     #[test]
     fn ten_khoa_hop_le() {

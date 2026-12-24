@@ -242,20 +242,35 @@ final class SystemAttachmentFiles implements AttachmentFiles {
     try {
       final root = await _root();
       if (!await root.exists()) return;
-      if (olderThan == null) {
-        await root.delete(recursive: true);
-        return;
-      }
-      final cutoff = DateTime.now().subtract(olderThan);
-      await for (final e in root.list(followLinks: false)) {
+      final cutoff = olderThan == null ? null : DateTime.now().subtract(olderThan);
+      final left = <FileSystemEntity>[];
+      // Xoá từng mục: một tệp bị app khác giữ (Windows) không được giữ lại các tệp khác.
+      for (final e in await root.list(followLinks: false).toList()) {
         try {
-          if ((await e.stat()).modified.isBefore(cutoff)) await e.delete(recursive: true);
+          if (cutoff == null || (await e.stat()).modified.isBefore(cutoff)) await e.delete(recursive: true);
         } on Object {
-          // Tệp đang bị app khác giữ ⇒ lần sau.
+          left.add(e);
         }
       }
+      if (cutoff == null && left.isNotEmpty) _retry(left, 20);
     } on Object {
-      // Tệp đang bị app khác giữ (Windows) ⇒ lần sau dọn tiếp; không chặn luồng chính.
+      // Không đọc được thư mục tạm ⇒ lần sau dọn tiếp; không chặn luồng chính.
     }
+  }
+
+  /// Tệp còn bị app khác giữ sau khi dọn trọn (khoá app, thu hồi, rời đơn vị): thử lại mỗi 30 giây, chỉ đúng các mục đó để không đụng
+  /// tệp người dùng mở sau.
+  static void _retry(List<FileSystemEntity> items, int times) {
+    Timer(const Duration(seconds: 30), () async {
+      final left = <FileSystemEntity>[];
+      for (final e in items) {
+        try {
+          if (await e.exists()) await e.delete(recursive: true);
+        } on Object {
+          left.add(e);
+        }
+      }
+      if (left.isNotEmpty && times > 1) _retry(left, times - 1);
+    });
   }
 }
