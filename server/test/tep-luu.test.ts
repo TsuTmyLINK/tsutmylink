@@ -465,6 +465,29 @@ describe('không ai chặn được người khác', () => {
     });
   });
 
+  it('lần gửi mới thay chỗ bỏ dở đúng lúc bảo trì đang chờ R2 ⇒ chỉ một dòng kiểm toán', async () => {
+    const dv = await taoDonViGia();
+    const vb = await taoVb(dv);
+    const tb = dv.tb.cong_chuc_a;
+    await sql(dv, "INSERT INTO tep_cho (khoa_r2, id, tai_khoan, thiet_bi, van_ban, co, sha256, luc) VALUES ('do', 'bo-do', 'x', ?, 'x', 1, 'x', 1)", tb);
+    await runInDurableObject(await stub(dv), async (o: DonVi) => {
+      const v = o as unknown as { env: Env };
+      const e = v.env;
+      const cham = { delete: () => new Promise((x) => setTimeout(x, 200)) } as unknown as R2Bucket;
+      v.env = { ...e, TEP: cham };
+      try {
+        const don = o.baoTri(Date.now());
+        await new Promise((x) => setTimeout(x, 100));
+        expect(await o.giuChoTep(tb, { id: uuid7(), van_ban: vb, ten: 'a.pdf', co: 10, sha256: 'a'.repeat(64) })).toMatchObject({ ok: true });
+        await don;
+        await new Promise((x) => setTimeout(x, 250));
+      } finally {
+        v.env = e;
+      }
+    });
+    expect((await docTho(dv.don_vi, 'nhat-ky')).filter((d) => d['doi_tuong'] === 'tep:bo-do').map((d) => d['ket_qua'])).toEqual(['tu_choi:thay_the']);
+  });
+
   it('R2 lỗi lúc dọn ⇒ neo kiểm toán của ngày vẫn được ghi', async () => {
     const dv = await taoDonViGia();
     await sql(dv, "INSERT INTO tep_cho (khoa_r2, id, tai_khoan, thiet_bi, van_ban, co, sha256, luc) VALUES ('k', 'x', 'x', 'x', 'x', 1, 'x', 1)");

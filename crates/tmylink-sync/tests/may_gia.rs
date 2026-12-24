@@ -35,6 +35,8 @@ struct MayGia {
     /// Mỗi lần `mo_ws` lấy một mục: sự kiện kết nối sẽ nhận (hết ⇒ treo như kết nối im) hoặc lỗi nâng cấp.
     ws: Mutex<VecDeque<KetQua<Vec<SuKienWs>>>>,
     nhat_ky: Mutex<Vec<String>>,
+    /// Số phiên đã cấp: mỗi lần một mã khác.
+    so_phien: Mutex<u32>,
     tai_khoan: String,
 }
 
@@ -80,11 +82,17 @@ impl MayGia {
             )),
             "/v1/phien" => Some(phan_hoi(
                 201,
-                &json!({"v": 1, "phien": "cGhpZW4tZ2lh", "het_han": 1, "tai_khoan": self.tai_khoan,
+                &json!({"v": 1, "phien": self.phien_moi(), "het_han": 1, "tai_khoan": self.tai_khoan,
                         "vai_tro": "cong_chuc", "seq_hien_tai": 5}),
             )),
             _ => None,
         }
+    }
+
+    fn phien_moi(&self) -> String {
+        let mut n = self.so_phien.lock().unwrap();
+        *n += 1;
+        format!("cGhpZW4tZ2lh{n}")
     }
 
     fn ghi(&self, s: String) {
@@ -119,6 +127,32 @@ impl Mang for MangGia {
             .ok_or_else(|| Loi::Mang("may_gia_khong_co_kich_ban".into()))
     }
 
+    async fn gui_tep(
+        &self,
+        duong: &str,
+        phien: &str,
+        dau: Vec<(&'static str, String)>,
+        than: Vec<u8>,
+    ) -> KetQua<PhanHoi> {
+        self.0.ghi(format!("PUT {duong}"));
+        let dau: Map<String, Value> = dau.into_iter().map(|(k, v)| (k.to_owned(), v.into())).collect();
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        let r = (self.0.xu_ly.lock().unwrap())(
+            &format!("PUT {duong}"),
+            Some(json!({"dau": dau, "co": than.len(), "phien": phien})),
+        );
+        r.ok_or_else(|| Loi::Mang("may_gia_khong_co_kich_ban".into()))
+    }
+
+    async fn tai_tep(&self, duong: &str, phien: &str, co: usize) -> KetQua<PhanHoi> {
+        self.0.ghi(format!("TAI {duong}"));
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        let r = (self.0.xu_ly.lock().unwrap())(&format!("TAI {duong}"), Some(json!({"phien": phien})))
+            .ok_or_else(|| Loi::Mang("may_gia_khong_co_kich_ban".into()))?;
+        assert!(r.trang_thai != 200 || r.than.len() <= co);
+        Ok(r)
+    }
+
     async fn mo_ws(&self, duong: &str, _phien: &str) -> KetQua<WsGia> {
         self.0.ghi(format!("WS {duong}"));
         match self.0.ws.lock().unwrap().pop_front() {
@@ -129,7 +163,22 @@ impl Mang for MangGia {
     }
 }
 
-struct KyGia;
+/// Nằm trong bộ máy: bị huỷ đúng lúc bộ máy nhả bản đệm. `kenh` có kênh sự kiện ⇒ ghi lại nếu `DaDung` đã phát trước đó.
+#[derive(Default)]
+struct KyGia {
+    kenh: Arc<Mutex<Option<UnboundedReceiver<SuKien>>>>,
+    phat_som: Arc<Mutex<Option<bool>>>,
+}
+
+impl Drop for KyGia {
+    fn drop(&mut self) {
+        if let Some(k) = self.kenh.lock().unwrap().as_mut() {
+            let som =
+                std::iter::from_fn(|| k.try_recv().ok()).any(|s| s == SuKien::KetNoi(TrangThai::DaDung));
+            *self.phat_som.lock().unwrap() = Some(som);
+        }
+    }
+}
 
 impl KyThietBi for KyGia {
     fn ky(&self, _du_lieu: Vec<u8>) -> impl std::future::Future<Output = KetQua<Vec<u8>>> + Send {
@@ -144,6 +193,8 @@ struct Thu {
     dk: DieuKhien,
     su_kien: UnboundedReceiver<SuKien>,
     tac_vu: Option<JoinHandle<KetQua<()>>>,
+    kenh: Arc<Mutex<Option<UnboundedReceiver<SuKien>>>>,
+    phat_som: Arc<Mutex<Option<bool>>>,
     _thu_muc: tempfile::TempDir,
 }
 
@@ -215,6 +266,7 @@ fn dung_voi(
         xu_ly: Mutex::new(xu_ly),
         ws: Mutex::new(ws.into()),
         nhat_ky: Mutex::new(Vec::new()),
+        so_phien: Mutex::new(0),
         tai_khoan,
     });
     let ch = CauHinh {
@@ -222,7 +274,9 @@ fn dung_voi(
         mien: "api-gia.invalid".into(),
         cho_phep_http_cuc_bo: false,
     };
-    let (bo_may, dk, su_kien) = DongBo::moi(MangGia(may.clone()), KyGia, &ch, bd);
+    let ky = KyGia::default();
+    let (kenh, phat_som) = (ky.kenh.clone(), ky.phat_som.clone());
+    let (bo_may, dk, su_kien) = DongBo::moi(MangGia(may.clone()), ky, &ch, bd);
     let bo_may = chinh(
         bo_may
             .voi_lui_dan(LuiDan::moi(Duration::from_millis(100), Duration::from_secs(2)))
@@ -232,6 +286,8 @@ fn dung_voi(
         may,
         dk,
         su_kien,
+        kenh,
+        phat_som,
         tac_vu: Some(tokio::spawn(bo_may.chay())),
         _thu_muc: d,
     }
@@ -955,4 +1011,327 @@ async fn moi_luot_noi_don_nhac_cu_va_bao_du_lieu_doi() {
     })
     .unwrap();
     assert!(t.dung_va_cho().await.is_ok());
+}
+
+// ---------------------------------------------------------------- tệp đính kèm (TT6 mốc B)
+
+const PHIEN_MOT: &str = "cGhpZW4tZ2lh1";
+const PDF: &[u8] = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n%%EOF\n";
+
+fn van_ban_co_tep(vb: &str, version: i64, tep: &[&str]) -> BanGhi {
+    let mut b = ban_ghi(vb, version, version + 5, "A");
+    let sha = tmylink_core::attachment::sha256_hex(PDF);
+    let ds: Vec<Value> = tep
+        .iter()
+        .map(|t| json!({"id": t, "ten": "a.pdf", "mime": "application/pdf", "co": PDF.len(), "sha256": sha}))
+        .collect();
+    b.du_lieu.insert("tep".into(), ds.into());
+    b
+}
+
+fn nhan_tep(vb: &str, version: i64, tep: &str) -> PhanHoi {
+    let b = van_ban_co_tep(vb, version, &[tep]);
+    let mut o = b.du_lieu.clone();
+    o.insert("id".into(), vb.into());
+    o.insert("version".into(), version.into());
+    o.insert("seq".into(), b.seq.into());
+    phan_hoi(201, &json!({"v": 1, "ket_qua": "ap", "ban_ghi": o}))
+}
+
+/// Mất mạng, 429 rồi 401 ⇒ gửi lại CÙNG mã tệp; nhận xong mở được ngay không tải; lệnh văn bản vẫn đi trong lúc tệp đang gửi.
+#[tokio::test(start_paused = true)]
+async fn gui_tep_thu_lai_cung_ma_va_khong_chan_lenh() {
+    let vb = uuid_moi();
+    let v = vb.clone();
+    let mut lan = 0;
+    let xu_ly: XuLy = Box::new(move |duong, than| {
+        if duong == "/v1/lenh" {
+            return Some(ap_het(&than.unwrap()));
+        }
+        let id = duong.strip_prefix("PUT /v1/tep/")?.to_owned();
+        let than = than.unwrap();
+        assert_eq!(than["co"], PDF.len());
+        assert_eq!(than["dau"]["x-van-ban"], v);
+        assert_eq!(than["dau"]["x-ten-tep"], "b%C3%A1o%20c%C3%A1o.pdf");
+        lan += 1;
+        match lan {
+            1 => None,
+            2 => Some(PhanHoi {
+                cho_giay: Some(60),
+                ..loi(429, "qua_nhieu")
+            }),
+            // Phiên đầu hết hạn: chỉ phiên MỚI mới gửi được.
+            _ if than["phien"] == PHIEN_MOT => Some(loi(401, "phien_het_han")),
+            _ => Some(nhan_tep(&v, 2, &id)),
+        }
+    });
+    let mut t = dung(
+        &[van_ban_co_tep(&vb, 1, &[])],
+        xu_ly,
+        vec![Ok(vec![]), Ok(vec![])],
+    );
+    t.cho(truc_tuyen).await;
+    let id = t.dk.them_tep(&vb, "báo cáo.pdf", PDF).unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    t.dk.them_lenh("cap_nhat_tien_do", Some(&vb), Some(1), Map::new())
+        .unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(t.may.dem("/v1/lenh"), 1, "lệnh đi ngay khi tệp còn đang gửi");
+    let dau = tokio::time::Instant::now();
+    t.cho(|s| matches!(s, SuKien::DuLieuDoi(_))).await;
+    assert!(
+        dau.elapsed() >= Duration::from_secs(60),
+        "phải chờ đủ Retry-After"
+    );
+    assert_eq!(t.may.dem(&format!("PUT /v1/tep/{id}")), 4);
+    assert_eq!(t.may.dem("PUT "), 4, "không sinh mã tệp mới");
+    assert_eq!(t.dk.voi_ban_dem(|b| b.ds_tep_gui(None)).unwrap(), []);
+    assert_eq!(t.dk.mo_tep(&vb, &id).await.unwrap(), PDF);
+    assert_eq!(t.may.dem("TAI "), 0);
+    t.dung_va_cho().await.unwrap();
+}
+
+/// Máy chủ từ chối hẳn một tệp ⇒ báo mã lỗi, gửi tiếp tệp sau, không gửi lại tệp hỏng.
+#[tokio::test(start_paused = true)]
+async fn tep_bi_tu_choi_khong_chan_tep_sau() {
+    let vb = uuid_moi();
+    let v = vb.clone();
+    let mut lan = 0;
+    let xu_ly: XuLy = Box::new(move |duong, _| {
+        let id = duong.strip_prefix("PUT /v1/tep/")?.to_owned();
+        lan += 1;
+        Some(if lan == 1 {
+            loi(422, "tep_bi_tu_choi")
+        } else {
+            nhan_tep(&v, 2, &id)
+        })
+    });
+    let mut t = dung(&[van_ban_co_tep(&vb, 1, &[])], xu_ly, vec![Ok(vec![])]);
+    let hong = t.dk.them_tep(&vb, "a.pdf", PDF).unwrap();
+    t.dk.them_tep(&vb, "b.pdf", PDF).unwrap();
+    let sk = t.cho(|s| matches!(s, SuKien::DuLieuDoi(_))).await;
+    assert!(sk.contains(&SuKien::TepBiTuChoi {
+        id: hong.clone(),
+        ma_loi: "tep_bi_tu_choi".into()
+    }));
+    tokio::time::sleep(Duration::from_secs(120)).await;
+    assert_eq!(t.may.dem("PUT "), 2);
+    let con = t.dk.voi_ban_dem(|b| b.ds_tep_gui(None)).unwrap();
+    assert_eq!((con.len(), con[0].id.as_str()), (1, hong.as_str()));
+    t.dung_va_cho().await.unwrap();
+}
+
+/// Tải: 401 ⇒ đổi phiên một lần; lần sau mở từ bản đệm; nội dung sai băm bị bỏ; 404 ⇒ không tìm thấy; dừng bộ máy ⇒ người chờ nhận lỗi ngay.
+#[tokio::test(start_paused = true)]
+async fn tai_tep_kiem_bam_va_dung_ban_dem() {
+    let (vb, tot, xau, mat) = (uuid_moi(), uuid_moi(), uuid_moi(), uuid_moi());
+    let (a, b) = (tot.clone(), xau.clone());
+    let mut lan = 0;
+    let xu_ly: XuLy = Box::new(move |duong, _| {
+        let id = duong.strip_prefix("TAI /v1/tep/")?;
+        lan += 1;
+        let than = |t: &[u8]| PhanHoi {
+            trang_thai: 200,
+            than: t.to_vec(),
+            cho_giay: None,
+        };
+        Some(if lan == 1 {
+            loi(401, "phien_het_han")
+        } else if id == a {
+            than(PDF)
+        } else if id == b {
+            than(&PDF[1..])
+        } else {
+            loi(404, "khong_tim_thay")
+        })
+    });
+    let mut t = dung(
+        &[van_ban_co_tep(&vb, 1, &[&tot, &xau, &mat])],
+        xu_ly,
+        vec![Ok(vec![]), Ok(vec![])],
+    );
+    t.cho(truc_tuyen).await;
+    assert_eq!(t.dk.mo_tep(&vb, &tot).await.unwrap(), PDF);
+    assert_eq!(t.may.dem("TAI "), 2);
+    assert_eq!(t.dk.mo_tep(&vb, &tot).await.unwrap(), PDF);
+    assert_eq!(t.may.dem("TAI "), 2, "lần hai không tải lại");
+    assert_eq!(
+        t.dk.mo_tep(&vb, &xau).await.unwrap_err().ma(),
+        "attachment.corrupt"
+    );
+    assert_eq!(
+        t.dk.mo_tep(&vb, &mat).await.unwrap_err().ma(),
+        "attachment.not_found"
+    );
+    assert_eq!(
+        t.dk.mo_tep(&vb, &uuid_moi()).await.unwrap_err().ma(),
+        "attachment.not_found"
+    );
+    let (dk, v, x) = (t.dk.clone(), vb.clone(), xau.clone());
+    let cho = tokio::spawn(async move { dk.mo_tep(&v, &x).await });
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    t.dung_va_cho().await.unwrap();
+    assert_eq!(cho.await.unwrap().unwrap_err().ma(), "da_dung");
+    assert_eq!(t.dk.mo_tep(&vb, &xau).await.unwrap_err().ma(), "da_dung");
+}
+
+/// Tệp và tải xuống cùng nhận 401 của phiên CŨ, lệch nhau: bên tới sau không được bỏ phiên mới bên kia vừa lấy.
+#[tokio::test(start_paused = true)]
+async fn hai_ben_cung_401_chi_lay_mot_phien_moi() {
+    let (vb, co_san) = (uuid_moi(), uuid_moi());
+    let (v, s) = (vb.clone(), co_san.clone());
+    let xu_ly: XuLy = Box::new(move |duong, than| {
+        let tep = duong.strip_prefix("PUT /v1/tep/").map(str::to_owned);
+        if tep.is_none() && !duong.starts_with("TAI ") {
+            return None;
+        }
+        if than.unwrap()["phien"] == PHIEN_MOT {
+            return Some(loi(401, "phien_het_han"));
+        }
+        Some(match tep {
+            Some(id) => {
+                let mut b = nhan_tep(&v, 2, &id);
+                let mut j: Value = serde_json::from_slice(&b.than).unwrap();
+                let cu = van_ban_co_tep(&v, 1, &[&s]).du_lieu["tep"][0].clone();
+                j["ban_ghi"]["tep"].as_array_mut().unwrap().push(cu);
+                b.than = j.to_string().into_bytes();
+                b
+            }
+            None => PhanHoi {
+                trang_thai: 200,
+                than: PDF.to_vec(),
+                cho_giay: None,
+            },
+        })
+    });
+    let ws = (0..20).map(|_| Ok(vec![])).collect();
+    let mut t = dung(&[van_ban_co_tep(&vb, 1, &[&co_san])], xu_ly, ws);
+    t.cho(truc_tuyen).await;
+    let (dk, v, x) = (t.dk.clone(), vb.clone(), co_san.clone());
+    let tai = tokio::spawn(async move { dk.mo_tep(&v, &x).await });
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    t.dk.them_tep(&vb, "a.pdf", PDF).unwrap();
+    assert_eq!(tai.await.unwrap().unwrap(), PDF);
+    t.cho(|s| matches!(s, SuKien::DuLieuDoi(_))).await;
+    assert_eq!(t.may.dem("/v1/phien/thach-thuc"), 2);
+    t.dung_va_cho().await.unwrap();
+}
+
+/// Đóng tệp khi đang tải ⇒ thôi tải, tệp mở sau không phải chờ.
+#[tokio::test(start_paused = true)]
+async fn dong_tep_khi_dang_tai_thi_thoi_tai() {
+    let (vb, a, b) = (uuid_moi(), uuid_moi(), uuid_moi());
+    let xu_ly: XuLy = Box::new(|duong, _| {
+        duong.starts_with("TAI ").then(|| PhanHoi {
+            trang_thai: 200,
+            than: PDF.to_vec(),
+            cho_giay: None,
+        })
+    });
+    let mut t = dung(&[van_ban_co_tep(&vb, 1, &[&a, &b])], xu_ly, vec![Ok(vec![])]);
+    t.cho(truc_tuyen).await;
+    assert!(
+        timeout(Duration::from_secs(1), t.dk.mo_tep(&vb, &a))
+            .await
+            .is_err()
+    );
+    let dau = tokio::time::Instant::now();
+    assert_eq!(t.dk.mo_tep(&vb, &b).await.unwrap(), PDF);
+    assert!(dau.elapsed() < Duration::from_secs(6), "{:?}", dau.elapsed());
+    t.dung_va_cho().await.unwrap();
+}
+
+/// Máy chủ lỗi ⇒ lùi dần, `noi_ngay` cắt ngang; 403 không có mã của API ⇒ thử lại; 403 của API ⇒ dừng; "Thử lại" ⇒ gửi ngay.
+#[tokio::test(start_paused = true)]
+async fn gui_tep_lui_dan_noi_ngay_va_thu_lai() {
+    let vb = uuid_moi();
+    let v = vb.clone();
+    let mut lan = 0;
+    let xu_ly: XuLy = Box::new(move |duong, _| {
+        let id = duong.strip_prefix("PUT /v1/tep/")?.to_owned();
+        lan += 1;
+        Some(match lan {
+            1 => loi(500, "loi_may_chu"),
+            2 => PhanHoi {
+                trang_thai: 403,
+                than: b"<html>chan</html>".to_vec(),
+                cho_giay: None,
+            },
+            3 => loi(403, "khong_du_quyen"),
+            _ => nhan_tep(&v, 2, &id),
+        })
+    });
+    let ws = (0..20).map(|_| Ok(vec![])).collect();
+    let mut t = dung_voi(&[van_ban_co_tep(&vb, 1, &[])], xu_ly, ws, Some(0), |b| {
+        b.voi_lui_dan(LuiDan::moi(
+            Duration::from_hours(9000),
+            Duration::from_hours(9000),
+        ))
+    });
+    t.cho(truc_tuyen).await;
+    let id = t.dk.them_tep(&vb, "a.pdf", PDF).unwrap();
+    for lan in 1..=2 {
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        assert_eq!(t.may.dem("PUT "), lan, "phải lùi dần, không gửi dồn");
+        t.dk.noi_ngay();
+    }
+    t.cho(|s| matches!(s, SuKien::TepBiTuChoi { ma_loi, .. } if ma_loi == "khong_du_quyen"))
+        .await;
+    assert_eq!(t.may.dem("PUT "), 3);
+    assert!(t.dk.thu_lai_tep(&id).unwrap());
+    t.cho(|s| matches!(s, SuKien::DuLieuDoi(_))).await;
+    assert_eq!(t.may.dem(&format!("PUT /v1/tep/{id}")), 4);
+    t.dung_va_cho().await.unwrap();
+}
+
+/// `DaDung` phát SAU khi bộ máy nhả bản đệm: app dựa vào đó để xoá tệp.
+#[tokio::test(start_paused = true)]
+async fn da_dung_phat_sau_khi_nha_ban_dem() {
+    let mut t = dung(&[], Box::new(|_, _| None), vec![Ok(vec![])]);
+    t.cho(truc_tuyen).await;
+    let thay = tokio::sync::mpsc::unbounded_channel().1;
+    *t.kenh.lock().unwrap() = Some(std::mem::replace(&mut t.su_kien, thay));
+    t.dung_va_cho().await.unwrap();
+    assert_eq!(*t.phat_som.lock().unwrap(), Some(false));
+    let mut k = t.kenh.lock().unwrap().take().unwrap();
+    let con: Vec<_> = std::iter::from_fn(|| k.try_recv().ok()).collect();
+    assert!(con.contains(&SuKien::KetNoi(TrangThai::DaDung)), "{con:?}");
+}
+
+/// Tệp làm máy chủ lỗi mãi: nhường tệp sau, rồi gửi thưa dần, tệp mới vẫn đi ngay. 429 không phải lỗi của tệp: giữ thứ tự.
+#[tokio::test(start_paused = true)]
+async fn tep_hong_nhuong_tep_sau_va_gui_thua() {
+    for ma in [500, 429] {
+        let vb = uuid_moi();
+        let hong: Arc<Mutex<String>> = Arc::default();
+        let (v, h) = (vb.clone(), hong.clone());
+        let xu_ly: XuLy = Box::new(move |duong, _| {
+            let id = duong.strip_prefix("PUT /v1/tep/")?.to_owned();
+            Some(if *h.lock().unwrap() == id {
+                loi(ma, if ma == 500 { "loi_may_chu" } else { "qua_nhieu" })
+            } else {
+                nhan_tep(&v, 2, &id)
+            })
+        });
+        let ws = (0..200).map(|_| Ok(vec![])).collect();
+        let mut t = dung(&[van_ban_co_tep(&vb, 1, &[])], xu_ly, ws);
+        t.cho(truc_tuyen).await;
+        // Hai tệp vào hàng trong cùng một khối: chưa tệp nào kịp gửi.
+        let mot = t.dk.them_tep(&vb, "a.pdf", PDF).unwrap();
+        hong.lock().unwrap().clone_from(&mot);
+        let hai = t.dk.them_tep(&vb, "b.pdf", PDF).unwrap();
+        tokio::time::sleep(Duration::from_secs(3600)).await;
+        let lan = |id: &str| t.may.dem(&format!("PUT /v1/tep/{id}"));
+        if ma == 429 {
+            assert!(lan(&mot) > 10);
+            assert_eq!(lan(&hai), 0, "429: giữ thứ tự");
+        } else {
+            assert_eq!(lan(&hai), 1);
+            assert!((4..=20).contains(&lan(&mot)), "{} lần trong một giờ", lan(&mot));
+            let ba = t.dk.them_tep(&vb, "c.pdf", PDF).unwrap();
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            assert_eq!(lan(&ba), 1, "tệp mới không phải chờ tệp hỏng");
+        }
+        t.dung_va_cho().await.unwrap();
+    }
 }

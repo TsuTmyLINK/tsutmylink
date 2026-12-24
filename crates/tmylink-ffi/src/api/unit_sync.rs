@@ -284,6 +284,8 @@ impl From<SuKien> for UnitEvent {
                 e.key = Some(khoa);
                 e.code = Some(ma_loi);
             }
+            // Trạng thái hàng tệp đổi: giao diện vẽ lại (đường gọi tệp nối ở TT6 mốc C).
+            SuKien::TepBiTuChoi { .. } => e.kind = UnitEventKind::DataChanged,
             SuKien::ThuHoi => e.kind = UnitEventKind::Revoked,
             SuKien::BiThayThe => e.kind = UnitEventKind::Replaced,
             SuKien::Loi(ma) => {

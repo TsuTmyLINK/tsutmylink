@@ -1379,15 +1379,16 @@ export class DonVi extends DurableObject<Env> {
     let tong = 0;
     // R2 xoá tối đa 1000 khoá mỗi lần; tối đa 10 lô mỗi ngày.
     for (let lo = 0; lo < 10; lo++) {
-      const cho = this.sql.exec<Dong>('SELECT khoa_r2, id, tai_khoan, thiet_bi, bo FROM tep_cho WHERE luc < ? LIMIT 500', luc - DON_CHO_MS).toArray();
+      const cho = this.sql.exec<Dong>('SELECT khoa_r2, id, tai_khoan, thiet_bi FROM tep_cho WHERE luc < ? LIMIT 500', luc - DON_CHO_MS).toArray();
       const xoa = this.sql.exec<{ k: string }>('SELECT khoa_r2 AS k FROM tep WHERE da_xoa = 1 AND khoa_r2 IS NOT NULL AND xoa_luc < ? LIMIT 500', luc - GIU_TEP_XOA_MS).toArray().map((r) => r.k);
       if (cho.length + xoa.length === 0) break;
       await this.env.TEP.delete([...cho.map((c) => sv(c['khoa_r2'])), ...xoa]);
       this.ctx.storage.transactionSync(() => {
         for (const c of cho) {
-          this.sql.exec('DELETE FROM tep_cho WHERE khoa_r2 = ?', sv(c['khoa_r2']));
+          // Đọc `bo` lúc XOÁ, không dùng bản đọc trước `await`: trong lúc chờ R2, lần gửi mới có thể đã thay và ghi kiểm toán dòng này.
+          const bo = this.sql.exec<{ bo: number }>('DELETE FROM tep_cho WHERE khoa_r2 = ? RETURNING bo', sv(c['khoa_r2'])).toArray()[0]?.bo;
           // Worker chết giữa chừng (chưa ai huỷ hay chốt) ⇒ lần gửi này chưa có dòng kiểm toán nào.
-          if (c['bo'] === 0)
+          if (bo === 0)
             this.ghiNhatKy({ nguoi: sv(c['tai_khoan']), thiet_bi: sv(c['thiet_bi']), hanh_dong: 'them_tep', doi_tuong: `tep:${sv(c['id'])}`, ket_qua: 'tu_choi:bo_do', bam_truoc: null, bam_sau: null });
         }
         for (const k of xoa) this.sql.exec('UPDATE tep SET khoa_r2 = NULL WHERE khoa_r2 = ?', k);

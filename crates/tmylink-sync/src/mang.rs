@@ -77,6 +77,16 @@ pub trait Mang: Send + Sync {
         phien: Option<&str>,
         than: Option<Vec<u8>>,
     ) -> impl Future<Output = KetQua<PhanHoi>> + Send;
+    /// `PUT` nội dung tệp với tiêu đề kèm theo (dong-bo.md mục 6). Không có hạn "mạng im": máy chủ chỉ trả lời sau khi nhận và kiểm xong.
+    fn gui_tep(
+        &self,
+        duong: &str,
+        phien: &str,
+        dau: Vec<(&'static str, String)>,
+        than: Vec<u8>,
+    ) -> impl Future<Output = KetQua<PhanHoi>> + Send;
+    /// `GET` nội dung tệp; thân dài hơn `co` ⇒ [`crate::loi::SaiThongDiep::QuaLon`].
+    fn tai_tep(&self, duong: &str, phien: &str, co: usize) -> impl Future<Output = KetQua<PhanHoi>> + Send;
     /// Mở WebSocket `duong` với `Authorization: Bearer` trên yêu cầu nâng cấp. Máy chủ từ chối nâng cấp ⇒
     /// [`PhanHoi::thanh_loi`] của phản hồi đó.
     fn mo_ws(&self, duong: &str, phien: &str) -> impl Future<Output = KetQua<Self::Ws>> + Send;
@@ -164,6 +174,8 @@ impl KenhWs for WsThat {
 pub struct MangThat {
     goc: reqwest::Url,
     http: reqwest::Client,
+    http_gui: reqwest::Client,
+    http_tai: reqwest::Client,
     tls: Arc<rustls::ClientConfig>,
 }
 
@@ -204,22 +216,39 @@ impl MangThat {
             .collect();
         // reqwest dựng TLS bằng nhà cung cấp mặc định của tiến trình; cài nếu chưa có (lần sau trả "đã cài" - bỏ qua).
         let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
-        let http = reqwest::Client::builder()
-            .tls_certs_only(goc_chung)
-            .redirect(reqwest::redirect::Policy::none())
-            .https_only(!ch.cho_phep_http_cuc_bo)
-            .no_proxy()
-            .user_agent(concat!("TsuTmyLINK-sync/", env!("CARGO_PKG_VERSION")))
-            .connect_timeout(Duration::from_secs(10))
+        let chung = || {
+            reqwest::Client::builder()
+                .tls_certs_only(goc_chung.clone())
+                .redirect(reqwest::redirect::Policy::none())
+                .https_only(!ch.cho_phep_http_cuc_bo)
+                .no_proxy()
+                .user_agent(concat!("TsuTmyLINK-sync/", env!("CARGO_PKG_VERSION")))
+                .connect_timeout(Duration::from_secs(10))
+        };
+        let http = chung()
             // Hạn theo lần đọc (mạng im 30 giây ⇒ lỗi), không theo cả yêu cầu: trang ảnh chụp vài MiB trên 3G yếu phải tải
             // xong được. Trần tổng 5 phút chặn máy chủ nhỏ giọt vô hạn.
             .read_timeout(Duration::from_secs(30))
             .timeout(Duration::from_mins(5))
             .build()
             .map_err(|_| Loi::CauHinh("http"))?;
+        // Gửi tệp: máy chủ có thể giữ yêu cầu 2 phút chờ lượt + 5 phút nhận + ghi R2 mà chưa trả byte nào ⇒ chỉ có hạn tổng; kết nối chết
+        // lặng do keepalive TCP phát hiện. Tải xuống: byte đầu tới trong 30 giây (hạn mở R2) nên im 60 giây là hỏng.
+        let tep = || {
+            chung()
+                .tcp_keepalive(Duration::from_secs(20))
+                .timeout(Duration::from_mins(11))
+        };
+        let http_gui = tep().build().map_err(|_| Loi::CauHinh("http"))?;
+        let http_tai = tep()
+            .read_timeout(Duration::from_secs(60))
+            .build()
+            .map_err(|_| Loi::CauHinh("http"))?;
         Ok(Self {
             goc,
             http,
+            http_gui,
+            http_tai,
             tls: Arc::new(tls),
         })
     }
@@ -243,6 +272,32 @@ fn loi_mang(e: &reqwest::Error) -> Loi {
     Loi::Mang(loai.into())
 }
 
+/// Gửi yêu cầu và đọc trọn thân, tối đa `toi_da` byte.
+async fn doc_phan_hoi(yc: reqwest::RequestBuilder, toi_da: usize) -> KetQua<PhanHoi> {
+    let mut r = yc.send().await.map_err(|e| loi_mang(&e))?;
+    let trang_thai = r.status().as_u16();
+    let cho_giay = r
+        .headers()
+        .get("retry-after")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse().ok());
+    if r.content_length().is_some_and(|n| n > toi_da as u64) {
+        return Err(Loi::ThongDiep(crate::loi::SaiThongDiep::QuaLon));
+    }
+    let mut than = Vec::new();
+    while let Some(c) = r.chunk().await.map_err(|e| loi_mang(&e))? {
+        if than.len() + c.len() > toi_da {
+            return Err(Loi::ThongDiep(crate::loi::SaiThongDiep::QuaLon));
+        }
+        than.extend_from_slice(&c);
+    }
+    Ok(PhanHoi {
+        trang_thai,
+        than,
+        cho_giay,
+    })
+}
+
 impl Mang for MangThat {
     type Ws = WsThat;
 
@@ -259,28 +314,35 @@ impl Mang for MangThat {
         if let Some(p) = phien {
             yc = yc.bearer_auth(p);
         }
-        let mut r = yc.send().await.map_err(|e| loi_mang(&e))?;
-        let trang_thai = r.status().as_u16();
-        let cho_giay = r
-            .headers()
-            .get("retry-after")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|s| s.trim().parse().ok());
-        if r.content_length().is_some_and(|n| n > TRAN_THAN as u64) {
-            return Err(Loi::ThongDiep(crate::loi::SaiThongDiep::QuaLon));
+        doc_phan_hoi(yc, TRAN_THAN).await
+    }
+
+    async fn gui_tep(
+        &self,
+        duong: &str,
+        phien: &str,
+        dau: Vec<(&'static str, String)>,
+        than: Vec<u8>,
+    ) -> KetQua<PhanHoi> {
+        let mut yc = self
+            .http_gui
+            .put(self.url(duong)?)
+            .header("content-type", "application/octet-stream")
+            .bearer_auth(phien)
+            .body(than);
+        for (k, v) in dau {
+            yc = yc.header(k, v);
         }
-        let mut than = Vec::new();
-        while let Some(c) = r.chunk().await.map_err(|e| loi_mang(&e))? {
-            if than.len() + c.len() > TRAN_THAN {
-                return Err(Loi::ThongDiep(crate::loi::SaiThongDiep::QuaLon));
-            }
-            than.extend_from_slice(&c);
-        }
-        Ok(PhanHoi {
-            trang_thai,
-            than,
-            cho_giay,
-        })
+        doc_phan_hoi(yc, TRAN_THAN).await
+    }
+
+    async fn tai_tep(&self, duong: &str, phien: &str, co: usize) -> KetQua<PhanHoi> {
+        // Thân lỗi JSON có thể dài hơn một tệp rất nhỏ.
+        doc_phan_hoi(
+            self.http_tai.get(self.url(duong)?).bearer_auth(phien),
+            co.max(4096),
+        )
+        .await
     }
 
     async fn mo_ws(&self, duong: &str, phien: &str) -> KetQua<WsThat> {

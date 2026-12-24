@@ -505,6 +505,25 @@ pub fn doc_ket_qua_lenh(than: &[u8]) -> KetQua<Vec<KetQuaLenh>, SaiThongDiep> {
     Ok(ra)
 }
 
+/// Đọc phản hồi `PUT /v1/tep/{id}` (200/201): văn bản kèm `tep[]` phải có tệp vừa gửi.
+pub fn doc_ket_qua_tep(than: &[u8], tep: &str) -> KetQua<BanGhi, SaiThongDiep> {
+    let o = doc_goc(than)?;
+    if !matches!(chuoi(&o, "ket_qua")?, "ap" | "trung") {
+        return Err(SaiThongDiep::Truong("ket_qua"));
+    }
+    let b = ban_ghi_lenh(o.get("ban_ghi").ok_or(SaiThongDiep::Truong("ban_ghi"))?)?;
+    let co = b
+        .du_lieu
+        .get("tep")
+        .and_then(Value::as_array)
+        .is_some_and(|a| a.iter().any(|t| t.get("id").and_then(Value::as_str) == Some(tep)));
+    if co {
+        Ok(b)
+    } else {
+        Err(SaiThongDiep::Truong("tep"))
+    }
+}
+
 /// Đọc thân lỗi; không đọc được ⇒ `None` (bên gọi chỉ dựa vào mã HTTP).
 #[must_use]
 pub fn doc_loi(than: &[u8]) -> Option<ThanLoi> {

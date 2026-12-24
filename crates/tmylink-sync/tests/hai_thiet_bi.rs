@@ -1,8 +1,7 @@
-//! Test đồng bộ nhiều thiết bị với MÁY CHỦ THẬT (TT3 mốc B): mã `server/` chạy local (`server/scripts/chay-cuc-bo.sh`)
+//! Test đồng bộ nhiều thiết bị với MÁY CHỦ THẬT (TT3 mốc B): mã `server/` chạy local (`server/scripts/thu-nhieu-thiet-bi.sh`)
 //! hoặc staging. Không đặt biến môi trường ⇒ bỏ qua (cargo test thường vẫn xanh).
 //!
-//!   server/scripts/chay-cuc-bo.sh &          # máy chủ local, cổng 8787
-//!   TMYLINK_API_GOC=http://127.0.0.1:8787 cargo test -p tmylink-sync --test hai_thiet_bi -- --nocapture
+//!   server/scripts/thu-nhieu-thiet-bi.sh     # mỗi bài một máy chủ local mới, cổng 8787
 //!
 //! Staging (chỉ dữ liệu giả): `set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; set +a` rồi
 //! `TMYLINK_API_GOC=https://api-thu-tmylink.tsumind.com`. `KHOA_THU` local mặc định là giá trị giả của chay-cuc-bo.sh.
@@ -123,6 +122,31 @@ impl<M: Mang> Mang for ChapChon<M> {
             return Err(Loi::Mang("gia_lap_sau".into()));
         }
         Ok(r)
+    }
+
+    async fn gui_tep(
+        &self,
+        duong: &str,
+        phien: &str,
+        dau: Vec<(&'static str, String)>,
+        than: Vec<u8>,
+    ) -> KetQua<PhanHoi> {
+        // Đếm lúc GỬI: WebSocket có thể báo văn bản đã có tệp trước cả trả lời.
+        let lan = {
+            let mut dem = self.dem.lock().unwrap();
+            dem[1] += 1;
+            dem[1]
+        };
+        let r = self.goc.gui_tep(duong, phien, dau, than).await?;
+        // Mất trả lời của lần gửi ĐẦU (máy chủ đã nhận tệp): không được thành tệp thứ hai.
+        if self.p_sau > 0.0 && lan == 1 {
+            return Err(Loi::Mang("gia_lap_sau".into()));
+        }
+        Ok(r)
+    }
+
+    async fn tai_tep(&self, duong: &str, phien: &str, co: usize) -> KetQua<PhanHoi> {
+        self.goc.tai_tep(duong, phien, co).await
     }
 
     async fn mo_ws(&self, duong: &str, phien: &str) -> KetQua<Self::Ws> {
@@ -279,6 +303,10 @@ async fn kich_hoat_tb(mc: &MayChu, don_vi: &str, tai_khoan: &str) -> (tempfile::
                 cho_giay,
                 ..
             }) => {
+                assert!(
+                    cho_giay.is_none_or(|c| c <= 60),
+                    "chạm trần 10 lần kích hoạt/15 phút: chạy bằng server/scripts/thu-nhieu-thiet-bi.sh"
+                );
                 eprintln!("kích hoạt: 429, chờ {cho_giay:?} giây (RL_IP)");
                 sleep(Duration::from_secs(cho_giay.unwrap_or(10))).await;
             }
@@ -369,8 +397,8 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
     m_ct.dk
         .them_lenh("tao_van_ban", Some(&vb), None, obj(json!({"chieu": "den", "trich_yeu": "Đo độ trễ", "bo_phan_chu_tri": bp_a, "nguoi_chu_tri": cc})))
         .unwrap();
-    m_cc.cho(Duration::from_secs(10), |t| t.doc(&vb).is_some()).await;
-    m_vt.cho(Duration::from_secs(10), |t| t.version(&vb) == 1).await;
+    m_cc.cho(CHO_BUOC, |t| t.doc(&vb).is_some()).await;
+    m_vt.cho(CHO_BUOC, |t| t.version(&vb) == 1).await;
     println!("ĐẠT  văn bản lãnh đạo tạo tới máy công chức + văn thư");
 
     // 2. Độ trễ: văn thư sửa, đo tới lúc bản đệm công chức có giá trị mới (gồm cả lúc gửi lệnh HTTP).
@@ -389,13 +417,12 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
             )
             .unwrap();
         let t1 = m_cc
-            .cho(Duration::from_secs(10), |t| {
+            .cho(CHO_BUOC, |t| {
                 t.doc(&vb).is_some_and(|d| d["ghi_chu_so"] == gia_tri.as_str())
             })
             .await;
         tre.push(t1 - t0);
-        m_vt.cho(Duration::from_secs(10), |t| t.version(&vb) == v + 1)
-            .await;
+        m_vt.cho(CHO_BUOC, |t| t.version(&vb) == v + 1).await;
     }
     let (p50, p95) = (pv(&tre, 0.5), pv(&tre, 0.95));
     println!(
@@ -433,10 +460,8 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
             .collect::<Vec<_>>()
     };
     let xong = |t: &ThietBi| t.dk.voi_ban_dem(|b| b.so_lenh_cho()).unwrap() == 0;
-    m_vt.cho(Duration::from_secs(20), |t| xong(t) && t.version(&vb) == v + 1)
-        .await;
-    m_ct.cho(Duration::from_secs(20), |t| xong(t) && t.version(&vb) == v + 1)
-        .await;
+    m_vt.cho(CHO_BUOC, |t| xong(t) && t.version(&vb) == v + 1).await;
+    m_ct.cho(CHO_BUOC, |t| xong(t) && t.version(&vb) == v + 1).await;
     let mut loi = ma_loi(&m_vt);
     loi.extend(ma_loi(&m_ct));
     assert_eq!(loi, ["xung_dot"], "đúng một lệnh bị xung đột");
@@ -461,7 +486,7 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
             obj(json!({"ghi_chu_so": "Trộn - chủ tịch"})),
         )
         .unwrap();
-    m_cc.cho(Duration::from_secs(20), |t| {
+    m_cc.cho(CHO_BUOC, |t| {
         t.doc(&vb)
             .is_some_and(|d| d["trich_yeu"] == "Trộn - văn thư" && d["ghi_chu_so"] == "Trộn - chủ tịch")
     })
@@ -511,14 +536,11 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
     m_vt2.cho(Duration::from_secs(300), |t| xong(t)).await;
     assert_eq!(ma_loi(&m_vt2), Vec::<String>::new(), "không lệnh nào bị từ chối");
     let cuoi = format!("ngoại tuyến {}", so_sua - 1);
-    m_vt.cho(Duration::from_secs(30), |t| t.version(&vb) >= v0 + so_sua)
-        .await;
+    m_vt.cho(CHO_BUOC, |t| t.version(&vb) >= v0 + so_sua).await;
     assert_eq!(m_vt.version(&vb), v0 + so_sua, "mỗi lệnh sửa áp ĐÚNG một lần");
     assert_eq!(m_vt.doc(&vb).unwrap()["ghi_chu_so"], cuoi.as_str());
-    m_vt.cho(Duration::from_secs(30), |t| {
-        moi.iter().all(|id| t.version(id) == 1)
-    })
-    .await;
+    m_vt.cho(CHO_BUOC, |t| moi.iter().all(|id| t.version(id) == 1))
+        .await;
     // Máy 1 sửa tiếp khi máy 2 đang nghe qua WebSocket chập chờn: sự kiện mất khi rớt được lấy lại từ con trỏ lúc nối lại.
     for i in 0..8 {
         sleep(Duration::from_millis(1100)).await;
@@ -531,8 +553,7 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
                 obj(json!({"ghi_chu_so": format!("trực tuyến {i}")})),
             )
             .unwrap();
-        m_vt.cho(Duration::from_secs(10), |t| t.version(&vb) == v + 1)
-            .await;
+        m_vt.cho(CHO_BUOC, |t| t.version(&vb) == v + 1).await;
     }
     let v_cuoi = m_vt.version(&vb);
     m_vt2
@@ -564,7 +585,7 @@ async fn dong_bo_nhieu_thiet_bi_voi_may_chu_that() {
             obj(json!({"bo_phan_chu_tri": bp_b, "nguoi_chu_tri": null})),
         )
         .unwrap();
-    m_cc.cho(Duration::from_secs(15), |t| t.doc(&vb).is_none()).await;
+    m_cc.cho(CHO_BUOC, |t| t.doc(&vb).is_none()).await;
     println!("ĐẠT  giao lại việc ⇒ thu hồi khỏi bản đệm công chức");
 
     for t in [m_vt, m_vt2, m_ct, m_cc] {
@@ -861,6 +882,114 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
     );
 
     for t in [m_vt, m_ld, m_tbp, m_cc, m_pct] {
+        t.dung().await;
+    }
+}
+
+/// Tệp đính kèm (TT6 mốc B): gửi lúc trả lời bị mất vẫn chỉ có một tệp; máy có quyền mở đúng từng byte, lần hai từ bản đệm; người ngoài phạm vi
+/// không thấy; mất quyền thì nội dung rời máy; xoá tệp thì mọi máy mất tệp.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn tep_dinh_kem_giua_cac_may() {
+    let Some(mc) = MayChu::tu_moi_truong() else {
+        eprintln!("BỎ QUA: chưa đặt TMYLINK_API_GOC (xem đầu tệp)");
+        return;
+    };
+    let (dv, bp_a, bp_b) = (uuid_moi(), uuid_moi(), uuid_moi());
+    let (ld, cc_a, cc_b) = (uuid_moi(), uuid_moi(), uuid_moi());
+    mc.thu(
+        "/thu/don-vi",
+        json!({"v": 1, "don_vi": {"id": dv, "ten": "THỬ tệp đính kèm"},
+               "bo_phan": [{"id": bp_a, "ten": "Địa chính"}, {"id": bp_b, "ten": "Văn phòng"}],
+               "tai_khoan": [{"id": ld, "ho_ten": "Chủ tịch Giả", "vai_tro": "lanh_dao"},
+                             {"id": cc_a, "ho_ten": "Công chức A", "vai_tro": "cong_chuc", "bo_phan": bp_a},
+                             {"id": cc_b, "ho_ten": "Công chức B", "vai_tro": "cong_chuc", "bo_phan": bp_b}]}),
+    )
+    .await;
+    let ch = mc.ch.clone();
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &ld).await;
+    let chap_chon = ChapChon {
+        goc: MangThat::moi(&ch).unwrap(),
+        p_truoc: 0.0,
+        p_sau: 1e-12,
+        p_ws: 0.0,
+        hat: Arc::new(AtomicU64::new(7)),
+        dem: Arc::default(),
+    };
+    let dem = chap_chon.dem.clone();
+    let mut m_ld = chay("lãnh đạo", chap_chon, ky, &ch, bd, d);
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &cc_a).await;
+    let mut m_a = chay("công chức A", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &cc_b).await;
+    let mut m_b = chay("công chức B", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    for t in [&mut m_ld, &mut m_a, &mut m_b] {
+        t.cho_truc_tuyen().await;
+    }
+    let vb = uuid_moi();
+    m_ld.dk
+        .them_lenh(
+            "tao_van_ban",
+            Some(&vb),
+            None,
+            obj(json!({"chieu": "den", "trich_yeu": "Văn bản có tệp", "bo_phan_chu_tri": bp_a, "nguoi_chu_tri": cc_a})),
+        )
+        .unwrap();
+    m_ld.cho(CHO_BUOC, |t| t.version(&vb) == 1).await;
+
+    let mut than = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n% ".to_vec();
+    than.resize(3 * 1024 * 1024 + 77, b'x');
+    than.extend_from_slice(b"\ntrailer\n%%EOF\n");
+    let id = m_ld.dk.them_tep(&vb, "Báo cáo quý.pdf", &than).unwrap();
+    let tep = |t: &ThietBi| t.dk.voi_ban_dem(|b| b.tep_van_ban(&vb)).unwrap();
+    m_ld.cho(CHO_BUOC, |t| {
+        t.dk.voi_ban_dem(|b| b.ds_tep_gui(None)).unwrap().is_empty()
+    })
+    .await;
+    // Trả lời đầu luôn bị bỏ: hoặc WebSocket báo văn bản đã có tệp (không gửi lại), hoặc gửi lại một lần và nhận `trung`.
+    let so_gui = dem.lock().unwrap()[1];
+    assert!((1..=2).contains(&so_gui), "gửi {so_gui} lần");
+    let ds = tep(&m_ld);
+    assert_eq!(
+        (ds.len(), ds[0].id.as_str(), ds[0].da_tai),
+        (1, id.as_str(), true)
+    );
+
+    m_a.cho(CHO_BUOC, |t| tep(t).len() == 1).await;
+    let o_a = &tep(&m_a)[0];
+    assert_eq!((o_a.ten.as_str(), o_a.da_tai), ("Báo cáo quý.pdf", false));
+    assert!(
+        m_a.dk.mo_tep(&vb, &id).await.unwrap() == than,
+        "nội dung khác bản gốc"
+    );
+    assert!(tep(&m_a)[0].da_tai);
+    assert_eq!(
+        m_b.dk.mo_tep(&vb, &id).await.unwrap_err().ma(),
+        "attachment.not_found",
+        "người ngoài phạm vi"
+    );
+
+    // Giao cho bộ phận khác ⇒ nội dung rời máy A.
+    let ver = m_ld.version(&vb);
+    m_ld.dk
+        .them_lenh(
+            "giao_viec",
+            Some(&vb),
+            Some(ver),
+            obj(json!({"bo_phan_chu_tri": bp_b, "nguoi_chu_tri": null})),
+        )
+        .unwrap();
+    m_a.cho(CHO_BUOC, |t| t.doc(&vb).is_none()).await;
+    assert_eq!(
+        m_a.dk.mo_tep(&vb, &id).await.unwrap_err().ma(),
+        "attachment.not_found"
+    );
+
+    m_ld.dk.them_lenh("xoa_tep", Some(&id), None, Map::new()).unwrap();
+    m_ld.cho(CHO_BUOC, |t| tep(t).is_empty()).await;
+    assert_eq!(
+        m_ld.dk.mo_tep(&vb, &id).await.unwrap_err().ma(),
+        "attachment.not_found"
+    );
+    for t in [m_ld, m_a, m_b] {
         t.dung().await;
     }
 }
