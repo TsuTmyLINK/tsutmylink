@@ -93,7 +93,9 @@ abstract interface class AttachmentFiles {
 }
 
 final class SystemAttachmentFiles implements AttachmentFiles {
-  const SystemAttachmentFiles();
+  const SystemAttachmentFiles({@visibleForTesting this.tempDir = getTemporaryDirectory});
+
+  final Future<Directory> Function() tempDir;
 
   static const _android = MethodChannel('com.tsumind.tmylink/save_file');
 
@@ -105,7 +107,7 @@ final class SystemAttachmentFiles implements AttachmentFiles {
   static int _epoch = 0;
 
   /// Đang chọn tệp qua kênh Android: khoá app lúc này không được xoá bản chép đang đọc ([pickStreamed] tự xoá khi xong).
-  static bool _picking = false;
+  static int _picking = 0;
 
   /// Thư mục con của thư mục tạm (Android: `cache/`, trùng đường dẫn khai ở `res/xml/file_paths.xml`).
   static const tempFolder = 'tmylink-xem';
@@ -145,11 +147,11 @@ final class SystemAttachmentFiles implements AttachmentFiles {
   /// Chọn tệp qua kênh Android: tệp đã chép vào thư mục tạm riêng của app ⇒ đọc rồi xoá bản chép.
   @visibleForTesting
   static Future<List<PickedAttachment>> pickStreamed(MethodChannel channel) async {
-    _picking = true;
+    _picking++;
     try {
       return await _pickStreamed(channel);
     } finally {
-      _picking = false;
+      _picking--;
     }
   }
 
@@ -192,10 +194,12 @@ final class SystemAttachmentFiles implements AttachmentFiles {
     }
   }
 
-  Future<Directory> _root() async => Directory('${(await getTemporaryDirectory()).path}/$tempFolder');
+  Future<Directory> _root() async => Directory('${(await tempDir()).path}/$tempFolder');
 
   @override
   Future<void> open(String name, String mime, Uint8List data) async {
+    // Hệ điều hành chọn app theo đuôi của ĐÚNG tên đem ghi ⇒ kiểm ở đây, không chỉ dựa vào tên lõi đã kiểm.
+    checkAttachmentBeforeRead(name, data.length);
     final epoch = _epoch;
     try {
       // Mỗi lần mở một thư mục ngẫu nhiên: không đè tệp đang mở ở app khác, không đoán được đường dẫn.
@@ -231,7 +235,7 @@ final class SystemAttachmentFiles implements AttachmentFiles {
   @override
   Future<void> purge({Duration? olderThan}) async {
     if (olderThan == null) _epoch++;
-    if (Platform.isAndroid && olderThan == null && !_picking) {
+    if (Platform.isAndroid && olderThan == null && _picking == 0) {
       // Bản chép tệp vừa chọn mà app bị giết trước khi xoá.
       unawaited(_stream.invokeMethod<bool>('purge').onError((_, _) => false));
     }

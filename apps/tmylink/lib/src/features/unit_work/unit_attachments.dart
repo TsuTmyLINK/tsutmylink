@@ -107,19 +107,24 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
     setState(() => _adding = true);
     var added = 0;
     Object? firstError;
-    final failed = <String>[];
+    var failed = <String>[];
     try {
       final picked = await picker.pick(typeLabel: l.attachmentsFileType);
       if (widget.doc.fileCount + picked.length > maxAttachmentsPerDocument) {
         throw const ApiError(code: 'attachment.too_many', detail: 'quá số tệp của một văn bản');
       }
-      for (final f in picked) {
+      for (final (i, f) in picked.indexed) {
         try {
           await repo.addFile(widget.doc.id, f.name, f.bytes);
           added++;
         } on ApiError catch (e) {
           firstError ??= e;
           failed.add(f.name);
+        } on StateError catch (e) {
+          // Đồng bộ vừa dừng ⇒ các tệp còn lại cũng không vào được.
+          firstError ??= e;
+          failed = [...failed, for (final r in picked.skip(i)) r.name];
+          break;
         }
       }
     } on Object catch (e) {
@@ -128,7 +133,14 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
     if (!mounted) return;
     setState(() => _adding = false);
     if (firstError != null && added > 0) {
-      showWarning(context, l.uwFilePartial(added, failed.join(', '), describeError(l, firstError)));
+      showWarning(
+        context,
+        l.uwFilePartial(
+          added,
+          failed.join(', '),
+          firstError is StateError ? l.uwModeStopped : describeError(l, firstError),
+        ),
+      );
     } else if (firstError != null) {
       _report(firstError);
     } else if (added > 0) {
@@ -143,7 +155,10 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
     try {
       final data = await repo.openFile(widget.doc.id, a.file.id);
       // Đã đóng ngăn, thôi tải, app đã khoá, hoặc thu hồi trong lúc tải ⇒ không ghi bản rõ ra đĩa. Tệp vẫn nằm trong bản đệm mã hoá.
-      if (mounted && repo.running && !_cancelled && !lock.locked) await then(data);
+      if (!mounted || !repo.running || _cancelled || lock.locked) return;
+      // Tên chụp lúc bấm có thể khác tên lõi vừa kiểm (văn bản đổi trong lúc tải).
+      checkAttachmentBeforeRead(a.file.name, data.length);
+      await then(data);
     } on Object catch (e) {
       _report(e);
     } finally {

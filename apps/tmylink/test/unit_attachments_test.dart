@@ -2,6 +2,7 @@
 // xoá xếp đúng lệnh, tệp bị bỏ vì mất quyền được báo, thu hồi ⇒ dọn bản tạm.
 
 import 'dart:async';
+import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -220,6 +221,22 @@ void main() {
     checkAttachmentsTotal(List.filled(20, 1));
     expect(() => checkAttachmentsTotal(List.filled(21, 1)), code('attachment.too_many'));
     expect(() => checkAttachmentsTotal(List.filled(4, 30 * 1024 * 1024)), code('attachment.document_full'));
+  });
+
+  test('dọn trọn trong lúc đang ghi bản tạm ⇒ bản vừa ghi bị xoá, không mở; đuôi lạ không bao giờ được ghi', () async {
+    final tmp = await Directory.systemTemp.createTemp('tmylink-thu');
+    addTearDown(() => tmp.delete(recursive: true));
+    final files = SystemAttachmentFiles(tempDir: () async => tmp);
+    final open = files.open('a.pdf', 'application/pdf', Uint8List(10));
+    await files.purge();
+    await open; // Còn mở tệp thì ném `open.failed` (test không có app mở).
+    final con = tmp.listSync(recursive: true).whereType<File>();
+    expect(con, isEmpty);
+    await expectLater(
+      files.open('a.pdf.hta', 'application/pdf', Uint8List(10)),
+      throwsA(isA<ApiError>().having((e) => e.code, 'code', 'attachment.bad_type')),
+    );
+    expect(tmp.listSync(recursive: true).whereType<File>(), isEmpty);
   });
 
   testWidgets('văn thư xoá tệp ⇒ lệnh xoa_tep theo mã tệp, không base_version; văn bản "Chưa gửi"', (tester) async {

@@ -1,6 +1,7 @@
 package com.tsumind.tmylink
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
@@ -120,9 +121,10 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
-        // Xuất sổ văn bản (P5): người dùng chọn nơi lưu qua Storage Access Framework; không cần quyền bộ nhớ.
+        // Chọn tệp đính kèm theo luồng (TT6): đọc cỡ trước khi chép.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/tep")
             .setMethodCallHandler { call, result -> files.handle(call, result) }
+        // Xuất sổ văn bản (P5): người dùng chọn nơi lưu qua Storage Access Framework; không cần quyền bộ nhớ.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tsumind.tmylink/save_file")
             .setMethodCallHandler { call, result ->
                 if (call.method == "open") {
@@ -146,9 +148,21 @@ class MainActivity : FlutterFragmentActivity() {
                     type = mime
                     putExtra(Intent.EXTRA_TITLE, name)
                 }
-                @Suppress("DEPRECATION")
-                startActivityForResult(intent, RequestCode.SAVE_FILE.code)
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, RequestCode.SAVE_FILE.code)
+                } catch (e: ActivityNotFoundException) {
+                    cancelSave()
+                }
             }
+    }
+
+    /** Không mở được hộp lưu, hoặc activity bị huỷ khi hộp đang mở ⇒ trả lỗi: không để Dart chờ mãi, lần sau vẫn lưu được. */
+    private fun cancelSave() {
+        val result = pending ?: return
+        pending = null
+        pendingBytes = null
+        result.error("unwritable", "không mở được nơi lưu", null)
     }
 
     @Deprecated("Deprecated in Java")
@@ -273,6 +287,7 @@ class MainActivity : FlutterFragmentActivity() {
         authCancel?.cancel()
         finishAuth(false)
         files.cancel()
+        cancelSave()
         releaseMulticast()
         super.onDestroy()
     }
