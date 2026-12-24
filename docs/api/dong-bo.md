@@ -232,8 +232,11 @@ này trả `lenh_la`.
 - **Danh sách tệp nhúng trong văn bản** (như `gia_han`, KHÔNG là loại đồng bộ riêng): `van_ban.tep[]` = `{id, ten, mime, co, sha256, nguoi_tai_len,
   tai_len_luc}`, chỉ tệp chưa xoá. Thêm/xoá tệp ⇒ một thay đổi của văn bản với trường `tep`; thu hồi, chiếu quyền, nén, ảnh chụp đi cùng văn bản.
 - **Phía app** (`tmylink-sync`): tệp chờ gửi và nội dung đã tải nằm TRONG bản đệm SQLCipher; mã tệp sinh một lần lúc chọn tệp, gửi lại luôn cùng mã. `401`/`408`/`429`/`5xx`/mất
-  mạng ⇒ giữ hàng, lùi dần; `400`/`403`/`404`/`413`/`422` ⇒ dừng tệp đó kèm mã lỗi, gửi tiếp tệp sau. Văn bản rời bản đệm hoặc `tep[]` không còn tệp ⇒ xoá nội dung trong
-  cùng giao dịch. Bản đệm tối đa 500 MiB (bỏ tệp lâu chưa mở), hàng chờ tối đa 300 MiB.
+  mạng ⇒ giữ hàng, lùi dần; `400`/`403`/`404`/`413`/`422` KÈM mã lỗi của API ⇒ dừng tệp đó, gửi tiếp tệp sau (không có mã lỗi, vd. trang chặn HTML ⇒ thử lại). Tệp làm máy chủ lỗi 3 lần
+  thì nhường các tệp sau. Văn bản đã khai đúng mã + `sha256` của tệp đang chờ (mất trả lời) ⇒ coi là đã gửi. "Thử lại" tệp bị `du_lieu_sai` (mã đã dùng) ⇒ đổi mã mới.
+  Văn bản rời bản đệm hoặc `tep[]` không còn tệp ⇒ xoá nội dung trong cùng giao dịch. Bản đệm tối đa 500 MiB (bỏ tệp lâu chưa mở), hàng chờ tối đa 300 MiB.
+- **Trả lời tới sau thu hồi**: `thu_hoi` qua WebSocket có thể tới TRƯỚC trả lời của lệnh hoặc lần gửi tệp. App chỉ áp `ban_ghi` trong trả lời khi bản đệm còn giữ bản ghi đó
+  (trừ `tao_van_ban`), vì máy chủ không gửi lại `thu_hoi`.
 - Lệnh `xoa_tep`: `id` = mã tệp, `du_lieu` `{}`, không `base_version`. Tệp biến khỏi văn bản ngay; bản mã ở R2 dọn sau 30 ngày (bằng thời gian giữ
   bản sao lưu).
 - **Khoá**: DEK ngẫu nhiên mỗi đơn vị, sinh ở tệp đầu tiên, lưu trong DO và bản sao lưu ở dạng bọc AES-256-GCM bằng KEK (secret `KEK_TEP`, khuôn
