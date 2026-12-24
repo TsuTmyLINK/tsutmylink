@@ -53,21 +53,5 @@ jobs:
           npm run build:wasm
       - name: Dựng test trước (không tính vào thời gian chờ máy chủ)
         run: cargo test -p tmylink-sync --test hai_thiet_bi --locked --no-run
-      - name: Máy chủ local + test hai thiết bị
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/may-chu.log"
-          server/scripts/chay-cuc-bo.sh 8787 >"$log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          len() { curl -fsS http://127.0.0.1:8787/v1/suc-khoe 2>/dev/null | grep -q '"moi_truong":"staging"'; }
-          for _ in $(seq 1 90); do
-            len && break
-            kill -0 "$pid" 2>/dev/null || { echo "::error::máy chủ local dừng sớm"; tail -50 "$log"; exit 1; }
-            sleep 2
-          done
-          len || { echo "::error::máy chủ local không lên (đúng môi trường staging) sau 180 giây"; tail -50 "$log"; exit 1; }
-          if ! TMYLINK_API_GOC=http://127.0.0.1:8787 cargo test -p tmylink-sync --test hai_thiet_bi --locked -- --nocapture --test-threads=1; then
-            echo "::group::Nhật ký máy chủ local"; tail -200 "$log"; echo "::endgroup::"
-            exit 1
-          fi
+      - name: Máy chủ local + test hai thiết bị (mỗi bài một máy chủ mới)
+        run: server/scripts/thu-nhieu-thiet-bi.sh 8787

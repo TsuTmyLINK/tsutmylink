@@ -1,8 +1,7 @@
-//! Test đồng bộ nhiều thiết bị với MÁY CHỦ THẬT (TT3 mốc B): mã `server/` chạy local (`server/scripts/chay-cuc-bo.sh`)
+//! Test đồng bộ nhiều thiết bị với MÁY CHỦ THẬT (TT3 mốc B): mã `server/` chạy local (`server/scripts/thu-nhieu-thiet-bi.sh`)
 //! hoặc staging. Không đặt biến môi trường ⇒ bỏ qua (cargo test thường vẫn xanh).
 //!
-//!   server/scripts/chay-cuc-bo.sh &          # máy chủ local, cổng 8787
-//!   TMYLINK_API_GOC=http://127.0.0.1:8787 cargo test -p tmylink-sync --test hai_thiet_bi -- --nocapture
+//!   server/scripts/thu-nhieu-thiet-bi.sh     # mỗi bài một máy chủ local mới, cổng 8787
 //!
 //! Staging (chỉ dữ liệu giả): `set -a; . ~/.config/tsumind/tsutmylink-api-thu.env; set +a` rồi
 //! `TMYLINK_API_GOC=https://api-thu-tmylink.tsumind.com`. `KHOA_THU` local mặc định là giá trị giả của chay-cuc-bo.sh.
@@ -132,11 +131,15 @@ impl<M: Mang> Mang for ChapChon<M> {
         dau: Vec<(&'static str, String)>,
         than: Vec<u8>,
     ) -> KetQua<PhanHoi> {
+        // Đếm lúc GỬI: WebSocket có thể báo văn bản đã có tệp trước cả trả lời.
+        let lan = {
+            let mut dem = self.dem.lock().unwrap();
+            dem[1] += 1;
+            dem[1]
+        };
         let r = self.goc.gui_tep(duong, phien, dau, than).await?;
-        // Mất trả lời của lần gửi ĐẦU (máy chủ đã nhận tệp): lần sau phải là `trung`, không thành tệp thứ hai.
-        let mut dem = self.dem.lock().unwrap();
-        dem[1] += 1;
-        if self.p_sau > 0.0 && dem[1] == 1 {
+        // Mất trả lời của lần gửi ĐẦU (máy chủ đã nhận tệp): không được thành tệp thứ hai.
+        if self.p_sau > 0.0 && lan == 1 {
             return Err(Loi::Mang("gia_lap_sau".into()));
         }
         Ok(r)
@@ -300,6 +303,10 @@ async fn kich_hoat_tb(mc: &MayChu, don_vi: &str, tai_khoan: &str) -> (tempfile::
                 cho_giay,
                 ..
             }) => {
+                assert!(
+                    cho_giay.is_none_or(|c| c <= 60),
+                    "chạm trần 10 lần kích hoạt/15 phút: chạy bằng server/scripts/thu-nhieu-thiet-bi.sh"
+                );
                 eprintln!("kích hoạt: 429, chờ {cho_giay:?} giây (RL_IP)");
                 sleep(Duration::from_secs(cho_giay.unwrap_or(10))).await;
             }
@@ -944,7 +951,9 @@ async fn tep_dinh_kem_giua_cac_may() {
         t.dk.voi_ban_dem(|b| b.ds_tep_gui(None)).unwrap().is_empty()
     })
     .await;
-    assert!(dem.lock().unwrap()[1] >= 2, "lần đầu phải bị coi là mất trả lời");
+    // Trả lời đầu luôn bị bỏ: hoặc WebSocket báo văn bản đã có tệp (không gửi lại), hoặc gửi lại một lần và nhận `trung`.
+    let so_gui = dem.lock().unwrap()[1];
+    assert!((1..=2).contains(&so_gui), "gửi {so_gui} lần");
     let ds = tep(&m_ld);
     assert_eq!(
         (ds.len(), ds[0].id.as_str(), ds[0].da_tai),
