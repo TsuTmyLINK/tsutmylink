@@ -56,7 +56,8 @@ fn check_quota(count: u64, doc_bytes: u64, total: u64, size: u64) -> Result<(), 
 }
 
 /// SHA-256 dạng hex thường.
-fn sha256_hex(data: &[u8]) -> String {
+#[must_use]
+pub fn sha256_hex(data: &[u8]) -> String {
     use std::fmt::Write as _;
     Sha256::digest(data)
         .iter()

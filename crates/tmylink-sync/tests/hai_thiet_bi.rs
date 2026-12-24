@@ -125,6 +125,27 @@ impl<M: Mang> Mang for ChapChon<M> {
         Ok(r)
     }
 
+    async fn gui_tep(
+        &self,
+        duong: &str,
+        phien: &str,
+        dau: Vec<(&'static str, String)>,
+        than: Vec<u8>,
+    ) -> KetQua<PhanHoi> {
+        let r = self.goc.gui_tep(duong, phien, dau, than).await?;
+        // Mất trả lời của lần gửi ĐẦU (máy chủ đã nhận tệp): lần sau phải là `trung`, không thành tệp thứ hai.
+        let mut dem = self.dem.lock().unwrap();
+        dem[1] += 1;
+        if self.p_sau > 0.0 && dem[1] == 1 {
+            return Err(Loi::Mang("gia_lap_sau".into()));
+        }
+        Ok(r)
+    }
+
+    async fn tai_tep(&self, duong: &str, phien: &str, co: usize) -> KetQua<PhanHoi> {
+        self.goc.tai_tep(duong, phien, co).await
+    }
+
     async fn mo_ws(&self, duong: &str, phien: &str) -> KetQua<Self::Ws> {
         if ngau_nhien(&self.hat) < self.p_truoc {
             self.dem.lock().unwrap()[0] += 1;
@@ -861,6 +882,112 @@ async fn luong_bon_vai_tro_khuon_giao_dien() {
     );
 
     for t in [m_vt, m_ld, m_tbp, m_cc, m_pct] {
+        t.dung().await;
+    }
+}
+
+/// Tệp đính kèm (TT6 mốc B): gửi lúc trả lời bị mất vẫn chỉ có một tệp; máy có quyền mở đúng từng byte, lần hai từ bản đệm; người ngoài phạm vi
+/// không thấy; mất quyền thì nội dung rời máy; xoá tệp thì mọi máy mất tệp.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn tep_dinh_kem_giua_cac_may() {
+    let Some(mc) = MayChu::tu_moi_truong() else {
+        eprintln!("BỎ QUA: chưa đặt TMYLINK_API_GOC (xem đầu tệp)");
+        return;
+    };
+    let (dv, bp_a, bp_b) = (uuid_moi(), uuid_moi(), uuid_moi());
+    let (ld, cc_a, cc_b) = (uuid_moi(), uuid_moi(), uuid_moi());
+    mc.thu(
+        "/thu/don-vi",
+        json!({"v": 1, "don_vi": {"id": dv, "ten": "THỬ tệp đính kèm"},
+               "bo_phan": [{"id": bp_a, "ten": "Địa chính"}, {"id": bp_b, "ten": "Văn phòng"}],
+               "tai_khoan": [{"id": ld, "ho_ten": "Chủ tịch Giả", "vai_tro": "lanh_dao"},
+                             {"id": cc_a, "ho_ten": "Công chức A", "vai_tro": "cong_chuc", "bo_phan": bp_a},
+                             {"id": cc_b, "ho_ten": "Công chức B", "vai_tro": "cong_chuc", "bo_phan": bp_b}]}),
+    )
+    .await;
+    let ch = mc.ch.clone();
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &ld).await;
+    let chap_chon = ChapChon {
+        goc: MangThat::moi(&ch).unwrap(),
+        p_truoc: 0.0,
+        p_sau: 1e-12,
+        p_ws: 0.0,
+        hat: Arc::new(AtomicU64::new(7)),
+        dem: Arc::default(),
+    };
+    let dem = chap_chon.dem.clone();
+    let mut m_ld = chay("lãnh đạo", chap_chon, ky, &ch, bd, d);
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &cc_a).await;
+    let mut m_a = chay("công chức A", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &cc_b).await;
+    let mut m_b = chay("công chức B", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    for t in [&mut m_ld, &mut m_a, &mut m_b] {
+        t.cho_truc_tuyen().await;
+    }
+    let vb = uuid_moi();
+    m_ld.dk
+        .them_lenh(
+            "tao_van_ban",
+            Some(&vb),
+            None,
+            obj(json!({"chieu": "den", "trich_yeu": "Văn bản có tệp", "bo_phan_chu_tri": bp_a, "nguoi_chu_tri": cc_a})),
+        )
+        .unwrap();
+    m_ld.cho(CHO_BUOC, |t| t.version(&vb) == 1).await;
+
+    let mut than = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n% ".to_vec();
+    than.resize(3 * 1024 * 1024 + 77, b'x');
+    than.extend_from_slice(b"\ntrailer\n%%EOF\n");
+    let id = m_ld.dk.them_tep(&vb, "Báo cáo quý.pdf", &than).unwrap();
+    let tep = |t: &ThietBi| t.dk.voi_ban_dem(|b| b.tep_van_ban(&vb)).unwrap();
+    m_ld.cho(CHO_BUOC, |t| {
+        t.dk.voi_ban_dem(|b| b.ds_tep_gui(None)).unwrap().is_empty()
+    })
+    .await;
+    assert!(dem.lock().unwrap()[1] >= 2, "lần đầu phải bị coi là mất trả lời");
+    let ds = tep(&m_ld);
+    assert_eq!(
+        (ds.len(), ds[0].id.as_str(), ds[0].da_tai),
+        (1, id.as_str(), true)
+    );
+
+    m_a.cho(CHO_BUOC, |t| tep(t).len() == 1).await;
+    let o_a = &tep(&m_a)[0];
+    assert_eq!((o_a.ten.as_str(), o_a.da_tai), ("Báo cáo quý.pdf", false));
+    assert!(
+        m_a.dk.mo_tep(&vb, &id).await.unwrap() == than,
+        "nội dung khác bản gốc"
+    );
+    assert!(tep(&m_a)[0].da_tai);
+    assert_eq!(
+        m_b.dk.mo_tep(&vb, &id).await.unwrap_err().ma(),
+        "attachment.not_found",
+        "người ngoài phạm vi"
+    );
+
+    // Giao cho bộ phận khác ⇒ nội dung rời máy A.
+    let ver = m_ld.version(&vb);
+    m_ld.dk
+        .them_lenh(
+            "giao_viec",
+            Some(&vb),
+            Some(ver),
+            obj(json!({"bo_phan_chu_tri": bp_b, "nguoi_chu_tri": null})),
+        )
+        .unwrap();
+    m_a.cho(CHO_BUOC, |t| t.doc(&vb).is_none()).await;
+    assert_eq!(
+        m_a.dk.mo_tep(&vb, &id).await.unwrap_err().ma(),
+        "attachment.not_found"
+    );
+
+    m_ld.dk.them_lenh("xoa_tep", Some(&id), None, Map::new()).unwrap();
+    m_ld.cho(CHO_BUOC, |t| tep(t).is_empty()).await;
+    assert_eq!(
+        m_ld.dk.mo_tep(&vb, &id).await.unwrap_err().ma(),
+        "attachment.not_found"
+    );
+    for t in [m_ld, m_a, m_b] {
         t.dung().await;
     }
 }

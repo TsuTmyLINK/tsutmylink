@@ -19,10 +19,11 @@ use std::time::Duration;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::{Map, Value};
-use tokio::sync::{Notify, mpsc, watch};
+use tokio::sync::{Notify, mpsc, oneshot, watch};
 use tokio::time::{Instant, sleep, sleep_until};
 
 use crate::ban_dem::{BanDem, DanhTinh, TomTat};
+use crate::dong_tep::{DongTep, YeuCauTai};
 use crate::ky::{KyThietBi, chu_ky_tho};
 use crate::loi::{KetQua, Loi};
 use crate::lui_dan::LuiDan;
@@ -83,6 +84,13 @@ pub enum SuKien {
         /// Mã lỗi.
         ma_loi: String,
     },
+    /// Một tệp bị máy chủ từ chối hẳn (nằm trong `tep_gui` kèm mã lỗi).
+    TepBiTuChoi {
+        /// Mã tệp.
+        id: String,
+        /// Mã lỗi.
+        ma_loi: String,
+    },
     /// Thiết bị/tài khoản bị thu hồi: bản đệm ĐÃ xoá sạch; app xoá tệp + khoá rồi về màn kích hoạt.
     ThuHoi,
     /// Kết nối này bị thay bởi kết nối mới hơn của cùng thiết bị (mã đóng 4000) - không tự nối lại.
@@ -97,10 +105,12 @@ pub struct DieuKhien {
     ban_dem: Arc<Mutex<BanDem>>,
     co_lenh: Arc<Notify>,
     noi_ngay: Arc<Notify>,
+    co_tep: Arc<Notify>,
+    tai: mpsc::UnboundedSender<YeuCauTai>,
     dung: Arc<watch::Sender<bool>>,
 }
 
-fn khoa(m: &Mutex<BanDem>) -> KetQua<MutexGuard<'_, BanDem>> {
+pub(crate) fn khoa(m: &Mutex<BanDem>) -> KetQua<MutexGuard<'_, BanDem>> {
     m.lock().map_err(|_| Loi::DaDung)
 }
 
@@ -128,6 +138,36 @@ impl DieuKhien {
         self.co_lenh.notify_one();
     }
 
+    /// Kiểm tệp, xếp vào hàng gửi và gửi ngay nếu có mạng. Trả mã tệp.
+    pub fn them_tep(&self, van_ban: &str, ten: &str, than: &[u8]) -> KetQua<String> {
+        let id = khoa(&self.ban_dem)?.them_tep_gui(van_ban, ten, than)?;
+        self.co_tep.notify_one();
+        Ok(id)
+    }
+
+    /// Gửi lại một tệp bị từ chối.
+    pub fn thu_lai_tep(&self, id: &str) -> KetQua<bool> {
+        let co = khoa(&self.ban_dem)?.thu_lai_tep_gui(id)?;
+        self.co_tep.notify_one();
+        Ok(co)
+    }
+
+    /// Nội dung tệp: lấy từ bản đệm, chưa có thì tải. Bỏ future này ⇒ thôi tải.
+    pub async fn mo_tep(&self, van_ban: &str, id: &str) -> KetQua<Vec<u8>> {
+        if let Some(t) = khoa(&self.ban_dem)?.doc_tep_dem(van_ban, id)? {
+            return Ok(t);
+        }
+        let (tra, nhan) = oneshot::channel();
+        self.tai
+            .send(YeuCauTai {
+                van_ban: van_ban.to_owned(),
+                id: id.to_owned(),
+                tra,
+            })
+            .map_err(|_| Loi::DaDung)?;
+        nhan.await.map_err(|_| Loi::DaDung)?
+    }
+
     /// Đang lùi dần sau lỗi mạng ⇒ thử nối ngay, không chờ hết hạn. Đang trực tuyến ⇒ `ping` ngay, không ai đáp trong
     /// [`THU_TOI_DA`] thì coi là kết nối đã chết (máy vừa ngủ dậy). Đang nối ⇒ không làm gì.
     pub fn noi_ngay(&self) {
@@ -141,20 +181,101 @@ impl DieuKhien {
 }
 
 #[derive(Debug, Clone)]
-struct PhienDung {
-    ma: String,
+pub(crate) struct PhienDung {
+    pub(crate) ma: String,
     doi_luc: Instant,
+}
+
+/// Phiên dùng chung của vòng đồng bộ và bộ gửi/tải tệp: hai bên cần phiên cùng lúc thì chỉ ký một lần.
+pub(crate) struct BoPhien<M: Mang, K: KyThietBi> {
+    pub(crate) mang: Arc<M>,
+    ky: Arc<K>,
+    mien: String,
+    ban_dem: Arc<Mutex<BanDem>>,
+    phien: Arc<tokio::sync::Mutex<Option<PhienDung>>>,
+}
+
+impl<M: Mang, K: KyThietBi> Clone for BoPhien<M, K> {
+    fn clone(&self) -> Self {
+        Self {
+            mang: self.mang.clone(),
+            ky: self.ky.clone(),
+            mien: self.mien.clone(),
+            ban_dem: self.ban_dem.clone(),
+            phien: self.phien.clone(),
+        }
+    }
+}
+
+impl<M: Mang, K: KyThietBi> BoPhien<M, K> {
+    /// Phiên còn dùng được, lấy mới nếu cần.
+    pub(crate) async fn lay(&self) -> KetQua<PhienDung> {
+        let mut giu = self.phien.lock().await;
+        if let Some(p) = &*giu
+            && Instant::now() < p.doi_luc
+        {
+            return Ok(p.clone());
+        }
+        *giu = None;
+        let dt: DanhTinh = khoa(&self.ban_dem)?
+            .danh_tinh()?
+            .ok_or(Loi::CauHinh("chưa kích hoạt"))?;
+        let r = self
+            .mang
+            .gui("/v1/phien/thach-thuc", None, Some(dung_thach_thuc(&dt.thiet_bi)))
+            .await?;
+        if r.trang_thai != 200 {
+            return Err(r.thanh_loi());
+        }
+        let tt = doc_thach_thuc(&r.than)?;
+        let ky = self
+            .ky
+            .ky(chuoi_ky_phien(&dt.thiet_bi, &tt.thach_thuc, &self.mien))
+            .await?;
+        let ky = URL_SAFE_NO_PAD.encode(chu_ky_tho(&ky)?);
+        let bat_dau = Instant::now();
+        let r = self
+            .mang
+            .gui(
+                "/v1/phien",
+                None,
+                Some(dung_phien(&dt.thiet_bi, &tt.thach_thuc, &ky)),
+            )
+            .await?;
+        if r.trang_thai != 201 && r.trang_thai != 200 {
+            return Err(r.thanh_loi());
+        }
+        let p = doc_phien(&r.than)?;
+        if p.tai_khoan != dt.tai_khoan {
+            return Err(Loi::ThongDiep(crate::loi::SaiThongDiep::Truong("tai_khoan")));
+        }
+        let p = PhienDung {
+            ma: p.phien,
+            doi_luc: bat_dau + TUOI_PHIEN,
+        };
+        *giu = Some(p.clone());
+        Ok(p)
+    }
+
+    /// Bỏ phiên `ma` nếu nó còn là phiên hiện tại (bên kia có thể đã lấy phiên mới).
+    pub(crate) async fn bo(&self, ma: &str) {
+        let mut giu = self.phien.lock().await;
+        if giu.as_ref().is_some_and(|p| p.ma == ma) {
+            *giu = None;
+        }
+    }
 }
 
 /// Bộ máy đồng bộ.
 pub struct DongBo<M: Mang, K: KyThietBi> {
-    mang: M,
-    ky: K,
-    mien: String,
+    mang: Arc<M>,
+    bo_phien: BoPhien<M, K>,
     ban_dem: Arc<Mutex<BanDem>>,
     bao: mpsc::UnboundedSender<SuKien>,
     co_lenh: Arc<Notify>,
     noi_ngay: Arc<Notify>,
+    co_tep: Arc<Notify>,
+    tai: mpsc::UnboundedReceiver<YeuCauTai>,
     dung: watch::Receiver<bool>,
     phien: Option<PhienDung>,
     lui: LuiDan,
@@ -197,20 +318,31 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
     ) -> (Self, DieuKhien, mpsc::UnboundedReceiver<SuKien>) {
         let (bao, nhan) = mpsc::unbounded_channel();
         let (dung_tx, dung_rx) = watch::channel(false);
+        let (tai_tx, tai_rx) = mpsc::unbounded_channel();
+        let mang = Arc::new(mang);
         let dk = DieuKhien {
             ban_dem: Arc::new(Mutex::new(ban_dem)),
             co_lenh: Arc::new(Notify::new()),
             noi_ngay: Arc::new(Notify::new()),
+            co_tep: Arc::new(Notify::new()),
+            tai: tai_tx,
             dung: Arc::new(dung_tx),
         };
         let s = Self {
+            bo_phien: BoPhien {
+                mang: mang.clone(),
+                ky: Arc::new(ky),
+                mien: cau_hinh.mien.clone(),
+                ban_dem: dk.ban_dem.clone(),
+                phien: Arc::default(),
+            },
             mang,
-            ky,
-            mien: cau_hinh.mien.clone(),
             ban_dem: dk.ban_dem.clone(),
             bao,
             co_lenh: dk.co_lenh.clone(),
             noi_ngay: dk.noi_ngay.clone(),
+            co_tep: dk.co_tep.clone(),
+            tai: tai_rx,
             dung: dung_rx,
             phien: None,
             lui: LuiDan::mac_dinh(),
@@ -291,8 +423,22 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
     /// Chạy tới khi dừng, bị thay thế hoặc bị thu hồi. `Err(Loi::ThuHoi)` = bị thu hồi (bản đệm đã xoá, hoặc xoá trong
     /// tệp hỏng - app vẫn xoá tệp). `DaDung` phát SAU khi bộ máy đã nhả bản đệm: nhận `DaDung` rồi mới đóng/xoá tệp.
     pub async fn chay(mut self) -> KetQua<()> {
-        let ket = self.chay_trong().await;
+        let tep = DongTep {
+            phien: self.bo_phien.clone(),
+            ban_dem: self.ban_dem.clone(),
+            bao: self.bao.clone(),
+            co_tep: self.co_tep.clone(),
+            noi_ngay: self.noi_ngay.clone(),
+            lui: self.lui.clone(),
+        };
+        // Đóng kênh khi dừng: người đang chờ mở tệp nhận `DaDung` ngay.
+        let tai = std::mem::replace(&mut self.tai, mpsc::unbounded_channel().1);
+        let ket = tokio::select! {
+            ket = self.chay_trong() => ket,
+            () = tep.chay(tai) => Err(Loi::DaDung),
+        };
         let bao = self.bao.clone();
+        drop(tep);
         drop(self);
         let _ = bao.send(SuKien::KetNoi(TrangThai::DaDung));
         ket
@@ -330,7 +476,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                     self.phat(SuKien::Loi(loi.ma()));
                     return Err(loi);
                 }
-                Loi::MayChu { trang_thai: 401, .. } => self.phien = None,
+                Loi::MayChu { trang_thai: 401, .. } => self.bo_phien_dang_dung().await,
                 Loi::Mang(_) | Loi::MayChu { .. } | Loi::ThongDiep(_) | Loi::Ky => {}
             }
             let cho_may_chu = match &loi {
@@ -357,47 +503,15 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
     // ------------------------------------------------------------ phiên
 
     async fn phien(&mut self) -> KetQua<String> {
-        if let Some(p) = &self.phien
-            && Instant::now() < p.doi_luc
-        {
-            return Ok(p.ma.clone());
+        let p = self.bo_phien.lay().await?;
+        self.phien = Some(p.clone());
+        Ok(p.ma)
+    }
+
+    async fn bo_phien_dang_dung(&mut self) {
+        if let Some(p) = self.phien.take() {
+            self.bo_phien.bo(&p.ma).await;
         }
-        self.phien = None;
-        let dt: DanhTinh = self.bd()?.danh_tinh()?.ok_or(Loi::CauHinh("chưa kích hoạt"))?;
-        let r = self
-            .mang
-            .gui("/v1/phien/thach-thuc", None, Some(dung_thach_thuc(&dt.thiet_bi)))
-            .await?;
-        if r.trang_thai != 200 {
-            return Err(r.thanh_loi());
-        }
-        let tt = doc_thach_thuc(&r.than)?;
-        let ky = self
-            .ky
-            .ky(chuoi_ky_phien(&dt.thiet_bi, &tt.thach_thuc, &self.mien))
-            .await?;
-        let ky = URL_SAFE_NO_PAD.encode(chu_ky_tho(&ky)?);
-        let bat_dau = Instant::now();
-        let r = self
-            .mang
-            .gui(
-                "/v1/phien",
-                None,
-                Some(dung_phien(&dt.thiet_bi, &tt.thach_thuc, &ky)),
-            )
-            .await?;
-        if r.trang_thai != 201 && r.trang_thai != 200 {
-            return Err(r.thanh_loi());
-        }
-        let p = doc_phien(&r.than)?;
-        if p.tai_khoan != dt.tai_khoan {
-            return Err(Loi::ThongDiep(crate::loi::SaiThongDiep::Truong("tai_khoan")));
-        }
-        self.phien = Some(PhienDung {
-            ma: p.phien.clone(),
-            doi_luc: bat_dau + TUOI_PHIEN,
-        });
-        Ok(p.phien)
     }
 
     // ------------------------------------------------------------ một lượt nối
@@ -514,7 +628,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 }
                 Viec::DaToi => bao_sau = self.bao_da_toi(ws).await?,
                 Viec::DoiPhien => {
-                    self.phien = None;
+                    self.bo_phien_dang_dung().await;
                     return Ok(Het::NoiLai);
                 }
                 Viec::Dung => return Ok(Het::Dung),
@@ -558,7 +672,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             Some(4000) => Ok(Het::ThayThe),
             Some(4401) => {
                 // Thu hồi hay chỉ hết phiên: lần lấy phiên kế sẽ trả `401 thu_hoi` nếu là thu hồi.
-                self.phien = None;
+                self.bo_phien_dang_dung().await;
                 Ok(Het::NoiLai)
             }
             Some(4408) => {

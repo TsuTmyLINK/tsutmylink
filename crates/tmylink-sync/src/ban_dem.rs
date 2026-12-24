@@ -22,7 +22,7 @@ use crate::thong_diep::{
 };
 
 /// Phiên bản lược đồ bản đệm cao nhất bản này hiểu.
-pub const LUOC_DO: i64 = 2;
+pub const LUOC_DO: i64 = 3;
 
 /// Số ngày giữ nhắc trong bản đệm - như bảo trì hằng ngày của máy chủ (`donNhac`, 60 ngày).
 pub const NHAC_GIU_NGAY: u32 = 60;
@@ -30,6 +30,7 @@ pub const NHAC_GIU_NGAY: u32 = 60;
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../migrations/0001_ban_dem.sql")),
     (2, include_str!("../migrations/0002_nhac_don_doc.sql")),
+    (3, include_str!("../migrations/0003_tep.sql")),
 ];
 
 /// Danh tính thiết bị sau kích hoạt (không bí mật: khoá riêng ở kho khoá phần cứng).
@@ -70,10 +71,10 @@ pub struct TomTat {
 /// Bản đệm đã mở khoá.
 #[derive(Debug)]
 pub struct BanDem {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
-fn bay_gio() -> i64 {
+pub(crate) fn bay_gio() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
@@ -129,7 +130,7 @@ fn meta_del(c: &Connection, k: &str) -> KetQua<()> {
 }
 
 /// Ghi bản ghi nếu `version` lớn hơn bản đang giữ. Trả `true` nếu đã ghi.
-fn ghi_neu_moi_hon(tx: &Transaction<'_>, bang: &str, b: &BanGhi) -> KetQua<bool> {
+pub(crate) fn ghi_neu_moi_hon(tx: &Transaction<'_>, bang: &str, b: &BanGhi) -> KetQua<bool> {
     let du = Value::Object(b.du_lieu.clone()).to_string();
     let sql = format!(
         "INSERT INTO {bang} (kieu, id, version, seq, du_lieu) VALUES (?1, ?2, ?3, ?4, ?5)
@@ -258,6 +259,7 @@ impl BanDem {
         {
             meta_set(&tx, "con_tro", &t.den.to_string())?;
         }
+        crate::tep::don_mo_coi(&tx)?;
         tx.commit()?;
         Ok(tom)
     }
@@ -305,6 +307,7 @@ impl BanDem {
             meta_del(&tx, "anh_seq")?;
             meta_del(&tx, "anh_tiep")?;
             meta_set(&tx, "con_tro", &t.seq.to_string())?;
+            crate::tep::don_mo_coi(&tx)?;
         }
         tx.commit()?;
         Ok(xong)
@@ -314,6 +317,7 @@ impl BanDem {
     pub fn ap_ban_ghi(&mut self, b: &BanGhi) -> KetQua<bool> {
         let tx = self.conn.transaction()?;
         let ghi = ghi_neu_moi_hon(&tx, "ban_ghi", b)?;
+        crate::tep::don_mo_coi(&tx)?;
         tx.commit()?;
         Ok(ghi)
     }
@@ -573,6 +577,7 @@ impl BanDem {
                 }
             }
         }
+        crate::tep::don_mo_coi(&tx)?;
         tx.commit()?;
         Ok(tom)
     }
@@ -641,7 +646,9 @@ impl BanDem {
     /// và khoá trong kho khoá nền tảng ([`xoa_tep`]).
     pub fn xoa_sach(&mut self) -> KetQua<()> {
         let tx = self.conn.transaction()?;
-        for bang in ["ban_ghi", "anh_tam", "lenh_cho", "lenh_loi", "meta"] {
+        for bang in [
+            "ban_ghi", "anh_tam", "lenh_cho", "lenh_loi", "tep_dem", "tep_gui", "meta",
+        ] {
             tx.execute(&format!("DELETE FROM {bang}"), [])?;
         }
         tx.commit()?;
@@ -1140,6 +1147,9 @@ mod tests {
         b.them_lenh("tao_van_ban", None, None, obj("{}")).unwrap();
         assert_eq!(b.con_tro().unwrap(), Some(9));
         // Giả bản đệm của app trước TT5 mốc B (lược đồ 1).
+        b.conn
+            .execute_batch("DROP TABLE tep_dem; DROP TABLE tep_gui;")
+            .unwrap();
         b.conn.pragma_update(None, "user_version", 1).unwrap();
         drop(b);
         let b = BanDem::mo(&p, &k, false).unwrap();
