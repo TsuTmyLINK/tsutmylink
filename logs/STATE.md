@@ -22,10 +22,11 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- **24/12 - TT5 mốc B3b (Windows khay) trên nhánh `tt5/moc-b3b-khay-windows`**: HD-0254 XONG (repo đã ở `~/projects/TsuTmyLINK/tsutmylink`). Khay,
-  một bản app, khởi động cùng Windows, khoá ngay khi ẩn (chi tiết PLAN TT5). Test app 467 đạt (18 bỏ qua), `tray_test.dart` 19 ca (thử ngược
-  đỏ); PR #170 rà opus 3 lượt ĐẠT CÓ GÓP Ý ⇒ sửa hết; C++ biên dịch thử bằng clang MinGW, bản MSVC + kiểm cài thật ở CI. Rà sâu GitHub định kỳ: 0 cảnh báo quá hạn, máy thiếu `tsuguard`.
-  👤 Nghiệm thu khay trên máy Windows thật (bản dựng staging). **Bước kế: B3c Android WorkManager.**
+- **24/12 - TT5 mốc B3b (Windows khay) ĐÃ GỘP (PR #170, `212cd17`)**: HD-0254 XONG (repo đã ở `~/projects/TsuTmyLINK/tsutmylink`). Khay,
+  một bản app, khởi động cùng Windows, khoá ngay khi ẩn (chi tiết PLAN TT5). `tray_test.dart` 19 ca, `update_draft_test.dart`
+  thêm 2 ca (thử ngược đỏ); rà opus 4 lượt: 1-3 ĐẠT CÓ GÓP Ý ⇒ sửa hết, lượt 4 ĐẠT; CI xanh trên `817701a` (toàn bộ test app, MSVC, kiểm cài thật). Rà sâu GitHub định kỳ: 0 cảnh báo quá hạn, máy thiếu `tsuguard`.
+  Dọn build: ~0,07 GB.
+  👤 Nghiệm thu khay trên máy Windows thật (bản dựng staging), kèm bộ cài `/S` khi app đang ẩn ở khay (CI chưa phủ). **Bước kế: B3c Android WorkManager.**
 
 - **24/12 - TT5 mốc B3a ĐÃ GỘP (PR #166, `2d5b5c9`)** - chi tiết B3a: B3 chia B3a/B3b/B3c (chi tiết PLAN TT5). B3a: lõi Rust
   `BanDem::don_nhac_cu` (nhắc > 60 ngày, gọi mỗi lượt nối) + 3 test (dọn nhắc, > 100 mã chia lô + nối lại gửi lại, `4400` lùi dần); app
