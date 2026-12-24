@@ -12,7 +12,7 @@ use tmylink_core::attachment::{
     validate,
 };
 
-use crate::ban_dem::{BanDem, bay_gio, ghi_neu_moi_hon};
+use crate::ban_dem::{BanDem, bay_gio, ghi_neu_moi_hon, meta_get};
 use crate::loi::{KetQua, Loi};
 use crate::thong_diep::{BanGhi, Kieu, la_ma, la_uuid_v7, uuid_moi};
 
@@ -144,9 +144,9 @@ impl<'a> TepMoi<'a> {
 /// - Nội dung không văn bản nào còn khai (đúng văn bản, mã, băm), tệp chờ gửi của văn bản không còn thấy ⇒ xoá.
 pub(crate) fn khop_tep(tx: &Connection) -> KetQua<usize> {
     const DA_KHAI: &str = "EXISTS (SELECT 1 FROM ban_ghi b, json_each(b.du_lieu, '$.tep') j
-        WHERE b.kieu = 'van_ban' AND b.id = t.van_ban AND json_extract(j.value, '$.id') = t.id
-          AND json_extract(j.value, '$.sha256') = t.sha256)";
-    tx.execute(
+        WHERE b.kieu = 'van_ban' AND b.id = t.van_ban AND CASE WHEN j.type = 'object' THEN json_extract(j.value, '$.id') = t.id AND json_extract(j.value, '$.sha256') = t.sha256 END)";
+    // `CASE`: phần tử không phải đối tượng (máy chủ sai khuôn) bị bỏ qua, không thành lỗi SQL làm dừng đồng bộ.
+    let chuyen = tx.execute(
         &format!(
             "INSERT OR REPLACE INTO tep_dem (id, van_ban, co, sha256, dung_luc, than)
              SELECT id, van_ban, co, sha256, ?1, than FROM tep_gui t WHERE {DA_KHAI}"
@@ -155,18 +155,29 @@ pub(crate) fn khop_tep(tx: &Connection) -> KetQua<usize> {
     )?;
     tx.execute(&format!("DELETE FROM tep_gui AS t WHERE {DA_KHAI}"), [])?;
     tx.execute(&format!("DELETE FROM tep_dem AS t WHERE NOT {DA_KHAI}"), [])?;
+    if chuyen > 0 {
+        cat_dem(tx, TRAN_DEM, "")?;
+    }
     Ok(tx.execute(
         "DELETE FROM tep_gui WHERE NOT EXISTS (SELECT 1 FROM ban_ghi b WHERE b.kieu = 'van_ban' AND b.id = tep_gui.van_ban)",
         [],
     )?)
 }
 
-/// Áp bản ghi trong TRẢ LỜI một yêu cầu, chỉ khi bản đệm còn giữ nó: tin thu hồi có thể tới trước trả lời, và máy chủ không gửi lại thu hồi.
+/// Áp bản ghi trong TRẢ LỜI một yêu cầu. Bản đệm không có bản ghi mà con trỏ đã qua `seq` của nó ⇒ đã bị thu hồi trước khi trả lời tới: bỏ qua,
+/// vì máy chủ không gửi lại thu hồi.
 pub(crate) fn ghi_neu_con(tx: &rusqlite::Transaction<'_>, b: &BanGhi) -> KetQua<bool> {
     let con = tx
         .prepare_cached("SELECT 1 FROM ban_ghi WHERE kieu = ?1 AND id = ?2")?
         .exists([b.kieu.ten(), &b.id])?;
-    Ok(con && ghi_neu_moi_hon(tx, "ban_ghi", b)?)
+    let moi = || {
+        Ok::<_, Loi>(
+            meta_get(tx, "con_tro")?
+                .and_then(|s| s.parse().ok())
+                .is_none_or(|c: i64| b.seq > c),
+        )
+    };
+    Ok((con || moi()?) && ghi_neu_moi_hon(tx, "ban_ghi", b)?)
 }
 
 /// Bỏ tệp lâu chưa mở nhất tới khi tổng dưới `toi_da`; `giu` không bao giờ bị bỏ.
@@ -324,18 +335,26 @@ impl BanDem {
     }
 
     /// Máy chủ lỗi với riêng tệp này (5xx, trả lời không đọc được): cứ 3 lần thì nhường các tệp sau.
-    pub fn tep_gui_hong(&mut self, id: &str) -> KetQua<()> {
-        self.conn
-            .execute("UPDATE tep_gui SET lan_hong = lan_hong + 1 WHERE id = ?1", [id])?;
-        Ok(())
+    /// Trả số lần hỏng (0 = tệp không còn trong hàng).
+    pub fn tep_gui_hong(&mut self, id: &str) -> KetQua<u32> {
+        Ok(self
+            .conn
+            .query_row(
+                "UPDATE tep_gui SET lan_hong = lan_hong + 1 WHERE id = ?1 RETURNING lan_hong",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .unwrap_or(0))
     }
 
-    /// Máy chủ từ chối hẳn: giữ tệp kèm mã lỗi để người dùng thử lại hoặc bỏ.
-    pub fn tep_gui_loi(&mut self, id: &str, ma: &str) -> KetQua<()> {
+    /// Máy chủ từ chối hẳn: giữ tệp kèm mã lỗi để người dùng thử lại hoặc bỏ. `false` = tệp không còn trong hàng (WebSocket đã báo nhận).
+    pub fn tep_gui_loi(&mut self, id: &str, ma: &str) -> KetQua<bool> {
         let ma = if la_ma(ma) { ma } else { "tu_choi" };
-        self.conn
-            .execute("UPDATE tep_gui SET ma_loi = ?2 WHERE id = ?1", [id, ma])?;
-        Ok(())
+        Ok(self
+            .conn
+            .execute("UPDATE tep_gui SET ma_loi = ?2 WHERE id = ?1", [id, ma])?
+            > 0)
     }
 
     /// Đưa tệp bị từ chối về hàng chờ. `du_lieu_sai` = mã tệp đã dùng (vd. máy chủ nhận rồi người khác xoá) ⇒ đổi mã mới. Trả `false` nếu không
@@ -430,12 +449,20 @@ mod tests {
             seq: 2,
         });
         // Mọi đường mất tệp: thu hồi văn bản, tệp bị xoá, ảnh chụp mới không còn, bản ghi lẻ, kết quả lệnh `xoa_tep`.
-        let cach: [&dyn Fn(&mut BanDem); 5] = [
+        let cach: [&dyn Fn(&mut BanDem); 6] = [
             &|b| {
                 b.ap_trang(&thu_hoi).unwrap();
             },
             &|b| {
                 b.ap_trang(&trang(PhanTu::BanGhi(vb(&v, 2, &[])))).unwrap();
+            },
+            &|b| {
+                let xoa = PhanTu::Xoa {
+                    kieu: Kieu::VanBan,
+                    id: v.clone(),
+                    seq: 2,
+                };
+                b.ap_trang(&trang(xoa)).unwrap();
             },
             &|b| {
                 b.ap_trang_anh(true, &anh(&[])).unwrap();
@@ -509,10 +536,61 @@ mod tests {
         b.ap_trang(&thu_hoi).unwrap();
         ket_qua_lenh(&mut b, vb(&v, 2, &[]));
         assert!(b.doc(Kieu::VanBan, &v).unwrap().is_none());
-        // Văn bản vừa tạo thì chưa có trong bản đệm: vẫn phải áp.
+        // Tạo mới cũng vậy: con trỏ (9) đã qua `seq` của trả lời ⇒ đã thấy rồi bị thu hồi.
         b.them_lenh("tao_van_ban", Some(&v), None, Map::new()).unwrap();
-        ket_qua_lenh(&mut b, vb(&v, 1, &[]));
+        let mut moi = vb(&v, 1, &[]);
+        moi.seq = 9;
+        ket_qua_lenh(&mut b, moi.clone());
+        assert!(b.doc(Kieu::VanBan, &v).unwrap().is_none());
+        // Con trỏ chưa tới: văn bản vừa tạo, phải áp.
+        b.them_lenh("tao_van_ban", Some(&v), None, Map::new()).unwrap();
+        moi.seq = 10;
+        ket_qua_lenh(&mut b, moi);
         assert!(b.doc(Kieu::VanBan, &v).unwrap().is_some());
+    }
+
+    #[test]
+    fn tep_sai_khuon_khong_lam_hong_giao_dich() {
+        let (v, t) = (uuid_moi(), uuid_moi());
+        for (i, sai) in [json!(["abc", 1, null, ["x"]]), json!("abc"), json!({"a": "x"})]
+            .into_iter()
+            .enumerate()
+        {
+            let (_d, mut b) = mo(&[vb(&v, 1, &[(&t, PDF)])]);
+            b.luu_tep_dem(&v, &t, &NoiDung::moi(PDF)).unwrap();
+            them(&mut b, &v, "b.pdf").unwrap();
+            let mut moi = vb(&v, 2, &[]);
+            moi.du_lieu.insert("tep".into(), sai);
+            b.ap_trang(&trang(PhanTu::BanGhi(moi))).unwrap();
+            assert_eq!(b.doc(Kieu::VanBan, &v).unwrap().unwrap().version, 2, "khuôn {i}");
+            assert_eq!((so_dong(&b, "tep_dem"), so_dong(&b, "tep_gui")), (0, 1));
+        }
+    }
+
+    /// Tệp rời hàng gửi sang bản đệm (qua WebSocket hoặc qua trả lời) thì bản đệm vẫn trong trần.
+    #[test]
+    fn gui_xong_van_giu_tran_ban_dem() {
+        let (v, cu) = (uuid_moi(), uuid_moi());
+        for qua_ws in [true, false] {
+            let (_d, mut b) = mo(&[vb(&v, 1, &[(&cu, PDF)])]);
+            b.luu_tep_dem(&v, &cu, &NoiDung::moi(PDF)).unwrap();
+            b.conn
+                .execute("UPDATE tep_dem SET co = ?1, dung_luc = 1", [TRAN_DEM])
+                .unwrap();
+            let t = them(&mut b, &v, "a.pdf").unwrap();
+            let moi = vb(&v, 2, &[(&cu, PDF), (&t, PDF)]);
+            if qua_ws {
+                b.ap_trang(&trang(PhanTu::BanGhi(moi))).unwrap();
+                assert!(
+                    !b.tep_gui_loi(&t, "du_lieu_sai").unwrap(),
+                    "đã rời hàng ⇒ không báo từ chối"
+                );
+            } else {
+                b.xong_tep_gui(&t, &moi).unwrap();
+            }
+            assert_eq!(so_dong(&b, "tep_dem"), 1);
+            assert!(b.doc_tep_dem(&v, &t).unwrap().is_some());
+        }
     }
 
     #[test]

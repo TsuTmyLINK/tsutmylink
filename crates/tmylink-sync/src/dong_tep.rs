@@ -34,6 +34,14 @@ pub(crate) struct DongTep<M: Mang, K: KyThietBi> {
     pub lui: LuiDan,
 }
 
+/// Tệp được chọn mà đã hỏng từ 3 lần (tệp lành luôn đi trước) ⇒ nghỉ 1, 2, 4, 8 rồi 15 phút: gửi lại 30 MiB liên tục là đốt dữ liệu di động.
+fn nghi_tep_hong(lan: u32) -> Duration {
+    match lan / 3 {
+        0 => Duration::ZERO,
+        n => Duration::from_mins((1 << (n - 1).min(4)).min(15)),
+    }
+}
+
 /// Tên tệp trong tiêu đề HTTP: UTF-8 mã hoá phần trăm.
 fn ma_hoa_ten(s: &str) -> String {
     use std::fmt::Write as _;
@@ -70,6 +78,7 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
     async fn vong_gui(&self) {
         let mut lui = self.lui.clone();
         loop {
+            let mut nghi = Duration::ZERO;
             let ke = self.bd().and_then(|b| b.tep_gui_ke());
             let loi = match ke {
                 Ok(None) => {
@@ -89,7 +98,8 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
                             _ => false,
                         };
                         if loi_cua_tep {
-                            let _ = self.bd().and_then(|mut b| b.tep_gui_hong(&t.id));
+                            let hong = self.bd().and_then(|mut b| b.tep_gui_hong(&t.id)).unwrap_or(0);
+                            nghi = nghi_tep_hong(hong);
                         }
                         e
                     }
@@ -102,10 +112,12 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
                 } => Some(Duration::from_secs(*g)),
                 _ => None,
             };
-            let cho = lui.tiep(cho_may_chu);
+            let cho = lui.tiep(cho_may_chu).max(nghi);
             tokio::select! {
                 () = sleep(cho) => {}
                 () = self.noi_ngay.notified(), if cho_may_chu.is_none() => {}
+                // Đang nghỉ dài vì tệp hỏng: tệp mới xếp vào thì gửi ngay.
+                () = self.co_tep.notified(), if cho_may_chu.is_none() && !nghi.is_zero() => {}
             }
         }
     }
@@ -139,11 +151,12 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
                     Loi::MayChu { loi, .. } if !loi.is_empty() => loi,
                     e => return Err(e),
                 };
-                self.bd()?.tep_gui_loi(&t.id, &ma)?;
-                let _ = self.bao.send(SuKien::TepBiTuChoi {
-                    id: t.id.clone(),
-                    ma_loi: ma,
-                });
+                if self.bd()?.tep_gui_loi(&t.id, &ma)? {
+                    let _ = self.bao.send(SuKien::TepBiTuChoi {
+                        id: t.id.clone(),
+                        ma_loi: ma,
+                    });
+                }
                 Ok(())
             }
             _ => Err(self.loi_phien(&r, &phien.ma).await),

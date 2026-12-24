@@ -15,6 +15,7 @@ tat() {
     wait "$pid" 2>/dev/null || true
     # workerd thoát sau vỏ một nhịp: chờ cả nhóm hết để cổng được nhả.
     for _ in $(seq 1 40); do kill -0 -- "-$pid" 2>/dev/null || break; sleep 0.25; done
+    kill -9 -- "-$pid" 2>/dev/null || true
     pid=""
   fi
 }

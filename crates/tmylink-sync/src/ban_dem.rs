@@ -114,7 +114,7 @@ fn doc_lenh(
     })
 }
 
-fn meta_get(c: &Connection, k: &str) -> KetQua<Option<String>> {
+pub(crate) fn meta_get(c: &Connection, k: &str) -> KetQua<Option<String>> {
     Ok(
         c.query_row("SELECT gia_tri FROM meta WHERE khoa = ?1", [k], |r| r.get(0))
             .optional()?,
@@ -572,13 +572,8 @@ impl BanDem {
             let Some(l) = lo.iter().find(|l| l.khoa == k.khoa) else {
                 continue;
             };
-            // Chỉ `tao_van_ban` được đưa văn bản MỚI vào bản đệm; lệnh khác mà bản đệm không còn văn bản ⇒ đã bị thu hồi trước khi trả lời tới.
             if let Some(b) = &k.ban_ghi
-                && if l.loai == "tao_van_ban" {
-                    ghi_neu_moi_hon(&tx, "ban_ghi", b)?
-                } else {
-                    crate::tep::ghi_neu_con(&tx, b)?
-                }
+                && crate::tep::ghi_neu_con(&tx, b)?
             {
                 tom.cap_nhat += 1;
             }

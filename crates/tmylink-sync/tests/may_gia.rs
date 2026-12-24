@@ -163,7 +163,22 @@ impl Mang for MangGia {
     }
 }
 
-struct KyGia;
+/// Nằm trong bộ máy: bị huỷ đúng lúc bộ máy nhả bản đệm. `kenh` có kênh sự kiện ⇒ ghi lại nếu `DaDung` đã phát trước đó.
+#[derive(Default)]
+struct KyGia {
+    kenh: Arc<Mutex<Option<UnboundedReceiver<SuKien>>>>,
+    phat_som: Arc<Mutex<Option<bool>>>,
+}
+
+impl Drop for KyGia {
+    fn drop(&mut self) {
+        if let Some(k) = self.kenh.lock().unwrap().as_mut() {
+            let som =
+                std::iter::from_fn(|| k.try_recv().ok()).any(|s| s == SuKien::KetNoi(TrangThai::DaDung));
+            *self.phat_som.lock().unwrap() = Some(som);
+        }
+    }
+}
 
 impl KyThietBi for KyGia {
     fn ky(&self, _du_lieu: Vec<u8>) -> impl std::future::Future<Output = KetQua<Vec<u8>>> + Send {
@@ -178,6 +193,8 @@ struct Thu {
     dk: DieuKhien,
     su_kien: UnboundedReceiver<SuKien>,
     tac_vu: Option<JoinHandle<KetQua<()>>>,
+    kenh: Arc<Mutex<Option<UnboundedReceiver<SuKien>>>>,
+    phat_som: Arc<Mutex<Option<bool>>>,
     _thu_muc: tempfile::TempDir,
 }
 
@@ -257,7 +274,9 @@ fn dung_voi(
         mien: "api-gia.invalid".into(),
         cho_phep_http_cuc_bo: false,
     };
-    let (bo_may, dk, su_kien) = DongBo::moi(MangGia(may.clone()), KyGia, &ch, bd);
+    let ky = KyGia::default();
+    let (kenh, phat_som) = (ky.kenh.clone(), ky.phat_som.clone());
+    let (bo_may, dk, su_kien) = DongBo::moi(MangGia(may.clone()), ky, &ch, bd);
     let bo_may = chinh(
         bo_may
             .voi_lui_dan(LuiDan::moi(Duration::from_millis(100), Duration::from_secs(2)))
@@ -267,6 +286,8 @@ fn dung_voi(
         may,
         dk,
         su_kien,
+        kenh,
+        phat_som,
         tac_vu: Some(tokio::spawn(bo_may.chay())),
         _thu_muc: d,
     }
@@ -1261,4 +1282,56 @@ async fn gui_tep_lui_dan_noi_ngay_va_thu_lai() {
     t.cho(|s| matches!(s, SuKien::DuLieuDoi(_))).await;
     assert_eq!(t.may.dem(&format!("PUT /v1/tep/{id}")), 4);
     t.dung_va_cho().await.unwrap();
+}
+
+/// `DaDung` phát SAU khi bộ máy nhả bản đệm: app dựa vào đó để xoá tệp.
+#[tokio::test(start_paused = true)]
+async fn da_dung_phat_sau_khi_nha_ban_dem() {
+    let mut t = dung(&[], Box::new(|_, _| None), vec![Ok(vec![])]);
+    t.cho(truc_tuyen).await;
+    let thay = tokio::sync::mpsc::unbounded_channel().1;
+    *t.kenh.lock().unwrap() = Some(std::mem::replace(&mut t.su_kien, thay));
+    t.dung_va_cho().await.unwrap();
+    assert_eq!(*t.phat_som.lock().unwrap(), Some(false));
+    let mut k = t.kenh.lock().unwrap().take().unwrap();
+    let con: Vec<_> = std::iter::from_fn(|| k.try_recv().ok()).collect();
+    assert!(con.contains(&SuKien::KetNoi(TrangThai::DaDung)), "{con:?}");
+}
+
+/// Tệp làm máy chủ lỗi mãi: nhường tệp sau, rồi gửi thưa dần, tệp mới vẫn đi ngay. 429 không phải lỗi của tệp: giữ thứ tự.
+#[tokio::test(start_paused = true)]
+async fn tep_hong_nhuong_tep_sau_va_gui_thua() {
+    for ma in [500, 429] {
+        let vb = uuid_moi();
+        let hong: Arc<Mutex<String>> = Arc::default();
+        let (v, h) = (vb.clone(), hong.clone());
+        let xu_ly: XuLy = Box::new(move |duong, _| {
+            let id = duong.strip_prefix("PUT /v1/tep/")?.to_owned();
+            Some(if *h.lock().unwrap() == id {
+                loi(ma, if ma == 500 { "loi_may_chu" } else { "qua_nhieu" })
+            } else {
+                nhan_tep(&v, 2, &id)
+            })
+        });
+        let ws = (0..200).map(|_| Ok(vec![])).collect();
+        let mut t = dung(&[van_ban_co_tep(&vb, 1, &[])], xu_ly, ws);
+        t.cho(truc_tuyen).await;
+        // Hai tệp vào hàng trong cùng một khối: chưa tệp nào kịp gửi.
+        let mot = t.dk.them_tep(&vb, "a.pdf", PDF).unwrap();
+        hong.lock().unwrap().clone_from(&mot);
+        let hai = t.dk.them_tep(&vb, "b.pdf", PDF).unwrap();
+        tokio::time::sleep(Duration::from_secs(3600)).await;
+        let lan = |id: &str| t.may.dem(&format!("PUT /v1/tep/{id}"));
+        if ma == 429 {
+            assert!(lan(&mot) > 10);
+            assert_eq!(lan(&hai), 0, "429: giữ thứ tự");
+        } else {
+            assert_eq!(lan(&hai), 1);
+            assert!((4..=20).contains(&lan(&mot)), "{} lần trong một giờ", lan(&mot));
+            let ba = t.dk.them_tep(&vb, "c.pdf", PDF).unwrap();
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            assert_eq!(lan(&ba), 1, "tệp mới không phải chờ tệp hỏng");
+        }
+        t.dung_va_cho().await.unwrap();
+    }
 }
