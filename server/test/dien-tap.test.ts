@@ -64,7 +64,9 @@ describe('diễn tập sự cố đơn vị', () => {
     expect((await goi('/v1/anh-chup', undefined, { khoa: await phienCua(moi.id) })).status).toBe(200);
 
     const kp = await khoiPhuc(dv, ban);
-    expect(kp).toMatchObject({ da_chuyen: true, thu_hoi_het: false });
+    expect(kp).toMatchObject({ da_chuyen: true, thu_hoi_het: false, so_may_can_ma: 2 });
+    // Hai máy kích hoạt sau mốc (máy dùng mã treo, máy thay thế) phải kích hoạt lại; máy mất đã thu hồi từ trước nên không tính.
+    expect((await dangNhap(moi)).status).toBe(401);
     expect((await dangNhap(thietBiGia(mat))).status).toBe(401);
     // Mã đã dùng không dùng lại được (mã không nằm trong bản sao lưu, D1 cũng đã xoá).
     expect((await kichHoatTho(maCu, await spki(await taoCapKhoa()))).status).toBe(401);
@@ -81,7 +83,7 @@ describe('diễn tập sự cố đơn vị', () => {
     // DO mất dữ liệu: định tuyến trỏ tới một DO trống.
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(`mat-${uuid7()}`, dv.don_vi).run();
     const kp = await khoiPhuc(dv, ban);
-    expect(kp).toMatchObject({ da_chuyen: true, thu_hoi_het: true, trang_thai: { chuoi_toan_ven: true } });
+    expect(kp).toMatchObject({ da_chuyen: true, thu_hoi_het: true, so_may_can_ma: 5, trang_thai: { chuoi_toan_ven: true } });
     for (const [ai, tb] of Object.entries(dv.tb)) expect((await dangNhap(thietBiGia(tb))).status, ai).toBe(401);
     const moi = await kichHoat(dv.don_vi, dv.tk.chu_tich);
     const anh = await (await goi('/v1/anh-chup', undefined, { khoa: await phienCua(moi.id) })).json<{ ban_ghi: { id: string }[] }>();
@@ -97,7 +99,7 @@ describe('diễn tập sự cố đơn vị', () => {
     await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'sua_tai_khoan', id: dv.tk.pho_ct_b, thay: { vai_tro: 'cong_chuc', bo_phan: dv.bp.b, phu_trach: [] } });
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(`mat-${uuid7()}`, dv.don_vi).run();
     expect(await khoiPhuc(dv, banA)).toMatchObject({ thu_hoi_het: true, so_lieu: { van_ban: 0, tai_khoan: 5, chuoi_toan_ven: true } });
-    expect(await khoiPhuc(dv, banB)).toMatchObject({ thu_hoi_het: false, so_may_thu_hoi: 6, so_lieu: { van_ban: 1 } });
+    expect(await khoiPhuc(dv, banB)).toMatchObject({ thu_hoi_het: false, so_may_can_ma: 1, so_lieu: { van_ban: 1 } });
     expect((await dangNhap(may2)).status).toBe(401);
     for (const tb of Object.values(dv.tb)) expect((await dangNhap(thietBiGia(tb))).status).toBe(401);
   });
@@ -118,7 +120,7 @@ describe('diễn tập sự cố đơn vị', () => {
     expect(await doHienTai(dv)).toBe(dv.don_vi);
     const kp = await khoiPhuc(dv, ban);
     expect(kp.so_lieu.nhat_ky_cuoi).toBe(cuoi);
-    expect(kp.so_may_thu_hoi).toBe(0);
+    expect(kp.so_may_can_ma).toBe(0);
   });
 
   it('khoá tài khoản khẩn cấp: mọi máy của người đó bị chặn ngay, lệnh không vào, mã đang treo vô hiệu; máy lạ thu hồi TRƯỚC khi mở khoá thì không sống lại', async () => {

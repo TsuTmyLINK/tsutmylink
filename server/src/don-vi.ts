@@ -1999,19 +1999,20 @@ export class DonVi extends DurableObject<Env> {
   // Trạng thái tài khoản + thiết bị của DO đang chạy, để DO khôi phục áp lại: bản sao lưu cũ không được mở khoá lại tài khoản đã khoá, nâng
   // lại quyền đã hạ, hay hồi sinh thiết bị đã thu hồi sau mốc sao lưu.
   // `rong`: DO không còn đơn vị nào (mất dữ liệu) ⇒ không biết quyền nào đã bị thu sau mốc sao lưu.
-  anNinh(): { rong: boolean; seq: number; tai_khoan: Record<string, SqlStorageValue>[]; thiet_bi_hoat_dong: string[] } {
+  anNinh(): { rong: boolean; seq: number; tai_khoan: Record<string, SqlStorageValue>[]; thiet_bi_hoat_dong: string[]; thiet_bi_thu_hoi: string[] } {
     return {
       rong: this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n === 0,
       seq: this.seqHienTai(),
       tai_khoan: this.sql.exec<Dong>('SELECT id, ho_ten, chuc_vu, bo_phan, vai_tro, phu_trach, trang_thai FROM tai_khoan').toArray(),
       thiet_bi_hoat_dong: this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'hoat_dong'").toArray().map((r) => r.id),
+      thiet_bi_thu_hoi: this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'thu_hoi'").toArray().map((r) => r.id),
     };
   }
 
   // Áp trạng thái an ninh của DO cũ vào DO vừa nạp. Tài khoản chỉ có ở DO cũ (tạo sau mốc sao lưu) ⇒ trả về để người vận hành tạo lại.
   // Thiết bị nào DO cũ không ghi là đang hoạt động thì thu hồi: gồm máy đã thu hồi, và máy DO cũ không biết (DO cũ rỗng, mất một phần, hoặc chính
   // nó là bản khôi phục cũ hơn). Không biết ⇒ đóng: việc hạ quyền sau mốc sao lưu có thể đã mất dấu, quản trị xem lại từng người khi cấp mã mới.
-  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_thu_hoi: number } {
+  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number } {
     return this.ctx.storage.transactionSync(() => {
       // Thế hệ mới: nâng bộ đếm seq VÀ điểm nén lên trên mọi con trỏ thiết bị đang giữ ⇒ con trỏ cũ nhận `410` và tải lại ảnh chụp. Nếu đếm tiếp
       // từ mốc sao lưu, seq mới đuổi kịp con trỏ cũ rồi thiết bị lặng lẽ bỏ sót thay đổi. Biên phủ thay đổi lọt vào DO cũ ngay trước khi chuyển.
@@ -2032,13 +2033,16 @@ export class DonVi extends DurableObject<Env> {
         if (Object.keys(doi).length > 0) this.suaBanGhi('tai_khoan', truoc, doi, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
       }
       const conDung = new Set(cu.thiet_bi_hoat_dong);
-      let soMay = 0;
+      const daThuHoi = new Set(cu.thiet_bi_thu_hoi);
+      // Máy cần mã kích hoạt mới: đang hoạt động ở DO cũ mà bản sao lưu không có (kích hoạt sau mốc), hoặc bị thu hồi lúc này mà DO cũ không biết.
+      // Máy đã thu hồi từ trước không tính.
+      let soMay = cu.thiet_bi_hoat_dong.filter((id) => this.docDong('thiet_bi', id) === null).length;
       for (const truoc of this.sql.exec<Dong>("SELECT * FROM thiet_bi WHERE trang_thai = 'hoat_dong'").toArray()) {
         if (conDung.has(sv(truoc['id']))) continue;
         this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
-        soMay++;
+        if (!daThuHoi.has(sv(truoc['id']))) soMay++;
       }
-      return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong, so_may_thu_hoi: soMay };
+      return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong, so_may_can_ma: soMay };
     });
   }
 

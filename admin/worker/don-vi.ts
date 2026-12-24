@@ -268,9 +268,9 @@ async function khoiPhuc(n: NguPhien, dv: string): Promise<KetQua> {
   const kq = await rpc(() => api.khoiPhuc(tn, dv, bam, luong, chuyen));
   const kt = await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, {
     lyDo: ly,
-    sau: { bam, chuyen, do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, so_tai_khoan_thieu: kq.tai_khoan_thieu.length, thu_hoi_het: kq.thu_hoi_het === true, so_may_thu_hoi: kq.so_may_thu_hoi ?? 0 },
+    sau: { bam, chuyen, do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, so_tai_khoan_thieu: kq.tai_khoan_thieu.length, thu_hoi_het: kq.thu_hoi_het === true, so_may_can_ma: kq.so_may_can_ma ?? 0 },
   });
-  return ok({ do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, tai_khoan_thieu: kq.tai_khoan_thieu, thu_hoi_het: kq.thu_hoi_het === true, so_may_thu_hoi: kq.so_may_thu_hoi ?? 0, so_lieu: kq.so_lieu ?? null, kiem_toan: kt });
+  return ok({ do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, tai_khoan_thieu: kq.tai_khoan_thieu, thu_hoi_het: kq.thu_hoi_het === true, so_may_can_ma: kq.so_may_can_ma ?? 0, so_lieu: kq.so_lieu ?? null, kiem_toan: kt });
 }
 
 // ---------- Gắn tài khoản trang ⇒ quản trị đơn vị (chỉ `chu`) ----------

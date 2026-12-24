@@ -67,7 +67,7 @@ export function apiGia() {
     khoiPhuc: async (tn, dv, bam, luong, chuyen) => {
       const co = (await new Response(luong).arrayBuffer()).byteLength;
       luot.push({ ham: 'khoiPhuc', tn, doi: [dv, bam, co, chuyen] });
-      return traVe('khoiPhuc', { do_ten: `${dv}~kp-1`, da_chuyen: chuyen, trang_thai: {}, tai_khoan_thieu: [], thu_hoi_het: false, so_may_thu_hoi: 0, so_lieu: { van_ban: 3, tai_khoan: 2, tep: 0, nhat_ky_cuoi: 1, chuoi_toan_ven: true } });
+      return traVe('khoiPhuc', { do_ten: `${dv}~kp-1`, da_chuyen: chuyen, trang_thai: {}, tai_khoan_thieu: [], thu_hoi_het: false, so_may_can_ma: 0, so_lieu: { van_ban: 3, tai_khoan: 2, tep: 0, nhat_ky_cuoi: 1, chuoi_toan_ven: true } });
     },
   };
   return { cong, luot, tra };

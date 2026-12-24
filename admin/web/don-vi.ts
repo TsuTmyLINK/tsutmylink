@@ -423,11 +423,11 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
         kiemKiemToan(r.j);
         const thieu = (r.j['tai_khoan_thieu'] as string[] | undefined) ?? [];
         const sl = r.j['so_lieu'] as O | null;
-        const soMay = Number(r.j['so_may_thu_hoi'] ?? 0);
+        const soMay = Number(r.j['so_may_can_ma'] ?? 0);
         const soLieu = sl
           ? ` Bản này có ${chu(sl['van_ban'])} văn bản, ${chu(sl['tai_khoan'])} tài khoản, ${chu(sl['tep'])} tệp, nhật ký tới ${ngayMs(sl['nhat_ky_cuoi'])}${sl['chuoi_toan_ven'] === true ? '' : '. CHUỖI NHẬT KÝ BỊ HỎNG'}.`
           : '';
-        await bc.taiLai(`Đã khôi phục vào ${chu(r.j['do_ten'])}${r.j['da_chuyen'] ? ', đã chuyển' : ''}.${thieu.length ? ` ${String(thieu.length)} tài khoản tạo sau mốc sao lưu cần tạo lại.` : ''}${soLieu}${soMay > 0 && r.j['thu_hoi_het'] !== true ? ` ${String(soMay)} máy bị thu hồi vì dữ liệu cũ không ghi là đang hoạt động: rà quyền rồi cấp mã mới.` : ''}${r.j['thu_hoi_het'] === true ? ' Dữ liệu cũ đã mất nên mọi thiết bị bị thu hồi. Rà lại quyền từng tài khoản (người bị khoá, hạ quyền hoặc tạo sau ngày sao lưu) rồi mới cấp mã kích hoạt mới.' : ''}`);
+        await bc.taiLai(`Đã khôi phục vào ${chu(r.j['do_ten'])}${r.j['da_chuyen'] ? ', đã chuyển' : ''}.${thieu.length ? ` ${String(thieu.length)} tài khoản tạo sau mốc sao lưu cần tạo lại.` : ''}${soLieu}${soMay > 0 && r.j['thu_hoi_het'] !== true ? ` ${String(soMay)} máy phải kích hoạt lại: rà quyền rồi cấp mã mới.` : ''}${r.j['thu_hoi_het'] === true ? ' Dữ liệu cũ đã mất nên mọi thiết bị bị thu hồi. Rà lại quyền từng tài khoản (người bị khoá, hạ quyền hoặc tạo sau ngày sao lưu) rồi mới cấp mã kích hoạt mới.' : ''}`);
       },
       true,
     ),

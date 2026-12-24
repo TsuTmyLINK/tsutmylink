@@ -147,7 +147,7 @@ export async function khoiPhucDonVi(
   bam: unknown,
   luong: ReadableStream<Uint8Array>,
   chuyen: boolean,
-): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_thu_hoi: number; so_lieu: SoLieu }> {
+): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number; so_lieu: SoLieu }> {
   if (!laUuidV7(donVi) || typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) throw new LoiApi('du_lieu_sai', 'Thiếu đơn vị hoặc băm bản sao lưu.');
   const doCu = await doTen(env, donVi);
   const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, bam).first();
@@ -172,12 +172,12 @@ export async function khoiPhucDonVi(
   let soMay = 0;
   if (chuyen) {
     const moi = stubDonVi(env, doMoi);
-    ({ tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_thu_hoi: soMay } = await moi.apAnNinh(await stubDonVi(env, doCu).anNinh()));
+    ({ tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay } = await moi.apAnNinh(await stubDonVi(env, doCu).anNinh()));
     trangThai = await moi.trangThai();
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(doMoi, donVi).run();
   }
   // Thiết bị + phiên giữ nguyên (định tuyến theo đơn vị, không theo tên DO); DO mới có cùng bảng thiết bị.
-  return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_thu_hoi: soMay, so_lieu: soLieu };
+  return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay, so_lieu: soLieu };
 }
 
 async function boc<T>(f: () => Promise<T>): Promise<TraVe<T>> {
