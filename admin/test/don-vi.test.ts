@@ -308,7 +308,9 @@ describe('kiểm toán + lỗi RPC + dữ liệu trả ra', () => {
     expect(gia.luot.at(-1)?.doi).toEqual([DV_THU, 0, 100]);
     await goi(chu, 'GET', `/api/don-vi/${DV_THU}/nhat-ky?tu=7&gioi_han=500`);
     expect(gia.luot.at(-1)?.doi).toEqual([DV_THU, 7, 500]);
-    for (const q of ['gioi_han=501', 'tu=-1', 'tu=1e3', 'gioi_han=abc']) expect((await goi(chu, 'GET', `/api/don-vi/${DV_THU}/nhat-ky?${q}`)).status, q).toBe(400);
+    await goi(chu, 'GET', `/api/don-vi/${DV_THU}/nhat-ky?truoc=0&nguoi=he_thong:khoi_phuc&gioi_han=50`);
+    expect(gia.luot.at(-1)).toMatchObject({ ham: 'nhatKyMoi', doi: [DV_THU, 0, 'he_thong:khoi_phuc', 50] });
+    for (const q of ['gioi_han=501', 'tu=-1', 'tu=1e3', 'gioi_han=abc', 'truoc=-1', 'truoc=0&nguoi=a%20b', 'nguoi=abc']) expect((await goi(chu, 'GET', `/api/don-vi/${DV_THU}/nhat-ky?${q}`)).status, q).toBe(400);
   });
 });
 

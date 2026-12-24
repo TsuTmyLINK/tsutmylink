@@ -34,8 +34,10 @@
   **TT7 mốc A (nhánh `tt7/moc-a-dua-du-lieu`)**: trang "Đưa văn bản lên đơn vị" (văn bản, rồi tệp đính kèm). ĐÃ GỘP (PR #178, `ad6c2fd`, rà opus 2 lượt).
   **TT8 mốc A (nhánh `tt8/chan-mat-va-muc-khoa`)**: W7 chặn chữ mật ở ô nhập, W2 nơi giữ khoá thiết bị (lược đồ V7), nạp bản sao lưu lược đồ cũ,
   thế hệ `seq` sau khôi phục, 5 góp ý thấp của PR #178. ĐÃ GỘP (PR #179, `8d769f0`, rà opus 2 lượt), staging nghiệm thu 49 mục ĐẠT.
-  **TT8 mốc B (nhánh `tt8/moc-b-tai-lon`)**: sao lưu/khôi phục theo luồng (định dạng v2), ảnh chụp nhanh gần 10 lần, tải thử 20.000 văn bản ĐẠT (số đo ở PLAN TT8).
-  Kế tiếp: mốc C - diễn tập có biên bản (W5: khôi phục, xoay KEK, khoá khẩn cấp, thu hồi máy mất).
+  **TT8 mốc B ĐÃ GỘP (PR #180, rà opus 2 lượt)**: sao lưu/khôi phục theo luồng (định dạng v2), ảnh chụp nhanh gần 10 lần, tải thử 20.000 văn bản ĐẠT (số đo ở PLAN TT8).
+  **TT8 mốc C (nhánh `tt8/moc-c-dien-tap`)**: diễn tập trong bộ test + sổ tay `DIEN-TAP-DON-VI.md`; dữ liệu cũ mất sạch ⇒ khôi phục thu hồi mọi thiết bị.
+  Kế tiếp: rà độc lập toàn hệ, tài liệu và website phần không chờ chủ dự án.
+  👤 Diễn tập phần cần đăng nhập/máy thật (danh sách ở `DIEN-TAP-DON-VI.md` mục 2).
   👤 Quyết `RL_IP` cho văn phòng chung một đường mạng (đề xuất + số đo ở PLAN TT8).
   Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 
   👤 Nghiệm thu mốc A trên máy đang có dữ liệu thật: tài khoản văn thư staging, đưa vài văn bản có tệp lên, bấm lần hai không tạo bản trùng.

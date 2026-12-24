@@ -2,7 +2,7 @@
 // hệ thống tạo đơn vị + cấp vai trò quan_tri, khuôn chặt, kiểm toán, D1 đồng bộ với DO.
 import { env, exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { QuanTriApi, danhSachDonVi, lenhQuanTri, nhatKyDonVi, taoDonVi, tongQuanDonVi } from '../src/quan-tri';
+import { QuanTriApi, danhSachDonVi, lenhQuanTri, nhatKyDonVi, nhatKyMoiDonVi, taoDonVi, tongQuanDonVi } from '../src/quan-tri';
 import { LoiApi } from '../src/phan-hoi';
 import { saoLuuNgay } from './ban-thu';
 import { kichHoatTho, spki, taoCapKhoa, uuid7 } from './tien-ich';
@@ -91,6 +91,7 @@ describe('bậc vai trò (thap_hon) và không tự nâng quyền', () => {
     expect(await lam({ loai: 'quan_tri', tai_khoan: a.tk.ld }, a.dv)).toBe('khong_du_quyen');
     expect(await maLoi(tongQuanDonVi(env, { loai: 'quan_tri', tai_khoan: b.qt }, a.dv))).toBe('khong_du_quyen');
     expect(await maLoi(nhatKyDonVi(env, { loai: 'quan_tri', tai_khoan: a.tk.ld }, a.dv, 0, 10))).toBe('khong_du_quyen');
+    expect(await maLoi(nhatKyMoiDonVi(env, { loai: 'quan_tri', tai_khoan: a.tk.ld }, a.dv, 0, '', 10))).toBe('khong_du_quyen');
     await lenhQuanTri(env, CHU, a.dv, { loai: 'khoa_tai_khoan', id: a.qt, khoa: true });
     expect(await lam({ loai: 'quan_tri', tai_khoan: a.qt }, a.dv)).toBe('khong_du_quyen');
   });
@@ -151,6 +152,22 @@ describe('cấp mã, tổng quan, kiểm toán', () => {
     const ds = await nhatKyDonVi(env, CHU, dv, 0, 500);
     expect(ds.at(-1)).toMatchObject({ nguoi: qt, hanh_dong: 'khoa_tai_khoan', ket_qua: 'tu_choi:khong_du_quyen' });
     expect(ds[0]).toMatchObject({ nguoi: 'he_thong:chu-test', hanh_dong: 'khoi_tao' });
+  });
+
+  it('nhật ký mới nhất trước: lùi từng trang đủ dòng, lọc đúng người làm', async () => {
+    const { dv, qt } = await donViCoQuanTri();
+    const xuoi = await nhatKyDonVi(env, CHU, dv, 0, 500);
+    const nguoc: Record<string, unknown>[] = [];
+    for (let truoc = 0; ; ) {
+      const t = await nhatKyMoiDonVi(env, CHU, dv, truoc, '', 2);
+      if (t.length === 0) break;
+      nguoc.push(...t);
+      truoc = Number(t.at(-1)?.['seq']);
+    }
+    expect(nguoc.reverse()).toEqual(xuoi);
+    const cua = await nhatKyMoiDonVi(env, CHU, dv, 0, qt, 500);
+    expect(cua.length).toBeGreaterThan(0);
+    expect(cua).toEqual(xuoi.filter((d) => d['nguoi'] === qt).reverse());
   });
 
   it('cổng RPC kiểm khuôn người làm, trả lỗi dạng giá trị (không ném qua RPC)', async () => {

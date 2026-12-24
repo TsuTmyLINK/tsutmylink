@@ -44,5 +44,6 @@ export interface CongQuanTri {
   tongQuan(tn: TacNhan, donVi: string): Promise<TraVe<TongQuanDonVi>>;
   lenh(tn: TacNhan, donVi: string, l: unknown): Promise<TraVe<{ ban_ghi?: BanGhi; ma?: { ma: string; het_han: number; lien_ket: string } }>>;
   nhatKy(tn: TacNhan, donVi: string, tu: number, gioiHan: number): Promise<TraVe<Record<string, unknown>[]>>;
-  khoiPhuc(tn: TacNhan, donVi: string, bam: string, luong: ReadableStream<Uint8Array>, chuyen: boolean): Promise<TraVe<{ do_ten: string; da_chuyen: boolean; trang_thai: unknown; tai_khoan_thieu: string[] }>>;
+  nhatKyMoi(tn: TacNhan, donVi: string, truoc: number, nguoi: string, gioiHan: number): Promise<TraVe<Record<string, unknown>[]>>;
+  khoiPhuc(tn: TacNhan, donVi: string, bam: string, luong: ReadableStream<Uint8Array>, chuyen: boolean): Promise<TraVe<{ do_ten: string; da_chuyen: boolean; trang_thai: unknown; tai_khoan_thieu: string[]; thu_hoi_het?: boolean; so_may_can_ma?: number; so_lieu?: Record<string, unknown> }>>;
 }

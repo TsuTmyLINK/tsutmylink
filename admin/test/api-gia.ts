@@ -60,10 +60,14 @@ export function apiGia() {
       luot.push({ ham: 'nhatKy', tn, doi: [dv, tu, gh] });
       return traVe('nhatKy', [{ seq: 1, hanh_dong: 'kich_hoat' }]);
     },
+    nhatKyMoi: (tn, dv, truoc, nguoi, gh) => {
+      luot.push({ ham: 'nhatKyMoi', tn, doi: [dv, truoc, nguoi, gh] });
+      return traVe('nhatKyMoi', [{ seq: 9, hanh_dong: 'khoa_tai_khoan' }]);
+    },
     khoiPhuc: async (tn, dv, bam, luong, chuyen) => {
       const co = (await new Response(luong).arrayBuffer()).byteLength;
       luot.push({ ham: 'khoiPhuc', tn, doi: [dv, bam, co, chuyen] });
-      return traVe('khoiPhuc', { do_ten: `${dv}~kp-1`, da_chuyen: chuyen, trang_thai: {}, tai_khoan_thieu: [] });
+      return traVe('khoiPhuc', { do_ten: `${dv}~kp-1`, da_chuyen: chuyen, trang_thai: {}, tai_khoan_thieu: [], thu_hoi_het: false, so_may_can_ma: 0, so_lieu: { van_ban: 3, tai_khoan: 2, tep: 0, nhat_ky_cuoi: 1, chuoi_toan_ven: true } });
     },
   };
   return { cong, luot, tra };

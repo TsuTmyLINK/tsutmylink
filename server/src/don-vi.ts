@@ -141,7 +141,8 @@ const KHOI_BAN = 500;
 const LAN_SAO_LUU = 5;
 // Nạp bản sao lưu: xả xuống SQLite khi đủ chừng này ký tự; quá hạn mà chưa chốt (DO khởi động lại giữa chừng) thì Alarm xoá phần dở.
 const KHOI_NAP_KY_TU = 2_000_000;
-const HAN_NAP_MS = 3600 * 1000;
+// 25 giờ: nếu hỏng vì hết hạn mức ghi trong ngày thì tới lúc dọn hạn mức đã về.
+const HAN_NAP_MS = 25 * 3600 * 1000;
 // Khoảng nhảy của seq và version mỗi lần khôi phục (`apAnNinh`).
 const BIEN_THE_HE = 1_000_000;
 // Cột tài khoản đi qua đồng bộ (danh sách TRẮNG - cột thêm sau không tự lộ); cột chỉ quản trị còn bị chieuTaiKhoan bỏ với vai trò khác.
@@ -199,6 +200,14 @@ function vanBanRa(d: Dong): BanGhiRa {
   for (const [k, v] of Object.entries(d)) o[k] = v instanceof ArrayBuffer ? null : v;
   for (const c of COT_MANG_VB) o[c] = mangChuoi(d[c]);
   return o;
+}
+
+export interface SoLieu {
+  van_ban: number;
+  tai_khoan: number;
+  tep: number;
+  nhat_ky_cuoi: number;
+  chuoi_toan_ven: boolean;
 }
 
 interface CoCon {
@@ -1911,6 +1920,32 @@ export class DonVi extends DurableObject<Env> {
     return this.docTho('nhat_ky', tu, gioiHan);
   }
 
+  // Dòng MỚI NHẤT trước, lùi dần bằng `truoc` (0 = từ cuối), lọc theo người làm (rỗng = mọi người): đủ để tra sự cố ở đơn vị chạy lâu.
+  nhatKyMoi(tn: TacNhan, truoc: number, nguoi: string, gioiHan: number): Dong[] | null {
+    const nl = this.nguoiLam(tn);
+    if (nl === null || (nl.nguoi !== null && !duocXem('nhat_ky', nl.nguoi, {}))) return null;
+    return this.sql
+      .exec<Dong>(
+        "SELECT * FROM nhat_ky WHERE (?1 = 0 OR seq < ?1) AND (?2 = '' OR nguoi = ?2) ORDER BY seq DESC LIMIT ?3",
+        truoc,
+        nguoi,
+        Math.min(Math.max(gioiHan, 1), 500),
+      )
+      .toArray();
+  }
+
+  // Số đếm để người vận hành so bản vừa nạp với đơn vị đang chạy trước khi chuyển.
+  soLieu(): SoLieu {
+    const dem = (cau: string): number => this.sql.exec<{ n: number }>(cau).one().n;
+    return {
+      van_ban: dem('SELECT count(*) AS n FROM van_ban WHERE xoa_luc IS NULL'),
+      tai_khoan: dem('SELECT count(*) AS n FROM tai_khoan'),
+      tep: dem('SELECT count(*) AS n FROM tep WHERE da_xoa = 0'),
+      nhat_ky_cuoi: this.sql.exec<{ l: number | null }>('SELECT max(luc) AS l FROM nhat_ky').one().l ?? 0,
+      chuoi_toan_ven: this.chuoiToanVen(),
+    };
+  }
+
   // ---------- kích hoạt thiết bị + phiên ----------
 
   async kichHoat(bam: string, thietBi: string, khoaCongKhai: string, ten: string, nenTang: 'windows' | 'android', phanCung: boolean | null): Promise<KetQuaKichHoat> {
@@ -1963,16 +1998,21 @@ export class DonVi extends DurableObject<Env> {
 
   // Trạng thái tài khoản + thiết bị của DO đang chạy, để DO khôi phục áp lại: bản sao lưu cũ không được mở khoá lại tài khoản đã khoá, nâng
   // lại quyền đã hạ, hay hồi sinh thiết bị đã thu hồi sau mốc sao lưu.
-  anNinh(): { seq: number; tai_khoan: Record<string, SqlStorageValue>[]; thiet_bi_thu_hoi: string[] } {
+  // `rong`: DO không còn đơn vị nào (mất dữ liệu) ⇒ không biết quyền nào đã bị thu sau mốc sao lưu.
+  anNinh(): { rong: boolean; seq: number; tai_khoan: Record<string, SqlStorageValue>[]; thiet_bi_hoat_dong: string[]; thiet_bi_thu_hoi: string[] } {
     return {
+      rong: this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n === 0,
       seq: this.seqHienTai(),
       tai_khoan: this.sql.exec<Dong>('SELECT id, ho_ten, chuc_vu, bo_phan, vai_tro, phu_trach, trang_thai FROM tai_khoan').toArray(),
+      thiet_bi_hoat_dong: this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'hoat_dong'").toArray().map((r) => r.id),
       thiet_bi_thu_hoi: this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'thu_hoi'").toArray().map((r) => r.id),
     };
   }
 
   // Áp trạng thái an ninh của DO cũ vào DO vừa nạp. Tài khoản chỉ có ở DO cũ (tạo sau mốc sao lưu) ⇒ trả về để người vận hành tạo lại.
-  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[] } {
+  // Thiết bị nào DO cũ không ghi là đang hoạt động thì thu hồi: gồm máy đã thu hồi, và máy DO cũ không biết (DO cũ rỗng, mất một phần, hoặc chính
+  // nó là bản khôi phục cũ hơn). Không biết ⇒ đóng: việc hạ quyền sau mốc sao lưu có thể đã mất dấu, quản trị xem lại từng người khi cấp mã mới.
+  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number } {
     return this.ctx.storage.transactionSync(() => {
       // Thế hệ mới: nâng bộ đếm seq VÀ điểm nén lên trên mọi con trỏ thiết bị đang giữ ⇒ con trỏ cũ nhận `410` và tải lại ảnh chụp. Nếu đếm tiếp
       // từ mốc sao lưu, seq mới đuổi kịp con trỏ cũ rồi thiết bị lặng lẽ bỏ sót thay đổi. Biên phủ thay đổi lọt vào DO cũ ngay trước khi chuyển.
@@ -1992,11 +2032,17 @@ export class DonVi extends DurableObject<Env> {
         const doi = Object.fromEntries(Object.entries(t).filter(([k, v]) => k !== 'id' && truoc[k] !== v));
         if (Object.keys(doi).length > 0) this.suaBanGhi('tai_khoan', truoc, doi, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
       }
-      for (const id of cu.thiet_bi_thu_hoi) {
-        const truoc = this.docDong('thiet_bi', id);
-        if (truoc?.['trang_thai'] === 'hoat_dong') this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
+      const conDung = new Set(cu.thiet_bi_hoat_dong);
+      const daThuHoi = new Set(cu.thiet_bi_thu_hoi);
+      // Máy cần mã kích hoạt mới: đang hoạt động ở DO cũ mà bản sao lưu không có (kích hoạt sau mốc), hoặc bị thu hồi lúc này mà DO cũ không biết.
+      // Máy đã thu hồi từ trước không tính.
+      let soMay = cu.thiet_bi_hoat_dong.filter((id) => this.docDong('thiet_bi', id) === null).length;
+      for (const truoc of this.sql.exec<Dong>("SELECT * FROM thiet_bi WHERE trang_thai = 'hoat_dong'").toArray()) {
+        if (conDung.has(sv(truoc['id']))) continue;
+        this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
+        if (!daThuHoi.has(sv(truoc['id']))) soMay++;
       }
-      return { tai_khoan_thieu: thieu };
+      return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong, so_may_can_ma: soMay };
     });
   }
 
