@@ -147,6 +147,19 @@ void main() {
     expect(settings.unitRevokedUnread, isFalse);
   });
 
+  test('đọc cờ thu hồi xong SAU khi đã báo ⇒ bỏ giá trị cũ, không báo lần hai', () async {
+    final settings = await freshSettings({'unit.mode_on': true});
+    final disk = SharedPreferencesStorePlatform.instance;
+    await disk.setValue('Bool', 'flutter.unit.revoked_unread', true);
+    await settings.syncRevokedFromDisk();
+    expect(settings.unitRevokedUnread, isTrue);
+    expect(settings.unitModeOn, isFalse);
+
+    final late = settings.syncRevokedFromDisk();
+    await Future.wait([settings.setUnitRevokedUnread(false), late]);
+    expect(settings.unitRevokedUnread, isFalse);
+  });
+
   test('cờ thu hồi được ghi TRƯỚC khi xoá dữ liệu (tiến trình có thể bị giết giữa lúc xoá)', () async {
     final u = unitPlatform(role: 'cong_chuc');
     final settings = await freshSettings({'unit.mode_on': true});

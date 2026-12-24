@@ -255,12 +255,18 @@ class _HomeShellState extends State<HomeShell> {
     try {
       await unit.finishInterruptedWipe();
       profile = await unit.current();
-      // Mở app đúng lúc lượt nền vừa xử lý thu hồi ⇒ nhận cờ để báo ngay.
-      if (profile == null) await _settings?.syncRevokedFromDisk();
     } on Object {
       // Lỗi đọc tạm thời KHÔNG phải đã rời đơn vị: giữ nguyên trang, thông báo, khay; thử lại sau.
       _retryUnit();
       return;
+    }
+    if (profile == null) {
+      try {
+        // Mở app đúng lúc lượt nền vừa xử lý thu hồi ⇒ nhận cờ để báo ngay.
+        await _settings?.syncRevokedFromDisk();
+      } on Object {
+        // Không đọc được cờ thì vẫn dọn giao diện; báo ở lần quay lại app sau.
+      }
     }
     if (!mounted) return;
     final p = profile != null && profile.confirmed ? profile : null;
