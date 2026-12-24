@@ -144,7 +144,7 @@ const TRANG_WS_TOI_DA = 2;
 const ANH_QUET_TOI_DA = 2000;
 // Trường giao việc mà lãnh đạo phụ trách chỉ được đặt khi bộ phận chủ trì trong phạm vi.
 const TRUONG_GIAO_PHAM_VI = ['bo_phan_chu_tri', 'nguoi_chu_tri', 'han_xu_ly', 'ket_qua_du_kien'];
-// Khoảng nhảy của seq mỗi lần khôi phục (`apAnNinh`).
+// Khoảng nhảy của seq và version mỗi lần khôi phục (`apAnNinh`).
 const BIEN_THE_HE = 1_000_000;
 // Cột tài khoản đi qua đồng bộ (danh sách TRẮNG - cột thêm sau không tự lộ); cột chỉ quản trị còn bị chieuTaiKhoan bỏ với vai trò khác.
 const COT_TK_DONG_BO = ['id', 'ho_ten', 'chuc_vu', 'bo_phan', 'vai_tro', 'phu_trach', 'trang_thai', 'version', 'seq'];
@@ -1954,6 +1954,8 @@ export class DonVi extends DurableObject<Env> {
       // từ mốc sao lưu, seq mới đuổi kịp con trỏ cũ rồi thiết bị lặng lẽ bỏ sót thay đổi. Biên phủ thay đổi lọt vào DO cũ ngay trước khi chuyển.
       const moc = Math.max(this.seqHienTai(), cu.seq) + BIEN_THE_HE;
       this.sql.exec("UPDATE bo_dem SET gia_tri = ? WHERE ten IN ('seq', 'diem_nen')", moc);
+      // Version cũng nhảy: lệnh soạn trước khôi phục (`base_version` cũ) thiếu dấu vết ⇒ `xung_dot`, không lặng lẽ đè thay đổi mới có cùng số.
+      for (const bang of ['van_ban', 'gia_han']) this.sql.exec(`UPDATE ${bang} SET version = version + ?`, BIEN_THE_HE);
       const thieu: string[] = [];
       for (const t of cu.tai_khoan) {
         const truoc = this.docDong('tai_khoan', sv(t['id']));

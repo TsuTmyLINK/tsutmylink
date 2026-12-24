@@ -113,7 +113,6 @@ class _UnitDocFormState extends State<_UnitDocForm> {
         width: 560,
         child: Form(
           key: _form,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -133,6 +132,7 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                 ),
                 const SizedBox(height: TsSpace.s3),
                 TextFormField(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   key: const ValueKey('unit-form-number'),
                   controller: _number,
                   maxLength: 100,
@@ -140,6 +140,7 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                   validator: (v) => sensitiveError(context, v),
                 ),
                 TextFormField(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   key: const ValueKey('unit-form-issuer'),
                   controller: _issuer,
                   maxLength: 300,
@@ -161,6 +162,7 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                 ),
                 const SizedBox(height: TsSpace.s3),
                 TextFormField(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   key: const ValueKey('unit-form-summary'),
                   controller: _summary,
                   maxLength: 2000,
@@ -181,6 +183,7 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                 ),
                 const SizedBox(height: TsSpace.s3),
                 TextFormField(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   controller: _note,
                   maxLength: 4000,
                   decoration: InputDecoration(labelText: l.uwFieldRegistryNote, errorMaxLines: 3),

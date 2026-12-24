@@ -110,4 +110,23 @@ describe('thế hệ mới sau khôi phục', () => {
     const anh = await (await goi('/v1/anh-chup', undefined, { khoa })).json<{ seq: number }>();
     expect((await goi(`/v1/thay-doi?tu=${String(anh.seq)}`, undefined, { khoa })).status).toBe(200);
   });
+
+  it('lệnh soạn trước khôi phục, gửi sau khi version mới đã đuổi kịp ⇒ xung_dot, không đè chữ mới', async () => {
+    const dv = await taoDonViGia();
+    const id = uuid7();
+    const sua = async (base: number, duLieu: Record<string, unknown>) => (await lenh(dv.tb.van_thu, { loai: 'sua_thong_tin_so', id, base_version: base, du_lieu: duLieu }))[0];
+    expect((await lenh(dv.tb.van_thu, { loai: 'tao_van_ban', id, du_lieu: VB }))[0]?.ket_qua).toBe('ap');
+    expect((await goi('/thu/sao-luu', { v: 1, don_vi: dv.don_vi })).status).toBe(200);
+    const b = await xuat(dv);
+    // Máy A đã thấy version 3 rồi mất mạng, còn giữ một lệnh sửa trích yếu soạn trên version 3.
+    for (const v of [1, 2]) expect((await sua(v, { ghi_chu_so: `trước ${String(v)}` }))?.ket_qua).toBe('ap');
+    expect((await goi('/thu/khoi-phuc', { v: 1, don_vi: dv.don_vi, ban_sao_luu: b, chuyen: true })).status).toBe(200);
+    // Sau khôi phục: người khác sửa trích yếu, rồi thêm hai lần sửa trường khác (đếm tiếp thì tới version 4 > 3).
+    const goc = 1_000_001;
+    expect((await sua(goc, { trich_yeu: 'Chữ mới' }))?.ket_qua).toBe('ap');
+    for (const v of [1, 2]) expect((await sua(goc + v, { ghi_chu_so: `sau ${String(v)}` }))?.ket_qua).toBe('ap');
+    expect(await sua(3, { trich_yeu: 'Chữ cũ' })).toMatchObject({ ket_qua: 'tu_choi', ma_loi: 'xung_dot' });
+    const vb = await (await goi(`/thu/don-vi/${dv.don_vi}/van-ban/${id}`)).json<{ van_ban: Record<string, unknown> }>();
+    expect(vb.van_ban['trich_yeu']).toBe('Chữ mới');
+  });
 });

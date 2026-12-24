@@ -845,7 +845,8 @@ class _AssignDialogState extends State<_AssignDialog> {
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.uwCancelAction)),
         UnitSubmitButton(
           key: const ValueKey('unit-dialog-save'),
-          fields: [_instruction, _expected],
+          // Chỉ xét ô đang hiện: chữ cũ ở ô ẩn không được gửi, không được khoá nút.
+          fields: [if (!_delegate) _instruction, if (_assign) _expected],
           onPressed: _valid ? () => Navigator.of(context).pop(_result()) : null,
           child: Text(title),
         ),

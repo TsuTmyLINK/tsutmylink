@@ -29,6 +29,10 @@ void main() {
     final e = await _pump(tester, 'van_thu');
     await tester.tap(_key('unit-doc-add'));
     await tester.pumpAndSettle();
+    // Gõ ô khác thì ô trích yếu còn trống chưa bị báo đỏ.
+    await tester.enterText(_key('unit-form-number'), '1/BC');
+    await tester.pumpAndSettle();
+    expect(find.text('Bắt buộc nhập'), findsNothing);
     await tester.enterText(_key('unit-form-summary'), 'Trích yếu thường');
     for (final k in ['unit-form-number', 'unit-form-issuer', 'unit-form-summary']) {
       await tester.enterText(_key(k), 'số 1/MẬT');

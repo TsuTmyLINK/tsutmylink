@@ -34,6 +34,9 @@ Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Wor
    Routes Edit trên zone `tsumind.com`, hạn ≤ 30 ngày) + `CLOUDFLARE_ACCOUNT_ID`; bật biến repo `API_STAGING_DEPLOY_ENABLED=true`. Production:
    Environment `production` + `API_DEPLOY_ENABLED=true` chỉ sau bước 1-6 của production.
 
+10. Thứ tự: triển khai máy chủ TRƯỚC app. App có `khoa_phan_cung` (TT8) gặp máy chủ trước lược đồ V7 bị `truong_la`, không kích hoạt được thiết bị mới ⇒
+    không lùi Worker về trước V7 khi app đó đã phát hành.
+
 ## 3. Nghiệm thu staging (TT1)
 
 ```sh
@@ -65,7 +68,8 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
 
 - Bản sao lưu của lược đồ CŨ hơn máy chủ nạp được: DO mới dựng đúng lược đồ đó, nạp, kiểm băm, rồi nâng. Bản của lược đồ MỚI hơn máy chủ bị từ chối
   (đã lùi phiên bản Worker) ⇒ triển khai lại bản Worker mới trước khi khôi phục.
-- Chuyển định tuyến (`chuyen: true`) nâng `seq` thêm 1.000.000 trên mốc cao nhất ⇒ mọi thiết bị tải lại ảnh chụp một lần, không bỏ sót thay đổi. Băm dữ
+- Chuyển định tuyến (`chuyen: true`) nâng `seq` và `version` văn bản thêm 1.000.000 ⇒ mọi thiết bị tải lại ảnh chụp một lần, không bỏ sót thay đổi; lệnh
+  soạn trước khôi phục trả `xung_dot` để người dùng xem lại. Băm dữ
   liệu sau khi chuyển vì vậy khác bản sao lưu; so băm ở lần nạp diễn tập (không `chuyen`).
 
 - Tệp đính kèm sau khôi phục: DO mới dùng lại đối tượng R2 cũ. Tệp gửi SAU thời điểm bản sao lưu còn ở bucket `tsutmylink-tep[-thu]` nhưng không có dòng

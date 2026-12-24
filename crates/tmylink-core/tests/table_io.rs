@@ -105,6 +105,8 @@ fn dau_hieu_mat_cung_luat_may_chu() {
         "v/v tài liệu\nmật",
         "số 1/MẬT",
         "dấu Mật",
+        // NFD: dấu tách rời.
+        "da\u{302}\u{301}u Ma\u{323}\u{302}t",
     ] {
         assert!(mat(t), "{t}");
     }

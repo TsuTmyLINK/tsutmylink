@@ -17,6 +17,7 @@ use std::hash::BuildHasher;
 use std::io::{Cursor, Read, Seek};
 
 use calamine::{DataRef, Reader, Xlsx};
+use unicode_normalization::UnicodeNormalization;
 
 use crate::error::{Error, Invalid, Result};
 use crate::model::{CivilDate, Direction, Document, Status};
@@ -1048,7 +1049,9 @@ fn looks_confidential(row: &Row, secrecy_cols: &[usize]) -> bool {
 /// trước khi đưa văn bản lên máy chủ đơn vị (THREAT_MODEL T12, ADR-0022 mục 2.7).
 #[must_use]
 pub fn text_looks_confidential(text: &str) -> bool {
-    crate::attachment::looks_confidential(text)
+    // Chữ dán từ PDF/macOS hay ở dạng dấu tách rời; máy chủ chuẩn hoá NFC trước khi xét.
+    let text: String = text.nfc().collect();
+    crate::attachment::looks_confidential(&text)
         || text
             .split(|ch: char| !ch.is_alphanumeric())
             .any(|w| lower(w) == "mật" && w != lower(w))
