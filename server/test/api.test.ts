@@ -99,7 +99,11 @@ describe('biên HTTP', () => {
     const r = await guiLo(dv.tb.van_thu, { v: 1, lenh: lo });
     expect(r.status).toBe(401);
     expect(await r.json()).toEqual({ v: 1, loi: 'thu_hoi', xoa_ban_dem: true });
-    const t = await goi('/v1/phien/thach-thuc', { v: 1, thiet_bi: uuid7() }, { khoa: null });
+    // Mã thiết bị không có trong bảng (bịa, hoặc bảng mất dữ liệu) ⇒ không ra lệnh xoá.
+    const la = await goi('/v1/phien/thach-thuc', { v: 1, thiet_bi: uuid7() }, { khoa: null });
+    expect(la.status).toBe(503);
+    expect(await la.json()).toEqual({ v: 1, loi: 'tam_ngung' });
+    const t = await goi('/v1/phien/thach-thuc', { v: 1, thiet_bi: dv.tb.van_thu }, { khoa: null });
     expect(t.status).toBe(401);
     expect(await t.json()).toEqual({ v: 1, loi: 'thu_hoi', xoa_ban_dem: true });
   });

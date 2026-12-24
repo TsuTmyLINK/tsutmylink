@@ -273,6 +273,8 @@ describe('rà độc lập PR #139', () => {
         await expect(gui(true)).rejects.toMatchObject({ ma: 'chuyen-chua-ro' });
         await expect(gui(false)).rejects.toMatchObject({ ma: 'loi' });
       }
+      vi.stubGlobal('fetch', () => Promise.resolve(new Response('{"do_ten": "x', { status: 200 })));
+      await expect(gui(true)).rejects.toMatchObject({ ma: 'chuyen-chua-ro' });
       vi.stubGlobal('fetch', () => Promise.resolve(Response.json({ loi: 'ly-do' }, { status: 400 })));
       await expect(gui(true)).rejects.toMatchObject({ ma: 'ly-do' });
     } finally {

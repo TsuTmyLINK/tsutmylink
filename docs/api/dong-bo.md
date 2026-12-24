@@ -45,7 +45,8 @@ tên tệp ⇒ `422 nghi_van_ban_mat`.
    `"tmylink-phien-v1\n" + thiet_bi + "\n" + thach_thuc + "\n" + "api-tmylink.tsumind.com"` (miền đúng môi trường) ⇒
    `{v, phien, het_han (10 phút), tai_khoan, vai_tro, seq_hien_tai}`. Thách thức dùng một lần. Phiên là 32 byte ngẫu nhiên, máy chủ lưu băm,
    ràng buộc `thiet_bi`; gửi bằng `Authorization: Bearer <phien>`.
-6. Thiết bị hoặc tài khoản bị thu hồi/khoá ⇒ mọi phiên bị vô hiệu (dòng phiên giữ tới hết hạn để trả đúng mã), WebSocket đóng mã `4401`, mọi yêu cầu ⇒ `401 thu_hoi` kèm `xoa_ban_dem: true`
+6. Máy chủ không có dữ liệu để kết luận (đơn vị mất dữ liệu chưa khôi phục, bảng định tuyến không có thiết bị) ⇒ `503 tam_ngung`, app GIỮ bản đệm và thử lại.
+   Thiết bị hoặc tài khoản bị thu hồi/khoá ⇒ mọi phiên bị vô hiệu (dòng phiên giữ tới hết hạn để trả đúng mã), WebSocket đóng mã `4401`, mọi yêu cầu ⇒ `401 thu_hoi` kèm `xoa_ban_dem: true`
    ⇒ app xoá kho đệm của chế độ Đơn vị.
 
 ## 3. Ghi: lệnh

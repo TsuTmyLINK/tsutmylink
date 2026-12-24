@@ -203,7 +203,12 @@ class SettingsStore extends ChangeNotifier {
   /// Lượt nền và giao diện cùng gặp một lần thu hồi ⇒ bên không đọc được hàng đợi không đè số lớn hơn đang chờ báo.
   Future<void> setUnitRevokedUnread(bool v, {int unsent = 0}) async {
     _revokedVersion++;
-    if (v && unitRevokedUnread && unitRevokedUnsent > unsent) unsent = unitRevokedUnsent;
+    if (v) {
+      final android = defaultTargetPlatform == TargetPlatform.android;
+      final unread = android ? await _readDisk(_kUnitRevokedUnread) : unitRevokedUnread;
+      final waiting = android ? await _readDisk(_kUnitRevokedUnsent) : unitRevokedUnsent;
+      if (unread == true && waiting is int && waiting > unsent) unsent = waiting;
+    }
     await Future.wait([_prefs.setInt(_kUnitRevokedUnsent, unsent), _prefs.setBool(_kUnitRevokedUnread, v)]);
   }
 

@@ -82,6 +82,14 @@ describe('diễn tập sự cố đơn vị', () => {
     await lenhQuanTri(env, CHU, dv.don_vi, { loai: 'sua_tai_khoan', id: dv.tk.pho_ct_b, thay: { vai_tro: 'cong_chuc', bo_phan: dv.bp.b, phu_trach: [] } });
     // DO mất dữ liệu: định tuyến trỏ tới một DO trống.
     await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(`mat-${uuid7()}`, dv.don_vi).run();
+    // Chưa khôi phục: máy vẫn mở app chỉ được báo tạm ngưng, KHÔNG bị ra lệnh xoá bản đệm (việc chưa gửi có thể là bản duy nhất).
+    const phien = { khoa: await phienCua(dv.tb.van_thu) };
+    const ws = await chay(new Request(`${GOC}/v1/ws?tu=0`, { headers: { upgrade: 'websocket', authorization: `Bearer ${phien.khoa}`, 'cf-connecting-ip': uuid7() } }));
+    const tra = [await dangNhap(thietBiGia(dv.tb.van_thu)), await goi('/v1/thay-doi?tu=0', undefined, phien), await goi('/v1/anh-chup', undefined, phien), await goi(`/v1/tep/${uuid7()}`, undefined, phien), await guiLo(dv.tb.van_thu, { v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: {} }] }), ws];
+    for (const r of tra) {
+      expect(r.status).toBe(503);
+      expect(await r.text()).not.toContain('xoa_ban_dem');
+    }
     const kp = await khoiPhuc(dv, ban);
     expect(kp).toMatchObject({ da_chuyen: true, thu_hoi_het: true, so_may_can_ma: 5, trang_thai: { chuoi_toan_ven: true } });
     for (const [ai, tb] of Object.entries(dv.tb)) expect((await dangNhap(thietBiGia(tb))).status, ai).toBe(401);

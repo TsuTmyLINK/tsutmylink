@@ -88,6 +88,7 @@ export async function goiNhayTep(duong: string, tep: Blob, than: Than, hd: HanhD
   const r = await goiTho('POST', `/nhay${duong}`, undefined, { noi_dung: tep, tieu_de: { 'content-type': 'application/gzip', 'x-khoi-phuc': ts } }).catch(() => {
     throw new LoiGoi(0, chuaRo);
   });
+  if (r.status >= 200 && r.status < 300 && than['chuyen'] === true && typeof r.j['da_chuyen'] !== 'boolean') throw new LoiGoi(r.status, chuaRo);
   if (r.chuyen || (r.status === 403 && r.j['loi'] === 'can-xac-thuc-lai')) chuyenXacNhan();
   if (r.status >= 400) throw new LoiGoi(r.status, typeof r.j['loi'] === 'string' ? r.j['loi'] : r.status >= 500 ? chuaRo : 'loi');
   return r;
