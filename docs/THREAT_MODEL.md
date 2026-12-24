@@ -109,6 +109,9 @@
 
 ## 4. Rủi ro tồn đọng đã biết (03/12/2026, bổ sung 08/12/2026)
 
+- **Hai khe rất hẹp khi chuyển đơn vị sang bản khôi phục** (T63, rà độc lập PR #182): (1) D1 đã đổi định tuyến nhưng không ghi được dấu "đã chuyển" ở nơi cũ ⇒ sau 5 phút,
+  yêu cầu gửi tệp bắt đầu TRƯỚC lúc chuyển có thể ghi vào nơi cũ; (2) D1 báo lỗi, đọc lại còn thấy nơi cũ, rồi câu đổi mới ghi xong ⇒ vài lệnh có thể rơi ở nơi cũ. Chấp nhận:
+  nơi cũ giữ nguyên dữ liệu để đối chiếu, việc khôi phục hiếm và có người vận hành theo dõi.
 - Android: `FLAG_SECURE` và tự kiểm chứng thư ký đã có (P11, T1, T29); người dùng cho phép chụp màn hình thì ảnh nằm ngoài vùng mã
   hoá. Kênh `play` chưa tự kiểm tới khi có vân tay Play App Signing. Cài APK lần đầu từ trình duyệt: người dùng phải cho phép nguồn không xác định - lừa đảo
   phát tán APK giả mạo tên app là rủi ro ngoài app; biện pháp là trang Tải về chính thức + vân tay chứng thư công bố. Mất khoá APK ⇒ bản

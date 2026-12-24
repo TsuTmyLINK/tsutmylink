@@ -348,9 +348,11 @@ export class DonVi extends DurableObject<Env> {
   }
 
   private async moLaiNeuDuocTro(): Promise<boolean> {
-    if (this.docNiemPhong()?.da_chuyen !== true || (await this.dinhTuyen()) !== true) return false;
-    // Trong lúc hỏi D1, một lượt chuyển mới có thể đã niêm phong ⇒ chỉ gỡ dấu "đã chuyển".
-    if (this.docNiemPhong()?.da_chuyen !== true) return false;
+    const truoc = this.docNiemPhong();
+    if (truoc?.da_chuyen !== true || (await this.dinhTuyen()) !== true) return false;
+    // Trong lúc hỏi D1, một lượt chuyển mới có thể đã niêm phong (hoặc đã chuyển xong) ⇒ chỉ gỡ đúng dấu đã thấy.
+    const nay = this.docNiemPhong();
+    if (nay?.da_chuyen !== true || nay.luot !== truoc.luot) return false;
     this.sql.exec("DELETE FROM _meta WHERE khoa = 'niem_phong'");
     return true;
   }
@@ -1253,6 +1255,8 @@ export class DonVi extends DurableObject<Env> {
   }
 
   private tuChoiTep(nguoi: Nguoi, thietBi: string, hanhDong: string, id: string, ma: string): void {
+    // Lỗi khoá tệp là của máy chủ (`khoa_tep_loi` đã vào log): tính vào trần thì máy còn tệp chờ gửi mất luôn quyền gửi lệnh văn bản.
+    if (ma === 'tam_ngung') return;
     this.ctx.storage.transactionSync(() => {
       this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: hanhDong, doi_tuong: `tep:${id}`, ket_qua: `tu_choi:${ma}`, bam_truoc: null, bam_sau: null });
       this.ghiDemLenh(thietBi, this.demLenh(thietBi), 0, 1);

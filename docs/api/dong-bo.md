@@ -280,7 +280,7 @@ Thân lỗi: `{v, loi, chi_tiet?}`; `chi_tiet` là câu tiếng Việt cho ngư�
 | Kích hoạt, theo IP | 10 / 15 phút |
 | Thách thức + phiên, theo thiết bị | 30 / 10 phút |
 | Yêu cầu gửi lệnh, theo thiết bị | 120 / phút |
-| Số lệnh, theo thiết bị (đếm trong DO; vượt ⇒ cả lô `429`, không ghi gì) | 1 200 / phút, 25 000 / ngày (ngày UTC, đổi lúc 07:00 giờ Việt Nam); riêng lệnh và tệp bị từ chối 200 / phút, 2 000 / ngày, chạm mức này thì lệnh hợp lệ cũng phải chờ. `Retry-After` 60 giây, vượt trần ngày thì 3 600 giây. App hoãn gửi nhưng vẫn mở WebSocket và nhận thay đổi |
+| Số lệnh, theo thiết bị (đếm trong DO; vượt ⇒ cả lô `429`, không ghi gì) | 1 200 / phút, 25 000 / ngày (ngày UTC, đổi lúc 07:00 giờ Việt Nam); riêng lệnh và tệp bị từ chối 200 / phút, 2 000 / ngày, chạm mức này thì lệnh hợp lệ cũng phải chờ. `Retry-After` 60 giây, gửi lệnh vượt trần ngày thì 3 600 giây. App phải hoãn gửi nhưng vẫn mở WebSocket và nhận thay đổi |
 | Kéo thay đổi + ảnh chụp + mở WebSocket, theo thiết bị | 60 / phút |
 | Tải lên tệp, theo tài khoản | 60 / giờ |
 | Kết nối WebSocket đồng thời, theo thiết bị | 2 |

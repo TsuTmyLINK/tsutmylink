@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DonVi } from '../src/don-vi';
 import type { Lenh } from '../src/lenh';
 import type { Env } from '../src/env';
+import { LoiKhoa } from '../src/khoa-du-lieu';
 import { mangIp } from '../src/phien';
 import { khoiPhucDonVi, lenhQuanTri } from '../src/quan-tri';
 import { stubDonVi } from '../src/sao-luu';
@@ -89,6 +90,33 @@ describe('tệp bị từ chối tính chung trần', () => {
     expect((await trangThai(dv.don_vi)).so_nhat_ky - truoc).toBe(ghi);
     expect((await o.giuChoTep(tb, { id: uuid7(), van_ban: uuid7(), ten: 'a.pdf', co: 1, sha256: '0'.repeat(64) })).ok).toBe(false);
     expect((await trangThai(dv.don_vi)).so_nhat_ky - truoc).toBe(ghi);
+  });
+});
+
+describe('lỗi của máy chủ', () => {
+  it('khoá tệp hỏng ⇒ tạm ngưng, không tính vào trần từ chối của máy', async () => {
+    const dv = await taoDonViGia();
+    const tb = dv.tb.van_thu;
+    await runInDurableObject(stubDonVi(env, dv.don_vi), async (o: DonVi) => {
+      const x = o as unknown as { layBocDek: () => Promise<unknown>; demLenh: (t: string) => { tu_choi_ngay: number } };
+      x.layBocDek = () => Promise.reject(new LoiKhoa('thử'));
+      expect(await o.moTep(tb, uuid7())).toEqual({ ok: false, ma: 'tam_ngung' });
+      expect(x.demLenh(tb).tu_choi_ngay).toBe(0);
+    });
+  });
+
+  it('lỗi lạ giữa lô ⇒ cả lô vẫn được đếm', async () => {
+    const dv = await taoDonViGia();
+    const tb = dv.tb.van_thu;
+    await runInDurableObject(stubDonVi(env, dv.don_vi), (o: DonVi) => {
+      const x = o as unknown as { motLenh: () => unknown; demLenh: (t: string) => { lenh_ngay: number } };
+      x.motLenh = () => {
+        throw new Error('lạ');
+      };
+      const l: Lenh = { khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: {} };
+      expect(() => o.apLenh(tb, [l, l])).toThrow('lạ');
+      expect(x.demLenh(tb).lenh_ngay).toBe(2);
+    });
   });
 });
 
@@ -218,12 +246,56 @@ describe('chuyển đơn vị khi khôi phục', () => {
         };
       },
     });
-    await expect(khoiPhucDonVi({ ...env, DB }, dv.don_vi, ban.bam, luong(ban.gz), true)).rejects.toMatchObject({ ma: 'xung_dot' });
+    await expect(khoiPhucDonVi({ ...env, DB }, dv.don_vi, ban.bam, luong(ban.gz), true)).rejects.toMatchObject({ ma: 'da_chuyen_luot_khac' });
     const con = await runInDurableObject(stubDonVi(env, await doTen(dv)), (_o: DonVi, st) => ({
       vai: st.storage.sql.exec<{ v: string }>('SELECT vai_tro AS v FROM tai_khoan WHERE id = ?', dv.tk.chu_tich).one().v,
       vb: st.storage.sql.exec<{ n: number }>('SELECT count(*) AS n FROM van_ban WHERE id = ?', vb).one().n,
     }));
     expect(con).toEqual({ vai: 'cong_chuc', vb: 1 });
+  });
+
+  it('lượt B bấm lúc lượt A đang chuyển ⇒ B bị từ chối, A chuyển xong', async () => {
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    const kp = await khoiPhucDonVi(
+      truocKhiChuyen(() => expect(khoiPhucDonVi(env, dv.don_vi, ban.bam, luong(ban.gz), true)).rejects.toMatchObject({ ma: 'da_chuyen_luot_khac' })),
+      dv.don_vi,
+      ban.bam,
+      luong(ban.gz),
+      true,
+    );
+    expect(await doTen(dv)).toBe(kp.do_ten);
+  });
+
+  it('định tuyến đổi ngay trước câu UPDATE ⇒ không chuyển đè, dấu niêm phong của lượt kia còn nguyên', async () => {
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    const cu = stubDonVi(env, dv.don_vi);
+    const a = `${dv.don_vi}~kp-a`;
+    const e = truocKhiChuyen(async () => {
+      await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(a, dv.don_vi).run();
+      await cu.daChuyenDi(a);
+    });
+    await expect(khoiPhucDonVi(e, dv.don_vi, ban.bam, luong(ban.gz), true)).rejects.toMatchObject({ ma: 'da_chuyen_luot_khac' });
+    expect(await doTen(dv)).toBe(a);
+    const dau = await runInDurableObject(cu, (_o: DonVi, st) => st.storage.sql.exec<{ v: string }>("SELECT gia_tri AS v FROM _meta WHERE khoa = 'niem_phong'").one().v);
+    expect(dau.split(',').slice(1)).toEqual([a, '1']);
+  });
+
+  it('đang hỏi D1 để tự mở mà lượt mới chuyển xong ⇒ không gỡ nhầm dấu của lượt mới', async () => {
+    const dv = await taoDonViGia();
+    await runInDurableObject(stubDonVi(env, dv.don_vi), async (o: DonVi) => {
+      const x = o as unknown as { dinhTuyen: () => Promise<boolean>; moLaiNeuDuocTro: () => Promise<boolean>; docNiemPhong: () => unknown };
+      o.daChuyenDi('a');
+      x.dinhTuyen = () => {
+        o.daChuyenDi('b');
+        return Promise.resolve(true);
+      };
+      expect(await x.moLaiNeuDuocTro()).toBe(false);
+      expect(x.docNiemPhong()).toEqual({ luot: 'b', da_chuyen: true });
+      x.dinhTuyen = () => Promise.resolve(true);
+      expect(await x.moLaiNeuDuocTro()).toBe(true);
+    });
   });
 
   it('lượt đang chuyển không bị lượt khác gỡ niêm phong', async () => {
@@ -269,7 +341,7 @@ describe('chuyển đơn vị khi khôi phục', () => {
 
     const dv2 = await taoDonViGia();
     const ban2 = await saoLuuNgay(dv2.don_vi);
-    await expect(khoiPhucDonVi(matPhanHoi(true), dv2.don_vi, ban2.bam, luong(ban2.gz), true)).rejects.toMatchObject({ ma: 'tam_ngung' });
+    await expect(khoiPhucDonVi(matPhanHoi(true), dv2.don_vi, ban2.bam, luong(ban2.gz), true)).rejects.toMatchObject({ ma: 'chuyen_chua_ro' });
     expect(await stubDonVi(env, dv2.don_vi).apLenh(dv2.tb.chu_tich, [])).toEqual({ ok: false, loi: 'tam_ngung' });
   });
 
