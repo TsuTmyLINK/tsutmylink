@@ -1,6 +1,6 @@
 // Worker API đơn vị `tsutmylink-api` (ADR-0022). TT1: nền (định tuyến, giới hạn tần suất, trần thân, tiêu đề an toàn, lỗi không lộ chi tiết,
 // sao lưu hằng ngày bằng Alarm của từng DO). TT2: kích hoạt thiết bị, phiên ES256, `POST /v1/lenh` có phiên; cổng RPC `QuanTriApi` cho trang
-// quản trị. TT3: kéo thay đổi, ảnh chụp, WebSocket Hibernation (dong-bo.md mục 4). Tệp (TT6) chưa mở: cần phiên rồi trả 404.
+// quản trị. TT3: kéo thay đổi, ảnh chụp, WebSocket Hibernation (dong-bo.md mục 4). TT6: tệp đính kèm (tep.ts).
 import { DonVi } from './don-vi';
 import type { Env } from './env';
 import { kiemLo } from './lenh';
@@ -10,6 +10,7 @@ import { QuanTriApi } from './quan-tri';
 import { stubDonVi } from './sao-luu';
 import { docJson } from './than';
 import { TRANG_KEO, giaiConTro, maConTro, soTruyVan, thamSo } from './dong-bo';
+import { taiLen, taiXuong } from './tep';
 import { moThu, xuLyThu } from './thu';
 import { XuLyTep } from './xu-ly-tep';
 
@@ -97,8 +98,10 @@ async function dinhTuyen(req: Request, env: Env): Promise<Response> {
     if (p === '/v1/thay-doi') return keoThayDoi(req, env, url);
     if (p === '/v1/anh-chup') return anhChup(req, env, url);
     if (p === '/v1/ws') return moWs(req, env, url);
+    if (p.startsWith('/v1/tep/')) return taiXuong(req, env, url);
   }
-  // Điểm cuối cần phiên nhưng chưa mở (tệp - TT6) hoặc sai phương thức: kiểm phiên TRƯỚC (không lộ gì cho người chưa đăng nhập) rồi 404.
+  if (req.method === 'PUT' && p.startsWith('/v1/tep/')) return taiLen(req, env, url);
+  // Điểm cuối cần phiên nhưng sai phương thức: kiểm phiên TRƯỚC (không lộ gì cho người chưa đăng nhập) rồi 404.
   if (p.startsWith('/v1/tep/') || ['/v1/lenh', '/v1/thay-doi', '/v1/anh-chup', '/v1/ws'].includes(p)) {
     await xacThuc(req, env);
     return loi('khong_tim_thay');

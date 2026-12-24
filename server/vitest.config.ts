@@ -15,6 +15,7 @@ export default defineConfig(async () => {
         wrangler: { configPath: './wrangler.jsonc', environment: 'staging' },
         miniflare: {
           bindings: {
+            KEK_TEP: `1:${btoa('test-kek-gia-khong-phai-bi-mat00')}`,
             KHOA_THU: 'test-token-not-real-0123456789abcdef',
             SAO_LUU_NGUOI_NHAN: nguoiNhan,
             TEST_DANH_TINH_AGE: danhTinh,

@@ -671,7 +671,17 @@ fn danh_sach_muc_zip_mo_ho_bi_tu_choi() {
     for i in ten {
         trung_ten[i + 12] = b't';
     }
-    assert!(validate("a.docx", &trung).is_ok());
+    // Tên phần của Office không phân biệt hoa thường: chỉ khác hoa thường cũng là trùng.
+    assert_eq!(validate("a.docx", &trung).err(), Some(AttachmentError::BadType));
+
+    // Đầu mục cục bộ mang tên khác thư mục trung tâm.
+    let mut lech = zip_of(&["[Content_Types].xml", "word/document.xml", "word/vbaProjecT.txt"]);
+    let goc_ten = b"word/vbaProjecT.txt";
+    let vi_tri = lech.windows(goc_ten.len()).position(|w| w == goc_ten).unwrap();
+    assert!(validate("a.docx", &lech).is_ok());
+    lech[vi_tri..vi_tri + goc_ten.len()].copy_from_slice(b"word/vbaProject.bin");
+    assert_eq!(validate("a.docx", &lech).err(), Some(AttachmentError::BadType));
+
     assert_eq!(
         validate("a.docx", &trung_ten).err(),
         Some(AttachmentError::BadType)

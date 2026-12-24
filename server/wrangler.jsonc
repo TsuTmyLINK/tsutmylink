@@ -16,7 +16,7 @@
   "durable_objects": { "bindings": [{ "name": "DON_VI", "class_name": "DonVi" }, { "name": "XU_LY_TEP", "class_name": "XuLyTep" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DonVi"] }, { "tag": "v2", "new_sqlite_classes": ["XuLyTep"] }],
   "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-api", "database_id": "", "migrations_dir": "migrations" }],
-  "r2_buckets": [{ "binding": "SAO_LUU", "bucket_name": "tsutmylink-api-saoluu" }],
+  "r2_buckets": [{ "binding": "SAO_LUU", "bucket_name": "tsutmylink-api-saoluu" }, { "binding": "TEP", "bucket_name": "tsutmylink-tep" }],
   // `SAO_LUU_NGUOI_NHAN`: khoá CÔNG KHAI age (age1...). Khoá riêng KHÔNG ở máy chủ (ADR-0022 mục 2.9). Trống ⇒ deploy bị từ chối.
   "vars": { "MOI_TRUONG": "production", "TEN_MIEN": "api-tmylink.tsumind.com", "SAO_LUU_NGUOI_NHAN": "" },
   // Giới hạn tần suất (dong-bo.md mục 8). Binding chỉ có cửa sổ 10/60 giây; cửa sổ dài (kích hoạt theo IP 15 phút) đếm ở D1 (TT2).
@@ -37,7 +37,7 @@
       "routes": [{ "pattern": "api-thu-tmylink.tsumind.com", "custom_domain": true }],
       "durable_objects": { "bindings": [{ "name": "DON_VI", "class_name": "DonVi" }, { "name": "XU_LY_TEP", "class_name": "XuLyTep" }] },
       "d1_databases": [{ "binding": "DB", "database_name": "tsutmylink-api-thu", "database_id": "066ac46b-b045-430c-a400-30757f330767", "migrations_dir": "migrations" }],
-      "r2_buckets": [{ "binding": "SAO_LUU", "bucket_name": "tsutmylink-api-saoluu-thu" }],
+      "r2_buckets": [{ "binding": "SAO_LUU", "bucket_name": "tsutmylink-api-saoluu-thu" }, { "binding": "TEP", "bucket_name": "tsutmylink-tep-thu" }],
       // Khoá age CÔNG KHAI riêng của staging; khoá riêng ở máy vận hành (~/.config/tsumind/tsutmylink-api-thu.env). Bucket hết hạn 14 ngày.
       "vars": { "MOI_TRUONG": "staging", "TEN_MIEN": "api-thu-tmylink.tsumind.com", "SAO_LUU_NGUOI_NHAN": "age15fak4updz8d4qc8kmkjs4r23n8kvpvvx4glmlt92t978hw9n4cwskfx3ld" },
       "ratelimits": [
