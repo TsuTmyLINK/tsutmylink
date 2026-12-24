@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:tmylink/src/bridge/generated/api/unit_sync.dart';
 import 'package:tmylink/src/data/directory_repository.dart' show ApiError;
+import 'package:tmylink/src/data/memory_documents.dart' show fakeDigest;
 import 'package:tmylink/src/services/device_key.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/unit_mode.dart';
@@ -76,6 +77,7 @@ final class FakeUnitEngine implements UnitEngine {
           name: f['ten']! as String,
           mime: f['mime']! as String,
           size: f['co']! as int,
+          sha256: f['sha256'] as String? ?? '',
           uploader: f['nguoi_tai_len']! as String,
           uploadedAtMs: f['tai_len_luc']! as int,
           downloaded: contents.containsKey(f['id']),
@@ -90,7 +92,7 @@ final class FakeUnitEngine implements UnitEngine {
   Future<String> addFile(String document, String name, Uint8List data) async {
     if (addFileError case final e?) throw e;
     final id = 'tep-${outgoing.length + 1}';
-    outgoing.add(UnitPendingFile(id: id, document: document, name: name, size: data.length));
+    outgoing.add(UnitPendingFile(id: id, document: document, name: name, size: data.length, sha256: fakeDigest(data)));
     return id;
   }
 
@@ -100,7 +102,7 @@ final class FakeUnitEngine implements UnitEngine {
     final i = outgoing.indexWhere((f) => f.id == id && f.code != null);
     if (i < 0) return false;
     final f = outgoing[i];
-    outgoing[i] = UnitPendingFile(id: '$id-lai', document: f.document, name: f.name, size: f.size);
+    outgoing[i] = UnitPendingFile(id: '$id-lai', document: f.document, name: f.name, size: f.size, sha256: f.sha256);
     return true;
   }
 
@@ -500,8 +502,15 @@ void seedUnitFiles(FakeUnitEngine e) {
     ],
   }, notify: false);
   e.outgoing
-    ..add(UnitPendingFile(id: 't1', document: old.id, name: 'Biên bản họp.docx', size: 81920))
+    ..add(UnitPendingFile(id: 't1', document: old.id, name: 'Biên bản họp.docx', size: 81920, sha256: ''))
     ..add(
-      UnitPendingFile(id: 't2', document: old.id, name: 'Ảnh hiện trạng.jpg', size: 3145728, code: 'vuot_tran_tep'),
+      UnitPendingFile(
+        id: 't2',
+        document: old.id,
+        name: 'Ảnh hiện trạng.jpg',
+        size: 3145728,
+        sha256: '',
+        code: 'vuot_tran_tep',
+      ),
     );
 }

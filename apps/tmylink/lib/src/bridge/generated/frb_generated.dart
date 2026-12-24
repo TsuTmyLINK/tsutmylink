@@ -5471,15 +5471,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UnitFile dco_decode_unit_file(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return UnitFile(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
       mime: dco_decode_String(arr[2]),
       size: dco_decode_i_64(arr[3]),
-      uploader: dco_decode_String(arr[4]),
-      uploadedAtMs: dco_decode_i_64(arr[5]),
-      downloaded: dco_decode_bool(arr[6]),
+      sha256: dco_decode_String(arr[4]),
+      uploader: dco_decode_String(arr[5]),
+      uploadedAtMs: dco_decode_i_64(arr[6]),
+      downloaded: dco_decode_bool(arr[7]),
     );
   }
 
@@ -5499,13 +5500,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UnitPendingFile dco_decode_unit_pending_file(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return UnitPendingFile(
       id: dco_decode_String(arr[0]),
       document: dco_decode_String(arr[1]),
       name: dco_decode_String(arr[2]),
       size: dco_decode_i_64(arr[3]),
-      code: dco_decode_opt_String(arr[4]),
+      sha256: dco_decode_String(arr[4]),
+      code: dco_decode_opt_String(arr[5]),
     );
   }
 
@@ -7339,6 +7341,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_name = sse_decode_String(deserializer);
     var var_mime = sse_decode_String(deserializer);
     var var_size = sse_decode_i_64(deserializer);
+    var var_sha256 = sse_decode_String(deserializer);
     var var_uploader = sse_decode_String(deserializer);
     var var_uploadedAtMs = sse_decode_i_64(deserializer);
     var var_downloaded = sse_decode_bool(deserializer);
@@ -7347,6 +7350,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       name: var_name,
       mime: var_mime,
       size: var_size,
+      sha256: var_sha256,
       uploader: var_uploader,
       uploadedAtMs: var_uploadedAtMs,
       downloaded: var_downloaded,
@@ -7369,8 +7373,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_document = sse_decode_String(deserializer);
     var var_name = sse_decode_String(deserializer);
     var var_size = sse_decode_i_64(deserializer);
+    var var_sha256 = sse_decode_String(deserializer);
     var var_code = sse_decode_opt_String(deserializer);
-    return UnitPendingFile(id: var_id, document: var_document, name: var_name, size: var_size, code: var_code);
+    return UnitPendingFile(
+      id: var_id,
+      document: var_document,
+      name: var_name,
+      size: var_size,
+      sha256: var_sha256,
+      code: var_code,
+    );
   }
 
   @protected
@@ -8923,6 +8935,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.name, serializer);
     sse_encode_String(self.mime, serializer);
     sse_encode_i_64(self.size, serializer);
+    sse_encode_String(self.sha256, serializer);
     sse_encode_String(self.uploader, serializer);
     sse_encode_i_64(self.uploadedAtMs, serializer);
     sse_encode_bool(self.downloaded, serializer);
@@ -8943,6 +8956,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.document, serializer);
     sse_encode_String(self.name, serializer);
     sse_encode_i_64(self.size, serializer);
+    sse_encode_String(self.sha256, serializer);
     sse_encode_opt_String(self.code, serializer);
   }
 

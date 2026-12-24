@@ -7184,6 +7184,7 @@ impl SseDecode for crate::api::unit_sync::UnitFile {
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_mime = <String>::sse_decode(deserializer);
         let mut var_size = <i64>::sse_decode(deserializer);
+        let mut var_sha256 = <String>::sse_decode(deserializer);
         let mut var_uploader = <String>::sse_decode(deserializer);
         let mut var_uploadedAtMs = <i64>::sse_decode(deserializer);
         let mut var_downloaded = <bool>::sse_decode(deserializer);
@@ -7192,6 +7193,7 @@ impl SseDecode for crate::api::unit_sync::UnitFile {
             name: var_name,
             mime: var_mime,
             size: var_size,
+            sha256: var_sha256,
             uploader: var_uploader,
             uploaded_at_ms: var_uploadedAtMs,
             downloaded: var_downloaded,
@@ -7220,12 +7222,14 @@ impl SseDecode for crate::api::unit_sync::UnitPendingFile {
         let mut var_document = <String>::sse_decode(deserializer);
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_size = <i64>::sse_decode(deserializer);
+        let mut var_sha256 = <String>::sse_decode(deserializer);
         let mut var_code = <Option<String>>::sse_decode(deserializer);
         return crate::api::unit_sync::UnitPendingFile {
             id: var_id,
             document: var_document,
             name: var_name,
             size: var_size,
+            sha256: var_sha256,
             code: var_code,
         };
     }
@@ -9121,6 +9125,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::unit_sync::UnitFile {
             self.name.into_into_dart().into_dart(),
             self.mime.into_into_dart().into_dart(),
             self.size.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
             self.uploader.into_into_dart().into_dart(),
             self.uploaded_at_ms.into_into_dart().into_dart(),
             self.downloaded.into_into_dart().into_dart(),
@@ -9161,6 +9166,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::unit_sync::UnitPendingFile {
             self.document.into_into_dart().into_dart(),
             self.name.into_into_dart().into_dart(),
             self.size.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
             self.code.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -10855,6 +10861,7 @@ impl SseEncode for crate::api::unit_sync::UnitFile {
         <String>::sse_encode(self.name, serializer);
         <String>::sse_encode(self.mime, serializer);
         <i64>::sse_encode(self.size, serializer);
+        <String>::sse_encode(self.sha256, serializer);
         <String>::sse_encode(self.uploader, serializer);
         <i64>::sse_encode(self.uploaded_at_ms, serializer);
         <bool>::sse_encode(self.downloaded, serializer);
@@ -10877,6 +10884,7 @@ impl SseEncode for crate::api::unit_sync::UnitPendingFile {
         <String>::sse_encode(self.document, serializer);
         <String>::sse_encode(self.name, serializer);
         <i64>::sse_encode(self.size, serializer);
+        <String>::sse_encode(self.sha256, serializer);
         <Option<String>>::sse_encode(self.code, serializer);
     }
 }

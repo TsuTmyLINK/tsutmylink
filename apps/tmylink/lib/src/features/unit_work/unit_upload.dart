@@ -19,6 +19,7 @@ import '../../ui/widgets/feedback.dart';
 import '../../utils/vi_text.dart';
 import '../documents/document_labels.dart';
 import 'unit_documents.dart' show unitDate;
+import 'unit_status.dart' show unitRejectReason;
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
 
@@ -34,15 +35,24 @@ enum UploadState {
   /// Máy chủ đã có đúng văn bản này.
   onUnit,
 
+  /// Lần gửi trước bị máy chủ từ chối: không chọn sẵn, gửi lại được.
+  rejected,
+
   /// Có dấu hiệu văn bản mật: không bao giờ gửi.
   confidential;
 
-  bool get selectable => this == ready || this == duplicate;
+  bool get selectable => this == ready || this == duplicate || this == rejected;
 }
 
 @immutable
 final class UploadItem {
-  const UploadItem({required this.doc, required this.data, required this.state, required this.clipped});
+  const UploadItem({
+    required this.doc,
+    required this.data,
+    required this.state,
+    required this.clipped,
+    this.rejections = const [],
+  });
 
   final DocumentDto doc;
 
@@ -52,6 +62,9 @@ final class UploadItem {
 
   /// Trích yếu hoặc ghi chú vượt trần máy chủ nên bị cắt.
   final bool clipped;
+
+  /// Lệnh tạo cũ của văn bản này bị từ chối (bỏ đi khi gửi lại).
+  final List<UnitRejection> rejections;
 
   bool get finished => doc.status == DocStatus.done || doc.status == DocStatus.cancelled;
 }
@@ -71,11 +84,16 @@ String? uploadKey({required bool incoming, required String number, required Stri
   return ('${String.fromCharCodes(t.runes.take(max - 1)).trimRight()}…', true);
 }
 
+/// Ngày máy chủ nhận (`laNgay`: năm 1900-2200); lõi trên máy nhận rộng hơn.
+bool _serverDate(String? d) => d == null || (d.compareTo('1900') >= 0 && d.compareTo('2201') < 0);
+
 /// Trường sổ của lệnh tạo. Người xử lý, bộ phận, hạn... ở chế độ Trên máy là chữ tự do, không ghép chắc chắn được với tài khoản đơn vị ⇒
 /// ghi vào ghi chú sổ, không tự giao việc.
 (Map<String, Object?>, bool) uploadData(AppLocalizations l, DocumentDto d) {
   final (summary, c1) = _clip(d.summary, 2000);
   final old = [
+    if (!_serverDate(d.issuedOn)) (l.docsColIssuedOn, unitDate(d.issuedOn)),
+    if (!_serverDate(d.receivedOn)) (l.docsColReceivedOn, unitDate(d.receivedOn)),
     (l.docsColStatus, d.status == DocStatus.new_ ? '' : statusLabel(l, d.status)),
     (l.docsColDoneOn, unitDate(d.doneOn)),
     (l.docsColLeader, d.leader),
@@ -97,8 +115,8 @@ String? uploadKey({required bool incoming, required String number, required Stri
     'chieu': d.direction == DocDirection.incoming ? 'den' : 'di',
     'so_ky_hieu': d.number.trim(),
     'co_quan_ban_hanh': d.issuer.trim(),
-    'ngay_ban_hanh': d.issuedOn,
-    'ngay_den': d.receivedOn,
+    'ngay_ban_hanh': _serverDate(d.issuedOn) ? d.issuedOn : null,
+    'ngay_den': _serverDate(d.receivedOn) ? d.receivedOn : null,
     'trich_yeu': summary,
     'do_khan': d.priority.clamp(0, 2),
     'ghi_chu_so': note,
@@ -116,10 +134,11 @@ String? uploadKey({required bool incoming, required String number, required Stri
 Future<List<UploadItem>> planUpload(AppLocalizations l, DocumentRepository local, UnitSnapshot unit) async {
   final docs = await allLocalDocuments(local);
   final data = [for (final d in docs) uploadData(l, d)];
-  final secret = await local.looksConfidential([
-    // Ngăn bằng xuống dòng: cụm mật không ghép nhầm qua hai trường.
-    for (final (m, _) in data) m.values.whereType<String>().join('\n.\n'),
-  ]);
+  final secret = await _confidential(local, docs);
+  final rejected = <String, List<UnitRejection>>{};
+  for (final r in unit.rejections) {
+    if (r.action == 'tao_van_ban' && r.id != null) (rejected[r.id!] ??= []).add(r);
+  }
   final onUnit = {for (final d in unit.docs) d.id: d};
   final keys = {for (final d in unit.live) ?uploadKey(incoming: d.incoming, number: d.number, issuedOn: d.issuedOn)};
   return [
@@ -128,15 +147,48 @@ Future<List<UploadItem>> planUpload(AppLocalizations l, DocumentRepository local
         doc: d,
         data: data[i].$1,
         clipped: data[i].$2,
+        rejections: rejected[d.id] ?? const [],
         state: () {
           final there = onUnit[d.id];
           if (there != null) return there.item.localOnly ? UploadState.waiting : UploadState.onUnit;
-          if (secret[i]) return UploadState.confidential;
+          if (secret.contains(d.id)) return UploadState.confidential;
           final k = uploadKey(incoming: d.direction == DocDirection.incoming, number: d.number, issuedOn: d.issuedOn);
-          return k == null || keys.add(k) ? UploadState.ready : UploadState.duplicate;
+          // Giữ chỗ số ký hiệu cả khi lần trước bị từ chối: bản nhập lặp phía dưới vẫn là nghi trùng.
+          final fresh = k == null || keys.add(k);
+          if (rejected.containsKey(d.id)) return UploadState.rejected;
+          return fresh ? UploadState.ready : UploadState.duplicate;
         }(),
       ),
   ];
+}
+
+/// Mã các văn bản có dấu hiệu mật. Xét NGUYÊN VĂN mọi trường chữ trên máy (không phải bản đã cắt theo trần máy chủ - dấu hiệu nằm ở phần
+/// bị cắt thì máy chủ cũng không thấy) và tên tệp đính kèm.
+Future<Set<String>> _confidential(DocumentRepository local, List<DocumentDto> docs) async {
+  final counts = await local.attachmentCounts([for (final d in docs) d.id]);
+  final texts = <String>[];
+  for (final d in docs) {
+    texts.add(
+      [
+        d.number,
+        d.issuer,
+        d.summary,
+        d.assignee,
+        d.department,
+        d.leader,
+        d.coDepartments,
+        d.expectedOutput,
+        d.remark, //
+        if ((counts[d.id] ?? 0) > 0)
+          for (final a in await local.attachments(d.id)) a.name,
+      ].join('\n'),
+    );
+  }
+  final marks = await local.looksConfidential(texts);
+  return {
+    for (final (i, d) in docs.indexed)
+      if (marks[i]) d.id,
+  };
 }
 
 /// Mọi văn bản trên máy, mới ban hành trước (đọc theo trang của lõi).
@@ -158,22 +210,25 @@ Future<List<DocumentDto>> allLocalDocuments(DocumentRepository local) async {
   }
 }
 
-/// Tệp ở máy của văn bản đã có trên đơn vị mà đơn vị chưa có (so tên + cỡ, gồm cả tệp đang chờ gửi hoặc bị từ chối).
+/// Tệp ở máy của văn bản đã có trên đơn vị mà đơn vị chưa có (so nội dung bằng SHA-256, gồm cả tệp đang chờ gửi hoặc bị từ chối).
 Future<List<AttachmentDto>> missingFiles(DocumentRepository local, UnitRepository repo, UnitSnapshot unit) async {
   final docs = [
     for (final d in unit.docs)
       if (UnitPermissions.canAddFile(unit.me, d)) d,
   ];
   final counts = await local.attachmentCounts([for (final d in docs) d.id]);
+  // Đọc thẳng hàng gửi, không dùng ảnh chụp: tệp vừa xếp phải tính ngay.
+  final outgoing = await repo.pendingFiles();
   final out = <AttachmentDto>[];
   for (final d in docs) {
     if ((counts[d.id] ?? 0) == 0) continue;
     final there = {
-      for (final f in await repo.files(d.id)) (f.file.name, f.file.size),
-      for (final f in d.item.outgoing) (f.name, f.size),
+      for (final f in await repo.files(d.id)) f.file.sha256,
+      for (final f in outgoing)
+        if (f.document == d.id) f.sha256,
     };
     for (final a in await local.attachments(d.id)) {
-      if (!there.contains((a.name, a.size.toInt()))) out.add(a);
+      if (there.add(a.sha256)) out.add(a);
     }
   }
   return out;
@@ -200,7 +255,8 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
   /// Đã chọn sẵn văn bản đang làm (một lần, để không chọn lại thứ người dùng vừa bỏ).
   bool _preselected = false;
   bool _busy = false;
-  int _run = 0;
+  Future<void>? _planning;
+  bool _again = false;
 
   @override
   void initState() {
@@ -227,20 +283,43 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
     final s = _unit.snapshot;
     if (s != null && !identical(s, _seen)) {
       _seen = s;
-      unawaited(_plan(s));
+      unawaited(_plan());
     }
     setState(() {});
   }
 
-  Future<void> _plan(UnitSnapshot s) async {
-    final run = ++_run;
+  /// Tính lại danh sách; gọi chồng ⇒ chạy thêm đúng một lượt sau lượt đang chạy (đọc cả sổ, không chạy song song).
+  Future<void> _plan() {
+    if (_planning case final p?) {
+      _again = true;
+      return p;
+    }
+    return _planning = _planLoop().whenComplete(() => _planning = null);
+  }
+
+  Future<void> _planLoop() async {
+    do {
+      _again = false;
+      await _planOnce();
+    } while (_again && mounted);
+  }
+
+  /// Danh sách đã phản ánh mọi lệnh/tệp vừa xếp.
+  Future<void> _settle() async {
+    await _unit.settled();
+    if (mounted) await _plan();
+  }
+
+  Future<void> _planOnce() async {
+    final s = _seen;
+    if (s == null || !mounted) return;
     final l = AppLocalizations.of(context);
     final local = AppScope.of(context).documents;
     try {
       if (!UnitPermissions.canCreate(s.role)) return;
       final items = await planUpload(l, local, s);
       final files = await missingFiles(local, widget.repo, s);
-      if (!mounted || run != _run) return;
+      if (!mounted) return;
       setState(() {
         _items = items;
         _files = files;
@@ -262,7 +341,7 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
       // Bộ máy vừa dừng: `build` hiện trạng thái dừng.
       if (mounted) setState(() {});
     } on Object catch (e) {
-      if (mounted && run == _run) setState(() => _error = e);
+      if (mounted) setState(() => _error = e);
     }
   }
 
@@ -293,6 +372,8 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
     if (ok != true || !mounted || _busy) return;
     setState(() => _busy = true);
     var sent = 0;
+    var left = 0;
+    Object? first;
     try {
       // Tính lại ngay trước khi gửi: hộp hỏi mở lâu, đơn vị có thể vừa có văn bản đó.
       await _unit.settled();
@@ -301,28 +382,58 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
       final items = await planUpload(l, AppScope.of(context).documents, now);
       for (final i in items) {
         if (!_selected.contains(i.doc.id) || !i.state.selectable) continue;
-        await widget.repo.send('tao_van_ban', id: i.doc.id, data: {...i.data, ...UnitPermissions.createExtras(now.me)});
-        sent++;
+        try {
+          await widget.repo.send(
+            'tao_van_ban',
+            id: i.doc.id,
+            data: {...i.data, ...UnitPermissions.createExtras(now.me)},
+          );
+          sent++;
+          for (final r in i.rejections) {
+            await widget.repo.discard(r.key);
+          }
+        } on ApiError catch (e) {
+          // Một văn bản không xếp được không chặn văn bản khác.
+          first ??= e;
+          left++;
+        }
       }
-      if (mounted) showInfo(context, l.upQueued(sent));
+      if (!mounted) return;
+      if (first == null) {
+        showInfo(context, l.upQueued(sent));
+      } else {
+        showWarning(context, l.upPartial(sent, left, describeError(l, first)));
+      }
     } on Object catch (e) {
       _fail(e);
     } finally {
       // Nút chỉ sáng lại khi danh sách đã thấy các lệnh vừa xếp.
-      await _unit.settled();
+      await _settle();
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _sendFiles() async {
+  Future<void> _sendFiles(UnitSnapshot s) async {
     if (_busy) return;
     final l = AppLocalizations.of(context);
     final scope = AppScope.of(context);
-    final files = _files;
+    final names = {for (final i in _items ?? const <UploadItem>[]) i.doc.id: i.doc};
+    final chosen = await showDialog<Set<String>>(
+      context: context,
+      builder: (_) => _FilesDialog(files: _files, docs: names),
+    );
+    if (chosen == null || chosen.isEmpty || !mounted || _busy) return;
     setState(() => _busy = true);
+    var files = const <AttachmentDto>[];
     var added = 0;
     Object? first;
     try {
+      // Tính lại: trong lúc hộp mở, tệp có thể đã lên bằng đường khác.
+      await _unit.settled();
+      files = [
+        for (final a in await missingFiles(scope.documents, widget.repo, _unit.snapshot ?? s))
+          if (chosen.contains(a.id)) a,
+      ];
       for (final a in files) {
         // App đã khoá hoặc trang đã đóng ⇒ thôi giải mã tệp; mở lại trang thì làm tiếp phần còn lại.
         if (!mounted || scope.lock.locked) break;
@@ -339,7 +450,7 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
     } on Object catch (e) {
       first ??= e;
     } finally {
-      await _unit.settled();
+      await _settle();
       if (mounted) setState(() => _busy = false);
     }
     if (!mounted) return;
@@ -384,7 +495,7 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(TsSpace.s4, TsSpace.s4, TsSpace.s4, TsSpace.s2),
-              child: Text(l.upIntro(s.unitName)),
+              child: Text([l.upIntro(s.unitName), if (s.me.oversees.isNotEmpty) l.upLimitedScope].join('\n')),
             ),
             if (_files.isNotEmpty)
               ListTile(
@@ -394,8 +505,8 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
                 subtitle: Text(l.upFilesHelp),
                 trailing: OutlinedButton(
                   key: const ValueKey('upload-files-send'),
-                  onPressed: _busy ? null : () => unawaited(_sendFiles()),
-                  child: Text(l.upFilesSend),
+                  onPressed: _busy ? null : () => unawaited(_sendFiles(s)),
+                  child: Text(l.upFilesPick),
                 ),
               ),
             CheckboxListTile(
@@ -444,6 +555,13 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
       UploadState.duplicate => (l.upDuplicate, p.warning),
       UploadState.waiting => (l.upWaiting, p.info),
       UploadState.onUnit => (l.upOnUnit, p.success),
+      UploadState.rejected => (
+        l.upRejected(switch (i.rejections.first.code) {
+          'du_lieu_sai' => l.upRejectedKnown,
+          final code => unitRejectReason(l, code),
+        }),
+        p.warning,
+      ),
       UploadState.confidential => (l.upConfidential, p.danger),
     };
     final line = [
@@ -467,6 +585,71 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
       onChanged: _busy || !i.state.selectable
           ? null
           : (v) => setState(() => v ?? false ? _selected.add(d.id) : _selected.remove(d.id)),
+    );
+  }
+}
+
+/// Danh sách tệp sắp rời máy: người dùng thấy tên từng tệp, bỏ chọn được, đọc lời nhắc văn bản mật.
+class _FilesDialog extends StatefulWidget {
+  const _FilesDialog({required this.files, required this.docs});
+
+  final List<AttachmentDto> files;
+  final Map<String, DocumentDto> docs;
+
+  @override
+  State<_FilesDialog> createState() => _FilesDialogState();
+}
+
+class _FilesDialogState extends State<_FilesDialog> {
+  late final _chosen = {for (final f in widget.files) f.id};
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l.upFilesDialogTitle),
+      content: SizedBox(
+        width: 560,
+        height: 480,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l.uwFileWarnBody),
+            const SizedBox(height: TsSpace.s2),
+            Text(l.upFilesDialogHelp),
+            const SizedBox(height: TsSpace.s2),
+            Expanded(
+              child: ListView.builder(
+                itemCount: widget.files.length,
+                itemBuilder: (context, i) {
+                  final f = widget.files[i];
+                  return CheckboxListTile(
+                    key: ValueKey('upload-file-${f.id}'),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      widget.docs[f.documentId]?.summary ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    value: _chosen.contains(f.id),
+                    onChanged: (v) => setState(() => v ?? false ? _chosen.add(f.id) : _chosen.remove(f.id)),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
+        FilledButton(
+          key: const ValueKey('upload-files-confirm'),
+          onPressed: _chosen.isEmpty ? null : () => Navigator.of(context).pop(_chosen),
+          child: Text(l.upFilesSend(_chosen.length)),
+        ),
+      ],
     );
   }
 }

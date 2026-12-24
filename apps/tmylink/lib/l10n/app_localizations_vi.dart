@@ -2790,10 +2790,39 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get upFilesHelp => 'Tệp gửi được sau khi máy chủ đã nhận văn bản.';
+  String get upFilesHelp => 'Xem danh sách tệp rồi chọn tệp cần gửi.';
 
   @override
-  String get upFilesSend => 'Gửi tệp';
+  String get upFilesPick => 'Chọn tệp';
+
+  @override
+  String get upFilesDialogTitle => 'Gửi tệp đính kèm lên đơn vị';
+
+  @override
+  String get upFilesDialogHelp => 'Tệp đơn vị đã xoá trước đây cũng hiện lại ở đây; bỏ chọn nếu không muốn gửi lại.';
+
+  @override
+  String upRejected(String reason) {
+    return 'Lần gửi trước máy chủ không nhận: $reason';
+  }
+
+  @override
+  String get upRejectedKnown =>
+      'đơn vị có thể đã có văn bản này nhưng ngoài phạm vi bạn được xem, hoặc dữ liệu không hợp lệ.';
+
+  @override
+  String get upLimitedScope =>
+      'Bạn chỉ thấy văn bản thuộc phạm vi phụ trách, nên trang này không nhận ra văn bản trùng nằm ngoài phạm vi đó.';
+
+  @override
+  String upPartial(int sent, int left, String reason) {
+    return 'Đã xếp $sent văn bản vào hàng gửi. Còn $left văn bản chưa xếp được: $reason';
+  }
+
+  @override
+  String upFilesSend(int count) {
+    return 'Gửi $count tệp';
+  }
 
   @override
   String upFilesQueued(int count) {

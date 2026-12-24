@@ -4885,14 +4885,56 @@ abstract class AppLocalizations {
   /// No description provided for @upFilesHelp.
   ///
   /// In vi, this message translates to:
-  /// **'Tệp gửi được sau khi máy chủ đã nhận văn bản.'**
+  /// **'Xem danh sách tệp rồi chọn tệp cần gửi.'**
   String get upFilesHelp;
+
+  /// No description provided for @upFilesPick.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tệp'**
+  String get upFilesPick;
+
+  /// No description provided for @upFilesDialogTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi tệp đính kèm lên đơn vị'**
+  String get upFilesDialogTitle;
+
+  /// No description provided for @upFilesDialogHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp đơn vị đã xoá trước đây cũng hiện lại ở đây; bỏ chọn nếu không muốn gửi lại.'**
+  String get upFilesDialogHelp;
+
+  /// No description provided for @upRejected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần gửi trước máy chủ không nhận: {reason}'**
+  String upRejected(String reason);
+
+  /// No description provided for @upRejectedKnown.
+  ///
+  /// In vi, this message translates to:
+  /// **'đơn vị có thể đã có văn bản này nhưng ngoài phạm vi bạn được xem, hoặc dữ liệu không hợp lệ.'**
+  String get upRejectedKnown;
+
+  /// No description provided for @upLimitedScope.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chỉ thấy văn bản thuộc phạm vi phụ trách, nên trang này không nhận ra văn bản trùng nằm ngoài phạm vi đó.'**
+  String get upLimitedScope;
+
+  /// No description provided for @upPartial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xếp {sent} văn bản vào hàng gửi. Còn {left} văn bản chưa xếp được: {reason}'**
+  String upPartial(int sent, int left, String reason);
 
   /// No description provided for @upFilesSend.
   ///
   /// In vi, this message translates to:
-  /// **'Gửi tệp'**
-  String get upFilesSend;
+  /// **'Gửi {count} tệp'**
+  String upFilesSend(int count);
 
   /// No description provided for @upFilesQueued.
   ///

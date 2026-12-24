@@ -73,6 +73,13 @@ Future<void> _send(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _sendFiles(WidgetTester tester) async {
+  await tester.tap(_key('upload-files-send'));
+  await tester.pumpAndSettle();
+  await tester.tap(_key('upload-files-confirm'));
+  await tester.pumpAndSettle();
+}
+
 /// Máy chủ nhận mọi lệnh tạo đang chờ.
 void _accept(FakeUnitEngine e) {
   for (final c in List.of(e.pendingList)) {
@@ -139,12 +146,13 @@ void main() {
     expect(find.text('Đã có trên đơn vị'), findsOneWidget);
     expect(find.text('2 tệp đính kèm của 1 văn bản chưa lên đơn vị'), findsOneWidget);
     // Một tệp máy chủ đã có sẵn.
-    e.outgoing.add(UnitPendingFile(id: 'san', document: _id(1), name: 'a.pdf', size: 10));
+    e.outgoing.add(
+      UnitPendingFile(id: 'san', document: _id(1), name: 'ten-khac.pdf', size: 10, sha256: fakeDigest(Uint8List(10))),
+    );
     e.emit(UnitEventKind.dataChanged);
     await tester.pumpAndSettle();
-    await tester.tap(_key('upload-files-send'));
-    await tester.pumpAndSettle();
-    expect([for (final f in e.outgoing) f.name], ['a.pdf', 'b.pdf']);
+    await _sendFiles(tester);
+    expect([for (final f in e.outgoing) f.name], ['ten-khac.pdf', 'b.pdf']);
     expect(_key('upload-files'), findsNothing);
     expect(local.all, hasLength(4), reason: 'bản trên máy giữ nguyên');
     expect(local.files, hasLength(2));
@@ -157,8 +165,7 @@ void main() {
     _accept(e);
     await tester.pumpAndSettle();
     e.addFileError = const ApiError(code: 'attachment.quota', detail: '');
-    await tester.tap(_key('upload-files-send'));
-    await tester.pumpAndSettle();
+    await _sendFiles(tester);
     expect(find.textContaining('Còn 1 tệp chưa gửi được'), findsOneWidget);
     expect(tester.widget<OutlinedButton>(_key('upload-files-send')).onPressed, isNotNull);
   });
@@ -182,6 +189,84 @@ void main() {
     expect(find.text('Có thể trùng: đơn vị đã có văn bản cùng số và ngày'), findsOneWidget);
     await _send(tester);
     expect(e.pendingList.single.id, _id(5));
+  });
+
+  testWidgets('dấu hiệu mật nằm ở phần bị cắt hoặc ở tên tệp ⇒ vẫn khoá', (tester) async {
+    final (e, local) = await _pump(
+      tester,
+      docs: [
+        fakeDoc(_id(1), summary: '${'chữ ' * 600}Độ mật: MẬT'),
+        fakeDoc(_id(2), summary: 'Có tệp', issued: '2026-11-20'),
+      ],
+    );
+    expect(_enabled(tester, 1), isFalse);
+    expect(_enabled(tester, 2), isTrue);
+    // Dữ liệu cũ/nhập từ nơi khác có thể mang tên tệp mà bộ kiểm nay chặn: đặt thẳng vào kho giả.
+    final a = await local.addAttachment(_id(2), 'a.pdf', Uint8List(1));
+    local.files[0] = AttachmentContent(
+      meta: AttachmentDto(
+        id: a.id,
+        documentId: a.documentId,
+        name: 'Tờ trình MẬT.pdf',
+        mime: a.mime,
+        size: a.size,
+        sha256: a.sha256,
+        createdMs: a.createdMs,
+      ),
+      data: Uint8List(1),
+    );
+    e.emit(UnitEventKind.dataChanged);
+    await tester.pumpAndSettle();
+    expect(_enabled(tester, 2), isFalse);
+    expect(tester.widget<FilledButton>(_key('upload-send')).onPressed, isNull);
+  });
+
+  testWidgets('gửi tệp: thấy tên, bỏ chọn được; cùng tên cùng cỡ khác nội dung vẫn được mời gửi', (tester) async {
+    final (e, local) = await _pump(tester);
+    await local.addAttachment(_id(1), 'quet.pdf', Uint8List.fromList([1, 2, 3]));
+    await local.addAttachment(_id(1), 'quet.pdf', Uint8List.fromList([4, 5, 6]));
+    final rieng = await local.addAttachment(_id(1), 'rieng.pdf', Uint8List(7));
+    await _send(tester);
+    _accept(e);
+    await tester.pumpAndSettle();
+    await tester.tap(_key('upload-files-send'));
+    await tester.pumpAndSettle();
+    expect(find.text('quet.pdf'), findsNWidgets(2));
+    expect(find.textContaining('Không đính kèm văn bản mật'), findsOneWidget);
+    expect(e.outgoing, isEmpty, reason: 'chưa xác nhận thì chưa tệp nào rời máy');
+    await tester.tap(_key('upload-file-${rieng.id}'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('upload-files-confirm'));
+    await tester.pumpAndSettle();
+    expect([for (final f in e.outgoing) f.name], ['quet.pdf', 'quet.pdf']);
+    // Danh sách tính lại xong mới bấm được tiếp ⇒ chỉ còn tệp đã bỏ chọn.
+    expect(find.text('1 tệp đính kèm của 1 văn bản chưa lên đơn vị'), findsOneWidget);
+  });
+
+  testWidgets('máy chủ từ chối lệnh tạo ⇒ nói lý do, không chọn sẵn; gửi lại thì bỏ lệnh hỏng cũ', (tester) async {
+    final (e, _) = await _pump(
+      tester,
+      before: (e) => e.failedList.add(
+        UnitFailedCommand(
+          command: UnitCommand(key: 'cu', action: 'tao_van_ban', id: _id(1), dataJson: '{}'),
+          code: 'du_lieu_sai',
+          atMs: 1,
+        ),
+      ),
+    );
+    expect(_checked(tester, 1), isFalse);
+    expect(find.textContaining('ngoài phạm vi bạn được xem'), findsOneWidget);
+    await tester.tap(_key('upload-${_id(1)}'));
+    await tester.pumpAndSettle();
+    await _send(tester);
+    expect(e.pendingList.single.id, _id(1));
+    expect(e.failedList, isEmpty);
+  });
+
+  test('ngày ngoài khoảng máy chủ nhận ⇒ vào ghi chú, không làm hỏng lệnh', () {
+    final (d, _) = uploadData(l, fakeDoc(_id(1), issued: '2926-11-20'));
+    expect(d.containsKey('ngay_ban_hanh'), isFalse);
+    expect(d['ghi_chu_so'], contains('Ngày ban hành: 20/11/2926'));
   });
 
   testWidgets('công chức: không có quyền nhập sổ ⇒ chỉ thấy lời giải thích', (tester) async {

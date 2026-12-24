@@ -144,7 +144,14 @@ void main() {
     final (e, _) = await _pump(
       tester,
       before: (e) => e.outgoing.add(
-        UnitPendingFile(id: 't1', document: unitDocId(1), name: 'Biên bản.pdf', size: 1024, code: 'vuot_tran_tep'),
+        UnitPendingFile(
+          id: 't1',
+          document: unitDocId(1),
+          name: 'Biên bản.pdf',
+          size: 1024,
+          sha256: '',
+          code: 'vuot_tran_tep',
+        ),
       ),
     );
     expect(_key('unit-alert'), findsOneWidget);

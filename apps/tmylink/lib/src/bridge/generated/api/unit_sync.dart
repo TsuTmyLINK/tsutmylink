@@ -344,6 +344,9 @@ class UnitFile {
   /// Cỡ (byte).
   final PlatformInt64 size;
 
+  /// SHA-256 hex thường.
+  final String sha256;
+
   /// Tài khoản tải lên.
   final String uploader;
 
@@ -358,6 +361,7 @@ class UnitFile {
     required this.name,
     required this.mime,
     required this.size,
+    required this.sha256,
     required this.uploader,
     required this.uploadedAtMs,
     required this.downloaded,
@@ -369,6 +373,7 @@ class UnitFile {
       name.hashCode ^
       mime.hashCode ^
       size.hashCode ^
+      sha256.hashCode ^
       uploader.hashCode ^
       uploadedAtMs.hashCode ^
       downloaded.hashCode;
@@ -382,6 +387,7 @@ class UnitFile {
           name == other.name &&
           mime == other.mime &&
           size == other.size &&
+          sha256 == other.sha256 &&
           uploader == other.uploader &&
           uploadedAtMs == other.uploadedAtMs &&
           downloaded == other.downloaded;
@@ -427,13 +433,23 @@ class UnitPendingFile {
   /// Cỡ (byte).
   final PlatformInt64 size;
 
+  /// SHA-256 hex thường.
+  final String sha256;
+
   /// Mã lỗi khi máy chủ từ chối; `None` = đang chờ gửi.
   final String? code;
 
-  const UnitPendingFile({required this.id, required this.document, required this.name, required this.size, this.code});
+  const UnitPendingFile({
+    required this.id,
+    required this.document,
+    required this.name,
+    required this.size,
+    required this.sha256,
+    this.code,
+  });
 
   @override
-  int get hashCode => id.hashCode ^ document.hashCode ^ name.hashCode ^ size.hashCode ^ code.hashCode;
+  int get hashCode => id.hashCode ^ document.hashCode ^ name.hashCode ^ size.hashCode ^ sha256.hashCode ^ code.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -444,6 +460,7 @@ class UnitPendingFile {
           document == other.document &&
           name == other.name &&
           size == other.size &&
+          sha256 == other.sha256 &&
           code == other.code;
 }
 

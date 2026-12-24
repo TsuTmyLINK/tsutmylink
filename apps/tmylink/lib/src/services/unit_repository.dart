@@ -231,10 +231,13 @@ final class UnitAttachment {
 /// Lệnh bị máy chủ từ chối.
 @immutable
 final class UnitRejection {
-  const UnitRejection({required this.key, required this.action, required this.code, required this.at});
+  const UnitRejection({required this.key, required this.action, required this.code, required this.at, this.id});
 
   final String key;
   final String action;
+
+  /// Bản ghi lệnh nhắm tới (nếu có).
+  final String? id;
 
   /// `xung_dot` | `khong_du_quyen` | `khong_tim_thay` | `du_lieu_sai` | ...
   final String code;
@@ -678,6 +681,9 @@ final class UnitRepository extends ChangeNotifier {
     return [for (final f in await e.files(document)) UnitAttachment(f, deleting: deleting.contains(f.id))];
   }
 
+  /// Mọi tệp ở máy này máy chủ chưa nhận (chờ gửi hoặc bị từ chối).
+  Future<List<UnitOutgoingFile>> pendingFiles() => _need().pendingFiles();
+
   /// Kiểm tệp rồi xếp vào hàng gửi (mã hoá trong bản đệm; mất mạng thì gửi sau). Lỗi: `ApiError` `attachment.*`.
   Future<void> addFile(String document, String name, Uint8List data) async {
     await _need().addFile(document, name, data);
@@ -718,6 +724,7 @@ final class UnitRepository extends ChangeNotifier {
   static UnitRejection _rejection(rust.UnitFailedCommand f) => UnitRejection(
     key: f.command.key,
     action: f.command.action,
+    id: f.command.id,
     code: f.code,
     at: DateTime.fromMillisecondsSinceEpoch(f.atMs, isUtc: true),
   );
