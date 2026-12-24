@@ -20,7 +20,7 @@ thời điểm là mili-giây Unix UTC. Mọi bản ghi có `version` (số nguy
 | `gia_han` | `id`, `van_ban`, `nguoi_de_nghi`, `han_de_nghi`, `ly_do`, `trang_thai` (`cho`/`dong_y`/`tu_choi`), `nguoi_duyet` | Đi qua đồng bộ NHÚNG trong `van_ban.gia_han[]` (mục 4) |
 | `nhac` | `id`, `van_ban`, `nguoi_nhan`, `moc` (`truoc_3`/`truoc_1`/`dung_han`/`qua_han`/`tong_hop`), `ngay`, `da_toi`, `da_xem` | Máy chủ tạo |
 | `don_doc` | `id`, `van_ban`, `nguoi_gui`, `nguoi_nhan`, `loi_nhan` (≤ 500 ký tự), `gui_luc`, `toi_luc`, `xem_luc`, `phan_hoi` (≤ 500), `phan_hoi_luc` | |
-| `tep` | `id`, `van_ban`, `ten`, `mime`, `co`, `sha256`, `nguoi_tai_len`, `tai_len_luc`, `da_xoa` | Nội dung ở R2, mã hoá (mục 6) |
+| `tep` | `id`, `van_ban`, `ten`, `mime`, `co`, `sha256`, `nguoi_tai_len`, `tai_len_luc`, `da_xoa` | Nội dung ở R2, mã hoá; đi qua đồng bộ NHÚNG trong `van_ban.tep[]` (mục 6) |
 | `thay_doi` | `seq`, `loai_ban_ghi`, `id`, `version`, `luc`, `nguoi`, `lenh`, `truong` (JSON các trường đã đổi - để trộn theo trường) | Nhật ký đồng bộ, nén sau 30 ngày |
 | `nhat_ky` | `seq`, `luc`, `nguoi`, `thiet_bi`, `hanh_dong`, `doi_tuong`, `ket_qua` (`ap`, `ap_khong_doi`, `tu_choi:<mã>`), `bam_truoc`, `bam_sau` (SHA-256 bản ghi), `bam_chuoi` (SHA-256 nối chuỗi) | Chỉ thêm (trigger chặn sửa/xoá dưới 12 tháng), giữ 12 tháng; lệnh bị từ chối cũng ghi |
 
@@ -106,7 +106,7 @@ Quyền theo `quyen.json`; ràng buộc dưới đây kiểm SAU quyền (thứ 
 Loại bản ghi đi qua đồng bộ (TT3): `don_vi`, `bo_phan`, `tai_khoan` (đã bỏ trường chỉ quản trị), `van_ban`; từ TT5 thêm `nhac`, `don_doc`
 (mục 5; ảnh chụp đọc theo thứ tự này, loại mới luôn thêm ở CUỐI). `gia_han` (TT4) KHÔNG là loại
 riêng: văn bản mang `gia_han[]` = tối đa 10 đề nghị gần nhất `{id, nguoi_de_nghi, han_de_nghi, ly_do, trang_thai, nguoi_duyet, version}` (thấy
-theo văn bản - `quyen.json` `xem.gia_han`, nên thu hồi/chiếu/nén đi cùng văn bản). `tep` thêm vào ở TT6; `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG bao giờ đi qua đồng bộ. Mọi đường ra (kéo,
+theo văn bản - `quyen.json` `xem.gia_han`, nên thu hồi/chiếu/nén đi cùng văn bản). `tep` (TT6) nhúng cùng cách trong `van_ban.tep[]` (mục 6); `thiet_bi`, mã kích hoạt, nhật ký kiểm toán KHÔNG bao giờ đi qua đồng bộ. Mọi đường ra (kéo,
 ảnh chụp, WebSocket, và kết quả lệnh `ap`/`xung_dot`/`trung`) dùng MỘT hàm chiếu theo quyền HIỆN TẠI của người hỏi.
 
 - `GET /v1/thay-doi?tu=<seq>&gioi_han=<1..500, mặc định 500>` ⇒ `{v, thay_doi: [...], den: <seq>, con_nua: bool}`. Tham số lạ ⇒ `400 truong_la`;
@@ -219,15 +219,28 @@ này trả `lenh_la`.
 
 ## 6. Tệp
 
-- `PUT /v1/tep/{id}` thân là nội dung tệp (luồng), tiêu đề `X-Van-Ban`, `X-Ten-Tep` (UTF-8 mã hoá phần trăm), `Content-Length`, `X-Sha256`.
-  Máy chủ: kiểm quyền `them_tep` ⇒ kiểm cỡ theo đuôi TRƯỚC khi đọc ⇒ đọc vào bộ nhớ của Durable Object tính toán `XuLyTep` (≤ 30 MiB, mỗi lúc một
-  tệp; không làm ở Worker vì gói Free chỉ có 10 ms CPU mỗi yêu cầu) ⇒ băm khớp ⇒ `attachment::validate` (WebAssembly, ADR-0017) ⇒ trần văn bản
-  (20 tệp, 100 MiB) + trần đơn vị (5 GiB) ⇒ mã hoá ⇒ ghi R2 `<don_vi>/<id>` ⇒ tạo bản ghi `tep` (một giao dịch DO; R2 ghi trước, lỗi DO ⇒ xoá đối
-  tượng R2).
+- `PUT /v1/tep/{id}` thân là nội dung tệp (luồng), tiêu đề `X-Van-Ban`, `X-Ten-Tep` (UTF-8 mã hoá phần trăm), `Content-Length`, `X-Sha256`. Ba bước:
+  1. **Giữ chỗ** (`DonVi`): thấy văn bản + quyền `them_tep` ⇒ bộ lọc dấu mật ở tên ⇒ trần văn bản (20 tệp, 100 MiB) + trần đơn vị (5 GiB, tính cả
+     tệp đã xoá còn ở R2) ⇒ ghi `tep_cho`. Mã tệp đã có: đúng tệp đó của chính người gửi ⇒ `200 {ket_qua: "trung"}`; khác ⇒ `400 du_lieu_sai`.
+  2. **Xử lý** (`XuLyTep`, mỗi lúc một tệp, không làm ở Worker vì gói Free chỉ có 10 ms CPU mỗi yêu cầu): đọc vào bộ nhớ (≤ 30 MiB) ⇒ bộ kiểm
+     ADR-0017 (WebAssembly từ mã Rust của app) ⇒ băm khớp ⇒ mã hoá ⇒ ghi R2 `<don_vi>/<id>/<lần gửi>` (mỗi lần gửi một khoá, không bao giờ đè).
+  3. **Chốt** (`DonVi`): kiểm LẠI quyền ⇒ tạo bản ghi `tep`, văn bản tăng `version` ⇒ `201 {ket_qua: "ap", ban_ghi: <văn bản>}`.
+  Bước nào hỏng ⇒ xoá đối tượng R2 + chỗ giữ, ghi kiểm toán `tu_choi`; Worker chết giữa chừng ⇒ bảo trì hằng ngày dọn sau 1 giờ.
+  Chống giữ hàng đợi: ≤ 20 giây giữa hai mẩu, ≥ 64 KiB/giây sau 15 giây đầu, ≤ 5 phút cả tệp, ≤ 2 phút chờ tới lượt, ≤ 8 tệp trong hàng ⇒ quá thì
+  `429 qua_nhieu` (thử lại được). Mỗi tài khoản một tệp đang gửi: lần gửi mới thay lần cũ.
+- **Danh sách tệp nhúng trong văn bản** (như `gia_han`, KHÔNG là loại đồng bộ riêng): `van_ban.tep[]` = `{id, ten, mime, co, sha256, nguoi_tai_len,
+  tai_len_luc}`, chỉ tệp chưa xoá. Thêm/xoá tệp ⇒ một thay đổi của văn bản với trường `tep`; thu hồi, chiếu quyền, nén, ảnh chụp đi cùng văn bản.
+- Lệnh `xoa_tep`: `id` = mã tệp, `du_lieu` `{}`, không `base_version`. Tệp biến khỏi văn bản ngay; bản mã ở R2 dọn sau 30 ngày (bằng thời gian giữ
+  bản sao lưu).
+- **Khoá**: DEK ngẫu nhiên mỗi đơn vị, sinh ở tệp đầu tiên, lưu trong DO và bản sao lưu ở dạng bọc AES-256-GCM bằng KEK (secret `KEK_TEP`, khuôn
+  `<số>:<base64 32 byte>[,<số>:<base64>]`, khoá đầu dùng để bọc). Xoay KEK: đặt khoá mới lên ĐẦU, giữ khoá cũ phía sau; DEK tự bọc lại ở lần dùng
+  tệp kế tiếp của từng đơn vị. Chỉ bỏ khoá cũ khi mọi đơn vị đã bọc lại VÀ mọi bản sao lưu còn giữ (30 ngày) đã được tạo sau lần bọc lại. Thiếu
+  hoặc sai KEK ⇒ `503 tam_ngung` cho tệp, phần còn lại của API vẫn chạy.
 - **Khuôn bản mã `TMT1`** (`server/src/ma-hoa-tep.ts`): `"TMT1" ‖ muối 16 byte ‖ khối…`, mỗi khối là 1 MiB bản rõ mã hoá AES-256-GCM kèm thẻ 16
   byte. Khoá riêng từng tệp = HKDF-SHA256(DEK đơn vị, muối, `tmylink-tep-v1\n<don_vi>\n<id>`); nonce = 7 byte 0 ‖ số khối u32 BE ‖ cờ khối cuối;
   dữ liệu liên kết `<sha256>\n<cỡ>`. Giải mã theo luồng, chỉ trả byte đã xác thực; cắt, đảo, lặp khối hay tráo tệp đều bị từ chối.
-- `GET /v1/tep/{id}` kiểm quyền xem văn bản ⇒ giải mã ⇒ trả kèm `X-Sha256`; app kiểm băm trước khi lưu vào bản đệm.
+- `GET /v1/tep/{id}` kiểm quyền xem văn bản ⇒ ghi kiểm toán `tai_tep` ⇒ giải mã theo luồng ⇒ trả kèm `X-Sha256`; app kiểm băm trước khi lưu vào bản
+  đệm. Khối đầu giải mã trước khi trả tiêu đề (tệp hỏng ⇒ `500`); hỏng giữa chừng ⇒ kết nối bị ngắt, không kết thúc bình thường.
 - Không cấp URL ký trực tiếp tới R2.
 
 ## 7. Mã lỗi
