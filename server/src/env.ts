@@ -1,8 +1,10 @@
 // Binding của Worker API (wrangler.jsonc). `KHOA_THU` là secret, CHỈ đặt ở staging (wrangler secret put --env staging).
 import type { DonVi } from './don-vi';
+import type { XuLyTep } from './xu-ly-tep';
 
 export interface Env {
   DON_VI: DurableObjectNamespace<DonVi>;
+  XU_LY_TEP: DurableObjectNamespace<XuLyTep>;
   DB: D1Database;
   SAO_LUU: R2Bucket;
   RL_IP: RateLimit;

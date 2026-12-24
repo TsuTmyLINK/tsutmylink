@@ -217,9 +217,13 @@ này trả `lenh_la`.
 ## 6. Tệp
 
 - `PUT /v1/tep/{id}` thân là nội dung tệp (luồng), tiêu đề `X-Van-Ban`, `X-Ten-Tep` (UTF-8 mã hoá phần trăm), `Content-Length`, `X-Sha256`.
-  Máy chủ: kiểm quyền `them_tep` ⇒ kiểm cỡ theo đuôi TRƯỚC khi đọc ⇒ đọc vào bộ nhớ Worker (≤ 30 MiB) ⇒ băm khớp ⇒ `attachment::validate`
-  (WebAssembly, ADR-0017) ⇒ trần văn bản (20 tệp, 100 MiB) + trần đơn vị (5 GiB) ⇒ mã hoá AES-256-GCM khoá DEK đơn vị, nonce 96 bit ngẫu nhiên,
-  dữ liệu liên kết `don_vi|id|sha256` ⇒ ghi R2 `<don_vi>/<id>` ⇒ tạo bản ghi `tep` (một giao dịch DO; R2 ghi trước, lỗi DO ⇒ xoá đối tượng R2).
+  Máy chủ: kiểm quyền `them_tep` ⇒ kiểm cỡ theo đuôi TRƯỚC khi đọc ⇒ đọc vào bộ nhớ của Durable Object tính toán `XuLyTep` (≤ 30 MiB, mỗi lúc một
+  tệp; không làm ở Worker vì gói Free chỉ có 10 ms CPU mỗi yêu cầu) ⇒ băm khớp ⇒ `attachment::validate` (WebAssembly, ADR-0017) ⇒ trần văn bản
+  (20 tệp, 100 MiB) + trần đơn vị (5 GiB) ⇒ mã hoá ⇒ ghi R2 `<don_vi>/<id>` ⇒ tạo bản ghi `tep` (một giao dịch DO; R2 ghi trước, lỗi DO ⇒ xoá đối
+  tượng R2).
+- **Khuôn bản mã `TMT1`** (`server/src/ma-hoa-tep.ts`): `"TMT1" ‖ muối 16 byte ‖ khối…`, mỗi khối là 1 MiB bản rõ mã hoá AES-256-GCM kèm thẻ 16
+  byte. Khoá riêng từng tệp = HKDF-SHA256(DEK đơn vị, muối, `tmylink-tep-v1\n<don_vi>\n<id>`); nonce = 7 byte 0 ‖ số khối u32 BE ‖ cờ khối cuối;
+  dữ liệu liên kết `<sha256>\n<cỡ>`. Giải mã theo luồng, chỉ trả byte đã xác thực; cắt, đảo, lặp khối hay tráo tệp đều bị từ chối.
 - `GET /v1/tep/{id}` kiểm quyền xem văn bản ⇒ giải mã ⇒ trả kèm `X-Sha256`; app kiểm băm trước khi lưu vào bản đệm.
 - Không cấp URL ký trực tiếp tới R2.
 

@@ -4,6 +4,7 @@
   "type": "module",
   "description": "API đơn vị của hệ thống tập trung (ADR-0022): Worker + mỗi đơn vị một Durable Object. Dựng và triển khai riêng, không vào bộ cài.",
   "scripts": {
+    "build:wasm": "node scripts/dung-wasm.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

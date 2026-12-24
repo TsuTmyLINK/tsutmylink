@@ -11,8 +11,9 @@ import { stubDonVi } from './sao-luu';
 import { docJson } from './than';
 import { TRANG_KEO, giaiConTro, maConTro, soTruyVan, thamSo } from './dong-bo';
 import { moThu, xuLyThu } from './thu';
+import { XuLyTep } from './xu-ly-tep';
 
-export { DonVi, QuanTriApi };
+export { DonVi, QuanTriApi, XuLyTep };
 
 
 async function gioiHan(rl: RateLimit, khoa: string): Promise<void> {
