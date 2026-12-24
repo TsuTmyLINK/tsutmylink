@@ -15,6 +15,8 @@ pub const MAX_NAME_CHARS: usize = 120;
 pub const MAX_NAME_BYTES: usize = 200;
 /// Số mục tối đa trong một tệp Office Open XML (tệp Word/Excel thật có vài chục tới vài trăm mục).
 pub const MAX_ZIP_ENTRIES: usize = 2_000;
+/// Cỡ tối đa của thư mục trung tâm trong một tệp Office Open XML (tệp thật: vài chục KB).
+pub const MAX_ZIP_DIR: usize = 2 * MIB;
 /// Tổng cỡ giải nén khai báo tối đa của một tệp Office Open XML (chặn bom zip trước khi app Office mở).
 pub const MAX_ZIP_UNPACKED: u64 = 256 * MIB as u64;
 
@@ -363,7 +365,23 @@ fn eocd_entries_ok(b: &[u8]) -> bool {
                 u16::from_le_bytes([disk[0], disk[1]]),
                 u16::from_le_bytes([total[0], total[1]]),
             );
-            disk == total && total != u16::MAX && usize::from(total) <= MAX_ZIP_ENTRIES
+            disk == total && total != u16::MAX && usize::from(total) <= MAX_ZIP_ENTRIES && zip_dir_ok(e, at)
+        }
+        _ => false,
+    }
+}
+
+/// Thư mục trung tâm ≤ [`MAX_ZIP_DIR`]: `ZipArchive` chép tên, trường phụ, ghi chú của mọi mục ra heap (máy chủ chạy bộ kiểm trong
+/// WebAssembly có trần bộ nhớ). Kiểm cả cỡ khai lẫn khoảng cách thật từ đầu thư mục tới EOCD (`at`) vì cỡ khai có thể gian.
+fn zip_dir_ok(eocd: &[u8], at: usize) -> bool {
+    let u32_at = |i: usize| {
+        eocd.get(i..i + 4)
+            .and_then(|b| <[u8; 4]>::try_from(b).ok())
+            .and_then(|b| usize::try_from(u32::from_le_bytes(b)).ok())
+    };
+    match (u32_at(12), u32_at(16)) {
+        (Some(size), Some(start)) => {
+            size <= MAX_ZIP_DIR && at.checked_sub(start).is_some_and(|real| real <= MAX_ZIP_DIR)
         }
         _ => false,
     }

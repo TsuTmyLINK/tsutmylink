@@ -84,7 +84,7 @@ describe('bộ kiểm tệp (WASM)', () => {
 
 describe('bộ kiểm tệp: Office, ảnh, dùng lại, bộ nhớ, hoảng', () => {
   // ZIP lưu không nén, dựng tay (cục bộ + thư mục trung tâm + EOCD); CRC không kiểm vì bộ kiểm không giải nén.
-  const zip = (ten: string[]): Uint8Array<ArrayBuffer> => {
+  const zip = (ten: string[], ghiChu = 0): Uint8Array<ArrayBuffer> => {
     const b: number[] = [];
     const n16 = (x: number): number[] => [x & 255, (x >> 8) & 255];
     const n32 = (x: number): number[] => [...n16(x & 0xffff), ...n16(x >>> 16)];
@@ -92,11 +92,13 @@ describe('bộ kiểm tệp: Office, ảnh, dùng lại, bộ nhớ, hoảng', (
     for (const t of ten) {
       const chu = [...new TextEncoder().encode(t)];
       const chung = [...n16(20), ...n16(0), ...n16(0), ...n16(0), ...n16(0x21), ...n32(0), ...n32(0), ...n32(0), ...n16(chu.length), ...n16(0)];
-      tt.push(...n32(0x02014b50), ...n16(20), ...chung, ...n16(0), ...n16(0), ...n16(0), ...n32(0), ...n32(b.length), ...chu);
+      tt.push(...n32(0x02014b50), ...n16(20), ...chung, ...n16(ghiChu), ...n16(0), ...n16(0), ...n32(0), ...n32(b.length), ...chu);
+      for (let i = 0; i < ghiChu; i++) tt.push(0x20);
       b.push(...n32(0x04034b50), ...chung, ...chu);
     }
     const dau = b.length;
-    b.push(...tt, ...n32(0x06054b50), ...n16(0), ...n16(0), ...n16(ten.length), ...n16(ten.length), ...n32(tt.length), ...n32(dau), ...n16(0));
+    for (const x of tt) b.push(x); // không trải mảng: thư mục lớn làm tràn ngăn xếp
+    b.push(...n32(0x06054b50), ...n16(0), ...n16(0), ...n16(ten.length), ...n16(ten.length), ...n32(tt.length), ...n32(dau), ...n16(0));
     return new Uint8Array(b);
   };
   const DOCX = zip(['[Content_Types].xml', 'word/document.xml']);
@@ -118,6 +120,14 @@ describe('bộ kiểm tệp: Office, ảnh, dùng lại, bộ nhớ, hoảng', (
     expect(dua(bo, 'h.docx', DOCX)).toMatchObject({ ok: true });
   });
 
+  it('thư mục ZIP phình bằng ghi chú ⇒ từ chối, bộ kiểm không hoảng', () => {
+    const bo = new BoKiemTep(module);
+    const lon = zip(['[Content_Types].xml', 'word/document.xml', ...Array.from({ length: 58 }, (_, i) => `word/m${String(i)}.xml`)], 60_000);
+    expect(dua(bo, 'a.docx', lon)).toMatchObject({ ok: false, ma: 'tep_bi_tu_choi', chi_tiet: expect.stringContaining('Loại tệp') as string });
+    expect(bo.xoa()).toBe(true);
+    expect(dua(bo, 'b.docx', DOCX)).toMatchObject({ ok: true });
+  });
+
   it('cỡ tệp tăng dần không làm bộ nhớ WASM phình', () => {
     const w = new WebAssembly.Instance(module, {}).exports as unknown as Xuat;
     const bo = new BoKiemTep(w);
@@ -137,7 +147,7 @@ describe('bộ kiểm tệp: Office, ảnh, dùng lại, bộ nhớ, hoảng', (
     await runInDurableObject(env.XU_LY_TEP.get(env.XU_LY_TEP.idFromName(uuid7())), async (doi: XuLyTep) => {
       (doi as unknown as { bo: BoKiemTep }).bo = bo;
       const b = pdf(300);
-      await expect(doi.thuDo('a.pdf', b.length, luong(b, 100))).rejects.toThrow('unreachable');
+      expect(await doi.thuDo('a.pdf', b.length, luong(b, 100))).toMatchObject({ ok: false, ma: 'tep_bi_tu_choi' });
       expect(new Uint8Array(memory.buffer).every((x) => x === 0)).toBe(true);
       expect(await doi.thuDo('a.pdf', b.length, luong(b, 100))).toMatchObject({ ok: true });
     });
@@ -153,7 +163,7 @@ describe('bộ kiểm tệp: Office, ảnh, dùng lại, bộ nhớ, hoảng', (
         daHuy = true;
       },
     });
-    expect(await nhanTep(new BoKiemTep(module), 'a.pdf', 100, treo, { giua_mau: 30, ca_tep: 1000 })).toMatchObject({ ok: false, ma: 'du_lieu_sai' });
+    expect(await nhanTep(new BoKiemTep(module), 'a.pdf', 100, treo, { giua_mau: 30, ca_tep: 1000 })).toMatchObject({ ok: false, ma: 'qua_nhieu' });
     expect(daHuy).toBe(true);
   });
 

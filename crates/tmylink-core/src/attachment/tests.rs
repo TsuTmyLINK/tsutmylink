@@ -588,3 +588,26 @@ fn migration_v6_maps_priority_by_label() {
         .collect();
     assert_eq!(got, vec![0, 1, 1]);
 }
+
+/// Thư mục trung tâm quá lớn, hoặc khai cỡ nhỏ mà đầu thư mục nằm xa cuối tệp ⇒ từ chối trước khi phân tích.
+#[test]
+fn thu_muc_zip_qua_lon_bi_tu_choi() {
+    let ok = docx();
+    assert!(validate("a.docx", &ok).is_ok());
+    let at = ok.windows(4).rposition(|w| w == b"PK\x05\x06").unwrap();
+
+    let mut khai_lon = ok.clone();
+    khai_lon.splice(at + 12..at + 16, 3_000_000_u32.to_le_bytes());
+    assert_eq!(
+        validate("a.docx", &khai_lon).unwrap_err(),
+        AttachmentError::BadType
+    );
+
+    let mut khai_gian = ok[..at].to_vec();
+    khai_gian.resize(at + 3 * MIB, 0);
+    khai_gian.extend_from_slice(&ok[at..]);
+    assert_eq!(
+        validate("a.docx", &khai_gian).unwrap_err(),
+        AttachmentError::BadType
+    );
+}

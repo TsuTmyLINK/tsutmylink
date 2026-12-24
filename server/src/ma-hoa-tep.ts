@@ -62,7 +62,6 @@ export async function* maHoaTep(dek: CryptoKey, n: NhanTep, roRang: () => Uint8A
 
 // Giải mã theo luồng: mỗi khối ra đã xác thực. Thiếu/thừa byte hoặc thẻ sai ⇒ `LoiGiaiMa` (luồng trả về app bị cắt, app thấy sai cỡ và băm).
 export async function* giaiMaTep(dek: CryptoKey, n: NhanTep, luong: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array<ArrayBuffer>, void> {
-  kiemCo(n.co);
   const doc = luong.getReader();
   const khoiMa = KHOI + THE;
   let dem = new Uint8Array(khoiMa);
@@ -84,6 +83,7 @@ export async function* giaiMaTep(dek: CryptoKey, n: NhanTep, luong: ReadableStre
     }
   };
   try {
+    kiemCo(n.co);
     await docDu(DAU_TEP);
     if (DAU.some((b, i) => dem[i] !== b)) throw new LoiGiaiMa('sai_khuon');
     const khoa = await khoaTep(dek, dem.slice(DAU.length, DAU_TEP), n, 'decrypt');

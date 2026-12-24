@@ -62,7 +62,13 @@ export class BoKiemTep {
   }
 
   kiem(): KetQuaKiem {
-    const ma = this.w.kiem();
+    let ma: number;
+    try {
+      ma = this.w.kiem();
+    } catch {
+      // WASM hoảng vì chính tệp này ⇒ từ chối hẳn (lỗi 500 thì app gửi lại mãi). `xoa()` sau đó báo phải bỏ bộ kiểm.
+      return { ok: false, ma: 'tep_bi_tu_choi', chi_tiet: 'Không kiểm được nội dung tệp.' };
+    }
     if (ma !== 0) {
       const l = MA_TU_CHOI[ma] ?? { ma: 'tep_bi_tu_choi' as const, chi_tiet: 'Tệp bị từ chối.' };
       return { ok: false, ...l };

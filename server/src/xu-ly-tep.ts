@@ -51,7 +51,7 @@ export async function nhanTep(bo: BoKiemTep, ten: string, co: number, luong: Rea
     let o = 0;
     for (;;) {
       const r = await trongHan(doc.read(), Math.min(han.giua_mau, het - Date.now()));
-      if (r === HET_HAN) return { ok: false, ma: 'du_lieu_sai', chi_tiet: 'Tải lên quá chậm hoặc bị ngắt.' };
+      if (r === HET_HAN) return { ok: false, ma: 'qua_nhieu', chi_tiet: 'Tải lên quá chậm hoặc bị ngắt, hãy thử lại.' };
       if (r.done) break;
       if (o + r.value.length > co) return { ok: false, ma: 'du_lieu_sai', chi_tiet: 'Nội dung dài hơn Content-Length.' };
       dem.set(r.value, o);
@@ -73,8 +73,11 @@ export class XuLyTep extends DurableObject<Env> {
   private soCho = 0;
 
   // Lần lượt từng tệp trên một bộ kiểm. WASM hoảng (trap) để lại trạng thái hỏng vĩnh viễn ⇒ bỏ bộ kiểm đó, tệp sau dựng bộ mới.
-  private async lanLuot<T>(viec: (bo: BoKiemTep) => Promise<T>): Promise<T | { ok: false; ma: MaLoi; chi_tiet?: string }> {
-    if (this.soCho >= TRAN_CHO) return { ok: false, ma: 'qua_nhieu' };
+  private async lanLuot<T>(luong: ReadableStream<Uint8Array>, viec: (bo: BoKiemTep) => Promise<T>): Promise<T | { ok: false; ma: MaLoi; chi_tiet?: string }> {
+    if (this.soCho >= TRAN_CHO) {
+      void luong.cancel().catch(() => undefined);
+      return { ok: false, ma: 'qua_nhieu' };
+    }
     this.soCho++;
     const kq = this.hang.then(async () => {
       const bo = (this.bo ??= new BoKiemTep(module));
@@ -94,7 +97,7 @@ export class XuLyTep extends DurableObject<Env> {
 
   // CHỈ staging (đường `/thu/do-tep`): chạy cả đường ống với khoá tạm rồi bỏ kết quả - đo xem một tệp lớn có lọt hạn CPU của gói không.
   thuDo(ten: string, co: number, luong: ReadableStream<Uint8Array>): Promise<KetQuaXuLy & { ban_ma?: number }> {
-    return this.lanLuot(async (bo): Promise<KetQuaXuLy & { ban_ma?: number }> => {
+    return this.lanLuot(luong, async (bo): Promise<KetQuaXuLy & { ban_ma?: number }> => {
       const kq = await nhanTep(bo, ten, co, luong);
       if (!kq.ok) return kq;
       const nhan: NhanTep = { don_vi: 'thu', id: 'thu', sha256: kq.sha256, co: kq.co };
