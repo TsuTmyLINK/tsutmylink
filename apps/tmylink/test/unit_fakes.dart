@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:tmylink/src/bridge/generated/api/unit_sync.dart';
+import 'package:tmylink/src/data/directory_repository.dart' show ApiError;
 import 'package:tmylink/src/services/device_key.dart';
 import 'package:tmylink/src/services/key_storage.dart';
 import 'package:tmylink/src/services/unit_mode.dart';
@@ -51,8 +52,77 @@ final class FakeUnitEngine implements UnitEngine {
   final List<UnitCommand> pendingList = [];
   final List<UnitFailedCommand> failedList = [];
 
-  void emit(UnitEventKind kind, {String? code, BigInt? retryMs}) =>
-      _events.add(UnitEvent(kind: kind, code: code, retryMs: retryMs, updated: 0, removed: 0));
+  void emit(UnitEventKind kind, {String? code, BigInt? retryMs, int filesDropped = 0}) => _events.add(
+    UnitEvent(kind: kind, code: code, retryMs: retryMs, updated: 0, removed: 0, filesDropped: filesDropped),
+  );
+
+  /// Tệp chờ gửi/bị từ chối; tệp máy chủ đã nhận đọc từ `tep` của bản ghi văn bản (như lõi).
+  final List<UnitPendingFile> outgoing = [];
+  final Map<String, Uint8List> contents = {};
+  Object? addFileError;
+
+  /// Giữ lần mở tệp lại tới khi hoàn tất hoặc [cancelOpen].
+  Completer<void>? openGate;
+  int cancels = 0;
+
+  @override
+  Future<List<UnitFile>> files(String document) async {
+    final r = await record('van_ban', document);
+    final d = r == null ? const <String, Object?>{} : unitDocData(r);
+    return [
+      for (final f in (d['tep'] as List? ?? const []).cast<Map<String, Object?>>())
+        UnitFile(
+          id: f['id']! as String,
+          name: f['ten']! as String,
+          mime: f['mime']! as String,
+          size: f['co']! as int,
+          uploader: f['nguoi_tai_len']! as String,
+          uploadedAtMs: f['tai_len_luc']! as int,
+          downloaded: contents.containsKey(f['id']),
+        ),
+    ];
+  }
+
+  @override
+  Future<List<UnitPendingFile>> pendingFiles() async => List.of(outgoing);
+
+  @override
+  Future<String> addFile(String document, String name, Uint8List data) async {
+    if (addFileError case final e?) throw e;
+    final id = 'tep-${outgoing.length + 1}';
+    outgoing.add(UnitPendingFile(id: id, document: document, name: name, size: data.length));
+    return id;
+  }
+
+  /// Như lõi: gửi lại có thể dùng mã tệp MỚI.
+  @override
+  Future<bool> retryFile(String id) async {
+    final i = outgoing.indexWhere((f) => f.id == id && f.code != null);
+    if (i < 0) return false;
+    final f = outgoing[i];
+    outgoing[i] = UnitPendingFile(id: '$id-lai', document: f.document, name: f.name, size: f.size);
+    return true;
+  }
+
+  @override
+  Future<bool> dropFile(String id) async {
+    final n = outgoing.length;
+    outgoing.removeWhere((f) => f.id == id);
+    return outgoing.length < n;
+  }
+
+  @override
+  Future<Uint8List> openFile(String document, String id) async {
+    if (openGate case final g?) await g.future;
+    return contents[id] ??= Uint8List.fromList([1, 2, 3]);
+  }
+
+  @override
+  void cancelOpen() {
+    cancels++;
+    openGate?.completeError(const ApiError(code: 'unit.cancelled', detail: ''));
+    openGate = null;
+  }
 
   /// Thay một bản ghi (như máy chủ đẩy thay đổi) rồi báo `dataChanged`.
   void put(String kind, String id, int version, Map<String, Object?> data, {bool notify = true}) {
@@ -406,3 +476,5 @@ void seedUnitNudges(FakeUnitEngine e) {
     'ngay': '2026-12-01',
   }, notify: false);
 }
+
+Map<String, Object?> unitDocData(UnitRecord r) => jsonDecode(r.dataJson) as Map<String, Object?>;

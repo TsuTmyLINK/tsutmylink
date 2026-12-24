@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../data/document_repository.dart' show civilDate;
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import 'unit_attachments.dart';
 import 'unit_doc_form.dart';
 import 'unit_documents.dart';
 import 'unit_nudge.dart';
@@ -107,6 +108,7 @@ class UnitDocDetail extends StatelessWidget {
                 (l.uwFieldDoneOn, unitDate(doc.doneOn)),
                 (l.uwFieldResult, doc.result ?? ''),
               ]),
+              UnitAttachments(key: ValueKey('unit-files-${doc.id}'), doc: doc, snap: snap),
               UnitReceipts(doc: doc, snap: snap),
               if (doc.extensions.isNotEmpty) ...[
                 Text(l.uwExtTitle, style: t.titleSmall),

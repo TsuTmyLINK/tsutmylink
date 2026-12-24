@@ -33,6 +33,8 @@ export interface TongQuanDonVi {
   don_vi: { id: string; ten: string; cau_hinh_nhac: string };
   bo_phan: { id: string; ten: string; thu_tu: number; da_xoa: number }[];
   tai_khoan: { tai_khoan: BanGhi; thiet_bi: BanGhi[]; ma_cho: { het_han: number }[] }[];
+  // Thiếu khi máy chủ đơn vị còn bản cũ (hai Worker deploy riêng).
+  tep?: { so: number; co: number; tran: number };
 }
 
 // Khuôn cấu trúc của cổng (không import chéo từ server/): máy chủ đơn vị kiểm lại khuôn mọi đối số.

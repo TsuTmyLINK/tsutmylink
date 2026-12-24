@@ -63,7 +63,7 @@ final class _Engine implements UnitEngine {
   bool stopEmits = true;
 
   void emit(UnitEventKind kind, {String? code, BigInt? retryMs}) =>
-      _events.add(UnitEvent(kind: kind, code: code, retryMs: retryMs, updated: 0, removed: 0));
+      _events.add(UnitEvent(kind: kind, code: code, retryMs: retryMs, updated: 0, removed: 0, filesDropped: 0));
 
   @override
   Stream<UnitEvent> events() => _events.stream;
@@ -115,6 +115,27 @@ final class _Engine implements UnitEngine {
 
   @override
   void dispose() => disposed = true;
+
+  @override
+  Future<List<UnitFile>> files(String document) async => const [];
+
+  @override
+  Future<List<UnitPendingFile>> pendingFiles() async => const [];
+
+  @override
+  Future<String> addFile(String document, String name, Uint8List data) => throw UnimplementedError();
+
+  @override
+  Future<bool> retryFile(String id) async => false;
+
+  @override
+  Future<bool> dropFile(String id) async => false;
+
+  @override
+  Future<Uint8List> openFile(String document, String id) => throw UnimplementedError();
+
+  @override
+  void cancelOpen() {}
 }
 
 /// Bộ kích hoạt giả: hồ sơ trong kho bí mật, `leave` ghi lại thứ tự dọn như bản thật.

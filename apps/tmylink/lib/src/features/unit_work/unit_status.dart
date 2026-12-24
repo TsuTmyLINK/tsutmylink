@@ -29,6 +29,7 @@ String unitActionName(AppLocalizations l, String action) => switch (action) {
   'don_doc' => l.uwActNudge,
   'xac_nhan_da_xem' => l.uwActSeen,
   'phan_hoi_don_doc' => l.uwActReply,
+  'xoa_tep' => l.attachmentDelete,
   _ => action,
 };
 
@@ -43,6 +44,8 @@ String unitRejectReason(AppLocalizations l, String code) => switch (code) {
   'nguoi_khong_hop_le' => l.uwErrBadPerson,
   'phu_thuoc_loi' => l.uwErrDependency,
   'qua_nhieu' => l.uwErrTooMany,
+  'tep_bi_tu_choi' => l.uwFileErrRejected,
+  'vuot_tran_tep' => l.uwFileErrQuota,
   _ => l.uwErrOther(code),
 };
 
@@ -103,6 +106,7 @@ class _SyncDialog extends StatelessWidget {
       _ => l.uwSyncPausedBody,
     };
     final rejected = snap?.rejections ?? const <UnitRejection>[];
+    final files = snap?.rejectedFiles.toList() ?? const [];
     return AlertDialog(
       title: Row(
         children: [
@@ -131,6 +135,18 @@ class _SyncDialog extends StatelessWidget {
                 const SizedBox(height: TsSpace.s4),
                 Text(l.uwRejectedTitle, style: t.titleSmall?.copyWith(color: p.danger)),
                 for (final r in rejected) _RejectedTile(r: r),
+              ],
+              if (files.isNotEmpty) ...[
+                const SizedBox(height: TsSpace.s4),
+                Text(l.uwRejectedFilesTitle, style: t.titleSmall?.copyWith(color: p.danger)),
+                for (final (d, f) in files)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${d.number.isEmpty ? l.uwNoNumber : d.number} · ${f.name}'), // l10n-ok
+                    subtitle: Text(unitRejectReason(l, f.code!)),
+                    trailing: UnitOutgoingActions(file: f),
+                  ),
               ],
             ],
           ),
@@ -179,10 +195,49 @@ class _RejectedTile extends StatelessWidget {
     final doc = c.snapshot?.docs.where((d) => d.item.rejected.any((x) => x.key == r.key)).firstOrNull;
     // Lệnh gia hạn gắn vào văn bản để hiện, nhưng phiên bản của chúng KHÔNG phải phiên bản văn bản: đề nghị không có base, duyệt dùng
     // phiên bản đề nghị ⇒ gửi lại giữ nguyên.
-    final ext = r.action == 'de_nghi_gia_han' || r.action == 'duyet_gia_han';
+    // Xoá tệp không có phiên bản.
+    final ext = r.action == 'de_nghi_gia_han' || r.action == 'duyet_gia_han' || r.action == 'xoa_tep';
     final version = ext || doc == null || doc.version == 0 ? null : doc.version;
     final ok = await c.repo.retry(r.key, baseVersion: version);
     if (!ok && context.mounted) showWarning(context, AppLocalizations.of(context).uwErrNotFound);
+  }
+}
+
+/// "Thử lại" / "Bỏ" cho tệp bị từ chối; chỉ "Bỏ" cho tệp đang chờ gửi.
+class UnitOutgoingActions extends StatelessWidget {
+  const UnitOutgoingActions({super.key, required this.file});
+  final UnitOutgoingFile file;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = UnitWorkScope.of(context);
+    final l = AppLocalizations.of(context);
+    Future<void> run(Future<bool> Function(String id) f) async {
+      try {
+        await f(file.id);
+      } on StateError {
+        if (context.mounted) showWarning(context, l.uwModeStopped);
+      } on Object catch (e) {
+        if (context.mounted) showError(context, e);
+      }
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (file.code != null)
+          TextButton(
+            key: ValueKey('unit-file-retry-${file.id}'),
+            onPressed: () => unawaited(run(c.repo.retryFile)),
+            child: Text(l.uwRetry),
+          ),
+        TextButton(
+          key: ValueKey('unit-file-drop-${file.id}'),
+          onPressed: () => unawaited(run(c.repo.dropFile)),
+          child: Text(l.uwDiscard),
+        ),
+      ],
+    );
   }
 }
 
@@ -198,7 +253,8 @@ class UnitAlertBanner extends StatelessWidget {
     final c = UnitWorkScope.of(context);
     final l = AppLocalizations.of(context);
     final s = c.status;
-    final rejected = c.snapshot?.rejections.length ?? 0;
+    final rejected = (c.snapshot?.rejections.length ?? 0) + (c.snapshot?.rejectedFiles.length ?? 0);
+    final dropped = c.repo.droppedFiles;
     final (String text, String? action, VoidCallback? onAction) = switch (s.phase) {
       UnitPhase.authRequired => (
         s.code == 'device_key.auth_weak' ? l.uwBannerAuthWeak : l.uwBannerAuth,
@@ -212,6 +268,7 @@ class UnitAlertBanner extends StatelessWidget {
         null,
         null,
       ),
+      _ when dropped > 0 => (l.uwBannerFilesDropped(dropped), l.uwGotIt, c.repo.ackDroppedFiles),
       _ when rejected > 0 => (l.uwBannerRejected(rejected), l.uwSeeDetails, () => showUnitSyncSheet(context, c)),
       _ => ('', null, null),
     };

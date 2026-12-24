@@ -221,7 +221,7 @@ paths:
     get: { summary: "Danh sách đơn vị: chu = mọi đơn vị {id, ten, tao_luc}; quan_tri = đơn vị đã gắn {id, ten|null}", security: [{ phien: [] }], responses: { "200": { description: "{don_vi}" }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
   /api/don-vi/{dv}:
     parameters: [{ $ref: '#/components/parameters/dv' }]
-    get: { summary: "Tổng quan: don_vi, bo_phan, tai_khoan [{tai_khoan, thiet_bi, ma_cho}]; chu thêm `gan` (tài khoản trang đã gắn)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
+    get: { summary: "Tổng quan: don_vi, bo_phan, tai_khoan [{tai_khoan, thiet_bi, ma_cho}], tep {so, co, tran} (byte; thiếu khi máy chủ đơn vị còn bản cũ); chu thêm `gan` (tài khoản trang đã gắn)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
   /api/don-vi/{dv}/nhat-ky:
     parameters: [{ $ref: '#/components/parameters/dv' }]
     get: { summary: "Nhật ký của đơn vị: `tu` (seq, mặc định 0), `gioi_han` (mặc định 100, trần 500); sai ⇒ 400 tham-so", security: [{ phien: [] }], responses: { "200": { description: "{nhat_ky}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' } } }

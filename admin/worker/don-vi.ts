@@ -119,6 +119,7 @@ async function chiTietDonVi(n: NguPhien, dv: string): Promise<KetQua> {
   const tq = await rpc(() => api.tongQuan(tn, dv));
   const than: Record<string, unknown> = {
     don_vi: { id: tq.don_vi.id, ten: tq.don_vi.ten },
+    ...(tq.tep ? { tep: { so: tq.tep.so, co: tq.tep.co, tran: tq.tep.tran } } : {}),
     bo_phan: tq.bo_phan,
     tai_khoan: tq.tai_khoan.map((t) => ({
       tai_khoan: t.tai_khoan,

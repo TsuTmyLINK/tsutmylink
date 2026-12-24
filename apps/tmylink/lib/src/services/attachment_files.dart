@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -85,11 +87,16 @@ final class SystemAttachmentFiles implements AttachmentFiles {
 
   static const _android = MethodChannel('com.tsumind.tmylink/save_file');
 
+  /// Kênh tệp theo luồng (`FileBridge.kt`): Android đọc cỡ bằng `OpenableColumns.SIZE` TRƯỚC khi đọc nội dung; `file_selector` trên
+  /// Android đọc cả tệp ở phía native rồi mới trả về.
+  static const _stream = MethodChannel('com.tsumind.tmylink/tep');
+
   /// Thư mục con của thư mục tạm (Android: `cache/`, trùng đường dẫn khai ở `res/xml/file_paths.xml`).
   static const tempFolder = 'tmylink-xem';
 
   @override
   Future<List<PickedAttachment>> pick({required String typeLabel}) async {
+    if (Platform.isAndroid) return pickStreamed(_stream);
     final List<XFile> files;
     try {
       files = await openFiles(
@@ -110,6 +117,46 @@ final class SystemAttachmentFiles implements AttachmentFiles {
       }
     }
     return out;
+  }
+
+  /// Chọn tệp qua kênh Android: tệp đã chép vào thư mục tạm riêng của app ⇒ đọc rồi xoá bản chép.
+  @visibleForTesting
+  static Future<List<PickedAttachment>> pickStreamed(MethodChannel channel) async {
+    final List<Object?>? got;
+    try {
+      got = await channel.invokeMethod<List<Object?>>('pick', {
+        'mimes': _mimeTypes,
+        'max': maxAttachmentBytes,
+        'maxByExt': attachmentMaxBytesByExt,
+        'multiple': true,
+      });
+    } on PlatformException catch (e) {
+      throw e.code == 'too_large'
+          ? const ApiError(code: 'attachment.too_large', detail: 'tệp vượt trần của loại tệp')
+          : const ApiError(code: 'file.unreadable', detail: 'không đọc được tệp');
+    }
+    final files = [
+      for (final m in (got ?? const []).cast<Map<Object?, Object?>>())
+        (name: m['name']! as String, path: m['path']! as String, size: (m['size']! as num).toInt()),
+    ];
+    try {
+      for (final f in files) {
+        checkAttachmentBeforeRead(f.name, f.size);
+      }
+      return [for (final f in files) PickedAttachment(f.name, await File(f.path).readAsBytes())];
+    } on ApiError {
+      rethrow;
+    } on Object {
+      throw const ApiError(code: 'file.unreadable', detail: 'không đọc được tệp');
+    } finally {
+      for (final f in files) {
+        try {
+          await File(f.path).delete();
+        } on Object {
+          // Dọn ở lần [purge] kế.
+        }
+      }
+    }
   }
 
   Future<Directory> _root() async => Directory('${(await getTemporaryDirectory()).path}/$tempFolder');
@@ -145,6 +192,10 @@ final class SystemAttachmentFiles implements AttachmentFiles {
 
   @override
   Future<void> purge({Duration? olderThan}) async {
+    if (Platform.isAndroid && olderThan == null) {
+      // Bản chép tệp vừa chọn mà app bị giết trước khi xoá.
+      unawaited(_stream.invokeMethod<bool>('purge').onError((_, _) => false));
+    }
     try {
       final root = await _root();
       if (!await root.exists()) return;

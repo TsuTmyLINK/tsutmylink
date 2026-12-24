@@ -177,6 +177,9 @@ final class UnitDoc {
   String? get result => _str(_d['ket_qua']);
   bool get trashed => _d['xoa_luc'] != null;
 
+  /// Số tệp đính kèm (máy chủ đã nhận + ở máy này chưa gửi).
+  int get fileCount => (_d['tep'] is List ? (_d['tep']! as List).length : 0) + item.outgoing.length;
+
   List<UnitExtension> get extensions {
     final raw = _d['gia_han'];
     if (raw is! List) return const [];
@@ -410,7 +413,8 @@ final class UnitSnapshot {
       docs: docs,
       nudges: nudges,
       reminders: reminders,
-      unsent: await repo.unsentCount(),
+      unsent:
+          await repo.unsentCount() + docs.fold(0, (n, d) => n + d.item.outgoing.where((f) => f.code == null).length),
       rejections: await repo.rejections(),
       reminderConfig: units.isEmpty ? null : _str(units.first.data['cau_hinh_nhac']),
     );
@@ -429,6 +433,15 @@ final class UnitSnapshot {
   final List<UnitReminder> reminders;
   final int unsent;
   final List<UnitRejection> rejections;
+
+  /// Tệp bị máy chủ từ chối, kèm văn bản chứa nó.
+  Iterable<(UnitDoc, UnitOutgoingFile)> get rejectedFiles sync* {
+    for (final d in docs) {
+      for (final f in d.item.outgoing) {
+        if (f.code != null) yield (d, f);
+      }
+    }
+  }
 
   /// `don_vi.cau_hinh_nhac` (JSON) - lịch nhắc cục bộ dự phòng tính theo đúng cấu hình của đơn vị.
   final String? reminderConfig;
@@ -746,6 +759,35 @@ abstract final class UnitPermissions {
     }
     return out;
   }
+
+  /// Đính kèm tệp (`quyen.json` `them_tep`); văn bản phải đã có trên máy chủ.
+  static bool canAddFile(UnitPerson me, UnitDoc d) =>
+      !d.trashed &&
+      !d.item.localOnly &&
+      switch (me.role) {
+        UnitRole.leader => _leaderScope(me, d),
+        UnitRole.deptHead => me.dept != null && d.touchesDept(me.dept!),
+        UnitRole.clerk => true,
+        UnitRole.officer => d.handledBy(me.id),
+        _ => false,
+      };
+
+  /// Xoá tệp (`xoa_tep`): văn thư, lãnh đạo trong phạm vi; người khác chỉ tệp mình tải lên trong 24 giờ.
+  static bool canDeleteFile(
+    UnitPerson me,
+    UnitDoc d, {
+    required String uploader,
+    required int uploadedAtMs,
+    required DateTime now,
+  }) =>
+      !d.trashed &&
+      switch (me.role) {
+        UnitRole.leader => _leaderScope(me, d),
+        UnitRole.clerk => true,
+        UnitRole.deptHead || UnitRole.officer =>
+          uploader == me.id && now.millisecondsSinceEpoch - uploadedAtMs < const Duration(hours: 24).inMilliseconds,
+        _ => false,
+      };
 
   /// Đôn đốc (`quyen.json` `don_doc`: lãnh đạo trong phạm vi, trưởng bộ phận khi bộ phận mình chủ trì/phối hợp) văn bản đang làm, đã
   /// có trên máy chủ, không có lệnh đôn đốc đang chờ gửi. Người nhận chọn được tính riêng ([UnitSnapshot.nudgeTargets]).

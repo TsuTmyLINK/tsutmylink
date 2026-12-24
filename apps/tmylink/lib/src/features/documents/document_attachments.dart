@@ -281,6 +281,38 @@ class _AttachmentRow extends StatelessWidget {
   }
 }
 
+/// Kẹp giấy + số tệp đính kèm của một văn bản (ADR-0021); trình đọc màn hình đọc câu đầy đủ.
+class AttachmentMark extends StatelessWidget {
+  const AttachmentMark({required this.count, super.key});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final p = context.palette;
+    return Tooltip(
+      message: l.docsAttachmentCount(count),
+      child: Semantics(
+        label: l.docsAttachmentCount(count),
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.only(left: TsSpace.s1),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.attach_file, size: 16, color: p.textSecondary),
+              Text(
+                '$count',
+                style: TextStyle(fontSize: TsFontSize.xs, color: p.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Biểu tượng theo đuôi tệp.
 IconData attachmentIcon(String name) => switch (name.split('.').last.toLowerCase()) {
   'pdf' => Icons.picture_as_pdf_outlined,

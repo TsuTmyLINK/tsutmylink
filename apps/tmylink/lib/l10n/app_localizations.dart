@@ -4653,6 +4653,102 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tổng hợp văn bản quá hạn hôm nay'**
   String get uwInboxSummaryNoCount;
+
+  /// No description provided for @docsAttachmentCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp đính kèm'**
+  String docsAttachmentCount(int count);
+
+  /// No description provided for @errorUnitUnreachable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được từ máy chủ đơn vị. Kiểm tra mạng rồi thử lại.'**
+  String get errorUnitUnreachable;
+
+  /// No description provided for @uwFileAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đính kèm tệp'**
+  String get uwFileAdd;
+
+  /// No description provided for @uwFileHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'PDF tối đa 30 MB, Word/Excel 20 MB, ảnh JPG/PNG 10 MB. Người được xem văn bản sẽ xem được tệp.'**
+  String get uwFileHint;
+
+  /// No description provided for @uwFileWarnBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đính kèm văn bản mật, tối mật, tuyệt mật. Tệp được gửi lên máy chủ của đơn vị; mọi người được xem văn bản này đều mở được.'**
+  String get uwFileWarnBody;
+
+  /// No description provided for @uwFileQueued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đính kèm {count} tệp. Tệp được gửi khi có mạng.'**
+  String uwFileQueued(int count);
+
+  /// No description provided for @uwFileWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ gửi'**
+  String get uwFileWaiting;
+
+  /// No description provided for @uwFileOnDevice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có sẵn trên máy'**
+  String get uwFileOnDevice;
+
+  /// No description provided for @uwFileDeleting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ xoá'**
+  String get uwFileDeleting;
+
+  /// No description provided for @uwFileCancelOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thôi tải'**
+  String get uwFileCancelOpen;
+
+  /// No description provided for @uwFileDeleteBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tệp \"{name}\" khỏi văn bản? Mọi người trong đơn vị sẽ không mở được nữa.'**
+  String uwFileDeleteBody(String name);
+
+  /// No description provided for @uwFileErrRejected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy chủ không nhận tệp này: sai loại, hỏng hoặc có macro.'**
+  String get uwFileErrRejected;
+
+  /// No description provided for @uwFileErrQuota.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hết chỗ cho tệp của văn bản hoặc của đơn vị.'**
+  String get uwFileErrQuota;
+
+  /// No description provided for @uwRejectedFilesTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp máy chủ không nhận'**
+  String get uwRejectedFilesTitle;
+
+  /// No description provided for @uwBannerFilesDropped.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp chưa gửi đã bị bỏ vì bạn không còn được xem văn bản chứa tệp.'**
+  String uwBannerFilesDropped(int count);
+
+  /// No description provided for @uwGotIt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hiểu'**
+  String get uwGotIt;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
