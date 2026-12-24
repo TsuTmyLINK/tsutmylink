@@ -1,7 +1,6 @@
 package com.tsumind.tmylink
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
@@ -151,7 +150,7 @@ class MainActivity : FlutterFragmentActivity() {
                 try {
                     @Suppress("DEPRECATION")
                     startActivityForResult(intent, RequestCode.SAVE_FILE.code)
-                } catch (e: ActivityNotFoundException) {
+                } catch (e: RuntimeException) {
                     cancelSave()
                 }
             }

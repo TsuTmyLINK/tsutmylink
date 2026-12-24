@@ -1,7 +1,6 @@
 package com.tsumind.tmylink
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
@@ -64,7 +63,7 @@ class FileBridge(private val activity: Activity) {
         try {
             @Suppress("DEPRECATION")
             activity.startActivityForResult(intent, RequestCode.PICK_FILE.code)
-        } catch (e: ActivityNotFoundException) {
+        } catch (e: RuntimeException) {
             // Máy không có app chọn tệp (máy quản lý, DocumentsUI bị tắt): không giữ `pending`, lần sau còn bấm được.
             pending = null
             result.error("io", "máy không có app chọn tệp", null)
