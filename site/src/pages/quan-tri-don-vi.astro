@@ -11,7 +11,7 @@ import Trang from '../layouts/Trang.astro';
         <p>Trang này dành cho đơn vị tham gia thử. Bản tải công khai chưa có chế độ này.</p>
         <p>Khác với bản công khai (dữ liệu chỉ nằm trên máy của bạn), chế độ Đơn vị lưu văn bản trên máy chủ trung tâm. Trong thời gian thử chỉ dùng dữ liệu giả.</p>
       </div>
-      <p>Bạn làm mọi việc dưới đây ở trang quản trị, trong mục đơn vị của mình. Đường dẫn trang và quyền vào trang do TsuMIND cấp khi lập đơn vị.</p>
+      <p>Bạn làm mọi việc dưới đây ở trang quản trị, trong mục đơn vị của mình. Đường dẫn trang và quyền vào trang do TsuMIND cấp khi lập đơn vị. Quản trị đơn vị không xem được văn bản và không giao việc.</p>
 
       <h2 id="lap">1. Lập đơn vị</h2>
       <ol class="buoc">
@@ -33,9 +33,10 @@ import Trang from '../layouts/Trang.astro';
         <thead><tr><th scope="col">Tình huống</th><th scope="col">Việc cần làm</th></tr></thead>
         <tbody>
           <tr><th scope="row">Mất hoặc hỏng máy</th><td>Thu hồi máy đó, rồi cấp mã mới cho máy thay thế. Máy bị thu hồi mất quyền ngay và xoá dữ liệu đơn vị khi có mạng.</td></tr>
-          <tr><th scope="row">Nghi người khác dùng tài khoản</th><td>Khoá tài khoản trước. Xem nhật ký, thu hồi mọi máy lạ, rồi mới mở khoá. Mở khoá khi chưa thu hồi thì máy lạ vào lại được.</td></tr>
+          <tr><th scope="row">Nghi người khác dùng tài khoản</th><td>Khoá tài khoản trước. Xem nhật ký, thu hồi mọi máy lạ, rồi mới mở khoá. Mở khoá khi chưa thu hồi thì máy lạ vào lại được. Máy của chính người đó đã nối mạng trong lúc bị khoá thì cũng thu hồi rồi cấp mã mới; việc chưa gửi trên máy ấy sẽ mất.</td></tr>
+          <tr><th scope="row">Mất máy hoặc lộ tài khoản quản trị đơn vị</th><td>Báo TsuMIND ngay. Bạn không tự khoá hay thu hồi được tài khoản quản trị.</td></tr>
           <tr><th scope="row">Chuyển bộ phận, đổi việc</th><td>Sửa bộ phận và vai trò của tài khoản. Quyền đổi ngay, phần văn bản không còn được xem sẽ rời khỏi máy của họ khi máy có mạng.</td></tr>
-          <tr><th scope="row">Nghỉ việc</th><td>Giao lại văn bản đang xử lý cho người khác, thu hồi các máy, rồi khoá tài khoản.</td></tr>
+          <tr><th scope="row">Nghỉ việc</th><td>Báo lãnh đạo giao lại văn bản đang xử lý cho người khác trong app. Xong thì thu hồi các máy và khoá tài khoản.</td></tr>
         </tbody>
       </table></div>
 
