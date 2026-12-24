@@ -1041,8 +1041,7 @@ fn looks_confidential(row: &Row, secrecy_cols: &[usize]) -> bool {
         let v = header_key(row.cells.get(i).map_or("", String::as_str));
         !matches!(v.as_str(), "" | "thuong" | "khong" | "khong mat" | "0")
     });
-    marked
-        || row.cells.iter().any(|c| text_looks_confidential(c))
+    marked || row.cells.iter().any(|c| text_looks_confidential(c))
 }
 
 /// Một đoạn chữ có dấu hiệu văn bản mật - cùng luật máy chủ (`server/src/chuan-hoa.ts` `coDauHieuMat`). Dùng khi nhập bảng tính và

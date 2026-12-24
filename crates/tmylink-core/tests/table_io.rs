@@ -99,7 +99,13 @@ fn sinh_hat_giong_fuzz() {
 #[test]
 fn dau_hieu_mat_cung_luat_may_chu() {
     use tmylink_core::tabular::text_looks_confidential as mat;
-    for t in ["Độ mật: A", "TỐI  MẬT", "v/v tài liệu\nmật", "số 1/MẬT", "dấu Mật"] {
+    for t in [
+        "Độ mật: A",
+        "TỐI  MẬT",
+        "v/v tài liệu\nmật",
+        "số 1/MẬT",
+        "dấu Mật",
+    ] {
         assert!(mat(t), "{t}");
     }
     for t in ["", "đổi mật khẩu", "giữ bí mật đời tư", "mặt bằng"] {
