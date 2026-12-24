@@ -671,7 +671,36 @@ fn danh_sach_muc_zip_mo_ho_bi_tu_choi() {
     for i in ten {
         trung_ten[i + 12] = b't';
     }
-    assert!(validate("a.docx", &trung).is_ok());
+    // Tên phần của Office không phân biệt hoa thường: chỉ khác hoa thường cũng là trùng.
+    assert_eq!(validate("a.docx", &trung).err(), Some(AttachmentError::BadType));
+
+    // Hai tên không phải UTF-8 khác nhau (CP437) KHÔNG phải là trùng.
+    let mut cp437 = zip_of(&[
+        "[Content_Types].xml",
+        "word/document.xml",
+        "word/aQ.xml",
+        "word/bQ.xml",
+    ]);
+    for (ten, byte) in [(b"word/aQ.xml", 0x82_u8), (b"word/bQ.xml", 0x8A)] {
+        let vi_tri: Vec<usize> = (0..cp437.len() - ten.len())
+            .filter(|&i| &cp437[i..i + ten.len()] == ten)
+            .collect();
+        assert_eq!(vi_tri.len(), 2);
+        for i in vi_tri {
+            cp437[i + 5] = b'a';
+            cp437[i + 6] = byte;
+        }
+    }
+    assert!(validate("a.docx", &cp437).is_ok());
+
+    // Đầu mục cục bộ mang tên khác thư mục trung tâm.
+    let mut lech = zip_of(&["[Content_Types].xml", "word/document.xml", "word/vbaProjecT.txt"]);
+    let goc_ten = b"word/vbaProjecT.txt";
+    let vi_tri = lech.windows(goc_ten.len()).position(|w| w == goc_ten).unwrap();
+    assert!(validate("a.docx", &lech).is_ok());
+    lech[vi_tri..vi_tri + goc_ten.len()].copy_from_slice(b"word/vbaProject.bin");
+    assert_eq!(validate("a.docx", &lech).err(), Some(AttachmentError::BadType));
+
     assert_eq!(
         validate("a.docx", &trung_ten).err(),
         Some(AttachmentError::BadType)

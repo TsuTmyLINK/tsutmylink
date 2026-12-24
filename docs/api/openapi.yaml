@@ -186,17 +186,23 @@ paths:
         - { name: X-Van-Ban, in: header, required: true, schema: { $ref: "#/components/schemas/Id" } }
         - { name: X-Ten-Tep, in: header, required: true, schema: { type: string, maxLength: 600 } }
         - { name: X-Sha256, in: header, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+        - { name: Content-Length, in: header, required: true, schema: { type: integer, minimum: 1, maximum: 31457280 } }
       requestBody:
         required: true
         content:
           application/octet-stream:
             schema: { type: string, format: binary }
       responses:
-        "201": { description: Đã nhận }
+        "200": { description: "Tệp này đã nhận từ trước (`ket_qua: trung`)" }
+        "201": { description: "Đã nhận (`ket_qua: ap`, `ban_ghi` là văn bản kèm `tep[]`)" }
+        "400": { $ref: "#/components/responses/Loi" }
+        "401": { $ref: "#/components/responses/Loi" }
         "403": { $ref: "#/components/responses/Loi" }
         "404": { $ref: "#/components/responses/Loi" }
         "413": { $ref: "#/components/responses/Loi" }
         "422": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
+        "503": { $ref: "#/components/responses/Loi" }
     get:
       summary: Tải xuống tệp (kiểm quyền mỗi lần, kèm X-Sha256)
       responses:
@@ -205,7 +211,11 @@ paths:
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Loi" }
         "404": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
+        "500": { $ref: "#/components/responses/Loi" }
+        "503": { $ref: "#/components/responses/Loi" }
 components:
   securitySchemes:
     phien:
@@ -296,7 +306,7 @@ components:
       required: [loai, kieu, id, seq]
       properties:
         loai: { enum: [ban_ghi, thu_hoi, xoa] }
-        kieu: { enum: [don_vi, bo_phan, tai_khoan, thiet_bi, van_ban, gia_han, nhac, don_doc, tep] }
+        kieu: { enum: [don_vi, bo_phan, tai_khoan, van_ban, nhac, don_doc] }
         id: { type: string }
         version: { type: integer }
         seq: { type: integer }

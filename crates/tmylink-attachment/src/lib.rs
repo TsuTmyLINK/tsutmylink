@@ -385,9 +385,18 @@ fn zip_raw_names(b: &[u8]) -> Option<Vec<&[u8]>> {
         if p >= at || !b[p..].starts_with(b"PK\x01\x02") {
             return None;
         }
-        let name = u16_at(p + 28)?;
-        names.push(b.get(p + 46..p + 46 + name)?);
-        p += 46 + name + u16_at(p + 30)? + u16_at(p + 32)?;
+        let len = u16_at(p + 28)?;
+        let name = b.get(p + 46..p + 46 + len)?;
+        // Đầu mục cục bộ (trình đọc theo luồng dùng nó) phải mang cùng tên.
+        let local = u32_at(p + 42).filter(|&o| o < start)?;
+        if !b[local..].starts_with(b"PK\x03\x04")
+            || u16_at(local + 26)? != len
+            || b.get(local + 30..local + 30 + len)? != name
+        {
+            return None;
+        }
+        names.push(name);
+        p += 46 + len + u16_at(p + 30)? + u16_at(p + 32)?;
     }
     (p == at).then_some(names)
 }
@@ -395,17 +404,26 @@ fn zip_raw_names(b: &[u8]) -> Option<Vec<&[u8]>> {
 /// Office Open XML: thư mục trung tâm ZIP hợp lệ, có `[Content_Types].xml` + phần chính đúng loại; không có macro VBA,
 /// ActiveX, mục mã hoá; số mục và tổng cỡ giải nén khai báo có trần. Không giải nén byte nào.
 fn check_ooxml(b: &[u8], part: &str) -> Result<(), AttachmentError> {
+    let norm = |n: &str| n.to_ascii_lowercase().replace('\\', "/");
     let raw_names = b
         .starts_with(b"PK\x03\x04")
         .then(|| zip_raw_names(b))
         .flatten()
         .ok_or(AttachmentError::BadType)?;
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(b)).map_err(|_| AttachmentError::BadType)?;
-    // `zip` gộp mục trùng tên: trình đọc khác có thể lấy mục kia ⇒ không nhận.
-    if zip.len() != raw_names.len() {
+    // Tên phần của Office không phân biệt hoa thường; mục trùng tên thì mỗi trình đọc lấy một mục ⇒ không nhận.
+    // So trên byte gốc: tên không phải UTF-8 không bị gộp nhầm.
+    let unique: std::collections::HashSet<Vec<u8>> = raw_names
+        .iter()
+        .map(|n| {
+            n.iter()
+                .map(|&c| if c == b'\\' { b'/' } else { c.to_ascii_lowercase() })
+                .collect()
+        })
+        .collect();
+    if unique.len() != raw_names.len() || zip.len() != raw_names.len() {
         return Err(AttachmentError::BadType);
     }
-    let norm = |n: &str| n.to_ascii_lowercase().replace('\\', "/");
     let is_active = |n: &str| {
         n.ends_with("vbaproject.bin")
             || n.ends_with("vbadata.xml")

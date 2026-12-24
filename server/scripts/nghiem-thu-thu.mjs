@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomBytes, webcrypto } from 'node:crypto';
+import { createHash, randomBytes, webcrypto } from 'node:crypto';
 
 const GOC = 'https://api-thu-tmylink.tsumind.com';
 const BUCKET = 'tsutmylink-api-saoluu-thu';
@@ -184,5 +184,50 @@ const ddCt = await keoDonDoc(tb.ct);
 kiem(ddCt[0]?.du_lieu?.phan_hoi === 'Đã nhận (giả)' && typeof ddCt[0]?.du_lieu?.xem_luc === 'number', 'người đôn đốc thấy phản hồi + đã xem');
 kiem((await keoDonDoc(tb.vt)).length === 0, 'văn thư không thấy đôn đốc của người khác');
 
-console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A (staging): ${soLoi} mục TRƯỢT`);
+// ---------- TT6 mốc A2: tệp đính kèm ----------
+const pdf = (co) => {
+  const p = Buffer.alloc(co, 0x20);
+  randomBytes(32).toString('hex').split('').forEach((ch, i) => p.write(ch, 200 + i));
+  p.write('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n');
+  p.write('\n%%EOF\n', co - 7);
+  return p;
+};
+const bam = (x) => createHash('sha256').update(x).digest('hex');
+const guiTep = async (t, idTep, than, ten = 'báo cáo giả.pdf') => {
+  const r = await fetch(`${GOC}/v1/tep/${idTep}`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${t.phien}`, 'x-van-ban': vb4, 'x-ten-tep': encodeURIComponent(ten), 'x-sha256': bam(than) },
+    body: than,
+  });
+  return { status: r.status, j: await r.json() };
+};
+const taiTep = async (t, idTep) => {
+  const r = await fetch(`${GOC}/v1/tep/${idTep}`, { headers: { authorization: `Bearer ${t.phien}` } });
+  return { status: r.status, sha: r.headers.get('x-sha256'), than: Buffer.from(await r.arrayBuffer()) };
+};
+for (const t of [tb.vt, tb.ct, tb.cc]) await dangNhap(t);
+const tep6 = uuid7();
+const nho = pdf(100_000);
+const a6 = await guiTep(tb.cc, tep6, nho);
+kiem(a6.status === 201 && a6.j.ban_ghi?.tep?.[0]?.id === tep6, `công chức chủ trì tải tệp lên ⇒ ${a6.status}, văn bản kèm tệp`);
+kiem((await guiTep(tb.cc, tep6, nho)).j.ket_qua === 'trung', 'gửi lại cùng tệp ⇒ trung');
+const b6 = await taiTep(tb.vt, tep6);
+kiem(b6.status === 200 && b6.sha === bam(nho) && bam(b6.than) === bam(nho), 'văn thư tải về đúng từng byte');
+kiem((await guiTep(tb.cc, uuid7(), nho, 'a.docx')).j.loi === 'tep_bi_tu_choi', 'nội dung không khớp đuôi ⇒ tep_bi_tu_choi');
+const lon6 = uuid7();
+const lon = pdf(30 * 1024 * 1024);
+let luc = Date.now();
+const c6 = await guiTep(tb.cc, lon6, lon);
+kiem(c6.status === 201, `tải lên 30 MiB: ${c6.status} trong ${Date.now() - luc} ms`);
+luc = Date.now();
+const d6 = await taiTep(tb.ct, lon6);
+kiem(d6.status === 200 && bam(d6.than) === bam(lon), `tải xuống 30 MiB đúng băm trong ${Date.now() - luc} ms`);
+const [e6] = await lenh(tb.cc, { loai: 'xoa_tep', id: tep6 });
+kiem(e6?.ket_qua === 'ap' && e6.ban_ghi?.tep?.length === 1, 'người tải lên xoá tệp trong 24 giờ');
+kiem((await taiTep(tb.vt, tep6)).status === 404, 'tệp đã xoá ⇒ 404');
+const [f6] = await lenh(tb.vt, { loai: 'xoa_tep', id: lon6 });
+kiem(f6?.ket_qua === 'ap', 'văn thư xoá tệp 30 MiB (dọn khỏi R2 sau 30 ngày)');
+kiem((await goi(`/thu/don-vi/${dv}`)).j.trang_thai.chuoi_toan_ven === true, 'chuỗi kiểm toán toàn vẹn sau thao tác tệp');
+
+console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A (staging): ${soLoi} mục TRƯỢT`);
 process.exit(soLoi === 0 ? 0 : 1);

@@ -39,6 +39,7 @@ for (const [ten, c] of Object.entries(moiTruong)) {
   if (v.MOI_TRUONG !== ten) loi.push(`${ten}: vars.MOI_TRUONG phải là "${ten}"`);
   if (v.TEN_MIEN !== mienDung) loi.push(`${ten}: vars.TEN_MIEN phải là ${mienDung}`);
   // Khoá thử là secret của staging; KHÔNG BAO GIỜ khai ở vars (lộ trong cấu hình) và không có ở production.
+  if ('KEK_TEP' in v) loi.push(`${ten}: KEK_TEP không được nằm trong vars (chỉ secret)`);
   if ('KHOA_THU' in v) loi.push(`${ten}: KHOA_THU không được nằm trong vars (chỉ secret staging)`);
   if (!('SAO_LUU_NGUOI_NHAN' in v)) loi.push(`${ten}: thiếu vars.SAO_LUU_NGUOI_NHAN (khoá công khai age)`);
   if (v.SAO_LUU_NGUOI_NHAN && !KHOA_AGE.test(v.SAO_LUU_NGUOI_NHAN)) loi.push(`${ten}: SAO_LUU_NGUOI_NHAN phải là khoá CÔNG KHAI age (age1...), không bao giờ khoá riêng`);
@@ -47,7 +48,8 @@ for (const [ten, c] of Object.entries(moiTruong)) {
   if (c.durable_objects?.bindings?.length !== 2) loi.push(`${ten}: đúng hai binding Durable Object`);
   if (c.durable_objects?.bindings?.[1]?.class_name !== 'XuLyTep' || c.durable_objects.bindings[1].name !== 'XU_LY_TEP') loi.push(`${ten}: thiếu binding XU_LY_TEP ⇒ XuLyTep`);
   if (c.d1_databases?.length !== 1) loi.push(`${ten}: đúng một D1`);
-  if (c.r2_buckets?.length !== 1 || c.r2_buckets[0].binding !== 'SAO_LUU') loi.push(`${ten}: đúng một R2 SAO_LUU`);
+  if ((c.r2_buckets ?? []).map((r) => r.binding).join(',') !== 'SAO_LUU,TEP') loi.push(`${ten}: đúng hai R2 SAO_LUU, TEP`);
+  if (c.r2_buckets?.[0]?.bucket_name === c.r2_buckets?.[1]?.bucket_name) loi.push(`${ten}: tệp và bản sao lưu phải ở hai bucket (bucket sao lưu có vòng đời tự xoá)`);
   const rl = (c.ratelimits ?? []).map((r) => r.name).sort().join(',');
   if (rl !== 'RL_DON_VI,RL_IP,RL_KEO,RL_LENH,RL_TAI_KHOAN') loi.push(`${ten}: ratelimits phải có RL_IP, RL_LENH, RL_TAI_KHOAN, RL_DON_VI, RL_KEO`);
   // Sao lưu dùng Alarm của DO; cron tốn hạn mức 5 cron/tài khoản của gói Free và làm deploy hỏng nửa chừng.

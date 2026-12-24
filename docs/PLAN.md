@@ -1088,20 +1088,23 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 **Nghiệm thu**: lãnh đạo bấm Đôn đốc ⇒ điện thoại Android đang đóng app hiện thông báo trong < 10 giây (trên staging), trạng thái "đã tới" về
 máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonnet
 
-### Phase TT6 - Tệp đính kèm trên máy chủ - 🟡 mốc A1 đang làm (nhánh `tt6/moc-a-tep-may-chu`)
+### Phase TT6 - Tệp đính kèm trên máy chủ - 🟡 A1 ĐÃ GỘP (PR #174), mốc A2 đang làm (nhánh `tt6/moc-a2-luu-tep`)
 
 > Chia mốc: **A1** bộ kiểm dùng chung (crate `tmylink-attachment` + vỏ WASM), mã hoá theo khối, Durable Object tính toán `XuLyTep`, đường đo
 > `/thu/do-tep` ở staging (xác nhận tệp 30 MiB lọt hạn CPU gói Free TRƯỚC khi dựng phần còn lại; đo cả nhiều tệp song song - nhiều DO có thể
 > chung 128 MB, kết quả quyết định A2 dùng một `XuLyTep` mỗi đơn vị hay dùng chung có trần).
-> A2 phải có trước khi mở `PUT`: tốc độ tải lên tối thiểu, mỗi tài khoản một tệp đang gửi, hạn chờ trong hàng (rà độc lập PR #174, TB2). **A2** DEK/KEK, R2, `PUT`/`GET /v1/tep/{id}`,
+> A2 phải có trước khi mở `PUT`: tốc độ tải lên tối thiểu, mỗi thiết bị một tệp đang gửi, hạn chờ trong hàng (rà độc lập PR #174, TB2). **A2** DEK/KEK, R2, `PUT`/`GET /v1/tep/{id}`,
 > lệnh `xoa_tep`, trần đơn vị, đồng bộ loại `tep`, nghiệm thu staging. **B** lõi app: tải lên/xuống, bản đệm tệp mã hoá. **C** giao diện.
-> Không đạt hạn CPU ở A1 ⇒ dừng, trình chủ dự án phương án (Workers Paid hoặc hạ trần cỡ tệp).
+> **Số đo A1 trên staging (gói Free, 24/12/2026)**: 37/37 lượt tệp 30 MiB đạt (đơn lẻ 2,2-2,9 giây ở máy chủ; 4 tệp cùng lúc và 3 luồng × 10 tệp cũng
+> đạt), tệp nhỏ 41/42 (một `404` ngay sau deploy, 40 lượt sau không lặp lại - nhiều khả năng bản cũ còn phục vụ vài giây) ⇒ KHÔNG cần Workers Paid, giữ trần 30 MiB.
+> A2: danh sách tệp nhúng trong văn bản (không thêm loại đồng bộ); hai DO `XuLyTep` dùng chung cho mọi đơn vị vì các DO có thể chung 128 MB.
 
-- [ ] Dựng `attachment::validate` (Rust) sang WebAssembly cho Worker; tải lên theo luồng qua Worker, kiểm ADR-0017 ở máy chủ, mã hoá
+- [x] Dựng `attachment::validate` (Rust) sang WebAssembly cho Worker; tải lên theo luồng qua Worker, kiểm ADR-0017 ở máy chủ, mã hoá
   AES-256-GCM với DEK đơn vị bọc bởi KEK; trần đơn vị 5 GiB
 - [ ] Tải xuống kiểm quyền mỗi lần, giải mã theo luồng; bản đệm tệp trong kho mã hoá của app; mở bằng bản tạm như ADR-0016
+- [ ] Trang quản trị hiện dung lượng tệp đã dùng của đơn vị trên trần 5 GiB (ADR-0022 mục 2.8) - mốc C
 - [ ] Đưa từ nhánh DK2: `FileBridge.kt`/`FileRules.kt` + test (chọn tệp theo luồng, đọc cỡ trước), kẹp giấy ở bảng văn bản, dung lượng tệp
-- [ ] Máy chủ kiểm lại dấu hiệu độ mật ở trường và tên tệp (ADR-0022 mục 2.7)
+- [x] Máy chủ kiểm lại dấu hiệu độ mật ở trường và tên tệp (ADR-0022 mục 2.7)
 
 **Nghiệm thu**: tệp tải lên ở máy A mở được ở máy B có quyền, máy C không quyền nhận `403`; tệp sai loại bị máy chủ từ chối dù app bị sửa.
 **Mô hình**: Opus

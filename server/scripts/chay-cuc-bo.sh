@@ -11,5 +11,6 @@ thu_muc="$(mktemp -d)"
 trap 'rm -rf "$thu_muc"' EXIT
 npx wrangler d1 migrations apply tsutmylink-api-thu --local --env staging --persist-to "$thu_muc" >/dev/null
 exec_env=(npx wrangler dev --env staging --local --ip 127.0.0.1 --port "$cong" --persist-to "$thu_muc"
-  --var "KHOA_THU:test-khoa-thu-cuc-bo-khong-phai-bi-mat-0000")
+  --var "KHOA_THU:test-khoa-thu-cuc-bo-khong-phai-bi-mat-0000"
+  --var "KEK_TEP:1:$(printf "test-kek-gia-khong-phai-bi-mat00" | base64)")
 "${exec_env[@]}"

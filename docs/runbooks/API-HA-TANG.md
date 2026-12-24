@@ -19,6 +19,7 @@ Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Wor
 2. D1: `npx wrangler d1 create tsutmylink-api[-thu]` ⇒ điền `database_id` vào `server/wrangler.jsonc` (PR).
 3. R2: `npx wrangler r2 bucket create tsutmylink-api-saoluu[-thu]`; vòng đời
    `npx wrangler r2 bucket lifecycle add <bucket> het-han-<n>-ngay --expire-days <30 production | 14 staging> --force`. Không bật URL công khai.
+   Bucket tệp đính kèm `npx wrangler r2 bucket create tsutmylink-tep[-thu]`: KHÔNG đặt vòng đời (DO tự dọn), không URL công khai.
 4. Khoá age: production - **chủ dự án** tự sinh trên máy của mình (`age-keygen`), khoá riêng cất ngoại tuyến + kho bí mật, chỉ đưa khoá CÔNG KHAI
    (`age1…`) vào `vars.SAO_LUU_NGUOI_NHAN`. Staging - khoá riêng của staging ở `~/.config/tsumind/tsutmylink-api-thu.env` (`AGE_DANH_TINH_THU`, 600).
 5. `npm run build:wasm` (bộ kiểm tệp từ lõi Rust, cần target `wasm32-unknown-unknown`), rồi `node scripts/kiem-cau-hinh.mjs --deploy <production|staging>`
@@ -26,7 +27,10 @@ Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Wor
 6. `npx wrangler d1 migrations apply DB --remote [--env staging]` rồi `npx wrangler deploy [--env staging]`.
 7. Chỉ staging: `printf '%s' "$KHOA_THU" | npx wrangler secret put KHOA_THU --env staging` (giá trị từ tệp env, không in). **Production không
    bao giờ có `KHOA_THU`** (T62).
-8. CI tầng 0: Environment GitHub `staging` (chỉ nhánh `main`) chứa `CLOUDFLARE_API_TOKEN` (token CI riêng: Workers Scripts Edit, D1 Edit, Workers
+8. `KEK_TEP` (khoá chủ bọc khoá tệp, dong-bo.md mục 6): `printf '%s' "$KEK_TEP" | npx wrangler secret put KEK_TEP [--env staging]`. Staging - agent sinh,
+   lưu ở `~/.config/tsumind/tsutmylink-api-thu.env`. Production - **chủ dự án** sinh (`1:` + `openssl rand -base64 32`) và cất trong kho bí mật TRƯỚC
+   khi đặt: **mất KEK là mất mọi tệp đính kèm**, Cloudflare không cho đọc lại secret. Không đặt lại giá trị khác khi đã có tệp - xoay theo mục 7.
+9. CI tầng 0: Environment GitHub `staging` (chỉ nhánh `main`) chứa `CLOUDFLARE_API_TOKEN` (token CI riêng: Workers Scripts Edit, D1 Edit, Workers
    Routes Edit trên zone `tsumind.com`, hạn ≤ 30 ngày) + `CLOUDFLARE_ACCOUNT_ID`; bật biến repo `API_STAGING_DEPLOY_ENABLED=true`. Production:
    Environment `production` + `API_DEPLOY_ENABLED=true` chỉ sau bước 1-6 của production.
 
@@ -59,6 +63,9 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
 - **Production**: CHƯA có đường khôi phục (không có `/thu`). TT2 nối điểm cuối khôi phục vào trang quản trị (sau Cloudflare Access, ứng dụng
   nhạy 15 phút) gọi RPC của Worker API qua service binding; diễn tập khôi phục production là tiêu chí TT8 trước khi ra mắt.
 
+- Tệp đính kèm sau khôi phục: DO mới dùng lại đối tượng R2 cũ. Tệp gửi SAU thời điểm bản sao lưu còn ở bucket `tsutmylink-tep[-thu]` nhưng không có dòng
+  nào trỏ tới: liệt kê `<don_vi>/` ở bucket, đối chiếu cột `tep.khoa_r2`, giữ 30 ngày rồi xoá phần thừa.
+
 ## 6. Sự cố thường gặp
 
 | Hiện tượng | Nguyên nhân | Xử lý |
@@ -66,3 +73,10 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
 | Deploy báo `reached the Workers Free limit of 5 cron triggers` | Thêm lại `triggers.crons` | Bỏ cron (cổng cấu hình chặn); sao lưu dùng Alarm |
 | `/thu/*` trả 404 trên staging | Thiếu secret `KHOA_THU` hoặc ngắn hơn 32 ký tự | Đặt lại secret (mục 2 bước 7) |
 | Dòng `sao_luu` = `loi` | `SAO_LUU_NGUOI_NHAN` sai khuôn, R2/D1 lỗi | Xem log Worker (`su_kien: sao_luu_loi`, chỉ tên lỗi); sửa rồi chờ lượt kế hoặc gọi `/thu/sao-luu` (staging) |
+
+## 7. Xoay KEK của tệp
+
+1. Sinh khoá mới số kế tiếp; đặt `KEK_TEP` = `<mới>,<cũ>` (khoá mới ĐỨNG ĐẦU). Tệp cũ vẫn đọc được ngay.
+2. DEK của từng đơn vị tự bọc lại ở lần gửi/tải tệp kế tiếp; không mã hoá lại tệp nào.
+3. Chỉ bỏ khoá cũ sau khi mọi đơn vị đã bọc lại VÀ đã qua 30 ngày (bản sao lưu cũ còn DEK bọc bằng khoá cũ). Bỏ sớm ⇒ tệp trả `503 tam_ngung`;
+   đặt lại khoá cũ là hết, không mất dữ liệu.

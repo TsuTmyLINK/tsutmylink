@@ -22,6 +22,11 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **24/12 - TT6 mốc A1 ĐÃ GỘP (PR #174, `d45adde`), staging đo ĐẠT** (37/37 lượt 30 MiB trên gói Free ⇒ không cần Workers Paid; số đo ở PLAN TT6). Rà opus 5 lượt,
+  bắt được đường giấu macro qua EOCD (có từ trước) ⇒ bộ kiểm chung app + máy chủ đã siết; app đã cài chỉ có bản vá ở lần phát hành kế.
+  **Mốc A2 (nhánh `tt6/moc-a2-luu-tep`)**: `PUT`/`GET /v1/tep/{id}`, lệnh `xoa_tep`, DEK/KEK, R2 `tsutmylink-tep-thu` + secret `KEK_TEP` staging đã dựng.
+  👤 Production (khi dựng): chủ dự án tự sinh + cất `KEK_TEP` (runbook API-HA-TANG mục 2 điểm 8 - mất KEK là mất mọi tệp). **Bước kế: mốc B (lõi app).**
+
 - **24/12 - TT5 mốc B3c (Android chạy nền) ĐÃ GỘP (PR #172, `5e80fc7`)**: WorkManager 15 phút, khoá độc quyền bản đệm ở lõi Rust,
   plugin nội bộ kênh khoá thiết bị, `device_key.locked` (chi tiết PLAN TT5). Máy này không có JDK/NDK ⇒ Kotlin + APK chỉ kiểm ở CI. Rà sâu
   GitHub 24/12 lượt 2: 0 vi phạm (lượt trước báo thiếu `tsuguard` vì PATH không có `~/.cargo/bin`).
