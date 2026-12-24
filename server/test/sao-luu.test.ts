@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { lanNhacKe } from '../src/nhac';
 import type { DonVi } from '../src/don-vi';
-import { lanSaoLuuKe, maHoaLuong, ngayVietNam, taiNhieuPhan } from '../src/sao-luu';
+import { lanSaoLuuKe, maHoaLuong, nenGzip, ngayVietNam, taiNhieuPhan } from '../src/sao-luu';
 import { type Ban, banR2, dongGoi, khoiPhuc, khoiPhucGoi, moGoi, napBan, napGoi } from './ban-thu';
 import { denMocSaoLuu, goi, lenh, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
@@ -214,5 +214,67 @@ describe('sao lưu theo luồng (TT8)', () => {
     const bam = async (b: ArrayBuffer | Uint8Array<ArrayBuffer>) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].join();
     expect(o?.size).toBe(lon.length);
     expect(await bam(await (o as R2ObjectBody).arrayBuffer())).toBe(await bam(lon));
+  });
+
+  it('bản nén đúng nhưng sai cấu trúc ⇒ từ chối, DO sạch, hết lịch: thừa dòng sau kết thúc, thiếu bảng, đảo bảng, lệch cột, dòng quá dài', async () => {
+    const dv = await taoDonViGia();
+    const k = await saoLuu(dv.don_vi);
+    const giai = new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>;
+    const dong = (await new Response(luong(await banR2(k.khoa_r2)).pipeThrough(giai)).text()).trimEnd().split('\n');
+    const moc = dong.flatMap((d, i) => (d.startsWith('{"bang"') ? [i] : []));
+    const [b0 = 0, b1 = 0, b2 = 0] = moc;
+    const cuoi = dong.at(-1) ?? '';
+    const ca: [string, string[], RegExp][] = [
+      ['thừa', dong.concat('[1]'), /sau dòng kết thúc/],
+      ['thiếu bảng', dong.slice(0, moc.at(-1)).concat(cuoi), /thiếu bảng/],
+      ['đảo bảng', dong.slice(0, b0).concat(dong.slice(b1, b2), dong.slice(b0, b1), dong.slice(b2)), /sai thứ tự/],
+      ['lệch cột', dong.map((d, i) => (i === b0 ? d.replace('"cot":["', '"cot":["x') : d)), /cột bảng/],
+      ['dòng dài', [dong[0] ?? '', JSON.stringify(['x'.repeat(1_200_000)])], /quá dài/],
+    ];
+    const dich = env.DON_VI.get(env.DON_VI.idFromName(`thu-${uuid7()}`));
+    for (const [ten, ds, loi] of ca) {
+      const gz = new Uint8Array(await new Response(nenGzip(luong(new TextEncoder().encode(`${ds.join('\n')}\n`)))).arrayBuffer());
+      expect(await napGoi(dich, gz, k.bam, dv.don_vi), ten).toMatch(loi);
+      await runInDurableObject(dich, async (_o: DonVi, st) => {
+        expect(st.storage.sql.exec('SELECT count(*) AS n FROM tai_khoan').one()['n'], ten).toBe(0);
+        expect(await st.storage.getAlarm(), ten).toBeNull();
+      });
+    }
+  });
+
+  it('DO khởi động lại giữa lần nạp ⇒ Alarm xoá phần dở; đang nạp hoặc đã chốt thì Alarm không xoá', async () => {
+    const dv = await taoDonViGia();
+    const k = await saoLuu(dv.don_vi);
+    const gz = await banR2(k.khoa_r2);
+    const dich = env.DON_VI.get(env.DON_VI.idFromName(`thu-${uuid7()}`));
+    interface Trong {
+      dangNap: boolean;
+      chotNap?: () => void;
+      boNapDo?: () => Promise<void>;
+    }
+    const dem = () => runInDurableObject(dich, (_o: DonVi, st) => st.storage.sql.exec('SELECT count(*) AS n FROM tai_khoan').one()['n']);
+    // Giả lập chết đột ngột: không chốt, cũng không kịp dọn. `delete` trả về phương thức thật của lớp.
+    await runInDurableObject(dich, async (o: DonVi) => {
+      const t = o as unknown as Trong;
+      t.chotNap = () => {
+        throw new Error('chết giữa chừng');
+      };
+      t.boNapDo = () => Promise.reject(new Error('không kịp dọn'));
+      await expect(o.nhapSaoLuu(luong(gz), k.bam, dv.don_vi, 'x')).rejects.toThrow('chết giữa chừng');
+      delete t.chotNap;
+      delete t.boNapDo;
+      t.dangNap = true;
+    });
+    expect(await dem()).toBe(5);
+    expect(await runDurableObjectAlarm(dich)).toBe(true);
+    expect(await dem()).toBe(5);
+    await runInDurableObject(dich, (o: DonVi) => {
+      (o as unknown as Trong).dangNap = false;
+    });
+    expect(await runDurableObjectAlarm(dich)).toBe(true);
+    expect(await dem()).toBe(0);
+    expect(await napGoi(dich, gz, k.bam, dv.don_vi)).toBe('dat');
+    await runDurableObjectAlarm(dich);
+    expect(await dem()).toBe(5);
   });
 });

@@ -1132,7 +1132,8 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   cùng lúc: p95 1,1 giây. Nối lại 50 máy cùng lúc: p95 1,0 giây. Ảnh chụp đầu 50 máy cùng lúc: 190 giây ⇒ 19,5 giây sau khi bỏ truy vấn con thừa và
   nâng trang lên 2.000 bản ghi (730 ⇒ 286 yêu cầu, máy nặng nhất 18 MiB chưa nén). Sao lưu: 1,8 giây, tệp 3,9 MB (bản cũ ước 36 MB, không khôi phục được vì vượt trần).
   Hạn mức: nhập 20.000 văn bản ghi vài trăm nghìn dòng DO ⇒ đơn vị nhập sổ cũ lớn phải chia nhiều ngày hoặc dùng gói trả phí (Q5, O8)
-- [x] Sao lưu, khôi phục theo luồng (định dạng v2, `*.ndjson.gz.age`): cỡ đơn vị không còn bị chặn bởi bộ nhớ DO, trần 16 MiB và trần 8 MiB của trang quản trị
+- [x] Sao lưu, khôi phục theo luồng (định dạng v2, `*.ndjson.gz.age`): cỡ đơn vị không còn bị chặn bởi bộ nhớ DO, trần 16 MiB và trần 8 MiB của trang quản trị.
+  Hạn mức ghi gói Free vẫn chặn khôi phục đơn vị lớn ⇒ cần gói trả phí trước khi ra mắt (Q5, O8)
 - [ ] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (sổ tay sự cố mở rộng từ QT5)
 - [x] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (dựng DO ở lược đồ đó, nạp, kiểm băm, nâng); khôi phục mở thế hệ `seq` mới ⇒ con trỏ cũ
   bị `410` (25/12/2026, chỉ sửa máy chủ)

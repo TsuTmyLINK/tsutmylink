@@ -68,6 +68,8 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
 - **Production** (không có `/thu`): trang quản trị, mục đơn vị, chọn tệp `.ndjson.gz` đã giải mã (chỉ `chu`, phiên nhạy 15 phút, tối đa 95 MiB đã nén -
   đơn vị 20.000 văn bản khoảng 4 MB). Trình duyệt đọc đơn vị, ngày, băm rồi gửi nguyên tệp; máy chủ nạp theo luồng. Diễn tập khôi phục production là tiêu chí TT8 trước khi ra mắt.
 
+- **Hạn mức ghi**: khôi phục ghi lại mọi dòng của đơn vị. Gói Free cho 100.000 dòng ghi/ngày, đơn vị 20.000 văn bản cần vài trăm nghìn dòng ⇒ khôi phục
+  đơn vị lớn (kể cả diễn tập) PHẢI ở gói trả phí; hết hạn mức giữa chừng thì lần nạp hỏng và các đơn vị khác có thể cũng không ghi được tới hết ngày.
 - Bản sao lưu của lược đồ CŨ hơn máy chủ nạp được: DO mới dựng đúng lược đồ đó, nạp, kiểm băm, rồi nâng. Bản của lược đồ MỚI hơn máy chủ bị từ chối
   (đã lùi phiên bản Worker) ⇒ triển khai lại bản Worker mới trước khi khôi phục.
 - Chuyển định tuyến (`chuyen: true`) nâng `seq` và `version` văn bản thêm 1.000.000 ⇒ mọi thiết bị tải lại ảnh chụp một lần, không bỏ sót thay đổi; lệnh

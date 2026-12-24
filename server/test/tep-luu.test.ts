@@ -86,6 +86,22 @@ async function doiTuongR2(dv: DonViGia): Promise<string[]> {
 }
 
 describe('tải lên, tải xuống', () => {
+  it('ảnh chụp mang đủ tệp đính kèm, kể cả văn bản ở hai đầu và giữa một khối đọc', async () => {
+    const dv = await taoDonViGia();
+    const vb: string[] = [];
+    for (let i = 0; i < 5; i++) vb.push(await taoVb(dv));
+    vb.sort();
+    const co = new Map<string, string>();
+    for (const v of [vb[0] ?? '', vb[2] ?? '', vb[4] ?? '']) {
+      const id = uuid7();
+      expect((await taiLen(dv.tb.cong_chuc_a, v, { id, than: pdf(2000) })).status).toBe(201);
+      co.set(v, id);
+    }
+    const anh = await (await goi('/v1/anh-chup', undefined, { khoa: await phienCua(dv.tb.cong_chuc_a) })).json<{ ban_ghi: { id: string; kieu: string; du_lieu: { tep?: { id: string }[] } }[] }>();
+    const thay = anh.ban_ghi.filter((b) => b.kieu === 'van_ban').map((b) => [b.id, (b.du_lieu.tep ?? []).map((t) => t.id)]);
+    expect(thay).toEqual(vb.map((v) => [v, co.has(v) ? [co.get(v)] : []]));
+  });
+
   it('công chức xử lý gửi tệp nhiều khối ⇒ người thấy văn bản tải về đúng từng byte; người ngoài phạm vi nhận 404', async () => {
     const dv = await taoDonViGia();
     const vb = await taoVb(dv);

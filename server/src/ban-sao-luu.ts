@@ -22,7 +22,7 @@ export type DongBan = { loai: 'dau'; dau: DauBan } | { loai: 'bang'; ten: string
 
 // Trần sau giải nén (chống bom nén) và trần một dòng: dòng lớn nhất là một văn bản, các trường chữ đã có trần riêng.
 const TRAN_TONG = 1024 * 1024 * 1024;
-const TRAN_DONG = 4 * 1024 * 1024;
+const TRAN_DONG = 1024 * 1024;
 
 const MA_HOA = new TextEncoder();
 
@@ -78,7 +78,9 @@ function phanTich(chu: string): DongBan {
 export async function* docBan(luong: ReadableStream<Uint8Array>): AsyncGenerator<DongBan, void> {
   const doc = luong.pipeThrough(new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>).getReader();
   const giai = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-  let du = '';
+  // Phần đầu của dòng chưa trọn, giữ thành nhiều mảnh: chỉ tìm `\n` trong mảnh mới, dòng dài không bị quét lại từ đầu.
+  let du: string[] = [];
+  let dai = 0;
   let tong = 0;
   try {
     for (;;) {
@@ -92,13 +94,22 @@ export async function* docBan(luong: ReadableStream<Uint8Array>): AsyncGenerator
       }
       tong += k.value?.byteLength ?? 0;
       if (tong > TRAN_TONG) return hong('bản sao lưu quá lớn');
-      const manh = (du + them).split('\n');
-      du = manh.pop() ?? '';
-      if (du.length > TRAN_DONG) return hong('bản sao lưu có dòng quá dài');
-      for (const m of manh) yield phanTich(m);
+      const manh = them.split('\n');
+      const cuoi = manh.pop() ?? '';
+      for (const m of manh) {
+        if (dai + m.length > TRAN_DONG) return hong('bản sao lưu có dòng quá dài');
+        du.push(m);
+        const dong = du.join('');
+        du = [];
+        dai = 0;
+        yield phanTich(dong);
+      }
+      if (cuoi !== '') du.push(cuoi);
+      dai += cuoi.length;
+      if (dai > TRAN_DONG) return hong('bản sao lưu có dòng quá dài');
       if (k.done) break;
     }
-    if (du !== '') return hong('bản sao lưu bị cụt');
+    if (dai > 0) return hong('bản sao lưu bị cụt');
   } finally {
     // Dừng sớm (lỗi ở bên đọc) ⇒ thôi nhận phần còn lại.
     await doc.cancel().catch(() => undefined);

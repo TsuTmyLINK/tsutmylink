@@ -771,7 +771,7 @@ async function dinhTuyen(req: Request, env: Env, dt: DanhTinhAccess): Promise<Ke
   const ghiYeuCau = req.method === 'POST';
   if (!ghiYeuCau && req.method !== 'GET') return { res: json({ loi: 'phuong-thuc' }, 405), ma: 'phuong-thuc' };
   if (ghiYeuCau && !kiemCsrf(req, `https://${env.TEN_MIEN}`)) return { res: json({ loi: 'csrf' }, 403), ma: 'csrf' };
-  // Đọc xong thân TRƯỚC, rồi mới lấy giờ (giữ thân lại không kéo dài được cửa sổ 15 phút).
+  // Đọc xong thân TRƯỚC, rồi mới lấy giờ (giữ thân lại không kéo dài được cửa sổ 15 phút). Ngoại lệ: tệp khôi phục, xem dưới và T63.
   // Khôi phục đơn vị (đường nhạy, chỉ `chu` còn phiên nhạy) gửi bản sao lưu nén: thân KHÔNG đọc ở đây mà chuyển nguyên luồng cho máy chủ đơn vị,
   // sau khi mọi bước kiểm danh tính, tần suất, băm hành động đã qua (`khoiPhuc`). Mọi trường hợp khác giữ trần 16 KiB.
   const laTep = ghiYeuCau && laNhay && RE_KHOI_PHUC.test(duong) && req.headers.get('content-type') === KIEU_BAN && (await coTheKhoiPhuc(env, dt));

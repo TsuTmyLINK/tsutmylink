@@ -139,6 +139,9 @@ const TRUONG_GIAO_PHAM_VI = ['bo_phan_chu_tri', 'nguoi_chu_tri', 'han_xu_ly', 'k
 // Số dòng mỗi khối khi xuất và nạp bản sao lưu; số lần xuất lại khi dữ liệu đổi giữa chừng.
 const KHOI_BAN = 500;
 const LAN_SAO_LUU = 5;
+// Nạp bản sao lưu: xả xuống SQLite khi đủ chừng này ký tự; quá hạn mà chưa chốt (DO khởi động lại giữa chừng) thì Alarm xoá phần dở.
+const KHOI_NAP_KY_TU = 2_000_000;
+const HAN_NAP_MS = 3600 * 1000;
 // Khoảng nhảy của seq và version mỗi lần khôi phục (`apAnNinh`).
 const BIEN_THE_HE = 1_000_000;
 // Cột tài khoản đi qua đồng bộ (danh sách TRẮNG - cột thêm sau không tự lộ); cột chỉ quản trị còn bị chieuTaiKhoan bỏ với vai trò khác.
@@ -380,6 +383,11 @@ export class DonVi extends DurableObject<Env> {
   // Lịch nào tới hạn thì chạy lịch đó; đặt mốc kế + Alarm trong `finally`: lỗi bất ngờ không làm đơn vị mất sao lưu/nhắc vĩnh viễn. DO bị bỏ
   // (khôi phục sang DO khác, diễn tập) ⇒ xoá hẳn Alarm, không sao lưu, không nhắc (thiết bị không còn nối tới DO này).
   override async alarm(): Promise<void> {
+    if (this.metaSo('nap_han') !== null) {
+      if (this.dangNap) await this.ctx.storage.setAlarm(Date.now() + HAN_NAP_MS);
+      else await this.boNapDo();
+      return;
+    }
     let boQua = this.daThoiSaoLuu();
     try {
       const bay = Date.now();
@@ -2197,20 +2205,36 @@ export class DonVi extends DurableObject<Env> {
     if (this.dangNap || this.seqHienTai() !== 0 || this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n > 0) throw new Error('NAP: DO đích không rỗng');
     this.dangNap = true;
     try {
+      this.ghiMeta('nap_han', Date.now() + HAN_NAP_MS);
+      await this.ctx.storage.setAlarm(Date.now() + HAN_NAP_MS);
       const dau = await this.napDong(luong, bamKhai, donVi);
       this.ctx.storage.transactionSync(() => {
         this.chotNap(dau, bamKhai, doTen);
+        this.sql.exec("DELETE FROM _meta WHERE khoa = 'nap_han'");
       });
     } catch (e) {
-      this.ctx.storage.transactionSync(() => {
-        dungLaiLuocDo(this.sql, LUOC_DO.length);
-      });
+      // Dọn hỏng (vd. hết hạn mức ghi) ⇒ vẫn trả lỗi GỐC; Alarm đã đặt sẽ dọn lại.
+      try {
+        await this.boNapDo();
+      } catch (d) {
+        console.error(JSON.stringify({ su_kien: 'don_nap_loi', don_vi: donVi, loi: d instanceof Error ? d.name : 'khac' }));
+      }
       throw e;
     } finally {
       this.dangNap = false;
     }
     await this.datLich(true);
     return this.trangThai();
+  }
+
+  // Xoá mọi thứ một lần nạp dở để lại, trở về DO rỗng không còn lịch. Chỉ làm khi có `nap_han` (đặt lúc bắt đầu nạp vào DO rỗng, gỡ lúc chốt).
+  private async boNapDo(): Promise<void> {
+    if (this.metaSo('nap_han') === null) return;
+    this.ctx.storage.transactionSync(() => {
+      dungLaiLuocDo(this.sql, LUOC_DO.length);
+      this.sql.exec("DELETE FROM _meta WHERE khoa IN ('nap_han', 'sao_luu_ke', 'nhac_ke')");
+    });
+    await this.ctx.storage.deleteAlarm();
   }
 
   private async napDong(luong: ReadableStream<Uint8Array>, bamKhai: string, donVi: string): Promise<DauBan> {
@@ -2221,11 +2245,13 @@ export class DonVi extends DurableObject<Env> {
     let ten = '';
     let cot: string[] = [];
     let cho: O[][] = [];
+    let kyTu = 0;
     const xa = (): void => {
       if (cho.length === 0) return;
       const cau = `INSERT INTO ${ten} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`;
       const lo = cho;
       cho = [];
+      kyTu = 0;
       this.ctx.storage.transactionSync(() => {
         for (const o of lo) this.sql.exec(cau, ...o);
       });
@@ -2260,7 +2286,8 @@ export class DonVi extends DurableObject<Env> {
       } else if (d.loai === 'dong') {
         if (ten === '' || d.o.length !== cot.length) throw new Error(`NAP: dòng bảng ${ten} sai số cột`);
         cho.push(d.o);
-        if (cho.length >= KHOI_BAN) xa();
+        for (const x of d.o) if (typeof x === 'string') kyTu += x.length;
+        if (cho.length >= KHOI_BAN || kyTu >= KHOI_NAP_KY_TU) xa();
       } else if (d.loai === 'het') {
         xa();
         if (conLai.length > 0) throw new Error(`NAP: thiếu bảng ${conLai[0] ?? ''}`);
