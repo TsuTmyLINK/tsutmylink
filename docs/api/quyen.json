@@ -31,6 +31,13 @@
     "tep": "Theo văn bản chứa tệp: thấy văn bản ⇒ thấy và tải được tệp.",
     "tien_do": "Theo văn bản.",
     "gia_han": "Theo văn bản.",
+    "lich_su": {
+      "quan_tri": [],
+      "lanh_dao": ["lanh_dao_pham_vi"],
+      "truong_bo_phan": ["bo_phan", "xu_ly"],
+      "van_thu": ["moi"],
+      "cong_chuc": ["xu_ly"]
+    },
     "nhac": {
       "quan_tri": [],
       "lanh_dao": ["nguoi_nhan"],

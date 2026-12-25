@@ -1175,12 +1175,16 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 > **Phase VB1 bản chế độ Trên máy (lập 10/12/2026) đã thay bằng VB1 chế độ Đơn vị ở trên** (ADR-0023: thùng rác nằm ở máy chủ). Mục "xuất các dòng đã chọn" chuyển sang VB3.
 
-### Phase VB2 - Sổ văn bản: lịch sử sửa từng văn bản
+### Phase VB2 - Lịch sử sửa từng văn bản (chế độ Đơn vị, ADR-0024)
 
-- [ ] Nhật ký thay đổi trên máy (trường, giá trị cũ/mới, thời điểm, thiết bị), nằm trong cơ sở dữ liệu mã hoá, có giới hạn dung lượng
-- [ ] Xem ở biểu mẫu văn bản; quyết trong ADR việc đồng bộ và sao lưu nhật ký
+> Thay bản kế hoạch 10/12/2026 (nhật ký trên từng máy): có máy chủ thì lịch sử ghi ở máy chủ, đủ và giống nhau cho mọi người.
 
-**Nghiệm thu**: test lõi + giao diện; xoá hẳn văn bản thì xoá cả nhật ký. **Mô hình**: Opus → Sonnet
+- [x] ADR-0024, THREAT_MODEL T71 trước mã (25/12/2026)
+- [x] Mốc A - máy chủ: bảng `lich_su` (lược đồ V9) ghi cùng giao dịch với mỗi lần đổi, `GET /v1/lich-su`, xoá hẳn thì xoá theo; `lich-su.test.ts`, `xam-nhap.test.ts`
+- [ ] Mốc B - app: xem lịch sử ở chi tiết văn bản (ai, lúc nào, trường nào, cũ và mới), chỉ khi có mạng, không lưu vào máy
+- [ ] Nghiệm thu staging
+
+**Nghiệm thu**: test máy chủ + giao diện; xoá hẳn văn bản thì mất cả lịch sử. **Mô hình**: Opus → Sonnet
 
 ### Phase VB3 - In / xuất sổ đăng ký văn bản đến, đi
 
