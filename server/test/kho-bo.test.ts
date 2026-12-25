@@ -73,6 +73,27 @@ describe('kho bị bỏ', () => {
     expect(await lich(cu)).not.toBeNull();
   });
 
+  it('kho mới chỉ có bản sao lưu đã cũ (các lượt gần đây hỏng) ⇒ không xoá', async () => {
+    const { dv, cu, moi } = await daChuyen();
+    await saoLuuMoi(moi);
+    await env.DB.prepare('UPDATE sao_luu SET luc = luc - ? WHERE don_vi = ?').bind(3 * NGAY, dv.don_vi).run();
+    await lui(cu, 40);
+    await chuong(cu);
+    expect(await soVanBan(cu)).toBeGreaterThan(0);
+  });
+
+  it('D1 bị trỏ ngược về kho cũ ⇒ kho mới (dữ liệu mới nhất) không tự xoá dù kho cũ sao lưu đạt', async () => {
+    const { dv, cu, moi } = await daChuyen();
+    await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(cu, dv.don_vi).run();
+    await saoLuuMoi(cu);
+    await denMocSaoLuu(kho(moi));
+    await chuong(moi);
+    await lui(moi, 40);
+    await chuong(moi);
+    expect(await soVanBan(moi)).toBeGreaterThan(0);
+    expect(await lich(moi)).not.toBeNull();
+  });
+
   it('người vận hành trỏ đơn vị về lại kho cũ ⇒ không xoá, chạy lịch sao lưu lại', async () => {
     const { dv, cu, moi } = await daChuyen();
     await saoLuuMoi(moi);

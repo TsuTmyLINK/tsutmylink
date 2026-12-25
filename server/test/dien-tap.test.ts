@@ -131,8 +131,8 @@ describe('diễn tập sự cố đơn vị', () => {
     }
     const doNap = await env.DB.prepare('SELECT do_ten FROM nap_do WHERE don_vi = ?').bind(dv.don_vi).first<string>('do_ten');
     const moi = stubDonVi(env, doNap ?? '');
-    await runInDurableObject(moi, (o: DonVi) => {
-      o.nhanLuot('hai');
+    await runInDurableObject(moi, async (o: DonVi) => {
+      await o.nhanLuot('hai');
       expect(() => o.apAnNinh(anhCu, 'mot')).toThrow('đã có thay đổi');
     });
     expect(await khoiPhuc(dv, ban)).toMatchObject({ do_ten: doNap, da_chuyen: true, thu_hoi_het: true, so_may_can_ma: 5 });

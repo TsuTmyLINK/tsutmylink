@@ -4,7 +4,7 @@
 tài liệu kỹ thuật cho hồ sơ cấp độ an toàn hệ thống thông tin của đơn vị. Bên kiểm soát dữ liệu là **đơn vị sử dụng**; TsuMIND vận hành máy chủ
 là **bên xử lý**. Sửa tệp này cùng lúc với mọi thay đổi lược đồ ở `docs/api/dong-bo.md`.
 Căn cứ và tài liệu nháp: `docs/phap-ly/`. Dữ liệu đã xoá còn trong bản sao lưu và
-bản khôi phục theo thời điểm của Cloudflare tối đa 30 ngày. Kho cũ sau một lần khôi phục (và nơi nạp thử) giữ 30 ngày để đối chiếu rồi tự xoá sạch; tới lúc đó họ tên đã xoá ở kho mới vẫn còn ở kho cũ. Chỗ ghi **chưa làm** là quy tắc đã chốt nhưng mã chưa có (đối chiếu 25/12/2026); phải xong trước dữ liệu thật
+bản khôi phục theo thời điểm của Cloudflare tối đa 30 ngày. Kho cũ sau một lần khôi phục (và nơi nạp thử) giữ 30 ngày để đối chiếu rồi tự xoá sạch, cộng tối đa 30 ngày ở bản khôi phục theo thời điểm: họ tên đã xoá ở kho mới có thể còn ở kho cũ tới khoảng 60 ngày, lâu hơn khi kho mới chưa sao lưu được. Chỗ ghi **chưa làm** là quy tắc đã chốt nhưng mã chưa có (đối chiếu 25/12/2026); phải xong trước dữ liệu thật
 (PLAN TT8).
 
 ## 1. Dữ liệu trên máy chủ

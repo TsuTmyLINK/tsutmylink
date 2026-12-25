@@ -65,9 +65,12 @@ thử bản sao lưu bị sửa. Mỗi lần chạy để lại một đơn vị
 
 Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO MỚI, kiểm băm trước và sau, đổi định tuyến là bước riêng; DO cũ giữ 30 ngày để đối chiếu.
 
-- Quá 30 ngày kể từ đêm sao lưu đầu tiên sau khi chuyển, DO cũ và DO nạp thử tự xoá sạch, chỉ khi D1 xác nhận đơn vị đang ở DO khác và DO đó đã có bản sao lưu đạt.
+- Quá 30 ngày kể từ đêm sao lưu đầu tiên sau khi chuyển, DO cũ và DO nạp thử tự xoá sạch, chỉ khi D1 xác nhận đơn vị đang ở DO khác và DO đó
+  có bản sao lưu đạt trong 2 ngày gần nhất với `seq` không thấp hơn DO sắp xoá. Không đủ thì giữ và hỏi lại mỗi ngày.
   Việc rơi giữa mốc sao lưu và lúc chuyển (kể cả nhật ký kiểm toán đoạn đó) chỉ còn ở DO cũ: cần giữ lâu hơn thì phải đối chiếu, xuất ra trong 30 ngày này.
-  Muốn hoãn: trỏ lại đơn vị là cách duy nhất để dừng hẳn; DO bị bỏ từ trước bản này không có lịch nên không tự xoá (chỉ có ở staging).
+- Quay lui D1 (Time Travel) thì kiểm `don_vi.do_ten` của MỌI đơn vị ngay sau đó: nhật ký `don_vi.khoi_phuc` của trang quản trị ghi tên DO đúng. Trỏ về DO đã tự xoá thì
+  app nhận `tam_ngung` (không mất bản đệm), trỏ lại DO đúng là chạy tiếp.
+- DO bị bỏ từ trước bản này không có lịch nên không tự xoá (chỉ có ở staging).
 
 - **Staging / diễn tập**: như `nghiem-thu-thu.mjs` - tải bản `.ndjson.gz.age`, `age -d` ở máy (ra tệp `.ndjson.gz`, KHÔNG cần giải nén),
   `POST /thu/khoi-phuc?don_vi=…&bam=…` thân `application/gzip` (`&chuyen=1` đổi định tuyến sang DO mới).
