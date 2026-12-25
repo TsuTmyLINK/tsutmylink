@@ -297,6 +297,15 @@ void main() {
     h.e.emit(UnitEventKind.offline, code: 'mang', retryMs: BigInt.from(4000));
     await _flush();
     expect(h.repo.status, const UnitStatus(UnitPhase.offline, code: 'mang', retryIn: Duration(seconds: 4)));
+    // Báo hoãn tới trước `online` (lõi gửi lệnh trước khi mở WebSocket) ⇒ không được mất khi trạng thái nối đổi.
+    h.e.emit(UnitEventKind.sendPaused, retryMs: BigInt.from(3600000));
+    h.e.emit(UnitEventKind.online);
+    await _flush();
+    expect(h.repo.sendPaused, const Duration(hours: 1));
+    expect(h.repo.status.phase, UnitPhase.online);
+    h.e.emit(UnitEventKind.sendResumed);
+    await _flush();
+    expect(h.repo.sendPaused, isNull);
     final r0 = h.repo.revision;
     h.e.emit(UnitEventKind.dataChanged);
     h.e.emit(UnitEventKind.commandRejected, code: 'xung_dot');

@@ -323,6 +323,10 @@ final class UnitRepository extends ChangeNotifier {
   String? get lastSignError => _lastSignError;
   String? _lastSignError;
 
+  /// Máy chủ báo gửi quá nhiều: thời gian tới lần tự gửi lại; null khi gửi bình thường. Độc lập với [status]: kết nối vẫn mở.
+  Duration? get sendPaused => _sendPaused;
+  Duration? _sendPaused;
+
   /// Tăng mỗi khi bản đệm hoặc hàng đợi lệnh đổi.
   int get revision => _revision;
 
@@ -332,6 +336,12 @@ final class UnitRepository extends ChangeNotifier {
   void _set(UnitStatus s) {
     if (_disposed || s == _status) return;
     _status = s;
+    notifyListeners();
+  }
+
+  void _setSendPaused(Duration? d) {
+    if (_disposed || d == _sendPaused) return;
+    _sendPaused = d;
     notifyListeners();
   }
 
@@ -367,6 +377,7 @@ final class UnitRepository extends ChangeNotifier {
       return _set(const UnitStatus(UnitPhase.failed, code: 'unit.db_key_missing'));
     }
     _halt = null;
+    _sendPaused = null;
     _set(const UnitStatus(UnitPhase.connecting));
     final UnitEngine engine;
     try {
@@ -446,6 +457,10 @@ final class UnitRepository extends ChangeNotifier {
       case rust.UnitEventKind.dataChanged || rust.UnitEventKind.commandRejected || rust.UnitEventKind.fileRejected:
         _droppedFiles += e.filesDropped;
         _bump();
+      case rust.UnitEventKind.sendPaused:
+        _setSendPaused(Duration(milliseconds: e.retryMs?.toInt() ?? 0));
+      case rust.UnitEventKind.sendResumed:
+        _setSendPaused(null);
       case rust.UnitEventKind.revoked:
         _halt = const UnitStatus(UnitPhase.revoked);
       case rust.UnitEventKind.replaced:

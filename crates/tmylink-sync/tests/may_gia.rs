@@ -404,6 +404,8 @@ async fn qua_nhieu_lenh_van_nhan_thay_doi() {
     );
     t.dk.voi_ban_dem(|bd| bd.them_lenh("cap_nhat_van_ban", Some(&a.id), Some(1), Map::new()))
         .unwrap();
+    // Người dùng phải biết việc đang nằm chờ, kể cả khi kết nối vẫn tốt.
+    t.cho(|s| *s == SuKien::HoanGui(Duration::from_secs(60))).await;
     t.cho(|s| *s == SuKien::KetNoi(TrangThai::TrucTuyen)).await;
     timeout(Duration::from_secs(5), async {
         while t.ids().len() < 2 {
@@ -420,6 +422,7 @@ async fn qua_nhieu_lenh_van_nhan_thay_doi() {
         "{:?}",
         truoc.elapsed()
     );
+    t.cho(|s| *s == SuKien::HetHoanGui).await;
     assert_eq!(t.may.dem("/v1/lenh"), 2);
     assert_eq!(t.may.dem("WS "), 1);
     t.dung_va_cho().await.unwrap();

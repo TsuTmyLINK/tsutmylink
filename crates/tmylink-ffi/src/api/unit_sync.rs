@@ -353,6 +353,10 @@ pub enum UnitEventKind {
     CommandRejected,
     /// Tệp chờ gửi `key` bị máy chủ từ chối hẳn với `code` (nằm trong [`UnitSync::pending_files`]).
     FileRejected,
+    /// Máy chủ báo gửi quá nhiều: lệnh nằm lại trong hàng, tự gửi lại sau `retry_ms`. Kết nối vẫn mở.
+    SendPaused,
+    /// Hết hoãn: hàng lệnh đã gửi được trở lại.
+    SendResumed,
     /// Thiết bị/tài khoản bị thu hồi - luôn theo sau bởi `Stopped`; xem đầu module.
     Revoked,
     /// Thiết bị mở kết nối mới ở nơi khác: dừng, không tự nối lại.
@@ -370,7 +374,7 @@ pub struct UnitEvent {
     pub code: Option<String>,
     /// Khoá lệnh (`CommandRejected`) hoặc mã tệp (`FileRejected`).
     pub key: Option<String>,
-    /// Chờ trước lần thử kế, mili-giây (`Offline`).
+    /// Chờ trước lần thử kế, mili-giây (`Offline`, `SendPaused`).
     pub retry_ms: Option<u64>,
     /// Số bản ghi thêm/thay (`DataChanged`).
     pub updated: u32,
@@ -420,6 +424,11 @@ impl From<SuKien> for UnitEvent {
                 e.key = Some(id);
                 e.code = Some(ma_loi);
             }
+            SuKien::HoanGui(cho) => {
+                e.kind = UnitEventKind::SendPaused;
+                e.retry_ms = Some(u64::try_from(cho.as_millis()).unwrap_or(u64::MAX));
+            }
+            SuKien::HetHoanGui => e.kind = UnitEventKind::SendResumed,
             SuKien::ThuHoi => e.kind = UnitEventKind::Revoked,
             SuKien::BiThayThe => e.kind = UnitEventKind::Replaced,
             SuKien::Loi(ma) => {
@@ -1053,7 +1062,10 @@ mod tests {
             (e.kind, e.key.as_deref(), e.code.as_deref()),
             (UnitEventKind::CommandRejected, Some("k"), Some("xung_dot"))
         );
+        let e: UnitEvent = SuKien::HoanGui(Duration::from_secs(3600)).into();
+        assert_eq!((e.kind, e.retry_ms), (UnitEventKind::SendPaused, Some(3_600_000)));
         for (s, k) in [
+            (SuKien::HetHoanGui, UnitEventKind::SendResumed),
             (SuKien::ThuHoi, UnitEventKind::Revoked),
             (SuKien::BiThayThe, UnitEventKind::Replaced),
             (SuKien::KetNoi(TrangThai::TrucTuyen), UnitEventKind::Online),

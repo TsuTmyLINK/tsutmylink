@@ -7524,9 +7524,11 @@ impl SseDecode for crate::api::unit_sync::UnitEventKind {
             4 => crate::api::unit_sync::UnitEventKind::DataChanged,
             5 => crate::api::unit_sync::UnitEventKind::CommandRejected,
             6 => crate::api::unit_sync::UnitEventKind::FileRejected,
-            7 => crate::api::unit_sync::UnitEventKind::Revoked,
-            8 => crate::api::unit_sync::UnitEventKind::Replaced,
-            9 => crate::api::unit_sync::UnitEventKind::Error,
+            7 => crate::api::unit_sync::UnitEventKind::SendPaused,
+            8 => crate::api::unit_sync::UnitEventKind::SendResumed,
+            9 => crate::api::unit_sync::UnitEventKind::Revoked,
+            10 => crate::api::unit_sync::UnitEventKind::Replaced,
+            11 => crate::api::unit_sync::UnitEventKind::Error,
             _ => unreachable!("Invalid variant for UnitEventKind: {}", inner),
         };
     }
@@ -9641,9 +9643,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::unit_sync::UnitEventKind {
             Self::DataChanged => 4.into_dart(),
             Self::CommandRejected => 5.into_dart(),
             Self::FileRejected => 6.into_dart(),
-            Self::Revoked => 7.into_dart(),
-            Self::Replaced => 8.into_dart(),
-            Self::Error => 9.into_dart(),
+            Self::SendPaused => 7.into_dart(),
+            Self::SendResumed => 8.into_dart(),
+            Self::Revoked => 9.into_dart(),
+            Self::Replaced => 10.into_dart(),
+            Self::Error => 11.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -11595,9 +11599,11 @@ impl SseEncode for crate::api::unit_sync::UnitEventKind {
                 crate::api::unit_sync::UnitEventKind::DataChanged => 4,
                 crate::api::unit_sync::UnitEventKind::CommandRejected => 5,
                 crate::api::unit_sync::UnitEventKind::FileRejected => 6,
-                crate::api::unit_sync::UnitEventKind::Revoked => 7,
-                crate::api::unit_sync::UnitEventKind::Replaced => 8,
-                crate::api::unit_sync::UnitEventKind::Error => 9,
+                crate::api::unit_sync::UnitEventKind::SendPaused => 7,
+                crate::api::unit_sync::UnitEventKind::SendResumed => 8,
+                crate::api::unit_sync::UnitEventKind::Revoked => 9,
+                crate::api::unit_sync::UnitEventKind::Replaced => 10,
+                crate::api::unit_sync::UnitEventKind::Error => 11,
                 _ => {
                     unimplemented!("");
                 }

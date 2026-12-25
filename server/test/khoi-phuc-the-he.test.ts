@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import type { DonVi } from '../src/don-vi';
 import { BANG_SAO_LUU, LUOC_DO, dungLaiLuocDo } from '../src/luoc-do';
-import { type Ban, khoiPhuc, napBan, xuatBan } from './ban-thu';
+import { type Ban, dongGoi, khoiPhuc, napBan, napGoi, xuatBan } from './ban-thu';
 import { goi, lenh, phienCua, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
 type Gia = Awaited<ReturnType<typeof taoDonViGia>>;
@@ -51,12 +51,43 @@ describe('nạp bản sao lưu lược đồ cũ', () => {
       const dich = doRong();
       expect(await napBan(dich, cu), `lược đồ ${String(n)}`).toBe('dat');
       const tt = await runInDurableObject(dich, (o: DonVi) => o.trangThai());
+      // Gửi lại đúng bản đã nạp: chỉ kiểm tệp rồi dùng lại, kể cả khi tệp ở lược đồ cũ.
+      expect(await napBan(dich, cu), `gửi lại, lược đồ ${String(n)}`).toBe('dat');
       const sau = await xuatBan(dich);
       expect(tt).toMatchObject({ luoc_do: LUOC_DO.length, seq: goc.seq, chuoi_toan_ven: true });
       expect(sau.bang['van_ban']).toEqual(goc.bang['van_ban']);
       expect(sau.bang['thiet_bi']?.cot).toEqual(goc.bang['thiet_bi']?.cot);
       expect(sau.bang['thay_doi']?.dong.length).toBe(goc.bang['thay_doi']?.dong.length);
     }
+  });
+
+  it('lượt nạp thử đang đọc tệp mà lượt khác áp quyền vào chính nơi đó ⇒ báo gửi lại, không trả số liệu lẫn của lượt kia', async () => {
+    const dv = await taoDonViGia();
+    await taoVanBan(dv, 1);
+    const dich = doRong();
+    const { bam, gz } = await dongGoi(await xuat(dv));
+    expect(await napGoi(dich, gz, bam, dv.don_vi)).toBe('dat');
+    const ket = await runInDurableObject(dich, async (o: DonVi) => {
+      // Tệp tới từng nửa; lượt kia chen vào giữa hai nửa.
+      let nua = 0;
+      const luong = new ReadableStream<Uint8Array>(
+        {
+          pull(c) {
+            if (nua++ === 0) {
+              c.enqueue(gz.slice(0, 100));
+              return;
+            }
+            o.nhanLuot('hai');
+            o.apAnNinh(o.anNinh(), 'hai');
+            c.enqueue(gz.slice(100));
+            c.close();
+          },
+        },
+        { highWaterMark: 0 },
+      );
+      return o.nhapSaoLuu(luong, bam, dv.don_vi, 'thu').then(() => 'dat', (e: unknown) => (e instanceof Error ? e.message : ''));
+    });
+    expect(ket).toContain('gửi lại');
   });
 
   it('lược đồ mới hơn máy chủ, 0, lẻ ⇒ từ chối; khai sai lược đồ ⇒ từ chối, DO vẫn rỗng và dùng được', async () => {

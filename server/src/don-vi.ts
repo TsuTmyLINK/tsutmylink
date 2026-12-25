@@ -2617,8 +2617,11 @@ export class DonVi extends DurableObject<Env> {
   async nhapSaoLuu(luong: ReadableStream<Uint8Array>, bamKhai: string, donVi: string, doTen: string): Promise<TrangThai | NapDo> {
     if (this.dangNap) throw new Error('NAP: đang nạp bản này, chờ lượt kia xong');
     const cungBan = this.metaChu('nap_bam') === bamKhai && this.tenDo() === doTen;
-    if (cungBan && this.metaSo('nap_xong') === this.seqHienTai()) {
+    const daXong = this.metaSo('nap_xong');
+    if (cungBan && daXong === this.seqHienTai()) {
       await this.kiemTep(luong, bamKhai, donVi);
+      // Trong lúc đọc tệp, lượt khác có thể đã áp quyền hoặc chuyển đơn vị sang chính nơi này ⇒ số liệu không còn là của bản sao lưu.
+      if (this.metaSo('nap_xong') !== daXong || this.seqHienTai() !== daXong) throw new Error('NAP: bản này vừa được dùng ở lượt khác, gửi lại');
       return this.trangThai();
     }
     const tiep = this.metaSo('nap_han') !== null && this.metaChu('nap_bam') === bamKhai;

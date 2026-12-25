@@ -268,6 +268,27 @@ void main() {
     expect(find.text('Thao tác chưa gửi: 0'), findsOneWidget);
   });
 
+  testWidgets('máy chủ báo gửi quá nhiều ⇒ chip và bảng chi tiết nói đang hoãn gửi; gửi được lại thì hết', (
+    tester,
+  ) async {
+    final e = await _pump(tester);
+    e.emit(UnitEventKind.sendPaused, retryMs: BigInt.from(3600000));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tạm hoãn gửi'), findsOneWidget);
+    expect(find.textContaining('Đã kết nối'), findsNothing);
+    expect(find.byKey(const ValueKey('unit-alert')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('unit-status-chip')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('hết lượt gửi trong ngày'), findsOneWidget);
+    e.emit(UnitEventKind.sendPaused, retryMs: BigInt.from(60000));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tự gửi sau ít phút'), findsOneWidget);
+    e.emit(UnitEventKind.sendResumed);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tạm hoãn gửi'), findsNothing);
+    expect(find.textContaining('gửi lên máy chủ đơn vị ngay khi bấm'), findsOneWidget);
+  });
+
   testWidgets('lệnh bị từ chối ⇒ dải cảnh báo + nhãn trên văn bản; Bỏ trong bảng chi tiết', (tester) async {
     final u = unitPlatform();
     u.engine.failedList.add(

@@ -276,7 +276,7 @@ class UnitEvent {
   /// Khoá lệnh (`CommandRejected`) hoặc mã tệp (`FileRejected`).
   final String? key;
 
-  /// Chờ trước lần thử kế, mili-giây (`Offline`).
+  /// Chờ trước lần thử kế, mili-giây (`Offline`, `SendPaused`).
   final BigInt? retryMs;
 
   /// Số bản ghi thêm/thay (`DataChanged`).
@@ -344,6 +344,12 @@ enum UnitEventKind {
 
   /// Tệp chờ gửi `key` bị máy chủ từ chối hẳn với `code` (nằm trong [`UnitSync::pending_files`]).
   fileRejected,
+
+  /// Máy chủ báo gửi quá nhiều: lệnh nằm lại trong hàng, tự gửi lại sau `retry_ms`. Kết nối vẫn mở.
+  sendPaused,
+
+  /// Hết hoãn: hàng lệnh đã gửi được trở lại.
+  sendResumed,
 
   /// Thiết bị/tài khoản bị thu hồi - luôn theo sau bởi `Stopped`; xem đầu module.
   revoked,
