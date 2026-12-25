@@ -1413,7 +1413,7 @@
   "@uwUnsentCount": {"placeholders": {"count": {"type": "int"}}},
   "uwSyncTitle": "Đồng bộ đơn vị",
   "uwSyncOnlineBody": "Thay đổi của người khác tới ngay; thao tác của bạn gửi lên máy chủ đơn vị ngay khi bấm.",
-  "uwSyncDayLimitBody": "Máy này hoặc cả đơn vị đã hết lượt gửi trong ngày. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi sau 7 giờ sáng. Bạn vẫn nhận việc mới bình thường.",
+  "uwSyncDayLimitBody": "Máy này hoặc cả đơn vị đã hết lượt gửi trong ngày. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi trong khoảng 7 đến 8 giờ sáng hôm sau, khi app đang mở. Bạn vẫn nhận việc mới bình thường.",
   "uwSyncSendPausedBody": "Vừa có nhiều thao tác gửi cùng lúc nên phần còn lại phải chờ. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi sau ít phút.",
   "uwSyncConnectingBody": "Đang nối tới máy chủ đơn vị.",
   "uwSyncKeyBusyBody": "Khoá thiết bị trên máy này tạm thời chưa dùng được nên chưa nối được máy chủ. App tự thử lại; nếu kéo dài, hãy khởi động lại máy. Thao tác của bạn vẫn được giữ ở mục Chưa gửi. Khởi động lại vẫn không được thì báo quản trị đơn vị; rời đơn vị rồi kích hoạt lại là cách cuối cùng vì mất các mục chưa gửi.",

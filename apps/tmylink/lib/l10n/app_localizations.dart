@@ -3655,7 +3655,7 @@ abstract class AppLocalizations {
   /// No description provided for @uwSyncDayLimitBody.
   ///
   /// In vi, this message translates to:
-  /// **'Máy này hoặc cả đơn vị đã hết lượt gửi trong ngày. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi sau 7 giờ sáng. Bạn vẫn nhận việc mới bình thường.'**
+  /// **'Máy này hoặc cả đơn vị đã hết lượt gửi trong ngày. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi trong khoảng 7 đến 8 giờ sáng hôm sau, khi app đang mở. Bạn vẫn nhận việc mới bình thường.'**
   String get uwSyncDayLimitBody;
 
   /// No description provided for @uwSyncSendPausedBody.

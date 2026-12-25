@@ -54,8 +54,9 @@ String unitRejectReason(AppLocalizations l, String code, {String? action}) => sw
   _ => l.uwErrOther(code),
 };
 
-/// Đang nối tốt nhưng máy chủ báo gửi quá nhiều: việc của máy này nằm chờ, vẫn nhận việc mới.
-bool _sendPaused(UnitWorkController c) => c.status.phase == UnitPhase.online && c.repo.sendPaused != null;
+/// Đang nối tốt nhưng máy chủ báo gửi quá nhiều: việc của máy này nằm chờ, vẫn nhận việc mới. Hết việc chờ thì không còn gì để báo.
+bool _sendPaused(UnitWorkController c) =>
+    c.status.phase == UnitPhase.online && c.repo.sendPaused != null && (c.snapshot?.unsent ?? 0) > 0;
 
 /// Máy chủ hẹn từ chừng này trở lên là hết lượt gửi của ngày (đặt lại 7 giờ sáng); ngắn hơn là gửi dồn trong phút.
 const _dayLimitWait = Duration(minutes: 10);

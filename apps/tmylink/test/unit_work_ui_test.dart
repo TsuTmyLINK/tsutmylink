@@ -271,8 +271,14 @@ void main() {
   testWidgets('máy chủ báo gửi quá nhiều ⇒ chip và bảng chi tiết nói đang hoãn gửi; gửi được lại thì hết', (
     tester,
   ) async {
-    final e = await _pump(tester);
-    e.emit(UnitEventKind.sendPaused, retryMs: BigInt.from(3600000));
+    final u = unitPlatform();
+    await pumpApp(tester, platform: u.platform, prefs: {'theme': 'light', 'unit.mode_on': true});
+    final e = u.engine
+      ..emit(UnitEventKind.online)
+      ..emit(UnitEventKind.sendPaused, retryMs: BigInt.from(3600000));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tạm hoãn gửi'), findsNothing, reason: 'không có việc chờ thì không báo');
+    await u.platform.unitData!.send('huy_viec', id: unitDocId(1), baseVersion: 1, data: {'trang_thai': 'huy'});
     await tester.pumpAndSettle();
     expect(find.textContaining('Tạm hoãn gửi'), findsOneWidget);
     expect(find.textContaining('Đã kết nối'), findsNothing);
