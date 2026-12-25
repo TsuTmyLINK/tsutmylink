@@ -84,7 +84,7 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 | O3 | Token Cloudflare: tầng 1 Pages đã có trên máy; chủ dự án tạo token CI tầng 0 theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md`; DNS do phiên điều phối. | P10 |
 | O4 | Chứng thư ký mã Windows (hoặc chấp nhận ký Sigstore + SmartScreen tạo uy tín dần) và tài khoản Google Play Console (đã có của hệ). | P8, P9 |
 | O5 | Duyệt câu chữ chính sách quyền riêng tư + điều khoản (P11) trước khi phát hành. | P12 |
-| O6 | Hệ thống tập trung (ADR-0022 mục 2.9). **Chủ dự án quyết 25/12/2026: không gửi câu hỏi, hồ sơ cho cơ quan chuyên trách** (HD-0282). Còn lại: chọn cách vận hành A-D (`docs/phap-ly/CAN-CU-DON-VI.md` mục 3) và xác nhận trước khi đưa dữ liệu thật của đơn vị lên máy chủ. | TT8 |
+| O6 | Hệ thống tập trung (ADR-0022 mục 2.9). **Chủ dự án quyết 25/12/2026: không gửi câu hỏi, hồ sơ cho cơ quan chuyên trách** (HD-0282). **Chọn cách vận hành A** (TsuMIND, Cloudflare) và cho đưa dữ liệu thật lên khi production dựng xong và đủ các dòng ở cuối `docs/phap-ly/MAU-THOA-THUAN-XU-LY-DU-LIEU.md`. Còn 👤: sinh hai khoá production (TT8). | TT8 |
 | O7 | Tạo dự án Firebase chỉ dùng FCM cho kênh Android (không Analytics, không Crashlytics), cấp tài khoản dịch vụ quyền gửi FCM vào kho bí mật (`tsu-kv`). | TT5 |
 | O8 | Chọn đơn vị thí điểm + người làm Quản trị đơn vị; không dùng gói trả phí (ADR-0026). | TT8 |
 
@@ -1170,12 +1170,14 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
 - [x] Pháp lý (O6), bản nháp: căn cứ + câu hỏi cần gửi, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ và đánh giá tác động ở `docs/phap-ly/`
   (25/12/2026). Phát hiện: nơi lưu dữ liệu và "dịch vụ xử lý dữ liệu cá nhân" có thể ảnh hưởng cách vận hành. 25/12: chủ dự án quyết không gửi câu hỏi (O6)
-- [ ] Pháp lý lúc phát hành app có chế độ Đơn vị: `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play (chờ O6 chọn cách vận hành)
+- [ ] Pháp lý lúc phát hành app có chế độ Đơn vị: `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play (O6 đã chọn cách A)
 - [x] (25/12/2026) Xoá dữ liệu đúng như `DATA_MAP.md` đã hứa: xoá tài khoản đã nghỉ (bỏ họ tên); dọn thiết bị đã
   thu hồi quá 90 ngày; dọn nhật ký lượt sao lưu quá 12 tháng
 - [x] Kho cũ sau khi khôi phục (có chuyển) và nơi nạp thử (nơi nạp dở đã tự xoá sau 3 ngày từ trước): tự xoá sạch sau 30 ngày không còn được định tuyến (rà độc lập PR #201, V1). Rào chắn: D1 xác nhận
   đơn vị đang trỏ kho KHÁC, kho đó có bản sao lưu đạt trong 2 ngày gần nhất và `seq` không thấp hơn; D1 lỗi, thiếu dòng hay trỏ về chính nó thì không xoá.
-- [ ] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. Chỉ cần khi O6 chọn cách vận hành A (`docs/phap-ly/CAN-CU-DON-VI.md` mục 3) ⇒ làm sau O6
+- [ ] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. O6 đã chọn cách A ⇒ LÀM, xong trước khi ký thoả thuận với đơn vị đầu tiên
+- [ ] Dựng máy chủ production (runbook `API-HA-TANG.md` mục 2). Xong 25/12: D1 `tsutmylink-api`, R2 `tsutmylink-api-saoluu` (hết hạn 30 ngày), `tsutmylink-tep`, không URL công khai.
+  👤 chạy `server/scripts/tao-khoa-production.sh`, cất khoá ngoại tuyến, đưa khoá công khai. Rồi: điền khoá công khai (PR), đặt `KEK_TEP`, bật `API_DEPLOY_ENABLED`, nghiệm thu bằng đơn vị giả
 - [x] Website: trang `/kich-hoat/` (nơi liên kết QR mở ra khi máy chưa có app; không đọc mã), hướng dẫn `/quan-tri-don-vi/`; cả hai ghi rõ đang thử nghiệm (25/12/2026)
 - [ ] Website lúc phát hành app có chế độ Đơn vị: cập nhật `/tai-ve/`, trang chủ (câu "dữ liệu chỉ nằm trên máy", "không tài khoản"), đưa hai trang trên vào menu;
   phiếu `WEB` cho website chính. Chưa làm trước vì bản tải công khai chưa có chế độ này

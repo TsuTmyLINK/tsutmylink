@@ -9,7 +9,7 @@ Mã ở `server/`; đặc tả ở `docs/api/`; mối đe doạ T52-T63 ở `doc
 | Môi trường | Worker | Tên miền | D1 | R2 (sao lưu) | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
 | staging | `tsutmylink-api-thu` | `api-thu-tmylink.tsumind.com` | `tsutmylink-api-thu` (`066ac46b-…`) | `tsutmylink-api-saoluu-thu`, hết hạn 14 ngày | Đã dựng, nghiệm thu TT1 ĐẠT 21/12 |
-| production | `tsutmylink-api` | `api-tmylink.tsumind.com` | chưa tạo | chưa tạo | Chờ bộ quy ước trả lời `XD-0088` + 👤 khoá age production |
+| production | `tsutmylink-api` | `api-tmylink.tsumind.com` | `tsutmylink-api` (`87121c6f-…`) | `tsutmylink-api-saoluu`, hết hạn 30 ngày | D1, R2 đã tạo 25/12 (trống), chưa deploy. Chờ 👤 sinh hai khoá (mục 2 điểm 4) |
 
 Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Worker (đã hết). Sao lưu hằng ngày do Alarm của từng DO đặt lúc 02:30 giờ VN.
 
@@ -20,7 +20,7 @@ Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Wor
 3. R2: `npx wrangler r2 bucket create tsutmylink-api-saoluu[-thu]`; vòng đời
    `npx wrangler r2 bucket lifecycle add <bucket> het-han-<n>-ngay --expire-days <30 production | 14 staging> --force`. Không bật URL công khai.
    Bucket tệp đính kèm `npx wrangler r2 bucket create tsutmylink-tep[-thu]`: KHÔNG đặt vòng đời (DO tự dọn), không URL công khai.
-4. Khoá age: production - **chủ dự án** tự sinh trên máy của mình (`age-keygen`), khoá riêng cất ngoại tuyến + kho bí mật, chỉ đưa khoá CÔNG KHAI
+4. Khoá age: production - **chủ dự án** chạy `server/scripts/tao-khoa-production.sh` trên máy của mình (sinh cả `KEK_TEP` ở điểm 8, không in giá trị), khoá riêng cất ngoại tuyến + kho bí mật, chỉ đưa khoá CÔNG KHAI
    (`age1…`) vào `vars.SAO_LUU_NGUOI_NHAN`. Staging - khoá riêng của staging ở `~/.config/tsumind/tsutmylink-api-thu.env` (`AGE_DANH_TINH_THU`, 600).
 5. `npm run build:wasm` (bộ kiểm tệp từ lõi Rust, cần target `wasm32-unknown-unknown`), rồi `node scripts/kiem-cau-hinh.mjs --deploy <production|staging>`
    phải ĐẠT.
@@ -28,7 +28,7 @@ Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Wor
 7. Chỉ staging: `printf '%s' "$KHOA_THU" | npx wrangler secret put KHOA_THU --env staging` (giá trị từ tệp env, không in). **Production không
    bao giờ có `KHOA_THU`** (T62).
 8. `KEK_TEP` (khoá chủ bọc khoá tệp, dong-bo.md mục 6): `printf '%s' "$KEK_TEP" | npx wrangler secret put KEK_TEP [--env staging]`. Staging - agent sinh,
-   lưu ở `~/.config/tsumind/tsutmylink-api-thu.env`. Production - **chủ dự án** sinh (`1:` + `openssl rand -base64 32`) và cất trong kho bí mật TRƯỚC
+   lưu ở `~/.config/tsumind/tsutmylink-api-thu.env`. Production - **chủ dự án** sinh (cùng công cụ ở điểm 4) và cất trong kho bí mật TRƯỚC
    khi đặt: **mất KEK là mất mọi tệp đính kèm**, Cloudflare không cho đọc lại secret. Không đặt lại giá trị khác khi đã có tệp - xoay theo mục 7.
 9. CI tầng 0: Environment GitHub `staging` (chỉ nhánh `main`) chứa `CLOUDFLARE_API_TOKEN` (token CI riêng: Workers Scripts Edit, D1 Edit, Workers
    Routes Edit trên zone `tsumind.com`, hạn ≤ 30 ngày) + `CLOUDFLARE_ACCOUNT_ID`; bật biến repo `API_STAGING_DEPLOY_ENABLED=true`. Production:

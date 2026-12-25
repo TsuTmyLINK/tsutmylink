@@ -6,7 +6,7 @@
 
 ## 1. Kết luận ngắn
 
-Chưa đưa dữ liệu thật của đơn vị nào lên máy chủ. Có ba điểm phải có câu trả lời trước, điểm nào cũng có thể buộc đổi cách vận hành:
+Chưa đưa dữ liệu thật của đơn vị nào lên máy chủ. Ba điểm dưới đây là rủi ro đã biết; chủ dự án đã chọn cách vận hành A (mục 3):
 
 1. **Nơi lưu.** Luật An ninh mạng buộc doanh nghiệp cung cấp dịch vụ trên mạng lưu dữ liệu người dùng tại Việt Nam. Máy chủ hiện ở Cloudflare,
    không cam kết nằm trong Việt Nam.
@@ -38,7 +38,8 @@ Chưa đưa dữ liệu thật của đơn vị nào lên máy chủ. Có ba đi
 | C. Đơn vị hoặc cấp trên đặt máy chủ trong nước | Đơn vị | Đạt | Không còn | Máy chủ do đơn vị chịu; phải làm thêm bản chạy ngoài Cloudflare (ADR-0022 mục 2.2 "Dời được") |
 | D. Giữ như hiện nay: máy chủ thử chỉ có dữ liệu giả; người dùng thật dùng chế độ Trên máy | Người dùng | Không phát sinh | Không phát sinh | 0 đồng |
 
-**Đề xuất**: giữ D cho tới khi chủ dự án chọn. Hướng B hoặc C tránh được cả hai điểm 1 và 2. Mỗi đơn vị một kho riêng
+**Chủ dự án chọn A ngày 25/12/2026**: TsuMIND vận hành trên Cloudflare; dữ liệu thật chỉ lên khi máy chủ production đã dựng xong. Điểm 1 và 2 vẫn là rủi ro đã biết;
+hướng B hoặc C là đường lui. Mỗi đơn vị một kho riêng
 nên tách được từng đơn vị; app sẽ cần cho phép đổi địa chỉ máy chủ (hiện ghim cố định).
 
 ## 4. Câu hỏi còn để ngỏ (không gửi)
