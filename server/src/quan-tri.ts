@@ -117,12 +117,14 @@ export async function ngungDonVi(env: Env, tn: TacNhan, donVi: unknown): Promise
   return { ngung_luc: kq.luc, xoa_tu: kq.luc + GIU_DON_VI_NGUNG_MS };
 }
 
-// Đã trao bản xuất cho đơn vị ⇒ từ ngày `xoa_tu` máy chủ được tự xoá.
-export async function xacNhanTrao(env: Env, tn: TacNhan, donVi: unknown): Promise<{ trao_luc: number }> {
+// Đã trao bản xuất cho đơn vị ⇒ từ ngày `xoa_tu` máy chủ được tự xoá. `ngungLuc`: lượt ngừng người bấm đang xem; đơn vị đã mở lại rồi ngừng lượt khác
+// thì không tính.
+export async function xacNhanTrao(env: Env, tn: TacNhan, donVi: unknown, ngungLuc: unknown): Promise<{ trao_luc: number }> {
   chiHeThong(tn);
+  if (!Number.isSafeInteger(ngungLuc)) throw new LoiApi('du_lieu_sai');
   await doTen(env, donVi);
-  const r = await env.DB.prepare('UPDATE don_vi SET trao_luc = coalesce(trao_luc, ?) WHERE id = ? AND ngung_luc IS NOT NULL AND xoa_luc IS NULL RETURNING trao_luc')
-    .bind(Date.now(), donVi)
+  const r = await env.DB.prepare('UPDATE don_vi SET trao_luc = coalesce(trao_luc, ?) WHERE id = ? AND ngung_luc = ? AND xoa_luc IS NULL RETURNING trao_luc')
+    .bind(Date.now(), donVi, ngungLuc)
     .first<{ trao_luc: number }>();
   if (r === null) throw new LoiApi('trang_thai_sai');
   return r;
@@ -333,8 +335,8 @@ export class QuanTriApi extends WorkerEntrypoint<Env> {
     return boc(() => ngungDonVi(this.env, kiemTacNhan(tn), donVi));
   }
 
-  xacNhanTrao(tn: unknown, donVi: unknown): Promise<TraVe<{ trao_luc: number }>> {
-    return boc(() => xacNhanTrao(this.env, kiemTacNhan(tn), donVi));
+  xacNhanTrao(tn: unknown, donVi: unknown, ngungLuc: unknown): Promise<TraVe<{ trao_luc: number }>> {
+    return boc(() => xacNhanTrao(this.env, kiemTacNhan(tn), donVi, ngungLuc));
   }
 
   moLaiDonVi(tn: unknown, donVi: unknown): Promise<TraVe<null>> {

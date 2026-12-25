@@ -540,8 +540,11 @@ function phanNgung(tq: TongQuan, bc: BoiCanh): HTMLElement {
   const khoNgung = (v?.kho_ngung_luc ?? null) !== null;
   const dsNgung = (v?.ngung_luc ?? null) !== null;
   const nutMoLai = nut('Mở lại đơn vị', () => gui('mo-lai', 'don_vi.mo_lai', `Mở lại ${tq.don_vi.ten}. Mọi người phải kích hoạt lại máy bằng mã mới`, 'Đã mở lại. Cấp mã kích hoạt cho từng người và gắn lại quản trị viên.'));
-  if (khoNgung && dsNgung) {
+  // Hai lúc ngừng lệch nhau (hai người bấm cùng lúc): máy chủ không bao giờ tự xoá ⇒ coi như chưa xong, bấm lại.
+  if (khoNgung && dsNgung && (v?.kho_ngung_luc === v?.ngung_luc || v?.xoa_luc)) {
     const daTrao = (v?.trao_luc ?? null) !== null;
+    // Lượt xoá chạy lúc 02:30 mỗi ngày.
+    const khiNao = (v?.xoa_tu ?? 0) <= Date.now() ? 'trong lượt 02:30 sáng kế tiếp' : `sau ${ngayMs(v?.xoa_tu)}`;
     return el(
       'section',
       {},
@@ -549,14 +552,14 @@ function phanNgung(tq: TongQuan, bc: BoiCanh): HTMLElement {
       el('p', {}, `ĐÃ NGỪNG từ ${ngayMs(v?.ngung_luc)}. Không máy nào vào được đơn vị này; máy chủ vẫn sao lưu hằng ngày.`),
       v?.xoa_luc
         ? el('p', {}, 'Máy chủ đang xoá dữ liệu, không mở lại được nữa.')
-        : el('p', {}, daTrao ? `Đã trao bản xuất ngày ${ngayMs(v?.trao_luc)}. Dữ liệu và tệp tự xoá sau ${ngayMs(v?.xoa_tu)}, không lấy lại được.` : `Chưa xác nhận đã trao bản xuất dữ liệu: máy chủ sẽ KHÔNG tự xoá, kể cả sau ${ngayMs(v?.xoa_tu)}.`),
+        : el('p', {}, daTrao ? `Đã trao bản xuất ngày ${ngayMs(v?.trao_luc)}. Dữ liệu và tệp trên máy chủ tự xoá ${khiNao}; bản sao lưu mã hoá hết hạn trong 30 ngày sau đó.` : `Chưa xác nhận đã trao bản xuất dữ liệu: máy chủ sẽ KHÔNG tự xoá, kể cả khi đã đủ 90 ngày (${ngayMs(v?.xoa_tu)}).`),
       el(
         'div',
         { class: 'hang' },
         ...(v?.xoa_luc ? [] : [nutMoLai]),
         ...(v?.xoa_luc || daTrao
           ? []
-          : [nut('Xác nhận đã trao bản xuất', () => gui('trao', 'don_vi.trao', `Xác nhận ${tq.don_vi.ten} đã nhận và mở được bản xuất dữ liệu. Sau ${ngayMs(v?.xoa_tu)} dữ liệu sẽ bị xoá hẳn`, 'Đã ghi nhận.'), true)]),
+          : [nut('Xác nhận đã trao bản xuất', () => gui('trao', 'don_vi.trao', `Xác nhận ${tq.don_vi.ten} đã nhận và mở được bản xuất dữ liệu. Dữ liệu trên máy chủ sẽ bị xoá ${khiNao}`, 'Đã ghi nhận.', { ngung_luc: String(v?.ngung_luc) }), true)]),
       ),
     );
   }
@@ -566,12 +569,14 @@ function phanNgung(tq: TongQuan, bc: BoiCanh): HTMLElement {
     {},
     tieuDe,
     ...(khoNgung || dsNgung ? [el('p', {}, 'Lần ngừng hoặc mở lại trước chưa xong. Bấm lại một trong hai nút dưới đây để làm nốt.'), nutMoLai] : []),
-    el('p', {}, 'Mọi máy của đơn vị bị đẩy ra ngay và TỰ XOÁ dữ liệu trên máy, kể cả việc chưa gửi: nhắc mọi người mở app cho đồng bộ xong trước đã. Giữ dữ liệu trên máy chủ ít nhất 90 ngày và mở lại được; sau đó, khi đã xác nhận trao bản xuất, dữ liệu bị xoá hẳn.'),
+    el('p', {}, 'Mọi máy của đơn vị bị đẩy ra ngay và TỰ XOÁ dữ liệu trên máy, kể cả việc chưa gửi: nhắc mọi người mở app cho đồng bộ xong trước đã. Giữ dữ liệu trên máy chủ ít nhất 90 ngày và mở lại được; sau đó, khi đã xác nhận trao bản xuất, dữ liệu trên máy chủ bị xoá.'),
+    // Bỏ câu này khi xong công cụ xuất (docs/PLAN.md N4).
+    el('p', {}, 'Công cụ xuất dữ liệu cho đơn vị CHƯA có: chỉ thử với đơn vị giả, chưa ngừng đơn vị thật.'),
     el('label', {}, `Gõ lại tên đơn vị (${tq.don_vi.ten}) `, ten),
     nut(
       'Ngừng sử dụng đơn vị',
       async () => {
-        const go = ten.value.trim();
+        const go = ten.value.normalize('NFC').trim();
         if (go !== tq.don_vi.ten.trim()) {
           baoXong('Tên gõ lại chưa khớp tên đơn vị.');
           return;

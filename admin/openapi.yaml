@@ -266,7 +266,7 @@ paths:
   /nhay/api/don-vi/{dv}/trao:
     parameters: [{ $ref: '#/components/parameters/dv' }]
     post:
-      summary: "Xác nhận đã trao bản xuất dữ liệu (chu) {ly_do} - băm (don_vi.trao, <dv>, {}); chưa xác nhận thì máy chủ không tự xoá"
+      summary: "Xác nhận đã trao bản xuất dữ liệu (chu) {ngung_luc: chữ số, lượt ngừng đang xem, ly_do} - băm (don_vi.trao, <dv>, {ngung_luc}); chưa xác nhận thì máy chủ không tự xoá"
       security: [{ nhay: [] }]
       responses: { "200": { description: "{trao_luc}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } }
   /nhay/api/gan-don-vi:

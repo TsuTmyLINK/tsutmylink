@@ -134,16 +134,20 @@ describe('ngừng sử dụng đơn vị', () => {
   it('quản trị viên đã gắn cũng không ngừng, mở lại, xác nhận trao được', async () => {
     gan(qt, DV_THU, TKDV_QT);
     expect((await ngung(qt, TEN)).status).toBe(403);
-    for (const [duong, loai] of [['mo-lai', 'don_vi.mo_lai'], ['trao', 'don_vi.trao']] as const)
-      expect((await nhay(qt, `/api/don-vi/${DV_THU}/${duong}`, { ly_do: 'thử nghiệm' }, [loai, DV_THU, {}])).status).toBe(403);
+    expect((await nhay(qt, `/api/don-vi/${DV_THU}/mo-lai`, { ly_do: 'thử nghiệm' }, ['don_vi.mo_lai', DV_THU, {}])).status).toBe(403);
+    expect((await nhay(qt, `/api/don-vi/${DV_THU}/trao`, { ngung_luc: '5', ly_do: 'thử nghiệm' }, ['don_vi.trao', DV_THU, { ngung_luc: '5' }])).status).toBe(403);
     expect(gia.luot).toEqual([]);
   });
 
   it('mở lại và xác nhận trao: gọi đúng hàm, băm của việc này không dùng được cho việc kia', async () => {
-    const gui = (duong: string, loai: string) => nhay(chu, `/api/don-vi/${DV_THU}/${duong}`, { ly_do: 'thử nghiệm' }, [loai, DV_THU, {}]);
-    expect((await gui('trao', 'don_vi.mo_lai')).status).toBeGreaterThanOrEqual(400);
+    const gui = (duong: string, loai: string, nd: Record<string, string> = {}, bam = nd) => nhay(chu, `/api/don-vi/${DV_THU}/${duong}`, { ...nd, ly_do: 'thử nghiệm' }, [loai, DV_THU, bam]);
+    const luot = { ngung_luc: '5' };
+    expect((await gui('trao', 'don_vi.trao', luot, { ngung_luc: '4' })).status).toBeGreaterThanOrEqual(400);
+    expect(await gui('trao', 'don_vi.trao')).toMatchObject({ status: 400, j: { loi: 'tham-so' } });
+    expect((await gui('trao', 'don_vi.mo_lai', luot)).status).toBeGreaterThanOrEqual(400);
     expect(gia.luot).toEqual([]);
-    expect(await gui('trao', 'don_vi.trao')).toMatchObject({ status: 200, j: { trao_luc: 7 } });
+    expect(await gui('trao', 'don_vi.trao', luot)).toMatchObject({ status: 200, j: { trao_luc: 7 } });
+    expect(gia.luot.at(-1)?.doi).toEqual([DV_THU, 5]);
     expect((await gui('mo-lai', 'don_vi.mo_lai')).status).toBe(200);
     expect(gia.luot.map((l) => l.ham)).toEqual(['xacNhanTrao', 'moLaiDonVi']);
     expect(kiemToan().map((d) => d.hanh_dong)).toEqual(['don_vi.trao', 'don_vi.mo_lai']);

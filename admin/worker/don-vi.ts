@@ -434,9 +434,11 @@ async function trao(n: NguPhien, dv: string): Promise<KetQua> {
   const tn = chiChu(n, 'don_vi.ngung');
   const api = cong(n);
   const t = docThan(n);
+  const luc = t['ngung_luc'];
+  if (typeof luc !== 'string' || !/^\d{1,15}$/.test(luc)) return loi(400, 'tham-so');
   const ly = lyDo(t['ly_do']);
-  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.trao', dv, {});
-  const kq = await rpc(() => api.xacNhanTrao(tn, dv));
+  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.trao', dv, { ngung_luc: luc });
+  const kq = await rpc(() => api.xacNhanTrao(tn, dv, Number(luc)));
   return ok({ ...kq, kiem_toan: await ghiSauRpc(n, 'don_vi.trao', `don_vi:${dv}`, { lyDo: ly, sau: { trao_luc: kq.trao_luc } }) });
 }
 

@@ -20,6 +20,9 @@ const loiCua = (p: Promise<unknown>) => p.then(() => 'khong_loi', (e: unknown) =
 const tepCua = async (dv: string) => (await env.TEP.list({ prefix: `${dv}/` })).objects.length;
 const taoVb = (tb: string) => lenh(tb, { loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Văn bản giả' } });
 
+// Xác nhận trao cho lượt ngừng đang ghi ở D1.
+const trao = async (dv: string) => xacNhanTrao(env, CHU, dv, (await dong(dv))?.ngung_luc ?? 0);
+
 // Lùi lúc ngừng ở cả kho và D1.
 async function luiNgung(dv: string, ngay: number, o: { kho?: boolean; d1?: boolean } = {}): Promise<void> {
   const luc = Date.now() - ngay * NGAY;
@@ -30,12 +33,12 @@ async function luiNgung(dv: string, ngay: number, o: { kho?: boolean; d1?: boole
   if (o.d1 !== false) await env.DB.prepare('UPDATE don_vi SET ngung_luc = ? WHERE id = ?').bind(luc, dv).run();
 }
 
-async function daNgung(trao = true): Promise<DonViGia> {
+async function daNgung(daTrao = true): Promise<DonViGia> {
   const dv = await taoDonViGia();
   await taoVb(dv.tb.van_thu);
   for (let i = 0; i < 3; i++) await env.TEP.put(`${dv.don_vi}/${uuid7()}/${uuid7()}`, 'ban ma gia');
   await ngungDonVi(env, CHU, dv.don_vi);
-  if (trao) await xacNhanTrao(env, CHU, dv.don_vi);
+  if (daTrao) await trao(dv.don_vi);
   return dv;
 }
 
@@ -159,24 +162,25 @@ describe('xoá sau 90 ngày', () => {
     expect(await tepCua(dv.don_vi)).toBe(3);
     expect(await dong(dv.don_vi)).toMatchObject({ xoa_luc: null, trao_luc: null });
     expect(await env.DB.prepare("SELECT count(*) AS n FROM sao_luu WHERE don_vi = ? AND ket_qua = 'dat'").bind(dv.don_vi).first('n')).toBe(1);
-    await xacNhanTrao(env, CHU, dv.don_vi);
+    await trao(dv.don_vi);
     await chuong(dv.don_vi);
     expect(await soDong(dv.don_vi)).toBe(0);
   });
 
   it('xác nhận trao chỉ khi đang ngừng; mở lại hay ngừng lượt mới thì phải trao lại', async () => {
     const dv = await taoDonViGia();
-    expect(await loiCua(xacNhanTrao(env, CHU, dv.don_vi))).toBe('trang_thai_sai');
-    expect(await loiCua(xacNhanTrao(env, { loai: 'quan_tri', tai_khoan: dv.tk.van_thu }, dv.don_vi))).toBe('khong_du_quyen');
-    await ngungDonVi(env, CHU, dv.don_vi);
-    const { trao_luc } = await xacNhanTrao(env, CHU, dv.don_vi);
+    expect(await loiCua(trao(dv.don_vi))).toBe('trang_thai_sai');
+    expect(await loiCua(xacNhanTrao(env, { loai: 'quan_tri', tai_khoan: dv.tk.van_thu }, dv.don_vi, 1))).toBe('khong_du_quyen');
+    const { ngung_luc } = await ngungDonVi(env, CHU, dv.don_vi);
+    expect(await loiCua(xacNhanTrao(env, CHU, dv.don_vi, ngung_luc - 1))).toBe('trang_thai_sai');
+    const { trao_luc } = await trao(dv.don_vi);
     await ngungDonVi(env, CHU, dv.don_vi);
     expect(await dong(dv.don_vi)).toMatchObject({ trao_luc });
     await moLaiDonVi(env, CHU, dv.don_vi);
     await ngungDonVi(env, CHU, dv.don_vi);
     expect(await dong(dv.don_vi)).toMatchObject({ trao_luc: null });
     // Dấu cũ còn sót: lúc ngừng tính lại thì lượt trao cũ cũng bỏ.
-    await xacNhanTrao(env, CHU, dv.don_vi);
+    await trao(dv.don_vi);
     await luiNgung(dv.don_vi, 95, { kho: false });
     await ngungDonVi(env, CHU, dv.don_vi);
     expect(await dong(dv.don_vi)).toMatchObject({ trao_luc: null });

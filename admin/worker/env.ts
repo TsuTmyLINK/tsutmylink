@@ -56,7 +56,7 @@ export interface CongQuanTri {
   danhSachDonVi(tn: TacNhan): Promise<TraVe<DongDonVi[]>>;
   ngungDonVi(tn: TacNhan, donVi: string): Promise<TraVe<{ ngung_luc: number; xoa_tu: number }>>;
   moLaiDonVi(tn: TacNhan, donVi: string): Promise<TraVe<null>>;
-  xacNhanTrao(tn: TacNhan, donVi: string): Promise<TraVe<{ trao_luc: number }>>;
+  xacNhanTrao(tn: TacNhan, donVi: string, ngungLuc: number): Promise<TraVe<{ trao_luc: number }>>;
   taoDonVi(tn: TacNhan, duLieu: unknown): Promise<TraVe<unknown>>;
   tongQuan(tn: TacNhan, donVi: string): Promise<TraVe<TongQuanDonVi>>;
   lenh(tn: TacNhan, donVi: string, l: unknown): Promise<TraVe<{ ban_ghi?: BanGhi; ma?: { ma: string; het_han: number; lien_ket: string } }>>;

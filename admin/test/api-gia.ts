@@ -51,8 +51,8 @@ export function apiGia() {
       luot.push({ ham: 'moLaiDonVi', tn, doi: [dv] });
       return traVe('moLaiDonVi', null);
     },
-    xacNhanTrao: (tn, dv) => {
-      luot.push({ ham: 'xacNhanTrao', tn, doi: [dv] });
+    xacNhanTrao: (tn, dv, luc) => {
+      luot.push({ ham: 'xacNhanTrao', tn, doi: [dv, luc] });
       return traVe('xacNhanTrao', { trao_luc: 7 });
     },
     taoDonVi: (tn, duLieu) => {
