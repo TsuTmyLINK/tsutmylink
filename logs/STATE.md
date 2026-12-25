@@ -48,7 +48,9 @@
   Bản in thử sổ đăng ký: chủ dự án đã xem 25/12. Quyết định 2279/QĐ-TTg (18/11/2026) giao sửa Nghị định 30/2020 ⇒ có bản mới thì đối chiếu lại mẫu.
   👤 Diễn tập phần cần đăng nhập/máy thật (danh sách ở `DIEN-TAP-DON-VI.md` mục 2).
   **KP0 (nhánh `kp0/khong-dong`, ADR-0026)**: chủ dự án chốt 0 đồng ⇒ bỏ giả định gói trả phí. Trần lệnh ngày 3.000/máy, 5.000/đơn vị; khôi phục chia nhiều ngày;
-  bỏ hai chỉ mục (lược đồ V10); IP có phiên hợp lệ 600/phút. Bước tiếp: gộp, nghiệm thu staging, chờ luật tần suất ở tầng ngoài (phiếu cho phiên điều phối).
+  bỏ hai chỉ mục (lược đồ V10); IP có phiên hợp lệ 600/phút. ĐÃ GỘP (PR #191 `64af1fb`, PR #192; rà opus 5 lượt).
+  Nghiệm thu sau #191 trượt 1 mục (tệp sao lưu bị sửa vẫn báo thành công khi bản đúng đã nạp sẵn), sửa ở #192 (`d7b6615`), chạy lại ĐẠT trọn. Còn: hai điểm nhỏ ở PLAN KP0; phiếu gửi bộ quy ước
+  XD-0101 (luật tần suất ở tầng ngoài, cần trước khi ra mắt) và HD-0272 (hoàn thiện an toàn thông tin).
   Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 
   👤 Nghiệm thu mốc A trên máy đang có dữ liệu thật: tài khoản văn thư staging, đưa vài văn bản có tệp lên, bấm lần hai không tạo bản trùng.
 

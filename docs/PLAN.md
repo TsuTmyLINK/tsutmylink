@@ -1203,8 +1203,10 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Khôi phục chia nhiều ngày, gửi lại đúng tệp thì nạp tiếp (máy chủ + trang quản trị)
 - [x] Ngăn đếm IP riêng cho yêu cầu có phiên hợp lệ
 - [x] Bỏ giả định "gói trả phí" khỏi PLAN, runbook, THREAT_MODEL, ADR-0022
+- [ ] Lượt nạp thử đang đọc tệp mà lượt khác chuyển đơn vị sang chính nơi đó ⇒ trả số liệu của đơn vị đang chạy (rà PR #192, thấp, không hỏng dữ liệu): kiểm lại
+  `nap_xong` sau `kiemTep`; thêm lượt gửi lại vào `khoi-phuc-the-he.test.ts`
 - [ ] App báo rõ khi máy chạm trần ngày và đang hoãn gửi (rà PR #191; lõi `dong_bo.rs` `gui_lenh_theo_han` chưa phát sự kiện)
-- [ ] Nghiệm thu staging sau khi gộp (`nghiem-thu-thu.mjs`)
+- [x] Nghiệm thu staging: ĐẠT ở `d7b6615` (25/12/2026, `nghiem-thu-thu.mjs`)
 - [ ] Luật tần suất ở tầng ngoài cho `api-tmylink.tsumind.com` (chờ phiên điều phối, phiếu `XD`); cần trước khi ra mắt
 
 **Nghiệm thu**: test máy chủ, trang quản trị, app xanh; staging đạt. **Mô hình**: Opus
