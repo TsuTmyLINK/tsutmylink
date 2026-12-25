@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
@@ -36,6 +37,9 @@ async function goi(duong, than) {
   const j = await r.json();
   return { status: r.status, j };
 }
+
+// Mặc định Node chỉ chờ 250 ms cho mỗi địa chỉ: mạng chậm một nhịp là cả lượt nghiệm thu đứt giữa chừng.
+setDefaultAutoSelectFamilyAttemptTimeout(5000);
 
 let soLoi = 0;
 function kiem(dk, moTa) {

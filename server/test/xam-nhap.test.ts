@@ -497,6 +497,14 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
         ds.push(...moi.filter((l) => !duocLam(n, l, that) || (!thayVb(n, v) && !TRONG_RAC.includes(l.loai))));
       }
       tk.quet += ds.length;
+      await runInDurableObject(stubDonVi(env, dv), (o: DonVi) => {
+        for (const v of that.vb.values()) {
+          const kq = o.lichSu(m.thiet_bi, v.id, null);
+          const mong = !thayVb(n, v) ? 'khong_tim_thay' : thayVb(n, { ...v, chia_se: [] }) ? 'ok' : 'khong_du_quyen';
+          const co = kq.ok ? 'ok' : kq.loi;
+          if (co !== mong) loi.push(`[hạt ${String(hat)}] lịch sử: ${n.vai_tro} nhận ${co}, đúng ra ${mong}`);
+        }
+      });
       // Trần lệnh bị từ chối mỗi phút (rao-ghi.test.ts) không thuộc bài này: xoá bộ đếm trước mỗi lô.
       for (let k = 0; k < ds.length; k += 100) {
         const lo = ds.slice(k, k + 100);

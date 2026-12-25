@@ -6,7 +6,7 @@ import QUYEN_TEP from '../../docs/api/quyen.json';
 export type VaiTro = 'quan_tri' | 'lanh_dao' | 'truong_bo_phan' | 'van_thu' | 'cong_chuc';
 export const VAI_TRO: readonly VaiTro[] = ['quan_tri', 'lanh_dao', 'truong_bo_phan', 'van_thu', 'cong_chuc'];
 
-export const DOI_TUONG = ['van_ban', 'gia_han', 'don_doc', 'nhac', 'tep', 'tai_khoan', 'thiet_bi', 'bo_phan', 'don_vi', 'nhat_ky'] as const;
+export const DOI_TUONG = ['van_ban', 'gia_han', 'don_doc', 'nhac', 'tep', 'tai_khoan', 'thiet_bi', 'bo_phan', 'don_vi', 'nhat_ky', 'lich_su'] as const;
 export type DoiTuong = (typeof DOI_TUONG)[number];
 
 // Điều kiện bộ kiểm biết. Thêm điều kiện mới vào quyen.json mà không thêm ở đây ⇒ nạp lỗi.
@@ -16,7 +16,7 @@ type DieuKien = (typeof DIEU_KIEN)[number];
 // Đối tượng có quyền xem "theo văn bản" (quyen.json `xem.<đối tượng>` là câu mô tả): thấy văn bản ⇒ thấy bản ghi này.
 const XEM_THEO_VAN_BAN = ['tep', 'tien_do', 'gia_han'] as const;
 // Đối tượng có bảng xem theo vai trò.
-const XEM_BANG = ['van_ban', 'nhac', 'don_doc', 'tai_khoan', 'nhat_ky', 'bo_phan', 'don_vi'] as const;
+const XEM_BANG = ['van_ban', 'nhac', 'don_doc', 'tai_khoan', 'nhat_ky', 'bo_phan', 'don_vi', 'lich_su'] as const;
 type XemBang = (typeof XEM_BANG)[number];
 
 export interface HanhDong {

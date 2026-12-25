@@ -204,6 +204,50 @@ paths:
         "401": { $ref: "#/components/responses/Loi" }
         "429": { $ref: "#/components/responses/Loi" }
         "503": { $ref: "#/components/responses/Loi" }
+  /v1/lich-su:
+    get:
+      summary: Các lần sửa một văn bản, mới nhất trước (dong-bo.md mục 3c)
+      parameters:
+        - { name: van_ban, in: query, required: true, schema: { $ref: "#/components/schemas/Id" } }
+        - { name: truoc, in: query, required: false, schema: { type: integer, minimum: 1 }, description: "chỉ lấy lần sửa có version nhỏ hơn" }
+      responses:
+        "200":
+          description: Một trang lịch sử
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [v, muc, con_nua]
+                properties:
+                  v: { const: 1 }
+                  con_nua: { type: boolean }
+                  muc:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [version, luc, nguoi, lenh, doi]
+                      properties:
+                        version: { type: integer, minimum: 1 }
+                        luc: { type: integer, description: "mili-giây Unix" }
+                        nguoi: { type: string, description: "mã tài khoản" }
+                        lenh: { type: string }
+                        doi:
+                          type: object
+                          description: "trường ⇒ [giá trị cũ, giá trị mới]"
+                          additionalProperties:
+                            type: array
+                            minItems: 2
+                            maxItems: 2
+                            items: { type: [string, integer, "null", array], items: { type: string } }
+        "400": { $ref: "#/components/responses/Loi" }
+        "401": { $ref: "#/components/responses/Loi" }
+        "403": { $ref: "#/components/responses/Loi" }
+        "404": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
+        "503": { $ref: "#/components/responses/Loi" }
   /v1/ws:
     get:
       summary: WebSocket đẩy thay đổi (Bearer trên yêu cầu nâng cấp; thông điệp + mã đóng ở dong-bo.md mục 4; app gửi `ping` và `da_toi` - mục 5)
