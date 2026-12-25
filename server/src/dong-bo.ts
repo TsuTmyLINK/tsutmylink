@@ -28,6 +28,22 @@ export interface ConTroAnh {
   i: string;
 }
 
+// Một dòng thùng rác (ADR-0023 mục 2.3): đủ để nhận ra văn bản, không kèm nội dung giao việc. `xoa_han`: người hỏi xoá hẳn được dòng này.
+export interface DongThungRac {
+  id: string;
+  version: number;
+  chieu: string;
+  so_ky_hieu: string;
+  ngay_ban_hanh: string | null;
+  co_quan_ban_hanh: string;
+  trich_yeu: string;
+  xoa_luc: number;
+  nguoi_xoa: string | null;
+  xoa_han: boolean;
+}
+export const TRANG_THUNG_RAC = 500;
+export type KetQuaThungRac = { ok: true; van_ban: DongThungRac[]; con_nua: boolean } | { ok: false; loi: 'thu_hoi' | 'tam_ngung' };
+
 export type KetQuaAnh =
   | { ok: true; ban_ghi: Extract<PhanTu, { loai: 'ban_ghi' }>[]; seq: number; tiep: ConTroAnh | null }
   | { ok: false; loi: 'thu_hoi' | 'tam_ngung' | 'can_tai_lai' | 'du_lieu_sai' };

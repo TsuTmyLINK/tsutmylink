@@ -47,6 +47,16 @@ async function keoThayDoi(req: Request, env: Env, url: URL): Promise<Response> {
   return json({ v: V, thay_doi: kq.thay_doi, den: kq.den, con_nua: kq.con_nua });
 }
 
+// GET /v1/thung-rac: văn bản đã xoá mà người hỏi khôi phục được (ADR-0023). App không lưu lại.
+async function thungRac(req: Request, env: Env, url: URL): Promise<Response> {
+  const dt = await xacThuc(req, env);
+  thamSo(url, []);
+  await gioiHan(env.RL_KEO, dt.thiet_bi);
+  const kq = await stubDonVi(env, dt.do_ten).thungRac(dt.thiet_bi);
+  if (!kq.ok) throw new LoiApi(kq.loi);
+  return json({ v: V, van_ban: kq.van_ban, con_nua: kq.con_nua });
+}
+
 // GET /v1/anh-chup?trang=<con_tro>
 async function anhChup(req: Request, env: Env, url: URL): Promise<Response> {
   const dt = await xacThuc(req, env);
@@ -97,12 +107,13 @@ async function dinhTuyen(req: Request, env: Env): Promise<Response> {
   if (req.method === 'GET') {
     if (p === '/v1/thay-doi') return keoThayDoi(req, env, url);
     if (p === '/v1/anh-chup') return anhChup(req, env, url);
+    if (p === '/v1/thung-rac') return thungRac(req, env, url);
     if (p === '/v1/ws') return moWs(req, env, url);
     if (p.startsWith('/v1/tep/')) return taiXuong(req, env, url);
   }
   if (req.method === 'PUT' && p.startsWith('/v1/tep/')) return taiLen(req, env, url);
   // Điểm cuối cần phiên nhưng sai phương thức: kiểm phiên TRƯỚC (không lộ gì cho người chưa đăng nhập) rồi 404.
-  if (p.startsWith('/v1/tep/') || ['/v1/lenh', '/v1/thay-doi', '/v1/anh-chup', '/v1/ws'].includes(p)) {
+  if (p.startsWith('/v1/tep/') || ['/v1/lenh', '/v1/thay-doi', '/v1/anh-chup', '/v1/thung-rac', '/v1/ws'].includes(p)) {
     await xacThuc(req, env);
     return loi('khong_tim_thay');
   }

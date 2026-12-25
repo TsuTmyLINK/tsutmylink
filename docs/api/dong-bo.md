@@ -16,7 +16,7 @@ thời điểm là mili-giây Unix UTC. Mọi bản ghi có `version` (số nguy
 | `bo_phan` | `id`, `ten`, `thu_tu`, `da_xoa` | Cơ cấu |
 | `tai_khoan` | `id`, `ho_ten`, `chuc_vu`, `bo_phan`, `vai_tro`, `phu_trach[]`, `trang_thai` (`hoat_dong`/`khoa`) | Không email, SĐT, CCCD |
 | `thiet_bi` | `id`, `tai_khoan`, `ten`, `nen_tang`, `khoa_cong_khai` (SPKI P-256), `khoa_phan_cung` (1/0/NULL, lời khai của máy lúc kích hoạt, chỉ hiện cho quản trị), `danh_thuc` (mã FCM, mã hoá), `trang_thai` | Tối đa 3 hoạt động mỗi tài khoản |
-| `van_ban` | `chieu` (`den`/`di`), `so_ky_hieu`, `ngay_ban_hanh`, `ngay_den`, `co_quan_ban_hanh`, `trich_yeu`, `do_khan` (0 thường, 1 khẩn, 2 hoả tốc), `ghi_chu_so`; giao việc: `bo_phan_chu_tri`, `nguoi_chu_tri`, `bo_phan_phoi_hop[]`, `nguoi_phoi_hop[]`, `lanh_dao_chi_dao`, `y_kien_chi_dao`, `han_xu_ly`, `ket_qua_du_kien`, `chia_se[]`; tiến độ: `trang_thai` (`moi`/`dang_xu_ly`/`hoan_thanh`/`huy`), `tien_do_phan_tram`, `ghi_chu_tien_do`, `ngay_hoan_thanh`, `ket_qua`; `xoa_luc` (thùng rác) | Không có trường độ mật (ADR-0022 mục 2.7) |
+| `van_ban` | `chieu` (`den`/`di`), `so_ky_hieu`, `ngay_ban_hanh`, `ngay_den`, `co_quan_ban_hanh`, `trich_yeu`, `do_khan` (0 thường, 1 khẩn, 2 hoả tốc), `ghi_chu_so`; giao việc: `bo_phan_chu_tri`, `nguoi_chu_tri`, `bo_phan_phoi_hop[]`, `nguoi_phoi_hop[]`, `lanh_dao_chi_dao`, `y_kien_chi_dao`, `han_xu_ly`, `ket_qua_du_kien`, `chia_se[]`; tiến độ: `trang_thai` (`moi`/`dang_xu_ly`/`hoan_thanh`/`huy`), `tien_do_phan_tram`, `ghi_chu_tien_do`, `ngay_hoan_thanh`, `ket_qua`; `xoa_luc`, `nguoi_xoa` (thùng rác; `nguoi_xoa` chỉ ra ở `GET /v1/thung-rac`) | Không có trường độ mật (ADR-0022 mục 2.7) |
 | `gia_han` | `id`, `van_ban`, `nguoi_de_nghi`, `han_de_nghi`, `ly_do`, `trang_thai` (`cho`/`dong_y`/`tu_choi`), `nguoi_duyet` | Đi qua đồng bộ NHÚNG trong `van_ban.gia_han[]` (mục 4) |
 | `nhac` | `id`, `van_ban`, `nguoi_nhan`, `moc` (`truoc_3`/`truoc_1`/`dung_han`/`qua_han`/`tong_hop`), `ngay`, `da_toi`, `da_xem` | Máy chủ tạo |
 | `don_doc` | `id`, `van_ban`, `nguoi_gui`, `nguoi_nhan`, `loi_nhan` (≤ 500 ký tự), `gui_luc`, `toi_luc`, `xem_luc`, `phan_hoi` (≤ 500), `phan_hoi_luc` | |
@@ -101,6 +101,20 @@ Quyền theo `quyen.json`; ràng buộc dưới đây kiểm SAU quyền (thứ 
   nhận ⇒ `422 han_sai` kèm văn bản (không rút hạn về) - từ chối vẫn được.
 - Hai lệnh gia hạn tăng `version` của VĂN BẢN (trường `gia_han`, và `han_xu_ly` khi đồng ý) và trả văn bản đã chiếu làm `ban_ghi` (kể cả khi
   gửi lại ⇒ `trung`). Lệnh đổi hạn soạn trên phiên bản trước khi duyệt ⇒ `409 xung_dot` (cùng trường `han_xu_ly`).
+
+## 3b. Thùng rác (VB1, ADR-0023)
+
+- `xoa_van_ban`, `khoi_phuc_van_ban`, `xoa_han_van_ban`: `id` = văn bản, `base_version` bắt buộc, `du_lieu` rỗng. Không ghi trường nội dung nên `base_version` cũ
+  vẫn áp, không có `xung_dot`; lớn hơn `version` hiện tại ⇒ `400 du_lieu_sai`.
+- Lãnh đạo có danh sách phụ trách chỉ làm được ba lệnh này khi bộ phận CHỦ TRÌ trong danh sách (như `huy_viec`); bộ phận phối hợp không đủ.
+- `xoa_van_ban`: văn bản rời mọi máy (`thu_hoi`), thôi nhắc hạn, mọi lệnh khác trên nó ⇒ `404`. Trả lời `ap` không kèm `ban_ghi`.
+- `khoi_phuc_van_ban`: văn bản không ở thùng rác ⇒ `ap`, không đổi gì (hoàn tác một lệnh xoá đã bị từ chối là vô hại).
+- `xoa_han_van_ban`: văn bản chưa vào thùng rác ⇒ `422 trang_thai_sai`; quá 20 văn bản / người / 24 giờ ⇒ `429 qua_nhieu` ở lệnh đó. Áp xong: nội dung, gia
+  hạn, nhắc, chữ trong đôn đốc và tệp ở R2 đều mất. Máy còn giữ văn bản nhận `xoa`. Mã văn bản không dùng lại được.
+- Người không khôi phục được văn bản trong thùng rác nhận `404 khong_tim_thay` cho cả ba lệnh, như văn bản không tồn tại.
+- `GET /v1/thung-rac` ⇒ `{v, van_ban: [{id, version, chieu, so_ky_hieu, ngay_ban_hanh, co_quan_ban_hanh, trich_yeu, xoa_luc, nguoi_xoa, xoa_han}], con_nua}`: chỉ
+  văn bản người hỏi khôi phục được, mới xoá trước, tối đa 500. `xoa_han` = người hỏi được xoá hẳn dòng đó. App chỉ hiện, không ghi vào bản đệm.
+- Quá 30 ngày trong thùng rác ⇒ tự xoá hẳn trong lượt bảo trì 02:30, kiểm toán ghi người `he_thong`.
 
 ## 4. Đọc: thay đổi, ảnh chụp, WebSocket
 

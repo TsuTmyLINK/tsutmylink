@@ -1124,6 +1124,15 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 **Nghiệm thu**: máy đang có dữ liệu TsuLink chuyển lên đơn vị không mất văn bản; app không còn mở cổng mạng nội bộ. **Mô hình**: Sonnet
 
+### Phase VB1 - Thùng rác và chọn nhiều văn bản (chế độ Đơn vị, ADR-0023)
+
+- [x] ADR-0023, THREAT_MODEL T70 trước mã (25/12/2026)
+- [x] Mốc A - máy chủ: `xoa_van_ban`, `khoi_phuc_van_ban`, `xoa_han_van_ban`, `GET /v1/thung-rac`, tự xoá hẳn sau 30 ngày; `thung-rac.test.ts`, `xam-nhap.test.ts`
+- [ ] Mốc B - app: xoá + hoàn tác, màn thùng rác, chọn nhiều dòng (xoá, giao, chuyển trạng thái), xếp cả lô trong một giao dịch ở lõi
+- [ ] Nghiệm thu staging: xoá ở máy A biến khỏi máy B, khôi phục về lại, xoá hẳn thì tệp mất khỏi R2
+
+**Nghiệm thu**: như trên; `flutter test`, `cargo test`, test máy chủ xanh. **Mô hình**: Opus (máy chủ), Sonnet (app)
+
 ### Phase TT8 - Gia cố, pháp lý, ra mắt hệ thống tập trung
 
 - [ ] Rà độc lập opus toàn hệ (API, DO, quyền, giao thức, app, FCM); kiểm thử xâm nhập ma trận quyền bằng công cụ tự viết; sửa hết mức cao

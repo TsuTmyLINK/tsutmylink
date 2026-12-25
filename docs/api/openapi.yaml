@@ -167,6 +167,43 @@ paths:
         "401": { $ref: "#/components/responses/Loi" }
         "410": { $ref: "#/components/responses/Loi" }
         "429": { $ref: "#/components/responses/Loi" }
+  /v1/thung-rac:
+    get:
+      summary: Văn bản trong thùng rác mà người hỏi khôi phục được (dong-bo.md mục 3b), mới xoá trước, tối đa 500
+      responses:
+        "200":
+          description: Danh sách thùng rác
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [v, van_ban, con_nua]
+                properties:
+                  v: { const: 1 }
+                  con_nua: { type: boolean, description: "true = còn văn bản cũ hơn không trả về" }
+                  van_ban:
+                    type: array
+                    maxItems: 500
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, version, chieu, so_ky_hieu, ngay_ban_hanh, co_quan_ban_hanh, trich_yeu, xoa_luc, nguoi_xoa, xoa_han]
+                      properties:
+                        id: { $ref: "#/components/schemas/Id" }
+                        version: { type: integer, minimum: 1 }
+                        chieu: { enum: [den, di] }
+                        so_ky_hieu: { type: string }
+                        ngay_ban_hanh: { type: [string, "null"] }
+                        co_quan_ban_hanh: { type: string }
+                        trich_yeu: { type: string }
+                        xoa_luc: { type: integer, description: "mili-giây Unix" }
+                        nguoi_xoa: { type: [string, "null"] }
+                        xoa_han: { type: boolean, description: "người hỏi được xoá hẳn văn bản này" }
+        "400": { $ref: "#/components/responses/Loi" }
+        "401": { $ref: "#/components/responses/Loi" }
+        "429": { $ref: "#/components/responses/Loi" }
+        "503": { $ref: "#/components/responses/Loi" }
   /v1/ws:
     get:
       summary: WebSocket đẩy thay đổi (Bearer trên yêu cầu nâng cấp; thông điệp + mã đóng ở dong-bo.md mục 4; app gửi `ping` và `da_toi` - mục 5)

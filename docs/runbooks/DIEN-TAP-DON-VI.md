@@ -16,6 +16,9 @@ Trang quản trị và danh bạ có sổ tay riêng: `SU-CO-QUAN-TRI.md`. Hạ 
 
 Bản sao lưu chạy 02:30 mỗi ngày nên có thể mất tối đa một ngày làm việc gần nhất. Lệnh đã gửi sau mốc sao lưu không tự gửi lại.
 
+Khôi phục bản cũ làm văn bản đã xoá hẳn SAU mốc sao lưu hiện lại trong thùng rác hoặc trong sổ (không còn tệp; số tệp và dung lượng hiện trên trang quản trị có thể cao hơn thực tế). Trước khi khôi phục, mở Nhật ký đơn vị, chép mã ở các
+dòng `xoa_han_van_ban` sau mốc đó. Khôi phục xong nhờ lãnh đạo xoá hẳn lại.
+
 ## 2. Biên bản
 
 ### Lượt 1 - 25/12/2026, trên máy phát triển và CI

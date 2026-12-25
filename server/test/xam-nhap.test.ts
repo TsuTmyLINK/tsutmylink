@@ -95,6 +95,9 @@ interface LenhThu {
   than: Record<string, unknown>;
 }
 
+// Lệnh trên văn bản đang ở thùng rác: người gửi hợp lệ dù bản đệm của họ không còn văn bản đó.
+const TRONG_RAC = ['khoi_phuc_van_ban', 'xoa_han_van_ban'];
+
 // Người gửi CÓ THỂ có quyền làm lệnh này không (lệnh được áp ⇒ phải đúng). Đọc trạng thái TRƯỚC lệnh.
 function duocLam(n: Nguoi, l: LenhThu, that: That): boolean {
   const dl = l.than['du_lieu'] as Record<string, unknown>;
@@ -113,13 +116,16 @@ function duocLam(n: Nguoi, l: LenhThu, that: That): boolean {
   const tb = n.vai_tro === 'truong_bo_phan' && cungBoPhan(n, v);
   switch (l.loai) {
     case 'sua_thong_tin_so':
+      return n.vai_tro === 'van_thu' || ld;
     case 'xoa_van_ban':
     case 'khoi_phuc_van_ban':
-      return n.vai_tro === 'van_thu' || ld;
+      return n.vai_tro === 'van_thu' || (ld && caVanBan(n, v));
+    case 'xoa_han_van_ban':
+      return ld && caVanBan(n, v) && v.xoa;
     case 'giao_viec': {
-      // Lãnh đạo phụ trách: bộ phận chủ trì SAU lệnh phải trong phạm vi; gỡ bộ phận (null) hoặc không gửi thì xét bộ phận đang có.
-      const bp = dl['bo_phan_chu_tri'] ?? v.bo_phan_chu_tri;
-      return ld && (n.phu_trach.length === 0 || typeof bp !== 'string' || n.phu_trach.includes(bp));
+      // Lãnh đạo phụ trách: bộ phận chủ trì trước và sau lệnh đều phải trống hoặc trong phạm vi.
+      const ngoai = (bp: unknown): boolean => typeof bp === 'string' && !n.phu_trach.includes(bp);
+      return ld && (n.phu_trach.length === 0 || !(ngoai(v.bo_phan_chu_tri) || ngoai(dl['bo_phan_chu_tri'])));
     }
     case 'chia_se':
       return ld;
@@ -385,7 +391,7 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
         if (v.gia_han_cho !== null) return { loai: 'duyet_gia_han', vb: v, than: { id: v.gia_han_cho.id, base_version: v.gia_han_cho.version, du_lieu: { dong_y: r() < 0.5 } } };
         return sua('xoa_van_ban', {});
       case 13:
-        return sua(v.xoa ? 'khoi_phuc_van_ban' : 'xoa_van_ban', {});
+        return sua(v.xoa ? (r() < 0.3 ? 'xoa_han_van_ban' : 'khoi_phuc_van_ban') : 'xoa_van_ban', {});
       default: {
         const nhan = Array.from(new Set([v.nguoi_chu_tri, ...v.nguoi_phoi_hop].filter((x): x is string => x !== null)));
         dem++;
@@ -421,13 +427,15 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
     }
   };
 
-  // Chữ riêng của mọi bản ghi người này KHÔNG được thấy lúc này.
+  // Chữ riêng của mọi bản ghi người này KHÔNG được thấy lúc này; văn bản đã xoá hẳn và đôn đốc của nó thì không ai được thấy.
+  const loiCu = new Map<string, string>();
   const chuKin = async (n: Nguoi): Promise<string[]> => {
     const loiNhan = await runInDurableObject(stubDonVi(env, dv), (_o: DonVi, st) => st.storage.sql.exec<{ id: string; loi_nhan: string }>('SELECT id, loi_nhan FROM don_doc').toArray());
-    return [
-      ...Array.from(that.vb.values()).filter((v) => !thayVb(n, v)).flatMap((v) => [v.trich_yeu, ...(chuCu.get(v.id) ?? [])]),
-      ...loiNhan.filter((x) => { const d = that.dd.get(x.id); return d === undefined || !thayDd(n, d, that.vb.get(d.van_ban)); }).map((x) => x.loi_nhan),
-    ];
+    for (const x of loiNhan) if (x.loi_nhan !== '') loiCu.set(x.id, x.loi_nhan);
+    const conChu = new Set(loiNhan.filter((x) => x.loi_nhan !== '').map((x) => x.id));
+    const vbKin = Array.from(chuCu).filter(([id]) => { const v = that.vb.get(id); return v === undefined || !thayVb(n, v); }).flatMap(([, chu]) => Array.from(chu));
+    const ddKin = Array.from(loiCu).filter(([id]) => { const d = that.dd.get(id); return d === undefined || !conChu.has(id) || !thayDd(n, d, that.vb.get(d.van_ban)); }).map(([, chu]) => chu);
+    return vbKin.concat(ddKin);
   };
 
   const kiemMay = async (m: May, buoc: string): Promise<void> => {
@@ -482,8 +490,11 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
           sua('doi_han', { han_xu_ly: '2099-11-01' }),
           { loai: 'de_nghi_gia_han', vb: v, than: { id: uuid7(), du_lieu: { van_ban: v.id, han_de_nghi: '2099-12-30' } } },
           { loai: 'don_doc', vb: v, than: { du_lieu: { van_ban: v.id, nguoi_nhan: [nhan] } } },
+          sua('xoa_van_ban', {}),
+          sua('khoi_phuc_van_ban', {}),
+          sua('xoa_han_van_ban', {}),
         ];
-        ds.push(...moi.filter((l) => !duocLam(n, l, that) || !thayVb(n, v)));
+        ds.push(...moi.filter((l) => !duocLam(n, l, that) || (!thayVb(n, v) && !TRONG_RAC.includes(l.loai))));
       }
       tk.quet += ds.length;
       // Trần lệnh bị từ chối mỗi phút (rao-ghi.test.ts) không thuộc bài này: xoá bộ đếm trước mỗi lô.
@@ -506,12 +517,14 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
           if (l?.vb == null) return;
           const thay = thayVb(n, l.vb);
           if (kq.ket_qua !== 'tu_choi') loi.push(`[hạt ${String(hat)}] quét: ${n.vai_tro} ${l.loai} được áp dù ${thay ? 'KHÔNG có quyền' : 'không thấy văn bản'} | ${JSON.stringify(l.than)}`);
-          else if (!thay && (kq.ma_loi !== 'khong_tim_thay' || kq.ban_ghi !== undefined)) loi.push(`[hạt ${String(hat)}] quét: ${n.vai_tro} ${l.loai} lộ văn bản không thấy (${String(kq.ma_loi)})`);
+          else if (!thay && !(TRONG_RAC.includes(l.loai) && duocLam(n, { ...l, loai: 'khoi_phuc_van_ban' }, that)) && (kq.ma_loi !== 'khong_tim_thay' || kq.ban_ghi !== undefined)) loi.push(`[hạt ${String(hat)}] quét: ${n.vai_tro} ${l.loai} lộ văn bản không thấy (${String(kq.ma_loi)})`);
         });
       }
     }
   };
 
+  // Máy nào cũng có phiên trước: người bị khoá sớm vẫn phải thử được bằng phiên cũ.
+  for (const m of may) await phienCua(m.thiet_bi);
   ghiThay();
   for (let i = 0; i < soBuoc && loi.length === 0; i++) {
     let buoc: string;
@@ -523,8 +536,8 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
       // 55% tìm lệnh CÓ quyền để trạng thái thật sự đổi; 35% tìm lệnh trên văn bản người đó THẤY mà KHÔNG có quyền (chỗ dễ sai nhất); còn lại gửi bừa.
       const kieu = r();
       const hop = (ng: Nguoi, x: LenhThu): boolean => {
-        const thay = x.vb === null || thayVb(ng, x.vb);
-        return kieu < 0.55 ? thay && duocLam(ng, x, that) : kieu >= 0.9 || (x.vb !== null && thay && x.loai !== 'xoa_van_ban' && !duocLam(ng, x, that));
+        const thay = x.vb === null || thayVb(ng, x.vb) || (x.vb.xoa && TRONG_RAC.includes(x.loai));
+        return kieu < 0.55 ? thay && duocLam(ng, x, that) : kieu >= 0.9 || (x.vb !== null && thay && !duocLam(ng, x, that));
       };
       let m = chon(may);
       let n = that.nguoi.get(m.nguoi);
@@ -556,13 +569,12 @@ async function motLuot(hat: number, soBuoc: number): Promise<{ loi: string[]; tk
       if (kq?.ket_qua === 'ap') {
         tk.ap[l.loai] = (tk.ap[l.loai] ?? 0) + 1;
         if (!duoc) bao('được áp dù KHÔNG có quyền');
-        if (l.vb !== null && !thayTruoc && l.loai !== 'khoi_phuc_van_ban') bao('được áp trên văn bản không thấy');
+        if (l.vb !== null && !thayTruoc && !TRONG_RAC.includes(l.loai)) bao('được áp trên văn bản không thấy');
       } else {
         const ma = kq?.ma_loi ?? '?';
-        // `lenh_la` = lệnh chưa mở, trả theo TÊN lệnh trước khi nhìn tới bản ghi (xoa_van_ban, khoi_phuc_van_ban chờ VB1; mở ra là bài này tự thử).
         tk.tu_choi[ma] = (tk.tu_choi[ma] ?? 0) + 1;
-        if (ma !== 'lenh_la' && l.vb !== null && !thayTruoc && l.loai !== 'khoi_phuc_van_ban' && ma !== 'khong_tim_thay') bao(`văn bản không thấy mà trả ${ma}, lộ là có thật`);
-        if (ma !== 'lenh_la' && l.vb !== null && !phamViXem(n, l.vb) && ma !== 'khong_tim_thay') bao(`ngoài phạm vi mà trả ${ma}`);
+        if (l.vb !== null && !thayTruoc && !TRONG_RAC.includes(l.loai) && ma !== 'khong_tim_thay') bao(`văn bản không thấy mà trả ${ma}, lộ là có thật`);
+        if (l.vb !== null && !phamViXem(n, l.vb) && ma !== 'khong_tim_thay') bao(`ngoài phạm vi mà trả ${ma}`);
       }
       for (const c of await chuKin(n)) if (chu.includes(c)) bao(`kết quả lệnh lộ chữ của bản ghi không được thấy: ${c}`);
     }
