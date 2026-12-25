@@ -22,8 +22,10 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- **26/12 - CN4 GIAO DIỆN APP** (nhánh `cn4/giao-dien-app`): hộp Đôn đốc hết co về 0 khi mở bàn phím (`AppDialog`), thanh thao tác một hàng trên ngăn hẹp, đầu trang cuộn theo danh sách
-  trên màn nhỏ (`HeaderList`), chiều cao theo cỡ chữ; ma trận tự động khổ màn × cỡ chữ. 👤 Duyệt ảnh `~/.local/share/tsumind/tsutmylink-bg0028/cn4/xem.html` rồi mới gộp. **Kế: CN5.**
+- **26/12 - CN4 GIAO DIỆN APP** (PR #222, nháp, CI xanh kể cả cài thật trên Windows): hộp Đôn đốc hết co về 0 khi mở bàn phím (`AppDialog`), thanh thao tác một hàng trên ngăn hẹp, đầu trang cuộn theo danh sách
+  trên màn nhỏ (`HeaderList`), chiều cao theo cỡ chữ; ma trận tự động khổ màn × cỡ chữ. 👤 Duyệt ảnh `~/.local/share/tsumind/tsutmylink-bg0028/cn4/xem.html` rồi mới gộp (làn C: rà độc lập trước khi gộp).
+  Chưa kiểm: điện thoại thật, trang ghép thiết bị, hộp sao lưu. Bẫy: hộp thoại mới dùng `AppDialog`, không `AlertDialog`; danh sách trong `HeaderList` không tự đặt `controller`.
+  Dọn build: worktree CN2 đã gộp. **Kế: CN5** (Opus; rẽ nhánh từ `cn4/giao-dien-app` nếu #222 chưa gộp; bắt đầu từ rà quyền theo `docs/api/quyen.json`, rồi ADR "Hệ thống của tôi").
 - **26/12 - CN3 GIAO DIỆN QUẢN TRỊ** (PR #221, nháp): 👤 duyệt ảnh `~/.local/share/tsumind/tsutmylink-bg0028/cn3/xem.html` rồi mới gộp.
 - **26/12 - CN2 ĐỔI TÊN "Tmy LINK"** (#220 đã gộp, ADR-0027; phiếu WEB-0054, HD-0287): giữ `ProductName` và thư mục dữ liệu.
 - **26/12 - CN1 XONG PHẦN MÃ**: đăng nhập lại ở thẻ mới, không mất biểu mẫu; lỗi báo tại ô; không còn đường im lặng. 👤 Duyệt deploy Admin rồi tạo "Đơn vị thử nghiệm". (#219 đã gộp)
