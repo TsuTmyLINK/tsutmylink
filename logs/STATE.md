@@ -27,7 +27,10 @@
   (ADR-0020 mục 2.6).
 - **26/12 - NGỪNG SỬ DỤNG ĐƠN VỊ N1-N5 XONG** (#209-#212): ngừng, mở lại, xuất ZIP mã hoá để trao (`server/scripts/xuat-don-vi.mjs`), xác nhận trao, tự xoá lúc 02:30 khi đủ 90 ngày.
   Quy trình `API-HA-TANG.md` mục 5a, mẫu `docs/phap-ly/MAU-BIEN-BAN-XOA-DU-LIEU.md`. Nghiệm thu staging 60/60. 👤 xem lại các số trong ngoặc vuông ở Điều 5 thoả thuận mẫu.
-  **Kế**: nghiệm thu production bằng "Đơn vị thử nghiệm" (chờ 👤 tạo) ⇒ người duyệt cho Environment `production` ⇒ trang quyền riêng tư/điều khoản cho chế độ Đơn vị.
+  **Kế**: nghiệm thu production bằng "Đơn vị thử nghiệm" (chờ 👤 tạo) ⇒ người duyệt cho Environment `production` (tách Environment riêng cho API + trang quản trị,
+  cần token triển khai mới; website vẫn tự lên).
+- **26/12 - TRANG QUYỀN RIÊNG TƯ CHẾ ĐỘ ĐƠN VỊ ĐÃ LÊN** (#214, rà độc lập 3 lượt): `/rieng-tu-don-vi/`; bộ đếm có băm IP dọn mỗi ngày; `quan_tri` không còn đọc nhật ký về đơn vị khác,
+  không có nút xuất JSON. Nghiệm thu staging bản đủ (tệp 30 MiB: lên 3,1 giây, xuống 1,7 giây) 60/60, không gặp lại lỗi 500. **Trước đơn vị thật thứ hai**: vai trò riêng cho quản trị đơn vị (PLAN).
 
 - **24/12 - TT6 mốc A1 (PR #174) + A2 (PR #175, `14b1b8e`) ĐÃ GỘP, staging nghiệm thu ĐẠT** (`nghiem-thu-thu.mjs`: gửi/tải/xoá tệp, 30 MiB lên 4,6 giây, xuống 1,9 giây;
   gói Free đủ, số đo ở PLAN TT6). A2 rà opus 4 lượt; lượt 2 bắt được đường xoá nhầm tệp vừa chốt do chính bản sửa lượt 1 ⇒ test đột biến 6/6.
