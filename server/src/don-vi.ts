@@ -167,6 +167,8 @@ const LAN_SAO_LUU = 5;
 const KHOI_NAP_KY_TU = 2_000_000;
 // 3 ngày: đủ để người vận hành gửi lại tệp nạp tiếp ở ngày sau, và nếu hỏng vì hết hạn mức ghi thì tới lúc dọn hạn mức đã về.
 const HAN_NAP_MS = 3 * 24 * 3600 * 1000;
+// Kho không còn được định tuyến (nơi cũ sau khôi phục, nơi nạp thử) giữ chừng này để đối chiếu rồi tự xoá sạch (docs/DATA_MAP.md).
+const GIU_KHO_BO_MS = 30 * 24 * 3600 * 1000;
 // Mỗi ngày (UTC) một lần khôi phục ghi tối đa chừng này dòng rồi dừng, hôm sau gửi lại đúng tệp đó thì nạp tiếp (ADR-0026).
 const TRAN_NAP_NGAY = 40_000;
 // Dấu của lần nạp đang dở. `nap_ngay`, `nap_ghi` (số dòng đã ghi trong ngày) KHÔNG xoá cùng: hỏng rồi nạp lại trong ngày vẫn tính vào một trần.
@@ -498,6 +500,41 @@ export class DonVi extends DurableObject<Env> {
     }
   }
 
+  // Kho bị bỏ: giữ GIU_KHO_BO_MS từ lúc nhận ra (`thoi_sao_luu`), rồi xoá sạch, vì họ tên đã xoá ở kho mới vẫn còn ở đây. Chỉ xoá khi D1 nói rõ đơn vị
+  // đang ở kho KHÁC và có bản sao lưu đạt trong 2 ngày gần nhất với `seq` không thấp hơn kho này. Mỗi lần chuyển nâng `seq` lên trên kho cũ, nên `seq`
+  // thấp hơn nghĩa là đơn vị bị trỏ NGƯỢC (D1 quay lui, trỏ nhầm) và kho này mới là kho mới nhất. Không đủ điều kiện, D1 lỗi ⇒ giữ, mai hỏi lại.
+  // Không đụng R2: tệp dùng chung khoá với kho mới.
+  private async xuLyKhoBo(bay: number): Promise<void> {
+    const tu = this.metaSo('thoi_sao_luu');
+    const dv = this.idDonVi();
+    if (tu === null || dv === null) return this.ctx.storage.deleteAlarm();
+    let r: { do_ten: string; co_ban: number } | null = null;
+    try {
+      r = await this.env.DB.prepare("SELECT do_ten, EXISTS (SELECT 1 FROM sao_luu s WHERE s.don_vi = d.id AND s.ket_qua = 'dat' AND s.luc > ? AND s.seq >= ?) AS co_ban FROM don_vi d WHERE d.id = ?")
+        .bind(Math.max(tu, bay - 2 * NGAY_MS), this.seqHienTai(), dv)
+        .first<{ do_ten: string; co_ban: number }>();
+    } catch (e) {
+      console.error(JSON.stringify({ su_kien: 'kho_bo_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
+    }
+    const doTen = this.tenDo();
+    // Trong lúc hỏi D1, lượt khôi phục có thể đã nhận lại kho này (`nhanLuot`, `batLich` gỡ dấu) ⇒ thôi.
+    if (this.metaSo('thoi_sao_luu') !== tu) return this.datLich();
+    // Người vận hành trỏ đơn vị về lại đây.
+    if (r !== null && r.do_ten === doTen) return this.batLich();
+    if (r === null || doTen === null || r.co_ban !== 1 || bay - tu < GIU_KHO_BO_MS) return this.ctx.storage.setAlarm(Math.max(tu + GIU_KHO_BO_MS, bay + NGAY_MS));
+    this.ctx.storage.transactionSync(() => {
+      dungLaiLuocDo(this.sql, LUOC_DO.length);
+      this.sql.exec('DELETE FROM _meta');
+    });
+    await this.ctx.storage.deleteAlarm();
+    console.log(JSON.stringify({ su_kien: 'kho_bo_da_xoa', don_vi: dv }));
+    // Dấu "bản này đã nạp ở đây" không còn đúng.
+    await this.env.DB.prepare('DELETE FROM nap_do WHERE do_ten = ?')
+      .bind(doTen)
+      .run()
+      .catch(() => null);
+  }
+
   // Chỉ DO đang được định tuyến cho đơn vị mới sao lưu (DO cũ sau khôi phục, DO diễn tập ⇒ bỏ qua và thôi đặt lịch).
   async saoLuu(luc: number): Promise<KetQuaSaoLuu> {
     const dv = this.idDonVi();
@@ -528,18 +565,19 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // Lịch nào tới hạn thì chạy lịch đó; đặt mốc kế + Alarm trong `finally`: lỗi bất ngờ không làm đơn vị mất sao lưu/nhắc vĩnh viễn. DO bị bỏ
-  // (khôi phục sang DO khác, diễn tập) ⇒ xoá hẳn Alarm, không sao lưu, không nhắc (thiết bị không còn nối tới DO này).
+  // (khôi phục sang DO khác, diễn tập) ⇒ không sao lưu, không nhắc (thiết bị không còn nối tới DO này), chỉ còn lịch tự xoá (`xuLyKhoBo`).
   override async alarm(): Promise<void> {
     if (this.metaSo('nap_han') !== null) {
       if (this.dangNap) await this.ctx.storage.setAlarm(Date.now() + HAN_NAP_MS);
       else await this.boNapDo();
       return;
     }
-    let boQua = this.daThoiSaoLuu();
+    if (this.daThoiSaoLuu()) return this.xuLyKhoBo(Date.now());
+    let boQua = false;
     try {
       const bay = Date.now();
       // Thiếu mốc sao lưu (DO trước TT5, Alarm cũ vừa nổ) ⇒ coi như tới hạn.
-      if (!boQua && (this.metaSo('sao_luu_ke') ?? 0) <= bay) {
+      if ((this.metaSo('sao_luu_ke') ?? 0) <= bay) {
         this.ghiMeta('sao_luu_ke', lanSaoLuuKe(bay));
         await this.baoTri(bay);
         boQua = (await this.saoLuu(bay)).ket_qua === 'bo_qua';
@@ -565,7 +603,7 @@ export class DonVi extends DurableObject<Env> {
         }
       }
     } finally {
-      if (boQua) await this.ctx.storage.deleteAlarm();
+      if (boQua) await this.xuLyKhoBo(Date.now());
       else {
         const bay = Date.now();
         const sl = this.metaSo('sao_luu_ke') ?? lanSaoLuuKe(bay);
@@ -587,10 +625,13 @@ export class DonVi extends DurableObject<Env> {
       this.sql.exec('DELETE FROM ma_kich_hoat WHERE het_han < ?', luc - 30 * 24 * 3600 * 1000);
       this.sql.exec('DELETE FROM lenh_da_ap WHERE luc < ?', luc - GIU_LENH_MS);
       this.donNhac(luc);
-      const c = this.cuoiChuoi();
-      await this.env.DB.prepare('INSERT OR REPLACE INTO neo_kiem_toan (don_vi, ngay, seq, bam_chuoi, luc) VALUES (?, ?, ?, ?, ?)')
-        .bind(dv, ngayVietNam(luc), c.seq, c.bam_chuoi, luc)
-        .run();
+      // Kho nạp thử, kho cũ không được đè neo trong ngày của kho đơn vị đang dùng.
+      if ((await this.dinhTuyen()) !== false) {
+        const c = this.cuoiChuoi();
+        await this.env.DB.prepare('INSERT OR REPLACE INTO neo_kiem_toan (don_vi, ngay, seq, bam_chuoi, luc) VALUES (?, ?, ?, ?, ?)')
+          .bind(dv, ngayVietNam(luc), c.seq, c.bam_chuoi, luc)
+          .run();
+      }
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'bao_tri_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
     }
@@ -2437,8 +2478,12 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // Lượt chuyển nhận bản khôi phục này TRƯỚC khi đọc quyền ở DO cũ. Lời gọi `apAnNinh` tới muộn của lượt trước mang ảnh quyền cũ ⇒ bị từ chối.
-  nhanLuot(luot: string): void {
+  async nhanLuot(luot: string): Promise<void> {
     this.sql.exec("INSERT INTO _meta (khoa, gia_tri) VALUES ('nap_luot', ?) ON CONFLICT (khoa) DO UPDATE SET gia_tri = excluded.gia_tri", luot);
+    // Kho nạp thử từ trước đang chờ tự xoá: sắp được dùng thật ⇒ thôi (chuyển không thành thì Alarm kế đánh dấu lại từ đầu).
+    this.sql.exec("DELETE FROM _meta WHERE khoa = 'thoi_sao_luu'");
+    // Gỡ dấu thì `tuBatLich` không còn cứu được khi `batLich` hỏng ⇒ có lịch thường ngay từ đây.
+    await this.datLich();
   }
 
   // Áp trạng thái an ninh của DO cũ vào DO vừa nạp. Tài khoản chỉ có ở DO cũ (tạo sau mốc sao lưu) ⇒ trả về để người vận hành tạo lại.

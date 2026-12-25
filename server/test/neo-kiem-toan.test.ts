@@ -72,6 +72,7 @@ describe('neo chuỗi kiểm toán', () => {
 
   it('bảo trì hằng ngày ghi neo băm cuối chuỗi ra D1', async () => {
     const dv = uuid7();
+    await env.DB.prepare('INSERT INTO don_vi (id, ten, do_ten, thu, tao_luc) VALUES (?, ?, ?, 1, ?)').bind(dv, 'THỬ Neo', dv, Date.now()).run();
     await runInDurableObject(env.DON_VI.get(env.DON_VI.idFromName(dv)), async (o: DonVi) => {
       await o.khoiTao(khoiTao(dv), dv, 'he_thong:test');
       await o.baoTri(Date.now());

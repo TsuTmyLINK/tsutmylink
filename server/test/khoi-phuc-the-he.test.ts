@@ -72,12 +72,12 @@ describe('nạp bản sao lưu lược đồ cũ', () => {
       let nua = 0;
       const luong = new ReadableStream<Uint8Array>(
         {
-          pull(c) {
+          async pull(c) {
             if (nua++ === 0) {
               c.enqueue(gz.slice(0, 100));
               return;
             }
-            o.nhanLuot('hai');
+            await o.nhanLuot('hai');
             o.apAnNinh(o.anNinh(), 'hai');
             c.enqueue(gz.slice(100));
             c.close();

@@ -130,7 +130,8 @@ describe('sao lưu và khôi phục', () => {
     const stub = env.DON_VI.get(env.DON_VI.idFromName(kp.do_ten));
     await denMocSaoLuu(stub);
     expect(await runDurableObjectAlarm(stub)).toBe(true);
-    expect(await runInDurableObject(stub, (_o, st) => st.storage.getAlarm())).toBeNull();
+    // Chỉ còn lịch tự xoá sau 30 ngày.
+    expect(await runInDurableObject(stub, (_o, st) => st.storage.getAlarm())).toBeGreaterThan(Date.now() + 29 * 86400000);
     const kq = await runInDurableObject(stub, (o) => o.saoLuu(Date.now()));
     expect(kq.ket_qua).toBe('bo_qua');
   });

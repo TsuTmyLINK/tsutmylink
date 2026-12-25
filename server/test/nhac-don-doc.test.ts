@@ -484,7 +484,8 @@ describe('rà độc lập PR #159', () => {
     expect(await runDurableObjectAlarm(s)).toBe(true);
     await runInDurableObject(s, async (_o, st) => {
       expect(st.storage.sql.exec('SELECT count(*) AS n FROM nhac').one()['n']).toBe(0);
-      expect(await st.storage.getAlarm()).toBeNull();
+      // Chỉ còn lịch tự xoá sau 30 ngày.
+      expect(await st.storage.getAlarm()).toBeGreaterThan(Date.now() + 29 * 86400000);
     });
   });
 
