@@ -571,7 +571,14 @@ export class DonVi extends DurableObject<Env> {
       // Đôn đốc đã bỏ chữ của văn bản xoá hẳn: máy người nhận có đủ thời gian nhận bản trống rồi thì bỏ luôn dòng.
       const donDoc = 'SELECT d.id FROM don_doc d WHERE d.gui_luc < ? AND NOT EXISTS (SELECT 1 FROM van_ban v WHERE v.id = d.van_ban)';
       const mocMs = luc - GIU_NHAC_NGAY * 24 * 3600 * 1000;
-      this.sql.exec(`DELETE FROM thay_doi WHERE loai_ban_ghi = 'don_doc' AND luc < ? AND id IN (${donDoc}) AND seq < (SELECT max(seq) FROM thay_doi)`, mocMs, mocMs);
+      // Chỉ khi MỌI dòng thay đổi của nó đều cũ: bỏ dòng đầu mà còn dòng mới thì máy đang giữ chữ cũ không nhận được `thu_hoi` (`phanTu` lấy dòng đầu làm
+      // lúc đôn đốc ra đời - rà độc lập PR #185).
+      this.sql.exec(
+        `DELETE FROM thay_doi WHERE loai_ban_ghi = 'don_doc' AND id IN (${donDoc}) AND seq < (SELECT max(seq) FROM thay_doi)
+           AND NOT EXISTS (SELECT 1 FROM thay_doi m WHERE m.loai_ban_ghi = 'don_doc' AND m.id = thay_doi.id AND m.luc >= ?)`,
+        mocMs,
+        mocMs,
+      );
       this.sql.exec(`DELETE FROM don_doc WHERE id IN (${donDoc}) AND NOT EXISTS (SELECT 1 FROM thay_doi t WHERE t.loai_ban_ghi = 'don_doc' AND t.id = don_doc.id)`, mocMs);
       return this.sql.exec('DELETE FROM nhac WHERE ngay < ?', moc).rowsWritten;
     });
@@ -1034,14 +1041,14 @@ export class DonVi extends DurableObject<Env> {
     // Không tồn tại, trong thùng rác, hay không được thấy: cùng một câu trả lời (không lộ tồn tại).
     if (truoc === null || chieuVanBan(nguoi, vanBanRa(truoc), vanBanQuyen(truoc)) === null) throw new LoiLenh('khong_tim_thay');
     if (!duocLam(l.loai, nguoi, { van_ban: vanBanQuyen(truoc) })) throw new LoiLenh('khong_du_quyen');
-    // Như khi tạo: lãnh đạo phụ trách chỉ giao việc cho bộ phận chủ trì trong phạm vi (quyen.json ghi chú tao_van_ban). Xét trên giá trị SAU
-    // khi áp: chạm trường giao việc mà bộ phận chủ trì (mới hoặc giữ nguyên) ngoài phạm vi ⇒ từ chối; bỏ trống bộ phận chủ trì chỉ khi bộ phận
-    // cũ trong phạm vi (không gỡ được việc của bộ phận khác - rà độc lập PR #144).
+    // Như khi tạo: lãnh đạo phụ trách chỉ giao việc cho bộ phận chủ trì trong phạm vi (quyen.json ghi chú tao_van_ban). Bộ phận chủ
+    // trì trước VÀ sau lệnh đều phải trống hoặc trong phạm vi: không gỡ được việc của bộ phận khác, cũng không giành nó về bộ phận mình rồi huỷ hay
+    // xoá hẳn (rà độc lập PR #144, #185).
     if (nguoi.vai_tro === 'lanh_dao' && nguoi.phu_trach.length > 0 && TRUONG_GIAO_PHAM_VI.some((c) => Object.hasOwn(gt, c))) {
       const cu = chuoiHoacNull(truoc['bo_phan_chu_tri']);
       const sau = Object.hasOwn(gt, 'bo_phan_chu_tri') ? chuoiHoacNull(gt['bo_phan_chu_tri'] ?? null) : cu;
-      const trong = (b: string | null): boolean => b !== null && nguoi.phu_trach.includes(b);
-      if ((sau !== null && !trong(sau)) || (sau === null && cu !== null && !trong(cu))) throw new LoiLenh('khong_du_quyen');
+      const ngoai = (b: string | null): boolean => b !== null && !nguoi.phu_trach.includes(b);
+      if (ngoai(cu) || ngoai(sau)) throw new LoiLenh('khong_du_quyen');
     }
     this.kiemTienDo(l.loai, nguoi, truoc, gt);
     if (mat) throw new LoiLenh('nghi_van_ban_mat');

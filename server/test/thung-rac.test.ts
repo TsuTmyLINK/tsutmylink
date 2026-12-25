@@ -178,6 +178,9 @@ describe('thùng rác', () => {
       const id = await taoVb(dv, them);
       expect((await keo(dv.tb.pho_ct_b, 0)).thay_doi.map((t) => t.id)).toContain(id);
       expect(await mot(dv.tb.pho_ct_b, 'xoa_van_ban', id)).toBe('khong_du_quyen');
+      // Không giành văn bản về bộ phận mình để rồi xoá được.
+      const [gianh] = await lenh(dv.tb.pho_ct_b, { loai: 'giao_viec', id, base_version: 1, du_lieu: { bo_phan_chu_tri: dv.bp.b, nguoi_chu_tri: null } });
+      expect(gianh?.ma_loi).toBe('khong_du_quyen');
       expect(await mot(dv.tb.van_thu, 'xoa_van_ban', id)).toBe('ap');
       expect(await rac(dv.tb.pho_ct_b)).toEqual([]);
       for (const l of ['khoi_phuc_van_ban', 'xoa_han_van_ban']) expect(await mot(dv.tb.pho_ct_b, l, id)).toBe('khong_tim_thay');
@@ -209,6 +212,22 @@ describe('thùng rác', () => {
     expect(await sql(dv, "SELECT DISTINCT id FROM thay_doi WHERE loai_ban_ghi = 'don_doc'")).toHaveLength(1);
     const kh = await sql<{ detail: string }>(dv, "EXPLAIN QUERY PLAN SELECT count(*) FROM thay_doi WHERE lenh = 'xoa_han_van_ban' AND loai_ban_ghi = 'van_ban' AND nguoi = 'x' AND luc > 0");
     expect(kh[0]?.detail).toContain('thay_doi_xoa_han');
+  });
+
+  it('máy đang giữ đôn đốc cũ, mất mạng lúc văn bản bị xoá hẳn: lượt dọn không làm nó bỏ sót lệnh thu hồi', async () => {
+    const dv = await taoDonViGia();
+    const id = await taoVb(dv);
+    await lenh(dv.tb.chu_tich, { loai: 'don_doc', du_lieu: { van_ban: id, nguoi_nhan: [dv.tk.cong_chuc_a], loi_nhan: BI_MAT } });
+    const cu = Date.now() - 70 * NGAY;
+    await sql(dv, 'UPDATE don_doc SET gui_luc = ?', cu);
+    await sql(dv, "UPDATE thay_doi SET luc = ? WHERE loai_ban_ghi = 'don_doc'", cu);
+    const { den: tu } = await keo(dv.tb.chu_tich, 0);
+    await mot(dv.tb.van_thu, 'xoa_van_ban', id);
+    expect(await mot(dv.tb.chu_tich, 'xoa_han_van_ban', id)).toBe('ap');
+    await runInDurableObject(stubDonVi(env, dv.don_vi), (o: DonVi) => o.baoTri(Date.now()));
+    const loai = (await keo(dv.tb.chu_tich, tu)).thay_doi.map((t) => `${t.kieu}:${t.loai}`);
+    expect(loai).toContain('don_doc:thu_hoi');
+    expect(loai).toContain('van_ban:xoa');
   });
 
   it('lãnh đạo bị thu hẹp phạm vi ⇒ thùng rác thu theo ngay', async () => {

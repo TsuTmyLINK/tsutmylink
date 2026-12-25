@@ -123,9 +123,9 @@ function duocLam(n: Nguoi, l: LenhThu, that: That): boolean {
     case 'xoa_han_van_ban':
       return ld && caVanBan(n, v) && v.xoa;
     case 'giao_viec': {
-      // Lãnh đạo phụ trách: bộ phận chủ trì SAU lệnh phải trong phạm vi; gỡ bộ phận (null) hoặc không gửi thì xét bộ phận đang có.
-      const bp = dl['bo_phan_chu_tri'] ?? v.bo_phan_chu_tri;
-      return ld && (n.phu_trach.length === 0 || typeof bp !== 'string' || n.phu_trach.includes(bp));
+      // Lãnh đạo phụ trách: bộ phận chủ trì trước và sau lệnh đều phải trống hoặc trong phạm vi.
+      const ngoai = (bp: unknown): boolean => typeof bp === 'string' && !n.phu_trach.includes(bp);
+      return ld && (n.phu_trach.length === 0 || !(ngoai(v.bo_phan_chu_tri) || ngoai(dl['bo_phan_chu_tri'])));
     }
     case 'chia_se':
       return ld;
