@@ -53,6 +53,8 @@
   staging: mọi mục đạt với tệp 1 MiB, bài 30 MiB chưa chạy được vì đường tải lên tới `tsumind.com` chậm (PLAN KP0). Còn: phiếu gửi bộ quy ước
   XD-0101 (luật tần suất ở tầng ngoài, cần trước khi ra mắt) và HD-0272 (hoàn thiện an toàn thông tin).
   **TT5 phần còn thiếu ĐÃ GỘP (PR #197, `3bb679f`, 25/12, rà opus 2 lượt; staging đạt 59 mục với tệp 1 MiB)**: đơn vị tự đổi lịch nhắc + ngày lễ ở trang quản trị; đôn đốc nhiều văn bản một lần trong app. TT5 chỉ còn FCM (chờ O7).
+  **QT7 rà toàn luồng danh bạ ĐÃ GỘP (PR #198, `bba03cb`, 25/12)**: 0 cao, 5 vừa đã xử lý; app hiện ngày phát hành + cảnh báo quá 14 ngày. 👤 Trước bản danh bạ
+  production đầu tiên: sinh CẶP khoá ký (có dự phòng ngoại tuyến) và thêm người duyệt cho Environment `production` (runbook `KHOA-KY-DANH-BA.md` mục 3).
   Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 
   👤 Nghiệm thu mốc A trên máy đang có dữ liệu thật: tài khoản văn thư staging, đưa vài văn bản có tệp lên, bấm lần hai không tạo bản trùng.
 

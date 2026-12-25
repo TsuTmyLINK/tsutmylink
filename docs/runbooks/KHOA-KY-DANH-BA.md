@@ -140,8 +140,8 @@ Tab Kiểm toán, lọc:
 Worker ký dừng khi số lớn nhất trong sổ D1 đi trước bản đang phục vụ quá 1.000. Vận hành bình thường không thể tới mức đó: có ai chèn dòng vào D1.
 Phát tiếp sẽ đốt hết không gian số và khoá mọi app ở bản ấy, xoay khoá cũng không cứu được vì máy chủ vẫn lấy số lớn nhất.
 
-0. **Kho phát mất `v1/danhba.bin`** (bị xoá, đổi bucket) mà hệ đã phát hơn 1.000 số cũng ra mã này: chép lại tệp mới nhất trong `v1/lich-su/` lên
-   `v1/danhba.bin` (mục 7), KHÔNG xoá dòng sổ nào.
+0. **Kho phát mất `v1/danhba.bin`** (bị xoá, đổi bucket) mà hệ đã phát hơn 1.000 số cũng ra mã này: chép lại lên `v1/danhba.bin` (mục 7) tệp
+   `v1/lich-su/<số>.bin` có số lớn nhất mà sổ ghi `da_phat` và không bị đánh dấu hỏng (tệp mới nhất có thể là bản đã huỷ). KHÔNG xoá dòng sổ nào.
 1. Xử lý như sự cố lộ token Cloudflare: thu hồi token có quyền D1/Workers, xem Nhật ký và nhật ký kiểm toán của Cloudflare.
 2. Xem dòng lạ (thêm `--env staging` nếu là staging):
    `npx wrangler d1 execute DB --remote --command "SELECT so, trang_thai, phat_luc, yeu_cau_id FROM ban_phat ORDER BY so DESC LIMIT 20"`.
