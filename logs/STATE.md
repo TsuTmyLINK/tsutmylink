@@ -41,9 +41,10 @@
   Phần TT8 còn lại chờ chủ dự án (pháp lý O6, gói trả phí O8, thí điểm).
   **VB1 mốc A ĐÃ GỘP (PR #185, `51c397c`, rà opus 3 lượt)**: thùng rác ở máy chủ (ADR-0023). **Mốc B ĐÃ GỘP (PR #186, `b732d36`,
   rà opus 2 lượt)**: app xoá + hoàn tác, màn thùng rác, chọn nhiều văn bản. Phase VB1 xong, staging nghiệm thu ĐẠT.
-  **VB2 mốc A ĐÃ GỘP (PR #187, `99f79af`, rà opus 2 lượt)**: lịch sử sửa ở máy chủ (ADR-0024, lược đồ V9). **Mốc B (nhánh `vb2/app`)**: app xem lịch sử;
+  **VB2 mốc A ĐÃ GỘP (PR #187, `99f79af`, rà opus 2 lượt)**: lịch sử sửa ở máy chủ (ADR-0024, lược đồ V9). **Mốc B ĐÃ GỘP (PR #188, `63d211d`)**: app xem lịch sử;
   kèm sửa ba khe nhỏ của thùng rác. Staging nghiệm thu VB2 ĐẠT 59 mục.
-  **VB3 (nhánh `vb3/so-dang-ky`)**: xuất sổ đăng ký `.xlsx` và `.pdf` theo Phụ lục IV Nghị định 30/2020/NĐ-CP (ADR-0025). Bước kế: gộp, nghiệm thu, rồi UI-51 (chờ bộ quy ước), P12.
+  **VB3 ĐÃ GỘP (PR #189, `111769f`, rà opus 3 lượt)**: xuất sổ đăng ký `.xlsx` và `.pdf` theo Phụ lục IV Nghị định 30/2020/NĐ-CP (ADR-0025). 583 test app + 4 bài nhiều thiết bị ĐẠT.
+  Dọn build: ~5 GB (8 worktree đã gộp). Bước kế: UI-51 (chờ bộ quy ước), P12 và các mục 👤; bản phát hành kế mang VB2-VB3 (chế độ Trên máy có xuất sổ).
   👤 Xem bản in thử sổ đăng ký; Quyết định 2279/QĐ-TTg (18/11/2026) giao sửa Nghị định 30/2020 ⇒ có bản mới thì đối chiếu lại mẫu.
   👤 Diễn tập phần cần đăng nhập/máy thật (danh sách ở `DIEN-TAP-DON-VI.md` mục 2).
   👤 Quyết `RL_IP` cho văn phòng chung một đường mạng (đề xuất + số đo ở PLAN TT8).
