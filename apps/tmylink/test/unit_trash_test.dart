@@ -1,5 +1,7 @@
 // VB1 (ADR-0023): xoá + hoàn tác, thùng rác, thao tác trên nhiều văn bản.
 
+import 'dart:convert';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,6 +149,38 @@ void main() {
     expect(e.commandData(0), {'trang_thai': 'hoan_thanh', 'ngay_hoan_thanh': '2026-12-02'});
   });
 
+  testWidgets('người khác vừa sửa văn bản đang chọn ⇒ rời lựa chọn, thao tác cả lô không đè lên thay đổi đó', (
+    tester,
+  ) async {
+    final e = await _pump(tester, role: 'lanh_dao');
+    await _tap(tester, _key('unit-pick-start'));
+    await _tap(tester, _doc(1));
+    await _tap(tester, _doc(2));
+    final old = e.recordList.firstWhere((r) => r.id == unitDocId(2));
+    e.put('van_ban', old.id, old.version + 1, jsonDecode(old.dataJson) as Map<String, Object?>);
+    await tester.pumpAndSettle();
+    expect(find.text('Đã chọn 1'), findsOneWidget);
+    await _tap(tester, _key('unit-bulk-trash'));
+    expect(e.pendingList.map((c) => c.id), [unitDocId(1)]);
+  });
+
+  testWidgets('còn tệp chưa gửi ⇒ hỏi trước khi xoá; thôi thì không gửi gì', (tester) async {
+    final e = await _pump(tester);
+    seedUnitFiles(e);
+    e.emit(UnitEventKind.dataChanged);
+    await tester.pumpAndSettle();
+    await _tap(tester, _doc(1));
+    await _tap(tester, _key('unit-act-trash'));
+    expect(find.textContaining('2 tệp đính kèm chưa tới máy chủ'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextButton)));
+    await tester.pumpAndSettle();
+    expect(e.pendingList, isEmpty);
+    await _tap(tester, _key('unit-act-trash'));
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+    expect(e.pendingList.single.action, 'xoa_van_ban');
+  });
+
   testWidgets('huỷ hộp xác nhận ⇒ không gửi gì, lựa chọn còn nguyên', (tester) async {
     final e = await _pump(tester, role: 'lanh_dao');
     await _tap(tester, _key('unit-pick-start'));
@@ -170,11 +204,7 @@ void main() {
     await _tap(tester, find.text('Đỗ Thị Phối Hợp').last);
     await _tap(tester, _key('unit-dialog-save'));
     final byId = {for (var i = 0; i < e.pendingList.length; i++) e.pendingList[i].id: e.commandData(i)};
-    final common = {
-      'bo_phan_chu_tri': unitDeptCulture,
-      'nguoi_chu_tri': unitOfficer2,
-      'lanh_dao_chi_dao': unitAccounts['lanh_dao'],
-    };
+    final common = {'bo_phan_chu_tri': unitDeptCulture, 'nguoi_chu_tri': unitOfficer2};
     expect(byId, {
       unitDocId(3): {...common, 'nguoi_phoi_hop': <Object?>[]},
       unitDocId(5): common,

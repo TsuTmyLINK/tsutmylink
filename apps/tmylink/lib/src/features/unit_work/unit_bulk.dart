@@ -17,8 +17,9 @@ import 'unit_status.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
 
-/// Chuyển `docs` vào thùng rác, không hỏi lại: thanh báo có nút Hoàn tác, và thùng rác giữ 30 ngày.
-Future<void> trashUnitDocs(BuildContext context, UnitWorkController c, List<UnitDoc> docs) async {
+/// Chuyển `docs` vào thùng rác, không hỏi lại: thanh báo có nút Hoàn tác, và thùng rác giữ 30 ngày. Ngoại lệ: còn tệp chưa gửi thì hỏi trước, vì tệp đó
+/// chỉ có ở máy này và khôi phục văn bản không lấy lại được. Trả `false` khi người dùng thôi.
+Future<bool> trashUnitDocs(BuildContext context, UnitWorkController c, List<UnitDoc> docs) async {
   final l = AppLocalizations.of(context);
   final nav = Navigator.of(context);
   final host = Navigator.of(context, rootNavigator: true).context;
@@ -26,11 +27,22 @@ Future<void> trashUnitDocs(BuildContext context, UnitWorkController c, List<Unit
   List<UnitDraft> drafts(String action) => [
     for (final d in docs) (action: action, id: d.id, baseVersion: d.version, data: const {}),
   ];
+  final unsent = docs.fold(0, (n, d) => n + d.item.outgoing.length);
+  if (unsent > 0 &&
+      !await confirmDanger(
+        context,
+        title: l.uwTrashFilesTitle,
+        body: l.uwTrashFilesBody(unsent),
+        action: l.uwActTrash,
+        show: (b) => showUnitDialog(context, c, builder: b),
+      )) {
+    return false;
+  }
   await c.repo.sendAll(drafts(UnitAction.trash.command));
   // Máy hẹp: văn bản đang mở thành trang riêng ⇒ đóng trang.
   if (c.ownsPage(route) && (route?.isCurrent ?? false)) nav.pop();
   if (docs.any((d) => d.id == c.selected)) c.select(null);
-  if (!host.mounted) return;
+  if (!host.mounted) return true;
   showUndo(
     host,
     l.uwTrashed(docs.length),
@@ -39,6 +51,7 @@ Future<void> trashUnitDocs(BuildContext context, UnitWorkController c, List<Unit
     // phiên bản trước khi xoá vẫn dùng được.
     onUndo: () => unawaited(_undo(host, c, drafts('khoi_phuc_van_ban'))),
   );
+  return true;
 }
 
 Future<void> _undo(BuildContext host, UnitWorkController c, List<UnitDraft> drafts) async {
@@ -93,8 +106,7 @@ Future<void> runUnitBulk(
     final Map<String, Object?> Function(UnitDoc d) data;
     switch (a) {
       case UnitAction.trash:
-        await trashUnitDocs(context, c, docs);
-        c.stopPicking();
+        if (await trashUnitDocs(context, c, docs)) c.stopPicking();
         return;
       case UnitAction.assign || UnitAction.distribute:
         final r = await askUnitAssign(context, c, snap, a, today, docs.length);
@@ -154,7 +166,7 @@ class UnitPickHeader extends StatelessWidget {
             onPressed: docs.isEmpty
                 ? null
                 : () {
-                    c.pickAll(docs.map((d) => d.id));
+                    c.pickAll(docs);
                     if (docs.length > unitBatchMax) showWarning(context, l.uwPickMax(unitBatchMax));
                   },
             child: Text(l.uwPickAll),

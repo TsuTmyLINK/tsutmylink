@@ -4522,6 +4522,18 @@ abstract class AppLocalizations {
   /// **'Thùng rác'**
   String get uwTrashTitle;
 
+  /// No description provided for @uwTrashFilesTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn tệp chưa gửi'**
+  String get uwTrashFilesTitle;
+
+  /// No description provided for @uwTrashFilesBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp đính kèm chưa tới máy chủ, chỉ có ở máy này. Xoá văn bản thì các tệp đó mất, khôi phục văn bản không lấy lại được.'**
+  String uwTrashFilesBody(int count);
+
   /// No description provided for @uwTrashNote.
   ///
   /// In vi, this message translates to:

@@ -624,12 +624,13 @@ impl BanDem {
             match k.ket_qua {
                 LoaiKetQua::Ap | LoaiKetQua::Trung => {
                     tom.lenh_xong += tx.execute("DELETE FROM lenh_cho WHERE khoa = ?1", [&l.khoa])?;
-                    // Văn bản vừa xoá rời danh sách ngay, không chờ `thu_hoi`. Bản đệm đã mang phiên bản mới hơn (người khác vừa khôi phục, thay
-                    // đổi tới trước trả lời này) ⇒ giữ: máy chủ không gửi lại nó.
+                    // Văn bản vừa xoá rời danh sách ngay, không chờ `thu_hoi`. Bản đệm đã mang bản đổi SAU lần xoá (người khác vừa khôi phục, thay
+                    // đổi tới trước trả lời này) ⇒ giữ: máy chủ không gửi lại nó. So `seq` của lần xoá: phiên bản có thể đã tăng ngay trước lần xoá
+                    // (lệnh khác cùng lô, tệp vừa gửi xong).
                     if matches!(l.loai.as_str(), "xoa_van_ban" | "xoa_han_van_ban") {
                         tom.xoa += tx.execute(
-                            "DELETE FROM ban_ghi WHERE kieu = 'van_ban' AND id = ?1 AND version <= ?2",
-                            params![l.id, l.base_version],
+                            "DELETE FROM ban_ghi WHERE kieu = 'van_ban' AND id = ?1 AND (version <= ?2 OR seq < ?3)",
+                            params![l.id, l.base_version, k.seq],
                         )?;
                     }
                     if let (Some(id), Some(b)) = (&l.id, &k.ban_ghi)
@@ -1038,7 +1039,8 @@ mod tests {
     /// Xoá được áp ⇒ văn bản rời bản đệm ngay; bản ghi mới hơn (đã được khôi phục) thì giữ.
     #[test]
     fn xoa_duoc_ap_bo_van_ban_tru_khi_da_khoi_phuc() {
-        for (version_trong_dem, con) in [(3, false), (5, true)] {
+        // `bg` đặt `seq` = phiên bản; lần xoá có `seq` 8.
+        for (version_trong_dem, con) in [(3, false), (5, false), (9, true)] {
             for ket_qua in [LoaiKetQua::Ap, LoaiKetQua::Trung] {
                 let (_d, mut b) = mo();
                 let id = uuid_moi();

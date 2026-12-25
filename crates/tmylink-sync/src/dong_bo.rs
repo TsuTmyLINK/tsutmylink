@@ -851,6 +851,10 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                             ma_loi: k.ma_loi.clone().unwrap_or_default(),
                         });
                     }
+                    // Tệp của văn bản vừa về từ thùng rác nằm chờ trong hàng (`tep_gui_ke` bỏ qua lúc văn bản vắng mặt).
+                    if lo.iter().any(|l| l.loai == "khoi_phuc_van_ban") {
+                        self.co_tep.notify_one();
+                    }
                     // Cả khi chỉ có lệnh rời hàng đợi: "Chưa gửi" phải mất ngay, không chờ thay đổi tới qua WebSocket.
                     if tom.cap_nhat + tom.xoa + tom.lenh_xong + tom.tep_bo > 0 {
                         self.phat(SuKien::DuLieuDoi(tom));

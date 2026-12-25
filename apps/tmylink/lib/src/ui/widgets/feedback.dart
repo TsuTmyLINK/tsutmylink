@@ -133,8 +133,8 @@ void _toast(
     ..showSnackBar(
       SnackBar(
         duration: duration,
-        // Mặc định của Flutter giữ thanh có nút tới khi bấm.
-        persist: false,
+        // Mặc định của Flutter giữ thanh có nút tới khi bấm. Chỉ giữ khi đang dùng trình đọc màn hình: vài giây không đủ để tới nút.
+        persist: action != null && MediaQuery.accessibleNavigationOf(context),
         action: action,
         backgroundColor: p.bgSurface,
         content: Row(

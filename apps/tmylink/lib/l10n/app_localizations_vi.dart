@@ -2578,6 +2578,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwTrashTitle => 'Thùng rác';
 
   @override
+  String get uwTrashFilesTitle => 'Còn tệp chưa gửi';
+
+  @override
+  String uwTrashFilesBody(int count) {
+    return '$count tệp đính kèm chưa tới máy chủ, chỉ có ở máy này. Xoá văn bản thì các tệp đó mất, khôi phục văn bản không lấy lại được.';
+  }
+
+  @override
   String get uwTrashNote =>
       'Văn bản ở đây tự xoá hẳn sau 30 ngày kể từ lúc bị xoá. Danh sách lấy từ máy chủ đơn vị, không lưu trên máy này.';
 

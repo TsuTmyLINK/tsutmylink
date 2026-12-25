@@ -317,12 +317,10 @@ class _List extends StatelessWidget {
                     day: day,
                     selected: c.selected == docs[i].id,
                     picked: c.picking ? picked.contains(docs[i].id) : null,
-                    onTap: c.picking
-                        ? () => _toggle(context, c, docs[i].id)
-                        : () => openUnitDoc(context, c, docs[i].id),
+                    onTap: c.picking ? () => _toggle(context, c, docs[i]) : () => openUnitDoc(context, c, docs[i].id),
                     onLongPress: c.picking || !UnitPermissions.hasBulk(snap.role)
                         ? null
-                        : () => c.startPicking(docs[i].id),
+                        : () => c.startPicking(docs[i]),
                   ),
                 ),
         ),
@@ -332,8 +330,8 @@ class _List extends StatelessWidget {
   }
 }
 
-void _toggle(BuildContext context, UnitWorkController c, String id) {
-  if (!c.togglePick(id)) showWarning(context, AppLocalizations.of(context).uwPickMax(unitBatchMax));
+void _toggle(BuildContext context, UnitWorkController c, UnitDoc d) {
+  if (!c.togglePick(d)) showWarning(context, AppLocalizations.of(context).uwPickMax(unitBatchMax));
 }
 
 /// Một dòng văn bản: số ký hiệu, trích yếu, bộ phận/người chủ trì, hạn, nhãn trạng thái + "Chưa gửi"/"Bị từ chối".

@@ -42,7 +42,13 @@ class _UnitTrashPageState extends State<UnitTrashPage> {
   UnitTrash? _trash;
   Object? _error;
   bool _loading = false;
+
+  /// Lượt đồng bộ trang với kho đang chạy; `_again`: có thay đổi tới giữa chừng, chạy thêm một lượt.
+  bool _syncing = false;
   bool _again = false;
+
+  /// Phải hỏi lại máy chủ ở lượt kế.
+  bool _stale = false;
 
   /// Lệnh xoá/khôi phục/xoá hẳn chờ gửi: khoá lệnh ⇒ mã văn bản.
   Map<String, String> _pending = const {};
@@ -72,42 +78,46 @@ class _UnitTrashPageState extends State<UnitTrashPage> {
     }
   }
 
-  /// Một lệnh vừa rời hàng gửi (đã áp hoặc bị từ chối) ⇒ danh sách ở máy chủ có thể đã đổi.
-  void _onRepo() => unawaited(() async {
-    final before = _pending;
-    final now = await _readPending();
-    if (!mounted) return;
-    setState(() => _pending = now);
-    if (before.keys.any((k) => !now.containsKey(k))) await _load();
-  }());
+  void _onRepo() => unawaited(_sync());
 
-  Future<void> _load() async {
-    if (_loading) {
-      _again = true;
-      return;
-    }
-    _loading = true;
-    _error = null;
-    if (mounted) setState(() {});
-    UnitTrash? got;
-    Object? error;
-    do {
+  Future<void> _load() {
+    _stale = true;
+    return _sync();
+  }
+
+  /// Đọc lại hàng gửi; một lệnh vừa rời hàng (đã áp hoặc bị từ chối) ⇒ danh sách ở máy chủ có thể đã đổi, hỏi lại. Mỗi lúc chỉ một lượt chạy, thay đổi tới
+  /// giữa chừng thì chạy thêm lượt nữa.
+  Future<void> _sync() async {
+    _again = true;
+    if (_syncing) return;
+    _syncing = true;
+    while (_again && mounted) {
       _again = false;
+      final now = await _readPending();
+      if (!mounted) break;
+      if (_pending.keys.any((k) => !now.containsKey(k))) _stale = true;
+      setState(() => _pending = now);
+      if (!_stale) continue;
+      _stale = false;
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+      UnitTrash? got;
+      Object? error;
       try {
         got = await _c!.repo.trash();
-        error = null;
       } on Object catch (e) {
         error = e;
       }
-    } while (_again && mounted);
-    final pending = await _readPending();
-    _loading = false;
-    if (!mounted) return;
-    setState(() {
-      _trash = got ?? _trash;
-      _error = error;
-      _pending = pending;
-    });
+      if (!mounted) break;
+      setState(() {
+        _loading = false;
+        _trash = got ?? _trash;
+        _error = error;
+      });
+    }
+    _syncing = false;
   }
 
   Future<void> _send(UnitTrashedDoc d, String action) async {

@@ -264,6 +264,9 @@ Future<void> runUnitAction(
     // Chế độ Đơn vị dừng (thu hồi, rời, tắt) trong lúc hộp thoại còn mở ⇒ kho từ chối ghi; báo thay vì lỗi không ai bắt (rà độc lập lượt 2).
     final at = context.mounted ? context : host;
     if (at.mounted) showWarning(at, l.uwModeStopped);
+  } on Object catch (e) {
+    final at = context.mounted ? context : host;
+    if (at.mounted) showError(at, e);
   }
 }
 
@@ -679,7 +682,10 @@ class _AssignDialogState extends State<_AssignDialog> {
   late String? _leadPerson = widget.doc.leadPerson;
   late final Set<String> _supportDepts = {...widget.doc.supportDepts};
   late final Set<String> _supportPeople = {...widget.doc.supportPeople};
-  late String? _leader = widget.doc.directingLeader ?? (widget.snap.role == UnitRole.leader ? widget.snap.me.id : null);
+  // Giao nhiều: để trống (giữ lãnh đạo chỉ đạo của từng văn bản), không tự điền mình - người đang chỉ đạo sẽ mất quyền xem.
+  late String? _leader =
+      widget.doc.directingLeader ??
+      (widget.snap.role == UnitRole.leader && widget.count == null ? widget.snap.me.id : null);
   late String? _due = widget.doc.due;
   late final _instruction = TextEditingController(text: widget.doc.instruction);
   late final _expected = TextEditingController(text: widget.doc.expectedResult);

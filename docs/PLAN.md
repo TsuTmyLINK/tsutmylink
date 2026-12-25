@@ -1130,7 +1130,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Mốc A - máy chủ: `xoa_van_ban`, `khoi_phuc_van_ban`, `xoa_han_van_ban`, `GET /v1/thung-rac`, tự xoá hẳn sau 30 ngày; `thung-rac.test.ts`, `xam-nhap.test.ts`
 - [x] Mốc B - app: xoá + hoàn tác, màn thùng rác, chọn nhiều dòng (xoá, giao, chuyển trạng thái), xếp cả lô trong một giao dịch ở lõi (25/12/2026):
   `unit_trash_test.dart`, bài `thung_rac_giua_hai_may` với máy chủ thật chạy cục bộ (workflow Đồng bộ)
-- [ ] Nghiệm thu staging: xoá ở máy A biến khỏi máy B, khôi phục về lại, xoá hẳn thì tệp mất khỏi R2
+- [x] Nghiệm thu staging: xoá ở máy A biến khỏi máy B, khôi phục về lại, xoá hẳn thì tệp mất khỏi R2 (25/12/2026, `nghiem-thu-thu.mjs` 57 mục ĐẠT)
 
 **Nghiệm thu**: như trên; `flutter test`, `cargo test`, test máy chủ xanh. **Mô hình**: Opus (máy chủ), Sonnet (app)
 

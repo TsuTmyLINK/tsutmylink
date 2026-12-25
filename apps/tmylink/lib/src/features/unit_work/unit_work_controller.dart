@@ -47,19 +47,20 @@ final class UnitWorkController extends ChangeNotifier {
     return _snapshot?.live.where((d) => d.id == id).firstOrNull;
   }
 
-  /// Mã văn bản đang chọn ở chế độ chọn nhiều; `null` khi không ở chế độ đó.
-  Set<String>? _picked;
+  /// Văn bản đang chọn ở chế độ chọn nhiều, kèm phiên bản LÚC CHỌN; `null` khi không ở chế độ đó.
+  Map<String, int>? _picked;
 
   bool get picking => _picked != null;
 
-  /// Văn bản đang chọn còn thấy được (đã bị thu hồi hoặc xoá thì tự rời khỏi lựa chọn).
+  /// Văn bản đang chọn còn nguyên như lúc chọn. Người khác vừa sửa, giao, xoá hoặc thu hồi ⇒ rời khỏi lựa chọn: lệnh cả lô không được đè lên thay đổi
+  /// người dùng chưa xem (đọc lại phiên bản mới thì máy chủ không còn thấy xung đột).
   List<UnitDoc> get pickedDocs => [
     for (final d in _snapshot?.live ?? const <UnitDoc>[])
-      if (_picked?.contains(d.id) ?? false) d,
+      if (_picked?[d.id] == d.version) d,
   ];
 
-  void startPicking([String? id]) {
-    _picked = {?id};
+  void startPicking([UnitDoc? d]) {
+    _picked = {if (d != null) d.id: d.version};
     notifyListeners();
   }
 
@@ -70,20 +71,22 @@ final class UnitWorkController extends ChangeNotifier {
   }
 
   /// Chọn/bỏ chọn; `false` khi đã đủ [unitBatchMax] văn bản.
-  bool togglePick(String id) {
+  bool togglePick(UnitDoc d) {
     final p = _picked;
     if (p == null) return false;
-    if (!p.remove(id)) {
+    if (p[d.id] == d.version) {
+      p.remove(d.id);
+    } else {
       if (pickedDocs.length >= unitBatchMax) return false;
-      p.add(id);
+      p[d.id] = d.version;
     }
     notifyListeners();
     return true;
   }
 
   /// Chọn các văn bản đầu danh sách đang hiện, tối đa [unitBatchMax].
-  void pickAll(Iterable<String> ids) {
-    _picked = ids.take(unitBatchMax).toSet();
+  void pickAll(Iterable<UnitDoc> docs) {
+    _picked = {for (final d in docs.take(unitBatchMax)) d.id: d.version};
     notifyListeners();
   }
 
