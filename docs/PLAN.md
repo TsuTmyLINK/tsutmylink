@@ -1076,15 +1076,18 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > vẫn nhường được, dọn thu hồi dở thì dọn nốt (theo dấu `unit_wiping` trong kho khoá) + cờ báo ghi trước khi xoá, sổ thông báo đọc thẳng từ kho, hệ điều hành dừng lượt nền thì đóng
 > bộ máy tử tế, thúc lúc trực tuyến thì `ping` hạn 8 giây. Chấp nhận: giao diện đang hiện ở "cần xác thực lại" chỉ biết thu hồi khi quay lại app.
 
-- [x] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
+- [x] Lịch nhắc ở DO (Alarm, giờ Việt Nam; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo
-- [x] Đôn đốc thủ công (một/nhiều văn bản, lời nhắn tuỳ chọn), biên nhận đã tới/đã xem/đã phản hồi, giới hạn 1 lần/văn bản/người/giờ, mục
+- [ ] Đơn vị đổi được mốc nhắc và nhập ngày lễ: lệnh `cau_hinh_nhac` ở máy chủ + màn trang quản trị (chưa có thì dịp lễ vẫn nhắc như ngày thường; cần trước khi
+  đơn vị dùng thật)
+- [ ] Đôn đốc nhiều văn bản một lần (danh sách chọn nhiều)
+- [x] Đôn đốc thủ công (từng văn bản, lời nhắn tuỳ chọn), biên nhận đã tới/đã xem/đã phản hồi, giới hạn 1 lần/văn bản/người/giờ, mục
   "Chưa nhận" sau 2 giờ
   - Bố cục bảng biên nhận (👤 chủ dự án chốt 23/12/2026): **phương án A - bảng theo người**: mỗi dòng một người nhận, cột Tới / Xem /
     Phản hồi ghi giờ; người "Chưa nhận" xếp đầu, tô đỏ; màn hẹp (điện thoại) gập thành danh sách.
 - [ ] (còn FCM - mốc C, chờ O7; phần khác đã gộp) Kênh giao: WebSocket; FCM chỉ mã đánh thức (O7) + thông báo cục bộ ẩn nội dung trên màn khoá; WorkManager 15 phút khi không có dịch vụ
   Google; Windows chạy nền ở khay; lịch nhắc cục bộ dự phòng khử trùng lặp theo mã nhắc
-- [x] Test: mốc nhắc theo giờ VN quanh nửa đêm/ngày nghỉ, không nhắc lặp khi đã tới, đôn đốc vượt quyền ⇒ `403`
+- [x] Test: mốc nhắc theo giờ VN quanh nửa đêm/ngày nghỉ, không nhắc lặp khi đã tới, đôn đốc vượt quyền ⇒ `khong_du_quyen`
 
 **Nghiệm thu**: lãnh đạo bấm Đôn đốc ⇒ điện thoại Android đang đóng app hiện thông báo trong < 10 giây (trên staging), trạng thái "đã tới" về
 máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonnet
