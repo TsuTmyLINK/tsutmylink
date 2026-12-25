@@ -32,7 +32,11 @@ Làm đúng thứ tự; bước 1-3 trước, tìm nguyên nhân sau.
    `node scripts/tao-chu-dau-tien.mjs --env production --email <email chủ> --ten "<tên>" --khan-cap --go-dong-bang`.
    Lệnh ghi vào nhật ký kiểm toán, từ chối khi hệ không đóng băng hoặc khi còn người phát hành thứ hai (trừ khi
    kèm `--tat-hai-nguoi` vì không còn ai duyệt được).
-8. Xuất Nhật ký (JSON) cất kèm biên bản; mở ADR hoặc phiếu ghi nguyên nhân và việc đã sửa.
+8. **Bảng nháp đầy dòng đã xoá** (thêm mục báo "Đã tới giới hạn" dù danh sách ít): kẻ xấu thêm rồi xoá lặp lại. Sao lưu D1 (mục 6), khôi phục các mục
+   cần giữ trên trang trước, rồi dọn hẳn phần đã xoá:
+   `npx wrangler d1 execute DB --remote --command "DELETE FROM dm_muc WHERE xoa_luc IS NOT NULL; DELETE FROM dm_nhom WHERE xoa_luc IS NOT NULL AND id NOT IN (SELECT nhom_id FROM dm_muc WHERE nhom_id IS NOT NULL)"`.
+   Mỗi tài khoản có trần sửa nháp theo ngày (mã `qua-tran-ngay`), hết trần thì tự mở lại lúc 07:00 giờ Việt Nam.
+9. Xuất Nhật ký (JSON) cất kèm biên bản; mở ADR hoặc phiếu ghi nguyên nhân và việc đã sửa.
 
 ## 3. Tài khoản Chủ hệ thống bị chiếm hoặc mất hộp thư 👤
 

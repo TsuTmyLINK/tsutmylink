@@ -46,6 +46,7 @@ class SettingsStore extends ChangeNotifier {
   static const _kUnitAutostart = 'unit.autostart';
   static const _kUnitRevokedUnread = 'unit.revoked_unread';
   static const _kUnitRevokedUnsent = 'unit.revoked_unsent';
+  static const _kDirectoryVerified = 'directory.last_verified_ms';
   static const _kUnitTrayExplained = 'unit.tray_explained';
 
   /// Chu kỳ giám sát (phút) - khớp `INTERVAL_CHOICES_MIN` của lõi; WorkManager không chạy dưới 15 phút.
@@ -223,6 +224,14 @@ class SettingsStore extends ChangeNotifier {
   /// Đã báo một lần rằng đóng cửa sổ chỉ thu app xuống khay.
   bool get unitTrayExplained => _prefs.getBool(_kUnitTrayExplained) ?? false;
   Future<void> setUnitTrayExplained() => _prefs.setBool(_kUnitTrayExplained, true);
+
+  /// Lần cuối kiểm được bản phát Danh bạ hệ thống (để cảnh báo khi lâu không kiểm được).
+  DateTime? get directoryLastVerified {
+    final ms = _prefs.getInt(_kDirectoryVerified);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> setDirectoryLastVerified(DateTime at) => _prefs.setInt(_kDirectoryVerified, at.millisecondsSinceEpoch);
 
   /// Đã giải thích quyền camera trước lần đầu quét mã QR ghép đôi (Android).
   bool get linkCameraExplained => _prefs.getBool(_kLinkCamera) ?? false;

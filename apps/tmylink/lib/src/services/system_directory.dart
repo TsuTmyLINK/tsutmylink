@@ -34,17 +34,25 @@ final class RustSystemDirectorySource implements SystemDirectorySource {
 /// Lịch kiểm Danh bạ hệ thống, cùng nhịp cổng phiên bản (`update_gate.dart`): khi mở app, khi quay lại sau ≥ 30 phút ở nền,
 /// mỗi 6 giờ khi đang chạy. Bản dựng không có nguồn (`noSource`) thì dừng hẳn lịch, không thêm lượt nào.
 class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserver {
-  SystemDirectoryController(this._source, {required this.now});
+  SystemDirectoryController(this._source, {required this.now, this._lastVerified, this.onVerified});
 
   static const backgroundThreshold = Duration(minutes: 30);
   static const period = Duration(hours: 6);
+
+  /// Lâu hơn mức này không kiểm được bản phát ⇒ cảnh báo: có thể có ai đang chặn để giữ máy ở bản cũ (THREAT_MODEL T43).
+  static const staleAfter = Duration(days: 14);
 
   final SystemDirectorySource _source;
 
   /// Đồng hồ (test dùng đồng hồ giả).
   final DateTime Function() now;
+
+  /// Báo mỗi lượt kiểm THÀNH CÔNG (có bản mới hoặc xác nhận không đổi) để lưu qua các lần mở app.
+  final void Function(DateTime at)? onVerified;
+  DateTime? _lastVerified;
   SystemDirectoryDto? _directory;
   final ValueNotifier<SystemDirectoryOutcome?> _last = ValueNotifier(null);
+  final ValueNotifier<int> _checked = ValueNotifier(0);
   Timer? _timer;
   DateTime? _backgroundSince;
   Future<void>? _running;
@@ -57,6 +65,23 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
 
   /// Kết quả lượt kiểm gần nhất (`null` ⇒ chưa kiểm xong lượt nào).
   SystemDirectoryOutcome? get lastOutcome => _last.value;
+
+  /// Số ngày chưa kiểm được bản phát, khi đã quá [staleAfter]; `null` ⇒ không cần cảnh báo. Tính theo lần kiểm thành công cuối, không theo
+  /// ngày phát (danh bạ ít đổi thì ngày phát cũ là bình thường); chưa kiểm được lần nào thì tính từ ngày phát của bản đang giữ.
+  int? get staleDays {
+    final d = _directory;
+    if (d == null || _last.value == null || _last.value == SystemDirectoryOutcome.noSource) return null;
+    final since = _lastVerified ?? DateTime.tryParse(d.issuedAt);
+    if (since == null) return null;
+    final age = now().difference(since);
+    return age >= staleAfter ? age.inDays : null;
+  }
+
+  /// Chưa kiểm được bản phát lần nào trên máy này (bản đang giữ đi kèm bộ cài).
+  bool get neverVerified => _lastVerified == null;
+
+  /// Báo sau MỌI lượt kiểm, kể cả khi kết quả giống lượt trước (cảnh báo theo tuổi phải tính lại); không kích hoạt việc ghép danh bạ.
+  Listenable get checked => _checked;
 
   /// Báo riêng khi kết quả lượt kiểm đổi (bộ này chỉ báo khi có danh bạ mới để ghép).
   ValueListenable<SystemDirectoryOutcome?> get outcome => _last;
@@ -103,7 +128,13 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
       r = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.unreachable);
     }
     if (_disposed) return;
+    if (r.outcome case SystemDirectoryOutcome.updated || SystemDirectoryOutcome.unchanged) {
+      final at = now();
+      _lastVerified = at;
+      onVerified?.call(at);
+    }
     _last.value = r.outcome;
+    _checked.value++;
     switch (r.outcome) {
       case SystemDirectoryOutcome.noSource:
         _stopped = true;
@@ -142,6 +173,7 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
     _timer?.cancel();
     if (_attached) WidgetsBinding.instance.removeObserver(this);
     _last.dispose();
+    _checked.dispose();
     super.dispose();
   }
 }

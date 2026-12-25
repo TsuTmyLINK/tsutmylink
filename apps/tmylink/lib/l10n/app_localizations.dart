@@ -214,6 +214,24 @@ abstract class AppLocalizations {
   /// **'Bản này chưa nhận danh bạ qua mạng. Nhập gói cấu hình của đơn vị ở Cài đặt, mục Nâng cao.'**
   String get directoryEmptyNoSource;
 
+  /// No description provided for @directoryIssued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh bạ hệ thống phát hành ngày {date}.'**
+  String directoryIssued(String date);
+
+  /// No description provided for @directoryNeverChecked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này chưa kiểm được danh bạ mới lần nào. Địa chỉ có thể đã đổi, hãy kết nối mạng rồi kiểm tra lại.'**
+  String get directoryNeverChecked;
+
+  /// No description provided for @directoryStale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã {days} ngày máy này chưa kiểm được danh bạ mới. Địa chỉ có thể đã đổi, hãy kết nối mạng rồi kiểm tra lại.'**
+  String directoryStale(int days);
+
   /// No description provided for @directoryCheckUnchanged.
   ///
   /// In vi, this message translates to:

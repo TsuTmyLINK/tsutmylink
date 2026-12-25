@@ -36,6 +36,8 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'nhom-con-muc': 'Nhóm còn mục. Chuyển hoặc xoá các mục trong nhóm trước.',
   'nhom-da-xoa': 'Nhóm của mục này đã bị xoá, hãy khôi phục nhóm trước.',
   'qua-nhieu-muc': 'Đã tới giới hạn số nhóm hoặc số mục.',
+  'qua-tran-ngay': 'Tài khoản này đã sửa nháp quá nhiều trong hôm nay. Thử lại sau 7 giờ sáng mai; nếu không phải bạn làm, báo Chủ hệ thống khoá tài khoản.',
+  'so-nhay-bat-thuong': 'Sổ bản phát có số tăng bất thường nên máy chủ ký dừng lại. Có thể sổ đã bị sửa: xem sổ tay khoá ký, mục 9.',
   'ky-chua-bat': 'Máy chủ ký chưa được bật ở môi trường này nên chưa phát hành hay khôi phục được.',
   'chua-bat': 'Chức năng này chưa được bật ở môi trường này.',
   'ky-that-bai': 'Máy chủ ký không trả lời được. Thử lại sau; xem lịch sử bản phát trước khi bấm lại.',

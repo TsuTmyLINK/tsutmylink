@@ -115,12 +115,13 @@ const TEN_SU_KIEN: Readonly<Record<string, string>> = {
   'tan_suat.vuot': 'Lượt vượt giới hạn thao tác',
   'danh_ba.ky.huy': 'Lượt phát không thành công',
   'danh_ba.ky.khong_ro': 'Lượt phát chưa rõ kết quả',
+  'danh_ba.ky.ban_huy_tren_r2': 'Bản đã huỷ đang được phục vụ (có người ghi kho phát ngoài máy chủ ký)',
   'danh_ba.ky.doi_soat': 'Lượt sửa sổ theo bản đang phục vụ',
 };
 
 function theVanHanh(q: Quyen, v: O | null): HTMLElement {
   const ds = (v?.['su_kien'] ?? []) as O[];
-  const nguy = ds.some((d) => d['hanh_dong'] === 'danh_ba.ky.khong_ro' || d['hanh_dong'] === 'danh_ba.ky.doi_soat');
+  const nguy = ds.some((d) => ['danh_ba.ky.khong_ro', 'danh_ba.ky.doi_soat', 'danh_ba.ky.ban_huy_tren_r2'].includes(String(d['hanh_dong'])));
   return the(
     q,
     'manage_accounts',
