@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `cau_hinh`, `chay_co_quyen`, `dem`, `doi_tuong_json`, `kieu`, `mime_theo_duoi`, `mo_ban_dem`, `runtime`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `KyDart`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `ky`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `ky`
 
 /// Rút mã kích hoạt từ chữ người dùng gõ/dán (mã trần hoặc liên kết kích hoạt) hoặc nội dung QR, chuẩn hoá như máy chủ
 /// (`chuanHoaMa`: bỏ khoảng trắng/gạch, viết hoa, I/L ⇒ 1, O ⇒ 0). Sai khuôn hoặc liên kết khác ⇒ `None`.
@@ -73,6 +73,9 @@ abstract class UnitSync implements RustOpaqueInterface {
   /// Xếp lệnh người dùng vừa thao tác và gửi ngay nếu trực tuyến. Trả khoá lệnh. `data_json` là đối tượng JSON.
   Future<String> enqueue({required String action, String? id, PlatformInt64? baseVersion, required String dataJson});
 
+  /// Xếp cả lô (thao tác trên nhiều văn bản, tối đa 100) trong một giao dịch: đủ hết hoặc không lệnh nào. Trả khoá theo thứ tự.
+  Future<List<String>> enqueueAll({required List<UnitNewCommand> commands});
+
   /// Bắt đầu đồng bộ (một lần) và đẩy sự kiện vào `sink` tới khi bộ máy dừng. Gọi lần hai ⇒ `unit.already_started`.
   Stream<UnitEvent> events();
 
@@ -131,6 +134,9 @@ abstract class UnitSync implements RustOpaqueInterface {
 
   /// Dừng đồng bộ (đóng WebSocket bình thường). Hàng đợi lệnh giữ nguyên trong bản đệm.
   void stop();
+
+  /// Thùng rác của đơn vị, hỏi thẳng máy chủ (cần mạng). Không lưu gì trên máy.
+  Future<UnitTrash> trash();
 }
 
 /// Kết quả kích hoạt (màn xác nhận).
@@ -421,6 +427,36 @@ class UnitIdentity {
           unit == other.unit;
 }
 
+/// Lệnh vừa thao tác, chưa xếp hàng.
+class UnitNewCommand {
+  /// Loại lệnh.
+  final String action;
+
+  /// Bản ghi đích.
+  final String? id;
+
+  /// Phiên bản bản ghi lúc thao tác.
+  final PlatformInt64? baseVersion;
+
+  /// Dữ liệu lệnh, dạng đối tượng JSON.
+  final String dataJson;
+
+  const UnitNewCommand({required this.action, this.id, this.baseVersion, required this.dataJson});
+
+  @override
+  int get hashCode => action.hashCode ^ id.hashCode ^ baseVersion.hashCode ^ dataJson.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitNewCommand &&
+          runtimeType == other.runtimeType &&
+          action == other.action &&
+          id == other.id &&
+          baseVersion == other.baseVersion &&
+          dataJson == other.dataJson;
+}
+
 /// Tệp ở máy này chờ gửi hoặc bị từ chối.
 class UnitPendingFile {
   /// Mã tệp (đổi khi gửi lại một tệp bị `du_lieu_sai`: đọc lại danh sách sau [`UnitSync::retry_file`]).
@@ -504,4 +540,98 @@ class UnitRecord {
           version == other.version &&
           seq == other.seq &&
           dataJson == other.dataJson;
+}
+
+/// Danh sách thùng rác, mới xoá trước.
+class UnitTrash {
+  /// Văn bản khôi phục được.
+  final List<UnitTrashedDoc> docs;
+
+  /// Còn văn bản cũ hơn chưa liệt kê.
+  final bool more;
+
+  const UnitTrash({required this.docs, required this.more});
+
+  @override
+  int get hashCode => docs.hashCode ^ more.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitTrash && runtimeType == other.runtimeType && docs == other.docs && more == other.more;
+}
+
+/// Một văn bản trong thùng rác.
+class UnitTrashedDoc {
+  /// Mã văn bản.
+  final String id;
+
+  /// Phiên bản (gửi làm `base_version`).
+  final PlatformInt64 version;
+
+  /// Văn bản đến (`false` = đi).
+  final bool incoming;
+
+  /// Số, ký hiệu.
+  final String number;
+
+  /// Ngày ban hành `YYYY-MM-DD`.
+  final String? issuedOn;
+
+  /// Cơ quan ban hành.
+  final String issuer;
+
+  /// Trích yếu.
+  final String summary;
+
+  /// Lúc bị xoá (mili-giây Unix).
+  final PlatformInt64 deletedAtMs;
+
+  /// Tài khoản đã xoá.
+  final String? deletedBy;
+
+  /// Người dùng máy này được xoá hẳn văn bản này.
+  final bool canPurge;
+
+  const UnitTrashedDoc({
+    required this.id,
+    required this.version,
+    required this.incoming,
+    required this.number,
+    this.issuedOn,
+    required this.issuer,
+    required this.summary,
+    required this.deletedAtMs,
+    this.deletedBy,
+    required this.canPurge,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      version.hashCode ^
+      incoming.hashCode ^
+      number.hashCode ^
+      issuedOn.hashCode ^
+      issuer.hashCode ^
+      summary.hashCode ^
+      deletedAtMs.hashCode ^
+      deletedBy.hashCode ^
+      canPurge.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitTrashedDoc &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          version == other.version &&
+          incoming == other.incoming &&
+          number == other.number &&
+          issuedOn == other.issuedOn &&
+          issuer == other.issuer &&
+          summary == other.summary &&
+          deletedAtMs == other.deletedAtMs &&
+          deletedBy == other.deletedBy &&
+          canPurge == other.canPurge;
 }

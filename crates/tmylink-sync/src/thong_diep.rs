@@ -524,6 +524,81 @@ pub fn doc_ket_qua_tep(than: &[u8], tep: &str) -> KetQua<BanGhi, SaiThongDiep> {
     }
 }
 
+/// Một văn bản trong thùng rác (`GET /v1/thung-rac`). Chỉ để hiện, KHÔNG BAO GIỜ ghi vào bản đệm.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VanBanDaXoa {
+    /// Mã văn bản.
+    pub id: String,
+    /// Phiên bản (gửi làm `base_version` khi khôi phục hoặc xoá hẳn).
+    pub version: i64,
+    /// `den` hoặc `di`.
+    pub chieu: String,
+    /// Số, ký hiệu.
+    pub so_ky_hieu: String,
+    /// `YYYY-MM-DD`.
+    pub ngay_ban_hanh: Option<String>,
+    /// Cơ quan ban hành.
+    pub co_quan_ban_hanh: String,
+    /// Trích yếu.
+    pub trich_yeu: String,
+    /// Lúc bị xoá (mili-giây Unix).
+    pub xoa_luc: i64,
+    /// Tài khoản đã xoá.
+    pub nguoi_xoa: Option<String>,
+    /// Người hỏi được xoá hẳn dòng này.
+    pub xoa_han: bool,
+}
+
+/// Danh sách thùng rác, mới xoá trước.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThungRac {
+    /// Văn bản người hỏi khôi phục được.
+    pub van_ban: Vec<VanBanDaXoa>,
+    /// Còn nữa ngoài trần một trang.
+    pub con_nua: bool,
+}
+
+fn chuoi_hoac_null(o: &Obj, k: &'static str) -> KetQua<Option<String>, SaiThongDiep> {
+    match o.get(k) {
+        Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s.clone())),
+        _ => Err(SaiThongDiep::Truong(k)),
+    }
+}
+
+/// Đọc `GET /v1/thung-rac`.
+pub fn doc_thung_rac(than: &[u8]) -> KetQua<ThungRac, SaiThongDiep> {
+    let o = doc_goc(than)?;
+    let mut van_ban = Vec::new();
+    for v in mang(&o, "van_ban")? {
+        let d = doi_tuong(v, "van_ban[]")?;
+        let version = so(d, "version")?;
+        let chieu = chuoi(d, "chieu")?;
+        if version == 0 {
+            return Err(SaiThongDiep::Truong("version"));
+        }
+        if !matches!(chieu, "den" | "di") {
+            return Err(SaiThongDiep::Truong("chieu"));
+        }
+        van_ban.push(VanBanDaXoa {
+            id: id(d, "id")?,
+            version,
+            chieu: chieu.to_owned(),
+            so_ky_hieu: chuoi(d, "so_ky_hieu")?.to_owned(),
+            ngay_ban_hanh: chuoi_hoac_null(d, "ngay_ban_hanh")?,
+            co_quan_ban_hanh: chuoi(d, "co_quan_ban_hanh")?.to_owned(),
+            trich_yeu: chuoi(d, "trich_yeu")?.to_owned(),
+            xoa_luc: so(d, "xoa_luc")?,
+            nguoi_xoa: chuoi_hoac_null(d, "nguoi_xoa")?,
+            xoa_han: bool_(d, "xoa_han")?,
+        });
+    }
+    Ok(ThungRac {
+        van_ban,
+        con_nua: bool_(&o, "con_nua")?,
+    })
+}
+
 /// Đọc thân lỗi; không đọc được ⇒ `None` (bên gọi chỉ dựa vào mã HTTP).
 #[must_use]
 pub fn doc_loi(than: &[u8]) -> Option<ThanLoi> {

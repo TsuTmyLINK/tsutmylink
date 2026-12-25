@@ -455,10 +455,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UnitFile> dco_decode_list_unit_file(dynamic raw);
 
   @protected
+  List<UnitNewCommand> dco_decode_list_unit_new_command(dynamic raw);
+
+  @protected
   List<UnitPendingFile> dco_decode_list_unit_pending_file(dynamic raw);
 
   @protected
   List<UnitRecord> dco_decode_list_unit_record(dynamic raw);
+
+  @protected
+  List<UnitTrashedDoc> dco_decode_list_unit_trashed_doc(dynamic raw);
 
   @protected
   MonitorEvent dco_decode_monitor_event(dynamic raw);
@@ -614,10 +620,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UnitIdentity dco_decode_unit_identity(dynamic raw);
 
   @protected
+  UnitNewCommand dco_decode_unit_new_command(dynamic raw);
+
+  @protected
   UnitPendingFile dco_decode_unit_pending_file(dynamic raw);
 
   @protected
   UnitRecord dco_decode_unit_record(dynamic raw);
+
+  @protected
+  UnitTrash dco_decode_unit_trash(dynamic raw);
+
+  @protected
+  UnitTrashedDoc dco_decode_unit_trashed_doc(dynamic raw);
 
   @protected
   UpdateBadge dco_decode_update_badge(dynamic raw);
@@ -1056,10 +1071,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UnitFile> sse_decode_list_unit_file(SseDeserializer deserializer);
 
   @protected
+  List<UnitNewCommand> sse_decode_list_unit_new_command(SseDeserializer deserializer);
+
+  @protected
   List<UnitPendingFile> sse_decode_list_unit_pending_file(SseDeserializer deserializer);
 
   @protected
   List<UnitRecord> sse_decode_list_unit_record(SseDeserializer deserializer);
+
+  @protected
+  List<UnitTrashedDoc> sse_decode_list_unit_trashed_doc(SseDeserializer deserializer);
 
   @protected
   MonitorEvent sse_decode_monitor_event(SseDeserializer deserializer);
@@ -1215,10 +1236,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UnitIdentity sse_decode_unit_identity(SseDeserializer deserializer);
 
   @protected
+  UnitNewCommand sse_decode_unit_new_command(SseDeserializer deserializer);
+
+  @protected
   UnitPendingFile sse_decode_unit_pending_file(SseDeserializer deserializer);
 
   @protected
   UnitRecord sse_decode_unit_record(SseDeserializer deserializer);
+
+  @protected
+  UnitTrash sse_decode_unit_trash(SseDeserializer deserializer);
+
+  @protected
+  UnitTrashedDoc sse_decode_unit_trashed_doc(SseDeserializer deserializer);
 
   @protected
   UpdateBadge sse_decode_update_badge(SseDeserializer deserializer);
@@ -1695,10 +1725,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_unit_file(List<UnitFile> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_unit_new_command(List<UnitNewCommand> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_unit_pending_file(List<UnitPendingFile> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_unit_record(List<UnitRecord> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_unit_trashed_doc(List<UnitTrashedDoc> self, SseSerializer serializer);
 
   @protected
   void sse_encode_monitor_event(MonitorEvent self, SseSerializer serializer);
@@ -1854,10 +1890,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit_identity(UnitIdentity self, SseSerializer serializer);
 
   @protected
+  void sse_encode_unit_new_command(UnitNewCommand self, SseSerializer serializer);
+
+  @protected
   void sse_encode_unit_pending_file(UnitPendingFile self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit_record(UnitRecord self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unit_trash(UnitTrash self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unit_trashed_doc(UnitTrashedDoc self, SseSerializer serializer);
 
   @protected
   void sse_encode_update_badge(UpdateBadge self, SseSerializer serializer);

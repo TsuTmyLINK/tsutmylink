@@ -25,7 +25,7 @@ use tmylink_sync::dong_bo::{DieuKhien, DongBo, SuKien, TrangThai, kich_hoat};
 use tmylink_sync::ky::KyThietBi;
 use tmylink_sync::mang::{CauHinh, MangThat};
 use tmylink_sync::thong_diep::{BanGhi, Kieu, Lenh};
-use tmylink_sync::{BanDem, KetQua, LenhLoi, Loi, TomTat};
+use tmylink_sync::{BanDem, KetQua, LenhLoi, LenhMoi, Loi, TomTat};
 use tokio::runtime::Runtime;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -193,6 +193,53 @@ impl From<Lenh> for UnitCommand {
             data_json: Value::Object(l.du_lieu).to_string(),
         }
     }
+}
+
+/// Lệnh vừa thao tác, chưa xếp hàng.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitNewCommand {
+    /// Loại lệnh.
+    pub action: String,
+    /// Bản ghi đích.
+    pub id: Option<String>,
+    /// Phiên bản bản ghi lúc thao tác.
+    pub base_version: Option<i64>,
+    /// Dữ liệu lệnh, dạng đối tượng JSON.
+    pub data_json: String,
+}
+
+/// Một văn bản trong thùng rác.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitTrashedDoc {
+    /// Mã văn bản.
+    pub id: String,
+    /// Phiên bản (gửi làm `base_version`).
+    pub version: i64,
+    /// Văn bản đến (`false` = đi).
+    pub incoming: bool,
+    /// Số, ký hiệu.
+    pub number: String,
+    /// Ngày ban hành `YYYY-MM-DD`.
+    pub issued_on: Option<String>,
+    /// Cơ quan ban hành.
+    pub issuer: String,
+    /// Trích yếu.
+    pub summary: String,
+    /// Lúc bị xoá (mili-giây Unix).
+    pub deleted_at_ms: i64,
+    /// Tài khoản đã xoá.
+    pub deleted_by: Option<String>,
+    /// Người dùng máy này được xoá hẳn văn bản này.
+    pub can_purge: bool,
+}
+
+/// Danh sách thùng rác, mới xoá trước.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitTrash {
+    /// Văn bản khôi phục được.
+    pub docs: Vec<UnitTrashedDoc>,
+    /// Còn văn bản cũ hơn chưa liệt kê.
+    pub more: bool,
 }
 
 /// Lệnh bị máy chủ từ chối.
@@ -613,6 +660,46 @@ impl UnitSync {
     ) -> ApiResult<String> {
         let du = doi_tuong_json(&data_json)?;
         Ok(self.dk.them_lenh(&action, id.as_deref(), base_version, du)?)
+    }
+
+    /// Xếp cả lô (thao tác trên nhiều văn bản, tối đa 100) trong một giao dịch: đủ hết hoặc không lệnh nào. Trả khoá theo thứ tự.
+    pub fn enqueue_all(&self, commands: Vec<UnitNewCommand>) -> ApiResult<Vec<String>> {
+        let ds = commands
+            .into_iter()
+            .map(|c| {
+                Ok(LenhMoi {
+                    du_lieu: doi_tuong_json(&c.data_json)?,
+                    loai: c.action,
+                    id: c.id,
+                    base_version: c.base_version,
+                })
+            })
+            .collect::<ApiResult<Vec<_>>>()?;
+        Ok(self.dk.them_nhieu_lenh(ds)?)
+    }
+
+    /// Thùng rác của đơn vị, hỏi thẳng máy chủ (cần mạng). Không lưu gì trên máy.
+    pub async fn trash(&self) -> ApiResult<UnitTrash> {
+        let r = self.dk.thung_rac().await?;
+        Ok(UnitTrash {
+            docs: r
+                .van_ban
+                .into_iter()
+                .map(|d| UnitTrashedDoc {
+                    id: d.id,
+                    version: d.version,
+                    incoming: d.chieu == "den",
+                    number: d.so_ky_hieu,
+                    issued_on: d.ngay_ban_hanh,
+                    issuer: d.co_quan_ban_hanh,
+                    summary: d.trich_yeu,
+                    deleted_at_ms: d.xoa_luc,
+                    deleted_by: d.nguoi_xoa,
+                    can_purge: d.xoa_han,
+                })
+                .collect(),
+            more: r.con_nua,
+        })
     }
 
     /// Gộp thêm trường vào lệnh CHƯA từng gửi; `false` ⇒ lệnh đã rời máy, xếp lệnh mới bằng [`Self::enqueue`].

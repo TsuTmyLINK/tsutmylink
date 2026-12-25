@@ -19,5 +19,5 @@ pub mod mang;
 pub mod tep;
 pub mod thong_diep;
 
-pub use ban_dem::{BanDem, DanhTinh, LenhLoi, TomTat};
+pub use ban_dem::{BanDem, DanhTinh, LenhLoi, LenhMoi, TomTat};
 pub use loi::{KetQua, Loi, SaiThongDiep};

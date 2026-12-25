@@ -22,15 +22,15 @@ use serde_json::{Map, Value};
 use tokio::sync::{Notify, mpsc, oneshot, watch};
 use tokio::time::{Instant, sleep, sleep_until};
 
-use crate::ban_dem::{BanDem, DanhTinh, TomTat};
-use crate::dong_tep::{DongTep, YeuCauTai};
+use crate::ban_dem::{BanDem, DanhTinh, LenhMoi, TomTat};
+use crate::dong_tep::{DongTep, YeuCauRac, YeuCauTai};
 use crate::ky::{KyThietBi, chu_ky_tho};
 use crate::loi::{KetQua, Loi};
 use crate::lui_dan::LuiDan;
 use crate::mang::{CauHinh, KenhWs, Mang, SuKienWs};
 use crate::tep::TepMoi;
 use crate::thong_diep::{
-    KichHoat, LoaiKetQua, TOI_DA_DA_TOI, TRAN_LO, ThongDiepWs, chuoi_ky_phien, doc_ket_qua_lenh,
+    KichHoat, LoaiKetQua, TOI_DA_DA_TOI, TRAN_LO, ThongDiepWs, ThungRac, chuoi_ky_phien, doc_ket_qua_lenh,
     doc_kich_hoat, doc_phien, doc_thach_thuc, doc_trang_anh_chup, doc_trang_thay_doi, doc_ws, dung_da_toi,
     dung_kich_hoat, dung_lo, dung_phien, dung_thach_thuc,
 };
@@ -110,6 +110,7 @@ pub struct DieuKhien {
     noi_ngay: Arc<Notify>,
     co_tep: Arc<Notify>,
     tai: mpsc::UnboundedSender<YeuCauTai>,
+    rac: mpsc::UnboundedSender<YeuCauRac>,
     dung: Arc<watch::Sender<bool>>,
 }
 
@@ -134,6 +135,20 @@ impl DieuKhien {
         let k = khoa(&self.ban_dem)?.them_lenh(loai, id, base_version, du_lieu)?;
         self.co_lenh.notify_one();
         Ok(k)
+    }
+
+    /// Xếp cả lô trong một giao dịch ([`BanDem::them_nhieu_lenh`]) rồi gửi ngay nếu đang trực tuyến.
+    pub fn them_nhieu_lenh(&self, ds: Vec<LenhMoi>) -> KetQua<Vec<String>> {
+        let k = khoa(&self.ban_dem)?.them_nhieu_lenh(ds)?;
+        self.co_lenh.notify_one();
+        Ok(k)
+    }
+
+    /// Thùng rác, hỏi thẳng máy chủ; không ghi gì vào bản đệm.
+    pub async fn thung_rac(&self) -> KetQua<ThungRac> {
+        let (tra, nhan) = oneshot::channel();
+        self.rac.send(tra).map_err(|_| Loi::DaDung)?;
+        nhan.await.map_err(|_| Loi::DaDung)?
     }
 
     /// Báo có lệnh (sau khi giao diện tự xếp/gộp/thử lại qua [`Self::voi_ban_dem`]).
@@ -289,6 +304,7 @@ pub struct DongBo<M: Mang, K: KyThietBi> {
     noi_ngay: Arc<Notify>,
     co_tep: Arc<Notify>,
     tai: mpsc::UnboundedReceiver<YeuCauTai>,
+    rac: mpsc::UnboundedReceiver<YeuCauRac>,
     dung: watch::Receiver<bool>,
     phien: Option<PhienDung>,
     lui: LuiDan,
@@ -334,6 +350,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         let (bao, nhan) = mpsc::unbounded_channel();
         let (dung_tx, dung_rx) = watch::channel(false);
         let (tai_tx, tai_rx) = mpsc::unbounded_channel();
+        let (rac_tx, rac_rx) = mpsc::unbounded_channel();
         let mang = Arc::new(mang);
         let dk = DieuKhien {
             ban_dem: Arc::new(Mutex::new(ban_dem)),
@@ -341,6 +358,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             noi_ngay: Arc::new(Notify::new()),
             co_tep: Arc::new(Notify::new()),
             tai: tai_tx,
+            rac: rac_tx,
             dung: Arc::new(dung_tx),
         };
         let s = Self {
@@ -358,6 +376,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             noi_ngay: dk.noi_ngay.clone(),
             co_tep: dk.co_tep.clone(),
             tai: tai_rx,
+            rac: rac_rx,
             dung: dung_rx,
             phien: None,
             lui: LuiDan::mac_dinh(),
@@ -449,9 +468,10 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
         };
         // Đóng kênh khi dừng: người đang chờ mở tệp nhận `DaDung` ngay.
         let tai = std::mem::replace(&mut self.tai, mpsc::unbounded_channel().1);
+        let rac = std::mem::replace(&mut self.rac, mpsc::unbounded_channel().1);
         let ket = tokio::select! {
             ket = self.chay_trong() => ket,
-            () = tep.chay(tai) => Err(Loi::DaDung),
+            () = tep.chay(tai, rac) => Err(Loi::DaDung),
         };
         let bao = self.bao.clone();
         drop(tep);
@@ -831,7 +851,8 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                             ma_loi: k.ma_loi.clone().unwrap_or_default(),
                         });
                     }
-                    if tom.cap_nhat > 0 {
+                    // Cả khi chỉ có lệnh rời hàng đợi: "Chưa gửi" phải mất ngay, không chờ thay đổi tới qua WebSocket.
+                    if tom.cap_nhat + tom.xoa + tom.lenh_xong + tom.tep_bo > 0 {
                         self.phat(SuKien::DuLieuDoi(tom));
                     }
                     self.gioi_han_lo = TRAN_LO;
