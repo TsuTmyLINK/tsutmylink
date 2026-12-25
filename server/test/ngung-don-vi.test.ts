@@ -3,7 +3,7 @@ import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import type { DonVi } from '../src/don-vi';
-import { danhSachDonVi, khoiPhucDonVi, lenhQuanTri, moLaiDonVi, ngungDonVi, tongQuanDonVi } from '../src/quan-tri';
+import { danhSachDonVi, khoiPhucDonVi, lenhQuanTri, moLaiDonVi, ngungDonVi, tongQuanDonVi, xacNhanTrao } from '../src/quan-tri';
 import { stubDonVi } from '../src/sao-luu';
 import { napXong, saoLuuNgay } from './ban-thu';
 import { type DonViGia, capMa, dangNhap, denMocSaoLuu, goi, guiLo, kichHoat, kichHoatTho, lenh, phienCua, spki, taoCapKhoa, taoDonViGia, thietBiGia, uuid7 } from './tien-ich';
@@ -20,21 +20,26 @@ const loiCua = (p: Promise<unknown>) => p.then(() => 'khong_loi', (e: unknown) =
 const tepCua = async (dv: string) => (await env.TEP.list({ prefix: `${dv}/` })).objects.length;
 const taoVb = (tb: string) => lenh(tb, { loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Văn bản giả' } });
 
-// Lùi lúc ngừng ở cả kho và D1.
+// Xác nhận trao cho lượt ngừng đang ghi ở D1.
+const trao = async (dv: string) => xacNhanTrao(env, CHU, dv, (await dong(dv))?.ngung_luc ?? 0);
+
+// Lùi lúc ngừng ở cả kho và D1, và cho mốc 02:30 tới hạn.
 async function luiNgung(dv: string, ngay: number, o: { kho?: boolean; d1?: boolean } = {}): Promise<void> {
   const luc = Date.now() - ngay * NGAY;
   if (o.kho !== false)
     await runInDurableObject(kho(dv), (_o: DonVi, st) => {
       st.storage.sql.exec("UPDATE _meta SET gia_tri = ? WHERE khoa = 'ngung_luc'", String(luc));
+      st.storage.sql.exec("UPDATE _meta SET gia_tri = '0' WHERE khoa = 'sao_luu_ke'");
     });
   if (o.d1 !== false) await env.DB.prepare('UPDATE don_vi SET ngung_luc = ? WHERE id = ?').bind(luc, dv).run();
 }
 
-async function daNgung(): Promise<DonViGia> {
+async function daNgung(daTrao = true): Promise<DonViGia> {
   const dv = await taoDonViGia();
   await taoVb(dv.tb.van_thu);
   for (let i = 0; i < 3; i++) await env.TEP.put(`${dv.don_vi}/${uuid7()}/${uuid7()}`, 'ban ma gia');
   await ngungDonVi(env, CHU, dv.don_vi);
+  if (daTrao) await trao(dv.don_vi);
   return dv;
 }
 
@@ -148,6 +153,61 @@ describe('xoá sau 90 ngày', () => {
     expect(await loiCua(moLaiDonVi(env, CHU, dv.don_vi))).toBe('da_ngung');
     expect(await tepCua(khac.don_vi)).toBe(1);
     expect((await taoVb(khac.tb.van_thu))[0]?.ket_qua).toBe('ap');
+  });
+
+  it('quá 90 ngày, đã trao, nhưng chưa tới 02:30 ⇒ kho thức dậy hay Alarm nổ sớm cũng không xoá, còn mở lại được', async () => {
+    const dv = await daNgung();
+    await luiNgung(dv.don_vi, 95);
+    const moc = Date.now() + 2 * 3600 * 1000;
+    const datMoc = () =>
+      runInDurableObject(kho(dv.don_vi), async (o: DonVi, st) => {
+        st.storage.sql.exec("UPDATE _meta SET gia_tri = ? WHERE khoa = 'sao_luu_ke'", String(moc));
+        st.storage.sql.exec("INSERT INTO _meta (khoa, gia_tri) VALUES ('nhac_ke', '1') ON CONFLICT (khoa) DO UPDATE SET gia_tri = '1'");
+        await st.storage.deleteAlarm();
+        // Như hàm khởi tạo làm khi kho thức dậy.
+        await (o as unknown as { datLich(): Promise<void> }).datLich();
+      });
+    await datMoc();
+    expect(await lich(dv.don_vi)).toBe(moc);
+    await chuong(dv.don_vi);
+    expect(await lich(dv.don_vi)).toBe(moc);
+    expect(await tepCua(dv.don_vi)).toBe(3);
+    expect(await dong(dv.don_vi)).toMatchObject({ xoa_luc: null });
+    await moLaiDonVi(env, CHU, dv.don_vi);
+    expect(await dong(dv.don_vi)).toMatchObject({ ngung_luc: null });
+  });
+
+  it('chưa xác nhận đã trao bản xuất ⇒ quá 90 ngày vẫn không xoá, vẫn sao lưu; xác nhận rồi mới xoá', async () => {
+    const dv = await daNgung(false);
+    await luiNgung(dv.don_vi, 200);
+    await denMocSaoLuu(kho(dv.don_vi));
+    await chuong(dv.don_vi);
+    expect(await tepCua(dv.don_vi)).toBe(3);
+    expect(await dong(dv.don_vi)).toMatchObject({ xoa_luc: null, trao_luc: null });
+    expect(await env.DB.prepare("SELECT count(*) AS n FROM sao_luu WHERE don_vi = ? AND ket_qua = 'dat'").bind(dv.don_vi).first('n')).toBe(1);
+    await trao(dv.don_vi);
+    await denMocSaoLuu(kho(dv.don_vi));
+    await chuong(dv.don_vi);
+    expect(await soDong(dv.don_vi)).toBe(0);
+  });
+
+  it('xác nhận trao chỉ khi đang ngừng; mở lại hay ngừng lượt mới thì phải trao lại', async () => {
+    const dv = await taoDonViGia();
+    expect(await loiCua(trao(dv.don_vi))).toBe('trang_thai_sai');
+    expect(await loiCua(xacNhanTrao(env, { loai: 'quan_tri', tai_khoan: dv.tk.van_thu }, dv.don_vi, 1))).toBe('khong_du_quyen');
+    const { ngung_luc } = await ngungDonVi(env, CHU, dv.don_vi);
+    expect(await loiCua(xacNhanTrao(env, CHU, dv.don_vi, ngung_luc - 1))).toBe('trang_thai_sai');
+    const { trao_luc } = await trao(dv.don_vi);
+    await ngungDonVi(env, CHU, dv.don_vi);
+    expect(await dong(dv.don_vi)).toMatchObject({ trao_luc });
+    await moLaiDonVi(env, CHU, dv.don_vi);
+    await ngungDonVi(env, CHU, dv.don_vi);
+    expect(await dong(dv.don_vi)).toMatchObject({ trao_luc: null });
+    // Dấu cũ còn sót: lúc ngừng tính lại thì lượt trao cũ cũng bỏ.
+    await trao(dv.don_vi);
+    await luiNgung(dv.don_vi, 95, { kho: false });
+    await ngungDonVi(env, CHU, dv.don_vi);
+    expect(await dong(dv.don_vi)).toMatchObject({ trao_luc: null });
   });
 
   it('kho và D1 không cùng một lúc ngừng (D1 chưa ghi, đã mở lại, hoặc trỏ kho khác) ⇒ không xoá', async () => {

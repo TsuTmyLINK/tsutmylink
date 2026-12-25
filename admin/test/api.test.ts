@@ -518,6 +518,9 @@ describe('ma trận vai trò × hành động (L4 + phân cấp)', () => {
     { hd: 'don_vi.gan', m: 'GET', duong: () => '/api/gan-don-vi', coDich: false, nhay: false },
     { hd: 'don_vi.gan', m: 'POST', duong: () => '/api/gan-don-vi', than: {}, coDich: false, nhay: true },
     { hd: 'don_vi.khoi_phuc', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/khoi-phuc`, than: {}, coDich: false, nhay: true },
+    { hd: 'don_vi.ngung', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/ngung`, than: {}, coDich: false, nhay: true },
+    { hd: 'don_vi.ngung', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/mo-lai`, than: {}, coDich: false, nhay: true },
+    { hd: 'don_vi.ngung', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/trao`, than: {}, coDich: false, nhay: true },
   ];
 
   function dungBan(): Record<string, Ban> {

@@ -36,6 +36,8 @@ interface TongQuan {
   tai_khoan: MucTk[];
   tep?: { so: number; co: number; tran: number };
   gan?: O[];
+  // Chỉ chủ hệ thống nhận được.
+  vong_doi?: { kho_ngung_luc: number | null; ngung_luc?: number | null; xoa_tu?: number | null; trao_luc?: number | null; xoa_luc?: number | null };
 }
 
 export interface BoiCanh {
@@ -522,6 +524,70 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
   );
 }
 
+// ---------- Ngừng sử dụng (chủ hệ thống) ----------
+
+function phanNgung(tq: TongQuan, bc: BoiCanh): HTMLElement {
+  const dv = tq.don_vi.id;
+  const v = tq.vong_doi;
+  const gui = async (duong: string, loai: string, cau: string, xong: string, them: Record<string, string> = {}): Promise<void> => {
+    const ly = await hoiLyDoNhay(cau);
+    if (!ly) return;
+    const r = await goiNhay(`/api/don-vi/${dv}/${duong}`, { ...them, ly_do: ly }, { loai, doi_tuong: dv, noi_dung: them });
+    kiemKiemToan(r.j);
+    await bc.taiLai(xong);
+  };
+  const tieuDe = el('h2', {}, 'Ngừng sử dụng');
+  const khoNgung = (v?.kho_ngung_luc ?? null) !== null;
+  const dsNgung = (v?.ngung_luc ?? null) !== null;
+  const nutMoLai = nut('Mở lại đơn vị', () => gui('mo-lai', 'don_vi.mo_lai', `Mở lại ${tq.don_vi.ten}. Mọi người phải kích hoạt lại máy bằng mã mới`, 'Đã mở lại. Cấp mã kích hoạt cho từng người và gắn lại quản trị viên.'));
+  // Hai lúc ngừng lệch nhau (hai người bấm cùng lúc): máy chủ không bao giờ tự xoá ⇒ coi như chưa xong, bấm lại.
+  if (khoNgung && dsNgung && (v?.kho_ngung_luc === v?.ngung_luc || v?.xoa_luc)) {
+    const daTrao = (v?.trao_luc ?? null) !== null;
+    // Lượt xoá chạy lúc 02:30 mỗi ngày.
+    const khiNao = (v?.xoa_tu ?? 0) <= Date.now() ? 'trong lượt 02:30 sáng kế tiếp' : `sau ${ngayMs(v?.xoa_tu)}`;
+    return el(
+      'section',
+      {},
+      tieuDe,
+      el('p', {}, `ĐÃ NGỪNG từ ${ngayMs(v?.ngung_luc)}. Không máy nào vào được đơn vị này; máy chủ vẫn sao lưu hằng ngày.`),
+      v?.xoa_luc
+        ? el('p', {}, 'Máy chủ đang xoá dữ liệu, không mở lại được nữa.')
+        : el('p', {}, daTrao ? `Đã trao bản xuất ngày ${ngayMs(v?.trao_luc)}. Dữ liệu và tệp trên máy chủ tự xoá ${khiNao}; bản sao lưu mã hoá hết hạn trong 30 ngày sau đó.` : `Chưa xác nhận đã trao bản xuất dữ liệu: máy chủ sẽ KHÔNG tự xoá, kể cả khi đã đủ 90 ngày (${ngayMs(v?.xoa_tu)}).`),
+      el(
+        'div',
+        { class: 'hang' },
+        ...(v?.xoa_luc ? [] : [nutMoLai]),
+        ...(v?.xoa_luc || daTrao
+          ? []
+          : [nut('Xác nhận đã trao bản xuất', () => gui('trao', 'don_vi.trao', `Xác nhận ${tq.don_vi.ten} đã nhận và mở được bản xuất dữ liệu. Dữ liệu trên máy chủ sẽ bị xoá ${khiNao}`, 'Đã ghi nhận.', { ngung_luc: String(v?.ngung_luc) }), true)]),
+      ),
+    );
+  }
+  const ten = el('input', { maxlength: '200', 'aria-label': 'Gõ lại tên đơn vị để ngừng' });
+  return el(
+    'section',
+    {},
+    tieuDe,
+    ...(khoNgung || dsNgung ? [el('p', {}, 'Lần ngừng hoặc mở lại trước chưa xong. Bấm lại một trong hai nút dưới đây để làm nốt.'), nutMoLai] : []),
+    el('p', {}, 'Mọi máy của đơn vị bị đẩy ra ngay và TỰ XOÁ dữ liệu trên máy, kể cả việc chưa gửi: nhắc mọi người mở app cho đồng bộ xong trước đã. Giữ dữ liệu trên máy chủ ít nhất 90 ngày và mở lại được; sau đó, khi đã xác nhận trao bản xuất, dữ liệu trên máy chủ bị xoá.'),
+    // Bỏ câu này khi xong công cụ xuất (docs/PLAN.md N4).
+    el('p', {}, 'Công cụ xuất dữ liệu cho đơn vị CHƯA có: chỉ thử với đơn vị giả, chưa ngừng đơn vị thật.'),
+    el('label', {}, `Gõ lại tên đơn vị (${tq.don_vi.ten}) `, ten),
+    nut(
+      'Ngừng sử dụng đơn vị',
+      async () => {
+        const go = ten.value.normalize('NFC').trim();
+        if (go !== tq.don_vi.ten.trim()) {
+          baoXong('Tên gõ lại chưa khớp tên đơn vị.');
+          return;
+        }
+        await gui('ngung', 'don_vi.ngung', `NGỪNG sử dụng ${tq.don_vi.ten}: mọi máy của đơn vị xoá dữ liệu ngay`, 'Đã ngừng đơn vị.', { ten: go });
+      },
+      true,
+    ),
+  );
+}
+
 const NHAT_KY_TRANG = 100;
 
 function phanNhatKy(tq: TongQuan): HTMLElement {
@@ -561,7 +627,12 @@ async function phanMotDonVi(dv: string, bc: BoiCanh): Promise<HTMLElement[]> {
     phanTaiKhoan(tq, bc),
     phanNhac(tq, bc),
   ];
-  if (bc.laChu) ra.push(await phanGan(tq, bc), phanKhoiPhuc(tq, bc));
+  if (bc.laChu) {
+    const ngung = phanNgung(tq, bc);
+    // Đã ngừng: máy chủ từ chối mọi lệnh sửa ⇒ chỉ còn mục này và nhật ký.
+    if ((tq.vong_doi?.ngung_luc ?? null) !== null) ra.splice(1, ra.length - 1, ngung);
+    else ra.push(await phanGan(tq, bc), phanKhoiPhuc(tq, bc), ngung);
+  }
   ra.push(phanNhatKy(tq));
   return ra;
 }
@@ -621,7 +692,7 @@ export async function phanDonVi(bc: BoiCanh): Promise<HTMLElement> {
       {},
       el('h2', {}, bc.laChu ? 'Mọi đơn vị' : 'Đơn vị bạn quản trị'),
       ds.length
-        ? bang('Đơn vị', ['Tên', ''], ds.map((d) => [chu(d['ten']) || '(không đọc được tên - tài khoản đơn vị đã khoá?)', nut('Mở', mo(chu(d['id'])))]))
+        ? bang('Đơn vị', ['Tên', ''], ds.map((d) => (typeof d['xoa_xong_luc'] === 'number' ? [`(đã xoá ngày ${ngayMs(d['xoa_xong_luc'])}, mã …${chu(d['id']).slice(-6)})`, ''] : [`${chu(d['ten']) || '(không đọc được tên - tài khoản đơn vị đã khoá?)'}${typeof d['ngung_luc'] === 'number' ? ' (đã ngừng)' : ''}`, nut('Mở', mo(chu(d['id'])))])))
         : el('p', {}, bc.laChu ? 'Chưa có đơn vị nào.' : 'Bạn chưa được gắn với đơn vị nào. Nhờ Chủ hệ thống gắn.'),
     ),
     ...(bc.laChu ? [phanTaoDonVi(bc)] : []),

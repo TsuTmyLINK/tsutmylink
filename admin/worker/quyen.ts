@@ -26,7 +26,8 @@ export type HanhDong =
   | 'don_vi.sua'
   | 'don_vi.tao'
   | 'don_vi.gan'
-  | 'don_vi.khoi_phuc';
+  | 'don_vi.khoi_phuc'
+  | 'don_vi.ngung';
 
 const QUAN_LY: readonly VaiTro[] = ['chu', 'quan_tri'];
 
@@ -51,12 +52,14 @@ export const MA_TRAN: Readonly<Record<HanhDong, readonly VaiTro[]>> = {
   'danh_ba.phat_hanh': QUAN_LY,
   'danh_ba.dong_bang': QUAN_LY,
   // Đơn vị (TT2 mốc B, phiếu BG-0024): `chu` thao tác mọi đơn vị với tư cách hệ thống; `quan_tri` CHỈ đơn vị có dòng `gan_don_vi`
-  // (worker/don-vi.ts kiểm thêm), với tư cách tài khoản quản trị của chính đơn vị đó. Tạo đơn vị, gắn/gỡ, khôi phục: chỉ `chu`.
+  // (worker/don-vi.ts kiểm thêm), với tư cách tài khoản quản trị của chính đơn vị đó. Tạo đơn vị, gắn/gỡ, khôi phục, ngừng: chỉ `chu`.
   'don_vi.xem': QUAN_LY,
   'don_vi.sua': QUAN_LY,
   'don_vi.tao': ['chu'],
   'don_vi.gan': ['chu'],
   'don_vi.khoi_phuc': ['chu'],
+  // Ngừng sử dụng, mở lại, xác nhận đã trao bản xuất.
+  'don_vi.ngung': ['chu'],
 };
 
 export function duoc(vai: string, hd: HanhDong): boolean {

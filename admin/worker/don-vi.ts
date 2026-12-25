@@ -3,7 +3,7 @@
 // ⇒ tài khoản quản trị của đơn vị qua `gan_don_vi`) ⇒ binding có chưa ⇒ đầu vào + băm hành động (đường nhạy) ⇒ RPC ⇒ dòng kiểm toán.
 // Durable Object kiểm quyền LẦN NỮA theo quyen.json của máy chủ (vd. `quan_tri` đơn vị không cấp được vai trò `quan_tri`).
 import { LoiApi, chu, docThan, ghi, loi, raoChan, type DuongPhien, type KetQua, type NguPhien } from './chung';
-import type { CongQuanTri, TacNhan, TraVe } from './env';
+import type { CongQuanTri, DongDonVi, TacNhan, TraVe } from './env';
 import { ghiLo, tomTat } from './kiem-toan';
 import { LENH_NHAY, MAU_UUID_V7, laLenhNhay, laUuidV7, noiDungKhoiPhuc, noiDungLenh, noiDungTao, uuidV7, type KhoiTaoGui } from './lenh-don-vi';
 import { json } from './phan-hoi';
@@ -54,6 +54,7 @@ const HTTP_LOI: Readonly<Record<string, number>> = {
   tam_ngung: 503,
   chuyen_chua_ro: 503,
   da_chuyen_luot_khac: 409,
+  da_ngung: 409,
   loi_may_chu: 502,
 };
 
@@ -80,9 +81,9 @@ async function rpc<T>(f: () => Promise<TraVe<T>>): Promise<T> {
 // bị khoá giữa chừng. Quyền đã xét trên dữ liệu đọc ở đầu yêu cầu, và Durable Object tự ghi nhật ký của nó.
 // Ghi lỗi (D1 tạm hỏng) KHÔNG biến thành 500: thay đổi đã xảy ra, bấm lại sẽ tạo trùng / mất mã. Trả `false` để phản hồi mang `kiem_toan: false`
 // (giao diện báo), log lỗi không kèm dữ liệu.
-async function ghiSauRpc(n: NguPhien, hanhDong: string, doiTuong: string, p: { lyDo?: string | null; sau?: Record<string, unknown> | null }): Promise<boolean> {
+async function ghiSauRpc(n: NguPhien, hanhDong: string, doiTuong: string, p: { lyDo?: string | null; sau?: Record<string, unknown> | null }, kem: readonly D1PreparedStatement[] = []): Promise<boolean> {
   try {
-    await ghiLo(n.db, [], { luc: isoLuc(n.bay), ai: n.ai, hanh_dong: hanhDong, doi_tuong: doiTuong, ly_do: p.lyDo ?? null, truoc: null, sau: tomTat(p.sau ?? null) });
+    await ghiLo(n.db, kem, { luc: isoLuc(n.bay), ai: n.ai, hanh_dong: hanhDong, doi_tuong: doiTuong, ly_do: p.lyDo ?? null, truoc: null, sau: tomTat(p.sau ?? null) });
     return true;
   } catch {
     ghiLog('error', { su_kien: 'kiem_toan_sau_rpc_loi', hanh_dong: hanhDong, moi_truong: n.env.MOI_TRUONG });
@@ -99,7 +100,7 @@ async function dsDonVi(n: NguPhien): Promise<KetQua> {
   const api = cong(n);
   if (n.tk.vai_tro === 'chu') {
     const ds = await rpc(() => api.danhSachDonVi({ loai: 'he_thong', id: n.tk.tai_khoan_id }));
-    return ok({ don_vi: ds.map((d) => ({ id: d.id, ten: d.ten, tao_luc: d.tao_luc })) });
+    return ok({ don_vi: ds.map((d) => ({ id: d.id, ten: d.ten, tao_luc: d.tao_luc, ...vongDoi(d) })) });
   }
   if (n.tk.vai_tro !== 'quan_tri') return khongDuQuyen();
   const gan = await n.db
@@ -114,6 +115,8 @@ async function dsDonVi(n: NguPhien): Promise<KetQua> {
   }
   return ok({ don_vi: ra });
 }
+
+const vongDoi = (d: DongDonVi) => ({ ngung_luc: d.ngung_luc, xoa_tu: d.xoa_tu, trao_luc: d.trao_luc, xoa_luc: d.xoa_luc, xoa_xong_luc: d.xoa_xong_luc });
 
 // Thiết bị: chỉ các cột trang cần (không khoá công khai, không mã đánh thức dù máy chủ có lỡ trả).
 const COT_THIET_BI = ['id', 'ten', 'nen_tang', 'khoa_phan_cung', 'trang_thai', 'tao_luc', 'dang_nhap_luc'] as const;
@@ -138,6 +141,9 @@ async function chiTietDonVi(n: NguPhien, dv: string): Promise<KetQua> {
       .bind(dv)
       .all();
     than['gan'] = gan.results;
+    // Dấu ngừng ở kho và ở danh sách có thể lệch khi một lượt ngừng/mở lại bị dở ⇒ trả cả hai, giao diện nhắc bấm lại.
+    const d = (await rpc(() => api.danhSachDonVi(tn))).find((x) => x.id === dv);
+    than['vong_doi'] = { kho_ngung_luc: tq.ngung_luc ?? null, ...(d ? vongDoi(d) : {}) };
   }
   return ok(than);
 }
@@ -394,6 +400,48 @@ async function goGan(n: NguPhien): Promise<KetQua> {
   return ok({ ok: true });
 }
 
+// ---------- Ngừng sử dụng ----------
+
+// Phải gõ lại đúng tên đơn vị: ngừng làm MỌI máy của đơn vị xoá dữ liệu trên máy, kể cả việc chưa gửi. Gỡ luôn mọi quản trị viên đã gắn.
+async function ngung(n: NguPhien, dv: string): Promise<KetQua> {
+  const tn = chiChu(n, 'don_vi.ngung');
+  const api = cong(n);
+  const t = docThan(n);
+  const ten = tenNgan(t['ten'], 'ten');
+  const ly = lyDo(t['ly_do']);
+  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.ngung', dv, { ten });
+  const d = (await rpc(() => api.danhSachDonVi(tn))).find((x) => x.id === dv);
+  if (d === undefined) return loi(404, 'khong-tim-thay');
+  if (d.ten.trim() !== ten) return loi(400, 'ten-khong-khop');
+  const kq = await rpc(() => api.ngungDonVi(tn, dv));
+  const kt = await ghiSauRpc(n, 'don_vi.ngung', `don_vi:${dv}`, { lyDo: ly, sau: { ngung_luc: kq.ngung_luc, xoa_tu: kq.xoa_tu } }, [
+    n.db.prepare('DELETE FROM gan_don_vi WHERE don_vi = ?').bind(dv),
+  ]);
+  return ok({ ...kq, kiem_toan: kt });
+}
+
+async function moLai(n: NguPhien, dv: string): Promise<KetQua> {
+  const tn = chiChu(n, 'don_vi.ngung');
+  const api = cong(n);
+  const t = docThan(n);
+  const ly = lyDo(t['ly_do']);
+  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.mo_lai', dv, {});
+  await rpc(() => api.moLaiDonVi(tn, dv));
+  return ok({ ok: true, kiem_toan: await ghiSauRpc(n, 'don_vi.mo_lai', `don_vi:${dv}`, { lyDo: ly }) });
+}
+
+async function trao(n: NguPhien, dv: string): Promise<KetQua> {
+  const tn = chiChu(n, 'don_vi.ngung');
+  const api = cong(n);
+  const t = docThan(n);
+  const luc = t['ngung_luc'];
+  if (typeof luc !== 'string' || !/^\d{1,15}$/.test(luc)) return loi(400, 'tham-so');
+  const ly = lyDo(t['ly_do']);
+  await kiemHanhDong(n, t['bam_hanh_dong'], 'don_vi.trao', dv, { ngung_luc: luc });
+  const kq = await rpc(() => api.xacNhanTrao(tn, dv, Number(luc)));
+  return ok({ ...kq, kiem_toan: await ghiSauRpc(n, 'don_vi.trao', `don_vi:${dv}`, { lyDo: ly, sau: { trao_luc: kq.trao_luc } }) });
+}
+
 // ---------- Bảng đường ----------
 
 const DV = `(${MAU_UUID_V7})`;
@@ -408,6 +456,9 @@ export const DUONG_DON_VI: readonly DuongPhien[] = [
   ['POST', new RegExp(`^/api/don-vi/${DV}/nhac$`), (n, m) => suaNhac(n, m[1] ?? '')],
   ['POST', new RegExp(`^/api/don-vi/${DV}/lenh$`), (n, m) => lenhNhay(n, m[1] ?? ''), 'nhay'],
   ['POST', RE_KHOI_PHUC, (n, m) => khoiPhuc(n, m[1] ?? ''), 'nhay'],
+  ['POST', new RegExp(`^/api/don-vi/${DV}/ngung$`), (n, m) => ngung(n, m[1] ?? ''), 'nhay'],
+  ['POST', new RegExp(`^/api/don-vi/${DV}/mo-lai$`), (n, m) => moLai(n, m[1] ?? ''), 'nhay'],
+  ['POST', new RegExp(`^/api/don-vi/${DV}/trao$`), (n, m) => trao(n, m[1] ?? ''), 'nhay'],
   ['GET', /^\/api\/gan-don-vi$/, (n) => dsGan(n)],
   ['POST', /^\/api\/gan-don-vi$/, (n) => ganDonVi(n), 'nhay'],
   ['POST', /^\/api\/gan-don-vi\/go$/, (n) => goGan(n), 'nhay'],

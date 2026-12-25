@@ -216,9 +216,9 @@ paths:
   # ----- TT2 mốc B: đơn vị (ADR-0022, phiếu BG-0024). Worker gọi cổng RPC `QuanTriApi` của máy chủ đơn vị qua service binding `API`; chưa khai ⇒
   # 503 chua-noi-api. `chu` thao tác mọi đơn vị (tư cách hệ thống); `quan_tri` CHỈ đơn vị có dòng gan_don_vi (tư cách tài khoản quản trị của
   # đơn vị), đơn vị khác ⇒ 403 khong-du-quyen (cùng một câu, không lộ đơn vị có tồn tại). Lỗi của máy chủ đơn vị: khong_du_quyen 403,
-  # khong_tim_thay 404, xung_dot/trang_thai_sai/da_chuyen_luot_khac 409, qua_nhieu 429, tam_ngung/chuyen_chua_ro 503, loi_may_chu 502, còn lại 400; mã đổi `_` thành `-`, kèm `chi_tiet` ≤ 200 ký tự. -----
+  # khong_tim_thay 404, xung_dot/trang_thai_sai/da_chuyen_luot_khac/da_ngung 409, qua_nhieu 429, tam_ngung/chuyen_chua_ro 503, loi_may_chu 502, còn lại 400; mã đổi `_` thành `-`, kèm `chi_tiet` ≤ 200 ký tự. -----
   /api/don-vi:
-    get: { summary: "Danh sách đơn vị: chu = mọi đơn vị {id, ten, tao_luc}; quan_tri = đơn vị đã gắn {id, ten|null}", security: [{ phien: [] }], responses: { "200": { description: "{don_vi}" }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
+    get: { summary: "Danh sách đơn vị: chu = mọi đơn vị {id, ten, tao_luc, ngung_luc, xoa_tu, trao_luc, xoa_luc, xoa_xong_luc}; quan_tri = đơn vị đã gắn {id, ten|null}", security: [{ phien: [] }], responses: { "200": { description: "{don_vi}" }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
   /api/don-vi/{dv}:
     parameters: [{ $ref: '#/components/parameters/dv' }]
     get: { summary: "Tổng quan: don_vi, bo_phan, tai_khoan [{tai_khoan, thiet_bi, ma_cho}], tep {so, co, tran} (byte; thiếu khi máy chủ đơn vị còn bản cũ); chu thêm `gan` (tài khoản trang đã gắn)", security: [{ phien: [] }], responses: { "200": { description: OK }, "403": { $ref: '#/components/responses/Loi' }, "503": { $ref: '#/components/responses/Loi' } } }
@@ -251,6 +251,24 @@ paths:
       summary: "Khôi phục từ bản sao lưu ĐÃ GIẢI MÃ age, còn nén (chu). Thân = tệp .ndjson.gz (application/gzip, có content-length, ≤ 95 MiB), chuyển nguyên luồng tới máy chủ đơn vị; tham số ở tiêu đề x-khoi-phuc = base64url của {bam, chuyen: boolean, ly_do, bam_hanh_dong} - băm (don_vi.khoi_phuc, <dv>, {bam, chuyen: '1'|'0'}); máy chủ đòi bam khớp một lượt sao lưu ĐẠT và khớp nội dung (T63)"
       security: [{ nhay: [] }]
       responses: { "200": { description: "{do_ten, da_chuyen, tai_khoan_thieu, thu_hoi_het, so_may_can_ma, so_lieu: {van_ban, tai_khoan, tep, nhat_ky_cuoi, chuoi_toan_ven} của bản vừa nạp} - so_may_can_ma: máy phải kích hoạt lại (kích hoạt sau mốc sao lưu, hoặc dữ liệu cũ không biết; không tính máy đã thu hồi từ trước) - thu_hoi_het: dữ liệu cũ đã mất nên mọi thiết bị bị thu hồi, mọi người kích hoạt lại" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "413": { $ref: '#/components/responses/Loi' } }
+  /nhay/api/don-vi/{dv}/ngung:
+    parameters: [{ $ref: '#/components/parameters/dv' }]
+    post:
+      summary: "Ngừng sử dụng (chu) {ten: gõ lại đúng tên, ly_do} - băm (don_vi.ngung, <dv>, {ten}); thu hồi mọi máy, gỡ mọi quản trị viên đã gắn"
+      security: [{ nhay: [] }]
+      responses: { "200": { description: "{ngung_luc, xoa_tu}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } }
+  /nhay/api/don-vi/{dv}/mo-lai:
+    parameters: [{ $ref: '#/components/parameters/dv' }]
+    post:
+      summary: "Mở lại đơn vị đã ngừng (chu) {ly_do} - băm (don_vi.mo_lai, <dv>, {})"
+      security: [{ nhay: [] }]
+      responses: { "200": { description: "{ok}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } }
+  /nhay/api/don-vi/{dv}/trao:
+    parameters: [{ $ref: '#/components/parameters/dv' }]
+    post:
+      summary: "Xác nhận đã trao bản xuất dữ liệu (chu) {ngung_luc: chữ số, lượt ngừng đang xem, ly_do} - băm (don_vi.trao, <dv>, {ngung_luc}); chưa xác nhận thì máy chủ không tự xoá"
+      security: [{ nhay: [] }]
+      responses: { "200": { description: "{trao_luc}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } }
   /nhay/api/gan-don-vi:
     post: { summary: "Gắn (chu) {tai_khoan (trang, quan_tri đang hoạt động), don_vi, tai_khoan_don_vi (quan_tri đang hoạt động của đơn vị), ly_do} - băm (don_vi.gan, <don_vi>, {tai_khoan, tai_khoan_don_vi}); trùng ⇒ 409 da-gan", security: [{ nhay: [] }], responses: { "201": { $ref: '#/components/responses/Ok' }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
   /nhay/api/gan-don-vi/go:

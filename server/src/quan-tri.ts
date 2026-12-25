@@ -86,13 +86,17 @@ export interface DongDonVi {
   thu: number;
   tao_luc: number;
   ngung_luc: number | null;
+  // Lúc sớm nhất được tự xoá (còn đòi `trao_luc`).
+  xoa_tu: number | null;
+  trao_luc: number | null;
   xoa_luc: number | null;
   xoa_xong_luc: number | null;
 }
 
 export async function danhSachDonVi(env: Env, tn: TacNhan): Promise<DongDonVi[]> {
   chiHeThong(tn);
-  return (await env.DB.prepare('SELECT id, ten, thu, tao_luc, ngung_luc, xoa_luc, xoa_xong_luc FROM don_vi ORDER BY tao_luc').all<DongDonVi>()).results;
+  const r = await env.DB.prepare('SELECT id, ten, thu, tao_luc, ngung_luc, trao_luc, xoa_luc, xoa_xong_luc FROM don_vi ORDER BY tao_luc').all<Omit<DongDonVi, 'xoa_tu'>>();
+  return r.results.map((d) => ({ ...d, xoa_tu: d.ngung_luc === null ? null : d.ngung_luc + GIU_DON_VI_NGUNG_MS }));
 }
 
 // Ngừng sử dụng: kho TRƯỚC (đóng mọi đường dữ liệu ngay), D1 sau. D1 lỗi ⇒ đơn vị vẫn đóng, bấm lại là ghi nốt; chưa ghi được D1 thì kho không tự xoá.
@@ -103,19 +107,34 @@ export async function ngungDonVi(env: Env, tn: TacNhan, donVi: unknown): Promise
   const kq = await stubDonVi(env, ten).ngung(`he_thong:${tn.loai === 'he_thong' ? tn.id : ''}`, lucD1);
   if (!kq.ok) throw new LoiApi(kq.loi);
   const [r] = await env.DB.batch([
-    env.DB.prepare('UPDATE don_vi SET ngung_luc = ? WHERE id = ? AND do_ten = ? AND xoa_luc IS NULL').bind(kq.luc, donVi, ten),
+    env.DB.prepare('UPDATE don_vi SET ngung_luc = ?1, trao_luc = CASE WHEN ngung_luc = ?1 THEN trao_luc END WHERE id = ?2 AND do_ten = ?3 AND xoa_luc IS NULL').bind(kq.luc, donVi, ten),
     env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 1 WHERE don_vi = ?').bind(donVi),
     env.DB.prepare('DELETE FROM ma_kich_hoat WHERE don_vi = ?').bind(donVi),
   ]);
   if (r?.meta.changes !== 1) throw new LoiApi('da_ngung');
+  // Lượt Mở lại chen giữa hai bước trên có thể vừa gỡ dấu trong kho ⇒ kho đang mở mà D1 báo đã ngừng.
+  if (!(await stubDonVi(env, ten).dangNgung(kq.luc))) throw new LoiApi('xung_dot', 'Có người vừa mở lại đơn vị. Bấm Ngừng lần nữa.');
   return { ngung_luc: kq.luc, xoa_tu: kq.luc + GIU_DON_VI_NGUNG_MS };
+}
+
+// Đã trao bản xuất cho đơn vị ⇒ từ ngày `xoa_tu` máy chủ được tự xoá. `ngungLuc`: lượt ngừng người bấm đang xem; đơn vị đã mở lại rồi ngừng lượt khác
+// thì không tính.
+export async function xacNhanTrao(env: Env, tn: TacNhan, donVi: unknown, ngungLuc: unknown): Promise<{ trao_luc: number }> {
+  chiHeThong(tn);
+  if (!Number.isSafeInteger(ngungLuc)) throw new LoiApi('du_lieu_sai');
+  await doTen(env, donVi);
+  const r = await env.DB.prepare('UPDATE don_vi SET trao_luc = coalesce(trao_luc, ?) WHERE id = ? AND ngung_luc = ? AND xoa_luc IS NULL RETURNING trao_luc')
+    .bind(Date.now(), donVi, ngungLuc)
+    .first<{ trao_luc: number }>();
+  if (r === null) throw new LoiApi('trang_thai_sai');
+  return r;
 }
 
 // Mở lại: D1 TRƯỚC - một câu lệnh phân xử với lượt xoá (đã giành quyền xoá thì không mở lại được).
 export async function moLaiDonVi(env: Env, tn: TacNhan, donVi: unknown): Promise<void> {
   chiHeThong(tn);
   const ten = await doTen(env, donVi);
-  const r = await env.DB.prepare('UPDATE don_vi SET ngung_luc = NULL WHERE id = ? AND do_ten = ? AND xoa_luc IS NULL').bind(donVi, ten).run();
+  const r = await env.DB.prepare('UPDATE don_vi SET ngung_luc = NULL, trao_luc = NULL WHERE id = ? AND do_ten = ? AND xoa_luc IS NULL').bind(donVi, ten).run();
   if (r.meta.changes !== 1) throw new LoiApi('da_ngung');
   await stubDonVi(env, ten).moLai(`he_thong:${tn.loai === 'he_thong' ? tn.id : ''}`);
 }
@@ -314,6 +333,10 @@ export class QuanTriApi extends WorkerEntrypoint<Env> {
 
   ngungDonVi(tn: unknown, donVi: unknown): Promise<TraVe<{ ngung_luc: number; xoa_tu: number }>> {
     return boc(() => ngungDonVi(this.env, kiemTacNhan(tn), donVi));
+  }
+
+  xacNhanTrao(tn: unknown, donVi: unknown, ngungLuc: unknown): Promise<TraVe<{ trao_luc: number }>> {
+    return boc(() => xacNhanTrao(this.env, kiemTacNhan(tn), donVi, ngungLuc));
   }
 
   moLaiDonVi(tn: unknown, donVi: unknown): Promise<TraVe<null>> {

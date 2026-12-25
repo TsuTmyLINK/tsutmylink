@@ -487,7 +487,8 @@ export class DonVi extends DurableObject<Env> {
       nh = lanNhacKe(bay, this.cauHinhNhac().gio);
       this.ghiMeta('nhac_ke', nh);
     }
-    const ke = Math.min(sl, nh);
+    // Đã ngừng thì mốc nhắc đứng yên trong quá khứ: tính cả nó là Alarm nổ ngay mỗi lần kho thức dậy.
+    const ke = this.metaSo('ngung_luc') === null ? Math.min(sl, nh) : sl;
     if (dangDat === null || dangDat > ke) await this.ctx.storage.setAlarm(ke);
   }
 
@@ -562,6 +563,10 @@ export class DonVi extends DurableObject<Env> {
     return { ok: true, luc };
   }
 
+  dangNgung(luc: number): boolean {
+    return this.metaSo('ngung_luc') === luc;
+  }
+
   // Mở lại, SAU khi D1 đã bỏ dấu ngừng (D1 là nơi phân xử với lượt xoá). Máy vẫn ở trạng thái thu hồi: mọi người kích hoạt lại.
   async moLai(nguoi: string): Promise<void> {
     const dv = this.idDonVi();
@@ -577,9 +582,15 @@ export class DonVi extends DurableObject<Env> {
     await this.datLich();
   }
 
-  // Alarm của đơn vị đã ngừng: vẫn bảo trì và sao lưu hằng ngày, không nhắc; quá hạn giữ thì xoá.
+  // Alarm của đơn vị đã ngừng: vẫn bảo trì và sao lưu hằng ngày, không nhắc; quá hạn giữ thì xoá. Chỉ làm ở mốc 02:30 (trang quản trị hứa như vậy, để kịp
+  // Mở lại khi xác nhận trao nhầm); lượt xoá dở không dời mốc nên vẫn chạy tiếp.
   private async chayNgung(ngungLuc: number): Promise<void> {
     const bay = Date.now();
+    const moc = this.metaSo('sao_luu_ke') ?? 0;
+    if (moc > bay) {
+      await this.ctx.storage.setAlarm(moc);
+      return;
+    }
     const ke = lanSaoLuuKe(bay);
     try {
       if (bay - ngungLuc >= GIU_DON_VI_NGUNG_MS) {
@@ -590,14 +601,12 @@ export class DonVi extends DurableObject<Env> {
           return;
         }
       }
-      if ((this.metaSo('sao_luu_ke') ?? 0) <= bay) {
-        this.ghiMeta('sao_luu_ke', ke);
-        await this.baoTri(bay);
-        // Không còn được định tuyến ⇒ đi đường kho bị bỏ.
-        if ((await this.saoLuu(bay)).ket_qua === 'bo_qua') {
-          await this.xuLyKhoBo(bay);
-          return;
-        }
+      this.ghiMeta('sao_luu_ke', ke);
+      await this.baoTri(bay);
+      // Không còn được định tuyến ⇒ đi đường kho bị bỏ.
+      if ((await this.saoLuu(bay)).ket_qua === 'bo_qua') {
+        await this.xuLyKhoBo(bay);
+        return;
       }
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'ngung_loi', don_vi: this.idDonVi(), loi: e instanceof Error ? e.name : 'khac' }));
@@ -606,12 +615,12 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // Xoá hẳn: giành quyền ở D1 (từ đây không mở lại được) ⇒ tệp ⇒ D1 ⇒ dữ liệu trong kho SAU CÙNG, để lỗi ở bước nào cũng còn kho mà làm tiếp.
-  // Chỉ khi D1 trỏ đúng kho này và cùng một lúc ngừng; D1 nói khác ⇒ không xoá (`khong`).
+  // Chỉ khi D1 trỏ đúng kho này, cùng một lúc ngừng, và người vận hành đã xác nhận trao bản xuất; D1 nói khác ⇒ không xoá (`khong`).
   private async xoaDonVi(ngungLuc: number, bay: number): Promise<'xong' | 'con' | 'khong'> {
     const dv = this.idDonVi();
     const ten = this.tenDo();
     if (dv === null || ten === null) return 'khong';
-    const r = await this.env.DB.prepare('UPDATE don_vi SET xoa_luc = coalesce(xoa_luc, ?) WHERE id = ? AND do_ten = ? AND ngung_luc = ?').bind(bay, dv, ten, ngungLuc).run();
+    const r = await this.env.DB.prepare('UPDATE don_vi SET xoa_luc = coalesce(xoa_luc, ?) WHERE id = ? AND do_ten = ? AND ngung_luc = ? AND trao_luc IS NOT NULL').bind(bay, dv, ten, ngungLuc).run();
     if (r.meta.changes !== 1) return 'khong';
     // Liệt kê theo tiền tố đơn vị, không theo bảng `tep`: gồm cả đối tượng mồ côi.
     for (let i = 0; ; i++) {

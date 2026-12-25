@@ -53,6 +53,9 @@ export const NHAN_HANH_DONG: Readonly<Record<string, string>> = {
   'don_vi.lenh.cap_ma_kich_hoat': 'Cấp mã kích hoạt thiết bị',
   'don_vi.lenh.thu_hoi_thiet_bi': 'Thu hồi thiết bị',
   'don_vi.khoi_phuc': 'Khôi phục đơn vị từ bản sao lưu',
+  'don_vi.ngung': 'Ngừng sử dụng đơn vị',
+  'don_vi.mo_lai': 'Mở lại đơn vị đã ngừng',
+  'don_vi.trao': 'Xác nhận đã trao bản xuất dữ liệu cho đơn vị',
   'don_vi.gan': 'Gắn quản trị viên với đơn vị',
   'don_vi.go_gan': 'Gỡ gắn quản trị viên khỏi đơn vị',
 };
