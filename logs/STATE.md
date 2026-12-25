@@ -24,7 +24,10 @@
 
 - **25/12 - MÁY CHỦ CHÍNH THỨC ĐÃ CHẠY** (`api-tmylink.tsumind.com`, #205-#207), 0 đơn vị; trang quản trị production đã nối. CHƯA nghiệm thu, CHƯA nhận dữ liệu thật:
   còn đủ các dòng `[ ]` cuối `docs/phap-ly/MAU-THOA-THUAN-XU-LY-DU-LIEU.md`. 👤 đang tạo "Đơn vị thử nghiệm" ở `quantri-tmylink.tsumind.com` và đo đăng nhập lại sau 15 phút
-  (ADR-0020 mục 2.6). Kế: agent làm "Ngừng sử dụng một đơn vị" N1-N5 (thiết kế ở `docs/PLAN.md`), nhánh `feat/ngung-don-vi`.
+  (ADR-0020 mục 2.6).
+- **26/12 - NGỪNG SỬ DỤNG ĐƠN VỊ N1-N5 XONG** (#209-#212): ngừng, mở lại, xuất ZIP mã hoá để trao (`server/scripts/xuat-don-vi.mjs`), xác nhận trao, tự xoá lúc 02:30 khi đủ 90 ngày.
+  Quy trình `API-HA-TANG.md` mục 5a, mẫu `docs/phap-ly/MAU-BIEN-BAN-XOA-DU-LIEU.md`. Nghiệm thu staging 60/60. 👤 xem lại các số trong ngoặc vuông ở Điều 5 thoả thuận mẫu.
+  **Kế**: nghiệm thu production bằng "Đơn vị thử nghiệm" (chờ 👤 tạo) ⇒ người duyệt cho Environment `production` ⇒ trang quyền riêng tư/điều khoản cho chế độ Đơn vị.
 
 - **24/12 - TT6 mốc A1 (PR #174) + A2 (PR #175, `14b1b8e`) ĐÃ GỘP, staging nghiệm thu ĐẠT** (`nghiem-thu-thu.mjs`: gửi/tải/xoá tệp, 30 MiB lên 4,6 giây, xuống 1,9 giây;
   gói Free đủ, số đo ở PLAN TT6). A2 rà opus 4 lượt; lượt 2 bắt được đường xoá nhầm tệp vừa chốt do chính bản sửa lượt 1 ⇒ test đột biến 6/6.
