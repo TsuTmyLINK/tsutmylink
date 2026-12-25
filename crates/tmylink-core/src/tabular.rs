@@ -1234,6 +1234,8 @@ impl crate::Store {
     }
 }
 
+pub mod registry;
+pub mod registry_pdf;
 pub mod tracking;
 
 #[cfg(test)]

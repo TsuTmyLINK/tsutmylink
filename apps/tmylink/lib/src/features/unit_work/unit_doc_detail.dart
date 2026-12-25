@@ -84,7 +84,7 @@ class UnitDocDetail extends StatelessWidget {
               const SizedBox(height: TsSpace.s4),
               _Section(l.uwSectionRegistry, [
                 (l.uwFieldDirection, doc.incoming ? l.uwRegistryIncoming : l.uwRegistryOutgoing),
-                (l.uwFieldIssuer, doc.issuer),
+                (doc.incoming ? l.uwFieldIssuer : l.docsColRecipient, doc.issuer),
                 (l.uwFieldIssued, unitDate(doc.issuedOn)),
                 (l.uwFieldReceived, unitDate(doc.receivedOn)),
                 (

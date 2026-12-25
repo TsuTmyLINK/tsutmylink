@@ -49,6 +49,11 @@ clap = { version = "4.6.10", features = ["derive"] }
 calamine = { version = "0.40.0", default-features = false }
 csv = "1.4.0"
 rust_xlsxwriter = { version = "0.106.0", default-features = false }
+# Sổ đăng ký `.pdf` (ADR-0025): dựng PDF, nhúng tập con phông Inter của app.
+pdf-writer = "0.16.0"
+subsetter = { version = "0.2.6", default-features = false }
+skrifa = { version = "0.50.0", default-features = false, features = ["std"] }
+flate2 = "1"
 # Chỉ để đọc cỡ giải nén khai trong XLSX trước khi mở (cùng bản calamine dùng).
 zip = { version = "9.9.0", default-features = false }
 

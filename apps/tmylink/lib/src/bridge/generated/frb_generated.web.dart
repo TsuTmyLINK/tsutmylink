@@ -268,6 +268,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProbeDto dco_decode_box_autoadd_probe_dto(dynamic raw);
 
   @protected
+  RegistryExport dco_decode_box_autoadd_registry_export(dynamic raw);
+
+  @protected
   SystemDirectoryDto dco_decode_box_autoadd_system_directory_dto(dynamic raw);
 
   @protected
@@ -433,6 +436,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<RegistryRow> dco_decode_list_registry_row(dynamic raw);
+
+  @protected
   List<SearchHit> dco_decode_list_search_hit(dynamic raw);
 
   @protected
@@ -545,6 +551,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   QrMatrix dco_decode_qr_matrix(dynamic raw);
+
+  @protected
+  RegistryExport dco_decode_registry_export(dynamic raw);
+
+  @protected
+  RegistryPdf dco_decode_registry_pdf(dynamic raw);
+
+  @protected
+  RegistryRow dco_decode_registry_row(dynamic raw);
+
+  @protected
+  RegistrySource dco_decode_registry_source(dynamic raw);
 
   @protected
   RestoreResult dco_decode_restore_result(dynamic raw);
@@ -899,6 +917,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProbeDto sse_decode_box_autoadd_probe_dto(SseDeserializer deserializer);
 
   @protected
+  RegistryExport sse_decode_box_autoadd_registry_export(SseDeserializer deserializer);
+
+  @protected
   SystemDirectoryDto sse_decode_box_autoadd_system_directory_dto(SseDeserializer deserializer);
 
   @protected
@@ -1064,6 +1085,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<RegistryRow> sse_decode_list_registry_row(SseDeserializer deserializer);
+
+  @protected
   List<SearchHit> sse_decode_list_search_hit(SseDeserializer deserializer);
 
   @protected
@@ -1176,6 +1200,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   QrMatrix sse_decode_qr_matrix(SseDeserializer deserializer);
+
+  @protected
+  RegistryExport sse_decode_registry_export(SseDeserializer deserializer);
+
+  @protected
+  RegistryPdf sse_decode_registry_pdf(SseDeserializer deserializer);
+
+  @protected
+  RegistryRow sse_decode_registry_row(SseDeserializer deserializer);
+
+  @protected
+  RegistrySource sse_decode_registry_source(SseDeserializer deserializer);
 
   @protected
   RestoreResult sse_decode_restore_result(SseDeserializer deserializer);
@@ -1568,6 +1604,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_probe_dto(ProbeDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_registry_export(RegistryExport self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_system_directory_dto(SystemDirectoryDto self, SseSerializer serializer);
 
   @protected
@@ -1733,6 +1772,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_registry_row(List<RegistryRow> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_search_hit(List<SearchHit> self, SseSerializer serializer);
 
   @protected
@@ -1845,6 +1887,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_qr_matrix(QrMatrix self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_registry_export(RegistryExport self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_registry_pdf(RegistryPdf self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_registry_row(RegistryRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_registry_source(RegistrySource self, SseSerializer serializer);
 
   @protected
   void sse_encode_restore_result(RestoreResult self, SseSerializer serializer);

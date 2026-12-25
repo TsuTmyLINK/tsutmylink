@@ -2614,6 +2614,81 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwHistExtReason => 'Lý do gia hạn';
 
   @override
+  String get registryTitle => 'Xuất sổ đăng ký văn bản';
+
+  @override
+  String get registryByReceived => 'Văn bản có ngày đến trong khoảng';
+
+  @override
+  String get registryByIssued => 'Văn bản có ngày ban hành trong khoảng';
+
+  @override
+  String get registryFrom => 'Từ';
+
+  @override
+  String get registryTo => 'Đến';
+
+  @override
+  String registryCount(int n) {
+    return '$n văn bản vào sổ';
+  }
+
+  @override
+  String registryNoReceived(int n) {
+    return '$n văn bản chưa ghi ngày đến nên không vào sổ.';
+  }
+
+  @override
+  String registryNoIssued(int n) {
+    return '$n văn bản chưa ghi ngày ban hành nên không vào sổ.';
+  }
+
+  @override
+  String registryUnsent(int n) {
+    return '$n văn bản chưa gửi lên máy chủ nên không vào sổ.';
+  }
+
+  @override
+  String registryOtherOutgoing(int n) {
+    return '$n văn bản đi đã chọn thuộc sổ đi, cần xuất riêng.';
+  }
+
+  @override
+  String registryOtherIncoming(int n) {
+    return '$n văn bản đến đã chọn thuộc sổ đến, cần xuất riêng.';
+  }
+
+  @override
+  String get registryBusy => 'Đang tạo tệp...';
+
+  @override
+  String registryMissing(String chars) {
+    return 'Các ký tự sau không in được trong PDF, hiện thành ô vuông: $chars. Tệp Excel vẫn giữ đủ.';
+  }
+
+  @override
+  String registryMissingMore(int n) {
+    return 'Và $n ký tự khác.';
+  }
+
+  @override
+  String get registryBlankIncoming =>
+      'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.';
+
+  @override
+  String get registryBlankOutgoing =>
+      'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Người ký, Bản lưu, Số lượng bản, Ngày chuyển, Ký nhận để trống để ghi tay.';
+
+  @override
+  String get registryExport => 'Xuất Excel';
+
+  @override
+  String get registryExportPdf => 'Xuất PDF';
+
+  @override
+  String get registryDone => 'Đã lưu sổ đăng ký.';
+
+  @override
   String get uwTrashTitle => 'Thùng rác';
 
   @override

@@ -4,12 +4,25 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'documents.dart';
 import 'error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `all_matching`, `into_core`, `issue`, `plan`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `all_matching`, `into_core`, `issue`, `plan`, `registry_input`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+
+/// Dựng sổ đăng ký `.xlsx` theo Phụ lục IV Nghị định 30/2020/NĐ-CP (ADR-0025).
+Future<Uint8List> exportRegistry({required List<RegistryRow> rows, required RegistryExport options}) =>
+    RustLib.instance.api.crateApiTableIoExportRegistry(rows: rows, options: options);
+
+/// Cùng sổ đó dạng `.pdf` để in. `regular`, `bold`: phông TrueType của app (chỉ nhúng chữ có dùng).
+Future<RegistryPdf> exportRegistryPdf({
+  required List<RegistryRow> rows,
+  required RegistryExport options,
+  required List<int> regular,
+  required List<int> bold,
+}) => RustLib.instance.api.crateApiTableIoExportRegistryPdf(rows: rows, options: options, regular: regular, bold: bold);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ImportDraft>>
 abstract class ImportDraft implements RustOpaqueInterface {
@@ -207,6 +220,134 @@ class ImportPreview {
           rowCount == other.rowCount &&
           sheets == other.sheets &&
           sheetRows == other.sheetRows;
+}
+
+/// Tuỳ chọn xuất sổ. Ngày `YYYY-MM-DD`; `None` ⇒ lấy theo văn bản trong sổ.
+class RegistryExport {
+  /// Sổ đến hay đi.
+  final DocDirection direction;
+
+  /// Tên đơn vị trên bìa.
+  final String unitName;
+
+  /// Từ ngày.
+  final String? from;
+
+  /// Đến ngày.
+  final String? to;
+
+  const RegistryExport({required this.direction, required this.unitName, this.from, this.to});
+
+  @override
+  int get hashCode => direction.hashCode ^ unitName.hashCode ^ from.hashCode ^ to.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RegistryExport &&
+          runtimeType == other.runtimeType &&
+          direction == other.direction &&
+          unitName == other.unitName &&
+          from == other.from &&
+          to == other.to;
+}
+
+/// Tệp `.pdf` của sổ và các ký tự phông không in được.
+class RegistryPdf {
+  /// Nội dung tệp.
+  final Uint8List bytes;
+
+  /// Ký tự in thành ô vuông, không trùng.
+  final List<String> missing;
+
+  const RegistryPdf({required this.bytes, required this.missing});
+
+  @override
+  int get hashCode => bytes.hashCode ^ missing.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RegistryPdf && runtimeType == other.runtimeType && bytes == other.bytes && missing == other.missing;
+}
+
+/// Một dòng của sổ đăng ký văn bản (ADR-0025). Ngày `YYYY-MM-DD`.
+class RegistryRow {
+  /// Số, ký hiệu.
+  final String number;
+
+  /// Ngày tháng văn bản.
+  final String? issuedOn;
+
+  /// Ngày đến.
+  final String? receivedOn;
+
+  /// Sổ đến: tác giả. Sổ đi: nơi nhận.
+  final String party;
+
+  /// Tên loại và trích yếu.
+  final String summary;
+
+  /// Đơn vị hoặc người nhận (sổ đến).
+  final String receiver;
+
+  /// Ghi chú.
+  final String remark;
+
+  const RegistryRow({
+    required this.number,
+    this.issuedOn,
+    this.receivedOn,
+    required this.party,
+    required this.summary,
+    required this.receiver,
+    required this.remark,
+  });
+
+  @override
+  int get hashCode =>
+      number.hashCode ^
+      issuedOn.hashCode ^
+      receivedOn.hashCode ^
+      party.hashCode ^
+      summary.hashCode ^
+      receiver.hashCode ^
+      remark.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RegistryRow &&
+          runtimeType == other.runtimeType &&
+          number == other.number &&
+          issuedOn == other.issuedOn &&
+          receivedOn == other.receivedOn &&
+          party == other.party &&
+          summary == other.summary &&
+          receiver == other.receiver &&
+          remark == other.remark;
+}
+
+/// Nguồn của sổ ở chế độ Trên máy.
+class RegistrySource {
+  /// Tên đơn vị (Cài đặt hoặc gói cấu hình).
+  final String unitName;
+
+  /// Các dòng.
+  final List<RegistryRow> entries;
+
+  const RegistrySource({required this.unitName, required this.entries});
+
+  @override
+  int get hashCode => unitName.hashCode ^ entries.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RegistrySource &&
+          runtimeType == other.runtimeType &&
+          unitName == other.unitName &&
+          entries == other.entries;
 }
 
 /// Định dạng tệp.

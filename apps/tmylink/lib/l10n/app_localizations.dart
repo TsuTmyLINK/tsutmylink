@@ -4594,6 +4594,120 @@ abstract class AppLocalizations {
   /// **'Lý do gia hạn'**
   String get uwHistExtReason;
 
+  /// No description provided for @registryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất sổ đăng ký văn bản'**
+  String get registryTitle;
+
+  /// No description provided for @registryByReceived.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản có ngày đến trong khoảng'**
+  String get registryByReceived;
+
+  /// No description provided for @registryByIssued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản có ngày ban hành trong khoảng'**
+  String get registryByIssued;
+
+  /// No description provided for @registryFrom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ'**
+  String get registryFrom;
+
+  /// No description provided for @registryTo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đến'**
+  String get registryTo;
+
+  /// No description provided for @registryCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} văn bản vào sổ'**
+  String registryCount(int n);
+
+  /// No description provided for @registryNoReceived.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} văn bản chưa ghi ngày đến nên không vào sổ.'**
+  String registryNoReceived(int n);
+
+  /// No description provided for @registryNoIssued.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} văn bản chưa ghi ngày ban hành nên không vào sổ.'**
+  String registryNoIssued(int n);
+
+  /// No description provided for @registryUnsent.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} văn bản chưa gửi lên máy chủ nên không vào sổ.'**
+  String registryUnsent(int n);
+
+  /// No description provided for @registryOtherOutgoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} văn bản đi đã chọn thuộc sổ đi, cần xuất riêng.'**
+  String registryOtherOutgoing(int n);
+
+  /// No description provided for @registryOtherIncoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} văn bản đến đã chọn thuộc sổ đến, cần xuất riêng.'**
+  String registryOtherIncoming(int n);
+
+  /// No description provided for @registryBusy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo tệp...'**
+  String get registryBusy;
+
+  /// No description provided for @registryMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các ký tự sau không in được trong PDF, hiện thành ô vuông: {chars}. Tệp Excel vẫn giữ đủ.'**
+  String registryMissing(String chars);
+
+  /// No description provided for @registryMissingMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Và {n} ký tự khác.'**
+  String registryMissingMore(int n);
+
+  /// No description provided for @registryBlankIncoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.'**
+  String get registryBlankIncoming;
+
+  /// No description provided for @registryBlankOutgoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Người ký, Bản lưu, Số lượng bản, Ngày chuyển, Ký nhận để trống để ghi tay.'**
+  String get registryBlankOutgoing;
+
+  /// No description provided for @registryExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất Excel'**
+  String get registryExport;
+
+  /// No description provided for @registryExportPdf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất PDF'**
+  String get registryExportPdf;
+
+  /// No description provided for @registryDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu sổ đăng ký.'**
+  String get registryDone;
+
   /// No description provided for @uwTrashTitle.
   ///
   /// In vi, this message translates to:

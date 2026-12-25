@@ -6,7 +6,7 @@
 //! ghi một giao dịch - hoặc tất cả dòng hợp lệ, hoặc không dòng nào).
 
 use flutter_rust_bridge::frb;
-use tmylink_core::tabular::{self, Field, IssueKind, Table, TableFormat, tracking};
+use tmylink_core::tabular::{self, Field, IssueKind, Table, TableFormat, registry, tracking};
 use tmylink_core::{Document, Invalid, Page};
 
 use super::directory::DirectoryHandle;
@@ -317,6 +317,47 @@ impl DirectoryHandle {
         Ok(tracking::export_tracking_xlsx(&docs, &opts)?)
     }
 
+    /// Mọi văn bản đến hoặc đi trên máy, đổi sang dòng của sổ đăng ký (ADR-0025), kèm tên đơn vị cho bìa.
+    pub fn registry_source(&self, direction: DocDirection) -> ApiResult<RegistrySource> {
+        let unit_name = self.lock()?.unit_name()?;
+        let docs = self.all_matching(&DocumentQuery {
+            text: None,
+            direction: Some(direction),
+            statuses: vec![],
+            assignee: None,
+            leader: None,
+            department: None,
+            no_due: false,
+            overdue_on: None,
+            due_from: None,
+            due_to: None,
+            sort: super::documents::DocSort::IssuedOn,
+            descending: false,
+            page: 1,
+            page_size: 200,
+        })?;
+        let date = |d: Option<tmylink_core::CivilDate>| d.map(|d| d.to_string());
+        Ok(RegistrySource {
+            unit_name,
+            entries: docs
+                .into_iter()
+                .map(|d| RegistryRow {
+                    receiver: [d.department.trim(), d.assignee.trim()]
+                        .into_iter()
+                        .filter(|s| !s.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    number: d.number,
+                    issued_on: date(d.issued_on),
+                    received_on: date(d.received_on),
+                    party: d.issuer,
+                    summary: d.summary,
+                    remark: d.remark,
+                })
+                .collect(),
+        })
+    }
+
     /// Mọi văn bản khớp bộ lọc (bỏ phân trang, giữ thứ tự sắp).
     fn all_matching(&self, query: &DocumentQuery) -> ApiResult<Vec<Document>> {
         let (filter, sort, descending) = query_filter(query)?;
@@ -336,6 +377,116 @@ impl DirectoryHandle {
         drop(store);
         Ok(docs)
     }
+}
+
+/// Một dòng của sổ đăng ký văn bản (ADR-0025). Ngày `YYYY-MM-DD`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegistryRow {
+    /// Số, ký hiệu.
+    pub number: String,
+    /// Ngày tháng văn bản.
+    pub issued_on: Option<String>,
+    /// Ngày đến.
+    pub received_on: Option<String>,
+    /// Sổ đến: tác giả. Sổ đi: nơi nhận.
+    pub party: String,
+    /// Tên loại và trích yếu.
+    pub summary: String,
+    /// Đơn vị hoặc người nhận (sổ đến).
+    pub receiver: String,
+    /// Ghi chú.
+    pub remark: String,
+}
+
+/// Nguồn của sổ ở chế độ Trên máy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegistrySource {
+    /// Tên đơn vị (Cài đặt hoặc gói cấu hình).
+    pub unit_name: String,
+    /// Các dòng.
+    pub entries: Vec<RegistryRow>,
+}
+
+/// Tuỳ chọn xuất sổ. Ngày `YYYY-MM-DD`; `None` ⇒ lấy theo văn bản trong sổ.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegistryExport {
+    /// Sổ đến hay đi.
+    pub direction: DocDirection,
+    /// Tên đơn vị trên bìa.
+    pub unit_name: String,
+    /// Từ ngày.
+    pub from: Option<String>,
+    /// Đến ngày.
+    pub to: Option<String>,
+}
+
+/// Dựng sổ đăng ký `.xlsx` theo Phụ lục IV Nghị định 30/2020/NĐ-CP (ADR-0025).
+pub fn export_registry(rows: Vec<RegistryRow>, options: RegistryExport) -> ApiResult<Vec<u8>> {
+    let (entries, options) = registry_input(rows, options)?;
+    Ok(registry::export_registry_xlsx(&entries, &options)?)
+}
+
+/// Tệp `.pdf` của sổ và các ký tự phông không in được.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegistryPdf {
+    /// Nội dung tệp.
+    pub bytes: Vec<u8>,
+    /// Ký tự in thành ô vuông, không trùng.
+    pub missing: Vec<String>,
+}
+
+/// Cùng sổ đó dạng `.pdf` để in. `regular`, `bold`: phông TrueType của app (chỉ nhúng chữ có dùng).
+pub fn export_registry_pdf(
+    rows: Vec<RegistryRow>,
+    options: RegistryExport,
+    regular: Vec<u8>,
+    bold: Vec<u8>,
+) -> ApiResult<RegistryPdf> {
+    let (entries, options) = registry_input(rows, options)?;
+    let pdf = tmylink_core::tabular::registry_pdf::export_registry_pdf(&entries, &options, &regular, &bold)?;
+    Ok(RegistryPdf {
+        bytes: pdf.bytes,
+        missing: pdf.missing.into_iter().map(String::from).collect(),
+    })
+}
+
+fn registry_input(
+    rows: Vec<RegistryRow>,
+    options: RegistryExport,
+) -> ApiResult<(Vec<registry::RegistryEntry>, registry::RegistryOptions)> {
+    let date = |field: &'static str, d: Option<String>| {
+        d.map(|d| {
+            d.trim().parse::<tmylink_core::CivilDate>().map_err(|_| {
+                super::error::ApiError::from(tmylink_core::Error::Invalid {
+                    field,
+                    reason: Invalid::Format,
+                })
+            })
+        })
+        .transpose()
+    };
+    let entries = rows
+        .into_iter()
+        .map(|r| {
+            Ok(registry::RegistryEntry {
+                number: r.number,
+                issued_on: date("issued_on", r.issued_on)?,
+                received_on: date("received_on", r.received_on)?,
+                party: r.party,
+                summary: r.summary,
+                receiver: r.receiver,
+                remark: r.remark,
+            })
+        })
+        .collect::<ApiResult<Vec<_>>>()?;
+    let options = registry::RegistryOptions {
+        direction: options.direction.into(),
+        parent_unit: String::new(),
+        unit_name: options.unit_name,
+        from: date("from", options.from)?,
+        to: date("to", options.to)?,
+    };
+    Ok((entries, options))
 }
 
 /// Loại kỳ theo dõi.
@@ -506,6 +657,33 @@ mod tests {
         assert_eq!(code(b"\xff\xfe").as_deref(), Some("import.encoding"));
         assert_eq!(code(b"PK\x03\x04").as_deref(), Some("import.malformed"));
         assert_eq!(code(b"").as_deref(), Some("import.empty"));
+    }
+
+    /// Sổ đăng ký (ADR-0025): lấy dòng từ kho theo chiều, dựng tệp từ dòng bất kỳ, ngày sai khuôn thì từ chối.
+    #[test]
+    fn xuat_so_dang_ky() -> ApiResult<()> {
+        let (_dir, h) = open()?;
+        h.set_unit_name("UBND phường Mẫu".into())?;
+        let draft = ImportDraft::open(CSV.as_bytes().to_vec())?;
+        let map = draft.preview().mapping;
+        h.commit_import(&draft, map, DocDirection::Incoming, vec![])?;
+        let src = h.registry_source(DocDirection::Incoming)?;
+        assert_eq!(src.unit_name, "UBND phường Mẫu");
+        assert_eq!(src.entries.len(), 2);
+        let opts = |from: Option<&str>| RegistryExport {
+            direction: DocDirection::Incoming,
+            unit_name: src.unit_name.clone(),
+            from: from.map(str::to_owned),
+            to: None,
+        };
+        let bytes = export_registry(src.entries.clone(), opts(Some("2026-01-01")))?;
+        assert!(bytes.starts_with(b"PK"));
+        assert!(export_registry(src.entries.clone(), opts(Some("01/01/2026"))).is_err());
+        let font = include_bytes!("../../../../apps/tmylink/assets/fonts/Inter-Regular.ttf").to_vec();
+        let pdf = export_registry_pdf(src.entries.clone(), opts(None), font.clone(), font.clone())?;
+        assert!(pdf.bytes.starts_with(b"%PDF-"));
+        assert!(export_registry_pdf(src.entries.clone(), opts(None), font, vec![1, 2, 3]).is_err());
+        Ok(())
     }
 
     #[test]

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -262,6 +263,50 @@ final class MemoryDocumentRepository implements DocumentRepository {
   Future<Uint8List> exportTracking(DocumentQuery query, TrackingExport options) async {
     lastTrackingExport = (query, options);
     return Uint8List.fromList(utf8.encode('tracking'));
+  }
+
+  /// Giữ lượt dựng PDF lại cho tới khi hoàn tất, và các ký tự báo không in được (test).
+  Completer<void>? registryGate;
+  List<String> registryMissing = const [];
+
+  /// Lần xuất sổ đăng ký gần nhất (test).
+  (List<RegistryRow>, RegistryExport)? lastRegistryExport;
+
+  @override
+  Future<RegistrySource> registrySource(DocDirection direction) async => RegistrySource(
+    unitName: 'UBND xã Giả Lập',
+    entries: [
+      for (final d in _docs)
+        if (d.direction == direction)
+          RegistryRow(
+            number: d.number,
+            issuedOn: d.issuedOn,
+            receivedOn: d.receivedOn,
+            party: d.issuer,
+            summary: d.summary,
+            receiver: [d.department, d.assignee].where((s) => s.isNotEmpty).join(', '),
+            remark: d.remark,
+          ),
+    ],
+  );
+
+  @override
+  Future<Uint8List> exportRegistry(List<RegistryRow> rows, RegistryExport options) async {
+    lastRegistryExport = (rows, options);
+    return Uint8List.fromList(utf8.encode('registry'));
+  }
+
+  @override
+  Future<RegistryPdf> exportRegistryPdf(
+    List<RegistryRow> rows,
+    RegistryExport options, {
+    required Uint8List regular,
+    required Uint8List bold,
+  }) async {
+    if (regular.isEmpty || bold.isEmpty) throw StateError('thiếu phông');
+    lastRegistryExport = (rows, options);
+    await registryGate?.future;
+    return RegistryPdf(bytes: Uint8List.fromList(utf8.encode('registry-pdf')), missing: registryMissing);
   }
 
   @override

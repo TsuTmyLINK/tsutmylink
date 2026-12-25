@@ -11,6 +11,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
 import '../../ui/widgets/record_footer.dart';
+import '../registry/registry_export.dart';
 import 'document_attachments.dart' show AttachmentMark;
 import 'document_form.dart';
 import 'document_labels.dart';
@@ -21,7 +22,7 @@ import 'quick_actions.dart';
 const documentsTableId = 'documents';
 
 /// Thao tác nhập/xuất tệp.
-enum _Transfer { import, xlsx, csv, tracking }
+enum _Transfer { import, xlsx, csv, registry, tracking }
 
 /// Lọc nhanh theo hạn.
 enum DueFilter { none, overdue, soon, noDue }
@@ -307,8 +308,30 @@ class _DocumentsPageState extends State<DocumentsPage> {
     _Transfer.import => _import(),
     _Transfer.csv => exportDocuments(context, query: _currentQuery(), kind: TableKind.csv),
     _Transfer.xlsx => exportDocuments(context, query: _currentQuery(), kind: TableKind.xlsx),
+    _Transfer.registry => _exportRegistry(),
     _Transfer.tracking => exportTracking(context, query: _currentQuery(tracking: true)),
   };
+
+  Future<void> _exportRegistry() async {
+    final docs = AppScope.of(context).documents;
+    try {
+      final incoming = await docs.registrySource(DocDirection.incoming);
+      final outgoing = await docs.registrySource(DocDirection.outgoing);
+      if (!mounted) return;
+      await exportRegistryBook(
+        context,
+        read: () => (
+          rows: {DocDirection.incoming: incoming.entries, DocDirection.outgoing: outgoing.entries},
+          unitName: incoming.unitName,
+          unsent: const {},
+        ),
+        today: AppScope.of(context).platform.now(),
+        direction: _direction,
+      );
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
 
   Future<void> _delete(DocumentDto d) async {
     final l = AppLocalizations.of(context);
@@ -374,6 +397,11 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     key: const ValueKey('doc-export-csv'),
                     value: _Transfer.csv,
                     child: ListTile(leading: const Icon(Icons.text_snippet_outlined), title: Text(l.docsExportCsv)),
+                  ),
+                  PopupMenuItem(
+                    key: const ValueKey('doc-export-registry'),
+                    value: _Transfer.registry,
+                    child: ListTile(leading: const Icon(Icons.menu_book_outlined), title: Text(l.registryTitle)),
                   ),
                   if (_followUp)
                     PopupMenuItem(
