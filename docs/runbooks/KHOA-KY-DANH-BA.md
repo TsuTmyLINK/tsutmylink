@@ -16,6 +16,8 @@
 
 Tệp trên R2: `v1/danhba.bin` (bản đang phục vụ, `Cache-Control: public, max-age=60, must-revalidate`) và `v1/lich-su/<số>.bin` (mọi bản, ghi
 một lần, `public, max-age=31536000, immutable`).
+Tải từ ngoài thấy `max-age=14400`: Cloudflare nâng thời gian đệm của TRÌNH DUYỆT, máy chủ biên vẫn hỏi lại R2 sau 60 giây (đo 25/12/2026); app không dùng đệm
+này nên không nhận bản mới chậm hơn.
 Định dạng: 64 byte chữ ký Ed25519 + JSON chuẩn hoá (`admin/ky/dinh-dang.ts`).
 
 Cổng `node scripts/kiem-cau-hinh.mjs --deploy <môi trường>` từ chối: Worker ký có route/workers.dev/preview; binding `KY` trỏ Worker ký khác môi

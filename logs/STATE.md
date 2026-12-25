@@ -55,6 +55,9 @@
   **TT5 phần còn thiếu ĐÃ GỘP (PR #197, `3bb679f`, 25/12, rà opus 2 lượt; staging đạt 59 mục với tệp 1 MiB)**: đơn vị tự đổi lịch nhắc + ngày lễ ở trang quản trị; đôn đốc nhiều văn bản một lần trong app. TT5 chỉ còn FCM (chờ O7).
   **QT7 rà toàn luồng danh bạ ĐÃ GỘP (PR #198, `bba03cb`, 25/12)**: 0 cao, 5 vừa đã xử lý; app hiện ngày phát hành + cảnh báo quá 14 ngày. 👤 Trước bản danh bạ
   production đầu tiên: sinh CẶP khoá ký (có dự phòng ngoại tuyến) và thêm người duyệt cho Environment `production` (runbook `KHOA-KY-DANH-BA.md` mục 3).
+  Staging 25/12: Worker ký và trang quản trị deploy tay từ `bba03cb` (CI chỉ tự deploy API), kiểm ngoài đạt; bản danh bạ thử vẫn kiểm được chữ ký. 👤 Mở
+  `quantri-tmylink-thu.tsumind.com` thử biểu mẫu "Lịch nhắc" ở trang đơn vị. Dọn build: ~4,8 GB (4 worktree đã gộp + bản dựng).
+  **Bước tiếp**: phần tự làm được còn bài tệp 30 MiB khi mạng thông (PLAN KP0) và thanh nút chọn nhiều ở 360 px; phần pháp lý/website của QT7, TT8 đi cùng bản phát hành.
   Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 
   👤 Nghiệm thu mốc A trên máy đang có dữ liệu thật: tài khoản văn thư staging, đưa vài văn bản có tệp lên, bấm lần hai không tạo bản trùng.
 
