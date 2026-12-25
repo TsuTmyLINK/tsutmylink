@@ -629,8 +629,8 @@ async function phanMotDonVi(dv: string, bc: BoiCanh): Promise<HTMLElement[]> {
   ];
   if (bc.laChu) {
     const ngung = phanNgung(tq, bc);
-    // Đã ngừng: đưa lên đầu, bỏ các mục không còn dùng được.
-    if ((tq.vong_doi?.ngung_luc ?? null) !== null) ra.splice(1, 0, ngung);
+    // Đã ngừng: máy chủ từ chối mọi lệnh sửa ⇒ chỉ còn mục này và nhật ký.
+    if ((tq.vong_doi?.ngung_luc ?? null) !== null) ra.splice(1, ra.length - 1, ngung);
     else ra.push(await phanGan(tq, bc), phanKhoiPhuc(tq, bc), ngung);
   }
   ra.push(phanNhatKy(tq));
