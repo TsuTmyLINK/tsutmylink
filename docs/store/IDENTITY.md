@@ -14,7 +14,7 @@
 | winget `PackageIdentifier` | `tsumind.TmyLINK` | `packaging/package.json` `winget` | **chốt - chủ dự án duyệt 04/12/2026** (đã vào winget-pkgs thì KHÔNG BAO GIỜ đổi, `PACKAGING.md` 2.2) |
 | Scoop tên gói | `tsutmylink` (thương hiệu riêng, `PACKAGING.md` 2.1) | `packaging/package.json` `name` | chốt - chủ dự án duyệt 04/12/2026 |
 | NSIS ProductCode (khoá gỡ cài HKCU) | `TsuTmyLINK` | `packaging/windows/tmylink.nsi` `UNINST_KEY` | chốt (đổi = winget mất dấu bản đã cài) |
-| MSIX Identity Name / Publisher | `TsuMIND.TsuTmyLINK` / `CN=TsuMIND` | `packaging/package.json` `msix` | **TẠM - thay bằng giá trị Partner Center cấp** (C4, O4) |
+| MSIX Identity Name / Publisher | `TsuMIND.TsuTmyLINK` / `CN=73A4CFD0-5AA5-4866-B790-5964A41C0691` | `packaging/package.json` `msix` | Publisher **chốt** (tài khoản chung, KN-0074); Identity Name chờ Partner Center cấp lúc giữ tên (C4) |
 | Android `applicationId` | `com.tsumind.tmylink` (D-18) | `android/app/build.gradle.kts` | chốt khi tạo app trên Play (đổi = app mới) |
 | Mã Microsoft Store (productid) | chưa có - app chưa lên Store | `apps/tmylink/lib/src/services/link_policy.dart` `msStoreProductId` (danh sách trắng lối ra, HD-0106) | 👤 có mã từ Partner Center ⇒ ghim vào hằng này, nếu không nút Cập nhật ngay kênh `msstore` trượt danh sách trắng |
 | Trang chủ | `https://tmylink.tsumind.com/` | `homepage` | chốt |

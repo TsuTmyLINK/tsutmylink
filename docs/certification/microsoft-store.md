@@ -1,8 +1,8 @@
 # C4 - Microsoft Store (Partner Center) + IARC - Tsu Tmy LINK
 
 > `CERTIFICATION.md` C4 mục 2.1 (chỉ đường miễn phí) + `STORE_SUBMISSION.md` mục 4.2. Giá trị lấy từ
-> [`docs/store/IDENTITY.md`](../store/IDENTITY.md). Lập 04/12/2026 (P8 M7). Trạng thái: **chưa (chỉ đường miễn phí)** - chờ 👤 tạo
-> MỘT tài khoản Partner Center cá nhân cho cả hệ (O4). Điền như chủ dự án tự điền (`STORE_SUBMISSION.md` 0.1).
+> [`docs/store/IDENTITY.md`](../store/IDENTITY.md). Lập 04/12/2026 (P8 M7). Trạng thái: **chưa nộp (chỉ đường miễn phí)**. Đã có
+> tài khoản Partner Center cá nhân dùng chung cho cả hệ, 0 đồng (24/12/2026, KN-0074) - KHÔNG mở thêm. Điền như chủ dự án tự điền (`STORE_SUBMISSION.md` 0.1).
 
 ## 1. Phí - đối chiếu khi đăng ký
 
@@ -16,8 +16,9 @@ Không chọn dịch vụ trả phí của Store (quảng cáo, gói hỗ trợ)
 
 - MSIX `tsutmylink_<V>_windows-x64.msix` - artifact `store-msix` (30 ngày) của `release.yml`, dựng kênh `msstore` (Store tự cập nhật,
   app KHÔNG tự tải bản cập nhật - `APP_INTEGRITY.md`). Gói chưa ký; Store ký lại.
-- **Trước khi nộp**: thay `msix.identityName` / `msix.publisher` / `msix.publisherDisplayName` trong `packaging/package.json` bằng giá trị
-  trang *Product identity* của Partner Center (chép đúng), dựng lại, cập nhật `IDENTITY.md`.
+- `msix.publisher` (`CN=73A4CFD0-5AA5-4866-B790-5964A41C0691`) và `msix.publisherDisplayName` (`TsuMIND`) đã đúng tài khoản chung.
+- **Trước khi nộp**: giữ tên app (hết hiệu lực sau 3 tháng nên chỉ giữ khi sắp nộp), đối chiếu `msix.identityName` trong `packaging/package.json`
+  với trang *Product identity* của Partner Center, dựng lại, cập nhật `IDENTITY.md`.
 - Phiên bản MSIX: `YY.M.DDNN` bỏ số 0 đầu của DDNN, số thứ tư `0` (26.12.0201 ⇒ `26.12.201.0`) - `package.json` `release.version.rule`.
 
 ## 3. Trường hồ sơ
@@ -56,7 +57,7 @@ Dự kiến: mọi lứa tuổi (3+). 👤 xác nhận câu trả lời trước
 
 Không thu thập, không chia sẻ dữ liệu cá nhân; không tài khoản; không telemetry; không SDK bên thứ ba có mạng (ADR-0008 bộ quy ước).
 
-## 6. Khởi động phiên nộp (sau khi 👤 có tài khoản)
+## 6. Khởi động phiên nộp (khi chủ dự án muốn nộp)
 
 ```
 👤 Mở phiên nộp duyệt Microsoft Store cho Tsu Tmy LINK (khoảng 40 phút): mở phiên Claude mới trong repo tsutmylink, nói

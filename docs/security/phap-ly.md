@@ -36,7 +36,7 @@
 | Google Play - Chính sách quyền riêng tư bắt buộc | URL `https://tmylink.tsumind.com/privacy/` | Có |
 | Google Play - `REQUEST_INSTALL_PACKAGES` | Không có ở bản `play` (chỉ `src/github`) | Đạt (ADR-0012) |
 | Google Play - ứng dụng chính phủ / mạo danh | App không đại diện cơ quan nhà nước; `terms` mục 3 nói rõ không liên kết | Khai đúng ở mô tả cửa hàng (`google-play.md`) |
-| Microsoft Store - 10.5 Privacy | Cần URL chính sách quyền riêng tư khi app truy cập mạng | Có; hồ sơ `docs/certification/microsoft-store.md` (chờ tài khoản - O4) |
+| Microsoft Store - 10.5 Privacy | Cần URL chính sách quyền riêng tư khi app truy cập mạng | Có; hồ sơ `docs/certification/microsoft-store.md` (tài khoản chung đã có, chưa nộp) |
 | Apple App Store | Không áp dụng - iOS DỪNG (ADR-0009) | - |
 
 ## 4. Việc còn mở
