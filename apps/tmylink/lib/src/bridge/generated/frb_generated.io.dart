@@ -554,6 +554,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RegistryExport dco_decode_registry_export(dynamic raw);
 
   @protected
+  RegistryPdf dco_decode_registry_pdf(dynamic raw);
+
+  @protected
   RegistryRow dco_decode_registry_row(dynamic raw);
 
   @protected
@@ -1198,6 +1201,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RegistryExport sse_decode_registry_export(SseDeserializer deserializer);
+
+  @protected
+  RegistryPdf sse_decode_registry_pdf(SseDeserializer deserializer);
 
   @protected
   RegistryRow sse_decode_registry_row(SseDeserializer deserializer);
@@ -1882,6 +1888,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_registry_export(RegistryExport self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_registry_pdf(RegistryPdf self, SseSerializer serializer);
 
   @protected
   void sse_encode_registry_row(RegistryRow self, SseSerializer serializer);

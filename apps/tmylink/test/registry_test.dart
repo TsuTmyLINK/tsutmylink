@@ -1,10 +1,12 @@
 // VB3 (ADR-0025): xuất sổ đăng ký văn bản đến, đi.
 
+import 'dart:async';
 import 'dart:convert';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tmylink/src/app_scope.dart';
 import 'package:tmylink/src/bridge/generated/api/unit_sync.dart';
 import 'package:tmylink/src/data/document_repository.dart';
 import 'package:tmylink/src/features/registry/registry_export.dart';
@@ -20,6 +22,12 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.pumpAndSettle();
   await tester.tap(f);
   await tester.pumpAndSettle();
+}
+
+/// Hạ người đang dùng (văn thư) xuống công chức.
+void _demote(FakeUnitEngine e) {
+  final me = e.recordList.firstWhere((r) => r.id == unitAccounts['van_thu']);
+  e.put('tai_khoan', me.id, me.version + 1, {...unitDocData(me), 'vai_tro': 'cong_chuc'});
 }
 
 /// Văn bản đi duy nhất của dữ liệu mẫu.
@@ -163,6 +171,101 @@ void main() {
     await tester.pumpAndSettle();
     expect(_key('registry-export'), findsNothing);
     expect(p.tableFiles.saved, isEmpty);
+  });
+
+  testWidgets('thu hồi, khoá app, mất quyền hoặc huỷ lúc đang dựng tệp ⇒ không lưu gì', (tester) async {
+    for (final what in ['thu-hoi', 'khoa', 'vai-tro', 'huy', 'binh-thuong']) {
+      final (p, e) = await _unit(tester);
+      final gate = p.docs.registryGate = Completer<void>();
+      final lock = AppScope.of(tester.element(_key('unit-registry-open'))).lock;
+      await _tap(tester, _key('unit-registry-open'));
+      await tester.tap(_key('registry-export-pdf'));
+      await tester.pump();
+      expect(_key('registry-busy'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_key('registry-export')).onPressed, isNull, reason: 'không chạy hai lượt');
+      switch (what) {
+        case 'thu-hoi':
+          e
+            ..emit(UnitEventKind.revoked)
+            ..emit(UnitEventKind.stopped);
+        case 'khoa':
+          await lock.setPin('1357');
+          lock.lock();
+        case 'vai-tro':
+          _demote(e);
+        case 'huy':
+          await tester.tap(find.text('Huỷ'));
+      }
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(p.tableFiles.saved, hasLength(what == 'binh-thuong' ? 1 : 0), reason: what);
+      expect(tester.takeException(), isNull, reason: what);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('đổi vai trò lúc hộp đang mở ⇒ hộp đóng, trang bên dưới còn nguyên', (tester) async {
+    final (p, e) = await _unit(tester);
+    await _tap(tester, _key('unit-registry-open'));
+    _demote(e);
+    await tester.pumpAndSettle();
+    expect(_key('registry-export'), findsNothing);
+    expect(_key('unit-registry-open'), findsNothing);
+    expect(find.text('Văn bản đơn vị'), findsWidgets);
+    expect(p.tableFiles.saved, isEmpty);
+  });
+
+  testWidgets('văn bản rút khi hộp đang mở ⇒ không vào sổ; bản chưa gửi máy chủ thì nói rõ', (tester) async {
+    final (p, e) = await _unit(tester);
+    await _tap(tester, _key('unit-registry-open'));
+    e.recordList.removeWhere((r) => r.id == unitDocId(1));
+    e.put('van_ban', unitDocId(63), 0, {
+      'chieu': 'den',
+      'so_ky_hieu': '63/CHO',
+      'trich_yeu': 'Chưa gửi',
+      'ngay_den': '2026-11-20',
+      'trang_thai': 'moi',
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('1 văn bản chưa gửi lên máy chủ nên không vào sổ.'), findsOneWidget);
+    await _tap(tester, _key('registry-export'));
+    final numbers = p.docs.lastRegistryExport!.$1.map((r) => r.number);
+    expect(numbers, isNot(contains('125/UBND-ĐC')));
+    expect(numbers, isNot(contains('63/CHO')));
+  });
+
+  testWidgets('chọn cả đến và đi ⇒ nói rõ phần thuộc sổ kia; bộ phận đã xoá vẫn ghi tên', (tester) async {
+    final (p, e) = await _unit(tester);
+    final dept = e.recordList.firstWhere((r) => r.id == unitDeptLand);
+    e.put('bo_phan', dept.id, 2, {...unitDocData(dept), 'da_xoa': true});
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('unit-pick-start'));
+    await _tap(tester, _key('unit-doc-${unitDocId(1)}'));
+    await _tap(tester, _key('unit-doc-${_outgoing(e)}'));
+    await _tap(tester, _key('unit-registry-open'));
+    expect(find.text('1 văn bản đi đã chọn thuộc sổ đi, cần xuất riêng.'), findsOneWidget);
+    await _tap(tester, _key('registry-export'));
+    expect(p.docs.lastRegistryExport!.$1.single.receiver, startsWith('Địa chính - Xây dựng'));
+  });
+
+  testWidgets('lưu lỗi ⇒ báo trong hộp, thử lại được; ký tự không in được ⇒ báo sau khi lưu', (tester) async {
+    final (p, _) = await _unit(tester);
+    p.docs.registryMissing = ['☐', '➢'];
+    p.tableFiles.cancelSave = true;
+    await _tap(tester, _key('unit-registry-open'));
+    await _tap(tester, _key('registry-export-pdf'));
+    expect(_key('registry-export-pdf'), findsOneWidget, reason: 'thôi chọn nơi lưu ⇒ còn ở hộp');
+    p.tableFiles
+      ..cancelSave = false
+      ..error = StateError('đĩa đầy');
+    await _tap(tester, _key('registry-export-pdf'));
+    expect(_key('registry-error'), findsOneWidget);
+    p.tableFiles.error = null;
+    await _tap(tester, _key('registry-export-pdf'));
+    expect(p.tableFiles.saved, hasLength(1));
+    expect(find.textContaining('☐ ➢'), findsOneWidget);
   });
 
   test('chỉ văn thư và lãnh đạo xem cả đơn vị được xuất', () {

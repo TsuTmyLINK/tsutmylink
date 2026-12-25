@@ -320,8 +320,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
       if (!mounted) return;
       await exportRegistryBook(
         context,
-        rows: {DocDirection.incoming: incoming.entries, DocDirection.outgoing: outgoing.entries},
-        unitName: incoming.unitName,
+        read: () => (
+          rows: {DocDirection.incoming: incoming.entries, DocDirection.outgoing: outgoing.entries},
+          unitName: incoming.unitName,
+          unsent: const {},
+        ),
+        today: AppScope.of(context).platform.now(),
         direction: _direction,
       );
     } on Object catch (e) {

@@ -7111,6 +7111,18 @@ impl SseDecode for crate::api::table_io::RegistryExport {
     }
 }
 
+impl SseDecode for crate::api::table_io::RegistryPdf {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_bytes = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_missing = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::table_io::RegistryPdf {
+            bytes: var_bytes,
+            missing: var_missing,
+        };
+    }
+}
+
 impl SseDecode for crate::api::table_io::RegistryRow {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9156,6 +9168,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::table_io::RegistryExport>
     for crate::api::table_io::RegistryExport
 {
     fn into_into_dart(self) -> crate::api::table_io::RegistryExport {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::table_io::RegistryPdf {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.bytes.into_into_dart().into_dart(),
+            self.missing.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::table_io::RegistryPdf {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::table_io::RegistryPdf>
+    for crate::api::table_io::RegistryPdf
+{
+    fn into_into_dart(self) -> crate::api::table_io::RegistryPdf {
         self
     }
 }
@@ -11256,6 +11286,14 @@ impl SseEncode for crate::api::table_io::RegistryExport {
         <String>::sse_encode(self.unit_name, serializer);
         <Option<String>>::sse_encode(self.from, serializer);
         <Option<String>>::sse_encode(self.to, serializer);
+    }
+}
+
+impl SseEncode for crate::api::table_io::RegistryPdf {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<u8>>::sse_encode(self.bytes, serializer);
+        <Vec<String>>::sse_encode(self.missing, serializer);
     }
 }
 

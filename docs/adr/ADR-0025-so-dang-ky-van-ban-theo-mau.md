@@ -41,10 +41,13 @@ Bìa: tên cơ quan chủ quản trực tiếp, tên cơ quan/đơn vị, tên s
 - Chọn văn bản theo chiều và khoảng ngày (sổ đến: ngày đến; sổ đi: ngày ban hành), hoặc đúng các dòng đã chọn. Văn bản thiếu ngày đó không vào sổ theo khoảng ngày;
   app nói rõ có bao nhiêu văn bản như vậy trước khi xuất, không bỏ im lặng.
 - Ở chế độ Đơn vị, ô "Cơ quan ban hành" của văn bản đi đổi nhãn thành "Nơi nhận", như chế độ Trên máy đã làm.
-- Sắp theo ngày tăng dần; cùng ngày thì theo số ký hiệu.
+- Sắp theo ngày tăng dần; cùng ngày thì theo số rồi tới chữ của số ký hiệu (`9/BC` trước `100/BC`).
 - Mọi ô chữ ghi dạng chuỗi, không bao giờ là công thức (T21). Dựng tệp ở lõi Rust, lưu qua hộp thoại của hệ điều hành, không gửi đi đâu.
 - PDF dựng bằng `pdf-writer` + `subsetter` + `skrifa` (MIT/Apache-2.0, thuần Rust), nhúng đúng các chữ có dùng của phông Inter đã đóng gói trong app; không liên kết ngoài, không mã chạy,
-  không ghi tên người hay tên máy vào siêu dữ liệu. Chữ tìm và chép được. Hàng dài hơn một trang cắt sang trang sau, không mất chữ.
+  không ghi tên người hay tên máy vào siêu dữ liệu. Chữ tìm và chép được. Hàng dài hơn một trang cắt sang trang sau, không mất chữ. Ký tự phông không có (biểu tượng cảm xúc, chữ Hán, một số ký hiệu Word) in thành ô vuông
+  và app liệt kê sau khi lưu; tệp Excel giữ đủ.
+- Hộp thoại đọc lại dữ liệu và quyền khi có thay đổi, và ngay trước khi lưu: bị thu hồi, đổi vai trò hoặc app khoá thì không ghi tệp.
+- Văn bản chưa có trên máy chủ không vào sổ; chọn lẫn cả hai chiều thì mỗi lần xuất một sổ. Cả hai trường hợp app nói rõ số lượng.
 - Ở chế độ Đơn vị, người dùng chỉ xuất được văn bản mình thấy; sổ của công chức vì vậy không phải sổ của cả đơn vị. App chỉ hiện mục này cho văn thư và
   lãnh đạo xem cả đơn vị (không có danh sách bộ phận phụ trách).
 

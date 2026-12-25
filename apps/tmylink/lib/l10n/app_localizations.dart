@@ -4642,6 +4642,36 @@ abstract class AppLocalizations {
   /// **'{n} văn bản chưa ghi ngày ban hành nên không vào sổ.'**
   String registryNoIssued(int n);
 
+  /// No description provided for @registryUnsent.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} văn bản chưa gửi lên máy chủ nên không vào sổ.'**
+  String registryUnsent(int n);
+
+  /// No description provided for @registryOtherOutgoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} văn bản đi đã chọn thuộc sổ đi, cần xuất riêng.'**
+  String registryOtherOutgoing(int n);
+
+  /// No description provided for @registryOtherIncoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} văn bản đến đã chọn thuộc sổ đến, cần xuất riêng.'**
+  String registryOtherIncoming(int n);
+
+  /// No description provided for @registryBusy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo tệp...'**
+  String get registryBusy;
+
+  /// No description provided for @registryMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các ký tự sau không in được trong PDF, hiện thành ô vuông: {chars}. Tệp Excel vẫn giữ đủ.'**
+  String registryMissing(String chars);
+
   /// No description provided for @registryBlankIncoming.
   ///
   /// In vi, this message translates to:

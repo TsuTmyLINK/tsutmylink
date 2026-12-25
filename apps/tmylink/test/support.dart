@@ -125,6 +125,7 @@ final class FakeTableFiles implements TableFiles {
 
   @override
   Future<bool> save({required String suggestedName, required String mimeType, required Uint8List bytes}) async {
+    if (error != null) throw error!;
     if (cancelSave) return false;
     saved.add((suggestedName, mimeType, bytes));
     return true;

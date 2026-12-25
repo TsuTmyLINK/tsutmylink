@@ -270,16 +270,7 @@ class _List extends StatelessWidget {
                 IconButton(
                   key: const ValueKey('unit-registry-open'),
                   tooltip: l.registryTitle,
-                  onPressed: () {
-                    final picked = c.pickedDocs;
-                    exportUnitRegistry(
-                      context,
-                      c,
-                      snap,
-                      picked.isEmpty ? snap.live.toList() : picked,
-                      picked: picked.isNotEmpty,
-                    );
-                  },
+                  onPressed: () => exportUnitRegistry(context, c, picked: {for (final d in c.pickedDocs) d.id}),
                   icon: const Icon(Icons.menu_book_outlined),
                 ),
               if (UnitPermissions.canSeeTrash(snap.role))

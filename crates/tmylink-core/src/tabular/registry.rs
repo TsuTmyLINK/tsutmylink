@@ -133,12 +133,24 @@ pub fn registry_cells(e: &RegistryEntry, direction: Direction) -> [RegistryCell<
     }
 }
 
-/// Sắp theo ngày tăng dần (thiếu ngày ở cuối), cùng ngày theo số ký hiệu.
+/// Số đứng đầu số ký hiệu (`99/BC` ⇒ 99); không có ⇒ xếp sau mọi số.
+fn leading_number(s: &str) -> u64 {
+    let digits: String = s.trim_start().chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().unwrap_or(u64::MAX)
+}
+
+/// Sắp theo ngày tăng dần (thiếu ngày ở cuối), cùng ngày theo số rồi tới chữ của số ký hiệu.
 pub(super) fn sorted(entries: &[RegistryEntry], direction: Direction) -> Vec<&RegistryEntry> {
     let mut v: Vec<&RegistryEntry> = entries.iter().collect();
     v.sort_by_cached_key(|e| {
         let d = registry_date(e, direction);
-        (d.is_none(), d, fold(&e.number), e.number.clone())
+        (
+            d.is_none(),
+            d,
+            leading_number(&e.number),
+            fold(&e.number),
+            e.number.clone(),
+        )
     });
     v
 }
@@ -372,7 +384,7 @@ mod tests {
                 "2026-11-03",
                 "",
                 "Sở Tài chính",
-                "10/A",
+                "2/A",
                 "2026-11-01",
                 "Công văn về dự toán",
                 "Tài chính - Kế toán, Nguyễn Văn A",
@@ -383,7 +395,7 @@ mod tests {
             "số đến, ngày chuyển, ký nhận để trống"
         );
         let so: Vec<String> = (2..6).map(|r| text(&mut b, CONTENT_SHEET, r, 3)).collect();
-        assert_eq!(so, ["10/A", "2/A", "9/B", "KHONG-NGAY"]);
+        assert_eq!(so, ["2/A", "10/A", "9/B", "KHONG-NGAY"]);
     }
 
     #[test]

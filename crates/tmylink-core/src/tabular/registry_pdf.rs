@@ -3,7 +3,7 @@
 //! Phông do app đưa vào (Inter đã đóng gói sẵn), chỉ nhúng các chữ có dùng. Không đọc PDF, không chạy mã, không liên kết ngoài. Chữ ghi kèm bảng
 //! `ToUnicode` nên tìm và chép được trong trình xem PDF.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Write as _;
 
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
@@ -48,6 +48,8 @@ struct Font<'a> {
     glyphs: GlyphRemapper,
     /// Ô chữ mới ⇒ (chữ, bề rộng phần nghìn em).
     used: BTreeMap<u16, (char, f32)>,
+    /// Chữ không có trong phông (in thành ô vuông).
+    missing: BTreeSet<char>,
 }
 
 impl<'a> Font<'a> {
@@ -67,6 +69,7 @@ impl<'a> Font<'a> {
             cache: HashMap::new(),
             glyphs: GlyphRemapper::new(),
             used: BTreeMap::new(),
+            missing: BTreeSet::new(),
         })
     }
 
@@ -100,6 +103,9 @@ impl<'a> Font<'a> {
         s.chars()
             .flat_map(|c| {
                 let (gid, w) = self.glyph(c);
+                if gid == 0 {
+                    self.missing.insert(c);
+                }
                 let new = self.glyphs.remap(gid);
                 self.used.entry(new).or_insert((c, w * 1000.0));
                 new.to_be_bytes()
@@ -108,10 +114,21 @@ impl<'a> Font<'a> {
     }
 }
 
-/// Bỏ ký tự điều khiển; ghép dấu (phông có sẵn chữ Việt dựng sẵn, không cần xếp dấu rời).
+/// Bỏ ký tự điều khiển và ký tự vốn không nhìn thấy; dấu đầu dòng của Word (phông Symbol) đổi thành `•`; ghép dấu (phông có sẵn chữ Việt dựng sẵn, không cần xếp dấu rời).
 fn clean(s: &str) -> String {
     s.nfc()
-        .map(|c| if c.is_control() && c != '\n' { ' ' } else { c })
+        .filter(|c| {
+            !matches!(
+                c,
+                '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{2060}' | '\u{feff}' | '\u{fe0e}' | '\u{fe0f}'
+            )
+        })
+        .map(|c| match c {
+            '\n' => c,
+            '\u{f0b7}' => '•',
+            _ if c.is_control() => ' ',
+            _ => c,
+        })
         .collect()
 }
 
@@ -387,13 +404,22 @@ fn layout<'a>(
     Ok(l)
 }
 
+/// Tệp `.pdf` và các chữ phông không có (in thành ô vuông, để app báo người dùng).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegistryPdf {
+    /// Nội dung tệp.
+    pub bytes: Vec<u8>,
+    /// Chữ không in được, không trùng.
+    pub missing: Vec<char>,
+}
+
 /// Xuất sổ đăng ký `.pdf`. `regular`, `bold`: tệp phông TrueType có đủ chữ Việt.
 pub fn export_registry_pdf(
     entries: &[RegistryEntry],
     opts: &RegistryOptions,
     regular: &[u8],
     bold: &[u8],
-) -> Result<Vec<u8>> {
+) -> Result<RegistryPdf> {
     let Layout {
         mut fonts, sheets, ..
     } = layout(entries, opts, regular, bold)?;
@@ -439,7 +465,11 @@ pub fn export_registry_pdf(
     {
         embed(&mut pdf, font, root, name, &mut id)?;
     }
-    Ok(pdf.finish())
+    let missing: BTreeSet<char> = fonts.iter().flat_map(|f| f.missing.iter().copied()).collect();
+    Ok(RegistryPdf {
+        bytes: pdf.finish(),
+        missing: missing.into_iter().collect(),
+    })
 }
 
 const FONT_NAMES: [&[u8]; 2] = [b"F0", b"F1"];
@@ -658,8 +688,9 @@ mod tests {
 
     #[test]
     fn tep_pdf_hop_le_va_nhung_phong_da_cat() {
-        let bytes =
-            export_registry_pdf(&[entry(1, "Công văn")], &opts(Direction::Incoming), REGULAR, BOLD).unwrap();
+        let bytes = export_registry_pdf(&[entry(1, "Công văn")], &opts(Direction::Incoming), REGULAR, BOLD)
+            .unwrap()
+            .bytes;
         assert!(bytes.starts_with(b"%PDF-"));
         assert!(bytes.trim_ascii_end().ends_with(b"%%EOF"));
         assert!(
@@ -676,10 +707,24 @@ mod tests {
                 .collect();
             e[3].remark = "Đã chuyển bản giấy; =1+1; ẰẴỮỘ ỷ ỹ".into();
             for (d, n) in [(Direction::Incoming, "den.pdf"), (Direction::Outgoing, "di.pdf")] {
-                let b = export_registry_pdf(&e, &opts(d), REGULAR, BOLD).unwrap();
+                let b = export_registry_pdf(&e, &opts(d), REGULAR, BOLD).unwrap().bytes;
                 std::fs::write(std::path::Path::new(&dir).join(n), b).unwrap();
             }
         }
+    }
+
+    #[test]
+    fn bao_chu_khong_in_duoc_bo_ky_tu_vo_hinh() {
+        let pdf = |s: &str| {
+            export_registry_pdf(&[entry(1, s)], &opts(Direction::Incoming), REGULAR, BOLD)
+                .unwrap()
+                .missing
+        };
+        assert_eq!(
+            pdf("gạch\u{ad}nối \u{2060}vô\u{200b}hình \u{f0b7} đầu dòng\u{a0}Word"),
+            Vec::<char>::new()
+        );
+        assert_eq!(pdf("họp 漢 và 漢 😀"), ['漢', '😀']);
     }
 
     /// Mọi chữ Việt có trong phông (không rơi về ô trống).

@@ -426,17 +426,28 @@ pub fn export_registry(rows: Vec<RegistryRow>, options: RegistryExport) -> ApiRe
     Ok(registry::export_registry_xlsx(&entries, &options)?)
 }
 
+/// Tệp `.pdf` của sổ và các ký tự phông không in được.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegistryPdf {
+    /// Nội dung tệp.
+    pub bytes: Vec<u8>,
+    /// Ký tự in thành ô vuông, không trùng.
+    pub missing: Vec<String>,
+}
+
 /// Cùng sổ đó dạng `.pdf` để in. `regular`, `bold`: phông TrueType của app (chỉ nhúng chữ có dùng).
 pub fn export_registry_pdf(
     rows: Vec<RegistryRow>,
     options: RegistryExport,
     regular: Vec<u8>,
     bold: Vec<u8>,
-) -> ApiResult<Vec<u8>> {
+) -> ApiResult<RegistryPdf> {
     let (entries, options) = registry_input(rows, options)?;
-    Ok(tmylink_core::tabular::registry_pdf::export_registry_pdf(
-        &entries, &options, &regular, &bold,
-    )?)
+    let pdf = tmylink_core::tabular::registry_pdf::export_registry_pdf(&entries, &options, &regular, &bold)?;
+    Ok(RegistryPdf {
+        bytes: pdf.bytes,
+        missing: pdf.missing.into_iter().map(String::from).collect(),
+    })
 }
 
 fn registry_input(
@@ -670,7 +681,7 @@ mod tests {
         assert!(export_registry(src.entries.clone(), opts(Some("01/01/2026"))).is_err());
         let font = include_bytes!("../../../../apps/tmylink/assets/fonts/Inter-Regular.ttf").to_vec();
         let pdf = export_registry_pdf(src.entries.clone(), opts(None), font.clone(), font.clone())?;
-        assert!(pdf.starts_with(b"%PDF-"));
+        assert!(pdf.bytes.starts_with(b"%PDF-"));
         assert!(export_registry_pdf(src.entries.clone(), opts(None), font, vec![1, 2, 3]).is_err());
         Ok(())
     }

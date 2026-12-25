@@ -2644,6 +2644,29 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String registryUnsent(int n) {
+    return '$n văn bản chưa gửi lên máy chủ nên không vào sổ.';
+  }
+
+  @override
+  String registryOtherOutgoing(int n) {
+    return '$n văn bản đi đã chọn thuộc sổ đi, cần xuất riêng.';
+  }
+
+  @override
+  String registryOtherIncoming(int n) {
+    return '$n văn bản đến đã chọn thuộc sổ đến, cần xuất riêng.';
+  }
+
+  @override
+  String get registryBusy => 'Đang tạo tệp...';
+
+  @override
+  String registryMissing(String chars) {
+    return 'Các ký tự sau không in được trong PDF, hiện thành ô vuông: $chars. Tệp Excel vẫn giữ đủ.';
+  }
+
+  @override
   String get registryBlankIncoming =>
       'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.';
 

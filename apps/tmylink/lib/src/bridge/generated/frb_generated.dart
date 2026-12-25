@@ -496,7 +496,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<Uint8List> crateApiTableIoExportRegistry({required List<RegistryRow> rows, required RegistryExport options});
 
-  Future<Uint8List> crateApiTableIoExportRegistryPdf({
+  Future<RegistryPdf> crateApiTableIoExportRegistryPdf({
     required List<RegistryRow> rows,
     required RegistryExport options,
     required List<int> regular,
@@ -3502,7 +3502,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "export_registry", argNames: ["rows", "options"]);
 
   @override
-  Future<Uint8List> crateApiTableIoExportRegistryPdf({
+  Future<RegistryPdf> crateApiTableIoExportRegistryPdf({
     required List<RegistryRow> rows,
     required RegistryExport options,
     required List<int> regular,
@@ -3518,7 +3518,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_list_prim_u_8_loose(bold, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 112, port: port_);
         },
-        codec: SseCodec(decodeSuccessData: sse_decode_list_prim_u_8_strict, decodeErrorData: sse_decode_api_error),
+        codec: SseCodec(decodeSuccessData: sse_decode_registry_pdf, decodeErrorData: sse_decode_api_error),
         constMeta: kCrateApiTableIoExportRegistryPdfConstMeta,
         argValues: [rows, options, regular, bold],
         apiImpl: this,
@@ -5448,6 +5448,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       from: dco_decode_opt_String(arr[2]),
       to: dco_decode_opt_String(arr[3]),
     );
+  }
+
+  @protected
+  RegistryPdf dco_decode_registry_pdf(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return RegistryPdf(bytes: dco_decode_list_prim_u_8_strict(arr[0]), missing: dco_decode_list_String(arr[1]));
   }
 
   @protected
@@ -7473,6 +7481,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RegistryPdf sse_decode_registry_pdf(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_bytes = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_missing = sse_decode_list_String(deserializer);
+    return RegistryPdf(bytes: var_bytes, missing: var_missing);
+  }
+
+  @protected
   RegistryRow sse_decode_registry_row(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_number = sse_decode_String(deserializer);
@@ -9303,6 +9319,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.unitName, serializer);
     sse_encode_opt_String(self.from, serializer);
     sse_encode_opt_String(self.to, serializer);
+  }
+
+  @protected
+  void sse_encode_registry_pdf(RegistryPdf self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.bytes, serializer);
+    sse_encode_list_String(self.missing, serializer);
   }
 
   @protected

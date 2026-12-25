@@ -391,13 +391,15 @@ final class UnitSnapshot {
     this.unsent = 0,
     this.rejections = const [],
     this.reminderConfig,
+    this.closedDepts = const {},
   });
 
   /// Đọc từ [UnitRepository] (bộ máy phải đang chạy).
   static Future<UnitSnapshot> load(UnitRepository repo, {required String account, required String unitName}) async {
     final units = await repo.items('don_vi');
+    final allDepts = await repo.items('bo_phan');
     final depts = [
-      for (final i in await repo.items('bo_phan'))
+      for (final i in allDepts)
         if (i.data['da_xoa'] != true) UnitDept.from(i),
     ]..sort((a, b) => a.order != b.order ? a.order.compareTo(b.order) : a.name.compareTo(b.name));
     final people = {for (final i in await repo.items('tai_khoan')) i.id: UnitPerson.from(i)};
@@ -429,6 +431,10 @@ final class UnitSnapshot {
           await repo.unsentCount() + docs.fold(0, (n, d) => n + d.item.outgoing.where((f) => f.code == null).length),
       rejections: await repo.rejections(),
       reminderConfig: units.isEmpty ? null : _str(units.first.data['cau_hinh_nhac']),
+      closedDepts: {
+        for (final i in allDepts)
+          if (i.data['da_xoa'] == true) i.id: UnitDept.from(i).name,
+      },
     );
   }
 
@@ -458,12 +464,21 @@ final class UnitSnapshot {
   /// `don_vi.cau_hinh_nhac` (JSON) - lịch nhắc cục bộ dự phòng tính theo đúng cấu hình của đơn vị.
   final String? reminderConfig;
 
+  /// Bộ phận đã xoá: mã ⇒ tên, chỉ để ghi sổ của văn bản cũ.
+  final Map<String, String> closedDepts;
+
   UnitRole get role => me.role;
 
   /// Văn bản chưa vào thùng rác.
   Iterable<UnitDoc> get live => docs.where((d) => !d.trashed);
 
   String deptName(String? id) => id == null ? '' : depts.where((d) => d.id == id).firstOrNull?.name ?? '';
+
+  /// Như [deptName], kể cả bộ phận đã xoá (sổ đăng ký).
+  String deptNameEver(String? id) => switch (deptName(id)) {
+    '' => closedDepts[id] ?? '',
+    final n => n,
+  };
   String personName(String? id) => id == null ? '' : people[id]?.name ?? '';
 
   /// Bộ phận trong bảng của màn chính: lãnh đạo có phân công ⇒ các bộ phận phụ trách; trưởng bộ phận ⇒ bộ phận mình;

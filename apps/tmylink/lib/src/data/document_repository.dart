@@ -19,6 +19,7 @@ export '../bridge/generated/api/table_io.dart'
         ImportIssueKind,
         ImportPreview,
         RegistryExport,
+        RegistryPdf,
         RegistryRow,
         RegistrySource,
         TableKind,
@@ -67,7 +68,7 @@ abstract interface class DocumentRepository {
   Future<Uint8List> exportRegistry(List<RegistryRow> rows, RegistryExport options);
 
   /// Cùng sổ đó dạng `.pdf` để in; hai phông là tệp TrueType của app.
-  Future<Uint8List> exportRegistryPdf(
+  Future<RegistryPdf> exportRegistryPdf(
     List<RegistryRow> rows,
     RegistryExport options, {
     required Uint8List regular,
@@ -144,7 +145,7 @@ final class RustDocumentRepository implements DocumentRepository {
   Future<Uint8List> exportRegistry(List<RegistryRow> rows, RegistryExport options) =>
       rust.exportRegistry(rows: rows, options: options);
   @override
-  Future<Uint8List> exportRegistryPdf(
+  Future<RegistryPdf> exportRegistryPdf(
     List<RegistryRow> rows,
     RegistryExport options, {
     required Uint8List regular,

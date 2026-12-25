@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -264,6 +265,10 @@ final class MemoryDocumentRepository implements DocumentRepository {
     return Uint8List.fromList(utf8.encode('tracking'));
   }
 
+  /// Giữ lượt dựng PDF lại cho tới khi hoàn tất, và các ký tự báo không in được (test).
+  Completer<void>? registryGate;
+  List<String> registryMissing = const [];
+
   /// Lần xuất sổ đăng ký gần nhất (test).
   (List<RegistryRow>, RegistryExport)? lastRegistryExport;
 
@@ -292,7 +297,7 @@ final class MemoryDocumentRepository implements DocumentRepository {
   }
 
   @override
-  Future<Uint8List> exportRegistryPdf(
+  Future<RegistryPdf> exportRegistryPdf(
     List<RegistryRow> rows,
     RegistryExport options, {
     required Uint8List regular,
@@ -300,7 +305,8 @@ final class MemoryDocumentRepository implements DocumentRepository {
   }) async {
     if (regular.isEmpty || bold.isEmpty) throw StateError('thiếu phông');
     lastRegistryExport = (rows, options);
-    return Uint8List.fromList(utf8.encode('registry-pdf'));
+    await registryGate?.future;
+    return RegistryPdf(bytes: Uint8List.fromList(utf8.encode('registry-pdf')), missing: registryMissing);
   }
 
   @override
