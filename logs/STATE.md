@@ -22,6 +22,7 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **26/12 - BẮT ĐẦU TỪ ĐÂY: phiếu `BG-0027`** (nghiệm thu máy chủ chính thức; việc chờ 👤, thứ tự làm tiếp, bẫy). Dọn build: ~4 GB (worktree đã gộp, bản build tạm).
 - **25/12 - MÁY CHỦ CHÍNH THỨC ĐÃ CHẠY** (`api-tmylink.tsumind.com`, #205-#207), 0 đơn vị; trang quản trị production đã nối. CHƯA nghiệm thu, CHƯA nhận dữ liệu thật:
   còn đủ các dòng `[ ]` cuối `docs/phap-ly/MAU-THOA-THUAN-XU-LY-DU-LIEU.md`. 👤 đang tạo "Đơn vị thử nghiệm" ở `quantri-tmylink.tsumind.com` và đo đăng nhập lại sau 15 phút
   (ADR-0020 mục 2.6).
