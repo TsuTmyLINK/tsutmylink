@@ -6,7 +6,7 @@ import type { DonVi } from '../src/don-vi';
 import type { Lenh } from '../src/lenh';
 import type { Env } from '../src/env';
 import { LoiKhoa } from '../src/khoa-du-lieu';
-import { mangIp } from '../src/phien';
+import { demCuaSo, mangIp } from '../src/phien';
 import { khoiPhucDonVi, lenhQuanTri } from '../src/quan-tri';
 import { stubDonVi } from '../src/sao-luu';
 import { saoLuuNgay, napXong } from './ban-thu';
@@ -145,6 +145,19 @@ describe('người chưa đăng nhập không làm D1 ghi', () => {
       expect((await kichHoatTho('sai', 'x')).status).toBe(401);
     }
     expect(await dem()).toBe(truoc);
+  });
+
+  it('quá trần ⇒ từ chối mà KHÔNG ghi D1 nữa; cửa sổ kế đếm lại từ đầu', async () => {
+    const khoa = `thu-${uuid7()}`;
+    const gh = { tran: 3, cuaSo: 60_000 };
+    const luc = 1_800_000_000_000;
+    const goiDem = (l: number) => demCuaSo(env.DB, khoa, gh, l).then(() => 'qua', () => 'chan');
+    const kq: string[] = [];
+    for (let i = 0; i < 8; i++) kq.push(await goiDem(luc));
+    expect(kq).toEqual(['qua', 'qua', 'qua', 'chan', 'chan', 'chan', 'chan', 'chan']);
+    const dem = await env.DB.prepare('SELECT dem FROM dem_tan_suat WHERE khoa = ?').bind(khoa).first<{ dem: number }>();
+    expect(dem?.dem).toBe(gh.tran + 1);
+    expect(await goiDem(luc + gh.cuaSo)).toBe('qua');
   });
 
   it('IPv6: đổi địa chỉ trong cùng /64 không né được trần kích hoạt', async () => {
