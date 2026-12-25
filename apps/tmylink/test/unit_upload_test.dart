@@ -90,6 +90,12 @@ void _accept(FakeUnitEngine e) {
 }
 
 void main() {
+  test('đưa trên 2.500 văn bản một lần ⇒ hộp xác nhận báo trước là gửi trong nhiều ngày', () {
+    final l = AppLocalizationsVi();
+    expect(uploadConfirmBody(l, 'Xã A', uploadSlowFrom), l.upConfirmBody('Xã A'));
+    expect(uploadConfirmBody(l, 'Xã A', uploadSlowFrom + 1), endsWith(l.upConfirmSlow));
+  });
+
   final l = AppLocalizationsVi();
 
   test('dữ liệu lệnh tạo: trường sổ đúng tên, thông tin chữ tự do vào ghi chú sổ, không tự giao việc', () {

@@ -25,7 +25,8 @@
     { "name": "RL_LENH", "namespace_id": "4202", "simple": { "limit": 120, "period": 60 } },
     { "name": "RL_TAI_KHOAN", "namespace_id": "4203", "simple": { "limit": 300, "period": 60 } },
     { "name": "RL_DON_VI", "namespace_id": "4204", "simple": { "limit": 3000, "period": 60 } },
-    { "name": "RL_KEO", "namespace_id": "4205", "simple": { "limit": 60, "period": 60 } }
+    { "name": "RL_KEO", "namespace_id": "4205", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_IP_PHIEN", "namespace_id": "4206", "simple": { "limit": 600, "period": 60 } }
   ],
   "env": {
     // Staging: Worker, DO, D1, R2, namespace giới hạn RIÊNG; chỉ dữ liệu giả. Đường `/thu/*` chỉ mở ở đây và cần secret `KHOA_THU`.
@@ -45,7 +46,8 @@
         { "name": "RL_LENH", "namespace_id": "4212", "simple": { "limit": 120, "period": 60 } },
         { "name": "RL_TAI_KHOAN", "namespace_id": "4213", "simple": { "limit": 300, "period": 60 } },
         { "name": "RL_DON_VI", "namespace_id": "4214", "simple": { "limit": 3000, "period": 60 } },
-        { "name": "RL_KEO", "namespace_id": "4215", "simple": { "limit": 60, "period": 60 } }
+        { "name": "RL_KEO", "namespace_id": "4215", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_IP_PHIEN", "namespace_id": "4216", "simple": { "limit": 600, "period": 60 } }
       ]
     }
   }

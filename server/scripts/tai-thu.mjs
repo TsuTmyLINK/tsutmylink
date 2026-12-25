@@ -4,6 +4,7 @@
 //   node server/scripts/tai-thu.mjs [so_van_ban=20000] [cong=8791]
 // Đo: kích hoạt, nhập, ảnh chụp 50 máy cùng lúc, độ trễ đẩy tới 50 máy, 50 máy nối lại cùng lúc, cỡ bản sao lưu.
 /* global WebSocket -- WebSocket của Node (undici), nhận thêm `headers` */
+// Trần lệnh ngày (ADR-0026) chặn lượt nhập 20.000 văn bản ⇒ mở máy chủ bằng `BO_TRAN_NGAY=1 server/scripts/chay-cuc-bo.sh`.
 import { randomBytes, webcrypto } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as ngu } from 'node:timers/promises';

@@ -234,6 +234,15 @@ describe('trần thân theo đường', () => {
   });
 });
 
+describe('khôi phục chia nhiều ngày', () => {
+  it('máy chủ đơn vị dừng vì hết phần ghi của ngày ⇒ trả số dòng đã nạp, lúc nạp tiếp, ghi kiểm toán "đang dở"', async () => {
+    gia.tra.khoiPhuc = { ok: true, gia_tri: { dang_do: true, do_ten: `${DV_THU}~kp-1`, da_nap: 40_000, tiep_luc: 1_798_243_200_000 } };
+    const r = await guiBan(chu, new Uint8Array(8));
+    expect(r).toMatchObject({ status: 200, j: { dang_do: true, da_nap: 40_000, tiep_luc: 1_798_243_200_000 } });
+    expect(kiemToan().at(-1)?.sau).toContain('dang_do');
+  });
+});
+
 describe('rà độc lập PR #139', () => {
   it('tệp khôi phục chỉ được chuyển đi khi người gửi là chu còn phiên nhạy, đúng băm hành động; vai trò khác bị cắt ở 16 KiB trước bước danh tính', async () => {
     const lon = new Uint8Array(64 * 1024);

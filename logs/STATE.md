@@ -38,16 +38,17 @@
   **TT8 mốc C ĐÃ GỘP (PR #181)**: diễn tập trong bộ test + sổ tay `DIEN-TAP-DON-VI.md`; dữ liệu cũ mất sạch ⇒ khôi phục thu hồi mọi thiết bị.
   **TT8 mốc D ĐÃ GỘP (PR #182, `ba1428b`, rà opus 3 lượt)**: rà máy chủ toàn hệ, trần theo số lệnh, niêm phong khi chuyển đơn vị, công cụ thử xâm nhập ma trận quyền.
   **TT8 mốc E (PR #183) và F (PR #184) ĐÃ GỘP**: sửa hết phát hiện rà app + giao thức; trang `/kich-hoat/`, `/quan-tri-don-vi/`.
-  Phần TT8 còn lại chờ chủ dự án (pháp lý O6, gói trả phí O8, thí điểm).
+  Phần TT8 còn lại chờ chủ dự án (pháp lý O6, thí điểm O8).
   **VB1 mốc A ĐÃ GỘP (PR #185, `51c397c`, rà opus 3 lượt)**: thùng rác ở máy chủ (ADR-0023). **Mốc B ĐÃ GỘP (PR #186, `b732d36`,
   rà opus 2 lượt)**: app xoá + hoàn tác, màn thùng rác, chọn nhiều văn bản. Phase VB1 xong, staging nghiệm thu ĐẠT.
   **VB2 mốc A ĐÃ GỘP (PR #187, `99f79af`, rà opus 2 lượt)**: lịch sử sửa ở máy chủ (ADR-0024, lược đồ V9). **Mốc B ĐÃ GỘP (PR #188, `63d211d`)**: app xem lịch sử;
   kèm sửa ba khe nhỏ của thùng rác. Staging nghiệm thu VB2 ĐẠT 59 mục.
   **VB3 ĐÃ GỘP (PR #189, `111769f`, rà opus 3 lượt)**: xuất sổ đăng ký `.xlsx` và `.pdf` theo Phụ lục IV Nghị định 30/2020/NĐ-CP (ADR-0025). 583 test app + 4 bài nhiều thiết bị ĐẠT.
   Dọn build: ~5 GB (8 worktree đã gộp). Bước kế: UI-51 (chờ bộ quy ước), P12 và các mục 👤; bản phát hành kế mang VB2-VB3 (chế độ Trên máy có xuất sổ).
-  👤 Xem bản in thử sổ đăng ký; Quyết định 2279/QĐ-TTg (18/11/2026) giao sửa Nghị định 30/2020 ⇒ có bản mới thì đối chiếu lại mẫu.
+  Bản in thử sổ đăng ký: chủ dự án đã xem 25/12. Quyết định 2279/QĐ-TTg (18/11/2026) giao sửa Nghị định 30/2020 ⇒ có bản mới thì đối chiếu lại mẫu.
   👤 Diễn tập phần cần đăng nhập/máy thật (danh sách ở `DIEN-TAP-DON-VI.md` mục 2).
-  👤 Quyết `RL_IP` cho văn phòng chung một đường mạng (đề xuất + số đo ở PLAN TT8).
+  **KP0 (nhánh `kp0/khong-dong`, ADR-0026)**: chủ dự án chốt 0 đồng ⇒ bỏ giả định gói trả phí. Trần lệnh ngày 3.000/máy, 5.000/đơn vị; khôi phục chia nhiều ngày;
+  bỏ hai chỉ mục (lược đồ V10); IP có phiên hợp lệ 600/phút. Bước tiếp: gộp, nghiệm thu staging, chờ luật tần suất ở tầng ngoài (phiếu cho phiên điều phối).
   Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 
   👤 Nghiệm thu mốc A trên máy đang có dữ liệu thật: tài khoản văn thư staging, đưa vài văn bản có tệp lên, bấm lần hai không tạo bản trùng.
 

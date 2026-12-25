@@ -288,6 +288,11 @@ async function khoiPhuc(n: NguPhien, dv: string): Promise<KetQua> {
     if (e instanceof LoiApi && e.ma === 'chuyen-chua-ro') await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, { lyDo: ly, sau: { bam, chuyen, ket_qua: 'chua_ro' } });
     throw e;
   }
+  // Hết phần ghi của ngày (gói miễn phí): phần đã nạp nằm riêng, đơn vị chưa bị động tới. Gửi lại đúng tệp đó thì nạp tiếp.
+  if (kq.dang_do === true) {
+    const kt = await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, { lyDo: ly, sau: { bam, chuyen, do_ten: kq.do_ten, ket_qua: 'dang_do', da_nap: kq.da_nap } });
+    return ok({ dang_do: true, do_ten: kq.do_ten, da_nap: kq.da_nap, tiep_luc: kq.tiep_luc, kiem_toan: kt });
+  }
   const kt = await ghiSauRpc(n, 'don_vi.khoi_phuc', `don_vi:${dv}`, {
     lyDo: ly,
     sau: { bam, chuyen, do_ten: kq.do_ten, da_chuyen: kq.da_chuyen, so_tai_khoan_thieu: kq.tai_khoan_thieu.length, thu_hoi_het: kq.thu_hoi_het === true, so_may_can_ma: kq.so_may_can_ma ?? 0 },

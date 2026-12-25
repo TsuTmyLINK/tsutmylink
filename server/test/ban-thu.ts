@@ -94,3 +94,10 @@ export async function saoLuuNgay(donVi: string): Promise<{ gz: Uint8Array<ArrayB
   if (kq.ket_qua !== 'dat') throw new Error(JSON.stringify(kq));
   return { gz: await banR2(kq.khoa_r2 ?? ''), bam: kq.bam ?? '' };
 }
+
+// Bỏ nhánh "dừng giữa chừng" của kiểu trả về: đơn vị thử nhỏ, luôn nạp xong trong một lượt.
+export async function napXong<T extends { dang_do?: unknown }>(p: Promise<T>): Promise<Exclude<T, { dang_do: true }>> {
+  const kq = await p;
+  if (kq.dang_do === true) throw new Error('khôi phục dừng giữa chừng');
+  return kq as Exclude<T, { dang_do: true }>;
+}

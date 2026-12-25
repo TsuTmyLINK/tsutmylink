@@ -7,7 +7,7 @@ import type { Env } from '../src/env';
 import { khoiPhucDonVi, lenhQuanTri } from '../src/quan-tri';
 import { stubDonVi } from '../src/sao-luu';
 import { hex, stubXuLyTep } from '../src/xu-ly-tep';
-import { saoLuuNgay } from './ban-thu';
+import { saoLuuNgay, napXong } from './ban-thu';
 import { type DonViGia, GOC, capMa, chay, dangNhap, goi, guiLo, kichHoat, kichHoatTho, lenh, phienCua, spki, taoCapKhoa, taoDonViGia, thietBiGia, trangThai, uuid7 } from './tien-ich';
 
 const CHU = { loai: 'he_thong', id: 'chu-dien-tap' } as const;
@@ -43,7 +43,7 @@ async function datKek(dv: DonViGia, k: string | undefined): Promise<void> {
     });
 }
 
-const khoiPhuc = (dv: DonViGia, b: { gz: Uint8Array<ArrayBuffer>; bam: string }) => khoiPhucDonVi(env, dv.don_vi, b.bam, new Response(b.gz).body as ReadableStream<Uint8Array>, true);
+const khoiPhuc = (dv: DonViGia, b: { gz: Uint8Array<ArrayBuffer>; bam: string }) => napXong(khoiPhucDonVi(env, dv.don_vi, b.bam, new Response(b.gz).body as ReadableStream<Uint8Array>, true));
 
 describe('diễn tập sự cố đơn vị', () => {
   it('máy bị mất: thu hồi ⇒ máy đó bị chặn ngay ở mọi đường, chủ máy kích hoạt máy mới; khôi phục bản cũ hơn KHÔNG cho máy mất sống lại', async () => {

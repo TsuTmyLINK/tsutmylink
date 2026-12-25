@@ -13,4 +13,6 @@ npx wrangler d1 migrations apply tsutmylink-api-thu --local --env staging --pers
 exec_env=(npx wrangler dev --env staging --local --ip 127.0.0.1 --port "$cong" --inspector-port "$((cong + 1000))" --persist-to "$thu_muc"
   --var "KHOA_THU:test-khoa-thu-cuc-bo-khong-phai-bi-mat-0000"
   --var "KEK_TEP:1:$(printf "test-kek-gia-khong-phai-bi-mat00" | base64)")
+# BO_TRAN_NGAY=1: bỏ trần lệnh theo ngày (tải thử `tai-thu.mjs`).
+[ "${BO_TRAN_NGAY:-}" = 1 ] && exec_env+=(--var "BO_TRAN_NGAY:1")
 "${exec_env[@]}"

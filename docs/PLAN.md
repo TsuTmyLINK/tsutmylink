@@ -86,7 +86,7 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 | O5 | Duyệt câu chữ chính sách quyền riêng tư + điều khoản (P11) trước khi phát hành. | P12 |
 | O6 | Hệ thống tập trung (ADR-0022 mục 2.9): xác minh quy định nơi lưu dữ liệu cho đơn vị dùng (trong nước hay được dùng Cloudflare); duyệt mẫu thoả thuận xử lý dữ liệu + hồ sơ đánh giá tác động (NĐ 13/2023); đơn vị lập hồ sơ cấp độ HTTT (NĐ 85/2016). | TT8 |
 | O7 | Tạo dự án Firebase chỉ dùng FCM cho kênh Android (không Analytics, không Crashlytics), cấp tài khoản dịch vụ quyền gửi FCM vào kho bí mật (`tsu-kv`). | TT5 |
-| O8 | Chọn đơn vị thí điểm + người làm Quản trị đơn vị; quyết khi vượt hạn mức miễn phí Cloudflare (Q5). | TT8 |
+| O8 | Chọn đơn vị thí điểm + người làm Quản trị đơn vị; không dùng gói trả phí (ADR-0026). | TT8 |
 
 ## 7. Lộ trình Phase
 
@@ -1141,7 +1141,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
     thấy gì với bộ phán quyết viết tay. Chạy 3 hạt giống ở mỗi PR, chạy dài bằng `XAM_NHAP=<hạt>:<số hạt>:<số bước>`
   - [x] Rà máy chủ + trang quản trị (25/12/2026): 0 cao, 1 vừa, 5 thấp. Đã sửa: trần theo số lệnh, niêm phong nơi cũ khi chuyển đơn vị, lịch sao lưu sống lại
     sau khi chuyển, người lạ không làm D1 ghi, chọn rõ phạm vi Lãnh đạo. Rà lại bản sửa (0 cao, 3 vừa, 6 thấp) và sửa tiếp: hai lượt khôi phục chồng nhau,
-    nơi cũ đóng hẳn sau khi chuyển, tệp bị từ chối tính chung trần. Còn: trần lệnh hợp lệ chỉ đủ khi dùng gói trả phí (O8). Chấp nhận: suy ra khoá/mở khoá (THREAT_MODEL mục 4)
+    nơi cũ đóng hẳn sau khi chuyển, tệp bị từ chối tính chung trần. Trần lệnh hợp lệ siết lại ở Phase KP0. Chấp nhận: suy ra khoá/mở khoá (THREAT_MODEL mục 4)
   - [x] Rà app + giao thức (25/12/2026): 0 cao, 2 vừa, 6 thấp. Đã sửa ở mốc E: khoá TPM lỗi tạm không còn bị báo mất khoá, hạn 15 giây bắt tay TLS, dừng
     được khi kẹt lúc nối, `429` chỉ hoãn gửi, dọn dữ liệu và hộp thoại khi bị thu hồi, báo số việc chưa gửi sẽ mất. Rà lại bản sửa: 5 góp ý thấp, đã sửa
   - [ ] FCM: rà khi làm TT5 mốc C (chờ O7)
@@ -1149,15 +1149,15 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   máy chủ cục bộ workerd trên máy phát triển - staging gói Free chỉ cho 100.000 dòng ghi/ngày). Đẩy tới 50 máy: p50 26 ms, p95 42 ms. Kích hoạt + mở phiên 50 máy
   cùng lúc: p95 1,1 giây. Nối lại 50 máy cùng lúc: p95 1,0 giây. Ảnh chụp đầu 50 máy cùng lúc: 190 giây ⇒ 19,5 giây sau khi bỏ truy vấn con thừa và
   nâng trang lên 2.000 bản ghi (730 ⇒ 286 yêu cầu, máy nặng nhất 18 MiB chưa nén). Sao lưu: 1,8 giây, tệp 3,9 MB (bản cũ ước 36 MB, không khôi phục được vì vượt trần).
-  Hạn mức: nhập 20.000 văn bản ghi vài trăm nghìn dòng DO ⇒ đơn vị nhập sổ cũ lớn phải chia nhiều ngày hoặc dùng gói trả phí (Q5, O8)
+  Hạn mức: nhập 20.000 văn bản ghi vài trăm nghìn dòng DO ⇒ đơn vị nhập sổ cũ lớn chia nhiều ngày (KP0, ADR-0026)
 - [x] Sao lưu, khôi phục theo luồng (định dạng v2, `*.ndjson.gz.age`): cỡ đơn vị không còn bị chặn bởi bộ nhớ DO, trần 16 MiB và trần 8 MiB của trang quản trị.
-  Hạn mức ghi gói Free vẫn chặn khôi phục đơn vị lớn ⇒ cần gói trả phí trước khi ra mắt (Q5, O8)
+  Khôi phục đơn vị lớn chia nhiều ngày trong hạn mức ghi miễn phí (KP0, ADR-0026)
 - [x] Diễn tập: thu hồi thiết bị bị mất, khôi phục DO từ sao lưu, xoay KEK, khoá tài khoản khẩn cấp (25/12/2026, `server/test/dien-tap.test.ts` chạy lại ở
   mỗi PR; sổ tay + biên bản `docs/runbooks/DIEN-TAP-DON-VI.md`). Sửa một lỗ hổng: dữ liệu cũ mất sạch thì máy cũ vào lại được với quyền đã bị hạ sau mốc sao lưu
 - [x] Từ TT3 (rà PR #144): nạp được bản sao lưu lược đồ cũ (dựng DO ở lược đồ đó, nạp, kiểm băm, nâng); khôi phục mở thế hệ `seq` mới ⇒ con trỏ cũ
   bị `410` (25/12/2026, chỉ sửa máy chủ)
-- [ ] Từ TT3: `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT. Đã đo (25/12): 50 máy chung một IP, 20.000 văn bản ⇒ lần tải đầu 286 yêu cầu (khoảng 5 phút),
-  cả phòng nối lại 150 yêu cầu (khoảng 2,5 phút); app tự lùi dần nên vẫn xong, chỉ chậm. 👤 Nới mức là hạ bảo vệ ⇒ chờ chủ dự án quyết. Đề xuất: yêu cầu có phiên
+- [x] Từ TT3: `RL_IP` 60/phút cho văn phòng nhiều máy chung NAT. Đã đo (25/12): 50 máy chung một IP, 20.000 văn bản ⇒ lần tải đầu 286 yêu cầu (khoảng 5 phút),
+  cả phòng nối lại 150 yêu cầu (khoảng 2,5 phút); app tự lùi dần nên vẫn xong, chỉ chậm. Đã làm ở KP0 (ADR-0026 mục 2 điểm 5): yêu cầu có phiên
   Bearer dùng ngăn đếm IP riêng 600/phút (thiết bị vẫn bị chặn 60/phút, đơn vị 3.000/phút); yêu cầu chưa có phiên giữ 60/phút; kích hoạt giữ 10 lần/15 phút
 - [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
 - [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
@@ -1192,9 +1192,21 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Đối chiếu mẫu sổ trong Nghị định 30/2020/NĐ-CP từ bản ký số trên cổng Chính phủ TRƯỚC khi làm (nguồn + ánh xạ cột ở ADR-0025)
 - [x] Mốc A - XLSX đúng mẫu theo khoảng ngày, chiều đến/đi, hoặc chỉ các dòng đã chọn (từ VB1), ở cả hai chế độ; ô chữ không bao giờ là công thức
 - [x] Mốc B - PDF cùng nội dung, in được trên máy không có phần mềm bảng tính (phông Inter nhúng phần chữ có dùng; hàng dài cắt sang trang sau, không mất chữ)
-- [ ] 👤 Chủ dự án xem bản in thử
+- [x] 👤 Chủ dự án xem bản in thử (25/12/2026)
 
 **Nghiệm thu**: tệp mẫu khớp mẫu sổ, test nội dung ô, chủ dự án xem bản in thử. **Mô hình**: Sonnet
+
+### Phase KP0 - Giữ hệ thống trong gói miễn phí (ADR-0026)
+
+- [x] Đo số dòng ghi mỗi lệnh; bỏ hai chỉ mục thừa (lược đồ V10): tạo văn bản 10 ⇒ 8 dòng; `do-ghi.test.ts` chặn tăng lại
+- [x] Trần lệnh ngày 3.000 mỗi máy, 5.000 mỗi đơn vị; app báo trước khi đưa trên 2.500 văn bản một lần
+- [x] Khôi phục chia nhiều ngày, gửi lại đúng tệp thì nạp tiếp (máy chủ + trang quản trị)
+- [x] Ngăn đếm IP riêng cho yêu cầu có phiên hợp lệ
+- [x] Bỏ giả định "gói trả phí" khỏi PLAN, runbook, THREAT_MODEL, ADR-0022
+- [ ] Nghiệm thu staging sau khi gộp (`nghiem-thu-thu.mjs`)
+- [ ] Luật tần suất ở tầng ngoài cho `api-tmylink.tsumind.com` (chờ phiên điều phối, phiếu `XD`); cần trước khi ra mắt
+
+**Nghiệm thu**: test máy chủ, trang quản trị, app xanh; staging đạt. **Mô hình**: Opus
 
 ### Phase P12 - Nghiệm thu đa thiết bị + v1.0.0
 

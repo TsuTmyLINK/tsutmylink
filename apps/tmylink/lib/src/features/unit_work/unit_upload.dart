@@ -44,6 +44,14 @@ enum UploadState {
   bool get selectable => this == ready || this == duplicate || this == rejected;
 }
 
+/// Số văn bản đưa lên một lần mà từ đó phải báo trước là gửi trong nhiều ngày: máy chủ nhận tối đa 3.000 thay đổi mỗi ngày từ một máy
+/// (`TRAN_LENH`, ADR-0026), chừa phần cho việc trong ngày.
+const uploadSlowFrom = 2500;
+
+@visibleForTesting
+String uploadConfirmBody(AppLocalizations l, String unit, int count) =>
+    count > uploadSlowFrom ? '${l.upConfirmBody(unit)}\n\n${l.upConfirmSlow}' : l.upConfirmBody(unit);
+
 @immutable
 final class UploadItem {
   const UploadItem({
@@ -400,7 +408,7 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text(l.upConfirmTitle(n)),
-        content: SizedBox(width: 440, child: Text(l.upConfirmBody(s.unitName))),
+        content: SizedBox(width: 440, child: Text(uploadConfirmBody(l, s.unitName, n))),
         actions: [
           TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
           FilledButton(

@@ -97,6 +97,9 @@ async function moWs(req: Request, env: Env, url: URL): Promise<Response> {
   );
 }
 
+const CAN_PHIEN = ['/v1/lenh', '/v1/thay-doi', '/v1/anh-chup', '/v1/thung-rac', '/v1/lich-su', '/v1/ws'];
+const canPhien = (p: string): boolean => p.startsWith('/v1/tep/') || CAN_PHIEN.includes(p);
+
 async function dinhTuyen(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const p = url.pathname;
@@ -106,9 +109,18 @@ async function dinhTuyen(req: Request, env: Env): Promise<Response> {
     return xuLyThu(req, env, url);
   }
 
-  // Yêu cầu chưa có danh tính: giới hạn theo IP.
+  // Giới hạn theo IP. Yêu cầu có phiên HỢP LỆ dùng ngăn đếm riêng, rộng hơn: cả phòng thường chung một IP, và từng máy còn bị giới hạn theo thiết bị
+  // (ADR-0026). Phiên sai, hết hạn, thiếu ⇒ tính vào ngăn hẹp như người lạ.
   const ip = req.headers.get('cf-connecting-ip') ?? 'khong-ro';
-  if (!(await env.RL_IP.limit({ key: ip })).success) return loi('qua_nhieu', undefined, { 'retry-after': '60' });
+  if (canPhien(p)) {
+    await gioiHan(env.RL_IP_PHIEN, ip);
+    try {
+      await xacThuc(req, env);
+    } catch (e) {
+      if (e instanceof LoiApi) await gioiHan(env.RL_IP, ip);
+      throw e;
+    }
+  } else await gioiHan(env.RL_IP, ip);
 
   if (p === '/v1/suc-khoe' && req.method === 'GET') return json({ v: V, ok: true, moi_truong: env.MOI_TRUONG });
   if (req.method === 'POST') {
@@ -126,11 +138,7 @@ async function dinhTuyen(req: Request, env: Env): Promise<Response> {
     if (p.startsWith('/v1/tep/')) return taiXuong(req, env, url);
   }
   if (req.method === 'PUT' && p.startsWith('/v1/tep/')) return taiLen(req, env, url);
-  // Điểm cuối cần phiên nhưng sai phương thức: kiểm phiên TRƯỚC (không lộ gì cho người chưa đăng nhập) rồi 404.
-  if (p.startsWith('/v1/tep/') || ['/v1/lenh', '/v1/thay-doi', '/v1/anh-chup', '/v1/thung-rac', '/v1/lich-su', '/v1/ws'].includes(p)) {
-    await xacThuc(req, env);
-    return loi('khong_tim_thay');
-  }
+  // Điểm cuối cần phiên nhưng sai phương thức cũng tới đây: phiên đã kiểm ở trên (không lộ gì cho người chưa đăng nhập).
   return loi('khong_tim_thay');
 }
 

@@ -115,6 +115,20 @@ describe('biên HTTP', () => {
     expect(cuoi?.headers.get('retry-after')).toBe('60');
   });
 
+  it('nhiều máy chung một IP: yêu cầu có phiên hợp lệ không bị ngăn 60/phút của người lạ; phiên sai vẫn bị', async () => {
+    const dv = await taoDonViGia();
+    const ip = '198.51.100.98';
+    const [a, b] = await Promise.all([phienCua(dv.tb.van_thu), phienCua(dv.tb.chu_tich)]);
+    const ma: number[] = [];
+    for (let i = 0; i < 80; i++) ma.push((await goi('/v1/thay-doi?tu=0', undefined, { khoa: i % 2 === 0 ? a : b, ip })).status);
+    expect(new Set(ma)).toEqual(new Set([200]));
+    const la: number[] = [];
+    for (let i = 0; i < 62; i++) la.push((await goi('/v1/thay-doi?tu=0', undefined, { khoa: 'A'.repeat(43), ip })).status);
+    expect([la[0], la.at(-1)]).toEqual([401, 429]);
+    // Người lạ dùng hết ngăn hẹp không chặn máy đã đăng nhập cùng mạng.
+    expect((await goi('/v1/thay-doi?tu=0', undefined, { khoa: a, ip })).status).toBe(200);
+  });
+
   it('khởi tạo thử: tên đơn vị phải bắt đầu "THỬ ", khuôn chặt', async () => {
     const r = await goi('/thu/don-vi', { v: 1, don_vi: { id: uuid7(), ten: 'Xã Thật' }, bo_phan: [], tai_khoan: [] });
     expect(r.status).toBe(400);

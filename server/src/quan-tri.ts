@@ -3,7 +3,7 @@
 // kiểm quyền theo quyen.json. Lỗi trả dạng giá trị `{ok: false, loi}` (lớp lỗi không đi qua RPC).
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { chuoi, laUuidV7 } from './chuan-hoa';
-import type { SoLieu, TongQuanDonVi, TrangThai } from './don-vi';
+import type { NapDo, SoLieu, TongQuanDonVi, TrangThai } from './don-vi';
 import type { Env } from './env';
 import { type LenhQuanTri, type TacNhan, kiemLenhQuanTri, kiemTacNhan } from './quan-tri-kieu';
 import { LoiApi, type MaLoi } from './phan-hoi';
@@ -142,6 +142,15 @@ export async function lenhQuanTri(env: Env, tn: TacNhan, donVi: unknown, x: unkn
 // Phải ngắn hơn hạn niêm phong của DO (`HAN_NIEM_PHONG_MS`, don-vi.ts).
 const HAN_CHUYEN_MS = 4 * 60 * 1000;
 
+// Lỗi D1 ở đây không được làm hỏng lần khôi phục đã nạp xong.
+async function boNapDo(env: Env, doTenNap: string): Promise<void> {
+  try {
+    await env.DB.prepare('DELETE FROM nap_do WHERE do_ten = ?').bind(doTenNap).run();
+  } catch {
+    console.error(JSON.stringify({ su_kien: 'bo_nap_do_loi' }));
+  }
+}
+
 // Khôi phục đơn vị từ bản sao lưu ĐÃ GIẢI MÃ (giải mã ở máy người vận hành; khoá riêng age không lên máy chủ) vào một DO MỚI; `chuyen` ⇒ đổi
 // định tuyến sang DO mới (DO cũ giữ nguyên để đối chiếu). Nguồn gốc (T63): băm của bản nạp phải khớp một lượt sao lưu ĐẠT của chính đơn vị.
 export async function khoiPhucDonVi(
@@ -150,19 +159,32 @@ export async function khoiPhucDonVi(
   bam: unknown,
   luong: ReadableStream<Uint8Array>,
   chuyen: boolean,
-): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number; so_lieu: SoLieu }> {
+): Promise<
+  | (NapDo & { do_ten: string })
+  | { dang_do?: undefined; do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number; so_lieu: SoLieu }
+> {
   if (!laUuidV7(donVi) || typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) throw new LoiApi('du_lieu_sai', 'Thiếu đơn vị hoặc băm bản sao lưu.');
   const doCu = await doTen(env, donVi);
   const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, bam).first();
   if (nguon === null) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không khớp lượt sao lưu nào của máy chủ.');
-  const doMoi = `${donVi}~kp-${String(Date.now())}`;
+  // Bản này đang nạp dở từ ngày trước (hết phần ghi của ngày) ⇒ nạp tiếp vào đúng DO đó.
+  const doDang = (await env.DB.prepare('SELECT do_ten FROM nap_do WHERE don_vi = ? AND bam = ?').bind(donVi, bam).first<{ do_ten: string }>())?.do_ten;
+  const doMoi = doDang ?? `${donVi}~kp-${String(Date.now())}`;
   let trangThai: TrangThai;
   try {
-    trangThai = await stubDonVi(env, doMoi).nhapSaoLuu(luong, bam, donVi, doMoi);
+    const kq = await stubDonVi(env, doMoi).nhapSaoLuu(luong, bam, donVi, doMoi);
+    if ('dang_do' in kq) {
+      await env.DB.prepare('INSERT OR REPLACE INTO nap_do (don_vi, bam, do_ten, luc) VALUES (?, ?, ?, ?)').bind(donVi, bam, doMoi, Date.now()).run();
+      return { ...kq, do_ten: doMoi };
+    }
+    if (doDang !== undefined) await boNapDo(env, doMoi);
+    trangThai = kq;
   } catch (e) {
     // Chỉ lỗi có chủ đích (tiền tố NAP:) mới thành 400 kèm lý do; lỗi khác (hạ tầng, SQLite) ⇒ 500 không chi tiết.
     const m = e instanceof Error ? /NAP: (.*)$/s.exec(e.message) : null;
     if (m === null) throw e;
+    // Dấu cũ trỏ tới DO đã nạp xong (lần trước xoá dấu bị lỗi) ⇒ bỏ dấu, gửi lại là nạp vào DO mới.
+    if (doDang !== undefined && m[1] === 'DO đích không rỗng') await boNapDo(env, doMoi);
     throw new LoiApi('du_lieu_sai', (m[1] ?? '').slice(0, 200));
   }
   // Đọc số liệu TRƯỚC khi chuyển: lỗi ở đây thì đơn vị chưa bị chuyển, và số liệu là của đúng bản sao lưu (bước dưới ghi thêm nhật ký).
