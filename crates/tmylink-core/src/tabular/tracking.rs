@@ -231,7 +231,7 @@ fn number_cell(d: &Document) -> String {
 }
 
 /// Ô đầu trang/chữ ký do người dùng nhập: bỏ ký tự điều khiển, gộp khoảng trắng, cắt ở [`MAX_HEADING_CHARS`].
-fn clean_heading(s: &str) -> String {
+pub(super) fn clean_heading(s: &str) -> String {
     let s: String = s.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     s.split_whitespace()
         .collect::<Vec<_>>()
