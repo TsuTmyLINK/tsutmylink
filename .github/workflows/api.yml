@@ -1,8 +1,8 @@
 # API đơn vị (ADR-0022, Phase TT1): typecheck, lint, test trong runtime Workers (DO SQLite, D1, R2 cục bộ), cổng cấu hình, dry-run, quét phụ thuộc
 # mỗi PR chạm server/. Deploy tầng 0 (ADR-0003 bộ quy ước) chỉ khi gộp main:
 # - staging: Environment `staging` (chỉ nhánh main), secret CLOUDFLARE_API_TOKEN riêng của CI, VÀ biến repo API_STAGING_DEPLOY_ENABLED=true;
-# - production: Environment `production`, VÀ biến repo API_DEPLOY_ENABLED=true - chỉ bật sau khi bộ quy ước chấp nhận XD-0088 và hạ tầng
-#   production đã dựng (cổng cấu hình từ chối khi database_id / khoá công khai sao lưu còn trống).
+# - production: Environment `production-may-chu` (chủ dự án bấm duyệt từng lượt, chỉ nhánh main), VÀ biến repo API_DEPLOY_ENABLED=true
+#   (cổng cấu hình từ chối khi database_id / khoá công khai sao lưu còn trống).
 # Biến chưa bật ⇒ job deploy bị bỏ qua, không đỏ.
 name: API
 
@@ -19,8 +19,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: api-${{ github.event.pull_request.number || github.ref }}
-  # Không huỷ lần chạy trên main (có thể đang áp migration/deploy).
+  # Trên main mỗi lượt một nhóm: lượt đang chờ người duyệt production không được giữ chân lượt sau. Nhóm của job deploy chống chạy chồng; bước "Dừng nếu main đã có bản mới hơn" chặn lượt cũ.
+  group: api-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -107,6 +107,11 @@ jobs:
           rustup target add wasm32-unknown-unknown
           npm run build:wasm
       - run: node scripts/kiem-cau-hinh.mjs --deploy staging
+      # Lượt cũ (duyệt muộn, chạy lại, Kiểm chậm) không được đè mã mới hơn đã có trên main.
+      - name: Dừng nếu main đã có bản mới hơn
+        run: |
+          git fetch -q --depth=1 origin main
+          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- :/server :/docs/api/quyen.json :/crates/tmylink-attachment :/crates/tmylink-attachment-wasm :/Cargo.toml :/Cargo.lock :/rust-toolchain.toml :/.github/workflows/api.yml || { echo "::error::main đã có bản mới hơn: dùng lượt chạy mới nhất."; exit 1; }
       - name: Áp migration D1 + deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -121,11 +126,11 @@ jobs:
     name: Deploy production
     # Chờ staging (nếu staging bật thì phải xanh trước; staging bị bỏ qua thì vẫn chạy được) - migration production không áp trước staging.
     needs: [kiem, deploy-staging]
-    if: ${{ !failure() && !cancelled() && needs.kiem.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.API_DEPLOY_ENABLED == 'true' }}
+    if: ${{ !failure() && !cancelled() && needs.kiem.result == 'success' && (needs.deploy-staging.result == 'success' || needs.deploy-staging.result == 'skipped') && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.API_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
-      name: production
+      name: production-may-chu
       url: https://api-tmylink.tsumind.com/v1/suc-khoe
     concurrency:
       group: api-deploy-production
@@ -133,16 +138,15 @@ jobs:
     defaults:
       run:
         working-directory: server
-    # Token nhóm Workers + D1 dùng chung với trang quản trị (ADR-0003 bộ quy ước: một token mỗi nhóm quyền). `CLOUDFLARE_API_TOKEN` ở Environment này
-    # là token Pages của website, không có quyền Workers và không được nới.
+    # Token nhóm Workers + D1 dùng chung với trang quản trị (ADR-0003 bộ quy ước: một token mỗi nhóm quyền). Website ở Environment `production`, token khác.
     steps:
       - name: Kiểm secret thuộc đúng tài khoản ghim
         working-directory: .
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADMIN_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Chưa có CLOUDFLARE_ADMIN_API_TOKEN ở Environment production"; exit 1; }
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Chưa có CLOUDFLARE_API_TOKEN ở Environment production-may-chu"; exit 1; }
           [ "$CLOUDFLARE_ACCOUNT_ID" = "$GHIM_ACCOUNT_ID" ] || { echo "::error::Secret thuộc tài khoản khác tài khoản ghim."; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -161,9 +165,14 @@ jobs:
           npm run build:wasm
       - name: Cấu hình đủ để deploy (database_id, khoá công khai sao lưu không trống)
         run: node scripts/kiem-cau-hinh.mjs --deploy production
+      # Lượt cũ (duyệt muộn, chạy lại, Kiểm chậm) không được đè mã mới hơn đã có trên main.
+      - name: Dừng nếu main đã có bản mới hơn
+        run: |
+          git fetch -q --depth=1 origin main
+          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- :/server :/docs/api/quyen.json :/crates/tmylink-attachment :/crates/tmylink-attachment-wasm :/Cargo.toml :/Cargo.lock :/rust-toolchain.toml :/.github/workflows/api.yml || { echo "::error::main đã có bản mới hơn: dùng lượt chạy mới nhất."; exit 1; }
       - name: Áp migration D1 + deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADMIN_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx wrangler d1 migrations apply DB --remote

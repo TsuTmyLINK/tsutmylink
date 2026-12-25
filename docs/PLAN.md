@@ -666,7 +666,7 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 ### Phase QT1 - Nền máy chủ
 
 - [x] `admin/` (SPA) + `admin/worker/` (API), TypeScript `strict`, D1 có migration đánh số, hợp đồng API viết trước - 17/12: `admin/{web,worker,migrations,openapi.yaml}`, migration `0001` (kiểm toán chỉ-thêm có chuỗi băm), `/healthz`
-- [x] Môi trường thử tách production; CI: typecheck, test, lint, quét phụ thuộc; deploy qua GitHub Actions `environment: production`
+- [x] Môi trường thử tách production; CI: typecheck, test, lint, quét phụ thuộc; deploy qua GitHub Actions, Environment `production-may-chu` (từ 26/12)
       - 17/12: D1 + tên miền hai môi trường đã dựng (XD-0076), deploy production qua `admin.yml` (run 49882559830), biến `ADMIN_DEPLOY_ENABLED=true`
 - [x] Header an toàn (CSP chặt, HSTS), `noindex`, log có cấu trúc không chứa bí mật hay dữ liệu cá nhân - 17/12: `worker/tieu-de.ts`, `worker/log.ts` (danh sách trắng trường), test
 - [x] (17/12 nghiệm thu thật cả hai môi trường: không JWT ⇒ 302, Service Token `/healthz` 200, `/` và `/api` 403, `workers.dev`/URL xem trước tắt) Cloudflare Access phủ cả tên miền kể cả `/api`; Worker kiểm JWT của Access trước cả tệp tĩnh (test ca thiếu/sai/hết hạn/không tải được khoá); tắt `workers.dev`, `*.pages.dev`, URL xem trước
@@ -782,8 +782,8 @@ Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (
 
 - [x] Rà độc lập opus toàn luồng (web quản trị → bản phát → app), sửa hết phát hiện mức cao: 25/12/2026 ở `3bb679f`, 0 cao, 5 vừa, 5 thấp; đã sửa hết phần sửa
   được bằng mã, phần còn lại ghi rõ ở THREAT_MODEL T42-T44, T47, T50 (PR #198, `bba03cb`, rà opus 2 lượt)
-- [ ] 👤 Trước bản danh bạ production đầu tiên: sinh CẶP khoá ký (đang dùng + dự phòng ngoại tuyến, runbook `KHOA-KY-DANH-BA.md` mục 3); thêm người duyệt vào
-  Environment `production` trước đơn vị thật đầu tiên (biến `ADMIN_DEPLOY_ENABLED` đã bật)
+- [ ] 👤 Trước bản danh bạ production đầu tiên: sinh CẶP khoá ký (đang dùng + dự phòng ngoại tuyến, runbook `KHOA-KY-DANH-BA.md` mục 3). Người duyệt
+  cho lượt deploy đã có từ 26/12/2026 (Environment `production-may-chu`)
 - [ ] Cập nhật Quyền riêng tư, Điều khoản, trang Bảo mật, hướng dẫn sử dụng (kể cả hướng dẫn cho quản trị viên), An toàn dữ liệu kênh `play`
 - [ ] Nếu đã có người phát hành thứ hai: bật cờ hai người trước bản danh bạ production đầu tiên; chưa có thì ghi rủi ro một người (T38) vào biên bản ra mắt
 - [ ] Production: tạo tài khoản chủ thật (👤 theo ADR-0020: một email quản trị theo quyết định 17/12, mục 2.4; bật 2 bước, làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
@@ -820,7 +820,7 @@ Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (
   lỗi trong lô; kiểm toán nối chuỗi băm, trigger chặn sửa/xoá; 51 test trong runtime Workers)
 - [x] Môi trường staging `api-thu-tmylink` tách hẳn production; giới hạn tần suất (thiết bị, tài khoản, đơn vị); trần thân yêu cầu; tiêu đề
   bảo mật; lỗi không lộ chi tiết (21/12: Worker/DO/D1/R2/namespace riêng; đường `/thu/*` chỉ staging + secret, T62; production chưa dựng)
-- [x] CI: typecheck, lint, test (`vitest` + pool Workers), deploy staging khi gộp `main`, production chỉ qua `environment: production`;
+- [x] CI: typecheck, lint, test (`vitest` + pool Workers), deploy staging khi gộp `main`, production chỉ qua Environment `production-may-chu` (từ 26/12);
   action ghim SHA (21/12: `.github/workflows/api.yml`; deploy staging bật bằng `API_STAGING_DEPLOY_ENABLED` sau khi 👤 cấp token CI vào
   Environment `staging` - runbook `API-HA-TANG.md` mục 2 bước 8; tới lúc đó deploy staging chạy tay từ máy, tầng 1).
   `network-egress.json` khai miền API ⇒ **dời sang TT4** (lúc app gọi API lần đầu): cổng `check-network-egress.sh` chưa có khoá cho API trung

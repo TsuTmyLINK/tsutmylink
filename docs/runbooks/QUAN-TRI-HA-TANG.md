@@ -21,7 +21,7 @@ dùng token rộng hơn cần.
 4. **Service Token giám sát**: policy riêng chỉ cho token này; Worker tự giới hạn token chỉ `GET /healthz` (test `worker.test.ts`).
 5. **D1 migration**: `npx wrangler d1 migrations apply DB --remote` (production) / `--env staging` (thử).
 6. **Deploy thử trước**: `npx wrangler deploy --env staging`; kiểm bằng trình duyệt qua Access + `GET /healthz` bằng Service Token.
-7. **Bật CI**: đặt biến repo `ADMIN_DEPLOY_ENABLED=true`; từ đó gộp `main` tự deploy production qua Environment `production`.
+7. **Bật CI**: đặt biến repo `ADMIN_DEPLOY_ENABLED=true`; từ đó gộp `main` tạo lượt deploy production ở Environment `production-may-chu`, chạy sau khi chủ dự án duyệt (`API-HA-TANG.md` mục 2a).
 
 ### 3a. Danh sách việc Access (ADR-0020, ADR-0037 mục 2.3.1 L3-A/L6-A) - kiểm lại mỗi lần đổi cấu hình, chụp ảnh lưu kèm phiếu
 
