@@ -89,7 +89,8 @@
     "giao_viec": {
       "doi_tuong": "van_ban",
       "truong": ["bo_phan_chu_tri", "nguoi_chu_tri", "bo_phan_phoi_hop", "nguoi_phoi_hop", "lanh_dao_chi_dao", "y_kien_chi_dao", "han_xu_ly", "ket_qua_du_kien"],
-      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] }
+      "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] },
+      "ghi_chu": "Lãnh đạo có danh sách phụ trách: bộ phận chủ trì trước và sau lệnh đều phải trống hoặc trong danh sách khi lệnh chạm bo_phan_chu_tri, nguoi_chu_tri, han_xu_ly, ket_qua_du_kien. Không giành được việc của bộ phận khác."
     },
     "phan_phoi": {
       "doi_tuong": "van_ban",
