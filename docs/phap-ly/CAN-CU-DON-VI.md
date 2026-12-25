@@ -38,7 +38,8 @@ Chưa đưa dữ liệu thật của đơn vị nào lên máy chủ. Có ba đi
 | C. Đơn vị hoặc cấp trên đặt máy chủ trong nước | Đơn vị | Đạt | Không còn | Máy chủ do đơn vị chịu; phải làm thêm bản chạy ngoài Cloudflare (ADR-0022 mục 2.2 "Dời được") |
 | D. Giữ như hiện nay: máy chủ thử chỉ có dữ liệu giả; người dùng thật dùng chế độ Trên máy | Người dùng | Không phát sinh | Không phát sinh | 0 đồng |
 
-**Đề xuất**: giữ D cho tới khi chủ dự án chọn. Hướng B hoặc C tránh được cả hai điểm 1 và 2. Mỗi đơn vị một kho riêng
+**Chủ dự án chọn A ngày 25/12/2026**: TsuMIND vận hành trên Cloudflare; dữ liệu thật chỉ lên khi máy chủ production đã dựng xong. Điểm 1 và 2 vẫn là rủi ro đã biết;
+hướng B hoặc C là đường lui. Mỗi đơn vị một kho riêng
 nên tách được từng đơn vị; app sẽ cần cho phép đổi địa chỉ máy chủ (hiện ghim cố định).
 
 ## 4. Câu hỏi còn để ngỏ (không gửi)
