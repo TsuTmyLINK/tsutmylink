@@ -25,7 +25,7 @@ const datChuDe = () => {
 datChuDe();
 toiHeThong.addEventListener('change', datChuDe);
 
-const TEN_TRANG = 'Quản trị Tsu Tmy LINK';
+const TEN_TRANG = 'Quản trị Tmy LINK';
 function datMoiTruong(mt: string): void {
   const thu = mt !== 'production';
   dai.hidden = !thu;

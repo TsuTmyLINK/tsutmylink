@@ -1,4 +1,4 @@
-# C6 - Ký mã Windows (SignPath Foundation) - Tsu Tmy LINK
+# C6 - Ký mã Windows (SignPath Foundation) - Tmy LINK
 
 > `CERTIFICATION.md` C6 (chỉ SignPath Foundation, 0 đồng) + `DISTRIBUTION_TRUST.md` mục 1.1. Lập 04/12/2026 (P8 M7).
 > Trạng thái: **`không áp dụng`** - chủ dự án chốt 04/12/2026: giấy phép độc quyền TsuMIND (tệp `LICENSE`, không OSI ⇒ không đủ

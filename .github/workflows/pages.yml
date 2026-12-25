@@ -34,7 +34,7 @@ jobs:
             cat > "$RUNNER_TEMP/site/$f" <<HTML
           <!doctype html>
           <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>Đã chuyển tới Tsu Tmy LINK</title><meta name="robots" content="noindex">
+          <title>Đã chuyển tới Tmy LINK</title><meta name="robots" content="noindex">
           <link rel="canonical" href="$dich"><meta http-equiv="refresh" content="0; url=$dich"></head>
           <body><p>Trang này đã chuyển tới <a href="$dich">tmylink.tsumind.com</a>.</p></body></html>
           HTML

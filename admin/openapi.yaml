@@ -2,7 +2,7 @@
 # Phần tài khoản/quyền (QT2) và danh bạ (QT3) thêm vào đây TRƯỚC khi viết mã tương ứng. Mặc định từ chối: đường không khai ở đây trả 404.
 openapi: 3.1.0
 info:
-  title: Quản trị Tsu Tmy LINK
+  title: Quản trị Tmy LINK
   version: 0.6.0
 servers:
   - url: https://quantri-tmylink.tsumind.com

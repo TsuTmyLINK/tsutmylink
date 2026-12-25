@@ -169,7 +169,7 @@ void main() {
     p.updater.events!.add(UpdateProgressEvent(_pkgSize, _pkgSize, _pkg));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Cần cho phép Tsu Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.'), findsOneWidget);
+    expect(find.text('Cần cho phép Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.'), findsOneWidget);
   });
 
   testWidgets('Play ⇒ không tải, mở In-App Updates; cửa hàng chưa có bản ⇒ câu riêng', (tester) async {

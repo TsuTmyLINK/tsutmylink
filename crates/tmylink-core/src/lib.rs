@@ -1,4 +1,4 @@
-//! Lõi nghiệp vụ Tsu Tmy LINK (ADR-0001, ADR-0004).
+//! Lõi nghiệp vụ Tmy LINK (ADR-0001, ADR-0004).
 //!
 //! - [`store::Store`]: CSDL trên thiết bị, mã hoá SQLCipher v4 (SQLite3MC), khoá 256-bit từ [`key::KeyProvider`].
 //! - [`model`]: lược đồ v1 - đơn vị, nhóm, hệ thống, văn bản, nhắc việc, ghi chú, cài đặt, nhật ký thao tác.

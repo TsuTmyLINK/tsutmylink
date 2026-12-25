@@ -1,4 +1,4 @@
-//! Lõi đồng bộ thời gian thực chế độ Đơn vị của Tsu Tmy LINK (ADR-0022, Phase TT3; giao thức `docs/api/dong-bo.md`).
+//! Lõi đồng bộ thời gian thực chế độ Đơn vị của Tmy LINK (ADR-0022, Phase TT3; giao thức `docs/api/dong-bo.md`).
 //!
 //! - [`thong_diep`]: bộ đọc chặt mọi thông điệp từ máy chủ (fuzz `sync_message`) + bộ dựng thông điệp gửi lên.
 //! - [`ban_dem`]: bản đệm SQLCipher riêng của chế độ Đơn vị + hàng đợi lệnh bền (gửi lại cùng `khoa` ⇒ không áp hai lần).

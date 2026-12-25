@@ -1,4 +1,4 @@
-# C5 - winget-pkgs / Scoop - Tsu Tmy LINK
+# C5 - winget-pkgs / Scoop - Tmy LINK
 
 > `CERTIFICATION.md` C5 (0 đồng, agent/CI) + `PACKAGING.md` v1.4.0. Giá trị lấy từ [`docs/store/IDENTITY.md`](../store/IDENTITY.md).
 > Lập 04/12/2026 (P8 M7). Trạng thái: **chưa** - kênh chỉ công bố SAU bản phát hành đầu (M8) và sau khi 👤 duyệt mã winget.
@@ -38,7 +38,7 @@ LocalManifestFiles`), sau đó mở PR vào `microsoft/winget-pkgs` từ fork c�
 | Trường | Giá trị |
 | --- | --- |
 | Tên gói | `tsutmylink` (chốt, chủ dự án duyệt 04/12/2026) |
-| Tệp | `tsutmylink_<V>_windows-x64-portable.zip` (thư mục Release ở gốc zip), `bin: tmylink.exe`, lối tắt `Tsu Tmy LINK` |
+| Tệp | `tsutmylink_<V>_windows-x64-portable.zip` (thư mục Release ở gốc zip), `bin: tmylink.exe`, lối tắt `Tmy LINK` |
 | Dữ liệu | `%APPDATA%\TsuMIND\Tsu Tmy LINK` - ngoài thư mục Scoop nên không cần `persist`, `scoop update` không mất dữ liệu |
 | `checkver` / `autoupdate` | API `releases/latest` của `TsuTmyLINK/tsutmylink`; hash lấy từ `SHA256SUMS.txt` của Release |
 | Lệnh người dùng | `scoop bucket add tsumind https://github.com/tsumind-org/scoop-bucket` rồi `scoop install tsumind/tsutmylink` |

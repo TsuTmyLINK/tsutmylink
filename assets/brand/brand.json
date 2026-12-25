@@ -1,7 +1,7 @@
 {
   "_ghi_chu": "Cấu hình dây chuyền nhận diện (site/scripts/brand-assets.mjs, BRAND_ASSETS mục 15 + 15.1). Đổi logo: sửa SVG ở source/, cập nhật sha256, chạy `node site/scripts/brand-assets.mjs`. CI chạy với --check.",
   "id": "tmylink",
-  "name": "Tsu Tmy LINK",
+  "name": "Tmy LINK",
   "sources": {
     "dark": {
       "file": "tmylink-logo.svg",

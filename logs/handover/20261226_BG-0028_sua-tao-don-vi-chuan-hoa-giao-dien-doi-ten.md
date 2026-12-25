@@ -73,6 +73,9 @@ Cả hai ảnh hưởng MỌI thao tác nhạy, không riêng tạo đơn vị. 
   chỉ đóng khi đã xong. Đăng nhập lại bằng tài khoản khác thì dừng. Test: `admin/test/thao-tac-nhay.test.ts`.
 - Chưa thử với Cloudflare Access thật (cần người đăng nhập). Địa chỉ trang ghi thẻ và đơn vị đang mở: để ở CN3 như kế hoạch.
 
+**CN2 (26/12)** - đổi tên hiển thị thành "Tmy LINK", ADR-0027. Dữ liệu và bản đã cài không dời chỗ. CI Windows nâng cấp thử từ bản `26.12.2301`. Tên mới tới người dùng ở lần
+phát hành kế (CN6); website và trang quản trị có ngay khi triển khai.
+
 ## Bài học rút ra
 
 - AKB `LES-20261226-0225-1781` (Environment có người duyệt và concurrency).

@@ -98,11 +98,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "TsuMIND" "\0"
-            VALUE "FileDescription", "Tsu Tmy LINK" "\0"
+            VALUE "FileDescription", "Tmy LINK" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "tmylink" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 TsuMIND. All rights reserved." "\0"
             VALUE "OriginalFilename", "tmylink.exe" "\0"
+            // KHÔNG đổi ProductName: path_provider ghép CompanyName + ProductName thành thư mục dữ liệu (ADR-0027).
             VALUE "ProductName", "Tsu Tmy LINK" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

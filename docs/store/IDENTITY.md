@@ -1,4 +1,4 @@
-# Sổ định danh - Tsu Tmy LINK
+# Sổ định danh - Tmy LINK
 
 > Một nguồn cho mọi biểu mẫu cửa hàng/kênh (`STORE_SUBMISSION.md` mục 1.1 bộ quy ước). Hồ sơ `docs/certification/*.md` và
 > `docs/store/*.md` CHỈ lấy giá trị từ đây; mã (`packaging/package.json`, `AppxManifest.xml.in`, Gradle) phải khớp. Lệch ⇒ sửa nguồn
@@ -6,7 +6,7 @@
 
 | Khoá | Giá trị | Nguồn trong mã | Trạng thái |
 | --- | --- | --- | --- |
-| Tên hiển thị vi / en | `Tsu Tmy LINK` / `Tsu Tmy LINK` (12 ký tự) | `packaging/package.json` `msix.displayName`, NSIS `PRODUCT` | chốt (website P10) |
+| Tên hiển thị vi / en | `Tmy LINK` / `Tmy LINK` (8 ký tự; đổi 26/12/2026, ADR-0027) | `packaging/package.json` `msix.displayName`, NSIS `PRODUCT` | chốt (website P10) |
 | Mô tả ngắn vi (≤ 80) | `Danh bạ, sổ văn bản, nhắc việc cho đơn vị - mã hoá, chỉ trên thiết bị` (69) | - | đề xuất |
 | Mô tả ngắn en (≤ 80) | bỏ - sản phẩm chỉ tiếng Việt (ADR-0021) | - | bỏ 05/12 |
 | Mô tả một dòng (winget/Scoop, ≤ 256) | `packaging/package.json` `description.vi` / `.en` | `packaging/package.json` | chốt |

@@ -1,6 +1,6 @@
 [package]
 name = "tmylink-core"
-description = "Lõi nghiệp vụ Tsu Tmy LINK: dữ liệu mã hoá trên thiết bị, HLC + bia mộ, tìm kiếm tiếng Việt"
+description = "Lõi nghiệp vụ Tmy LINK: dữ liệu mã hoá trên thiết bị, HLC + bia mộ, tìm kiếm tiếng Việt"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

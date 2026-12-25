@@ -15,7 +15,7 @@ export interface KenhCai {
 }
 
 export { SITE, TRANG_CHU };
-export const SAN_PHAM = 'Tsu Tmy LINK';
+export const SAN_PHAM = 'Tmy LINK';
 export const EMAIL_BAO_MAT = 'security@tsumind.com';
 
 /**

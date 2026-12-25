@@ -1,6 +1,6 @@
 [package]
 name = "tmylink-link"
-description = "Đồng bộ TsuLink của Tsu Tmy LINK: RowStore trên kho mã hoá của lõi (ADR-0008)"
+description = "Đồng bộ TsuLink của Tmy LINK: RowStore trên kho mã hoá của lõi (ADR-0008)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

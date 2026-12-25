@@ -122,7 +122,7 @@ void main() {
     final p = FakePlatform();
     await p.storage.write(SecretKeys.pinVerifier, 'fake\$2468');
     await pumpApp(tester, platform: p);
-    expect(find.text('Tsu Tmy LINK đang khoá'), findsOneWidget);
+    expect(find.text('Tmy LINK đang khoá'), findsOneWidget);
     // Danh bạ phía sau bị loại khỏi cây ngữ nghĩa.
     expect(find.bySemanticsLabel(RegExp('Mở .* trong trình duyệt')), findsNothing);
     await tester.enterText(find.byKey(const ValueKey('lock-pin-field')), '1111');
@@ -132,7 +132,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('lock-pin-field')), '2468');
     await tester.tap(find.text('Mở khoá'));
     await tester.pumpAndSettle();
-    expect(find.text('Tsu Tmy LINK đang khoá'), findsNothing);
+    expect(find.text('Tmy LINK đang khoá'), findsNothing);
     expect(find.text('Danh bạ hệ thống'), findsOneWidget);
   });
 
@@ -159,7 +159,7 @@ void main() {
     expect(find.text('Khoá ngay'), findsOneWidget);
     await tester.tap(find.text('Khoá ngay'));
     await tester.pumpAndSettle();
-    expect(find.text('Tsu Tmy LINK đang khoá'), findsOneWidget);
+    expect(find.text('Tmy LINK đang khoá'), findsOneWidget);
   });
 
   testWidgets('cài đặt: tắt khoá phải xác nhận; sinh trắc chỉ hiện khi máy hỗ trợ', (tester) async {

@@ -1,7 +1,7 @@
 [package]
 # Tên có gạch DƯỚI: cargokit lấy `package.name` làm tên thư viện cần chép vào app (bẫy tsulink/sound-db 01/12/2026).
 name = "tmylink_ffi"
-description = "Cầu Rust ↔ Flutter của Tsu Tmy LINK (flutter_rust_bridge): kho, danh bạ, gói cấu hình, khoá app"
+description = "Cầu Rust ↔ Flutter của Tmy LINK (flutter_rust_bridge): kho, danh bạ, gói cấu hình, khoá app"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

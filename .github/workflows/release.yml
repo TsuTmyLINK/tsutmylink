@@ -1,4 +1,4 @@
-# Tsu Tmy LINK: phát hành Windows x64 + Android (P9, ADR-0012) khi đẩy thẻ `vYY.M.DDNN` (hoặc `-beta.N`/`-rc.N` ⇒ Pre-release) - P8 M6.
+# Tmy LINK: phát hành Windows x64 + Android (P9, ADR-0012) khi đẩy thẻ `vYY.M.DDNN` (hoặc `-beta.N`/`-rc.N` ⇒ Pre-release) - P8 M6.
 # Chuẩn: VERSIONING.md 2.2, PACKAGING.md 4 + 7, DISTRIBUTION_TRUST.md 1.1 + 2, APP_INTEGRITY.md 8.1, ADR-0009 bộ quy ước (Windows
 # chỉ x64 - KHÔNG job ARM64/Linux/macOS). Android: APK `-arm64`/`-universal` kênh github lên Release; AAB kênh play chỉ là artifact 30
 # ngày (Play Console sau 25/12/2026 - DP-0010), chỉ dựng khi đã có khoá upload.
@@ -344,7 +344,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<EOF
-          Tsu Tmy LINK $V - danh bạ, sổ văn bản, nhắc việc, giám sát truy cập cho đơn vị. Dữ liệu mã hoá, chỉ nằm trên thiết bị.
+          Tmy LINK $V - danh bạ, sổ văn bản, nhắc việc, giám sát truy cập cho đơn vị. Dữ liệu mã hoá, chỉ nằm trên thiết bị.
 
           **Tải về (Windows 10/11 x64; Windows 11 ARM chạy bản x64)**
           - \`tsutmylink_${V}_windows-x64-setup.exe\` - bộ cài theo người dùng, không cần quyền quản trị.
@@ -353,7 +353,7 @@ jobs:
           **Tải về (Android 8.0 trở lên)**
           - \`tsutmylink_${V}_android-arm64.apk\` - hầu hết điện thoại đời mới.
           - \`tsutmylink_${V}_android-universal.apk\` - máy 32-bit, máy ảo, khi không chắc chọn tệp nào.
-          Bản APK ký bằng khoá riêng của Tsu Tmy LINK, khác bản trên Google Play - hai bản KHÔNG cập nhật chéo được; đã cài từ đâu thì cập
+          Bản APK ký bằng khoá riêng của Tmy LINK, khác bản trên Google Play - hai bản KHÔNG cập nhật chéo được; đã cài từ đâu thì cập
           nhật từ đó (app tự làm bằng nút **Cập nhật ngay**).
 
           **Kiểm chứng tệp tải về**
@@ -369,6 +369,6 @@ jobs:
           sed -i 's/^          //' notes.md
           # Chưa có khoá APK (bản chỉ Windows) ⇒ bỏ đoạn tải Android.
           ls dist/*_android-arm64.apk >/dev/null 2>&1 || sed -i '/^\*\*Tải về (Android/,/^$/d' notes.md
-          args=(--draft --title "Tsu Tmy LINK $V" --notes-file notes.md --verify-tag)
+          args=(--draft --title "Tmy LINK $V" --notes-file notes.md --verify-tag)
           [ "$PRE" = true ] && args+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${args[@]}"

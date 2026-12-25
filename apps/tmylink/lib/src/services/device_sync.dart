@@ -152,7 +152,7 @@ final class RustDeviceSync implements DeviceSync {
 String deviceAlias() {
   final h = Platform.localHostname.trim();
   if (h.isNotEmpty && h != 'localhost') return h;
-  return Platform.isAndroid ? 'Android' : 'Tsu Tmy LINK';
+  return Platform.isAndroid ? 'Android' : 'Tmy LINK';
 }
 
 /// Vân tay rút gọn để hai người đối chiếu bằng mắt: 4 nhóm đầu, vd. `AB12 CD34 EF56 7890`.

@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Tsu Tmy LINK - API đơn vị
+  title: Tmy LINK - API đơn vị
   version: "1"
   description: >-
     API của hệ thống tập trung theo đơn vị (ADR-0022). Ngữ nghĩa đầy đủ (lệnh, xung đột, thu hồi, nhắc, mã lỗi) ở docs/api/dong-bo.md;

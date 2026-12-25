@@ -4,7 +4,7 @@ name: Kenh phat hanh
 # tsumind.com CHỈ khi kênh đã có bản để tải. Cấu hình nằm ở app-integrity.json ("product", "channels", "version_raise"). Chạy lại bao nhiêu
 # lần cũng an toàn (bản kê đã đủ thì bỏ qua, không gọi máy chủ).
 #
-# Riêng Tsu Tmy LINK (khác mẫu): KHÔNG có job `nang-latest` trong release.yml. Release ở đó luôn là NHÁP - chủ dự án quét VirusTotal rồi
+# Riêng Tmy LINK (khác mẫu): KHÔNG có job `nang-latest` trong release.yml. Release ở đó luôn là NHÁP - chủ dự án quét VirusTotal rồi
 # tự công bố bằng tài khoản người (P8 M8; DISTRIBUTION_TRUST 3), nên sự kiện `release: published` dưới đây CÓ kích hoạt (giới hạn "Release
 # do GITHUB_TOKEN xuất bản không kích hoạt" không áp dụng). Job trong release.yml chỉ gặp trang nháp (404 ⇒ download_unverified, mục 2.1.2
 # điểm 4) - vô ích. Lịch 6 giờ bù lượt lỗi và nâng scoop/winget khi bucket/winget-pkgs có bản sau. Kênh play: pipeline Play tự xác nhận.

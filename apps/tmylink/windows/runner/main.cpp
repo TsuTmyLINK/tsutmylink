@@ -22,7 +22,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // `--tray`: Windows mở app lúc đăng nhập (autostart.h) - ẩn ở khay, và không làm hiện cửa sổ của bản đang chạy.
   const bool start_hidden = std::find(command_line_arguments.begin(), command_line_arguments.end(), "--tray") !=
                             command_line_arguments.end();
-  if (!ClaimSingleInstance(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Tsu Tmy LINK", !start_hidden)) {
+  if (!ClaimSingleInstance(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Tmy LINK", !start_hidden)) {
     return EXIT_SUCCESS;
   }
 
@@ -37,7 +37,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project, start_hidden);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"Tsu Tmy LINK", origin, size)) {
+  if (!window.Create(L"Tmy LINK", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

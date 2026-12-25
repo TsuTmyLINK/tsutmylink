@@ -24,7 +24,7 @@ function duyet(thuMuc) {
 function kiemTra(tep, html) {
   const ten = tep.slice(dist.length);
   const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
-  if (!/^(.+ - )?Tsu Tmy LINK \| TsuMIND$/.test(title)) loi.push(`${ten}: title sai khuôn: ${title}`);
+  if (!/^(.+ - )?Tmy LINK \| TsuMIND$/.test(title)) loi.push(`${ten}: title sai khuôn: ${title}`);
   if (!html.includes('<meta property="og:site_name" content="TsuMIND">')) loi.push(`${ten}: thiếu og:site_name TsuMIND`);
   if (!html.includes(`<link rel="canonical" href="${SITE}/`)) loi.push(`${ten}: thiếu canonical`);
   const mota = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '';
@@ -63,7 +63,7 @@ function kiemTra(tep, html) {
     else {
       try {
         const d = JSON.parse(ld[0]);
-        if (d['@type'] !== 'SoftwareApplication' || d.name !== 'Tsu Tmy LINK' || d.url !== `${SITE}${ten.replace('index.html', '')}`) loi.push(`${ten}: JSON-LD sai @type/name/url`);
+        if (d['@type'] !== 'SoftwareApplication' || d.name !== 'Tmy LINK' || d.url !== `${SITE}${ten.replace('index.html', '')}`) loi.push(`${ten}: JSON-LD sai @type/name/url`);
         if (d.image && !existsSync(join(dist, new URL(d.image).pathname))) loi.push(`${ten}: JSON-LD image không có trong dist: ${d.image}`);
       } catch (e) { loi.push(`${ten}: JSON-LD không phải JSON hợp lệ (${e.message})`); }
       if (ld[0].includes('<')) loi.push(`${ten}: JSON-LD có ký tự < chưa thoát`);

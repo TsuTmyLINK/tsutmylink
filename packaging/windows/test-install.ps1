@@ -8,14 +8,17 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)] [string] $Setup,
-  [Parameter(Mandatory)] [string] $Version
+  [Parameter(Mandatory)] [string] $Version,
+  # Bộ cài THẬT của bản phát hành gần nhất trước khi đổi tên (ADR-0027): kiểm nâng cấp giữ dữ liệu, chỗ cài, lối tắt.
+  [string] $OldSetup = ''
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TsuTmyLINK'
 $dir = Join-Path $env:LOCALAPPDATA 'Programs\TsuMIND\Tsu Tmy LINK'
-$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'TsuMIND\Tsu Tmy LINK.lnk'
+$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'TsuMIND\Tmy LINK.lnk'
+$lnkTenCu = Join-Path ([Environment]::GetFolderPath('Programs')) 'TsuMIND\Tsu Tmy LINK.lnk'
 # Dữ liệu người dùng giả lập: gỡ cài đặt phải giữ nguyên (ADR-0008).
 $data = Join-Path $env:APPDATA 'TsuMIND\Tsu Tmy LINK'
 $canary = Join-Path $data 'kiem-cai-giu-lai.txt'
@@ -38,7 +41,7 @@ foreach ($f in @($exe, (Join-Path $dir 'flutter_windows.dll'), (Join-Path $dir '
   if (-not (Test-Path $f)) { throw "Thiếu sau khi cài: $f" }
 }
 $reg = Get-ItemProperty $key
-if ($reg.DisplayVersion -ne $Version -or $reg.Publisher -ne 'TsuMIND' -or $reg.DisplayName -ne 'Tsu Tmy LINK') {
+if ($reg.DisplayVersion -ne $Version -or $reg.Publisher -ne 'TsuMIND' -or $reg.DisplayName -ne 'Tmy LINK') {
   throw "Khoá gỡ cài đặt sai: $($reg.DisplayName) / $($reg.DisplayVersion) / $($reg.Publisher)"
 }
 if ($reg.InstallLocation -ne $dir) { throw "InstallLocation sai: $($reg.InstallLocation)" }
@@ -107,7 +110,7 @@ $setupPath = (Resolve-Path $Setup).Path
 $dir = Join-Path $env:LOCALAPPDATA 'Programs\Tsu Tmy LINK' # chỗ cài của bản 26.12.0401 - cập nhật phải giữ nguyên chỗ
 $exe = Join-Path $dir 'tmylink.exe'
 $old = '26.1.0101'
-$oldLnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Tsu Tmy LINK.lnk'
+$oldLnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Tsu Tmy LINK.lnk' # ten-cu: lối tắt của bản đầu ở gốc Start Menu
 
 function Get-App { Get-Process -Name tmylink -ErrorAction SilentlyContinue }
 function Stop-App {
@@ -173,4 +176,48 @@ Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wai
 Wait-Until { -not (Test-Path $key) } 60 'gỡ bản vừa cập nhật'
 if (-not (Test-Path $canary)) { throw "Cập nhật/gỡ đã xoá dữ liệu người dùng: $data" }
 Remove-Item -Force $canary
+
+# ---- Nâng cấp từ bản đã phát hành trước khi đổi tên (ADR-0027) ----
+if ($OldSetup) {
+  # Phần này XOÁ thư mục dữ liệu của app để bản cũ tạo kho mới: chỉ chạy trên runner CI, không bao giờ trên máy có người dùng.
+  if ($env:GITHUB_ACTIONS -ne 'true') { throw '-OldSetup chỉ dùng trên GitHub Actions (xoá thư mục dữ liệu)' }
+  Write-Host "== Nâng cấp từ bản đã phát hành: $OldSetup"
+  $dir = Join-Path $env:LOCALAPPDATA 'Programs\TsuMIND\Tsu Tmy LINK'
+  $exe = Join-Path $dir 'tmylink.exe'
+  $db = Join-Path $data 'tmylink.db'
+  $p = Start-Process -FilePath (Resolve-Path $OldSetup).Path -ArgumentList '/S' -Wait -PassThru
+  if ($p.ExitCode -ne 0 -or -not (Test-Path $exe)) { throw "Cài bản cũ lỗi (mã $($p.ExitCode))" }
+  if (-not (Test-Path $lnkTenCu)) { throw 'Bản cũ không tạo lối tắt mang tên cũ: bài kiểm này không còn đúng' }
+  Remove-Item -Recurse -Force $data -ErrorAction SilentlyContinue
+  $first = Start-Process -FilePath $exe -PassThru
+  Wait-Until { $first.Refresh(); $first.MainWindowHandle -ne 0 } 60 'cửa sổ bản cũ'
+  if ($first.MainWindowTitle -ne 'Tsu Tmy LINK') { throw "Tiêu đề bản cũ: $($first.MainWindowTitle)" } # ten-cu
+  Wait-Until { Test-Path $db } 60 'bản cũ tạo kho dữ liệu'
+  Start-Sleep -Seconds 5
+  $taoLuc = (Get-Item $db).CreationTimeUtc
+  # Phiên bản trong pubspec có thể bằng bản đã phát hành ⇒ hạ số đã ghi để bộ cài không từ chối.
+  Set-ItemProperty $key DisplayVersion $old
+  # Cập nhật khi bản cũ ĐANG CHẠY: bộ cài mới phải thấy cửa sổ mang tiêu đề cũ và chờ.
+  $u = Start-Update
+  Start-Sleep -Seconds 5
+  if ($u.HasExited) { throw "Bộ cài mới không thấy bản cũ đang chạy (mã $($u.ExitCode))" }
+  Stop-App
+  Wait-Setup $u 0 'nâng cấp từ bản đã phát hành'
+  Wait-Until { @(Get-App).Count -gt 0 } 30 'app mở lại sau nâng cấp'
+  $moi = Get-App | Select-Object -First 1
+  Wait-Until { $moi.Refresh(); $moi.MainWindowHandle -ne 0 } 60 'cửa sổ bản mới'
+  if ($moi.MainWindowTitle -ne 'Tmy LINK') { throw "Tiêu đề bản mới: $($moi.MainWindowTitle)" }
+  Start-Sleep -Seconds 5
+  if (-not (Test-Path $db) -or (Get-Item $db).CreationTimeUtc -ne $taoLuc) { throw 'Kho dữ liệu của bản cũ không còn nguyên' }
+  $khac = @(Get-ChildItem (Join-Path $env:APPDATA 'TsuMIND') -Directory | Where-Object Name -ne 'Tsu Tmy LINK') # ten-cu
+  if ($khac.Count -ne 0) { throw "App mới mở kho ở chỗ khác: $($khac.FullName -join ', ')" }
+  $reg = Get-ItemProperty $key
+  if ($reg.InstallLocation -ne $dir -or $reg.DisplayName -ne 'Tmy LINK' -or $reg.DisplayVersion -ne $Version) { throw "Sau nâng cấp: $($reg.InstallLocation) / $($reg.DisplayName) / $($reg.DisplayVersion)" }
+  if ((Test-Path $lnkTenCu) -or -not (Test-Path $lnk)) { throw 'Lối tắt mang tên cũ chưa được thay' }
+  Assert-NoLeftover
+  Stop-App
+  Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+  Wait-Until { -not (Test-Path $key) } 60 'gỡ sau nâng cấp'
+  if (-not (Test-Path $db)) { throw 'Gỡ cài đặt đã xoá kho dữ liệu' }
+}
 Write-Host 'Kiểm cài thật ĐẠT: cài, chạy, cập nhật một chạm, gỡ sạch, giữ dữ liệu người dùng.'

@@ -13,7 +13,7 @@ use serde_json::json;
 use tmylink_core::pack::{self, PackError, Payload, SigningKey, VerifiedPack, Zeroizing};
 
 #[derive(Parser)]
-#[command(name = "tmylink-cli", version, about = "Công cụ dòng lệnh Tsu Tmy LINK")]
+#[command(name = "tmylink-cli", version, about = "Công cụ dòng lệnh Tmy LINK")]
 struct Cli {
     #[command(subcommand)]
     cmd: Top,

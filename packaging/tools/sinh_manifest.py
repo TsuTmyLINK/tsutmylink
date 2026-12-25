@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sinh manifest winget + Scoop của Tsu Tmy LINK từ `packaging/package.json` và tệp phát hành THẬT (P8 M7).
+"""Sinh manifest winget + Scoop của Tmy LINK từ `packaging/package.json` và tệp phát hành THẬT (P8 M7).
 
     python3 -I packaging/tools/sinh_manifest.py --version 26.12.0401 --dist dist --out dist/kenh
 

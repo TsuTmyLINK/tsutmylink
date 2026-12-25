@@ -1,4 +1,4 @@
-# Phát hành Windows - Tsu Tmy LINK
+# Phát hành Windows - Tmy LINK
 
 > P8 M6. Chuẩn: `VERSIONING.md` 2.2, `PACKAGING.md` 3-7, `DISTRIBUTION_TRUST.md` 1.1 + 2, `APP_INTEGRITY.md` 8.1, ADR-0009 bộ quy ước
 > (Windows chỉ **x64**). Nguồn khai báo duy nhất: `packaging/package.json`.

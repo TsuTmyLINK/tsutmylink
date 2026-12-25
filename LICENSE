@@ -4,7 +4,7 @@ Mã nguồn, tài liệu, hình ảnh và mọi tài nguyên trong kho này là 
 minh bạch và kiểm chứng (đối chiếu bản dựng, SBOM, chứng thực nguồn gốc), KHÔNG cấp giấy phép sao chép, sửa đổi,
 phân phối lại hay dùng mã nguồn cho mục đích khác khi chưa có văn bản đồng ý của TsuMIND.
 
-Người dùng được cài đặt và sử dụng bản phát hành chính thức của Tsu Tmy LINK (GitHub Releases, Microsoft Store,
+Người dùng được cài đặt và sử dụng bản phát hành chính thức của Tmy LINK (GitHub Releases, Microsoft Store,
 winget, Scoop) theo điều khoản tại https://tmylink.tsumind.com/terms/.
 
 Các thành phần của bên thứ ba (thư mục third_party/, phụ thuộc trong Cargo.lock và apps/tmylink/pubspec.lock) thuộc

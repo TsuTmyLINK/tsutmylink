@@ -1260,10 +1260,10 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 ### Phase CN2 - Đổi tên hiển thị "Tsu Tmy LINK" thành "Tmy LINK"
 
-- [ ] ADR đổi tên: đổi những gì, giữ những gì (danh sách ở `BG-0028` mục 4)
-- [ ] App, trang quản trị, website, bộ cài, bản kê, bản sao thương hiệu (`docs/brand`, ảnh mạng xã hội), tài liệu đang dùng, pháp lý, mẫu cửa hàng
-- [ ] Windows: dữ liệu và bản đã cài còn nguyên sau cập nhật; test nâng cấp từ bản đã phát hành gần nhất. Android: chỉ đổi nhãn
-- [ ] Cổng kiểm chặn tên cũ quay lại (trừ danh sách giữ có lý do)
+- [x] ADR-0027: đổi những gì, giữ những gì. `ProductName` và thư mục trên máy người dùng giữ tên cũ, vì Windows lấy chúng làm đường dẫn dữ liệu
+- [x] App, trang quản trị, website, bộ cài, bản kê, logo và ảnh chia sẻ, tài liệu đang dùng, pháp lý, mẫu cửa hàng
+- [x] Windows: bộ cài và app nhận ra bản cũ đang chạy theo cả hai tiêu đề; CI nâng cấp từ bản phát hành thật `26.12.2301`, kiểm kho dữ liệu, chỗ cài, lối tắt. Android: chỉ đổi nhãn
+- [x] Cổng `scripts/kiem-ten-san-pham.py` trong CI chặn tên cũ quay lại (trừ danh sách giữ có lý do)
 - [ ] Phiếu `WEB` cho website chính; phiếu `HD` cho bộ quy ước (tên sản phẩm trong danh mục thương hiệu)
 
 **Nghiệm thu**: không còn tên cũ trên giao diện nào; nâng cấp trên Windows giữ đủ dữ liệu. **Mô hình**: Opus cho phần đường dữ liệu.

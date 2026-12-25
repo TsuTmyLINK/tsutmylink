@@ -3,6 +3,8 @@
 namespace {
 
 constexpr wchar_t kMutexName[] = L"Local\\TsuMIND.TmyLINK.Instance";
+// Tiêu đề của bản phát hành trước ADR-0027: người dùng còn có thể đang chạy bản đó (vd. bản portable) khi mở bản này.
+constexpr wchar_t kOldTitle[] = L"Tsu Tmy LINK";  // ten-cu
 constexpr DWORD kStepMs = 200;
 constexpr UINT kAckTimeoutMs = 2000;
 constexpr ULONGLONG kMaxWaitMs = 15000;       // bản kia không có cửa sổ (đang mở hoặc đang thoát)
@@ -29,7 +31,8 @@ bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool
   ULONGLONG start = ::GetTickCount64();
   bool has_window = false;
   while (::GetTickCount64() - start < (has_window ? kMaxWaitWindowMs : kMaxWaitMs)) {
-    const HWND window = ::FindWindowW(window_class, title);
+    HWND window = ::FindWindowW(window_class, title);
+    if (!window) window = ::FindWindowW(window_class, kOldTitle);
     // Cửa sổ vừa mất: bản kia đang thoát ⇒ tính lại hạn chờ để kịp nhận mutex.
     if (has_window && !window) start = ::GetTickCount64();
     has_window = window != nullptr;
@@ -59,8 +62,8 @@ bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool
   if (has_window) {
     // Mở bản hai lúc này là hai bộ đồng bộ trên cùng kho ⇒ nói rõ cho người dùng thay vì tự mở.
     ::MessageBoxW(nullptr,
-                  L"Tsu Tmy LINK đang chạy nhưng không phản hồi.\n\nMở Trình quản lý Tác vụ (Ctrl+Shift+Esc), kết thúc "
-                  L"Tsu Tmy LINK rồi mở lại app.",
+                  L"Tmy LINK đang chạy nhưng không phản hồi.\n\nMở Trình quản lý Tác vụ (Ctrl+Shift+Esc), kết thúc "
+                  L"Tmy LINK rồi mở lại app.",
                   title, MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
     return false;
   }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Dây chuyền nhận diện Tsu Tmy LINK (BRAND_ASSETS mục 15 + 15.1, phiếu HD-0127) - MỘT lệnh sinh mọi logo / icon / favicon của
+ * Dây chuyền nhận diện Tmy LINK (BRAND_ASSETS mục 15 + 15.1, phiếu HD-0127) - MỘT lệnh sinh mọi logo / icon / favicon của
  * website và app từ logo VECTOR `assets/brand/source/tmylink-logo{,-light}.svg`. Đổi logo = sửa SVG + `brand.json` + chạy lại.
  *
  *   (cd site && npm ci)                          # một lần: dùng sharp đã ghim của website

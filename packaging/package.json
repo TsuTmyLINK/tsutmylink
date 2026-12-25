@@ -33,7 +33,7 @@
       "file": "tsutmylink_{version}_windows-x64-portable.zip",
       "kind": "portable",
       "bin": "tmylink.exe",
-      "shortcut": "Tsu Tmy LINK"
+      "shortcut": "Tmy LINK"
     },
     "android-arm64": {
       "file": "tsutmylink_{version}_android-arm64.apk",
@@ -53,7 +53,7 @@
     "identityName": "TsuMIND.TsuTmyLINK",
     "publisher": "CN=73A4CFD0-5AA5-4866-B790-5964A41C0691",
     "publisherDisplayName": "TsuMIND",
-    "displayName": "Tsu Tmy LINK",
+    "displayName": "Tmy LINK",
     "minVersion": "10.0.19041.0",
     "maxVersionTested": "10.0.26100.0"
   },

@@ -1,4 +1,4 @@
-# Bộ nhận diện Tsu Tmy LINK
+# Bộ nhận diện Tmy LINK
 
 Logo riêng của sản phẩm (BRAND_ASSETS mục 15 + 15.1). Chủ dự án ủy quyền agent tự thiết kế ngày 10/12/2026 (phiếu HD-0127),
 thay logo dải lụa của Phase BR-0001 (ảnh raster chỉ khoảng 390 px, không đạt chuẩn logo nguồn >= 512 px; ảnh cũ còn trong lịch sử git).

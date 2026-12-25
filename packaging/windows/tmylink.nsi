@@ -1,4 +1,4 @@
-; Bộ cài Windows của Tsu Tmy LINK - NSIS 3, cài THEO NGƯỜI DÙNG (không cần quyền quản trị, không UAC), chỉ x64.
+; Bộ cài Windows của Tmy LINK - NSIS 3, cài THEO NGƯỜI DÙNG (không cần quyền quản trị, không UAC), chỉ x64.
 ; Chuẩn: DISTRIBUTION_TRUST.md 1.1 (asInvoker, thông tin phiên bản đủ), PACKAGING.md (winget `nullsoft`, scope user, `/S`),
 ; ADR-0009 bộ quy ước (Windows chỉ x64). Dựng bằng packaging/windows/build.ps1 - KHÔNG gọi tay với tham số khác:
 ;
@@ -27,7 +27,10 @@ RequestExecutionLevel user
   !error "Thiếu /DVERSION /DVERSION4 /DSRC /DICON /DOUTFILE - dựng bằng packaging/windows/build.ps1"
 !endif
 
-!define PRODUCT "Tsu Tmy LINK"
+!define PRODUCT "Tmy LINK"
+; Tên trước 26/12/2026 (ADR-0027). Vẫn là tên thư mục cài, dữ liệu, nhật ký trên máy người dùng: đổi là app mở ra trống trơn.
+; Còn là tiêu đề cửa sổ của bản cũ: bộ cài phải thấy bản cũ đang chạy để chờ nó đóng.
+!define DIR_NAME "Tsu Tmy LINK" ; ten-cu
 !define COMPANY "TsuMIND"
 !define EXE "tmylink.exe"
 ; Khoá gỡ cài đặt = `productCode` trong packaging/package.json (winget dò bản đã cài theo khoá này) - KHÔNG đổi.
@@ -41,7 +44,7 @@ RequestExecutionLevel user
 Name "${PRODUCT}"
 OutFile "${OUTFILE}"
 ; INSTALL_LOCATIONS.md mục 2. Bản đã cài ở chỗ cũ giữ nguyên chỗ nhờ InstallDirRegKey.
-InstallDir "$LOCALAPPDATA\Programs\${COMPANY}\${PRODUCT}"
+InstallDir "$LOCALAPPDATA\Programs\${COMPANY}\${DIR_NAME}"
 InstallDirRegKey HKCU "${UNINST_KEY}" "InstallLocation"
 BrandingText "${COMPANY}"
 ; Không giải nén được một tệp ⇒ dừng hẳn (mặc định của /S là bỏ qua tệp đó rồi báo thành công).
@@ -80,14 +83,22 @@ VIAddVersionKey /LANG=0 "OriginalFilename" "tsutmylink_${VERSION}_windows-x64-se
 LangString MsgRunning ${LANG_VIETNAMESE} "${PRODUCT} đang chạy (có thể đang ẩn ở khay hệ thống cạnh đồng hồ). Hãy bấm chuột phải biểu tượng ở khay, chọn Thoát - hoặc đóng cửa sổ app - rồi bấm Thử lại."
 LangString MsgNeed64 ${LANG_VIETNAMESE} "${PRODUCT} chỉ chạy trên Windows 10/11 64-bit."
 LangString MsgSwapFailed ${LANG_VIETNAMESE} "Không thay được bản đang cài (tệp đang bị khoá). Bản cũ được giữ nguyên."
-LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã hoá) được GIỮ LẠI ở %APPDATA%\${COMPANY}\${PRODUCT}."
+LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã hoá) được GIỮ LẠI ở %APPDATA%\${COMPANY}\${DIR_NAME}."
+
+; Cửa sổ app đang chạy ⇒ $0 (0 = không có). Bản từ ADR-0027 có tiêu đề PRODUCT, bản cũ hơn có tiêu đề DIR_NAME.
+!macro TimCuaSo
+  FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
+  ${If} $0 = 0
+    FindWindow $0 "${WINDOW_CLASS}" "${DIR_NAME}"
+  ${EndIf}
+!macroend
 
 !macro DoiAppDong
   ; Ghi đè/xoá tệp của app đang chạy sẽ hỏng giữa chừng ⇒ app phải đóng trước. Chế độ Đơn vị: app chạy ẩn ở khay cả ngày ⇒ nhờ nó thoát
   ; (chỉ đồng ý khi đang ẩn - windows/runner/single_instance.h). Đang hiện cửa sổ: người dùng tự đóng; /S: thôi, mã thoát 2.
   System::Call 'user32::RegisterWindowMessageW(w "TsuMIND.TmyLINK.QuitIfHidden") i .r1'
   ${Do}
-    FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
+    !insertmacro TimCuaSo
     ${If} $0 = 0
       ${Break}
     ${EndIf}
@@ -97,7 +108,7 @@ LangString MsgKeepData ${LANG_VIETNAMESE} "Dữ liệu của bạn (kho đã mã
     ${AndIf} $3 = 1
       ${For} $2 1 20
         Sleep 500
-        FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
+        !insertmacro TimCuaSo
         ${If} $0 = 0
           Sleep 1000 ; cửa sổ mất trước tiến trình - chờ nhả tệp
           ${Break}
@@ -137,10 +148,10 @@ FunctionEnd
 
 ; Thêm một dòng `<thời điểm> mở lại sau cập nhật lỗi: $R9` vào %LOCALAPPDATA%\TsuMIND\Tsu Tmy LINK\Logs\cap-nhat.log.
 Function GhiNhatKyMoLai
-  CreateDirectory "$LOCALAPPDATA\${COMPANY}\${PRODUCT}\Logs"
+  CreateDirectory "$LOCALAPPDATA\${COMPANY}\${DIR_NAME}\Logs"
   ${GetTime} "" "L" $0 $1 $2 $3 $4 $5 $6
   ClearErrors
-  FileOpen $7 "$LOCALAPPDATA\${COMPANY}\${PRODUCT}\Logs\cap-nhat.log" a
+  FileOpen $7 "$LOCALAPPDATA\${COMPANY}\${DIR_NAME}\Logs\cap-nhat.log" a
   ${IfNot} ${Errors}
     FileSeek $7 0 END $8
     ${If} $8 = 0
@@ -237,7 +248,7 @@ Section "Install"
   ${If} $CapNhat = 1
     StrCpy $R5 0
     ${Do}
-      FindWindow $0 "${WINDOW_CLASS}" "${PRODUCT}"
+      !insertmacro TimCuaSo
       ${If} $0 = 0
         ${Break}
       ${EndIf}
@@ -314,8 +325,9 @@ Section "Install"
   ${EndIf}
   SetOutPath "$INSTDIR"
 
-  ; Lối tắt ở nhóm TsuMIND (INSTALL_LOCATIONS.md mục 2); bản cũ để ở gốc Start Menu.
-  Delete "$SMPROGRAMS\${PRODUCT}.lnk"
+  ; Lối tắt ở nhóm TsuMIND (INSTALL_LOCATIONS.md mục 2). Xoá lối tắt mang tên cũ: ở gốc Start Menu và trong nhóm.
+  Delete "$SMPROGRAMS\${DIR_NAME}.lnk"
+  Delete "$SMPROGRAMS\${COMPANY}\${DIR_NAME}.lnk"
   CreateDirectory "$SMPROGRAMS\${COMPANY}"
   CreateShortCut "$SMPROGRAMS\${COMPANY}\${PRODUCT}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
 
@@ -336,7 +348,8 @@ SectionEnd
 
 Section "Uninstall"
   !insertmacro DoiAppDong
-  Delete "$SMPROGRAMS\${PRODUCT}.lnk"
+  Delete "$SMPROGRAMS\${DIR_NAME}.lnk"
+  Delete "$SMPROGRAMS\${COMPANY}\${DIR_NAME}.lnk"
   Delete "$SMPROGRAMS\${COMPANY}\${PRODUCT}.lnk"
   ; Chỉ xoá khi rỗng (sản phẩm TsuMIND khác dùng chung nhóm).
   RMDir "$SMPROGRAMS\${COMPANY}"

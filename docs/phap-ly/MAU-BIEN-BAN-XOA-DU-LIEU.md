@@ -1,6 +1,6 @@
 # Mẫu: Biên bản trao và xoá dữ liệu của đơn vị
 
-Dùng khi đơn vị ngừng sử dụng Tsu Tmy LINK (thoả thuận xử lý dữ liệu, Điều 5). Chỗ trong [ ] điền theo thực tế; các mốc lấy ở trang quản trị và nhật ký,
+Dùng khi đơn vị ngừng sử dụng Tmy LINK (thoả thuận xử lý dữ liệu, Điều 5). Chỗ trong [ ] điền theo thực tế; các mốc lấy ở trang quản trị và nhật ký,
 không ghi theo trí nhớ. Quy trình kỹ thuật: `docs/runbooks/API-HA-TANG.md` mục 5a.
 
 ---

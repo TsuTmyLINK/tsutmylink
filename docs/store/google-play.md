@@ -1,4 +1,4 @@
-# Hồ sơ Google Play Console - Tsu Tmy LINK
+# Hồ sơ Google Play Console - Tmy LINK
 
 > Nguồn sự thật cho mọi trường trên Play Console (`STORE_SUBMISSION.md` mục 2 + 4.1.1 bộ quy ước, phiếu DP-0010). Lập 06/12/2026 khi
 > app CHƯA có trên Play (lần nộp đầu, Phase P9 + Phase `⏰ Play Console` trong `docs/PLAN.md`). **KHÔNG gửi/sửa gì trên Play Console
@@ -45,7 +45,7 @@
 
 | Trang / modal | Tên trường (đúng chữ trên trang) | Giá trị | Nguồn (IDENTITY.md / tệp mã / URL) | Giới hạn | Ngày đối chiếu chính sách |
 | --- | --- | --- | --- | --- | --- |
-| Tạo ứng dụng | App name | `Tsu Tmy LINK` | IDENTITY "Tên hiển thị" | 30 | - |
+| Tạo ứng dụng | App name | `Tmy LINK` | IDENTITY "Tên hiển thị" | 30 | - |
 | Tạo ứng dụng | Default language | Tiếng Việt - vi-VN (chỉ tiếng Việt, ADR-0021) | ADR-0021 bộ quy ước | - | - |
 | Tạo ứng dụng | App or game / Free or paid | App / Free | IDENTITY "Thanh toán" | - | - |
 | Gói | Package name | `com.tsumind.tmylink` (đổi = app mới, KHÔNG BAO GIỜ đổi sau khi tạo) | `android/app/build.gradle.kts` `applicationId` | - | - |

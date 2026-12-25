@@ -16,7 +16,7 @@ Chưa đưa dữ liệu thật của đơn vị nào lên máy chủ. Ba điểm
 
 ## 2. Căn cứ và cách áp vào hệ này
 
-| Căn cứ | Nội dung | Áp vào Tsu Tmy LINK |
+| Căn cứ | Nội dung | Áp vào Tmy LINK |
 | --- | --- | --- |
 | Luật An ninh mạng 116/2025/QH15, Điều 25 khoản 3 | *Doanh nghiệp* trong và ngoài nước cung cấp dịch vụ trên mạng tại Việt Nam, có xử lý dữ liệu cá nhân hoặc dữ liệu do người dùng tạo ra, phải lưu dữ liệu đó tại Việt Nam trong thời gian Chính phủ quy định | **Chưa rõ, rủi ro cao.** Chủ thể là "doanh nghiệp", còn TsuMIND là cá nhân và không thu tiền; phải hỏi, không tự kết luận là được miễn. Nghị định hướng dẫn khoản này: **cần xác minh** (chưa đọc được toàn văn Nghị định 333/2026) |
 | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15, Điều 37 khoản 2 | Bên xử lý chỉ được nhận dữ liệu **sau khi** có thoả thuận với bên kiểm soát | Ký thoả thuận theo `MAU-THOA-THUAN-XU-LY-DU-LIEU.md` trước khi cấp mã kích hoạt đầu tiên |
