@@ -84,7 +84,7 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 | O3 | Token Cloudflare: tầng 1 Pages đã có trên máy; chủ dự án tạo token CI tầng 0 theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md`; DNS do phiên điều phối. | P10 |
 | O4 | Chứng thư ký mã Windows (hoặc chấp nhận ký Sigstore + SmartScreen tạo uy tín dần) và tài khoản Google Play Console (đã có của hệ). | P8, P9 |
 | O5 | Duyệt câu chữ chính sách quyền riêng tư + điều khoản (P11) trước khi phát hành. | P12 |
-| O6 | Hệ thống tập trung (ADR-0022 mục 2.9): xác minh quy định nơi lưu dữ liệu cho đơn vị dùng (trong nước hay được dùng Cloudflare); duyệt mẫu thoả thuận xử lý dữ liệu + hồ sơ đánh giá tác động (NĐ 13/2023); đơn vị lập hồ sơ cấp độ HTTT (NĐ 85/2016). | TT8 |
+| O6 | Hệ thống tập trung (ADR-0022 mục 2.9): gửi 4 câu hỏi ở `docs/phap-ly/CAN-CU-DON-VI.md` mục 4 (nơi lưu dữ liệu, dịch vụ có điều kiện, miễn trừ hồ sơ, cấp độ 2) rồi chọn cách vận hành A-D; duyệt mẫu thoả thuận xử lý dữ liệu; đơn vị lập hồ sơ cấp độ (NĐ 331/2026) và hồ sơ đánh giá tác động (NĐ 356/2025). | TT8 |
 | O7 | Tạo dự án Firebase chỉ dùng FCM cho kênh Android (không Analytics, không Crashlytics), cấp tài khoản dịch vụ quyền gửi FCM vào kho bí mật (`tsu-kv`). | TT5 |
 | O8 | Chọn đơn vị thí điểm + người làm Quản trị đơn vị; không dùng gói trả phí (ADR-0026). | TT8 |
 
@@ -713,7 +713,7 @@ và khôi phục KHÔNG phải đăng ký hay chạm passkey; không JWT ⇒ 302
 - [x] Mô hình dữ liệu: nhóm (tên, biểu tượng, thứ tự) và mục (tên, mô tả, URL, từ khoá tìm, thứ tự, ẩn/hiện); nhập một lần từ `packs/*.json` hiện có
 - [x] Giao diện thêm, sửa, xoá mềm, kéo sắp thứ tự, tìm kiếm; máy chủ từ chối phát hành mục app không mở được (bộ kiểm cú pháp của app: `http://`, `userinfo`, `xn--`...), IP riêng, miền nội bộ, token trong tham số
 - [x] Luồng nháp → xem trước đúng như trong app → bảng khác biệt → phát hành → khôi phục phiên bản cũ (phát lại nội dung cũ với số MỚI)
-- [ ] Worker ký riêng (service binding, không route) sinh bản phát một tệp, tự cấp số phát hành + chữ ký Ed25519 bằng khoá riêng của danh bạ; luật hai người + đóng băng khẩn cấp có test ca hỏng; phục vụ tĩnh có `ETag` tại `danhba-tmylink.tsumind.com` (không đường ghi)
+- [x] (staging 25/12/2026; production chờ 👤 cặp khoá ký) Worker ký riêng (service binding, không route) sinh bản phát một tệp, tự cấp số phát hành + chữ ký Ed25519 bằng khoá riêng của danh bạ; luật hai người + đóng băng khẩn cấp có test ca hỏng; phục vụ tĩnh có `ETag` tại `danhba-tmylink.tsumind.com` (không đường ghi)
 - [x] Test vector chữ ký dùng chung cho Worker và lõi Rust (PR3a: `admin/ky/dinh-dang.ts`, `crates/tmylink-core/src/directory.rs`, `crates/tmylink-core/tests/danh-ba-ky-vectors.json`)
 
 **Nghiệm thu**: sửa một link trên môi trường thử, phát hành, tải bản phát bằng `curl` và kiểm chữ ký đạt; khôi phục về bản trước đạt. **Mô hình**: Opus → Sonnet
@@ -808,7 +808,7 @@ Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (
 - [x] Phiếu `XD-0088` gửi bộ quy ước xin sửa ADR-0008 + ADR-0037 mục 2 điểm 2; báo repo tsulink phiếu `XD-0087` không còn cần cho tsutmylink
 - [x] Đặc tả `docs/api/` (21/12): OpenAPI các điểm cuối, đặc tả đồng bộ (thông điệp có `v`, lệnh, sự kiện, thu hồi, mã lỗi), ma trận quyền dạng bảng
   máy đọc được (`docs/api/quyen.json`) - nguồn sinh test cho TT2
-- [x] Sơ đồ dữ liệu (`docs/DATA_MAP.md`, 21/12): trường nào, ở đâu, ai thấy, giữ bao lâu, xoá thế nào - đầu vào cho hồ sơ NĐ 13/2023 (O6)
+- [x] Sơ đồ dữ liệu (`docs/DATA_MAP.md`, 21/12): trường nào, ở đâu, ai thấy, giữ bao lâu, xoá thế nào - đầu vào cho hồ sơ NĐ 356/2025 (O6)
 
 **Nghiệm thu**: đặc tả + ma trận quyền đủ để viết test trước mã; phiếu `XD` đã gửi. **Mô hình**: Opus
 
@@ -847,7 +847,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 > cấp danh tính để đọc văn bản (T64 rủi ro còn lại - chọn báo thiết bị mới và/hoặc vai trò thấy rộng do chủ hệ thống duyệt); đối chiếu neo D1
 > với chuỗi trong DO (lúc nạp sao lưu + giám sát) ⇒ TT8.
 
-- [ ] Trang quản trị (sau Access): đơn vị, bộ phận, tài khoản, vai trò, phụ trách bộ phận; cấp mã kích hoạt (QR + 12 ký tự, 24 giờ, băm);
+- [x] (staging 25/12/2026; 👤 còn duyệt bố cục tab Đơn vị) Trang quản trị (sau Access): đơn vị, bộ phận, tài khoản, vai trò, phụ trách bộ phận; cấp mã kích hoạt (QR + 12 ký tự, 24 giờ, băm);
   danh sách thiết bị, thu hồi; khoá tài khoản (21/12 mốc A: máy chủ xong - `server/src/quan-tri.ts` (`QuanTriApi`: `danhSachDonVi`, `taoDonVi`,
   `tongQuan`, `lenh` [sua_co_cau, tao/sua/khoa_tai_khoan, cap_ma_kich_hoat, thu_hoi_thiet_bi], `nhatKy`, `khoiPhuc`), 11 test; **còn mốc B**:
   giao diện + service binding `API` ở `admin/wrangler.jsonc` + bảng gắn tài khoản trang quản trị ⇒ `quan_tri` đơn vị) (22/12 mốc B: mã XONG -
@@ -868,7 +868,7 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
   > 12 tháng - nếu không `chuoi_toan_ven` báo sai và bản sao lưu sau khi xoá không nạp được (trigger `seq` liền sau); cân nhắc bảng `STRICT`
   (21/12: `chieuVanBan`; `lenh_da_ap` chỉ nhớ khoá/seq/id; bảng `neo_kiem_toan` trong DO + sao lưu, `donNhatKy` trong Alarm, neo D1 hằng ngày;
   3 test; STRICT: không - xem ghi chú đầu Phase)
-- [ ] Rà lại đường `/thu/*` của staging (T62) khi kích hoạt + phiên thật chạy (gỡ phần gửi lệnh thay thiết bị); nối khôi phục production vào trang quản trị (RPC qua service binding,
+- [x] (phần agent xong 25/12/2026; 👤 còn bấm thử nút khôi phục trên staging) Rà lại đường `/thu/*` của staging (T62) khi kích hoạt + phiên thật chạy (gỡ phần gửi lệnh thay thiết bị); nối khôi phục production vào trang quản trị (RPC qua service binding,
   ứng dụng Access nhạy - T63) (21/12: `/thu/lenh` đã gỡ, thêm `/thu/ma-kich-hoat`; `QuanTriApi.khoiPhuc` chỉ chủ hệ thống; **còn mốc B**: nút
   trang quản trị sau `/nhay/*`) (22/12 mốc B: nút khôi phục `POST /nhay/api/don-vi/{dv}/khoi-phuc` xong mã, T63/T65; còn nghiệm thu staging;
   rà lại `/thu/*` sau khi trang quản trị cấp mã thật được) (25/12: đã rà `/thu/*` - đóng ở production kể cả khi có khoá, `api.test.ts`; còn 👤 bấm nút
@@ -1168,7 +1168,14 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   cả phòng nối lại 150 yêu cầu (khoảng 2,5 phút); app tự lùi dần nên vẫn xong, chỉ chậm. Đã làm ở KP0 (ADR-0026 mục 2 điểm 5): yêu cầu có phiên
   Bearer dùng ngăn đếm IP riêng 600/phút (thiết bị vẫn bị chặn 60/phút, đơn vị 3.000/phút); yêu cầu chưa có phiên giữ 60/phút; kích hoạt giữ 10 lần/15 phút
 - [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
-- [ ] Pháp lý (O6): `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ
+- [x] Pháp lý (O6), bản nháp: căn cứ + câu hỏi cần gửi, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ và đánh giá tác động ở `docs/phap-ly/`
+  (25/12/2026). Phát hiện: nơi lưu dữ liệu và "dịch vụ xử lý dữ liệu cá nhân" có thể buộc đổi cách vận hành ⇒ 👤 O6
+- [ ] Pháp lý lúc phát hành app có chế độ Đơn vị: `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play (chờ O6 chọn cách vận hành)
+- [x] (25/12/2026) Xoá dữ liệu đúng như `DATA_MAP.md` đã hứa: xoá tài khoản đã nghỉ (bỏ họ tên); dọn thiết bị đã
+  thu hồi quá 90 ngày; dọn nhật ký lượt sao lưu quá 12 tháng
+- [ ] Kho cũ sau khi khôi phục (có chuyển), nơi nạp thử và nơi nạp dở: tự xoá sạch sau 30 ngày không còn được định tuyến (rà độc lập PR #201, V1). Rào chắn: D1 xác nhận
+  đơn vị đang trỏ kho KHÁC và kho đó có bản sao lưu đạt mới hơn; D1 lỗi, thiếu dòng hay trỏ về chính nó thì không xoá.
+- [ ] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. Chỉ cần khi O6 chọn cách vận hành A (`docs/phap-ly/CAN-CU-DON-VI.md` mục 3) ⇒ làm sau O6
 - [x] Website: trang `/kich-hoat/` (nơi liên kết QR mở ra khi máy chưa có app; không đọc mã), hướng dẫn `/quan-tri-don-vi/`; cả hai ghi rõ đang thử nghiệm (25/12/2026)
 - [ ] Website lúc phát hành app có chế độ Đơn vị: cập nhật `/tai-ve/`, trang chủ (câu "dữ liệu chỉ nằm trên máy", "không tài khoản"), đưa hai trang trên vào menu;
   phiếu `WEB` cho website chính. Chưa làm trước vì bản tải công khai chưa có chế độ này
@@ -1216,7 +1223,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Nghiệm thu staging: ĐẠT ở `d7b6615` (25/12/2026, `nghiem-thu-thu.mjs`)
 - [ ] Chạy lại trọn nghiệm thu staging ở bản `main` mới nhất khi tuyến mạng tới `tsumind.com` thông: 25/12 tải lên chỉ 28-70 KB/giây (trang tĩnh cùng tên miền
   cũng vậy), bài tệp 30 MiB quá hạn. Bản chạy tạm với tệp 1 MiB thay tệp 30 MiB: mọi mục ĐẠT ở `041f377` (PR #194) và ở `3bb679f` (PR #197, 59 mục)
-- [ ] Góp ý giao diện: thanh nút khi chọn nhiều văn bản cao 3 hàng trên điện thoại 360 px (có thêm nút Đôn đốc), gọn lại ở lần chỉnh giao diện sau
+- [x] Góp ý giao diện: thanh nút khi chọn nhiều văn bản cao 3 hàng trên điện thoại 360 px ⇒ còn hai nút hay dùng và menu "Thao tác khác" (25/12/2026)
 - [ ] Luật tần suất ở tầng ngoài cho `api-tmylink.tsumind.com` (chờ phiên điều phối, phiếu `XD`); cần trước khi ra mắt
 
 **Nghiệm thu**: test máy chủ, trang quản trị, app xanh; staging đạt. **Mô hình**: Opus

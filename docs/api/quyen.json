@@ -215,6 +215,12 @@
       "kenh": "quan_tri_web",
       "cho_phep": { "quan_tri": ["thap_hon"] }
     },
+    "xoa_tai_khoan": {
+      "doi_tuong": "tai_khoan",
+      "kenh": "quan_tri_web",
+      "cho_phep": { "quan_tri": ["thap_hon"] },
+      "ghi_chu": "Chỉ tài khoản đã khoá. Bỏ họ tên, chức vụ, tên thiết bị; không hoàn tác."
+    },
     "cap_ma_kich_hoat": {
       "doi_tuong": "tai_khoan",
       "kenh": "quan_tri_web",

@@ -223,10 +223,21 @@ async function suaNhac(n: NguPhien, dv: string): Promise<KetQua> {
   return ok({ ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt });
 }
 
-// Trường được ghi vào kiểm toán cho từng lệnh (không bao giờ mã kích hoạt, liên kết hay khoá).
+// Trường được ghi vào kiểm toán cho từng lệnh (không bao giờ mã kích hoạt, liên kết hay khoá). Kiểm toán không sửa, không xoá được ⇒ họ tên, chức vụ
+// chỉ ghi là ĐÃ ĐỔI, không ghi giá trị: xoá tài khoản đơn vị phải bỏ được chúng khỏi mọi nơi đang dùng.
+const TRUONG_CA_NHAN = ['ho_ten', 'chuc_vu'];
+
+function locTruong(o: Record<string, unknown>, giu: string[]): Record<string, unknown> {
+  const ca = TRUONG_CA_NHAN.filter((k) => k in o);
+  return { ...Object.fromEntries(Object.entries(o).filter(([k]) => giu.includes(k))), ...(ca.length > 0 ? { truong_ca_nhan: ca } : {}) };
+}
+
 function tomTatLenh(lenh: Record<string, unknown>): Record<string, unknown> {
-  const giu = ['loai', 'id', 'ho_ten', 'chuc_vu', 'bo_phan', 'vai_tro', 'phu_trach', 'thay', 'khoa'];
-  return Object.fromEntries(Object.entries(lenh).filter(([k]) => giu.includes(k)));
+  const co = ['bo_phan', 'vai_tro', 'phu_trach'];
+  const { thay, ...con } = lenh;
+  const ra = locTruong(con, ['loai', 'id', 'khoa', ...co]);
+  if (typeof thay === 'object' && thay !== null) ra['thay'] = locTruong(thay as Record<string, unknown>, co);
+  return ra;
 }
 
 async function lenhNhay(n: NguPhien, dv: string): Promise<KetQua> {

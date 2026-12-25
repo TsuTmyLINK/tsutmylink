@@ -4864,6 +4864,12 @@ abstract class AppLocalizations {
   /// **'Chọn văn bản để giao việc, đổi trạng thái hoặc xoá cùng lúc.'**
   String get uwPickHint;
 
+  /// No description provided for @uwBulkMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thao tác khác'**
+  String get uwBulkMore;
+
   /// No description provided for @uwBulkButton.
   ///
   /// In vi, this message translates to:

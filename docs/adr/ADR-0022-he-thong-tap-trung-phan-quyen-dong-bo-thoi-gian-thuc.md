@@ -166,13 +166,14 @@ nên **không nhận văn bản mật, tối mật, tuyệt mật**, kể cả k
 ### 2.9. Dữ liệu cá nhân, pháp lý, vận hành
 
 - **Vai trò pháp lý**: đơn vị sử dụng là bên kiểm soát dữ liệu; TsuMIND vận hành máy chủ là bên xử lý. Trước khi đưa dữ liệu thật lên: thoả
-  thuận xử lý dữ liệu mẫu, hồ sơ đánh giá tác động xử lý dữ liệu cá nhân (Nghị định 13/2023), cập nhật `/privacy`, `PRIVACY.md`, khai An toàn
+  thuận xử lý dữ liệu mẫu, hồ sơ đánh giá tác động xử lý dữ liệu cá nhân (Luật 91/2025, Nghị định 356/2025), cập nhật `/privacy`, `PRIVACY.md`, khai An toàn
   dữ liệu trên Play.
-- **Cấp độ an toàn hệ thống thông tin**: đơn vị lập hồ sơ đề xuất cấp độ (Nghị định 85/2016); repo cung cấp tài liệu kỹ thuật (kiến trúc, mô
+- **Cấp độ an toàn hệ thống thông tin**: đơn vị lập hồ sơ đề xuất cấp độ (Nghị định 331/2026, thay cách xác định của Nghị định 85/2016); repo cung cấp tài liệu kỹ thuật (kiến trúc, mô
   hình đe doạ, biện pháp). Đề xuất: cấp độ 2.
 - **Nơi lưu dữ liệu**: dữ liệu nằm trên hạ tầng Cloudflare ngoài Việt Nam. Trước khi ra mắt phải xác minh quy định áp cho đơn vị (quy định
   về lưu trữ dữ liệu trong nước, tiêu chí dịch vụ điện toán đám mây cho cơ quan nhà nước). Nếu bắt buộc lưu trong nước ⇒ dời máy chủ theo mục
-  2.2 "Dời được" trước khi ra mắt. Đây là việc 👤.
+  2.2 "Dời được" trước khi ra mắt. Đây là việc 👤. Tra 25/12/2026: Luật An ninh mạng 116/2025 Điều 25 khoản 3 buộc *doanh nghiệp* cung cấp dịch vụ
+  trên mạng lưu dữ liệu người dùng tại Việt Nam; bốn cách vận hành và câu hỏi cần gửi ở `docs/phap-ly/CAN-CU-DON-VI.md`.
 - **Nhật ký kiểm toán**: mọi lệnh ghi, mọi lần tải tệp, đăng nhập, kích hoạt, thu hồi, đôn đốc. Chỉ thêm, không sửa; giữ 12 tháng (như QT5);
   lãnh đạo và quản trị đơn vị xem được phần của đơn vị mình.
 - **Sao lưu máy chủ**: mỗi ngày xuất dữ liệu từng DO, mã hoá `age` bằng khoá công khai (khoá riêng không nằm trên máy chủ) lên bucket R2

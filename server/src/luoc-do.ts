@@ -146,7 +146,10 @@ const V9: readonly string[] = [
 // quét cả bảng lúc đó rẻ hơn nhiều: hạn mức đọc gấp 50 lần hạn mức ghi.
 const V10: readonly string[] = [`DROP INDEX van_ban_han`, `DROP INDEX lenh_da_ap_luc`];
 
-export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10];
+// V11 (TT8, docs/DATA_MAP.md): lúc xoá tài khoản. Dòng còn lại vì văn bản, đôn đốc, nhật ký trỏ tới mã tài khoản, nhưng không còn họ tên.
+const V11: readonly string[] = [`ALTER TABLE tai_khoan ADD COLUMN xoa_luc INTEGER`];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11];
 
 // Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
 export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [

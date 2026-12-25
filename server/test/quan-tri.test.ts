@@ -112,7 +112,7 @@ describe('ràng buộc dữ liệu tài khoản + cơ cấu', () => {
   it('khuôn chặt: trường lạ, loại lạ, thay rỗng ⇒ truong_la/du_lieu_sai', async () => {
     const { dv, tk } = await donViCoQuanTri();
     expect(await maLoi(lenhQuanTri(env, CHU, dv, { loai: 'khoa_tai_khoan', id: tk.cc, khoa: true, la: 1 }))).toBe('truong_la');
-    expect(await maLoi(lenhQuanTri(env, CHU, dv, { loai: 'xoa_tai_khoan', id: tk.cc }))).toBe('du_lieu_sai');
+    expect(await maLoi(lenhQuanTri(env, CHU, dv, { loai: 'lenh_la', id: tk.cc }))).toBe('du_lieu_sai');
     expect(await maLoi(lenhQuanTri(env, CHU, dv, { loai: 'sua_tai_khoan', id: tk.cc, thay: {} }))).toBe('du_lieu_sai');
     expect(await maLoi(lenhQuanTri(env, CHU, dv, { loai: 'sua_tai_khoan', id: tk.cc, thay: { trang_thai: 'khoa' } }))).toBe('truong_la');
   });

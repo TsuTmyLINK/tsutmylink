@@ -135,6 +135,12 @@ const WS_VAO_MOI_PHUT = 30;
 const GIU_LENH_MS = 7 * 24 * 3600 * 1000;
 // `thay_doi` giữ đủ 30 ngày; cũ hơn chỉ giữ dòng mới nhất của mỗi bản ghi (dong-bo.md mục 1, 4).
 const GIU_THAY_DOI_MS = 30 * 24 * 3600 * 1000;
+// Thời hạn giữ theo docs/DATA_MAP.md mục 1.
+const GIU_THIET_BI_THU_HOI_MS = 90 * 24 * 3600 * 1000;
+const GIU_LUOT_SAO_LUU_MS = 366 * 24 * 3600 * 1000;
+const DON_THIET_BI_MOI_NGAY = 100;
+const TEN_DA_XOA = 'Tài khoản đã xoá';
+const TEN_THIET_BI_DA_XOA = 'Thiết bị đã xoá';
 // Trường tài khoản quyết định quyền xem của chính người đó: đổi ⇒ con trỏ cũ phải tải lại.
 const COT_QUYEN_TK = ['vai_tro', 'bo_phan', 'phu_trach'] as const;
 // Một lần đẩy WebSocket đọc tối đa ngần này trang; còn nữa ⇒ đóng 4408, app kéo qua HTTP rồi nối lại.
@@ -588,6 +594,19 @@ export class DonVi extends DurableObject<Env> {
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'bao_tri_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
     }
+    try {
+      if ((await this.dinhTuyen()) === true) await this.donThietBi(luc);
+    } catch (e) {
+      console.error(JSON.stringify({ su_kien: 'don_thiet_bi_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
+    }
+    try {
+      await this.env.DB.batch([
+        this.env.DB.prepare('DELETE FROM sao_luu WHERE don_vi = ? AND luc < ?').bind(dv, luc - GIU_LUOT_SAO_LUU_MS),
+        this.env.DB.prepare('DELETE FROM ma_kich_hoat WHERE don_vi = ? AND het_han < ?').bind(dv, luc - 30 * NGAY_MS),
+      ]);
+    } catch (e) {
+      console.error(JSON.stringify({ su_kien: 'don_d1_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
+    }
     // Trước dọn tệp: tệp của văn bản vừa xoá hẳn đi luôn trong lượt này.
     // Nơi cũ sau khi khôi phục sang DO khác giữ nguyên dữ liệu để đối chiếu: không xoá gì.
     try {
@@ -601,6 +620,32 @@ export class DonVi extends DurableObject<Env> {
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'don_tep_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
     }
+  }
+
+  // Xoá thiết bị đã thu hồi quá 90 ngày (tên máy, khoá công khai, lần vào cuối). Lúc thu hồi = dòng thay đổi cuối của thiết bị (nén vẫn giữ dòng cuối).
+  // D1 giữ mã thiết bị kèm cờ thu hồi: máy thất lạc nối lại sau 90 ngày vẫn phải nhận lệnh xoá bản đệm (T56) ⇒ đặt cờ TRƯỚC khi xoá ở đây.
+  private async donThietBi(luc: number): Promise<void> {
+    const moc = luc - GIU_THIET_BI_THU_HOI_MS;
+    const cu = this.sql
+      .exec<{ id: string }>(
+        `SELECT d.id FROM thiet_bi d WHERE d.trang_thai = 'thu_hoi' AND d.tao_luc < ?1
+           AND NOT EXISTS (SELECT 1 FROM thay_doi t WHERE t.loai_ban_ghi = 'thiet_bi' AND t.id = d.id AND t.luc >= ?1) LIMIT ?2`,
+        moc,
+        DON_THIET_BI_MOI_NGAY,
+      )
+      .toArray();
+    if (cu.length === 0) return;
+    // Một câu cho cả lô: gói miễn phí giới hạn số truy vấn D1 mỗi lượt chạy.
+    await this.env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 1 WHERE id IN (SELECT value FROM json_each(?))')
+      .bind(JSON.stringify(cu.map((d) => d.id)))
+      .run();
+    this.ctx.storage.transactionSync(() => {
+      for (const { id } of cu) {
+        this.sql.exec("DELETE FROM thay_doi WHERE loai_ban_ghi = 'thiet_bi' AND id = ? AND seq < (SELECT max(seq) FROM thay_doi)", id);
+        this.sql.exec("DELETE FROM thiet_bi WHERE id = ? AND trang_thai = 'thu_hoi'", id);
+        this.ghiNhatKy({ nguoi: 'he_thong:bao_tri', thiet_bi: null, hanh_dong: 'don_thiet_bi', doi_tuong: `thiet_bi:${id}`, ket_qua: 'ap', bam_truoc: null, bam_sau: null });
+      }
+    });
   }
 
   // ---------- nhắc việc (TT5, dong-bo.md mục 5) ----------
@@ -2121,9 +2166,9 @@ export class DonVi extends DurableObject<Env> {
         }
         if (truoc === null || truoc['da_xoa'] !== 0) throw new LoiLenh('khong_tim_thay');
         if (l.thao_tac === 'doi_ten') return ok({ ban_ghi: dongRa(this.suaBanGhi('bo_phan', truoc, { ten: l.ten }, nl.ma, 'sua_co_cau')) });
-        // Xoá bộ phận còn người (hoạt động hay khoá) hoặc còn lãnh đạo phụ trách ⇒ phải chuyển người trước.
+        // Xoá bộ phận còn người (hoạt động hay khoá, không tính tài khoản đã xoá) hoặc còn lãnh đạo phụ trách ⇒ phải chuyển người trước.
         const conNguoi = this.sql
-          .exec('SELECT 1 FROM tai_khoan WHERE bo_phan = ? OR EXISTS (SELECT 1 FROM json_each(phu_trach) WHERE value = ?) LIMIT 1', l.id, l.id)
+          .exec('SELECT 1 FROM tai_khoan WHERE xoa_luc IS NULL AND (bo_phan = ? OR EXISTS (SELECT 1 FROM json_each(phu_trach) WHERE value = ?)) LIMIT 1', l.id, l.id)
           .toArray().length;
         if (conNguoi > 0) throw new LoiLenh('trang_thai_sai');
         return ok({ ban_ghi: dongRa(this.suaBanGhi('bo_phan', truoc, { da_xoa: 1 }, nl.ma, 'sua_co_cau')) });
@@ -2159,6 +2204,7 @@ export class DonVi extends DurableObject<Env> {
         const c: Parameters<typeof duocLam>[2] = { dich: { id: l.id, vai_tro: vaiTro } };
         if (l.thay.vai_tro !== undefined) c.vai_tro_moi = l.thay.vai_tro;
         this.choPhepQT('sua_tai_khoan', nl, c);
+        if (truoc['xoa_luc'] !== null) throw new LoiLenh('trang_thai_sai');
         const moi = {
           bo_phan: l.thay.bo_phan !== undefined ? l.thay.bo_phan : chuoiHoacNull(truoc['bo_phan']),
           vai_tro: l.thay.vai_tro ?? vaiTro,
@@ -2176,11 +2222,28 @@ export class DonVi extends DurableObject<Env> {
         const truoc = this.docDong('tai_khoan', l.id);
         if (truoc === null) throw new LoiLenh('khong_tim_thay');
         this.choPhepQT('khoa_tai_khoan', nl, { dich: { id: l.id, vai_tro: truoc['vai_tro'] as VaiTro } });
+        if (truoc['xoa_luc'] !== null) throw new LoiLenh('trang_thai_sai');
         const sau = this.suaBanGhi('tai_khoan', truoc, { trang_thai: l.khoa ? 'khoa' : 'hoat_dong' }, nl.ma, 'khoa_tai_khoan');
         const tb = this.thietBiHoatDong(l.id);
         // Mở khoá ⇒ thiết bị còn hoạt động của tài khoản dùng lại được (D1 bỏ cờ thu hồi). Khoá ⇒ D1 đánh dấu thu hồi các thiết bị nhưng GIỮ
         // phiên: yêu cầu kế trả `401 thu_hoi` + `xoa_ban_dem` (dong-bo.md mục 2.6), giống thu hồi thiết bị (rà độc lập PR #137).
         if (!l.khoa) return ok({ ban_ghi: dongRa(sau), thiet_bi_mo_lai: tb });
+        this.dongKetNoi(tb, 4401);
+        return ok({ ban_ghi: dongRa(sau), thiet_bi_thu_hoi: tb, ma_huy: this.huyMaCho(l.id) });
+      }
+      // Bỏ họ tên, chức vụ, tên máy của người đã nghỉ; không hoàn tác được. Đòi khoá trước: khoá là bước đã xoá bản đệm trên máy và cho thời gian giao lại việc.
+      // Dòng giữ lại (văn bản, đôn đốc, nhật ký trỏ tới mã tài khoản), vẫn `khoa` nên app cũ hiểu được và không giao việc cho người này.
+      case 'xoa_tai_khoan': {
+        const truoc = this.docDong('tai_khoan', l.id);
+        if (truoc === null) throw new LoiLenh('khong_tim_thay');
+        this.choPhepQT('xoa_tai_khoan', nl, { dich: { id: l.id, vai_tro: truoc['vai_tro'] as VaiTro } });
+        if (truoc['trang_thai'] !== 'khoa' || truoc['xoa_luc'] !== null) throw new LoiLenh('trang_thai_sai');
+        const tb = this.thietBiHoatDong(l.id);
+        // Máy đã thu hồi từ trước: chỉ bỏ tên, không ghi `thay_doi` (dòng mới sẽ lùi mốc 90 ngày của `donThietBi`).
+        this.sql.exec("UPDATE thiet_bi SET ten = ?, danh_thuc = NULL WHERE tai_khoan = ? AND trang_thai = 'thu_hoi'", TEN_THIET_BI_DA_XOA, l.id);
+        for (const d of this.sql.exec<Dong>("SELECT * FROM thiet_bi WHERE tai_khoan = ? AND trang_thai <> 'thu_hoi'", l.id).toArray())
+          this.suaBanGhi('thiet_bi', d, { ten: TEN_THIET_BI_DA_XOA, danh_thuc: null, trang_thai: 'thu_hoi' }, nl.ma, 'xoa_tai_khoan');
+        const sau = this.suaBanGhi('tai_khoan', truoc, { ho_ten: TEN_DA_XOA, chuc_vu: '', xoa_luc: Date.now() }, nl.ma, 'xoa_tai_khoan');
         this.dongKetNoi(tb, 4401);
         return ok({ ban_ghi: dongRa(sau), thiet_bi_thu_hoi: tb, ma_huy: this.huyMaCho(l.id) });
       }
@@ -2367,7 +2430,7 @@ export class DonVi extends DurableObject<Env> {
     return {
       rong: this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n === 0,
       seq: this.seqHienTai(),
-      tai_khoan: this.sql.exec<Dong>('SELECT id, ho_ten, chuc_vu, bo_phan, vai_tro, phu_trach, trang_thai FROM tai_khoan').toArray(),
+      tai_khoan: this.sql.exec<Dong>('SELECT id, ho_ten, chuc_vu, bo_phan, vai_tro, phu_trach, trang_thai, xoa_luc FROM tai_khoan').toArray(),
       thiet_bi_hoat_dong: this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'hoat_dong'").toArray().map((r) => r.id),
       thiet_bi_thu_hoi: this.sql.exec<{ id: string }>("SELECT id FROM thiet_bi WHERE trang_thai = 'thu_hoi'").toArray().map((r) => r.id),
     };
@@ -2397,12 +2460,16 @@ export class DonVi extends DurableObject<Env> {
       for (const t of cu.tai_khoan) {
         const truoc = this.docDong('tai_khoan', sv(t['id']));
         if (truoc === null) {
-          thieu.push(sv(t['id']));
+          if ((t['xoa_luc'] ?? null) === null) thieu.push(sv(t['id']));
           continue;
         }
+        // Đã xoá là một chiều: DO cũ có thể là bản khôi phục cũ hơn, còn họ tên và trạng thái hoạt động.
+        if (truoc['xoa_luc'] !== null) continue;
         const doi = Object.fromEntries(Object.entries(t).filter(([k, v]) => k !== 'id' && truoc[k] !== v));
         if (Object.keys(doi).length > 0) this.suaBanGhi('tai_khoan', truoc, doi, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
       }
+      // Bản sao lưu cũ còn tên máy của người đã xoá tài khoản.
+      this.sql.exec('UPDATE thiet_bi SET ten = ?, danh_thuc = NULL WHERE tai_khoan IN (SELECT id FROM tai_khoan WHERE xoa_luc IS NOT NULL)', TEN_THIET_BI_DA_XOA);
       const conDung = new Set(cu.thiet_bi_hoat_dong);
       const daThuHoi = new Set(cu.thiet_bi_thu_hoi);
       // Máy cần mã kích hoạt mới: đang hoạt động ở DO cũ mà bản sao lưu không có (kích hoạt sau mốc), hoặc bị thu hồi lúc này mà DO cũ không biết.

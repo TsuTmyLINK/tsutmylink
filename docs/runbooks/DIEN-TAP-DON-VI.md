@@ -19,6 +19,9 @@ Bản sao lưu chạy 02:30 mỗi ngày nên có thể mất tối đa một ng�
 Khôi phục bản cũ làm văn bản đã xoá hẳn SAU mốc sao lưu hiện lại trong thùng rác hoặc trong sổ (không còn tệp; số tệp và dung lượng hiện trên trang quản trị có thể cao hơn thực tế). Trước khi khôi phục, mở Nhật ký đơn vị, chép mã ở các
 dòng `xoa_han_van_ban` sau mốc đó. Khôi phục xong nhờ lãnh đạo xoá hẳn lại.
 
+Tài khoản đã xoá thì vẫn là đã xoá sau khi khôi phục. Riêng khi dữ liệu cũ mất sạch, máy chủ không còn biết ai đã bị xoá: họ tên của người bị xoá sau mốc sao lưu hiện lại,
+quản trị đơn vị phải khoá rồi xoá lại trước khi cấp mã mới. Nên ghi mỗi lần xoá tài khoản vào sổ của đơn vị.
+
 ## 2. Biên bản
 
 ### Lượt 1 - 25/12/2026, trên máy phát triển và CI

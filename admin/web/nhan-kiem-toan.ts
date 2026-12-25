@@ -49,6 +49,7 @@ export const NHAN_HANH_DONG: Readonly<Record<string, string>> = {
   'don_vi.lenh.tao_tai_khoan': 'Tạo tài khoản trong đơn vị',
   'don_vi.lenh.sua_tai_khoan': 'Sửa tài khoản trong đơn vị',
   'don_vi.lenh.khoa_tai_khoan': 'Khoá/mở khoá tài khoản trong đơn vị',
+  'don_vi.lenh.xoa_tai_khoan': 'Xoá tài khoản trong đơn vị (bỏ họ tên)',
   'don_vi.lenh.cap_ma_kich_hoat': 'Cấp mã kích hoạt thiết bị',
   'don_vi.lenh.thu_hoi_thiet_bi': 'Thu hồi thiết bị',
   'don_vi.khoi_phuc': 'Khôi phục đơn vị từ bản sao lưu',

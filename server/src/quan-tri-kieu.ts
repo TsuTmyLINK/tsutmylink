@@ -22,6 +22,7 @@ export type LenhQuanTri =
   | ({ loai: 'tao_tai_khoan'; id: string } & ThongTinTaiKhoan)
   | { loai: 'sua_tai_khoan'; id: string; thay: Partial<ThongTinTaiKhoan> }
   | { loai: 'khoa_tai_khoan'; id: string; khoa: boolean }
+  | { loai: 'xoa_tai_khoan'; id: string }
   | { loai: 'cap_ma_kich_hoat'; id: string }
   | { loai: 'thu_hoi_thiet_bi'; id: string }
   // `id` = mã đơn vị; thay TOÀN BỘ cấu hình, nên đòi đúng phiên bản người sửa đã thấy.
@@ -114,6 +115,7 @@ export function kiemLenhQuanTri(x: unknown): LenhQuanTri {
       chiCo(ch as Record<string, unknown>, COT_NHAC);
       return { loai: 'cau_hinh_nhac', id, version, cau_hinh: kiemCauHinhNhac(ch as Record<string, unknown>) ?? sai('cau_hinh') };
     }
+    case 'xoa_tai_khoan':
     case 'cap_ma_kich_hoat':
     case 'thu_hoi_thiet_bi':
       chiCo(o, ['loai', 'id']);

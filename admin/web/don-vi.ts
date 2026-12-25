@@ -320,6 +320,7 @@ function phanTaiKhoan(tq: TongQuan, bc: BoiCanh): HTMLElement {
     const id = chu(t['id']);
     const ten = chu(t['ho_ten']);
     const khoa = t['trang_thai'] === 'khoa';
+    const daXoa = typeof t['xoa_luc'] === 'number';
     const thietBi = m.thiet_bi.length
       ? el(
           'ul',
@@ -353,9 +354,9 @@ function phanTaiKhoan(tq: TongQuan, bc: BoiCanh): HTMLElement {
       chu(t['chuc_vu']),
       tenBp(t['bo_phan']),
       VAI_TRO_DV[chu(t['vai_tro'])] ?? chu(t['vai_tro']),
-      TRANG_THAI[chu(t['trang_thai'])] ?? chu(t['trang_thai']),
+      daXoa ? `Đã xoá ${ngayMs(t['xoa_luc'])}` : (TRANG_THAI[chu(t['trang_thai'])] ?? chu(t['trang_thai'])),
       thietBi,
-      el(
+      daXoa ? '' : el(
         'div',
         { class: 'hang' },
         maCho,
@@ -383,6 +384,20 @@ function phanTaiKhoan(tq: TongQuan, bc: BoiCanh): HTMLElement {
           },
           !khoa,
         ),
+        // Chỉ hiện sau khi đã khoá: máy chủ cũng đòi như vậy.
+        ...(khoa
+          ? [
+              nut(
+                'Xoá',
+                async () => {
+                  const viec = `Xoá tài khoản ${ten}: bỏ họ tên, chức vụ và tên máy, KHÔNG hoàn tác được. Văn bản của người này còn nguyên nhưng hiện "Tài khoản đã xoá"; việc đang dở nên giao cho người khác trước`;
+                  if ((await lenh(dv, { loai: 'xoa_tai_khoan', id }, viec)) === null) return;
+                  await bc.taiLai('Đã xoá tài khoản.');
+                },
+                true,
+              ),
+            ]
+          : []),
       ),
     ];
   });
@@ -510,7 +525,8 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
 const NHAT_KY_TRANG = 100;
 
 function phanNhatKy(tq: TongQuan): HTMLElement {
-  const ten = new Map(tq.tai_khoan.map((t) => [chu(t.tai_khoan['id']), chu(t.tai_khoan['ho_ten'])]));
+  // Người đã xoá cùng mang một tên thay ⇒ kèm đuôi mã để phân biệt.
+  const ten = new Map(tq.tai_khoan.map(({ tai_khoan: t }) => [chu(t['id']), typeof t['xoa_luc'] === 'number' ? `${chu(t['ho_ten'])} (${chu(t['id']).slice(-6)})` : chu(t['ho_ten'])]));
   const chon = el('select', { 'aria-label': 'Người thực hiện' }, el('option', { value: '' }, 'Mọi người'), ...Array.from(ten, ([id, t]) => el('option', { value: id }, t)));
   const noi = el('div', {});
   // Dòng mới nhất trước; `truoc` = seq nhỏ nhất đang hiện.
