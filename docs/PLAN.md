@@ -1170,7 +1170,11 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
 - [x] Pháp lý (O6), bản nháp: căn cứ + câu hỏi cần gửi, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ và đánh giá tác động ở `docs/phap-ly/`
   (25/12/2026). Phát hiện: nơi lưu dữ liệu và "dịch vụ xử lý dữ liệu cá nhân" có thể ảnh hưởng cách vận hành. 25/12: chủ dự án quyết không gửi câu hỏi (O6)
-- [ ] Pháp lý lúc phát hành app có chế độ Đơn vị: `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play (O6 đã chọn cách A)
+- [x] Nhật ký trang quản trị: `quan_tri` không còn đọc được dòng về đơn vị không được gắn (26/12/2026, rà PR #214 V2)
+- [ ] Trước đơn vị thật thứ hai: vai trò riêng cho quản trị đơn vị trên trang quản trị. `quan_tri` hiện còn thấy danh sách tài khoản trang (có email) và phát hành được Danh bạ;
+  họ cũng tạo hoặc sửa được tài khoản `giam_sat` (thấy trọn nhật ký) nếu có người trong danh sách Access tiếp tay
+- [x] Trang `/rieng-tu-don-vi/`: dữ liệu trên máy chủ, ai xem, giữ bao lâu, lưu ở đâu, quyền của người dùng (26/12/2026); bộ đếm có băm IP dọn chắc mỗi ngày
+- [ ] Pháp lý lúc phát hành app có chế độ Đơn vị: `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play (O6 đã chọn cách A); `/privacy` và điều khoản mục 6 đang nói "chỉ trên máy", sửa cùng lúc phát hành
 - [x] (25/12/2026) Xoá dữ liệu đúng như `DATA_MAP.md` đã hứa: xoá tài khoản đã nghỉ (bỏ họ tên); dọn thiết bị đã
   thu hồi quá 90 ngày; dọn nhật ký lượt sao lưu quá 12 tháng
 - [x] Kho cũ sau khi khôi phục (có chuyển) và nơi nạp thử (nơi nạp dở đã tự xoá sau 3 ngày từ trước): tự xoá sạch sau 30 ngày không còn được định tuyến (rà độc lập PR #201, V1). Rào chắn: D1 xác nhận

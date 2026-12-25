@@ -224,4 +224,15 @@ describe('dọn theo thời hạn', () => {
     expect(await con(a.don_vi)).toEqual(['2026-12-01']);
     expect(await con(b.don_vi)).toEqual(['2025-01-01']);
   });
+
+  it('bộ đếm theo băm địa chỉ IP bị dọn mỗi ngày, cửa sổ đang đếm được giữ', async () => {
+    const a = await taoDonViGia();
+    const luc = Date.now();
+    const chen = (khoa: string, cuaSo: number) => env.DB.prepare('INSERT INTO dem_tan_suat (khoa, cua_so, dem) VALUES (?, ?, 10)').bind(khoa, cuaSo).run();
+    await chen('ip-cu', luc - 2 * 3600 * 1000);
+    await chen('ip-dang-dem', luc - 10 * 60 * 1000);
+    await baoTri(a.don_vi, luc);
+    const con = (await env.DB.prepare("SELECT khoa FROM dem_tan_suat WHERE khoa LIKE 'ip-%'").all<{ khoa: string }>()).results.map((r) => r.khoa);
+    expect(con).toEqual(['ip-dang-dem']);
+  });
 });
