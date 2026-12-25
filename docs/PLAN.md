@@ -1176,10 +1176,10 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Kho cũ sau khi khôi phục (có chuyển) và nơi nạp thử (nơi nạp dở đã tự xoá sau 3 ngày từ trước): tự xoá sạch sau 30 ngày không còn được định tuyến (rà độc lập PR #201, V1). Rào chắn: D1 xác nhận
   đơn vị đang trỏ kho KHÁC, kho đó có bản sao lưu đạt trong 2 ngày gần nhất và `seq` không thấp hơn; D1 lỗi, thiếu dòng hay trỏ về chính nó thì không xoá.
 - [ ] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. O6 đã chọn cách A ⇒ LÀM, xong trước khi ký thoả thuận với đơn vị đầu tiên. Thiết kế (25/12/2026):
-  - [ ] **N1 máy chủ**: D1 `0005` thêm `don_vi.ngung_luc`, `xoa_luc`. RPC `ngungDonVi`/`moLaiDonVi` chỉ `he_thong`. Kho ghi `_meta.ngung_luc` TRƯỚC, D1 sau: mọi lệnh, kéo,
+  - [x] **N1 máy chủ**: D1 `0005` thêm `don_vi.ngung_luc`, `xoa_luc`. RPC `ngungDonVi`/`moLaiDonVi` chỉ `he_thong`. Kho ghi `_meta.ngung_luc` TRƯỚC, D1 sau: mọi lệnh, kéo,
     tệp, kích hoạt, lệnh quản trị bị từ chối (thu hồi mọi dòng `thiet_bi` trong kho là đủ đóng các đường của app; còn phải chặn riêng `kichHoat`, `quanTri`, `khoiPhucDonVi`,
     và `chayNhac`); mọi máy bị thu hồi (app tự xoá bản đệm bằng cơ chế `401 thu_hoi` sẵn có); thôi nhắc. Vẫn sao lưu hằng ngày tới lúc xoá. Mở lại trong 90 ngày thì mọi máy kích hoạt lại
-  - [ ] **N2 xoá sau 90 ngày**: Alarm của kho, chỉ khi D1 trỏ đúng kho này VÀ `ngung_luc` ở D1 và ở kho cùng nói đã quá hạn. Xoá tệp R2 theo từng trang rồi mới dọn kho, sau cùng D1:
+  - [x] **N2 xoá sau 90 ngày**: Alarm của kho, chỉ khi D1 trỏ đúng kho này VÀ `ngung_luc` ở D1 và ở kho cùng nói đã quá hạn. Xoá tệp R2 theo từng trang rồi mới dọn kho, sau cùng D1:
     bỏ tên đơn vị, mã kích hoạt, phiên; GIỮ mã thiết bị + cờ thu hồi (mã mờ) để máy lâu không mở vẫn nhận lệnh xoá. Lỗi giữa chừng thì lượt sau làm tiếp. Bản sao lưu tự hết hạn 30 ngày.
     Kho đã bỏ (`xuLyKhoBo`) của đơn vị đã ngừng cũng phải xoá được dù không còn bản sao lưu mới
   - [ ] **N3 trang quản trị**: nút "Ngừng sử dụng" / "Mở lại" ở đường nhạy, gõ lại tên đơn vị, hiện ngày sẽ xoá; dòng kiểm toán; sau khi xoá thì dọn `gan_don_vi`
