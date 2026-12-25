@@ -240,7 +240,11 @@ describe('xoá sau 90 ngày', () => {
     expect(await dong(dv.don_vi)).toMatchObject({ xoa_xong_luc: null, ten: 'THỬ Xã Giả Lập' });
     expect(await loiCua(moLaiDonVi(env, CHU, dv.don_vi))).toBe('da_ngung');
     expect(await loiCua(ngungDonVi(env, CHU, dv.don_vi))).toBe('da_ngung');
-    expect(await lich(dv.don_vi)).not.toBeNull();
+    // Lượt lỗi cũng dời mốc: Alarm nổ sớm hay kho thức dậy giữa ngày không xoá, chờ 02:30 kế tiếp.
+    expect(await lich(dv.don_vi)).toBeGreaterThan(Date.now());
+    await chuong(dv.don_vi);
+    expect(await soDong(dv.don_vi)).toBeGreaterThan(0);
+    await denMocSaoLuu(kho(dv.don_vi));
     await chuong(dv.don_vi);
     expect(await soDong(dv.don_vi)).toBe(0);
     expect(await tepCua(dv.don_vi)).toBe(0);

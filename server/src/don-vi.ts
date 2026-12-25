@@ -610,6 +610,8 @@ export class DonVi extends DurableObject<Env> {
       }
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'ngung_loi', don_vi: this.idDonVi(), loi: e instanceof Error ? e.name : 'khac' }));
+      // Mốc phải dời kể cả khi lỗi: để ở quá khứ thì lần kho thức dậy kế tiếp xoá giữa ngày. Kho đã xoá sạch thì không ghi lại gì.
+      if (this.idDonVi() !== null) this.ghiMeta('sao_luu_ke', ke);
     }
     await this.ctx.storage.setAlarm(ke);
   }
