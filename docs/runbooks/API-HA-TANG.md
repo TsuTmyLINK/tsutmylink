@@ -111,11 +111,14 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
    Cập nhật mã trước (`git pull`, `npm ci`): mã cũ hơn máy chủ thì công cụ từ chối. Tên bắt đầu bằng `THU-` là bản thử (đơn vị chưa ngừng), không trao.
    Ra một tệp ZIP mã hoá AES-256 (trang HTML xem không cần mạng, CSV, tệp gốc, bảng kê SHA-256) và một tệp mật khẩu riêng ở `~/.config/tsumind`. Công cụ chỉ đọc máy chủ, tự mở
    lại gói để so khớp; một tệp thiếu hay sai băm là không ra gói. Gói không có khoá, không có tệp đã xoá. Gửi gói và mật khẩu bằng hai đường KHÁC nhau.
-   Đơn vị mở được bằng 7-Zip và xem được `index.html` rồi mới bấm "Xác nhận đã trao bản xuất"; chưa bấm thì máy chủ không xoá. Trao xong xoá gói và tệp mật khẩu trên máy mình.
+   Đơn vị mở được bằng 7-Zip và xem được `index.html` rồi mới bấm "Xác nhận đã trao bản xuất"; chưa bấm thì máy chủ không xoá.
+   Ghi SHA-256 của gói (công cụ in ra) vào biên bản `docs/phap-ly/MAU-BIEN-BAN-XOA-DU-LIEU.md` rồi mới xoá gói và tệp mật khẩu trên máy mình.
+   Đơn vị không nhận dù đã báo đủ lần (thoả thuận Điều 5 khoản 4): bấm xác nhận với lý do ghi rõ hai ngày đã báo.
 4. Mở lại khi chưa xoá: cấp mã kích hoạt mới cho từng người, gắn lại quản trị viên.
 5. Sau 90 ngày, lượt 02:30 tự xoá: log `don_vi_da_xoa`, D1 `don_vi.xoa_xong_luc` có giá trị, `ten` rỗng. `xoa_luc` có mà `xoa_xong_luc` trống quá 2 ngày: xem log `ngung_loi`.
    D1 quay lui về trước lúc xoá: tìm log `don_vi_da_xoa` sau mốc quay lui, ghi lại `ten = ''`, `ngung_luc`, `xoa_luc`, `xoa_xong_luc` và `thiet_bi.thu_hoi = 1` cho đơn vị đó.
    Bản sao lưu ở R2 hết hạn sau tối đa 30 ngày nữa; bản khôi phục theo thời điểm của Cloudflare cũng tối đa 30 ngày.
+6. Hoàn tất biên bản, gửi đơn vị ký.
 
 ## 6. Sự cố thường gặp
 

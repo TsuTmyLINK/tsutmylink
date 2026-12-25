@@ -126,7 +126,7 @@ const gio = (x: O | undefined): string => (typeof x === 'number' ? new Date(x).t
 // phẩy sẽ cắt ô ở đó. Trang HTML giữ nguyên văn.
 export function oCsv(x: O | undefined): string {
   if (typeof x === 'number') return String(x);
-  const s = chu(x).replace(/(^|[;\t\r\n])([\s"]*)(?=[=+\-@])/g, "$1$2'");
+  const s = chu(x).replace(/(^|[;\t\r\n])((?:"|[^\S\t\r\n])*)(?=[=+\-@])/g, "$1$2'");
   return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 

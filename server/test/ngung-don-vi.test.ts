@@ -55,6 +55,7 @@ describe('ngừng sử dụng', () => {
     expect(r.status).toBe(401);
     expect(await r.json()).toMatchObject({ loi: 'thu_hoi', xoa_ban_dem: true });
     expect((await goi('/v1/thay-doi?tu=0', undefined, { khoa: phien })).status).toBe(401);
+    for (const phuongThuc of ['GET', 'PUT']) expect((await goi(`/v1/tep/${uuid7()}`, undefined, { khoa: phien, phuongThuc })).status).toBe(401);
     expect(await (await dangNhap(thietBiGia(dv.tb.truong_a))).json()).toMatchObject({ loi: 'thu_hoi' });
     expect((await kichHoatTho(ma, await spki(await taoCapKhoa()))).status).toBe(401);
     expect(await loiCua(lenhQuanTri(env, CHU, dv.don_vi, { loai: 'cap_ma_kich_hoat', id: dv.tk.truong_a }))).toBe('da_ngung');

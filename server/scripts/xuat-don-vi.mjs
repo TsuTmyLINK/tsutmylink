@@ -3,8 +3,8 @@
 //   node scripts/xuat-don-vi.mjs --don-vi <mã> --ra <thư mục> [--moi-truong staging] [--chua-ngung]
 // Cần: AGE_DANH_TINH (staging: AGE_DANH_TINH_THU), KEK_TEP, CLOUDFLARE_API_TOKEN (chỉ đọc D1 và R2 là đủ). Chỉ ĐỌC máy chủ, không ghi gì lên đó.
 // Ra: <thư mục>/tsutmylink-<mã>-<ngày>.zip (AES-256) và một tệp mật khẩu quyền 600 ở ~/.config/tsumind. KHÔNG in mật khẩu hay khoá.
-import { randomInt } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, mkdtempSync, openAsBlob, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, randomInt } from 'node:crypto';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, openAsBlob, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -100,12 +100,15 @@ try {
     Writable.toWeb(createWriteStream(dangGhi, { flags: 'wx', mode: 0o600 })),
   );
   const so = await kiemBanXuat(new BlobReader(await openAsBlob(dangGhi)), matKhau);
+  const bamGoi = createHash('sha256');
+  for await (const k of createReadStream(dangGhi)) bamGoi.update(k);
   mkdirSync(cauHinhRieng, { recursive: true, mode: 0o700 });
   writeFileSync(tepMk, `MAT_KHAU_GOI=${matKhau}\n`, { flag: 'wx', mode: 0o600 });
   renameSync(dangGhi, ra);
   console.log(`ĐẠT: ${kq.van_ban} văn bản, ${kq.tep} tệp (${(kq.co_tep / 1048576).toFixed(1)} MiB); đã mở lại gói và so khớp ${so} mục.`);
   if (thu) console.log('BẢN THỬ, KHÔNG TRAO: đơn vị còn đang dùng.');
   console.log(`Gói:      ${ra}`);
+  console.log(`SHA-256:  ${bamGoi.digest('hex')} (ghi vào biên bản)`);
   console.log(`Mật khẩu: trong ${tepMk} - gửi cho đơn vị bằng đường KHÁC với gói. Đơn vị mở bằng 7-Zip.`);
 } catch (e) {
   loi = e;

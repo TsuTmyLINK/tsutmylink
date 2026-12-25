@@ -44,8 +44,10 @@
 
 1. Mỗi bên có quyền chấm dứt bằng văn bản, báo trước [30] ngày.
 2. Trước khi xoá, Bên xử lý trao cho Đơn vị một bản xuất dữ liệu mã hoá, đọc được độc lập với hệ thống.
-3. Trong [90] ngày kể từ ngày chấm dứt, Bên xử lý xoá dữ liệu trên máy chủ và tệp đính kèm; bản sao lưu tự hết hạn sau 30 ngày kế tiếp. Xoá xong lập
-   biên bản gửi Đơn vị. Phần pháp luật buộc giữ lâu hơn thì giữ riêng và nêu rõ trong biên bản.
+3. Bên xử lý giữ dữ liệu 90 ngày kể từ lúc ngừng sử dụng để Đơn vị nhận và kiểm bản xuất. Đủ 90 ngày và đã trao bản xuất thì xoá dữ liệu trên máy chủ và tệp
+   đính kèm trong [3] ngày; bản sao lưu tự hết hạn sau tối đa 30 ngày kế tiếp.
+4. Đơn vị không nhận bản xuất dù đã được báo bằng văn bản [2] lần, cách nhau ít nhất [15] ngày: hết 90 ngày Bên xử lý được coi là đã trao và xoá theo khoản 3.
+5. Xoá xong lập biên bản gửi Đơn vị, nêu rõ phần còn giữ lại (mã số không kèm tên, nhật ký thao tác của người vận hành) và phần pháp luật buộc giữ lâu hơn.
 
 ## Điều 6. Bồi thường, tranh chấp, hiệu lực
 
