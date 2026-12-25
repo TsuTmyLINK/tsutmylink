@@ -96,6 +96,16 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
 - Tệp đính kèm sau khôi phục: DO mới dùng lại đối tượng R2 cũ. Tệp gửi SAU thời điểm bản sao lưu còn ở bucket `tsutmylink-tep[-thu]` nhưng không có dòng
   nào trỏ tới: liệt kê `<don_vi>/` ở bucket, đối chiếu cột `tep.khoa_r2`, giữ 30 ngày rồi xoá phần thừa.
 
+## 5a. Ngừng sử dụng một đơn vị
+
+1. Trước khi ngừng: báo đơn vị để mọi máy đồng bộ xong. Ngừng là mọi máy xoá bản đệm, việc chưa gửi mất. Quản trị đơn vị vẫn XEM được tổng quan và nhật ký (chủ đích).
+   **Phải trao bản xuất dữ liệu trước ngày xoá** (thoả thuận Điều 5): máy chủ chưa tự kiểm việc này; KHÔNG ngừng đơn vị thật khi N3, N4 chưa xong.
+2. Ngừng (RPC `ngungDonVi`, nút ở trang quản trị: `docs/PLAN.md` N3) ⇒ mọi đường đóng ngay. Vẫn sao lưu hằng ngày trong 90 ngày.
+3. Mở lại trong 90 ngày (`moLaiDonVi`): cấp mã kích hoạt mới cho từng người.
+4. Sau 90 ngày, lượt 02:30 tự xoá: log `don_vi_da_xoa`, D1 `don_vi.xoa_xong_luc` có giá trị, `ten` rỗng. `xoa_luc` có mà `xoa_xong_luc` trống quá 2 ngày: xem log `ngung_loi`.
+   D1 quay lui về trước lúc xoá: tìm log `don_vi_da_xoa` sau mốc quay lui, ghi lại `ten = ''`, `ngung_luc`, `xoa_luc`, `xoa_xong_luc` và `thiet_bi.thu_hoi = 1` cho đơn vị đó.
+   Bản sao lưu ở R2 hết hạn sau tối đa 30 ngày nữa; bản khôi phục theo thời điểm của Cloudflare cũng tối đa 30 ngày.
+
 ## 6. Sự cố thường gặp
 
 | Hiện tượng | Nguyên nhân | Xử lý |

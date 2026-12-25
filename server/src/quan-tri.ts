@@ -3,7 +3,7 @@
 // kiểm quyền theo quyen.json. Lỗi trả dạng giá trị `{ok: false, loi}` (lớp lỗi không đi qua RPC).
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { chuoi, laUuidV7 } from './chuan-hoa';
-import type { NapDo, SoLieu, TongQuanDonVi, TrangThai } from './don-vi';
+import { GIU_DON_VI_NGUNG_MS, type NapDo, type SoLieu, type TongQuanDonVi, type TrangThai } from './don-vi';
 import type { Env } from './env';
 import { type LenhQuanTri, type TacNhan, kiemLenhQuanTri, kiemTacNhan } from './quan-tri-kieu';
 import { LoiApi, type MaLoi } from './phan-hoi';
@@ -80,9 +80,44 @@ export async function taoDonVi(env: Env, tn: TacNhan, x: unknown): Promise<Trang
   );
 }
 
-export async function danhSachDonVi(env: Env, tn: TacNhan): Promise<{ id: string; ten: string; thu: number; tao_luc: number }[]> {
+export interface DongDonVi {
+  id: string;
+  ten: string;
+  thu: number;
+  tao_luc: number;
+  ngung_luc: number | null;
+  xoa_luc: number | null;
+  xoa_xong_luc: number | null;
+}
+
+export async function danhSachDonVi(env: Env, tn: TacNhan): Promise<DongDonVi[]> {
   chiHeThong(tn);
-  return (await env.DB.prepare('SELECT id, ten, thu, tao_luc FROM don_vi ORDER BY tao_luc').all<{ id: string; ten: string; thu: number; tao_luc: number }>()).results;
+  return (await env.DB.prepare('SELECT id, ten, thu, tao_luc, ngung_luc, xoa_luc, xoa_xong_luc FROM don_vi ORDER BY tao_luc').all<DongDonVi>()).results;
+}
+
+// Ngừng sử dụng: kho TRƯỚC (đóng mọi đường dữ liệu ngay), D1 sau. D1 lỗi ⇒ đơn vị vẫn đóng, bấm lại là ghi nốt; chưa ghi được D1 thì kho không tự xoá.
+export async function ngungDonVi(env: Env, tn: TacNhan, donVi: unknown): Promise<{ ngung_luc: number; xoa_tu: number }> {
+  chiHeThong(tn);
+  const ten = await doTen(env, donVi);
+  const lucD1 = await env.DB.prepare('SELECT ngung_luc FROM don_vi WHERE id = ?').bind(donVi).first<number>('ngung_luc');
+  const kq = await stubDonVi(env, ten).ngung(`he_thong:${tn.loai === 'he_thong' ? tn.id : ''}`, lucD1);
+  if (!kq.ok) throw new LoiApi(kq.loi);
+  const [r] = await env.DB.batch([
+    env.DB.prepare('UPDATE don_vi SET ngung_luc = ? WHERE id = ? AND do_ten = ? AND xoa_luc IS NULL').bind(kq.luc, donVi, ten),
+    env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 1 WHERE don_vi = ?').bind(donVi),
+    env.DB.prepare('DELETE FROM ma_kich_hoat WHERE don_vi = ?').bind(donVi),
+  ]);
+  if (r?.meta.changes !== 1) throw new LoiApi('da_ngung');
+  return { ngung_luc: kq.luc, xoa_tu: kq.luc + GIU_DON_VI_NGUNG_MS };
+}
+
+// Mở lại: D1 TRƯỚC - một câu lệnh phân xử với lượt xoá (đã giành quyền xoá thì không mở lại được).
+export async function moLaiDonVi(env: Env, tn: TacNhan, donVi: unknown): Promise<void> {
+  chiHeThong(tn);
+  const ten = await doTen(env, donVi);
+  const r = await env.DB.prepare('UPDATE don_vi SET ngung_luc = NULL WHERE id = ? AND do_ten = ? AND xoa_luc IS NULL').bind(donVi, ten).run();
+  if (r.meta.changes !== 1) throw new LoiApi('da_ngung');
+  await stubDonVi(env, ten).moLai(`he_thong:${tn.loai === 'he_thong' ? tn.id : ''}`);
 }
 
 export async function tongQuanDonVi(env: Env, tn: TacNhan, donVi: unknown): Promise<TongQuanDonVi> {
@@ -177,6 +212,7 @@ export async function khoiPhucDonVi(
 > {
   if (!laUuidV7(donVi) || typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) throw new LoiApi('du_lieu_sai', 'Thiếu đơn vị hoặc băm bản sao lưu.');
   const doCu = await doTen(env, donVi);
+  if ((await env.DB.prepare('SELECT 1 AS co FROM don_vi WHERE id = ? AND ngung_luc IS NOT NULL').bind(donVi).first()) !== null) throw new LoiApi('da_ngung');
   const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, bam).first();
   if (nguon === null) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không khớp lượt sao lưu nào của máy chủ.');
   const doMoi = await layNoiNap(env, donVi, bam, doCu);
@@ -274,6 +310,17 @@ export class QuanTriApi extends WorkerEntrypoint<Env> {
 
   taoDonVi(tn: unknown, du_lieu: unknown): Promise<TraVe<TrangThai>> {
     return boc(() => taoDonVi(this.env, kiemTacNhan(tn), du_lieu));
+  }
+
+  ngungDonVi(tn: unknown, donVi: unknown): Promise<TraVe<{ ngung_luc: number; xoa_tu: number }>> {
+    return boc(() => ngungDonVi(this.env, kiemTacNhan(tn), donVi));
+  }
+
+  moLaiDonVi(tn: unknown, donVi: unknown): Promise<TraVe<null>> {
+    return boc(async () => {
+      await moLaiDonVi(this.env, kiemTacNhan(tn), donVi);
+      return null;
+    });
   }
 
   tongQuan(tn: unknown, donVi: unknown): Promise<TraVe<TongQuanDonVi>> {

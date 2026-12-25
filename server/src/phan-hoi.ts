@@ -29,6 +29,8 @@ export type MaLoi =
   // Chỉ ở cổng quản trị (khôi phục đơn vị).
   | 'chuyen_chua_ro'
   | 'da_chuyen_luot_khac'
+  // Chỉ ở cổng quản trị: đơn vị đã ngừng sử dụng.
+  | 'da_ngung'
   | 'loi_may_chu';
 
 const HTTP: Record<MaLoi, number> = {
@@ -57,6 +59,7 @@ const HTTP: Record<MaLoi, number> = {
   tam_ngung: 503,
   chuyen_chua_ro: 503,
   da_chuyen_luot_khac: 409,
+  da_ngung: 409,
   loi_may_chu: 500,
 };
 
