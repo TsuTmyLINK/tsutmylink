@@ -76,6 +76,16 @@ class AppLocalizationsVi extends AppLocalizations {
       'Bản này chưa nhận danh bạ qua mạng. Nhập gói cấu hình của đơn vị ở Cài đặt, mục Nâng cao.';
 
   @override
+  String directoryIssued(String date) {
+    return 'Danh bạ hệ thống phát hành ngày $date.';
+  }
+
+  @override
+  String directoryStale(int days) {
+    return 'Đã $days ngày máy này chưa kiểm được danh bạ mới. Địa chỉ có thể đã đổi, hãy kết nối mạng rồi kiểm tra lại.';
+  }
+
+  @override
   String get directoryCheckUnchanged => 'Đã kiểm tra, chưa có danh bạ mới.';
 
   @override

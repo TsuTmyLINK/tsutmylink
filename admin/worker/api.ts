@@ -676,7 +676,7 @@ async function vanHanh(n: NguPhien): Promise<KetQua> {
   const r = await n.db
     .prepare(
       `SELECT hanh_dong, COUNT(*) AS so, MAX(luc) AS gan_nhat FROM kiem_toan
-       WHERE luc >= ? AND hanh_dong IN ('truy_cap.tu_choi', 'tan_suat.vuot', 'danh_ba.ky.huy', 'danh_ba.ky.khong_ro', 'danh_ba.ky.doi_soat') GROUP BY hanh_dong`,
+       WHERE luc >= ? AND hanh_dong IN ('truy_cap.tu_choi', 'tan_suat.vuot', 'danh_ba.ky.huy', 'danh_ba.ky.khong_ro', 'danh_ba.ky.doi_soat', 'danh_ba.ky.ban_huy_tren_r2') GROUP BY hanh_dong`,
     )
     .bind(isoLuc(n.bay - VAN_HANH_MS))
     .all<{ hanh_dong: string; so: number; gan_nhat: string }>();

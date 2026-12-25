@@ -57,10 +57,12 @@ cat "$T/khoa-cong-khai.txt"; rm -r "$T"
 - Ghi khoá công khai vào `vars.KHOA_CONG_KHAI` của `ky/wrangler.jsonc` (cổng chỉ cho phép đúng biến này trong `vars`; khoá riêng KHÔNG bao giờ nằm
   trong tệp) và GHIM vào app (QT4) TRƯỚC khi phát bản production đầu tiên.
 - Khoá thử staging (17/12/2026): khoá công khai `NY3TPfGTGQewu8KlR5X4DSbYHPlfUGgzuBPrWqLxr_I`. Khoá này không được xuất hiện trong app phát hành.
-- **Khoá dự phòng production - chủ dự án QUYẾT trước bản phát production đầu tiên (ADR)**: xoay khoá không gián đoạn (mục 4) cần app đã ghim sẵn
-  khoá kế tiếp, nghĩa là phải giữ khoá riêng dự phòng ở đâu đó ngoài secret của Worker. Phương án đề xuất: lúc dựng sinh HAI khoá, khoá đang dùng
+- **Khoá dự phòng production BẮT BUỘC trước bản phát production đầu tiên** (rà QT7 V1; test `nguon_production_ghim_dung` của lõi chặn khi thiếu): xoay khoá không gián đoạn (mục 4) cần app đã ghim sẵn
+  khoá kế tiếp, nghĩa là phải giữ khoá riêng dự phòng ở đâu đó ngoài secret của Worker. Cách làm 👤: lúc dựng sinh HAI khoá, khoá đang dùng
   vào `secret put`, khoá dự phòng ống thẳng vào `age -p` thành tệp `.age` cất ngoài máy (`SECURITY_BASELINE.md` mục 12.2); `KHOA_CONG_KHAI` và app
-  ghim cả hai. Không chọn phương án này ⇒ mất/lộ khoá thì phải phát hành app mới và người dùng không cập nhật sẽ kẹt bản cũ.
+  ghim cả hai. Không có nó thì mất/lộ khoá là phải phát hành app mới và người dùng không cập nhật sẽ kẹt bản cũ.
+- Trước khi bật `ADMIN_DEPLOY_ENABLED`: thêm người duyệt vào Environment `production` trên GitHub (25/12/2026 chưa có). CI deploy Worker ký rồi mới
+  tới Worker quản trị.
 
 ## 4. Xoay khoá
 
@@ -128,6 +130,20 @@ Rút tay (chủ dự án 👤, token R2 ghi):
 Tab Kiểm toán, lọc:
 - `danh_ba.ky.khong_ro`: R2 đã ghi nhưng D1 chưa ghi xong. Bản đó ĐANG phục vụ; lượt đối soát kế (`/doi-soat`, tự chạy trước mỗi lượt phát và khôi phục) sẽ ghi lại.
 - `danh_ba.ky.doi_soat`: sổ D1 được sửa theo R2. Xảy ra mà không có `khong_ro` trước đó ⇒ có ai ghi R2 ngoài Worker ký: xử lý như sự cố, rút bản (mục 7).
+- `danh_ba.ky.ban_huy_tren_r2`: bản đang phục vụ là bản đã bị huỷ, tức có ai ghi R2 ngoài Worker ký: xử lý như sự cố, thu hồi token R2, rút bản (mục 7).
 - `danh_ba.ky.huy` lặp lại: xem trường `sau.loi`; `khoa-khong-khop` ⇒ `KHOA_KY` không khớp `KHOA_CONG_KHAI` (mục 3-4); `chua-bat` ⇒ thiếu
   binding/secret/khoá công khai; `r2-khong-kiem-duoc` ⇒ bản trên R2 không kiểm được bằng `KHOA_CONG_KHAI` (xoay khoá sai thứ tự, hoặc R2 bị ghi
   ngoài Worker ký: xử lý như sự cố).
+
+## 9. Sổ có số nhảy bất thường (`so-nhay-bat-thuong`)
+
+Worker ký dừng khi số lớn nhất trong sổ D1 đi trước bản đang phục vụ quá 1.000. Vận hành bình thường không thể tới mức đó: có ai chèn dòng vào D1.
+Phát tiếp sẽ đốt hết không gian số và khoá mọi app ở bản ấy, xoay khoá cũng không cứu được vì máy chủ vẫn lấy số lớn nhất.
+
+1. Xử lý như sự cố lộ token Cloudflare: thu hồi token có quyền D1/Workers, xem Nhật ký và nhật ký kiểm toán của Cloudflare.
+2. Xem dòng lạ (thêm `--env staging` nếu là staging):
+   `npx wrangler d1 execute DB --remote --command "SELECT so, trang_thai, phat_luc, yeu_cau_id FROM ban_phat ORDER BY so DESC LIMIT 20"`.
+3. Sao lưu D1 (`SU-CO-QUAN-TRI.md` mục 6), rồi xoá đúng các dòng lạ theo số: `DELETE FROM ban_phat WHERE so = <số lạ>`. Không xoá dòng có bản thật
+   trong `v1/lich-su/`.
+4. Kiểm bản đang phục vụ (mục 5) rồi khôi phục bản tốt. Nếu một bản ĐÃ KÝ có số rất lớn từng lên R2 thì app đã nhận nó sẽ từ chối mọi bản khoá
+   chính về sau: làm bước 2-3, đè tay bản tốt (mục 7), rồi xoay sang khoá dự phòng (mục 4). App đếm số riêng theo từng khoá.

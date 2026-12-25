@@ -75,8 +75,14 @@ export interface LoiMuc {
 export const NHOM_TOI_DA = 200;
 export const MUC_TOI_DA = 2000;
 const KHOA = /^[a-z0-9-]{1,64}$/;
-// Ký tự điều khiển, nửa cặp thay thế, và ký tự định hướng/độ rộng 0 (giả mạo hiển thị: đảo chiều chữ, chèn ẩn vào tên miền hiển thị).
-const KY_TU_CAM = /[\p{Cc}\p{Cs}\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/u;
+// Ký tự điều khiển, nửa cặp thay thế, và ký tự định hướng/vô hình (giả mạo hiển thị: đảo chiều chữ, tên trống, hai tên trông giống hệt nhau).
+// Khớp `is_hidden` trong crates/tmylink-core/src/directory/content.rs; đổi một bên phải đổi cả hai.
+const KY_TU_CAM =
+  // eslint-disable-next-line no-misleading-character-class
+  /[\p{Cc}\p{Cs}\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFEFF\uFFA0\uFFF0-\uFFFB\u{1D173}-\u{1D17A}\u{E0000}-\u{E0FFF}]/u;
+
+// Liên kết: ngoài bộ kiểm của app, phải ở dạng NFC (app lưu dạng NFC, kiểm chuỗi khác chuỗi sẽ mở là lỗ hổng) và không chứa ký tự vô hình.
+export const chuLienKetHopLe = (s: string): boolean => s === s.normalize('NFC') && !KY_TU_CAM.test(s);
 
 // Chuỗi hiển thị đã chuẩn hoá: NFC, đã cắt khoảng trắng hai đầu, độ dài theo ký tự, không ký tự cấm.
 export function chuHienThiHopLe(s: string, toiThieu: number, toiDa: number): boolean {
@@ -126,7 +132,7 @@ export function kiemNoiDung(nd: { nhom: unknown; muc: unknown }, kiemUrl: (url: 
     else if (typeof m['sso'] !== 'boolean') loiDs.push({ khoa, loi: 'du-lieu' });
     else if (m['thu_tu'] !== (thuTu.get(cha) ?? 0)) loiDs.push({ khoa, loi: 'thu-tu' });
     else {
-      const ket = typeof m['url'] === 'string' && m['url'].length <= 2048 ? kiemUrl(m['url']) : 'cu-phap';
+      const ket = typeof m['url'] === 'string' && m['url'].length <= 2048 && chuLienKetHopLe(m['url']) ? kiemUrl(m['url']) : 'cu-phap';
       if (ket !== 'dat') loiDs.push({ khoa, loi: `url-${ket}` });
     }
     muc.add(khoa);

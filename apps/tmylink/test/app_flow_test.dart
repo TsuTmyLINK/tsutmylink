@@ -177,6 +177,27 @@ void main() {
     expect(find.textContaining('chưa có danh bạ mới'), findsOneWidget);
   });
 
+  testWidgets('có danh bạ hệ thống: hiện ngày phát; lâu không kiểm được thì cảnh báo, kiểm được thì hết', (
+    tester,
+  ) async {
+    final p = FakePlatform();
+    p.systemDirectory
+      ..held = const SystemDirectoryDto(number: 3, issuedAt: '2020-01-02T05:00:00Z', groups: [], entries: [])
+      ..checkResult = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.unreachable);
+    await pumpApp(tester, platform: p);
+    expect(find.textContaining('chưa kiểm được danh bạ mới'), findsOneWidget);
+    p.systemDirectory.checkResult = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.unchanged);
+    await tester.tap(find.byKey(const ValueKey('directory-stale-check')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('chưa kiểm được danh bạ mới'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Danh bạ hệ thống phát hành ngày 02/01/2020.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Danh bạ hệ thống phát hành ngày 02/01/2020.'), findsOneWidget);
+  });
+
   testWidgets('danh bạ trống ở bản dựng không có nguồn: không có nút vô dụng, chỉ lối nhập gói', (tester) async {
     await pumpApp(tester, platform: FakePlatform(repo: sampleRepository(empty: true)));
     expect(find.text('Kiểm tra lại'), findsNothing);

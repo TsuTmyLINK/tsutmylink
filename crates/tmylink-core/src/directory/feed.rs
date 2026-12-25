@@ -185,11 +185,61 @@ mod tests {
                 Store::new(d.path(), f.ring).current(Some(b)).is_some(),
                 "bản kèm theo không kiểm đạt"
             );
-            assert_ne!(
-                f.ring.primary.1, STAGING.ring.primary.1,
-                "production ghim khoá THỬ"
-            );
         }
+    }
+
+    /// Lỗi của một nguồn định dùng cho production; `None` = đạt. Xét cả khi không kèm bản nào.
+    fn loi_nguon_production(f: &Feed) -> Option<&'static str> {
+        let thu = STAGING.ring.primary.1;
+        let Some(backup) = f.ring.backup else {
+            return Some("thiếu khoá dự phòng");
+        };
+        if f.ring.primary.1 == thu || backup.1 == thu {
+            return Some("ghim khoá THỬ");
+        }
+        if f.ring.primary.1 == backup.1 {
+            return Some("khoá dự phòng trùng khoá chính");
+        }
+        if f.url != "https://danhba-tmylink.tsumind.com/v1/danhba.bin" {
+            return Some("sai địa chỉ bản phát");
+        }
+        None
+    }
+
+    #[test]
+    fn nguon_production_ghim_dung() {
+        if let Some(f) = PRODUCTION {
+            assert_eq!(loi_nguon_production(&f), None);
+        }
+        // Chính bộ kiểm: từng kiểu ghim nhầm đều bị bắt.
+        let that = |p: u8, b: u8| KeyRing {
+            primary: ("a", [p; 32]),
+            backup: Some(("b", [b; 32])),
+        };
+        let dung = Feed {
+            url: "https://danhba-tmylink.tsumind.com/v1/danhba.bin",
+            ring: that(1, 2),
+            bundled: None,
+        };
+        assert_eq!(loi_nguon_production(&dung), None);
+        assert!(loi_nguon_production(&STAGING).is_some());
+        assert!(
+            loi_nguon_production(&Feed {
+                ring: that(1, 1),
+                ..dung
+            })
+            .is_some()
+        );
+        assert!(
+            loi_nguon_production(&Feed {
+                url: STAGING.url,
+                ..dung
+            })
+            .is_some()
+        );
+        let mut thu = that(1, 2);
+        thu.backup = Some(STAGING.ring.primary);
+        assert!(loi_nguon_production(&Feed { ring: thu, ..dung }).is_some());
     }
 
     #[tokio::test]

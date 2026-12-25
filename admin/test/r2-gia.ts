@@ -26,6 +26,11 @@ export class R2Gia {
     return Promise.resolve({ etag });
   }
 
+  delete(khoa: string): Promise<void> {
+    this.kho.delete(khoa);
+    return Promise.resolve();
+  }
+
   la(): R2Bucket {
     return this as unknown as R2Bucket;
   }

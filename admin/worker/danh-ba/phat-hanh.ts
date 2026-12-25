@@ -254,11 +254,12 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
   const ly = lyDo(than['ly_do']);
   const soGoc = than['so_goc'];
   if (typeof soGoc !== 'number' || !Number.isSafeInteger(soGoc) || soGoc < 1) return loi(400, 'so-goc');
-  await doiSoat(n);
+  const soPhucVu = await doiSoat(n);
   const goc = await n.db.prepare("SELECT bam FROM ban_phat WHERE so = ? AND trang_thai = 'da_phat'").bind(soGoc).first<{ bam: string }>();
   if (!goc) return loi(404, 'khong-co');
   const { hienHanh } = await haiBanCuoi(n.db);
-  if (hienHanh?.so === soGoc) return loi(409, 'dang-phuc-vu');
+  // Cả sổ lẫn kho phát phải cùng là bản này: kho bị ghi đè bằng bản khác thì phải khôi phục được về chính bản sổ đang coi là hiện hành.
+  if (hienHanh?.so === soGoc && (soPhucVu ?? soGoc) === soGoc) return loi(409, 'dang-phuc-vu');
   const me = n.tk.tai_khoan_id;
   const hai = await dung(n, SQL_HAI_NGUOI);
   // Một mình: khi chưa có luật hai người, hoặc rút bản PHÁT HÀNH đang phục vụ về ĐÚNG bản liền trước do người KHÁC duyệt (cả khi đóng băng).

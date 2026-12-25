@@ -101,6 +101,8 @@ pub fn parse(release: Release) -> Result<Directory, Rejected> {
             && e.tu_khoa
                 .iter()
                 .all(|w| is_text(w, 1, 60) && words.insert(w.as_str()))
+            && is_nfc(&e.url)
+            && !e.url.chars().any(is_hidden)
             && tmylink_url::check_publishable(&e.url).is_ok();
         if !ok {
             return Err(Rejected::BadContent);
@@ -131,13 +133,17 @@ fn is_key(s: &str) -> bool {
 /// (khớp `chuHienThiHopLe`; nửa cặp thay thế không tồn tại trong `str` của Rust).
 fn is_text(s: &str, min: usize, max: usize) -> bool {
     let len = s.chars().count();
-    (min..=max).contains(&len)
-        && s.trim() == s
-        && is_nfc(s)
-        && !s.chars().any(|c| {
-            c.is_control()
-                || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}')
-        })
+    (min..=max).contains(&len) && s.trim() == s && is_nfc(s) && !s.chars().any(is_hidden)
+}
+
+/// Ký tự điều khiển, định hướng hoặc vô hình (khớp `KY_TU_CAM` trong admin/ky/luat.ts; đổi một bên phải đổi cả hai).
+fn is_hidden(c: char) -> bool {
+    c.is_control()
+        || matches!(c,
+            '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{17b4}' | '\u{17b5}'
+            | '\u{180b}'..='\u{180f}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}'
+            | '\u{2800}' | '\u{3164}' | '\u{feff}' | '\u{ffa0}' | '\u{fff0}'..='\u{fffb}'
+            | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e0fff}')
 }
 
 #[cfg(test)]
@@ -169,6 +175,39 @@ mod tests {
         let mut o = base;
         o[key] = v;
         o
+    }
+
+    /// Ký tự vô hình/định hướng ở tên và liên kết, liên kết chưa ở dạng NFC ⇒ bỏ cả bản (cùng danh sách với admin/test/ky.test.ts).
+    #[test]
+    fn ky_tu_vo_hinh_va_lien_ket_chua_nfc() {
+        let doc = |k: &str, v: String| parse(release(vec![group()], vec![with(entry(), k, json!(v))]));
+        for c in [
+            '\u{ad}',
+            '\u{34f}',
+            '\u{61c}',
+            '\u{115f}',
+            '\u{17b4}',
+            '\u{180e}',
+            '\u{200b}',
+            '\u{2028}',
+            '\u{202e}',
+            '\u{2066}',
+            '\u{2800}',
+            '\u{3164}',
+            '\u{feff}',
+            '\u{ffa0}',
+            '\u{fffb}',
+            '\u{1d173}',
+            '\u{e0041}',
+        ] {
+            assert!(doc("ten", format!("Cổng{c}tỉnh")).is_err(), "{c:?}");
+            assert!(
+                doc("url", format!("https://example.gov.vn/a{c}b")).is_err(),
+                "{c:?}"
+            );
+        }
+        assert!(doc("url", "https://example.gov.vn/?q=a\u{37e}token=abc".into()).is_err());
+        assert!(doc("url", "https://example.gov.vn/?q=hồ".into()).is_ok());
     }
 
     #[test]

@@ -38,7 +38,18 @@ const PRIVATE_SUFFIXES: &[&str] = &[
 
 /// Dịch vụ DNS trỏ tên công khai về địa chỉ tuỳ ý (kể cả mạng nội bộ của người bấm). Danh sách chặn dạng đã biết; không
 /// phân giải DNS nên không chặn được mọi miền kiểu này (tồn đọng ở THREAT_MODEL T44).
-const REBIND_DOMAINS: &[&str] = &["nip.io", "sslip.io", "xip.io", "localtest.me", "lvh.me"];
+const REBIND_DOMAINS: &[&str] = &[
+    "nip.io",
+    "sslip.io",
+    "xip.io",
+    "localtest.me",
+    "lvh.me",
+    "traefik.me",
+    "local-ip.co",
+    "local-ip.sh",
+    "localhost.direct",
+    "vcap.me",
+];
 
 /// Tên tham số bị coi là bí mật khi trùng hẳn (đã giải mã `%`, chữ thường, chỉ giữ chữ và số).
 const SECRET_PARAMS: &[&str] = &[

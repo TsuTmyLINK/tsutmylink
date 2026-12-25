@@ -186,6 +186,90 @@ class _DirectoryPageState extends State<DirectoryPage> {
   }
 }
 
+/// Một lượt kiểm do người dùng bấm, báo kết quả.
+Future<void> _checkDirectory(BuildContext context) async {
+  final directory = AppScope.of(context).systemDirectory;
+  await directory.check();
+  if (!context.mounted) return;
+  switch (directory.lastOutcome) {
+    case SystemDirectoryOutcome.unreachable:
+      showError(context, const ApiError(code: 'directory.unreachable', detail: ''));
+    case SystemDirectoryOutcome.rejected:
+      showError(context, const ApiError(code: 'directory.rejected', detail: ''));
+    case SystemDirectoryOutcome.unchanged:
+      showInfo(context, AppLocalizations.of(context).directoryCheckUnchanged);
+    case SystemDirectoryOutcome.updated || SystemDirectoryOutcome.noSource || null:
+      break;
+  }
+}
+
+/// Ngày phát của Danh bạ hệ thống đang giữ (cuối trang); lâu không kiểm được bản mới thì cảnh báo ở đầu trang.
+class _DirectoryAge extends StatefulWidget {
+  const _DirectoryAge({required this.warning});
+
+  /// `true` ⇒ chỉ hiện cảnh báo; `false` ⇒ chỉ hiện ngày phát.
+  final bool warning;
+
+  @override
+  State<_DirectoryAge> createState() => _DirectoryAgeState();
+}
+
+class _DirectoryAgeState extends State<_DirectoryAge> {
+  bool _busy = false;
+
+  Future<void> _check() async {
+    setState(() => _busy = true);
+    await _checkDirectory(context);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final directory = AppScope.of(context).systemDirectory;
+    return ListenableBuilder(
+      listenable: Listenable.merge([directory, directory.outcome]),
+      builder: (context, _) {
+        final l = AppLocalizations.of(context);
+        final p = context.palette;
+        final small = Theme.of(context).textTheme.bodySmall;
+        final days = directory.staleDays;
+        if (!widget.warning) {
+          final issued = DateTime.tryParse(directory.directory?.issuedAt ?? '')?.toLocal();
+          if (issued == null) return const SizedBox.shrink();
+          String two(int n) => n.toString().padLeft(2, '0');
+          return Padding(
+            padding: const EdgeInsets.only(top: TsSpace.s4),
+            child: Text(
+              l.directoryIssued('${two(issued.day)}/${two(issued.month)}/${issued.year}'),
+              style: small?.copyWith(color: p.textSecondary),
+            ),
+          );
+        }
+        if (days == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: TsSpace.s4),
+          child: Semantics(
+            liveRegion: true,
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: TsSpace.s2,
+              children: [
+                Icon(Icons.warning_amber_outlined, color: p.warning, size: 20),
+                Text(l.directoryStale(days)),
+                TextButton(
+                  key: const ValueKey('directory-stale-check'),
+                  onPressed: _busy ? null : () => unawaited(_check()),
+                  child: Text(l.directoryEmptyCheck),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Danh bạ trống: mời kiểm lại (khi bản dựng có nguồn) và chỉ lối nhập gói cho máy không có mạng.
 class _EmptyDirectory extends StatefulWidget {
   const _EmptyDirectory();
@@ -198,22 +282,9 @@ class _EmptyDirectoryState extends State<_EmptyDirectory> {
   bool _busy = false;
 
   Future<void> _check() async {
-    final directory = AppScope.of(context).systemDirectory;
     setState(() => _busy = true);
-    await directory.check();
-    if (!mounted) return;
-    setState(() => _busy = false);
-    final l = AppLocalizations.of(context);
-    switch (directory.lastOutcome) {
-      case SystemDirectoryOutcome.unreachable:
-        showError(context, const ApiError(code: 'directory.unreachable', detail: ''));
-      case SystemDirectoryOutcome.rejected:
-        showError(context, const ApiError(code: 'directory.rejected', detail: ''));
-      case SystemDirectoryOutcome.unchanged:
-        showInfo(context, l.directoryCheckUnchanged);
-      case SystemDirectoryOutcome.updated || SystemDirectoryOutcome.noSource || null:
-        break;
-    }
+    await _checkDirectory(context);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -349,6 +420,10 @@ class _DirectoryList extends StatelessWidget {
     return CustomScrollView(
       key: const PageStorageKey('directory'),
       slivers: [
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: pad),
+          sliver: const SliverToBoxAdapter(child: _DirectoryAge(warning: true)),
+        ),
         for (final (icon, title, systems) in sections) ...[
           SliverPadding(
             padding: EdgeInsets.fromLTRB(pad, TsSpace.s4, pad, TsSpace.s2),
@@ -376,6 +451,10 @@ class _DirectoryList extends StatelessWidget {
             ),
           ),
         ],
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: pad),
+          sliver: const SliverToBoxAdapter(child: _DirectoryAge(warning: false)),
+        ),
         const SliverToBoxAdapter(child: SizedBox(height: TsSpace.s8)),
       ],
     );

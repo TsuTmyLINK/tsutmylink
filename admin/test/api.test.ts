@@ -1334,6 +1334,35 @@ describe('nháp Danh bạ hệ thống (QT3)', () => {
     expect((await xem(chu)).muc[0]).toMatchObject({ xoa_luc: null, nhom, phien_ban: 3 });
   });
 
+  it('bảng đầy dòng xoá mềm: khôi phục vẫn được, thêm mới thì không', async () => {
+    const chu = seedChu();
+    const id = await themMuc(chu);
+    expect((await goi(chu, 'POST', `/api/danh-ba/muc/${id}/xoa`, { phien_ban: 1 })).status).toBe(200);
+    sqlite.exec(`WITH RECURSIVE t(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM t WHERE i < 5999)
+      INSERT INTO dm_muc (id, khoa, ten, mo_ta, url, tu_khoa, sso, an, thu_tu, xoa_luc, sua_luc) SELECT 'x' || i, 'muc-x' || i, 'X', '', 'https://a.gov.vn/', '[]', 0, 0, 0, '2026-12-17', '2026-12-17' FROM t`);
+    expect(await goi(chu, 'POST', '/api/danh-ba/muc', MUC)).toMatchObject({ status: 409, j: { loi: 'qua-nhieu-muc' } });
+    expect((await goi(chu, 'POST', `/api/danh-ba/muc/${id}/khoi-phuc`, { phien_ban: 2 })).status).toBe(200);
+  });
+
+  it('trần sửa nháp theo ngày của một tài khoản: vượt ⇒ 429, không ghi thêm gì ngoài một dòng kiểm toán', async () => {
+    const chu = seedChu();
+    await themMuc(chu);
+    sqlite.exec('UPDATE dem_tan_suat SET dem = 3000');
+    for (let i = 0; i < 3; i++) expect(await goi(chu, 'POST', '/api/danh-ba/muc', MUC)).toMatchObject({ status: 429, j: { loi: 'qua-tran-ngay' } });
+    expect(sqlite.prepare('SELECT COUNT(*) AS c FROM dm_muc').get()).toEqual({ c: 1 });
+    expect(dongKiemToan().filter((d) => d.hanh_dong === 'tan_suat.vuot')).toHaveLength(1);
+    expect((sqlite.prepare('SELECT MAX(dem) AS d FROM dem_tan_suat').get() as { d: number }).d).toBe(3000);
+  });
+
+  it('ký tự vô hình trong tên, liên kết chưa ở dạng NFC hoặc có ký tự vô hình ⇒ từ chối (cùng danh sách với content.rs)', async () => {
+    const chu = seedChu();
+    for (const c of [0xad, 0x34f, 0x61c, 0x115f, 0x17b4, 0x180e, 0x200b, 0x2028, 0x202e, 0x2066, 0x2800, 0x3164, 0xfeff, 0xffa0, 0xfffb, 0x1d173, 0xe0041].map((x) => String.fromCodePoint(x))) {
+      expect(await goi(chu, 'POST', '/api/danh-ba/muc', { ...MUC, ten: `Cổng${c}tỉnh` })).toMatchObject({ status: 400, j: { loi: 'ten' } });
+      expect(await goi(chu, 'POST', '/api/danh-ba/muc', { ...MUC, url: `https://a.gov.vn/a${c}b` })).toMatchObject({ status: 400, j: { loi: 'url-cu-phap' } });
+    }
+    expect(await goi(chu, 'POST', '/api/danh-ba/muc', { ...MUC, url: `https://a.gov.vn/?q=a${String.fromCodePoint(0x37e)}token=abc` })).toMatchObject({ status: 400, j: { loi: 'url-cu-phap' } });
+  });
+
   it('sắp thứ tự trong nhóm, không chạm nhóm khác; vị trí ngoài danh sách ⇒ 400', async () => {
     const chu = seedChu();
     const nhom = await themNhom(chu, 'Y tế');
@@ -1345,6 +1374,8 @@ describe('nháp Danh bạ hệ thống (QT3)', () => {
     const ten = (await xem(chu)).muc.filter((m) => m.nhom === nhom).map((m) => m.ten);
     expect(ten).toEqual(['C', 'A', 'B']);
     expect((await xem(chu)).muc.find((m) => m.ten === 'Ngoài nhóm')?.thu_tu).toBe(0);
+    // Trần ngày tính cả số dòng phải đánh số lại.
+    expect((sqlite.prepare('SELECT MAX(dem) AS d FROM dem_tan_suat').get() as { d: number }).d).toBeGreaterThan(sqlite.prepare('SELECT id FROM dm_muc').all().length);
     expect(await goi(chu, 'POST', `/api/danh-ba/muc/${a}/vi-tri`, { phien_ban: 1, vi_tri: 3 })).toMatchObject({ status: 400, j: { loi: 'vi-tri' } });
     const n2 = await themNhom(chu, 'Giáo dục');
     expect((await goi(chu, 'POST', `/api/danh-ba/nhom/${n2}/vi-tri`, { phien_ban: 1, vi_tri: 0 })).status).toBe(200);
@@ -1749,7 +1780,35 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
     };
     expect(await phat(chu)).toMatchObject({ status: 409, j: { loi: 'dieu-kien-da-doi' } });
     expect(r2.kho.has(DUONG_BAN)).toBe(false);
+    // Bản đã ký mà bị huỷ không được nằm lại trên kho công khai.
+    expect(r2.kho.size).toBe(0);
     expect(dongBanPhat()).toMatchObject([{ trang_thai: 'huy' }]);
+  });
+
+  it('E2: bản đã huỷ bị chép đè lên bản đang phục vụ ⇒ không công nhận, ghi sự cố một lần, lượt phát sau đè số lớn hơn', async () => {
+    const chu = seedChu();
+    await themMuc(chu);
+    expect((await phat(chu)).j['so']).toBe(1);
+    await themMuc(chu, { ten: 'Xấu' });
+    expect((await phat(chu)).j['so']).toBe(2);
+    sqlite.exec("UPDATE ban_phat SET trang_thai = 'huy' WHERE so = 2");
+    expect((await khoiPhuc(chu, 1)).j['so']).toBe(3);
+    expect(dongBanPhat().map((d) => d.trang_thai)).toEqual(['da_phat', 'huy', 'da_phat']);
+    expect(await banDangPhuc()).toBe(3);
+    expect(dongKiemToan().filter((d) => d.hanh_dong === 'danh_ba.ky.ban_huy_tren_r2')).toHaveLength(1);
+    expect(dongKiemToan().some((d) => d.hanh_dong === 'danh_ba.ky.doi_soat')).toBe(false);
+  });
+
+  it('E3: sổ có số nhảy xa bản đang phục vụ ⇒ không ký, không đốt số; dọn dòng lạ thì phát tiếp', async () => {
+    const chu = seedChu();
+    await themMuc(chu);
+    expect((await phat(chu)).j['so']).toBe(1);
+    sqlite.exec("INSERT INTO ban_phat (so, loai, bam, trang_thai, phat_boi, ly_do, phat_luc) SELECT 9007199254740990, loai, bam, 'huy', phat_boi, ly_do, phat_luc FROM ban_phat WHERE so = 1");
+    await themMuc(chu, { ten: 'Mới' });
+    expect(await phat(chu)).toMatchObject({ status: 409, j: { loi: 'so-nhay-bat-thuong' } });
+    expect(await banDangPhuc()).toBe(1);
+    sqlite.exec('DELETE FROM ban_phat WHERE so = 9007199254740990');
+    expect((await phat(chu)).j['so']).toBe(2);
   });
 
   it('G, H: xem trước liệt kê mục ẩn; xem được nội dung + khác biệt của bản cũ trước khi duyệt', async () => {

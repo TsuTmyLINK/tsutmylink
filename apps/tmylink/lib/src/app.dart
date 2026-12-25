@@ -170,9 +170,15 @@ class _TmyAppState extends State<TmyApp> {
     widget.platform.tray.windowVisible.addListener(_onTrayWindow);
     _wakeWhenOpened();
     _updates = UpdateGateController(widget.platform.updates, now: widget.platform.now)..attach();
-    _systemDirectory = SystemDirectoryController(widget.platform.systemDirectory, now: widget.platform.now)
-      ..addListener(_applySystemDirectory)
-      ..attach();
+    _systemDirectory =
+        SystemDirectoryController(
+            widget.platform.systemDirectory,
+            now: widget.platform.now,
+            lastVerified: widget.settings.directoryLastVerified,
+            onVerified: (at) => unawaited(widget.settings.setDirectoryLastVerified(at)),
+          )
+          ..addListener(_applySystemDirectory)
+          ..attach();
   }
 
   @override
