@@ -41,7 +41,19 @@ export function apiGia() {
   const cong: CongQuanTri = {
     danhSachDonVi: (tn) => {
       luot.push({ ham: 'danhSachDonVi', tn, doi: [] });
-      return traVe('danhSachDonVi', [{ id: DV_THU, ten: 'UBND xã Thử', thu: 1, tao_luc: 1 }]);
+      return traVe('danhSachDonVi', [{ id: DV_THU, ten: 'UBND xã Thử', thu: 1, tao_luc: 1, ngung_luc: null, xoa_tu: null, trao_luc: null, xoa_luc: null, xoa_xong_luc: null }]);
+    },
+    ngungDonVi: (tn, dv) => {
+      luot.push({ ham: 'ngungDonVi', tn, doi: [dv] });
+      return traVe('ngungDonVi', { ngung_luc: 5, xoa_tu: 95 });
+    },
+    moLaiDonVi: (tn, dv) => {
+      luot.push({ ham: 'moLaiDonVi', tn, doi: [dv] });
+      return traVe('moLaiDonVi', null);
+    },
+    xacNhanTrao: (tn, dv) => {
+      luot.push({ ham: 'xacNhanTrao', tn, doi: [dv] });
+      return traVe('xacNhanTrao', { trao_luc: 7 });
     },
     taoDonVi: (tn, duLieu) => {
       luot.push({ ham: 'taoDonVi', tn, doi: [duLieu] });

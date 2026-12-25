@@ -106,6 +106,50 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('ngừng sử dụng đơn vị', () => {
+  const TEN = 'UBND xã Thử';
+  const ngung = (b: Ban, ten: string, bamTen = ten) => nhay(b, `/api/don-vi/${DV_THU}/ngung`, { ten, ly_do: 'hết thoả thuận' }, ['don_vi.ngung', DV_THU, { ten: bamTen }]);
+  const demGan = () => (sqlite.prepare('SELECT count(*) AS n FROM gan_don_vi').get() as { n: number }).n;
+
+  it('đúng tên ⇒ gọi máy chủ với tư cách hệ thống, gỡ mọi quản trị viên đã gắn, có dòng kiểm toán kèm lý do', async () => {
+    gan(qt, DV_THU, TKDV_QT);
+    gan(qt, DV_KHAC, TKDV_QT);
+    expect(await ngung(chu, TEN)).toMatchObject({ status: 200, j: { ngung_luc: 5, xoa_tu: 95, kiem_toan: true } });
+    expect(gia.luot.at(-1)).toEqual({ ham: 'ngungDonVi', tn: { loai: 'he_thong', id: chu.id }, doi: [DV_THU] });
+    expect(demGan()).toBe(1);
+    expect(kiemToan().at(-1)).toMatchObject({ hanh_dong: 'don_vi.ngung', doi_tuong: `don_vi:${DV_THU}`, ly_do: 'hết thoả thuận' });
+  });
+
+  it('sai tên, băm không khớp, hoặc máy chủ từ chối ⇒ không ngừng, không gỡ gắn, không kiểm toán', async () => {
+    gan(qt, DV_THU, TKDV_QT);
+    expect(await ngung(chu, 'UBND xã Khác')).toMatchObject({ status: 400, j: { loi: 'ten-khong-khop' } });
+    expect((await ngung(chu, TEN, 'UBND xã Khác')).status).toBeGreaterThanOrEqual(400);
+    expect(gia.luot.some((l) => l.ham === 'ngungDonVi')).toBe(false);
+    gia.tra.ngungDonVi = { ok: false, loi: 'da_ngung' };
+    expect(await ngung(chu, TEN)).toMatchObject({ status: 409, j: { loi: 'da-ngung' } });
+    expect(demGan()).toBe(1);
+    expect(kiemToan()).toEqual([]);
+  });
+
+  it('quản trị viên đã gắn cũng không ngừng, mở lại, xác nhận trao được', async () => {
+    gan(qt, DV_THU, TKDV_QT);
+    expect((await ngung(qt, TEN)).status).toBe(403);
+    for (const [duong, loai] of [['mo-lai', 'don_vi.mo_lai'], ['trao', 'don_vi.trao']] as const)
+      expect((await nhay(qt, `/api/don-vi/${DV_THU}/${duong}`, { ly_do: 'thử nghiệm' }, [loai, DV_THU, {}])).status).toBe(403);
+    expect(gia.luot).toEqual([]);
+  });
+
+  it('mở lại và xác nhận trao: gọi đúng hàm, băm của việc này không dùng được cho việc kia', async () => {
+    const gui = (duong: string, loai: string) => nhay(chu, `/api/don-vi/${DV_THU}/${duong}`, { ly_do: 'thử nghiệm' }, [loai, DV_THU, {}]);
+    expect((await gui('trao', 'don_vi.mo_lai')).status).toBeGreaterThanOrEqual(400);
+    expect(gia.luot).toEqual([]);
+    expect(await gui('trao', 'don_vi.trao')).toMatchObject({ status: 200, j: { trao_luc: 7 } });
+    expect((await gui('mo-lai', 'don_vi.mo_lai')).status).toBe(200);
+    expect(gia.luot.map((l) => l.ham)).toEqual(['xacNhanTrao', 'moLaiDonVi']);
+    expect(kiemToan().map((d) => d.hanh_dong)).toEqual(['don_vi.trao', 'don_vi.mo_lai']);
+  });
+});
+
 describe('ánh xạ tác nhân', () => {
   it('chu ⇒ {he_thong, id: tài khoản trang}; thấy mọi đơn vị và danh sách gắn', async () => {
     expect(await goi(chu, 'GET', '/api/don-vi')).toMatchObject({ status: 200, j: { don_vi: [{ id: DV_THU, ten: 'UBND xã Thử' }] } });
@@ -113,10 +157,9 @@ describe('ánh xạ tác nhân', () => {
     expect(r.status).toBe(200);
     expect(r.j['gan']).toEqual([]);
     expect(r.j['tep']).toEqual({ so: 3, co: 1536 * 1024 * 1024, tran: 5 * 1024 * 1024 * 1024 });
-    expect(gia.luot.map((l) => l.tn)).toEqual([
-      { loai: 'he_thong', id: chu.id },
-      { loai: 'he_thong', id: chu.id },
-    ]);
+    expect(r.j['vong_doi']).toEqual({ kho_ngung_luc: null, ngung_luc: null, xoa_tu: null, trao_luc: null, xoa_luc: null, xoa_xong_luc: null });
+    expect(gia.luot.map((l) => l.ham)).toEqual(['danhSachDonVi', 'tongQuan', 'danhSachDonVi']);
+    expect(gia.luot.every((l) => l.tn.loai === 'he_thong' && l.tn.id === chu.id)).toBe(true);
   });
 
   it('quan_tri có gắn ⇒ {quan_tri, tai_khoan: tài khoản đơn vị}; chỉ thấy đơn vị đã gắn, không thấy danh sách gắn', async () => {

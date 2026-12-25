@@ -29,17 +29,34 @@ export type TacNhan = { loai: 'he_thong'; id: string } | { loai: 'quan_tri'; tai
 
 export type BanGhi = Record<string, string | number | null | string[]>;
 
+// Ngừng sử dụng: `ngung_luc` ⇒ `trao_luc` (đã trao bản xuất) ⇒ từ `xoa_tu` máy chủ xoá (`xoa_luc`) ⇒ `xoa_xong_luc`, tên rỗng.
+export interface DongDonVi {
+  id: string;
+  ten: string;
+  thu: number;
+  tao_luc: number;
+  ngung_luc: number | null;
+  xoa_tu: number | null;
+  trao_luc: number | null;
+  xoa_luc: number | null;
+  xoa_xong_luc: number | null;
+}
+
 export interface TongQuanDonVi {
   don_vi: { id: string; ten: string; cau_hinh_nhac: string; version: number };
   bo_phan: { id: string; ten: string; thu_tu: number; da_xoa: number }[];
   tai_khoan: { tai_khoan: BanGhi; thiet_bi: BanGhi[]; ma_cho: { het_han: number }[] }[];
+  ngung_luc?: number | null;
   // Thiếu khi máy chủ đơn vị còn bản cũ (hai Worker deploy riêng).
   tep?: { so: number; co: number; tran: number };
 }
 
 // Khuôn cấu trúc của cổng (không import chéo từ server/): máy chủ đơn vị kiểm lại khuôn mọi đối số.
 export interface CongQuanTri {
-  danhSachDonVi(tn: TacNhan): Promise<TraVe<{ id: string; ten: string; thu: number; tao_luc: number }[]>>;
+  danhSachDonVi(tn: TacNhan): Promise<TraVe<DongDonVi[]>>;
+  ngungDonVi(tn: TacNhan, donVi: string): Promise<TraVe<{ ngung_luc: number; xoa_tu: number }>>;
+  moLaiDonVi(tn: TacNhan, donVi: string): Promise<TraVe<null>>;
+  xacNhanTrao(tn: TacNhan, donVi: string): Promise<TraVe<{ trao_luc: number }>>;
   taoDonVi(tn: TacNhan, duLieu: unknown): Promise<TraVe<unknown>>;
   tongQuan(tn: TacNhan, donVi: string): Promise<TraVe<TongQuanDonVi>>;
   lenh(tn: TacNhan, donVi: string, l: unknown): Promise<TraVe<{ ban_ghi?: BanGhi; ma?: { ma: string; het_han: number; lien_ket: string } }>>;

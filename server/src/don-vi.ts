@@ -562,6 +562,10 @@ export class DonVi extends DurableObject<Env> {
     return { ok: true, luc };
   }
 
+  dangNgung(luc: number): boolean {
+    return this.metaSo('ngung_luc') === luc;
+  }
+
   // Mở lại, SAU khi D1 đã bỏ dấu ngừng (D1 là nơi phân xử với lượt xoá). Máy vẫn ở trạng thái thu hồi: mọi người kích hoạt lại.
   async moLai(nguoi: string): Promise<void> {
     const dv = this.idDonVi();
@@ -606,12 +610,12 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // Xoá hẳn: giành quyền ở D1 (từ đây không mở lại được) ⇒ tệp ⇒ D1 ⇒ dữ liệu trong kho SAU CÙNG, để lỗi ở bước nào cũng còn kho mà làm tiếp.
-  // Chỉ khi D1 trỏ đúng kho này và cùng một lúc ngừng; D1 nói khác ⇒ không xoá (`khong`).
+  // Chỉ khi D1 trỏ đúng kho này, cùng một lúc ngừng, và người vận hành đã xác nhận trao bản xuất; D1 nói khác ⇒ không xoá (`khong`).
   private async xoaDonVi(ngungLuc: number, bay: number): Promise<'xong' | 'con' | 'khong'> {
     const dv = this.idDonVi();
     const ten = this.tenDo();
     if (dv === null || ten === null) return 'khong';
-    const r = await this.env.DB.prepare('UPDATE don_vi SET xoa_luc = coalesce(xoa_luc, ?) WHERE id = ? AND do_ten = ? AND ngung_luc = ?').bind(bay, dv, ten, ngungLuc).run();
+    const r = await this.env.DB.prepare('UPDATE don_vi SET xoa_luc = coalesce(xoa_luc, ?) WHERE id = ? AND do_ten = ? AND ngung_luc = ? AND trao_luc IS NOT NULL').bind(bay, dv, ten, ngungLuc).run();
     if (r.meta.changes !== 1) return 'khong';
     // Liệt kê theo tiền tố đơn vị, không theo bảng `tep`: gồm cả đối tượng mồ côi.
     for (let i = 0; ; i++) {
