@@ -65,7 +65,13 @@ Cả hai ảnh hưởng MỌI thao tác nhạy, không riêng tạo đơn vị. 
 
 ## Kết quả
 
-(chưa có)
+**CN1 (26/12)** - mã xong, chờ chủ dự án duyệt deploy rồi tạo đơn vị trên production.
+
+- Ba đường im lặng tìm thấy, đều đã sửa; chưa biết chủ dự án gặp đường nào. (1) Phiên nhạy quá 15 phút: cả trang rời đi, biểu mẫu mất, về Tổng quan không lời báo.
+  (2) Lý do dưới 3 ký tự: bấm "Xác nhận" đóng hộp như bấm "Huỷ". (3) Máy chủ từ chối (vd. ô trống): câu lỗi nằm đầu trang, ngoài tầm nhìn khi đã cuộn.
+- Cách sửa: `admin/web/dang-nhap-lai.ts` (đăng nhập lại ở thẻ mới, trang đang làm đứng nguyên), lỗi tại ô, dải thông báo dính đầu màn hình, hộp sửa tài khoản và đổi email
+  chỉ đóng khi đã xong. Đăng nhập lại bằng tài khoản khác thì dừng. Test: `admin/test/thao-tac-nhay.test.ts`.
+- Chưa thử với Cloudflare Access thật (cần người đăng nhập). Địa chỉ trang ghi thẻ và đơn vị đang mở: để ở CN3 như kế hoạch.
 
 ## Bài học rút ra
 

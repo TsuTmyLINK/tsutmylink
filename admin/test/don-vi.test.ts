@@ -370,6 +370,7 @@ describe('rà độc lập PR #139', () => {
     const gui = (chuyen: boolean) => goiNhayTep('/api/x', new Blob(['x']), { chuyen }, { loai: 'don_vi.khoi_phuc', doi_tuong: DV_THU, noi_dung: noiDungKhoiPhuc(BAM_BAN, chuyen) });
     try {
       for (const f of [() => Promise.reject(new TypeError('đứt mạng')), () => Promise.resolve(new Response('<html>', { status: 524 }))]) {
+        vi.stubGlobal('document', { querySelectorAll: () => [], getElementById: () => null });
         vi.stubGlobal('fetch', f);
         await expect(gui(true)).rejects.toMatchObject({ ma: 'chuyen-chua-ro' });
         await expect(gui(false)).rejects.toMatchObject({ ma: 'loi' });

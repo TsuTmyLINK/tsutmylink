@@ -276,7 +276,7 @@ describe('danh tính theo email JWT (L3-A) qua Worker', () => {
 describe('đường nhạy /nhay/api/ qua Worker', () => {
   it('JWT aud nhạy + iat mới ⇒ /nhay/api/con-han 200; aud thường ⇒ 403 can-xac-thuc-lai; iat cũ 901 giây ⇒ 403', async () => {
     const env = moiTruongCoChu();
-    expect(await (await goi('/nhay/api/con-han', await jwtNhay(), {}, env)).json()).toEqual({ ok: true });
+    expect(await (await goi('/nhay/api/con-han', await jwtNhay(), {}, env)).json()).toEqual({ ok: true, tai_khoan: expect.any(String) as string });
     const thuong = await goi('/nhay/api/con-han', await ky(khoaTot.rieng, 'k1', hopLe()), {}, env);
     expect(thuong.status).toBe(403);
     expect(await thuong.json()).toEqual({ loi: 'can-xac-thuc-lai' });

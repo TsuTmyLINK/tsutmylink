@@ -22,6 +22,7 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **26/12 - CN1 XONG PHẦN MÃ**: đăng nhập lại ở thẻ mới, không mất biểu mẫu; lỗi báo tại ô; không còn đường im lặng. 👤 Duyệt deploy Admin rồi tạo "Đơn vị thử nghiệm". **Kế: CN2.**
 - **26/12 - BẮT ĐẦU TỪ ĐÂY: phiếu `BG-0028`, PLAN Phase CN1 → CN6 làm lần lượt tới khi hết.** CN1 sửa lỗi tạo đơn vị (0 đơn vị trên production, chưa lệnh nào ghi được), CN2 đổi tên
   "Tmy LINK" (bẫy: `ProductName` quyết định thư mục dữ liệu Windows), CN3 giao diện quản trị, CN4 giao diện app (Đôn đốc trên điện thoại), CN5 vai trò + "Hệ thống của tôi", CN6 nghiệm thu + phát hành.
 - **26/12 - NGƯỜI DUYỆT CHO DEPLOY PRODUCTION (PR #217, làn C (workflow, Environment, token), rà độc lập opus: 0 cao, 4 vừa đã sửa)**: Environment `production-may-chu`

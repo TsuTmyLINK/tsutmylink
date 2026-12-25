@@ -354,7 +354,8 @@ async function toi(n: NguPhien): Promise<KetQua> {
 // Kiểm phiên nhạy còn hạn (giao diện gọi trước khi mở hộp thoại thao tác nhạy; hết hạn ⇒ Access chuyển đăng nhập lại hoặc 403).
 function nhayConLai(n: NguPhien): Promise<KetQua> {
   canXacThucLai(n);
-  return Promise.resolve({ res: json({ ok: true }), ma: 'ok' });
+  // Kèm mã tài khoản của phiên nhạy: hai ứng dụng Access có thể đang đăng nhập hai người khác nhau, giao diện phải so với người đang hiện.
+  return Promise.resolve({ res: json({ ok: true, tai_khoan: n.tk.tai_khoan_id }), ma: 'ok' });
 }
 
 async function dsTaiKhoan(n: NguPhien): Promise<KetQua> {

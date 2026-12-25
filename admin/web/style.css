@@ -53,8 +53,17 @@ td details { margin: 0; }
 td .ma { overflow-wrap: anywhere; font-size: 0.85rem; margin: 0.25rem 0 0; }
 dialog { max-width: 36rem; }
 dialog textarea { width: 100%; box-sizing: border-box; }
-#thong-bao { font-weight: 600; margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-left: 4px solid var(--primary); background: var(--bg-surface); border-radius: var(--radius-sm); }
-#thong-bao:empty { margin: 0; padding: 0; border: 0; }
+#thong-bao { position: sticky; top: 0; z-index: 5; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); font-weight: 600; margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-left: 4px solid var(--primary); background: var(--bg-surface); border-radius: var(--radius-sm); }
+#thong-bao:empty { margin: 0; padding: 0; border: 0; box-shadow: none; }
+#thong-bao.la-loi { border-left-color: var(--danger); }
+.bao-hop { font-weight: 600; margin: 0.75rem 0 0; }
+.bao-hop:empty { display: none; }
+.bao-hop.la-loi { color: var(--danger); }
+.loi-o { display: block; font-weight: 600; margin: 0.25rem 0 0; }
+[aria-invalid="true"] { border-color: var(--danger); }
+button[aria-busy="true"] { cursor: progress; }
+a.nut { display: inline-block; padding: 0.3rem 0.8rem; margin: 0.15rem; border-radius: var(--radius-control); text-decoration: none; }
+a.nut.chinh { background: var(--primary); color: var(--on-primary); }
 .phu { opacity: 0.75; }
 .loi { color: var(--danger); margin: 0.5rem 0; }
 .loi:empty { display: none; }
