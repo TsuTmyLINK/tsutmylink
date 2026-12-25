@@ -93,14 +93,14 @@ const THONG_BAO: Readonly<Record<string, string>> = {
 // Hộp thoại nhập lý do (thao tác nhạy luôn kèm lý do bằng chữ - L6).
 export function hoiLyDo(tieuDe: string): Promise<string | null> {
   return new Promise((xong) => {
-    const o = el('textarea', { rows: '3', maxlength: '500', 'aria-label': 'Lý do', 'aria-required': 'true' });
+    const o = el('textarea', { rows: '3', maxlength: '500', 'aria-required': 'true' });
     const huy = el('button', { type: 'button', onclick: () => { hop.close(''); } }, 'Huỷ');
     const bieuMau = el(
       'form',
-      { novalidate: true },
+      { class: 'bieu-mau', novalidate: true },
       el('h2', { id: 'tieu-de-hop' }, tieuDe),
-      el('label', {}, 'Lý do, ít nhất 3 ký tự (ghi vĩnh viễn vào nhật ký, không gõ họ tên cán bộ)', o),
-      el('div', { class: 'hang' }, huy, el('button', { type: 'submit', class: 'chinh' }, 'Xác nhận')),
+      truong('Lý do', o, 'Ít nhất 3 ký tự. Ghi vĩnh viễn vào nhật ký, không gõ họ tên cán bộ.'),
+      el('div', { class: 'hang chan-hop' }, huy, el('button', { type: 'submit', class: 'chinh' }, 'Xác nhận')),
     );
     const hop = el('dialog', { 'aria-labelledby': 'tieu-de-hop' }, bieuMau);
     bieuMau.addEventListener('submit', (e) => {
@@ -128,17 +128,21 @@ let soLoi = 0;
 
 // Câu lỗi ngay dưới ô, tự mất khi người dùng sửa ô đó.
 export function baoO(o: ONhap, cau: string): void {
-  const cu = document.getElementById(o.getAttribute('aria-describedby') ?? '');
+  const goiY = o.getAttribute('aria-describedby');
+  const cu = document.getElementById(o.dataset['loi'] ?? '');
   if (o.getAttribute('aria-invalid') === 'true' && cu) cu.textContent = cau;
   else {
     const p = el('span', { class: 'loi loi-o', role: 'alert', id: `loi-o-${String(++soLoi)}` }, cau);
     o.parentNode?.insertBefore(p, o.nextSibling);
     o.setAttribute('aria-invalid', 'true');
-    o.setAttribute('aria-describedby', p.id);
+    o.dataset['loi'] = p.id;
+    o.setAttribute('aria-describedby', goiY === null ? p.id : `${p.id} ${goiY}`);
     const bo = () => {
       p.remove();
       o.removeAttribute('aria-invalid');
-      o.removeAttribute('aria-describedby');
+      delete o.dataset['loi'];
+      if (goiY === null) o.removeAttribute('aria-describedby');
+      else o.setAttribute('aria-describedby', goiY);
       o.removeEventListener('input', bo);
       o.removeEventListener('change', bo);
     };
@@ -155,6 +159,53 @@ export function duO(...ds: [ONhap, string][]): boolean {
   thieu[0]?.[0].focus();
   return thieu.length === 0;
 }
+
+// ---------- Bộ thành phần chung (CN3) ----------
+
+let soO = 0;
+
+// Ô nhập: nhãn ở trên, lỗi rồi gợi ý ở dưới. Mọi ô nhập chữ, ngày, lựa chọn của trang đi qua đây để thẳng hàng và cùng chiều cao.
+export function truong(nhan: string, o: ONhap, goiY = ''): HTMLElement {
+  if (o.id === '') o.id = `o-${String(++soO)}`;
+  const g = goiY === '' ? null : el('small', { class: 'goi-y', id: `${o.id}-goi-y` }, goiY);
+  if (g) o.setAttribute('aria-describedby', g.id);
+  return el('div', { class: 'truong' }, el('label', { for: o.id }, nhan), o, g);
+}
+
+export const oTich = (nhan: string, o: HTMLInputElement): HTMLElement => el('label', { class: 'chon' }, o, el('span', {}, nhan));
+
+// Các ô và nút trên cùng một hàng; hẹp thì xuống dòng.
+export const hangO = (...con: Node[]): HTMLElement => el('div', { class: 'hang-o' }, ...con);
+
+// Đầu một khối: tiêu đề bên trái, việc làm được bên phải.
+export function dauKhoi(tieuDe: string, ...viec: Node[]): HTMLElement {
+  return el('div', { class: 'dau-khoi' }, el('h2', {}, tieuDe), viec.length > 0 ? el('div', { class: 'hang' }, ...viec) : null);
+}
+
+export type SacThai = 'tot' | 'chu-y' | 'nguy' | 'thuong';
+export const nhanTt = (cau: string, sac: SacThai = 'thuong'): HTMLElement => el('span', { class: `nhan-tt ${sac}` }, cau);
+
+export const trong = (cau: string, ...viec: Node[]): HTMLElement => el('div', { class: 'trong' }, el('p', {}, cau), ...viec);
+
+// Hộp thoại chung. Đang nhập dở mà bấm Esc thì hỏi lại, không mất nội dung vì lỡ tay.
+export function hopThoai(tieuDe: string, lop: string, ...noiDung: Node[]): HTMLDialogElement {
+  const h = el('dialog', { 'aria-label': tieuDe, ...(lop === '' ? {} : { class: lop }) }, el('h2', {}, tieuDe), ...noiDung);
+  let daSua = false;
+  h.addEventListener('input', () => {
+    daSua = true;
+  });
+  h.addEventListener('cancel', (e) => {
+    if (e.target === h && daSua && !confirm('Đóng và bỏ nội dung đang nhập?')) e.preventDefault();
+  });
+  h.addEventListener('close', () => {
+    h.remove();
+  });
+  them(document.body, h);
+  h.showModal();
+  return h;
+}
+
+export const nutDong = (h: HTMLDialogElement, nhan = 'Đóng'): HTMLButtonElement => el('button', { type: 'button', onclick: () => { h.close(); } }, nhan);
 
 let khiHetPhien: () => void = () => undefined;
 export function datKhiHetPhien(viec: () => void): void {
@@ -183,9 +234,9 @@ export const chu = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'nu
 export function bang(ten: string, dau: string[], dong: (Node | string)[][]): HTMLElement {
   const b = el(
     'table',
-    {},
-    el('thead', {}, el('tr', {}, ...dau.map((d) => el('th', { scope: 'col' }, d)))),
-    el('tbody', {}, ...dong.map((d) => el('tr', {}, ...d.map((o) => el('td', {}, o))))),
+    { role: 'table', 'aria-label': ten },
+    el('thead', { role: 'rowgroup' }, el('tr', { role: 'row' }, ...dau.map((d) => el('th', { scope: 'col', role: 'columnheader' }, d === '' ? el('span', { class: 'an-chu' }, 'Thao tác') : d)))),
+    el('tbody', { role: 'rowgroup' }, ...dong.map((d) => el('tr', { role: 'row' }, ...d.map((o, i) => el('td', { role: 'cell', 'data-nhan': dau[i] ?? '', ...(o === '' ? { class: 'rong' } : {}) }, o))))),
   );
   return el('div', { class: 'cuon', role: 'region', 'aria-label': ten, tabindex: '0' }, b);
 }
@@ -236,8 +287,9 @@ export function hienDangGui(): () => void {
   };
 }
 
-export function nut(nhan: string, viec: () => Promise<void>, nguyHiem = false): HTMLButtonElement {
-  const b = el('button', { type: 'button', ...(nguyHiem ? { class: 'nguy-hiem' } : {}) }, nhan);
+// `kieu`: true = nguy hiểm (đỏ), 'chinh' = việc chính của khối (mỗi khối tối đa một), bỏ trống = nút phụ.
+export function nut(nhan: string, viec: () => Promise<void>, kieu: boolean | 'chinh' = false): HTMLButtonElement {
+  const b = el('button', { type: 'button', ...(kieu === false ? {} : { class: kieu === true ? 'nguy-hiem' : 'chinh' }) }, nhan);
   b.addEventListener('click', () => {
     b.disabled = true;
     b.setAttribute('aria-busy', 'true');

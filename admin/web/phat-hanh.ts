@@ -1,6 +1,6 @@
 // Tab Phát hành (QT3 PR3b-ui, ADR-0019 mục 2.3-2.4): bản đang phục vụ, khác biệt + xem trước nháp, phát hành, khôi phục + duyệt, đóng băng.
 // Máy chủ và Worker ký quyết mọi điều kiện; khoá nút ở đây chỉ để báo trước lý do. Mọi lượt ghi nhạy đi qua `/nhay/` kèm băm đúng nội dung đang hiện.
-import { baoXong, el, nut, them, thongDiepLoi, thongDiepMa, type O } from './dom';
+import { baoXong, el, hopThoai, nhanTt, nut, nutDong, them, thongDiepLoi, thongDiepMa, trong, type O, type SacThai } from './dom';
 import { goi, goiNhay, hoiLyDoNhay } from './goi-api';
 
 interface MucPhat {
@@ -115,13 +115,13 @@ function dsLoi(ds: LoiMuc[], nd: NoiDung): HTMLElement | null {
 function veKhacBiet(kb: KhacBiet, nd: NoiDung): HTMLElement {
   const theoKhoa = new Map(nd.muc.map((m) => [m.khoa, m]));
   const doiMien = new Map(kb.doi_mien.map((x) => [x.khoa, x]));
-  const dong = (nhan: string, khoa: string) => {
+  const dong = (nhan: string, sac: SacThai, khoa: string) => {
     const m = theoKhoa.get(khoa);
     const d = doiMien.get(khoa);
     return el(
       'li',
       d ? { class: 'doi-mien' } : {},
-      el('em', {}, nhan),
+      nhanTt(nhan, sac),
       el('span', { class: 'ten' }, el('strong', {}, m?.ten ?? (Object.hasOwn(kb.ten_xoa, khoa) ? kb.ten_xoa[khoa] : undefined) ?? khoa), m ? el('small', {}, m.url) : null),
       d ? el('span', { class: 'canh' }, `Đổi tên miền: ${d.cu} → ${d.moi}`) : null,
     );
@@ -131,7 +131,7 @@ function veKhacBiet(kb: KhacBiet, nd: NoiDung): HTMLElement {
     'div',
     {},
     el('p', {}, tong === 0 ? 'Không có mục nào thêm, sửa hay xoá (thay đổi về nhóm, nếu có, xem ở phần xem trước).' : `${String(kb.them.length)} thêm · ${String(kb.sua.length)} sửa · ${String(kb.xoa.length)} xoá · ${String(kb.doi_mien.length)} đổi tên miền`),
-    el('ul', { class: 'khac-biet' }, ...kb.them.map((k) => dong('Thêm', k)), ...kb.sua.map((k) => dong('Sửa', k)), ...kb.xoa.map((k) => dong('Xoá', k))),
+    el('ul', { class: 'khac-biet' }, ...kb.them.map((k) => dong('Thêm', 'tot', k)), ...kb.sua.map((k) => dong('Sửa', 'chu-y', k)), ...kb.xoa.map((k) => dong('Xoá', 'nguy', k))),
   );
 }
 
@@ -167,7 +167,7 @@ function veTrangThai(x: XemTruoc): HTMLElement {
     'div',
     {},
     el('p', {}, x.hien_hanh_so === null ? 'Chưa có bản nào đang phục vụ.' : `Đang phục vụ: bản số ${String(x.hien_hanh_so)}.`, ` Chế độ hai người: ${x.hai_nguoi ? 'đang bật' : 'đang tắt'}.`),
-    x.dong_bang ? canhBao('Hệ thống đang ĐÓNG BĂNG: không phát được nội dung mới. Khôi phục bản cũ vẫn làm được; gỡ ở mục Khẩn cấp cuối trang.') : '',
+    x.dong_bang ? canhBao('Hệ thống đang ĐÓNG BĂNG: không phát được nội dung mới. Khôi phục bản cũ vẫn làm được; gỡ ở mục Khẩn cấp.') : '',
     x.trung_ban_hong !== null ? canhBao(`Nháp hiện tại trùng nội dung bản số ${String(x.trung_ban_hong)} đã đánh dấu hỏng. Sửa nháp trước khi phát.`) : '',
     !x.con_nguoi_phat_duoc ? canhBao('Không còn ai phát được nháp này: mọi người phát hành đều đã sửa nháp. Cần thêm một người phát hành, hoặc đề nghị tắt chế độ hai người (chờ 24 giờ).') : '',
   );
@@ -208,8 +208,7 @@ function vePhatHanh(x: XemTruoc, ai: Ai): HTMLElement {
       tb = thongDiepLoi(e);
     }
     await ai.taiLai(tb);
-  });
-  b.classList.add('chinh');
+  }, 'chinh');
   b.disabled = khoa !== '';
   return el(
     'div',
@@ -223,7 +222,7 @@ function vePhatHanh(x: XemTruoc, ai: Ai): HTMLElement {
 // Hộp xem một bản cũ. Khôi phục và duyệt khôi phục chỉ bấm được từ đây, sau khi nội dung bản đó đã hiện ra.
 async function moBan(so: number, ai: Ai, choDuyet: ChoDuyet | null): Promise<void> {
   const b = (await goi('GET', `/api/danh-ba/ban-phat/${String(so)}`)).j as unknown as BanXem;
-  const hop = el('dialog', { 'aria-label': `Bản số ${String(so)}`, class: 'xem-ban' });
+  const hop = hopThoai(`Bản số ${String(so)}`, 'rong');
   const lam = async (viec: () => Promise<string | null>): Promise<void> => {
     let tb: string | null;
     try {
@@ -233,7 +232,7 @@ async function moBan(so: number, ai: Ai, choDuyet: ChoDuyet | null): Promise<voi
     }
     if (tb !== null) await ai.taiLai(tb);
   };
-  const viec = el('div', { class: 'hang' });
+  const viec = el('div', { class: 'hang chan-hop' });
   if (ai.nguoiPhatHanh && choDuyet) {
     them(
       viec,
@@ -279,10 +278,9 @@ async function moBan(so: number, ai: Ai, choDuyet: ChoDuyet | null): Promise<voi
         ),
       );
   }
-  them(viec, el('button', { type: 'button', onclick: () => { hop.close(); } }, 'Đóng'));
+  viec.insertBefore(nutDong(hop), viec.firstChild);
   them(
     hop,
-    el('h2', {}, `Bản số ${String(so)}`),
     b.hong ? canhBao('Bản này đã bị đánh dấu hỏng.') : '',
     choDuyet ? el('p', {}, `Yêu cầu của ${choDuyet.phat_boi ?? 'tài khoản đã xoá'} lúc ${luc(choDuyet.tao_luc)}. Lý do: ${choDuyet.ly_do}`) : '',
     dsLoi(b.loi, b.noi_dung) ?? '',
@@ -292,11 +290,6 @@ async function moBan(so: number, ai: Ai, choDuyet: ChoDuyet | null): Promise<voi
     veNoiDung(b.noi_dung),
     viec,
   );
-  hop.addEventListener('close', () => {
-    hop.remove();
-  });
-  them(document.body, hop);
-  hop.showModal();
 }
 
 function veChoDuyet(ds: ChoDuyet[], ai: Ai): HTMLElement | string {
@@ -304,7 +297,7 @@ function veChoDuyet(ds: ChoDuyet[], ai: Ai): HTMLElement | string {
   return el(
     'section',
     {},
-    el('h3', {}, 'Khôi phục đang chờ duyệt'),
+    el('h2', {}, 'Khôi phục đang chờ duyệt'),
     el(
       'ul',
       { class: 'ds-muc' },
@@ -340,9 +333,9 @@ function veLichSu(ds: BanPhat[], ai: Ai): HTMLElement {
   return el(
     'section',
     {},
-    el('h3', {}, 'Lịch sử bản phát'),
+    el('h2', {}, 'Lịch sử bản phát'),
     ds.length === 0
-      ? el('p', {}, 'Chưa có bản nào.')
+      ? trong('Chưa có bản nào.')
       : el(
           'ul',
           { class: 'ds-muc' },
@@ -353,9 +346,7 @@ function veLichSu(ds: BanPhat[], ai: Ai): HTMLElement {
               el(
                 'span',
                 { class: 'ten' },
-                el('strong', {}, `Bản số ${String(b.so)}`),
-                b.so_goc !== null ? el('em', {}, `Khôi phục từ ${String(b.so_goc)}`) : null,
-                b.hong === 1 ? el('em', { class: 'hong' }, 'Hỏng') : null,
+                el('span', { class: 'dong-ten' }, el('strong', {}, `Bản số ${String(b.so)}`), b.so_goc !== null ? nhanTt(`Khôi phục từ ${String(b.so_goc)}`) : null, b.hong === 1 ? nhanTt('Hỏng', 'nguy') : null),
                 el(
                   'small',
                   {},
@@ -374,7 +365,7 @@ function veKhanCap(x: XemTruoc, ai: Ai): HTMLElement | string {
   return el(
     'section',
     { class: 'khan-cap' },
-    el('h3', {}, 'Khẩn cấp'),
+    el('h2', {}, 'Khẩn cấp'),
     el(
       'p',
       {},
@@ -405,9 +396,9 @@ function veKhanCap(x: XemTruoc, ai: Ai): HTMLElement | string {
 export async function phanPhatHanh(ai: Ai): Promise<HTMLElement> {
   const [a, b] = await Promise.all([goi('GET', '/api/danh-ba/xem-truoc'), goi('GET', '/api/danh-ba/ban-phat')]);
   const x = a.j as unknown as XemTruoc;
-  return el(
+  const nhap = el(
     'section',
-    { class: 'phat-hanh' },
+    {},
     el('h2', {}, 'Phát hành danh bạ'),
     veTrangThai(x),
     el('h3', {}, x.hien_hanh_so === null ? 'Nháp (bản đầu tiên)' : `Thay đổi so với bản số ${String(x.hien_hanh_so)}`),
@@ -423,8 +414,12 @@ export async function phanPhatHanh(ai: Ai): Promise<HTMLElement> {
         )
       : '',
     vePhatHanh(x, ai),
-    veChoDuyet((b.j['cho_duyet'] ?? []) as ChoDuyet[], ai),
-    veLichSu((b.j['ban_phat'] ?? []) as BanPhat[], ai),
-    veKhanCap(x, ai),
+  );
+  // Màn rộng: nháp bên trái, lịch sử và khẩn cấp bên phải.
+  return el(
+    'div',
+    { class: 'phat-hanh hai-cot' },
+    nhap,
+    el('div', {}, veChoDuyet((b.j['cho_duyet'] ?? []) as ChoDuyet[], ai), veLichSu((b.j['ban_phat'] ?? []) as BanPhat[], ai), veKhanCap(x, ai)),
   );
 }
