@@ -187,6 +187,7 @@ describe('cấp mã, tổng quan, kiểm toán', () => {
     const kq = await cong.khoiPhuc(CHU, dv, bam, new Response(gz).body, false);
     expect(kq).toMatchObject({ ok: true });
     expect(JSON.stringify(kq)).toContain(bam);
+    expect(await cong.khoiPhuc(CHU, dv, bam, new Response(gz.slice(0, 200)).body, false)).toMatchObject({ ok: false, loi: 'du_lieu_sai' });
     expect(await cong.khoiPhuc(CHU, dv, bam, 'khong phai luong', false)).toMatchObject({ ok: false, loi: 'du_lieu_sai' });
   });
 });

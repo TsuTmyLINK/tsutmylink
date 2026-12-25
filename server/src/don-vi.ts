@@ -443,7 +443,7 @@ export class DonVi extends DurableObject<Env> {
 
   // DO vừa được định tuyến (khôi phục xong): Alarm có thể đã nổ trước lúc chuyển và đánh dấu thôi lịch ⇒ bỏ dấu, đặt lại lịch.
   async batLich(): Promise<void> {
-    this.sql.exec("DELETE FROM _meta WHERE khoa IN ('thoi_sao_luu', 'nap_xong', 'nap_luot')");
+    this.sql.exec("DELETE FROM _meta WHERE khoa IN ('thoi_sao_luu', 'nap_xong', 'nap_luot', 'nap_goc')");
     await this.datLich(true);
   }
 
@@ -2394,7 +2394,8 @@ export class DonVi extends DurableObject<Env> {
         this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
       }
       // Đếm từ nhật ký thay đổi chứ không đếm trong vòng trên: lần chuyển trước hỏng giữa chừng thì máy đã bị thu hồi từ lần đó.
-      for (const { id } of this.sql.exec<{ id: string }>("SELECT DISTINCT id FROM thay_doi WHERE loai_ban_ghi = 'thiet_bi' AND lenh = 'khoi_phuc_an_ninh'")) if (!daThuHoi.has(id)) soMay++;
+      // Chỉ tính sau lúc nạp (`nap_goc`): bản sao lưu mang theo dòng của những lần khôi phục trước.
+      for (const { id } of this.sql.exec<{ id: string }>("SELECT DISTINCT id FROM thay_doi WHERE loai_ban_ghi = 'thiet_bi' AND lenh = 'khoi_phuc_an_ninh' AND seq > ?", this.metaSo('nap_goc') ?? 0)) if (!daThuHoi.has(id)) soMay++;
       // Chuyển hỏng sau bước này thì lần sau vẫn dùng lại được bản đã nạp (áp lại trạng thái an ninh lúc đó).
       this.ghiMeta('nap_xong', this.seqHienTai());
       return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong, so_may_can_ma: soMay };
@@ -2617,7 +2618,7 @@ export class DonVi extends DurableObject<Env> {
     if (this.dangNap) throw new Error('NAP: đang nạp bản này, chờ lượt kia xong');
     const cungBan = this.metaChu('nap_bam') === bamKhai && this.tenDo() === doTen;
     if (cungBan && this.metaSo('nap_xong') === this.seqHienTai()) {
-      await luong.cancel().catch(() => undefined);
+      await this.kiemTep(luong, bamKhai, donVi);
       return this.trangThai();
     }
     const tiep = this.metaSo('nap_han') !== null && this.metaChu('nap_bam') === bamKhai;
@@ -2633,6 +2634,7 @@ export class DonVi extends DurableObject<Env> {
         this.chotNap(dau, bamKhai, doTen);
         this.sql.exec(`DELETE FROM _meta WHERE khoa IN (${META_NAP})`);
         this.ghiMeta('nap_xong', this.seqHienTai());
+        this.ghiMeta('nap_goc', this.seqHienTai());
       });
     } catch (e) {
       if (loiTam(e)) throw e;
@@ -2658,6 +2660,27 @@ export class DonVi extends DurableObject<Env> {
       this.sql.exec(`DELETE FROM _meta WHERE khoa IN (${META_NAP}, 'nap_bam', 'sao_luu_ke', 'nhac_ke')`);
     });
     await this.ctx.storage.deleteAlarm();
+  }
+
+  // Bản này đã nạp xong từ trước: không ghi lại, nhưng tệp gửi lên vẫn phải đúng là bản đó (tệp bị sửa, cụt ⇒ từ chối như lần nạp đầu).
+  private async kiemTep(luong: ReadableStream<Uint8Array>, bamKhai: string, donVi: string): Promise<void> {
+    let bam: BamBan | null = null;
+    let het = false;
+    for await (const d of docBan(luong)) {
+      if (het) throw new Error('NAP: còn dữ liệu sau dòng kết thúc');
+      if (d.loai === 'dau') {
+        if (bam !== null) throw new Error('NAP: bản sao lưu sai định dạng');
+        if (d.dau.don_vi !== donVi) throw new Error('NAP: bản sao lưu không thuộc đơn vị này');
+        bam = new BamBan(d.dau.luoc_do);
+      } else if (bam === null) throw new Error('NAP: bản sao lưu sai định dạng');
+      else if (d.loai === 'bang') bam.them(dongBang(d.ten, d.cot));
+      else if (d.loai === 'dong') bam.them(dongO(d.o));
+      else {
+        if (bam.xong() !== d.bam || d.bam !== bamKhai) throw new Error('NAP: băm bản sao lưu không khớp nội dung');
+        het = true;
+      }
+    }
+    if (!het) throw new Error('NAP: bản sao lưu bị cụt');
   }
 
   // Trả null khi dừng giữa chừng vì hết phần ghi của ngày.

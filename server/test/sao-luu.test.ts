@@ -51,6 +51,13 @@ describe('sao lưu và khôi phục', () => {
     const thuNap = await khoiPhuc(dv.don_vi, ban);
     expect((await thuNap.json<{ trang_thai: typeof goc }>()).trang_thai).toEqual(goc);
 
+    // Đã nạp sẵn bản đúng mà gửi tệp bị sửa (khai băm cũ) ⇒ vẫn từ chối, bản đã nạp không đổi.
+    const { gz: gzDung, bam: bamDung } = await dongGoi(ban);
+    const chu = await new Response(luong(gzDung).pipeThrough(new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)).text();
+    expect(chu).toContain('Đã sửa');
+    const gzSua = new Uint8Array(await new Response(nenGzip(luong(new TextEncoder().encode(chu.replaceAll('Đã sửa', 'Bị sửa'))))).arrayBuffer());
+    expect((await khoiPhucGoi(dv.don_vi, gzSua, bamDung)).status).toBe(400);
+
     const r = await khoiPhuc(dv.don_vi, ban, true);
     expect(r.status).toBe(200);
     const kp = await r.json<{ do_ten: string; da_chuyen: boolean; trang_thai: typeof goc }>();
