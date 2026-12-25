@@ -192,7 +192,8 @@ này trả `lenh_la`.
   `moi_ngay_lam_viec` | `khong`). Trường hỏng ⇒ dùng mặc định của trường đó (lịch không bao giờ dừng vì cấu hình sai; lúc ghi thì
   kiểm chặt - lệnh quản trị `cau_hinh_nhac` `{id: mã đơn vị, version: phiên bản đã đọc, cau_hinh: đủ sáu trường}`, thay trọn cấu hình; sai một trường ⇒ `du_lieu_sai`, người khác
   vừa sửa ⇒ `xung_dot`). Đổi giờ ⇒ tính lại mốc
-  kế; lượt hôm nay chưa chạy mà giờ mới đã qua ⇒ hôm nay vẫn chạy theo giờ cũ.
+  kế; lượt hôm nay chưa chạy mà giờ mới đã qua ⇒ hôm nay vẫn chạy theo giờ cũ; lượt đã tới
+  hạn mà trễ chưa tới một ngày ⇒ vẫn chạy bù ngay, cho đúng ngày của nó.
 - **Mốc của một văn bản** (đang làm: `moi`/`dang_xu_ly`, ngoài thùng rác, có `han_xu_ly`): chỉ gửi vào **ngày làm việc**. Mốc `truoc_3`,
   `truoc_1`, `dung_han` rơi vào ngày nghỉ/lễ ⇒ gửi vào ngày làm việc liền trước. Nhiều mốc dồn về cùng một ngày ⇒ chỉ mốc gấp nhất
   (`dung_han` > `truoc_1` > `truoc_3`). Sau hạn ⇒ `qua_han` mỗi ngày làm việc.

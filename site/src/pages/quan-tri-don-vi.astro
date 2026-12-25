@@ -2,7 +2,7 @@
 // Hướng dẫn cho người giữ vai trò Quản trị đơn vị (TT8). Tên nút lấy đúng từ admin/web/don-vi.ts.
 import Trang from '../layouts/Trang.astro';
 ---
-<Trang tieuDe="Hướng dẫn quản trị đơn vị" moTa="Việc của quản trị đơn vị khi dùng Tsu Tmy LINK: tạo bộ phận, tài khoản, cấp mã kích hoạt, thu hồi máy bị mất, khoá tài khoản và xem nhật ký." duongDan="/quan-tri-don-vi/">
+<Trang tieuDe="Hướng dẫn quản trị đơn vị" moTa="Việc của quản trị đơn vị khi dùng Tsu Tmy LINK: tạo bộ phận, tài khoản, cấp mã kích hoạt, đặt lịch nhắc, thu hồi máy bị mất, khoá tài khoản và xem nhật ký." duongDan="/quan-tri-don-vi/">
   <div class="khung tai-lieu">
     <article class="van-ban">
       <h1>Hướng dẫn quản trị đơn vị</h1>
@@ -28,7 +28,16 @@ import Trang from '../layouts/Trang.astro';
       </ol>
       <p>Mã hết hạn sau 24 giờ và chỉ dùng cho một máy. Cấp mã mới thì mã cũ chưa dùng của người đó mất hiệu lực.</p>
 
-      <h2 id="mat-may">3. Mất máy, nghi bị chiếm tài khoản, nghỉ việc</h2>
+      <h2 id="lich-nhac">3. Đặt lịch nhắc việc</h2>
+      <p>Mặc định, app nhắc lúc 7 giờ 30 khi văn bản còn 3 ngày, còn 1 ngày, đến hạn và quá hạn. Thứ bảy, chủ nhật không nhắc.</p>
+      <ol class="buoc">
+        <li>Ở mục Lịch nhắc việc, nhập ngày lễ của năm. Mỗi dòng một ngày, hoặc một khoảng như 05/02/2027 - 11/02/2027.</li>
+        <li>Đổi giờ nhắc, mốc nhắc và ngày nghỉ trong tuần nếu đơn vị làm việc khác giờ.</li>
+        <li>Bấm Lưu lịch nhắc. Lịch mới áp dụng cho cả đơn vị.</li>
+      </ol>
+      <p>Mốc rơi vào ngày nghỉ hoặc ngày lễ được nhắc sớm vào ngày làm việc liền trước. Chưa nhập ngày lễ thì dịp lễ vẫn nhắc như ngày thường.</p>
+
+      <h2 id="mat-may">4. Mất máy, nghi bị chiếm tài khoản, nghỉ việc</h2>
       <div class="bang"><table>
         <thead><tr><th scope="col">Tình huống</th><th scope="col">Việc cần làm</th></tr></thead>
         <tbody>
@@ -40,8 +49,9 @@ import Trang from '../layouts/Trang.astro';
         </tbody>
       </table></div>
 
-      <h2 id="dinh-ky">4. Xem lại mỗi tháng</h2>
+      <h2 id="dinh-ky">5. Xem lại mỗi tháng</h2>
       <ul>
+        <li>Ngày lễ sắp tới đã nhập chưa.</li>
         <li>Tài khoản của người đã nghỉ hoặc chuyển đi còn mở không.</li>
         <li>Mỗi người có đúng những máy họ đang dùng không.</li>
         <li>Nhật ký đơn vị có lượt tải tệp hay lượt bị từ chối bất thường không.</li>

@@ -781,7 +781,7 @@ Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (
 ### Phase QT7 - Gia cố, pháp lý, ra mắt
 
 - [x] Rà độc lập opus toàn luồng (web quản trị → bản phát → app), sửa hết phát hiện mức cao: 25/12/2026 ở `3bb679f`, 0 cao, 5 vừa, 5 thấp; đã sửa hết phần sửa
-  được bằng mã, phần còn lại ghi rõ ở THREAT_MODEL T42-T44, T47, T50 (nhánh `fix/qt7-ra-danh-ba`)
+  được bằng mã, phần còn lại ghi rõ ở THREAT_MODEL T42-T44, T47, T50 (PR #198, `bba03cb`, rà opus 2 lượt)
 - [ ] 👤 Trước bản danh bạ production đầu tiên: sinh CẶP khoá ký (đang dùng + dự phòng ngoại tuyến, runbook `KHOA-KY-DANH-BA.md` mục 3); thêm người duyệt vào
   Environment `production` trước khi bật `ADMIN_DEPLOY_ENABLED`
 - [ ] Cập nhật Quyền riêng tư, Điều khoản, trang Bảo mật, hướng dẫn sử dụng (kể cả hướng dẫn cho quản trị viên), An toàn dữ liệu kênh `play`
@@ -1214,8 +1214,9 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Lượt nạp thử đang đọc tệp mà lượt khác áp quyền hoặc chuyển đơn vị sang chính nơi đó ⇒ báo gửi lại, không trả số liệu lẫn
 - [x] App báo rõ khi máy chủ hoãn gửi: chip "Tạm hoãn gửi", bảng chi tiết nói hết lượt trong ngày (tự gửi khoảng 7 đến 8 giờ sáng hôm sau) hay gửi dồn
 - [x] Nghiệm thu staging: ĐẠT ở `d7b6615` (25/12/2026, `nghiem-thu-thu.mjs`)
-- [ ] Chạy lại trọn nghiệm thu staging ở `041f377` (PR #194) khi tuyến mạng tới `tsumind.com` thông: 25/12 tải lên chỉ 28-70 KB/giây (trang tĩnh cùng tên miền
-  cũng vậy), bài tệp 30 MiB quá hạn. Bản chạy tạm với tệp 1 MiB thay tệp 30 MiB: mọi mục ĐẠT
+- [ ] Chạy lại trọn nghiệm thu staging ở bản `main` mới nhất khi tuyến mạng tới `tsumind.com` thông: 25/12 tải lên chỉ 28-70 KB/giây (trang tĩnh cùng tên miền
+  cũng vậy), bài tệp 30 MiB quá hạn. Bản chạy tạm với tệp 1 MiB thay tệp 30 MiB: mọi mục ĐẠT ở `041f377` (PR #194) và ở `3bb679f` (PR #197, 59 mục)
+- [ ] Góp ý giao diện: thanh nút khi chọn nhiều văn bản cao 3 hàng trên điện thoại 360 px (có thêm nút Đôn đốc), gọn lại ở lần chỉnh giao diện sau
 - [ ] Luật tần suất ở tầng ngoài cho `api-tmylink.tsumind.com` (chờ phiên điều phối, phiếu `XD`); cần trước khi ra mắt
 
 **Nghiệm thu**: test máy chủ, trang quản trị, app xanh; staging đạt. **Mô hình**: Opus
