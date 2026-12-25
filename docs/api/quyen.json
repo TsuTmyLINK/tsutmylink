@@ -173,18 +173,18 @@
     "xoa_van_ban": {
       "doi_tuong": "van_ban",
       "cho_phep": { "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] },
-      "ghi_chu": "Vào thùng rác 30 ngày (VB1), khôi phục được bằng lệnh khoi_phuc_van_ban cùng quyền."
+      "ghi_chu": "Vào thùng rác 30 ngày (VB1), khôi phục được bằng lệnh khoi_phuc_van_ban cùng quyền. Việc của cả văn bản như huy_viec: lãnh đạo có danh sách phụ trách chỉ khi bộ phận CHỦ TRÌ trong danh sách."
     },
     "khoi_phuc_van_ban": {
       "doi_tuong": "van_ban",
       "cho_phep": { "van_thu": ["moi"], "lanh_dao": ["lanh_dao_pham_vi"] },
-      "ghi_chu": "Ai khôi phục được văn bản nào thì thấy văn bản đó ở GET /v1/thung-rac."
+      "ghi_chu": "Ai khôi phục được văn bản nào thì thấy văn bản đó ở GET /v1/thung-rac. Cùng ràng buộc bộ phận chủ trì như xoa_van_ban."
     },
     "xoa_han_van_ban": {
       "doi_tuong": "van_ban",
       "cho_phep": { "lanh_dao": ["lanh_dao_pham_vi"] },
       "gioi_han": "20 văn bản / người / 24 giờ",
-      "ghi_chu": "Chỉ văn bản đang trong thùng rác; không khôi phục được (ADR-0023). Văn thư không có quyền: người nhập sổ không tự làm mất dấu văn bản mình nhập."
+      "ghi_chu": "Chỉ văn bản đang trong thùng rác, cùng ràng buộc bộ phận chủ trì như xoa_van_ban; không khôi phục được (ADR-0023). Văn thư không có quyền: người nhập sổ không tự làm mất dấu văn bản mình nhập."
     },
     "dang_ky_danh_thuc": {
       "doi_tuong": "thiet_bi",

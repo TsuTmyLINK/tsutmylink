@@ -106,6 +106,7 @@ Quyền theo `quyen.json`; ràng buộc dưới đây kiểm SAU quyền (thứ 
 
 - `xoa_van_ban`, `khoi_phuc_van_ban`, `xoa_han_van_ban`: `id` = văn bản, `base_version` bắt buộc, `du_lieu` rỗng. Không ghi trường nội dung nên `base_version` cũ
   vẫn áp, không có `xung_dot`; lớn hơn `version` hiện tại ⇒ `400 du_lieu_sai`.
+- Lãnh đạo có danh sách phụ trách chỉ làm được ba lệnh này khi bộ phận CHỦ TRÌ trong danh sách (như `huy_viec`); bộ phận phối hợp không đủ.
 - `xoa_van_ban`: văn bản rời mọi máy (`thu_hoi`), thôi nhắc hạn, mọi lệnh khác trên nó ⇒ `404`. Trả lời `ap` không kèm `ban_ghi`.
 - `khoi_phuc_van_ban`: văn bản không ở thùng rác ⇒ `ap`, không đổi gì (hoàn tác một lệnh xoá đã bị từ chối là vô hại).
 - `xoa_han_van_ban`: văn bản chưa vào thùng rác ⇒ `422 trang_thai_sai`; quá 20 văn bản / người / 24 giờ ⇒ `429 qua_nhieu` ở lệnh đó. Áp xong: nội dung, gia

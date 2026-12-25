@@ -116,11 +116,12 @@ function duocLam(n: Nguoi, l: LenhThu, that: That): boolean {
   const tb = n.vai_tro === 'truong_bo_phan' && cungBoPhan(n, v);
   switch (l.loai) {
     case 'sua_thong_tin_so':
+      return n.vai_tro === 'van_thu' || ld;
     case 'xoa_van_ban':
     case 'khoi_phuc_van_ban':
-      return n.vai_tro === 'van_thu' || ld;
+      return n.vai_tro === 'van_thu' || (ld && caVanBan(n, v));
     case 'xoa_han_van_ban':
-      return ld && v.xoa;
+      return ld && caVanBan(n, v) && v.xoa;
     case 'giao_viec': {
       // Lãnh đạo phụ trách: bộ phận chủ trì SAU lệnh phải trong phạm vi; gỡ bộ phận (null) hoặc không gửi thì xét bộ phận đang có.
       const bp = dl['bo_phan_chu_tri'] ?? v.bo_phan_chu_tri;

@@ -21,16 +21,17 @@ Chế độ Trên máy giữ nguyên: xoá có hộp xác nhận, bia mộ đồ
 | `xoa_han_van_ban` (mới) | CHỈ lãnh đạo trong phạm vi, chỉ văn bản đang ở thùng rác | Xoá nội dung, không khôi phục được |
 
 - Xoá và khôi phục chỉ bật/tắt một dấu, không ghi trường nội dung. Vì vậy `base_version` cũ vẫn áp (không `xung_dot`): người khác vừa sửa thì bản sửa đó còn nguyên.
+- "Trong phạm vi" ở đây là bộ phận CHỦ TRÌ thuộc phần phụ trách, như huỷ việc. Lãnh đạo chỉ phụ trách bộ phận phối hợp không xoá được văn bản của bộ phận khác.
 - Văn thư không có quyền xoá hẳn: người nhập sổ không được tự làm mất dấu văn bản mình nhập. Lãnh đạo cần đường này để gỡ ngay văn bản mật lỡ nhập.
 - Tự xoá hẳn sau 30 ngày, trong lượt bảo trì hằng ngày, trước khi sao lưu.
 
 ### 2.2. Xoá hẳn xoá những gì
 
 - Dòng `van_ban`, `gia_han` và `nhac` của nó bị xoá. Đôn đốc giữ dòng nhưng bỏ lời nhắn và phản hồi, để máy người nhận nhận được bản đã trống. Xoá dòng thì máy
-  chủ không còn biết ai là người nhận để báo.
+  chủ không còn biết ai là người nhận để báo. Dòng trống tự dọn sau 60 ngày.
 - Tệp: đối tượng ở R2 xoá ngay (lỗi thì lượt dọn hằng ngày làm tiếp), rồi xoá dòng `tep`.
 - Nhật ký kiểm toán giữ nguyên: chỉ có mã, tên hành động và băm, không có nội dung.
-- **Không xoá được** ở: bản sao lưu (tự hết hạn theo vòng đời R2), tệp người dùng đã lưu ra máy, máy chưa nối mạng lại.
+- **Không xoá được** ở: bản sao lưu (tự hết hạn theo vòng đời R2), lịch sử 30 ngày Cloudflare giữ cho Durable Object (chỉ người vận hành hạ tầng mở được), tệp người dùng đã lưu ra máy, máy chưa nối mạng lại.
 
 ### 2.3. Xem thùng rác
 

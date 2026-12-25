@@ -172,6 +172,45 @@ describe('thùng rác', () => {
     expect((await docTho(dv.don_vi, 'nhat-ky')).at(-1)).toMatchObject({ nguoi: 'he_thong', hanh_dong: 'xoa_han_van_ban', doi_tuong: `van_ban:${cu}` });
   });
 
+  it('lãnh đạo chỉ phụ trách bộ phận PHỐI HỢP, hoặc chỉ là người chỉ đạo: thấy văn bản nhưng không xoá, khôi phục, xoá hẳn được', async () => {
+    const dv = await taoDonViGia();
+    for (const them of [{ bo_phan_phoi_hop: [dv.bp.b] }, { lanh_dao_chi_dao: dv.tk.pho_ct_b }]) {
+      const id = await taoVb(dv, them);
+      expect((await keo(dv.tb.pho_ct_b, 0)).thay_doi.map((t) => t.id)).toContain(id);
+      expect(await mot(dv.tb.pho_ct_b, 'xoa_van_ban', id)).toBe('khong_du_quyen');
+      expect(await mot(dv.tb.van_thu, 'xoa_van_ban', id)).toBe('ap');
+      expect(await rac(dv.tb.pho_ct_b)).toEqual([]);
+      for (const l of ['khoi_phuc_van_ban', 'xoa_han_van_ban']) expect(await mot(dv.tb.pho_ct_b, l, id)).toBe('khong_tim_thay');
+    }
+  });
+
+  it('nơi cũ sau khi đơn vị chuyển sang bản khôi phục: lượt bảo trì không xoá gì', async () => {
+    const dv = await taoDonViGia();
+    const id = await taoVb(dv);
+    expect(await mot(dv.tb.van_thu, 'xoa_van_ban', id)).toBe('ap');
+    const bay = Date.now();
+    await sql(dv, 'UPDATE van_ban SET xoa_luc = ?', bay - 31 * NGAY);
+    await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(`moi-${uuid7()}`, dv.don_vi).run();
+    await runInDurableObject(stubDonVi(env, dv.don_vi), (o: DonVi) => o.baoTri(bay));
+    expect(await sql(dv, 'SELECT id FROM van_ban')).toEqual([{ id }]);
+  });
+
+  it('đôn đốc trống chữ của văn bản đã xoá hẳn tự dọn sau 60 ngày; trần xoá hẳn đếm bằng chỉ mục', async () => {
+    const dv = await taoDonViGia();
+    const [mat, con] = [await taoVb(dv), await taoVb(dv)];
+    for (const v of [mat, con]) await lenh(dv.tb.chu_tich, { loai: 'don_doc', du_lieu: { van_ban: v, nguoi_nhan: [dv.tk.cong_chuc_a] } });
+    await mot(dv.tb.van_thu, 'xoa_van_ban', mat);
+    expect(await mot(dv.tb.chu_tich, 'xoa_han_van_ban', mat)).toBe('ap');
+    const don = (ngay: number): Promise<number> => runInDurableObject(stubDonVi(env, dv.don_vi), (o: DonVi) => o.donNhac(Date.now() + ngay * NGAY));
+    await don(59);
+    expect(await sql(dv, 'SELECT id FROM don_doc')).toHaveLength(2);
+    await don(61);
+    expect(await sql(dv, 'SELECT van_ban FROM don_doc')).toEqual([{ van_ban: con }]);
+    expect(await sql(dv, "SELECT DISTINCT id FROM thay_doi WHERE loai_ban_ghi = 'don_doc'")).toHaveLength(1);
+    const kh = await sql<{ detail: string }>(dv, "EXPLAIN QUERY PLAN SELECT count(*) FROM thay_doi WHERE lenh = 'xoa_han_van_ban' AND loai_ban_ghi = 'van_ban' AND nguoi = 'x' AND luc > 0");
+    expect(kh[0]?.detail).toContain('thay_doi_xoa_han');
+  });
+
   it('lãnh đạo bị thu hẹp phạm vi ⇒ thùng rác thu theo ngay', async () => {
     const dv = await taoDonViGia();
     const id = await taoVb(dv, { bo_phan_chu_tri: dv.bp.b, nguoi_chu_tri: null });

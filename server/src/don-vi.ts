@@ -542,8 +542,9 @@ export class DonVi extends DurableObject<Env> {
       console.error(JSON.stringify({ su_kien: 'bao_tri_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
     }
     // Trước dọn tệp: tệp của văn bản vừa xoá hẳn đi luôn trong lượt này.
+    // Nơi cũ sau khi khôi phục sang DO khác giữ nguyên dữ liệu để đối chiếu: không xoá gì.
     try {
-      this.donThungRac(luc);
+      if ((await this.dinhTuyen()) === true) this.donThungRac(luc);
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'don_thung_rac_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
     }
@@ -567,6 +568,11 @@ export class DonVi extends DurableObject<Env> {
         "DELETE FROM thay_doi WHERE loai_ban_ghi = 'nhac' AND id IN (SELECT id FROM nhac WHERE ngay < ?) AND seq < (SELECT max(seq) FROM thay_doi)",
         moc,
       );
+      // Đôn đốc đã bỏ chữ của văn bản xoá hẳn: máy người nhận có đủ thời gian nhận bản trống rồi thì bỏ luôn dòng.
+      const donDoc = 'SELECT d.id FROM don_doc d WHERE d.gui_luc < ? AND NOT EXISTS (SELECT 1 FROM van_ban v WHERE v.id = d.van_ban)';
+      const mocMs = luc - GIU_NHAC_NGAY * 24 * 3600 * 1000;
+      this.sql.exec(`DELETE FROM thay_doi WHERE loai_ban_ghi = 'don_doc' AND luc < ? AND id IN (${donDoc}) AND seq < (SELECT max(seq) FROM thay_doi)`, mocMs, mocMs);
+      this.sql.exec(`DELETE FROM don_doc WHERE id IN (${donDoc}) AND NOT EXISTS (SELECT 1 FROM thay_doi t WHERE t.loai_ban_ghi = 'don_doc' AND t.id = don_doc.id)`, mocMs);
       return this.sql.exec('DELETE FROM nhac WHERE ngay < ?', moc).rowsWritten;
     });
   }
@@ -1073,6 +1079,11 @@ export class DonVi extends DurableObject<Env> {
 
   // ---------- thùng rác (VB1, ADR-0023, dong-bo.md mục 3b) ----------
 
+  // Xoá là việc của CẢ văn bản, như `huy_viec`: lãnh đạo chỉ phụ trách bộ phận phối hợp (hoặc chỉ là người chỉ đạo) không xoá được văn bản của bộ phận khác.
+  private static duocThungRac(loai: string, nguoi: Nguoi, d: Dong): boolean {
+    return duocLam(loai, nguoi, { van_ban: vanBanQuyen(d) }) && DonVi.chuTriCaVanBan(nguoi, d);
+  }
+
   // Ba lệnh chỉ bật/tắt dấu xoá hoặc xoá hẳn, không ghi trường nội dung ⇒ `base_version` cũ vẫn áp, không có `xung_dot`. Văn bản trong thùng rác
   // mà người gửi không khôi phục được ⇒ `khong_tim_thay`, như không tồn tại.
   private thungRacLenh(thietBi: string, nguoi: Nguoi, l: Lenh): KetQuaLenh {
@@ -1081,8 +1092,8 @@ export class DonVi extends DurableObject<Env> {
     if (truoc === null) throw new LoiLenh('khong_tim_thay');
     const q = vanBanQuyen(truoc);
     const trongRac = truoc['xoa_luc'] !== null;
-    if (trongRac ? l.loai === 'xoa_van_ban' || !duocLam('khoi_phuc_van_ban', nguoi, { van_ban: q }) : !duocXemVanBan(nguoi, q)) throw new LoiLenh('khong_tim_thay');
-    if (!duocLam(l.loai, nguoi, { van_ban: q })) throw new LoiLenh('khong_du_quyen');
+    if (trongRac ? l.loai === 'xoa_van_ban' || !DonVi.duocThungRac('khoi_phuc_van_ban', nguoi, truoc) : !duocXemVanBan(nguoi, q)) throw new LoiLenh('khong_tim_thay');
+    if (!DonVi.duocThungRac(l.loai, nguoi, truoc)) throw new LoiLenh('khong_du_quyen');
     if (l.base_version > Number(truoc['version'])) throw new LoiLenh('du_lieu_sai');
     if (l.loai === 'xoa_han_van_ban') {
       if (!trongRac) throw new LoiLenh('trang_thai_sai');
@@ -1142,8 +1153,7 @@ export class DonVi extends DurableObject<Env> {
     if (nguoi === null) return { ok: false, loi: this.vangMat() };
     const ra: DongThungRac[] = [];
     for (const d of this.sql.exec<Dong>('SELECT * FROM van_ban WHERE xoa_luc IS NOT NULL ORDER BY xoa_luc DESC, id DESC')) {
-      const q = { van_ban: vanBanQuyen(d) };
-      if (!duocLam('khoi_phuc_van_ban', nguoi, q)) continue;
+      if (!DonVi.duocThungRac('khoi_phuc_van_ban', nguoi, d)) continue;
       if (ra.length === TRANG_THUNG_RAC) return { ok: true, van_ban: ra, con_nua: true };
       ra.push({
         id: sv(d['id']),
@@ -1155,7 +1165,7 @@ export class DonVi extends DurableObject<Env> {
         trich_yeu: sv(d['trich_yeu']),
         xoa_luc: Number(d['xoa_luc']),
         nguoi_xoa: chuoiHoacNull(d['nguoi_xoa']),
-        xoa_han: duocLam('xoa_han_van_ban', nguoi, q),
+        xoa_han: DonVi.duocThungRac('xoa_han_van_ban', nguoi, d),
       });
     }
     return { ok: true, van_ban: ra, con_nua: false };
