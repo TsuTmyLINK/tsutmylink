@@ -487,7 +487,8 @@ export class DonVi extends DurableObject<Env> {
       nh = lanNhacKe(bay, this.cauHinhNhac().gio);
       this.ghiMeta('nhac_ke', nh);
     }
-    const ke = Math.min(sl, nh);
+    // Đã ngừng thì mốc nhắc đứng yên trong quá khứ: tính cả nó là Alarm nổ ngay mỗi lần kho thức dậy.
+    const ke = this.metaSo('ngung_luc') === null ? Math.min(sl, nh) : sl;
     if (dangDat === null || dangDat > ke) await this.ctx.storage.setAlarm(ke);
   }
 
@@ -581,9 +582,15 @@ export class DonVi extends DurableObject<Env> {
     await this.datLich();
   }
 
-  // Alarm của đơn vị đã ngừng: vẫn bảo trì và sao lưu hằng ngày, không nhắc; quá hạn giữ thì xoá.
+  // Alarm của đơn vị đã ngừng: vẫn bảo trì và sao lưu hằng ngày, không nhắc; quá hạn giữ thì xoá. Chỉ làm ở mốc 02:30 (trang quản trị hứa như vậy, để kịp
+  // Mở lại khi xác nhận trao nhầm); lượt xoá dở không dời mốc nên vẫn chạy tiếp.
   private async chayNgung(ngungLuc: number): Promise<void> {
     const bay = Date.now();
+    const moc = this.metaSo('sao_luu_ke') ?? 0;
+    if (moc > bay) {
+      await this.ctx.storage.setAlarm(moc);
+      return;
+    }
     const ke = lanSaoLuuKe(bay);
     try {
       if (bay - ngungLuc >= GIU_DON_VI_NGUNG_MS) {
@@ -594,14 +601,12 @@ export class DonVi extends DurableObject<Env> {
           return;
         }
       }
-      if ((this.metaSo('sao_luu_ke') ?? 0) <= bay) {
-        this.ghiMeta('sao_luu_ke', ke);
-        await this.baoTri(bay);
-        // Không còn được định tuyến ⇒ đi đường kho bị bỏ.
-        if ((await this.saoLuu(bay)).ket_qua === 'bo_qua') {
-          await this.xuLyKhoBo(bay);
-          return;
-        }
+      this.ghiMeta('sao_luu_ke', ke);
+      await this.baoTri(bay);
+      // Không còn được định tuyến ⇒ đi đường kho bị bỏ.
+      if ((await this.saoLuu(bay)).ket_qua === 'bo_qua') {
+        await this.xuLyKhoBo(bay);
+        return;
       }
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'ngung_loi', don_vi: this.idDonVi(), loi: e instanceof Error ? e.name : 'khac' }));
