@@ -22,11 +22,12 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **26/12 - BẮT ĐẦU TỪ ĐÂY: phiếu `BG-0028`, PLAN Phase CN1 → CN6 làm lần lượt tới khi hết.** CN1 sửa lỗi tạo đơn vị (0 đơn vị trên production, chưa lệnh nào ghi được), CN2 đổi tên
+  "Tmy LINK" (bẫy: `ProductName` quyết định thư mục dữ liệu Windows), CN3 giao diện quản trị, CN4 giao diện app (Đôn đốc trên điện thoại), CN5 vai trò + "Hệ thống của tôi", CN6 nghiệm thu + phát hành.
 - **26/12 - NGƯỜI DUYỆT CHO DEPLOY PRODUCTION (PR #217, làn C (workflow, Environment, token), rà độc lập opus: 0 cao, 4 vừa đã sửa)**: Environment `production-may-chu`
   cho API + trang quản trị; token `tsutmylink-ci-may-chu-20261226` (id `856d6dbe98f421fc41ca5ee4a32c1a1b`, Workers Scripts + D1 + Workers Routes + Zone Read, hạn 24/01/2027).
-  👤 duyệt lượt API trước, Admin sau (`API-HA-TANG.md` mục 2a). **Sau khi cả hai deploy đạt**: xoá secret `CLOUDFLARE_ADMIN_API_TOKEN` ở Environment `production`, thu hồi token
-  `tsutmylink-ci-quantri` (id `b649193baaa64aa33c662db7a78a65d3`), sửa sổ hạn. Nghiệm thu production: 👤 chạy `nghiem-thu-chinh-thuc.mjs` (mục 3a), đã thử đủ hai bước kèm khôi phục ở máy cục bộ.
-- **26/12 - BẮT ĐẦU TỪ ĐÂY: phiếu `BG-0027`** (nghiệm thu máy chủ chính thức; việc chờ 👤, thứ tự làm tiếp, bẫy). Dọn build: ~4 GB (worktree đã gộp, bản build tạm).
+  Chủ dự án đã duyệt, API và Admin deploy ĐẠT bằng token mới; token cũ `tsutmylink-ci-quantri` đã thu hồi, secret cũ đã xoá, sổ hạn đã sửa. Nghiệm thu production: 👤 chạy `nghiem-thu-chinh-thuc.mjs` (mục 3a), đã thử đủ hai bước kèm khôi phục ở máy cục bộ.
+- 26/12 - phiếu `BG-0027`, đã thay bằng `BG-0028` (nghiệm thu máy chủ chính thức; việc chờ 👤, thứ tự làm tiếp, bẫy). Dọn build: ~4 GB (worktree đã gộp, bản build tạm).
 - **25/12 - MÁY CHỦ CHÍNH THỨC ĐÃ CHẠY** (`api-tmylink.tsumind.com`, #205-#207), 0 đơn vị; trang quản trị production đã nối. CHƯA nghiệm thu, CHƯA nhận dữ liệu thật:
   còn đủ các dòng `[ ]` cuối `docs/phap-ly/MAU-THOA-THUAN-XU-LY-DU-LIEU.md`. 👤 đang tạo "Đơn vị thử nghiệm" ở `quantri-tmylink.tsumind.com` và đo đăng nhập lại sau 15 phút
   (ADR-0020 mục 2.6).
