@@ -32,6 +32,7 @@ export const NHAN_HANH_DONG: Readonly<Record<string, string>> = {
   'danh_ba.ky.da_phat': 'Đã ký và phát bản mới',
   'danh_ba.ky.huy': 'Không phát được bản mới',
   'danh_ba.ky.khong_ro': 'Chưa rõ bản mới đã lên hay chưa',
+  'danh_ba.ky.ban_huy_tren_r2': 'Bản đã huỷ đang được phục vụ',
   'danh_ba.ky.doi_soat': 'Đối soát sổ với bản đang phục vụ',
   'de_nghi.tao': 'Tạo đề nghị',
   'de_nghi.duyet': 'Duyệt đề nghị',

@@ -1,18 +1,36 @@
 // API soạn nháp Danh bạ hệ thống (QT3, ADR-0019 mục 2.4). Phiên, CSRF, tần suất đã kiểm ở api.ts; ở đây: quyền (L4), kiểm dữ liệu,
 // kiểm liên kết bằng chính mã của app, và ghi (dòng dữ liệu + `dm_nguoi_sua` + dòng kiểm toán trong MỘT lô có rào chắn).
-import { chuHienThiHopLe, MUC_TOI_DA, NHOM_TOI_DA } from '../../ky/luat';
+import { chuHienThiHopLe, chuLienKetHopLe, MUC_TOI_DA, NHOM_TOI_DA } from '../../ky/luat';
 import { docThan, ghi, loi, raoChan, type DuongPhien, type KetQua, type NguPhien } from '../chung';
 import wasm from '../gen/kiem-url.wasm';
 import { taoBoKiemUrl } from '../kiem-url';
 import { json } from '../phan-hoi';
 import { duoc } from '../quyen';
-import { isoLuc, maNgauNhien } from '../tien-ich';
+import { isoLuc, maNgauNhien, sha256Hex } from '../tien-ich';
 
 const kiemUrl = taoBoKiemUrl(wasm);
 
+// Trần sửa nháp theo ngày (UTC) của MỘT tài khoản, tính theo dòng dữ liệu phải ghi: tài khoản biên tập bị chiếm không đốt hết hạn mức ghi D1
+// trong ngày (hết hạn mức thì khoá tài khoản, đóng băng, khôi phục cũng không ghi được - T47). Rộng hơn nhiều lần một ngày nhập liệu thật.
+export const TRAN_SUA_NGAY = 3000;
+const dauNgay = (bayMs: number) => Math.floor(bayMs / 86_400_000) * 86400;
+const khoaDem = (n: NguPhien, nhom: string) => sha256Hex(`${nhom}\n${n.tk.tai_khoan_id}`);
+const CONG_DEM = 'INSERT INTO dem_tan_suat (khoa, cua_so, dem) VALUES (?1, ?2, ?3) ON CONFLICT (khoa, cua_so) DO UPDATE SET dem = dem + ?3';
 
-function quyenSua(n: NguPhien): void {
+async function quyenSua(n: NguPhien): Promise<void> {
   if (!duoc(n.tk.vai_tro, 'danh_ba.sua')) loi(403, 'khong-du-quyen');
+  const ngay = dauNgay(n.bay);
+  const khoa = await khoaDem(n, 'nhap-ngay');
+  const dem = (k: string) => n.db.prepare('SELECT dem FROM dem_tan_suat WHERE khoa = ? AND cua_so = ?').bind(k, ngay).first<{ dem: number }>();
+  if (((await dem(khoa))?.dem ?? 0) < TRAN_SUA_NGAY) {
+    // Cộng cùng lô với lượt ghi: ghi hỏng thì không tính.
+    n.rao.push(n.db.prepare(CONG_DEM).bind(khoa, ngay, 1));
+    return;
+  }
+  // Vượt trần: chỉ đọc, trừ lượt đầu trong ngày ghi MỘT dòng kiểm toán.
+  const vuot = await khoaDem(n, 'nhap-ngay-vuot');
+  if (!(await dem(vuot))) await ghi(n, n.ai, 'tan_suat.vuot', 'nhom:nhap-ngay', [n.db.prepare(CONG_DEM).bind(vuot, ngay, 1)]);
+  loi(429, 'qua-tran-ngay');
 }
 
 // Chuỗi hiển thị: NFC (app chỉ nhận NFC), một dòng, không ký tự điều khiển/định hướng/độ rộng 0, không nửa cặp thay thế; độ dài theo ký tự.
@@ -61,7 +79,7 @@ function docMuc(than: Record<string, unknown>): DuLieuMuc {
   const url = than['url'];
   if (typeof url !== 'string' || url.length > 2048) return loi(400, 'url-cu-phap');
   // Kiểm trên đúng chuỗi sẽ lưu, không chuẩn hoá trước. Trượt ⇒ không lưu gì (liên kết mang token không được vào CSDL hay kiểm toán).
-  const ket = kiemUrl(url);
+  const ket = chuLienKetHopLe(url) ? kiemUrl(url) : 'cu-phap';
   if (ket !== 'dat') return loi(400, `url-${ket}`);
   const tuKhoa = tk.map((x: unknown) => hienThi(x, 1, 60, 'tu-khoa'));
   return {
@@ -142,10 +160,11 @@ async function nhomConSong(n: NguPhien, id: string | null, ma: 'nhom-khong-co' |
   n.rao.push(...raoChan(n.db, 'EXISTS (SELECT 1 FROM dm_nhom WHERE id = ? AND xoa_luc IS NULL)', id));
 }
 
-async function conCho(n: NguPhien, bang: Bang): Promise<void> {
+// `themDong` = lượt này thêm dòng mới. Khôi phục không thêm dòng nên chỉ xét trần dòng sống: bảng đầy dòng xoá mềm vẫn khôi phục được.
+async function conCho(n: NguPhien, bang: Bang, themDong = true): Promise<void> {
   const tran = bang === 'dm_nhom' ? NHOM_TOI_DA : MUC_TOI_DA;
   // Dòng đã xoá mềm cũng có trần (gấp ba trần dòng sống) để thêm-rồi-xoá lặp lại không làm bảng phình mãi.
-  const dk = `(SELECT COUNT(*) FROM ${bang} WHERE xoa_luc IS NULL) < ${String(tran)} AND (SELECT COUNT(*) FROM ${bang}) < ${String(tran * 3)}`;
+  const dk = `(SELECT COUNT(*) FROM ${bang} WHERE xoa_luc IS NULL) < ${String(tran)}${themDong ? ` AND (SELECT COUNT(*) FROM ${bang}) < ${String(tran * 3)}` : ''}`;
   if (!(await n.db.prepare(`SELECT 1 AS c WHERE ${dk}`).first())) loi(409, 'qua-nhieu-muc');
   n.rao.push(...raoChan(n.db, dk));
 }
@@ -167,7 +186,7 @@ async function xem(n: NguPhien): Promise<KetQua> {
 }
 
 async function themNhom(n: NguPhien): Promise<KetQua> {
-  quyenSua(n);
+  await quyenSua(n);
   const d = docNhom(docThan(n));
   await conCho(n, 'dm_nhom');
   const id = maNgauNhien(12);
@@ -184,7 +203,7 @@ async function themNhom(n: NguPhien): Promise<KetQua> {
 }
 
 async function suaNhom(n: NguPhien, id: string): Promise<KetQua> {
-  quyenSua(n);
+  await quyenSua(n);
   const than = docThan(n);
   const d = docNhom(than);
   const cu = await docDong<DongNhom>(n, 'dm_nhom', id, than['phien_ban'], false);
@@ -200,7 +219,7 @@ async function suaNhom(n: NguPhien, id: string): Promise<KetQua> {
 }
 
 async function xoaNhom(n: NguPhien, id: string): Promise<KetQua> {
-  quyenSua(n);
+  await quyenSua(n);
   const cu = await docDong<DongNhom>(n, 'dm_nhom', id, docThan(n)['phien_ban'], false);
   const trong = 'NOT EXISTS (SELECT 1 FROM dm_muc WHERE nhom_id = ? AND xoa_luc IS NULL)';
   if (!(await n.db.prepare(`SELECT 1 AS c WHERE ${trong}`).bind(id).first())) return loi(409, 'nhom-con-muc');
@@ -213,9 +232,9 @@ async function xoaNhom(n: NguPhien, id: string): Promise<KetQua> {
 }
 
 async function khoiPhucNhom(n: NguPhien, id: string): Promise<KetQua> {
-  quyenSua(n);
+  await quyenSua(n);
   const cu = await docDong<DongNhom>(n, 'dm_nhom', id, docThan(n)['phien_ban'], true);
-  await conCho(n, 'dm_nhom');
+  await conCho(n, 'dm_nhom', false);
   await ghi(n, n.ai, 'danh_ba.nhom.khoi_phuc', `nhom:${id}`, [n.db.prepare(`UPDATE dm_nhom SET xoa_luc = NULL, thu_tu = ${CUOI_NHOM}, phien_ban = phien_ban + 1, sua_luc = ? WHERE id = ?`).bind(isoLuc(n.bay), id), danhDau(n)], {
     sau: { khoa: cu.khoa, ten: cu.ten },
   });
@@ -223,7 +242,7 @@ async function khoiPhucNhom(n: NguPhien, id: string): Promise<KetQua> {
 }
 
 async function themMuc(n: NguPhien): Promise<KetQua> {
-  quyenSua(n);
+  await quyenSua(n);
   const d = docMuc(docThan(n));
   await nhomConSong(n, d.nhom, 'nhom-khong-co');
   await conCho(n, 'dm_muc');
@@ -246,7 +265,7 @@ async function themMuc(n: NguPhien): Promise<KetQua> {
 }
 
 async function suaMuc(n: NguPhien, id: string): Promise<KetQua> {
-  quyenSua(n);
+  await quyenSua(n);
   const than = docThan(n);
   const d = docMuc(than);
   const cu = await docDong<DongMuc>(n, 'dm_muc', id, than['phien_ban'], false);
@@ -273,7 +292,7 @@ async function suaMuc(n: NguPhien, id: string): Promise<KetQua> {
 }
 
 async function xoaMuc(n: NguPhien, id: string): Promise<KetQua> {
-  quyenSua(n);
+  await quyenSua(n);
   const cu = await docDong<DongMuc>(n, 'dm_muc', id, docThan(n)['phien_ban'], false);
   const luc = isoLuc(n.bay);
   await ghi(n, n.ai, 'danh_ba.muc.xoa', `muc:${id}`, [n.db.prepare('UPDATE dm_muc SET xoa_luc = ?, phien_ban = phien_ban + 1, sua_luc = ? WHERE id = ?').bind(luc, luc, id), danhDau(n)], {
@@ -283,13 +302,13 @@ async function xoaMuc(n: NguPhien, id: string): Promise<KetQua> {
 }
 
 async function khoiPhucMuc(n: NguPhien, id: string): Promise<KetQua> {
-  quyenSua(n);
+  await quyenSua(n);
   const cu = await docDong<DongMuc>(n, 'dm_muc', id, docThan(n)['phien_ban'], true);
   // Luật kiểm liên kết có thể đã chặt hơn kể từ lúc xoá.
-  const ket = kiemUrl(cu.url);
+  const ket = chuLienKetHopLe(cu.url) ? kiemUrl(cu.url) : 'cu-phap';
   if (ket !== 'dat') return loi(400, `url-${ket}`);
   await nhomConSong(n, cu.nhom_id, 'nhom-da-xoa');
-  await conCho(n, 'dm_muc');
+  await conCho(n, 'dm_muc', false);
   await ghi(
     n,
     n.ai,
@@ -304,7 +323,7 @@ async function khoiPhucMuc(n: NguPhien, id: string): Promise<KetQua> {
 // Chuyển một dòng tới vị trí mới trong danh sách chưa xoá cùng cấp rồi đánh số lại cả danh sách bằng MỘT câu lệnh.
 // Rào chắn: thứ tự đã đọc phải còn nguyên lúc ghi (người khác vừa thêm/xoá/sắp ⇒ 409).
 async function chuyenCho(n: NguPhien, bang: Bang, id: string): Promise<KetQua> {
-  quyenSua(n);
+  await quyenSua(n);
   const than = docThan(n);
   const viTri = soNguyen(than['vi_tri'], 0, 'vi-tri');
   const cu = await docDong<DongNhom | DongMuc>(n, bang, id, than['phien_ban'], false);
@@ -318,6 +337,8 @@ async function chuyenCho(n: NguPhien, bang: Bang, id: string): Promise<KetQua> {
   ds.splice(viTri, 0, id);
   const sau = JSON.stringify(ds);
   if (sau === truoc) return loi(409, 'khong-doi');
+  // Đánh số lại có thể ghi cả danh sách: tính vào trần ngày theo số dòng (mỗi lượt sửa thường ghi khoảng 10 dòng, kể cả chỉ mục và kiểm toán).
+  n.rao.push(n.db.prepare(CONG_DEM).bind(await khoaDem(n, 'nhap-ngay'), dauNgay(n.bay), Math.ceil(ds.length / 10)));
   n.rao.push(...raoChan(n.db, `(${sqlDs}) = ?2`, cha, truoc));
   const loai = bang === 'dm_nhom' ? 'nhom' : 'muc';
   await ghi(
@@ -326,7 +347,8 @@ async function chuyenCho(n: NguPhien, bang: Bang, id: string): Promise<KetQua> {
     `danh_ba.${loai}.vi_tri`,
     `${loai}:${id}`,
     [
-      n.db.prepare(`UPDATE ${bang} SET thu_tu = (SELECT key FROM json_each(?1) WHERE value = ${bang}.id) WHERE id IN (SELECT value FROM json_each(?1))`).bind(sau),
+      // Chỉ ghi dòng thật sự đổi số.
+      n.db.prepare(`UPDATE ${bang} SET thu_tu = j.key FROM json_each(?1) j WHERE ${bang}.id = j.value AND ${bang}.thu_tu <> j.key`).bind(sau),
       n.db.prepare(`UPDATE ${bang} SET phien_ban = phien_ban + 1, sua_luc = ? WHERE id = ?`).bind(isoLuc(n.bay), id),
       danhDau(n),
     ],

@@ -123,7 +123,8 @@ Yêu cầu bảo mật tối thiểu (bảy lớp L1-L7 theo ADR-0037 mục 2.3,
    **Kiến trúc phát** (chốt ở QT0): khoá ký chỉ nằm ở một Worker ký riêng, không có route công khai, chỉ Worker quản trị gọi qua service binding;
    Worker ký **không tin bên gọi về việc đã được duyệt**: tự đọc D1, đối chiếu bản ghi duyệt (băm nháp, hai người khác nhau khi cờ hai người
    bật, dòng kiểm toán tương ứng), tự kiểm lược đồ, URL, trần 512 KiB. Phần được ký có thêm `phat_luc` (thời điểm phát) để app hiện tuổi của
-   danh bạ và cảnh báo khi quá cũ.
+   danh bạ và cảnh báo khi quá cũ (cách làm, 25/12/2026: hiện ngày phát hành; cảnh báo theo lần kiểm thành công cuối quá 14 ngày, vì danh bạ
+   ít đổi thì ngày phát cũ là bình thường).
    **Giới hạn đã biết** (17/12/2026): dòng kiểm toán do Worker quản trị ghi, nên Worker quản trị bị chiếm HẲN (thay mã) vẫn giả được cả yêu cầu lẫn
    vết kiểm toán; Worker ký chỉ chặn được lỗi logic và dòng chèn lẻ. Chặn hẳn cần Worker ký tự kiểm assertion WebAuthn (chưa làm, xét ở QT7).
    D1 và R2 không chung giao dịch: đóng băng bấm đúng lúc Worker ký đang ghi R2 có thể không chặn kịp lượt đó, runbook đóng băng phải kiểm lại
