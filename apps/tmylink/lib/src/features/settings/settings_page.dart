@@ -13,6 +13,7 @@ import '../../services/settings_store.dart';
 import '../../services/tray_icon.dart';
 import '../../services/unit_mode.dart';
 import '../../services/update_gate.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
@@ -153,9 +154,9 @@ class _ThemePicker extends StatelessWidget {
       control: SegmentedButton<ThemeChoice>(
         showSelectedIcon: false,
         segments: [
-          ButtonSegment(value: ThemeChoice.light, label: Text(l.themeLight)),
-          ButtonSegment(value: ThemeChoice.dark, label: Text(l.themeDark)),
-          ButtonSegment(value: ThemeChoice.system, label: Text(l.themeSystem)),
+          ButtonSegment(value: ThemeChoice.light, label: SegmentLabel(l.themeLight)),
+          ButtonSegment(value: ThemeChoice.dark, label: SegmentLabel(l.themeDark)),
+          ButtonSegment(value: ThemeChoice.system, label: SegmentLabel(l.themeSystem)),
         ],
         selected: {s.theme},
         onSelectionChanged: (v) => unawaited(s.setTheme(v.first)),
@@ -178,7 +179,7 @@ class _ReminderSettings extends StatelessWidget {
       final l = AppLocalizations.of(context);
       final go = await showDialog<bool>(
         context: context,
-        builder: (c) => AlertDialog(
+        builder: (c) => AppDialog(
           icon: const Icon(Icons.notifications_outlined),
           title: Text(l.reminderPermissionTitle),
           content: SizedBox(width: 440, child: Text(l.reminderPermissionBody)),
@@ -277,7 +278,7 @@ class _MonitorSettings extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final go = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
         icon: const Icon(Icons.monitor_heart_outlined),
         title: Text(l.monitorSetting),
         content: SizedBox(width: 460, child: Text(l.monitorSettingHelp)),
@@ -453,7 +454,7 @@ class _UnitNameDialogState extends State<_UnitNameDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.unitNameTitle),
       content: SizedBox(
         width: 440,

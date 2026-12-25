@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../bridge/generated/api/error.dart';
 import '../../services/device_sync.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
@@ -265,7 +266,7 @@ class _SyncPageState extends State<SyncPage> {
     final l = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: Text(l.syncRemoveTitle(d.alias)),
         content: Text(l.syncRemoveBody),
         actions: [
@@ -479,7 +480,7 @@ class _NetworkExplainDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       icon: const Icon(Icons.security),
       title: Text(l.syncFirewallTitle),
       content: Text(l.syncFirewallBody),
@@ -498,7 +499,7 @@ class _CameraExplainDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       icon: const Icon(Icons.photo_camera_outlined),
       title: Text(l.syncCameraTitle),
       content: Text(l.syncCameraBody),

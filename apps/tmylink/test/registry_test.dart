@@ -53,7 +53,7 @@ Future<(FakePlatform, FakeUnitEngine)> _unit(
   await pumpApp(tester, platform: u.platform, prefs: {'theme': 'light', 'unit.mode_on': true}, size: size);
   u.engine.emit(UnitEventKind.online);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Văn bản đơn vị').last);
+  await tester.tap(find.byIcon(Icons.folder_shared_outlined).last);
   await tester.pumpAndSettle();
   return (u.platform, u.engine);
 }

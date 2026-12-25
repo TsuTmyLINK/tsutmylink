@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/directory_repository.dart';
 import '../../data/document_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
@@ -434,7 +435,7 @@ class _DuePanel extends StatelessWidget {
           Text(l.dashDueNextEmpty(days.length), style: t.bodyMedium?.copyWith(color: p.textSecondary))
         else
           SizedBox(
-            height: 140,
+            height: 140 * textFactor(context),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -488,7 +489,7 @@ class _DueBar extends StatelessWidget {
                 child: LayoutBuilder(
                   builder: (context, c) {
                     // Chừa chỗ cho số trên đầu cột.
-                    final h = ((c.maxHeight - 24) * fraction).clamp(3.0, double.infinity);
+                    final h = ((c.maxHeight - 24 * textFactor(context)) * fraction).clamp(3.0, double.infinity);
                     return Column(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [

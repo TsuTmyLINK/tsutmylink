@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/document_repository.dart';
 import '../../services/table_files.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../documents/document_labels.dart' show displayDate;
@@ -61,7 +62,7 @@ Future<void> exportRegistryBook(
   final more = done.missing.length - _missingShown;
   await showDialog<void>(
     context: context,
-    builder: (c) => AlertDialog(
+    builder: (c) => AppDialog(
       title: Text(l.registryDone),
       content: Text(
         [
@@ -235,9 +236,8 @@ class _RegistryDialogState extends State<RegistryDialog> {
         label: Text('$label ${displayDate(civilDate(v))}'), // l10n-ok
       ),
     );
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.registryTitle),
-      scrollable: true,
       content: SizedBox(
         width: 420,
         child: Column(
@@ -248,8 +248,8 @@ class _RegistryDialogState extends State<RegistryDialog> {
               key: const ValueKey('registry-direction'),
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: DocDirection.incoming, label: Text(l.docsTabIncoming)),
-                ButtonSegment(value: DocDirection.outgoing, label: Text(l.docsTabOutgoing)),
+                ButtonSegment(value: DocDirection.incoming, label: SegmentLabel(l.docsTabIncoming)),
+                ButtonSegment(value: DocDirection.outgoing, label: SegmentLabel(l.docsTabOutgoing)),
               ],
               selected: {_direction},
               onSelectionChanged: _busy ? null : (v) => setState(() => _direction = v.first),

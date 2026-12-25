@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../services/unit_repository.dart' show unitBatchMax;
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
@@ -184,38 +185,38 @@ class _UnitDocumentsPageState extends State<UnitDocumentsPage> {
       builder: (context, snap) {
         final day = unitToday(context);
         final docs = snap.filter(c.filter, day, dept: c.dept, query: c.query);
-        final list = _List(docs: docs, snap: snap, day: day, search: _search);
+        final head = UnitHeader(
+          title: l.uwNavDocuments,
+          subtitle: snap.unitName,
+          trailing: UnitPermissions.canCreate(snap.role)
+              ? FilledButton.icon(
+                  key: const ValueKey('unit-doc-add'),
+                  onPressed: () => showUnitDocForm(context, c),
+                  icon: const Icon(Icons.add),
+                  label: Text(l.uwNewDoc),
+                )
+              : null,
+        );
+        final list = _List(docs: docs, snap: snap, day: day, search: _search, top: split ? null : head);
+        if (!split) return list;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            UnitHeader(
-              title: l.uwNavDocuments,
-              subtitle: snap.unitName,
-              trailing: UnitPermissions.canCreate(snap.role)
-                  ? FilledButton.icon(
-                      key: const ValueKey('unit-doc-add'),
-                      onPressed: () => showUnitDocForm(context, c),
-                      icon: const Icon(Icons.add),
-                      label: Text(l.uwNewDoc),
-                    )
-                  : null,
-            ),
+            head,
             const SizedBox(height: TsSpace.s3),
             Expanded(
-              child: split
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(width: width >= 1400 ? 520 : 420, child: list),
-                        VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
-                        Expanded(
-                          child: c.selectedDoc == null
-                              ? EmptyState(icon: Icons.article_outlined, title: l.uwSelectHint)
-                              : const UnitDocDetail(),
-                        ),
-                      ],
-                    )
-                  : list,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: width >= 1400 ? 520 : 420, child: list),
+                  VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
+                  Expanded(
+                    child: c.selectedDoc == null
+                        ? EmptyState(icon: Icons.article_outlined, title: l.uwSelectHint)
+                        : const UnitDocDetail(),
+                  ),
+                ],
+              ),
             ),
           ],
         );
@@ -225,12 +226,15 @@ class _UnitDocumentsPageState extends State<UnitDocumentsPage> {
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.docs, required this.snap, required this.day, required this.search});
+  const _List({required this.docs, required this.snap, required this.day, required this.search, this.top});
 
   final List<UnitDoc> docs;
   final UnitSnapshot snap;
   final UnitDay day;
   final TextEditingController search;
+
+  /// Đầu trang (tiêu đề, trạng thái kết nối) khi danh sách chiếm cả trang.
+  final Widget? top;
 
   @override
   Widget build(BuildContext context) {
@@ -239,9 +243,10 @@ class _List extends StatelessWidget {
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final pad = narrow ? TsSpace.s4 : TsSpace.s6;
     final picked = {for (final d in c.pickedDocs) d.id};
-    return Column(
+    final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (top case final top?) ...[top, const SizedBox(height: TsSpace.s3)],
         Padding(
           padding: EdgeInsets.symmetric(horizontal: pad),
           child: Row(
@@ -312,25 +317,33 @@ class _List extends StatelessWidget {
         ),
         if (c.picking) UnitPickHeader(docs: docs),
         const SizedBox(height: TsSpace.s2),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Expanded(
-          child: docs.isEmpty
-              ? EmptyState(icon: Icons.inbox_outlined, title: l.uwDocsEmpty)
-              : ListView.separated(
-                  padding: EdgeInsets.fromLTRB(pad, 0, pad, TsSpace.s4),
-                  itemCount: docs.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: TsSpace.s2),
-                  itemBuilder: (context, i) => UnitDocTile(
-                    doc: docs[i],
-                    snap: snap,
-                    day: day,
-                    selected: c.selected == docs[i].id,
-                    picked: c.picking ? picked.contains(docs[i].id) : null,
-                    onTap: c.picking ? () => _toggle(context, c, docs[i]) : () => openUnitDoc(context, c, docs[i].id),
-                    onLongPress: c.picking || !UnitPermissions.hasBulk(snap.role)
-                        ? null
-                        : () => c.startPicking(docs[i]),
+          child: HeaderList(
+            header: header,
+            body: docs.isEmpty
+                ? EmptyState(icon: Icons.inbox_outlined, title: l.uwDocsEmpty)
+                : ListView.separated(
+                    padding: EdgeInsets.fromLTRB(pad, 0, pad, TsSpace.s4),
+                    itemCount: docs.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: TsSpace.s2),
+                    itemBuilder: (context, i) => UnitDocTile(
+                      doc: docs[i],
+                      snap: snap,
+                      day: day,
+                      selected: c.selected == docs[i].id,
+                      picked: c.picking ? picked.contains(docs[i].id) : null,
+                      onTap: c.picking ? () => _toggle(context, c, docs[i]) : () => openUnitDoc(context, c, docs[i].id),
+                      onLongPress: c.picking || !UnitPermissions.hasBulk(snap.role)
+                          ? null
+                          : () => c.startPicking(docs[i]),
+                    ),
                   ),
-                ),
+          ),
         ),
         if (c.picking) UnitBulkBar(snap: snap),
       ],

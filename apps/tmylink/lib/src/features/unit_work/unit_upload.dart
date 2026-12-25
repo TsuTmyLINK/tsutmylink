@@ -14,6 +14,7 @@ import '../../data/directory_repository.dart' show ApiError;
 import '../../data/document_repository.dart';
 import '../../services/unit_mode.dart';
 import '../../services/unit_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../utils/vi_text.dart';
@@ -406,7 +407,7 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
     final n = _selected.length;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
         title: Text(l.upConfirmTitle(n)),
         content: SizedBox(width: 440, child: Text(uploadConfirmBody(l, s.unitName, n))),
         actions: [
@@ -553,40 +554,50 @@ class _UnitUploadPageState extends State<UnitUploadPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(TsSpace.s4, TsSpace.s4, TsSpace.s4, TsSpace.s2),
-              child: Text([l.upIntro(s.unitName), if (s.me.oversees.isNotEmpty) l.upLimitedScope].join('\n')),
-            ),
-            if (_files.isNotEmpty)
-              ListTile(
-                key: const ValueKey('upload-files'),
-                leading: const Icon(Icons.attach_file),
-                title: Text(l.upFilesTitle(_files.length, {for (final f in _files) f.documentId}.length)),
-                subtitle: Text(l.upFilesHelp),
-                trailing: OutlinedButton(
-                  key: const ValueKey('upload-files-send'),
-                  onPressed: _busy ? null : () => unawaited(_sendFiles(s)),
-                  child: Text(l.upFilesPick),
+            Expanded(
+              child: HeaderList(
+                header: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(TsSpace.s4, TsSpace.s4, TsSpace.s4, TsSpace.s2),
+                      child: Text([l.upIntro(s.unitName), if (s.me.oversees.isNotEmpty) l.upLimitedScope].join('\n')),
+                    ),
+                    if (_files.isNotEmpty)
+                      ListTile(
+                        key: const ValueKey('upload-files'),
+                        leading: const Icon(Icons.attach_file),
+                        title: Text(l.upFilesTitle(_files.length, {for (final f in _files) f.documentId}.length)),
+                        subtitle: Text(l.upFilesHelp),
+                        trailing: OutlinedButton(
+                          key: const ValueKey('upload-files-send'),
+                          onPressed: _busy ? null : () => unawaited(_sendFiles(s)),
+                          child: Text(l.upFilesPick),
+                        ),
+                      ),
+                    if (_blockedFiles > 0)
+                      ListTile(
+                        key: const ValueKey('upload-files-blocked'),
+                        leading: Icon(Icons.gpp_maybe_outlined, color: context.palette.danger),
+                        title: Text(l.upFilesBlocked(_blockedFiles)),
+                      ),
+                    CheckboxListTile(
+                      key: const ValueKey('upload-all'),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(l.upSelectAll),
+                      value: allOn,
+                      onChanged: _busy || ready.isEmpty
+                          ? null
+                          : (v) => setState(() => v ?? false ? _selected.addAll(ready) : _selected.clear()),
+                    ),
+                    const Divider(height: 1),
+                  ],
+                ),
+                body: ListView.builder(
+                  itemCount: items.length,
+                  itemBuilder: (context, i) => _row(context, l, items[i]),
                 ),
               ),
-            if (_blockedFiles > 0)
-              ListTile(
-                key: const ValueKey('upload-files-blocked'),
-                leading: Icon(Icons.gpp_maybe_outlined, color: context.palette.danger),
-                title: Text(l.upFilesBlocked(_blockedFiles)),
-              ),
-            CheckboxListTile(
-              key: const ValueKey('upload-all'),
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(l.upSelectAll),
-              value: allOn,
-              onChanged: _busy || ready.isEmpty
-                  ? null
-                  : (v) => setState(() => v ?? false ? _selected.addAll(ready) : _selected.clear()),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: ListView.builder(itemCount: items.length, itemBuilder: (context, i) => _row(context, l, items[i])),
             ),
             const Divider(height: 1),
             Padding(
@@ -673,11 +684,11 @@ class _FilesDialogState extends State<_FilesDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.upFilesDialogTitle),
       content: SizedBox(
         width: 560,
-        height: 480,
+        height: (MediaQuery.sizeOf(context).height * 0.6).clamp(200.0, 480.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

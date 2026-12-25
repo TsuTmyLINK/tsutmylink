@@ -8,6 +8,7 @@ import '../../app_scope.dart';
 import '../../data/directory_repository.dart';
 import '../../services/system_directory.dart';
 import '../../services/url_opener.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
@@ -49,7 +50,7 @@ Future<bool> _confirmMoved(BuildContext context, SystemDto s, String old) async 
   final l = AppLocalizations.of(context);
   final go = await showDialog<bool>(
     context: context,
-    builder: (c) => AlertDialog(
+    builder: (c) => AppDialog(
       key: const ValueKey('moved-dialog'),
       icon: Icon(Icons.warning_amber_rounded, color: c.palette.warning),
       title: Text(l.movedTitle),
@@ -434,9 +435,9 @@ class _DirectoryList extends StatelessWidget {
           SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: pad),
             sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 380,
-                mainAxisExtent: systemTileHeight,
+                mainAxisExtent: systemTileExtent(context),
                 crossAxisSpacing: TsSpace.s3,
                 mainAxisSpacing: TsSpace.s3,
               ),

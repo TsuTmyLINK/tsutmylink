@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../data/document_repository.dart' show civilDate;
 import '../../services/unit_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_doc_detail.dart';
@@ -154,25 +155,27 @@ class UnitPickHeader extends StatelessWidget {
     final n = c.pickedDocs.length;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width < 600 ? TsSpace.s4 : TsSpace.s6),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            child: Semantics(
-              liveRegion: true,
-              child: Text(l.uwPickCount(n), style: Theme.of(context).textTheme.titleSmall),
-            ),
+          Semantics(liveRegion: true, child: Text(l.uwPickCount(n), style: Theme.of(context).textTheme.titleSmall)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                key: const ValueKey('unit-pick-all'),
+                onPressed: docs.isEmpty
+                    ? null
+                    : () {
+                        c.pickAll(docs);
+                        if (docs.length > unitBatchMax) showWarning(context, l.uwPickMax(unitBatchMax));
+                      },
+                child: Text(l.uwPickAll),
+              ),
+              TextButton(key: const ValueKey('unit-pick-stop'), onPressed: c.stopPicking, child: Text(l.uwPickDone)),
+            ],
           ),
-          TextButton(
-            key: const ValueKey('unit-pick-all'),
-            onPressed: docs.isEmpty
-                ? null
-                : () {
-                    c.pickAll(docs);
-                    if (docs.length > unitBatchMax) showWarning(context, l.uwPickMax(unitBatchMax));
-                  },
-            child: Text(l.uwPickAll),
-          ),
-          TextButton(key: const ValueKey('unit-pick-stop'), onPressed: c.stopPicking, child: Text(l.uwPickDone)),
         ],
       ),
     );
@@ -223,9 +226,10 @@ class UnitBulkBar extends StatelessWidget {
 
     String label(UnitAction a) => l.uwBulkButton(unitActionName(l, a.command), able[a]!.length);
     // Máy hẹp: hiện hai việc hay dùng nhất, phần còn lại vào menu để thanh nút không che danh sách.
-    final narrow = MediaQuery.sizeOf(context).width < 600;
-    final shown = narrow && able.length > 2
-        ? _narrowOrder.where(able.containsKey).take(2).toList()
+    final narrow = isSmall(context);
+    final direct = textFactor(context) > 1.31 ? 1 : 2;
+    final shown = narrow && able.length > direct
+        ? _narrowOrder.where(able.containsKey).take(direct).toList()
         : able.keys.toList();
     final rest = [
       for (final a in able.keys)

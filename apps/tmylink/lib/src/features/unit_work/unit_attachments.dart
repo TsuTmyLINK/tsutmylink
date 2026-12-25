@@ -12,6 +12,7 @@ import '../../app_scope.dart';
 import '../../data/directory_repository.dart' show ApiError;
 import '../../services/attachment_files.dart';
 import '../../services/unit_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../documents/document_attachments.dart' show attachmentIcon, formatBytes;
@@ -86,7 +87,7 @@ class _UnitAttachmentsState extends State<UnitAttachments> {
     final ok = await showUnitDialog<bool>(
       context,
       _unit,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
         icon: Icon(Icons.warning_amber_outlined, color: context.palette.warning),
         title: Text(l.attachmentWarnTitle),
         content: Text('${l.uwFileWarnBody}\n\n${l.uwFileHint}'), // l10n-ok

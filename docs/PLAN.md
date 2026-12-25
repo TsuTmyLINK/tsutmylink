@@ -1264,7 +1264,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] App, trang quản trị, website, bộ cài, bản kê, logo và ảnh chia sẻ, tài liệu đang dùng, pháp lý, mẫu cửa hàng. Còn hai video demo ở website mang tên cũ: quay lại ở CN6
 - [x] Windows: bộ cài và app nhận ra bản cũ đang chạy theo cả hai tiêu đề; CI nâng cấp từ bản phát hành thật `26.12.2301`, kiểm kho dữ liệu, chỗ cài, lối tắt. Android: chỉ đổi nhãn
 - [x] Cổng `scripts/kiem-ten-san-pham.py` trong CI chặn tên cũ quay lại (trừ danh sách giữ có lý do)
-- [ ] Phiếu `WEB` cho website chính; phiếu `HD` cho bộ quy ước (tên sản phẩm trong danh mục thương hiệu)
+- [x] Phiếu `WEB` cho website chính; phiếu `HD` cho bộ quy ước (tên sản phẩm trong danh mục thương hiệu): WEB-0054, HD-0287
 
 **Nghiệm thu**: không còn tên cũ trên giao diện nào; nâng cấp trên Windows giữ đủ dữ liệu. **Mô hình**: Opus cho phần đường dữ liệu.
 
@@ -1279,10 +1279,12 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 ### Phase CN4 - Chuẩn hoá giao diện app, trước hết là "Đôn đốc" trên điện thoại
 
-- [ ] Dựng lại lỗi màn Đôn đốc (`unit_nudge.dart`, `unit_alerts.dart`) ở 360x640, 390x844, xoay ngang, bàn phím mở, cỡ chữ 1,0 / 1,3 / 2,0: vùng văn bản luôn đọc và cuộn được
-- [ ] Rà mọi màn và hộp thoại của hai chế độ ở cùng ma trận + Windows 1024 tới 2560 px: tràn, che khuất, nút dưới thanh điều hướng, chữ bị cắt
-- [ ] Test tự động cho ma trận kích thước và cỡ chữ (lỗi tràn là test đỏ), ảnh chuẩn cho các màn chính
-- [ ] Thống nhất khoảng cách, tiêu đề, thẻ, trạng thái trống giữa các màn
+- [x] Dựng lại lỗi màn Đôn đốc (`unit_nudge.dart`, `unit_alerts.dart`) ở 360x640, 390x844, xoay ngang, bàn phím mở, cỡ chữ 1,0 / 1,3 / 2,0: vùng văn bản luôn đọc và cuộn được
+- [x] Rà mọi màn và hộp thoại của hai chế độ ở cùng ma trận + Windows 1024 tới 2560 px: tràn, che khuất, nút dưới thanh điều hướng, chữ bị cắt
+- [x] Test tự động cho ma trận kích thước và cỡ chữ (lỗi tràn là test đỏ), ảnh chuẩn cho các màn chính
+- [x] Thống nhất khoảng cách, tiêu đề, thẻ, trạng thái trống giữa các màn
+- [x] `single_instance.cpp`: mọi đường giành được mutex đều kiểm bản mang tên cũ còn mở (rà độc lập #220, T-a)
+- [ ] 👤 Chủ dự án duyệt ảnh trước khi gộp; thử trên điện thoại thật
 
 **Nghiệm thu**: test ma trận xanh; chủ dự án xem ảnh trước khi gộp; thử trên điện thoại thật.
 

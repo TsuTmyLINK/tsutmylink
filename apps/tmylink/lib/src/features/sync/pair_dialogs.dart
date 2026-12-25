@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../bridge/generated/api/error.dart';
 import '../../services/device_sync.dart';
+import '../../ui/layout.dart';
 import '../../ui/widgets/feedback.dart';
 
 /// Mã QR ghép đôi hết hạn sau chừng này (tsulink: 120 giây).
@@ -186,7 +187,7 @@ class _HostPairDialogState extends State<HostPairDialog> {
         ],
       );
     }
-    return AlertDialog(
+    return AppDialog(
       title: Text(_sasMode ? l.syncSasTitle : l.syncShowQr),
       content: SizedBox(
         width: 360,
@@ -316,7 +317,7 @@ class _JoinQrDialogState extends State<JoinQrDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.syncPairing),
       content: _error == null ? const LinearProgressIndicator() : Text(_error!),
       actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.actionCancel))],
@@ -390,7 +391,7 @@ class _JoinSasDialogState extends State<JoinSasDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.syncSasTitle),
       content: SizedBox(
         width: 360,

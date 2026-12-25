@@ -6,6 +6,7 @@ import '../../app_scope.dart';
 import '../../data/directory_repository.dart' show ApiError;
 import '../../data/document_repository.dart';
 import '../../services/attachment_files.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 
@@ -59,7 +60,7 @@ class _DocumentAttachmentsState extends State<DocumentAttachments> {
     final p = context.palette;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
         icon: Icon(Icons.warning_amber_outlined, color: p.warning),
         title: Text(l.attachmentWarnTitle),
         content: Text(l.attachmentWarnBody),
@@ -158,7 +159,7 @@ class _DocumentAttachmentsState extends State<DocumentAttachments> {
     final repo = AppScope.of(context).documents;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
         title: Text(l.attachmentDelete),
         content: Text(l.attachmentDeleteConfirm(a.name)),
         actions: [

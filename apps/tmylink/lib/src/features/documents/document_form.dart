@@ -9,6 +9,7 @@ import '../../data/directory_repository.dart' show ApiError;
 import '../../data/document_repository.dart';
 import '../../services/attachment_files.dart';
 import '../../services/unsaved_work.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'document_attachments.dart';
@@ -121,7 +122,7 @@ Future<DocumentSaved?> showDocumentForm(
   DocDirection? direction,
   DocumentDraft? draft,
 }) {
-  final narrow = MediaQuery.sizeOf(context).width < 600;
+  final narrow = MediaQuery.sizeOf(context).width < 600 || isSmall(context);
   final form = DocumentForm(
     existing: existing,
     direction: draft?.direction ?? direction ?? existing?.direction ?? DocDirection.incoming,
@@ -379,224 +380,210 @@ class _DocumentFormState extends State<DocumentForm> {
     return Form(
       key: _form,
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(TsSpace.s6, TsSpace.s4, TsSpace.s2, TsSpace.s2),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(header: true, child: Text(title, style: t.titleLarge)),
-                ),
-                IconButton(
-                  tooltip: l.actionCancel,
-                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
+      child: FormFrame(
+        title: Padding(
+          padding: const EdgeInsets.fromLTRB(TsSpace.s6, TsSpace.s4, TsSpace.s2, TsSpace.s2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(header: true, child: Text(title, style: t.titleLarge)),
+              ),
+              IconButton(
+                tooltip: l.actionCancel,
+                onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close),
+              ),
+            ],
           ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: TsSpace.s6, vertical: TsSpace.s2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Cảnh báo cố định (PLAN P5, THREAT_MODEL T12): app không phải nơi lưu văn bản mật.
+            Container(
+              key: const ValueKey('doc-secret-warning'),
+              padding: const EdgeInsets.all(TsSpace.s3),
+              decoration: BoxDecoration(
+                color: p.warning.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(TsRadius.md),
+                border: Border.all(color: p.warning),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Cảnh báo cố định (PLAN P5, THREAT_MODEL T12): app không phải nơi lưu văn bản mật.
-                  Container(
-                    key: const ValueKey('doc-secret-warning'),
-                    padding: const EdgeInsets.all(TsSpace.s3),
-                    decoration: BoxDecoration(
-                      color: p.warning.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(TsRadius.md),
-                      border: Border.all(color: p.warning),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.warning_amber_outlined, color: p.warning),
-                        const SizedBox(width: TsSpace.s2),
-                        Expanded(child: Text(l.docsSecretWarning, style: t.bodyMedium)),
-                      ],
-                    ),
-                  ),
-                  if (widget.draft != null) ...[
-                    const SizedBox(height: TsSpace.s3),
-                    Semantics(
-                      liveRegion: true,
-                      child: Container(
-                        key: const ValueKey('doc-draft-restored'),
-                        padding: const EdgeInsets.all(TsSpace.s3),
-                        decoration: BoxDecoration(
-                          color: p.info.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(TsRadius.md),
-                          border: Border.all(color: p.info),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.restore, color: p.info),
-                            const SizedBox(width: TsSpace.s2),
-                            Expanded(child: Text(l.docsDraftRestored, style: t.bodyMedium)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: TsSpace.s4),
-                  Text(l.docsDirection, style: t.labelLarge),
-                  const SizedBox(height: TsSpace.s2),
-                  SegmentedButton<DocDirection>(
-                    key: const ValueKey('doc-direction'),
-                    segments: [
-                      ButtonSegment(value: DocDirection.incoming, label: Text(l.docsTabIncoming)),
-                      ButtonSegment(value: DocDirection.outgoing, label: Text(l.docsTabOutgoing)),
-                    ],
-                    selected: {_direction},
-                    onSelectionChanged: (v) => setState(() => _direction = v.first),
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  pair(
-                    field(
-                      'number',
-                      _number,
-                      l.docsColNumber,
-                      _text(l, 'number', DocLimits.number),
-                      maxLength: DocLimits.number,
-                    ),
-                    date('issued', _issued, l.docsColIssuedOn, _date(l, 'issued_on', afterIssued: false)),
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  pair(
-                    field(
-                      'issuer',
-                      _issuer,
-                      _direction == DocDirection.incoming ? l.docsColIssuer : l.docsColRecipient,
-                      _text(l, 'issuer', DocLimits.name),
-                      maxLength: DocLimits.name,
-                    ),
-                    date('received', _received, l.docsColReceivedOn, _date(l, 'received_on')),
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  field(
-                    'summary',
-                    _summary,
-                    '${l.docsColSummary} *',
-                    _text(l, 'summary', DocLimits.summary, required: true),
-                    maxLines: 4,
-                    maxLength: DocLimits.summary,
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  pair(
-                    field(
-                      'leader',
-                      _leader,
-                      l.docsColLeader,
-                      _text(l, 'leader', DocLimits.name),
-                      maxLength: DocLimits.name,
-                    ),
-                    field(
-                      'co_departments',
-                      _coDepartments,
-                      l.docsColCoDepartments,
-                      _text(l, 'co_departments', DocLimits.summary),
-                      maxLength: DocLimits.summary,
-                    ),
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  pair(
-                    field(
-                      'assignee',
-                      _assignee,
-                      l.docsColAssignee,
-                      _text(l, 'assignee', DocLimits.name),
-                      maxLength: DocLimits.name,
-                    ),
-                    field(
-                      'department',
-                      _department,
-                      l.docsColDepartment,
-                      _text(l, 'department', DocLimits.name),
-                      maxLength: DocLimits.name,
-                    ),
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  pair(
-                    date('due', _due, l.docsColDueOn, _date(l, 'due_on')),
-                    DropdownButtonFormField<int>(
-                      key: const ValueKey('doc-priority'),
-                      style: t.bodyLarge,
-                      initialValue: _priority,
-                      decoration: InputDecoration(labelText: l.docsColUrgency),
-                      items: [
-                        for (final v in const [0, 1, 2]) DropdownMenuItem(value: v, child: Text(urgencyLabel(l, v))),
-                      ],
-                      onChanged: (v) => setState(() => _priority = v ?? 0),
-                    ),
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  pair(
-                    DropdownButtonFormField<DocStatus>(
-                      key: const ValueKey('doc-status'),
-                      style: t.bodyLarge,
-                      initialValue: _status,
-                      decoration: InputDecoration(labelText: l.docsColStatus),
-                      items: [
-                        for (final s in DocStatus.values) DropdownMenuItem(value: s, child: Text(statusLabel(l, s))),
-                      ],
-                      onChanged: (v) => setState(() => _status = v ?? DocStatus.new_),
-                    ),
-                    _status == DocStatus.done
-                        ? date('done', _done, l.docsColDoneOn, _date(l, 'done_on'))
-                        : const SizedBox.shrink(),
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  field(
-                    'expected_output',
-                    _expectedOutput,
-                    l.docsColExpectedOutput,
-                    _text(l, 'expected_output', DocLimits.summary),
-                    maxLength: DocLimits.summary,
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  field(
-                    'remark',
-                    _remark,
-                    l.docsColRemark,
-                    _text(l, 'remark', DocLimits.summary),
-                    maxLines: 3,
-                    maxLength: DocLimits.summary,
-                  ),
-                  const SizedBox(height: TsSpace.s4),
-                  DocumentAttachments(
-                    key: const ValueKey('doc-attachments'),
-                    documentId: widget.existing?.id,
-                    pending: _pendingFiles,
-                  ),
-                  const SizedBox(height: TsSpace.s4),
+                  Icon(Icons.warning_amber_outlined, color: p.warning),
+                  const SizedBox(width: TsSpace.s2),
+                  Expanded(child: Text(l.docsSecretWarning, style: t.bodyMedium)),
                 ],
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(TsSpace.s6, TsSpace.s2, TsSpace.s6, TsSpace.s4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
-                const SizedBox(width: TsSpace.s2),
-                FilledButton(
-                  key: const ValueKey('doc-save'),
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(l.actionSave),
+            if (widget.draft != null) ...[
+              const SizedBox(height: TsSpace.s3),
+              Semantics(
+                liveRegion: true,
+                child: Container(
+                  key: const ValueKey('doc-draft-restored'),
+                  padding: const EdgeInsets.all(TsSpace.s3),
+                  decoration: BoxDecoration(
+                    color: p.info.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(TsRadius.md),
+                    border: Border.all(color: p.info),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.restore, color: p.info),
+                      const SizedBox(width: TsSpace.s2),
+                      Expanded(child: Text(l.docsDraftRestored, style: t.bodyMedium)),
+                    ],
+                  ),
                 ),
+              ),
+            ],
+            const SizedBox(height: TsSpace.s4),
+            Text(l.docsDirection, style: t.labelLarge),
+            const SizedBox(height: TsSpace.s2),
+            SegmentedButton<DocDirection>(
+              key: const ValueKey('doc-direction'),
+              segments: [
+                ButtonSegment(value: DocDirection.incoming, label: SegmentLabel(l.docsTabIncoming)),
+                ButtonSegment(value: DocDirection.outgoing, label: SegmentLabel(l.docsTabOutgoing)),
               ],
+              selected: {_direction},
+              onSelectionChanged: (v) => setState(() => _direction = v.first),
             ),
+            const SizedBox(height: TsSpace.s4),
+            pair(
+              field(
+                'number',
+                _number,
+                l.docsColNumber,
+                _text(l, 'number', DocLimits.number),
+                maxLength: DocLimits.number,
+              ),
+              date('issued', _issued, l.docsColIssuedOn, _date(l, 'issued_on', afterIssued: false)),
+            ),
+            const SizedBox(height: TsSpace.s4),
+            pair(
+              field(
+                'issuer',
+                _issuer,
+                _direction == DocDirection.incoming ? l.docsColIssuer : l.docsColRecipient,
+                _text(l, 'issuer', DocLimits.name),
+                maxLength: DocLimits.name,
+              ),
+              date('received', _received, l.docsColReceivedOn, _date(l, 'received_on')),
+            ),
+            const SizedBox(height: TsSpace.s4),
+            field(
+              'summary',
+              _summary,
+              '${l.docsColSummary} *',
+              _text(l, 'summary', DocLimits.summary, required: true),
+              maxLines: 4,
+              maxLength: DocLimits.summary,
+            ),
+            const SizedBox(height: TsSpace.s4),
+            pair(
+              field('leader', _leader, l.docsColLeader, _text(l, 'leader', DocLimits.name), maxLength: DocLimits.name),
+              field(
+                'co_departments',
+                _coDepartments,
+                l.docsColCoDepartments,
+                _text(l, 'co_departments', DocLimits.summary),
+                maxLength: DocLimits.summary,
+              ),
+            ),
+            const SizedBox(height: TsSpace.s4),
+            pair(
+              field(
+                'assignee',
+                _assignee,
+                l.docsColAssignee,
+                _text(l, 'assignee', DocLimits.name),
+                maxLength: DocLimits.name,
+              ),
+              field(
+                'department',
+                _department,
+                l.docsColDepartment,
+                _text(l, 'department', DocLimits.name),
+                maxLength: DocLimits.name,
+              ),
+            ),
+            const SizedBox(height: TsSpace.s4),
+            pair(
+              date('due', _due, l.docsColDueOn, _date(l, 'due_on')),
+              DropdownButtonFormField<int>(
+                isExpanded: true,
+                key: const ValueKey('doc-priority'),
+                style: t.bodyLarge,
+                initialValue: _priority,
+                decoration: InputDecoration(labelText: l.docsColUrgency),
+                items: [
+                  for (final v in const [0, 1, 2]) DropdownMenuItem(value: v, child: Text(urgencyLabel(l, v))),
+                ],
+                onChanged: (v) => setState(() => _priority = v ?? 0),
+              ),
+            ),
+            const SizedBox(height: TsSpace.s4),
+            pair(
+              DropdownButtonFormField<DocStatus>(
+                isExpanded: true,
+                key: const ValueKey('doc-status'),
+                style: t.bodyLarge,
+                initialValue: _status,
+                decoration: InputDecoration(labelText: l.docsColStatus),
+                items: [for (final s in DocStatus.values) DropdownMenuItem(value: s, child: Text(statusLabel(l, s)))],
+                onChanged: (v) => setState(() => _status = v ?? DocStatus.new_),
+              ),
+              _status == DocStatus.done
+                  ? date('done', _done, l.docsColDoneOn, _date(l, 'done_on'))
+                  : const SizedBox.shrink(),
+            ),
+            const SizedBox(height: TsSpace.s4),
+            field(
+              'expected_output',
+              _expectedOutput,
+              l.docsColExpectedOutput,
+              _text(l, 'expected_output', DocLimits.summary),
+              maxLength: DocLimits.summary,
+            ),
+            const SizedBox(height: TsSpace.s4),
+            field(
+              'remark',
+              _remark,
+              l.docsColRemark,
+              _text(l, 'remark', DocLimits.summary),
+              maxLines: 3,
+              maxLength: DocLimits.summary,
+            ),
+            const SizedBox(height: TsSpace.s4),
+            DocumentAttachments(
+              key: const ValueKey('doc-attachments'),
+              documentId: widget.existing?.id,
+              pending: _pendingFiles,
+            ),
+            const SizedBox(height: TsSpace.s4),
+          ],
+        ),
+        footer: Padding(
+          padding: const EdgeInsets.fromLTRB(TsSpace.s6, TsSpace.s2, TsSpace.s6, TsSpace.s4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
+              const SizedBox(width: TsSpace.s2),
+              FilledButton(
+                key: const ValueKey('doc-save'),
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(l.actionSave),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

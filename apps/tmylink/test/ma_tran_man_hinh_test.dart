@@ -27,6 +27,11 @@ Future<void> _luu(WidgetTester t, String ten) async {
 }
 
 Future<void> _bam(WidgetTester t, Finder f) async {
+  // Dòng nằm dưới màn chưa được dựng: vuốt như người dùng, tối đa 20 lần.
+  for (var i = 0; i < 20 && f.evaluate().isEmpty; i++) {
+    await t.dragFrom(t.getCenter(find.byType(MaterialApp)), const Offset(0, -80));
+    await t.pumpAndSettle();
+  }
   await t.ensureVisible(f);
   await t.pumpAndSettle();
   await t.tap(f);
@@ -76,6 +81,8 @@ void main() {
         expect(t.getSize(cuon).height, greaterThanOrEqualTo(kho.height * 0.5));
         final cuoi = find.byKey(const ValueKey('unit-history-open'));
         await t.scrollUntilVisible(cuoi, 200, scrollable: cuon);
+        await t.ensureVisible(cuoi);
+        await t.pumpAndSettle();
         expect(t.getBottomLeft(cuoi).dy, lessThanOrEqualTo(t.getBottomLeft(cuon).dy + 1));
 
         final donDoc = find.byKey(const ValueKey('unit-act-nudge'));

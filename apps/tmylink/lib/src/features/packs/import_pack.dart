@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/directory_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 
@@ -91,7 +92,7 @@ class _PackPreviewDialogState extends State<PackPreviewDialog> {
       (l.packValidity, l.packValidityRange(day(pv.issuedMs), day(pv.expiresMs))),
       (l.packContents, l.packContentsCount(pv.groupCount, pv.systems.length)),
     ];
-    return AlertDialog(
+    return AppDialog(
       title: Text(_first ? l.packPreviewTitleFirst : l.packPreviewTitleUpdate),
       content: SizedBox(
         width: 560,
@@ -124,26 +125,28 @@ class _PackPreviewDialogState extends State<PackPreviewDialog> {
                   border: Border.all(color: p.border),
                   borderRadius: BorderRadius.circular(TsRadius.md),
                 ),
-                child: ListView(
-                  shrinkWrap: true,
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: TsSpace.s1),
-                  children: [
-                    for (final s in pv.systems)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: TsSpace.s3, vertical: TsSpace.s1),
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(text: s.name),
-                              TextSpan(
-                                text: '  ${Uri.tryParse(s.url)?.host ?? s.url}',
-                                style: TextStyle(color: p.textSecondary, fontSize: TsFontSize.sm),
-                              ),
-                            ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final s in pv.systems)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: TsSpace.s3, vertical: TsSpace.s1),
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(text: s.name),
+                                TextSpan(
+                                  text: '  ${Uri.tryParse(s.url)?.host ?? s.url}',
+                                  style: TextStyle(color: p.textSecondary, fontSize: TsFontSize.sm),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               if (suggested.isNotEmpty) ...[

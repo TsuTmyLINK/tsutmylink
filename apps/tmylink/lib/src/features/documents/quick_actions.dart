@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/document_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/widgets/feedback.dart';
 import 'document_form.dart' show DocLimits;
 import 'document_labels.dart';
@@ -138,7 +139,7 @@ class _OutputDialogState extends State<_OutputDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.quickOutputTitle),
       content: SizedBox(
         width: 440,

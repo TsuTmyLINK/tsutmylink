@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../services/unit_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_sensitive.dart';
@@ -134,7 +135,7 @@ class _NudgeDialogState extends State<_NudgeDialog> {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final p = context.palette;
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.uwNudgeTitle),
       content: SizedBox(
         width: 480,
@@ -300,7 +301,7 @@ class _BulkNudgeDialogState extends State<_BulkNudgeDialog> {
       resting += widget.snap.bulkNudgeResting(d, widget.now, support: _support);
     }
     final note = t.bodySmall?.copyWith(color: context.palette.textMuted);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.uwNudgeTitle),
       content: SizedBox(
         width: 480,
@@ -678,7 +679,7 @@ class _ReplyDialogState extends State<_ReplyDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final value = _text.text.trim();
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.uwActReply),
       content: SizedBox(
         width: 420,
