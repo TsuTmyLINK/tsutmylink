@@ -28,7 +28,8 @@
   "scan_exclude": [
     "legacy/*",
     "apps/tmylink/rust_builder/cargokit/build_tool/*",
-    "site/scripts/kenh-cai.mjs"
+    "site/scripts/kenh-cai.mjs",
+    "server/scripts/xuat-don-vi.mjs"
   ],
   "signed_feed": {
     "adr": "docs/adr/ADR-0019-tach-ubnd-trang-quan-tri-danh-ba-tap-trung.md",

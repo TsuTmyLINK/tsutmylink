@@ -570,8 +570,7 @@ function phanNgung(tq: TongQuan, bc: BoiCanh): HTMLElement {
     tieuDe,
     ...(khoNgung || dsNgung ? [el('p', {}, 'Lần ngừng hoặc mở lại trước chưa xong. Bấm lại một trong hai nút dưới đây để làm nốt.'), nutMoLai] : []),
     el('p', {}, 'Mọi máy của đơn vị bị đẩy ra ngay và TỰ XOÁ dữ liệu trên máy, kể cả việc chưa gửi: nhắc mọi người mở app cho đồng bộ xong trước đã. Giữ dữ liệu trên máy chủ ít nhất 90 ngày và mở lại được; sau đó, khi đã xác nhận trao bản xuất, dữ liệu trên máy chủ bị xoá.'),
-    // Bỏ câu này khi xong công cụ xuất (docs/PLAN.md N4).
-    el('p', {}, 'Công cụ xuất dữ liệu cho đơn vị CHƯA có: chỉ thử với đơn vị giả, chưa ngừng đơn vị thật.'),
+    el('p', {}, 'Bản xuất dữ liệu để trao cho đơn vị lập được từ sáng hôm sau ngày ngừng (sổ tay hạ tầng, mục 5a).'),
     el('label', {}, `Gõ lại tên đơn vị (${tq.don_vi.ten}) `, ten),
     nut(
       'Ngừng sử dụng đơn vị',
