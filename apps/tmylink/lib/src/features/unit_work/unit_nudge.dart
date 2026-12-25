@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
+import '../../services/unit_repository.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_sensitive.dart';
@@ -218,6 +219,129 @@ Future<void> runUnitNudge(BuildContext context, UnitWorkController c, UnitDoc do
       data: {'van_ban': doc.id, 'nguoi_nhan': r.to, if (r.message.isNotEmpty) 'loi_nhan': r.message},
     ),
   );
+}
+
+// ---- Đôn đốc nhiều văn bản ----
+
+/// Mỗi văn bản một lệnh `don_doc` (quá [unitNudgeMaxRecipients] người thì thêm lệnh), xếp theo lô. Người dùng huỷ ⇒ không gửi gì, lựa chọn giữ nguyên.
+Future<void> runUnitBulkNudge(BuildContext context, UnitWorkController c, UnitSnapshot snap, List<UnitDoc> docs) async {
+  final l = AppLocalizations.of(context);
+  final host = Navigator.of(context, rootNavigator: true).context;
+  final now = unitNow(context);
+  final r = await showUnitDialog<({bool support, String message})>(
+    context,
+    c,
+    builder: (_) => _BulkNudgeDialog(docs: docs, snap: snap, now: now),
+  );
+  if (r == null) return;
+  final drafts = <UnitDraft>[];
+  var sent = 0;
+  for (final d in docs) {
+    final to = snap.bulkNudgeTargets(d, now, support: r.support);
+    if (to.isNotEmpty) sent++;
+    for (var i = 0; i < to.length; i += unitNudgeMaxRecipients) {
+      drafts.add((
+        action: UnitAction.nudge.command,
+        id: null,
+        baseVersion: null,
+        data: {
+          'van_ban': d.id,
+          'nguoi_nhan': to.skip(i).take(unitNudgeMaxRecipients).toList(),
+          if (r.message.isNotEmpty) 'loi_nhan': r.message,
+        },
+      ));
+    }
+  }
+  try {
+    for (var i = 0; i < drafts.length; i += unitBatchMax) {
+      await c.repo.sendAll(drafts.skip(i).take(unitBatchMax).toList());
+    }
+    c.stopPicking();
+    if (host.mounted) showInfo(host, l.uwBulkQueued(sent));
+  } on StateError {
+    if (host.mounted) showWarning(host, l.uwModeStopped);
+  } on Object catch (e) {
+    if (host.mounted) showError(host, e);
+  }
+}
+
+class _BulkNudgeDialog extends StatefulWidget {
+  const _BulkNudgeDialog({required this.docs, required this.snap, required this.now});
+  final List<UnitDoc> docs;
+  final UnitSnapshot snap;
+  final DateTime now;
+
+  @override
+  State<_BulkNudgeDialog> createState() => _BulkNudgeDialogState();
+}
+
+class _BulkNudgeDialogState extends State<_BulkNudgeDialog> {
+  bool _support = false;
+  final _message = TextEditingController();
+
+  @override
+  void dispose() {
+    _message.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final to = [for (final d in widget.docs) widget.snap.bulkNudgeTargets(d, widget.now, support: _support)]
+        .where((x) => x.isNotEmpty)
+        .toList();
+    final skipped = widget.docs.length - to.length;
+    return AlertDialog(
+      title: Text(l.uwNudgeTitle),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.uwBulkNudgeScope(to.expand((x) => x).toSet().length, to.length)),
+              if (skipped > 0) ...[
+                const SizedBox(height: TsSpace.s1),
+                Text(l.uwBulkNudgeSkipped(skipped), style: t.bodySmall?.copyWith(color: context.palette.textMuted)),
+              ],
+              CheckboxListTile(
+                key: const ValueKey('unit-bulk-nudge-support'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _support,
+                onChanged: (on) => setState(() => _support = on ?? false),
+                title: Text(l.uwBulkNudgeSupport),
+              ),
+              const SizedBox(height: TsSpace.s2),
+              UnitTextField(
+                key: const ValueKey('unit-nudge-message'),
+                controller: _message,
+                maxLength: unitNudgeTextMax,
+                minLines: 2,
+                maxLines: 4,
+                label: l.uwNudgeMessage,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.uwCancelAction)),
+        UnitSubmitButton(
+          key: const ValueKey('unit-nudge-send'),
+          fields: [_message],
+          onPressed: to.isEmpty
+              ? null
+              : () => Navigator.of(context).pop((support: _support, message: _message.text.trim())),
+          child: Text(l.uwNudgeSend),
+        ),
+      ],
+    );
+  }
 }
 
 // ---- Bảng biên nhận (phương án A) ----

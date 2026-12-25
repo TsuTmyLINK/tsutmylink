@@ -1,6 +1,7 @@
 // Lệnh quản trị đơn vị (quyen.json hành động có `kenh: quan_tri_web`): chỉ tới từ trang quản trị qua service binding (cổng `QuanTriApi`),
 // không bao giờ qua `POST /v1/lenh`. Kiểm khuôn chặt ở cổng TRƯỚC khi chuyển vào Durable Object.
 import { chuoi, laUuidV7 } from './chuan-hoa';
+import { type CauHinhNhac, kiemCauHinhNhac } from './nhac';
 import { type VaiTro, VAI_TRO } from './quyen';
 import { LoiTruong } from './van-ban';
 
@@ -22,7 +23,9 @@ export type LenhQuanTri =
   | { loai: 'sua_tai_khoan'; id: string; thay: Partial<ThongTinTaiKhoan> }
   | { loai: 'khoa_tai_khoan'; id: string; khoa: boolean }
   | { loai: 'cap_ma_kich_hoat'; id: string }
-  | { loai: 'thu_hoi_thiet_bi'; id: string };
+  | { loai: 'thu_hoi_thiet_bi'; id: string }
+  // `id` = mã đơn vị; thay TOÀN BỘ cấu hình.
+  | { loai: 'cau_hinh_nhac'; id: string; cau_hinh: CauHinhNhac };
 
 const sai = (m: string): never => {
   throw new LoiTruong('du_lieu_sai', m);
@@ -67,6 +70,7 @@ function thongTin(o: Record<string, unknown>, batBuoc: boolean): Partial<ThongTi
   return ra;
 }
 
+const COT_NHAC = ['truoc_ngay', 'gio', 'qua_han', 'ngay_nghi', 'ngay_le', 'tong_hop_lanh_dao'] as const;
 const COT_TT = ['ho_ten', 'chuc_vu', 'bo_phan', 'vai_tro', 'phu_trach'] as const;
 
 export function kiemLenhQuanTri(x: unknown): LenhQuanTri {
@@ -101,6 +105,13 @@ export function kiemLenhQuanTri(x: unknown): LenhQuanTri {
       chiCo(o, ['loai', 'id', 'khoa']);
       if (typeof o['khoa'] !== 'boolean') return sai('khoa');
       return { loai: 'khoa_tai_khoan', id, khoa: o['khoa'] };
+    case 'cau_hinh_nhac': {
+      chiCo(o, ['loai', 'id', 'cau_hinh']);
+      const ch = o['cau_hinh'];
+      if (typeof ch !== 'object' || ch === null || Array.isArray(ch)) return sai('cau_hinh');
+      chiCo(ch as Record<string, unknown>, COT_NHAC);
+      return { loai: 'cau_hinh_nhac', id, cau_hinh: kiemCauHinhNhac(ch as Record<string, unknown>) ?? sai('cau_hinh') };
+    }
     case 'cap_ma_kich_hoat':
     case 'thu_hoi_thiet_bi':
       chiCo(o, ['loai', 'id']);

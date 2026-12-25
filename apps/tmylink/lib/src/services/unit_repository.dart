@@ -51,7 +51,7 @@ abstract interface class UnitEngine {
 const unitBatchMax = 100;
 
 /// Một lệnh của lô thao tác trên nhiều văn bản.
-typedef UnitDraft = ({String action, String id, int? baseVersion, Map<String, Object?> data});
+typedef UnitDraft = ({String action, String? id, int? baseVersion, Map<String, Object?> data});
 
 /// Mở bộ máy trên bản đệm đã kích hoạt. Lỗi: `ApiError` (`unit.*`).
 typedef UnitEngineOpener = Future<UnitEngine> Function({

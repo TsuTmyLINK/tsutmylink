@@ -7,6 +7,7 @@ const GIO_VN_MS = 7 * 3600 * 1000;
 const NGAY_MS = 24 * 3600 * 1000;
 // Lùi tối đa bấy nhiêu ngày để tìm ngày làm việc (kỳ nghỉ Tết dài nhất ~9 ngày; quá thì coi như không có).
 const LUI_TOI_DA = 31;
+const NGAY_LE_TOI_DA = 400;
 
 export type MocNhac = 'truoc_3' | 'truoc_1' | 'dung_han' | 'qua_han';
 
@@ -50,10 +51,30 @@ export function docCauHinhNhac(tho: string | null | undefined): CauHinhNhac {
   const nghi = Array.isArray(o['ngay_nghi'])
     ? [...new Set(o['ngay_nghi'].filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= 7))]
     : md.ngay_nghi;
-  const le = Array.isArray(o['ngay_le']) ? o['ngay_le'].filter((d): d is string => laNgay(d)).slice(0, 400) : md.ngay_le;
+  const le = Array.isArray(o['ngay_le']) ? o['ngay_le'].filter((d): d is string => laNgay(d)).slice(0, NGAY_LE_TOI_DA) : md.ngay_le;
   const tongHop = typeof o['tong_hop_lanh_dao'] === 'boolean' ? o['tong_hop_lanh_dao'] : md.tong_hop_lanh_dao;
   // Nghỉ cả 7 ngày ⇒ không có ngày làm việc nào, nhắc chết hẳn: coi là cấu hình hỏng.
   return { truoc_ngay: [...new Set(truoc)], gio, qua_han: quaHan, ngay_nghi: nghi.length >= 7 ? md.ngay_nghi : nghi, ngay_le: le, tong_hop_lanh_dao: tongHop };
+}
+
+// Kiểm chặt khi GHI (trang quản trị): đủ sáu trường, không đoán hộ giá trị nào. Sai ⇒ null.
+export function kiemCauHinhNhac(o: Record<string, unknown>): CauHinhNhac | null {
+  const { truoc_ngay, gio, qua_han, ngay_nghi, ngay_le, tong_hop_lanh_dao } = o;
+  const khongTrung = (x: unknown): x is unknown[] => Array.isArray(x) && new Set(x).size === x.length;
+  if (!khongTrung(truoc_ngay) || !truoc_ngay.every((n): n is 1 | 3 => n === 1 || n === 3)) return null;
+  if (typeof gio !== 'string' || !laGio(gio)) return null;
+  if (qua_han !== 'moi_ngay_lam_viec' && qua_han !== 'khong') return null;
+  if (!khongTrung(ngay_nghi) || ngay_nghi.length > 6 || !ngay_nghi.every((n): n is number => Number.isInteger(n) && Number(n) >= 1 && Number(n) <= 7)) return null;
+  if (!khongTrung(ngay_le) || ngay_le.length > NGAY_LE_TOI_DA || !ngay_le.every((d): d is string => laNgay(d))) return null;
+  if (typeof tong_hop_lanh_dao !== 'boolean') return null;
+  return {
+    truoc_ngay: Array.from(truoc_ngay).sort((a, b) => b - a),
+    gio,
+    qua_han,
+    ngay_nghi: Array.from(ngay_nghi).sort((a, b) => a - b),
+    ngay_le: Array.from(ngay_le).sort(),
+    tong_hop_lanh_dao,
+  };
 }
 
 function laGio(s: string): boolean {
@@ -71,6 +92,14 @@ export function lanNhacKe(ms: number, gio: string): number {
   const dauNgayVn = Math.floor((ms + GIO_VN_MS) / NGAY_MS) * NGAY_MS - GIO_VN_MS;
   const moc = dauNgayVn + phutTrongNgay(laGio(gio) ? gio : CAU_HINH_NHAC_MAC_DINH.gio) * 60 * 1000;
   return moc > ms ? moc : moc + NGAY_MS;
+}
+
+// Mốc nhắc kế sau khi đơn vị đổi giờ. Lượt hôm nay chưa chạy mà giờ mới đã qua ⇒ giữ mốc cũ của hôm nay: đổi giờ không được làm mất lượt nhắc
+// của ngày. Đổi sang giờ muộn hơn trong ngày ⇒ có thể chạy thêm một lượt, khoá duy nhất của bảng `nhac` chống nhắc lặp.
+export function lanNhacSauDoiGio(ms: number, cu: number | null, gio: string): number {
+  const moi = lanNhacKe(ms, gio);
+  const ngay = (x: number): number => Math.floor((x + GIO_VN_MS) / NGAY_MS);
+  return cu !== null && ngay(cu) === ngay(ms) && ngay(moi) > ngay(ms) ? cu : moi;
 }
 
 function soNgay(ngay: string): number {

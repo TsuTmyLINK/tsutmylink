@@ -586,6 +586,14 @@ final class UnitSnapshot {
       if (people[id] case final p? when p.active && id != me.id && (role != UnitRole.deptHead || p.dept == me.dept)) p,
   ];
 
+  /// Người nhận khi đôn đốc nhiều văn bản một lượt: người chủ trì, thêm người phối hợp nếu `support`. Bỏ người vừa được đôn đốc văn bản này
+  /// trong 60 phút, vì máy chủ từ chối cả lệnh khi có một người như vậy.
+  List<String> bulkNudgeTargets(UnitDoc d, DateTime now, {required bool support}) => [
+    if (UnitPermissions.canNudge(me, d))
+      for (final p in nudgeTargets(d))
+        if ((support || p.id == d.leadPerson) && recentNudge(d.id, p.id, now) == null) p.id,
+  ];
+
   /// Lần đôn đốc gần nhất cùng văn bản + người nhận còn trong 60 phút (máy chủ sẽ trả `qua_nhieu`), tại thời điểm tuyệt đối `now`.
   UnitNudge? recentNudge(String doc, String person, DateTime now) => nudges
       .where(

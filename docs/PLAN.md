@@ -1078,9 +1078,10 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 
 - [x] Lịch nhắc ở DO (Alarm, giờ Việt Nam; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo
-- [ ] Đơn vị đổi được mốc nhắc và nhập ngày lễ: lệnh `cau_hinh_nhac` ở máy chủ + màn trang quản trị (chưa có thì dịp lễ vẫn nhắc như ngày thường; cần trước khi
-  đơn vị dùng thật)
-- [ ] Đôn đốc nhiều văn bản một lần (danh sách chọn nhiều)
+- [x] Đơn vị đổi được mốc nhắc và nhập ngày lễ (25/12/2026): lệnh `cau_hinh_nhac` ở máy chủ, mục "Lịch nhắc việc" ở màn đơn vị của trang quản trị; đổi giờ không
+  làm mất lượt nhắc của ngày đang chạy. 👤 Nhập ngày lễ của năm trước khi đơn vị dùng thật
+- [x] Đôn đốc nhiều văn bản một lần (25/12/2026): chọn nhiều trong danh sách, mặc định gửi người chủ trì, tuỳ chọn thêm người phối hợp; người vừa được đôn đốc
+  trong 60 phút tự bỏ qua
 - [x] Đôn đốc thủ công (từng văn bản, lời nhắn tuỳ chọn), biên nhận đã tới/đã xem/đã phản hồi, giới hạn 1 lần/văn bản/người/giờ, mục
   "Chưa nhận" sau 2 giờ
   - Bố cục bảng biên nhận (👤 chủ dự án chốt 23/12/2026): **phương án A - bảng theo người**: mỗi dòng một người nhận, cột Tới / Xem /

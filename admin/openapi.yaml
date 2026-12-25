@@ -228,6 +228,9 @@ paths:
   /api/don-vi/{dv}/co-cau:
     parameters: [{ $ref: '#/components/parameters/dv' }]
     post: { summary: "Sửa cơ cấu (không nhạy) {thao_tac: them|doi_ten|xoa, id? (UUIDv7, doi_ten/xoa), ten? (them/doi_ten)}; máy chủ từ chối xoá bộ phận còn người", security: [{ phien: [] }], responses: { "200": { description: "{id, ban_ghi}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' }, "409": { $ref: '#/components/responses/Loi' } } }
+  /api/don-vi/{dv}/nhac:
+    parameters: [{ $ref: '#/components/parameters/dv' }]
+    post: { summary: "Sửa lịch nhắc việc (không nhạy), thay trọn cấu hình {truoc_ngay: tập con của [3, 1], gio: HH:MM, qua_han: moi_ngay_lam_viec|khong, ngay_nghi: 1..7 (tối đa 6), ngay_le: [YYYY-MM-DD] (tối đa 400), tong_hop_lanh_dao}; trường sai ⇒ 400", security: [{ phien: [] }], responses: { "200": { description: "{ban_ghi}" }, "400": { $ref: '#/components/responses/Loi' }, "403": { $ref: '#/components/responses/Loi' } } }
   /api/gan-don-vi:
     get: { summary: "Mọi dòng gắn tài khoản trang ⇒ tài khoản quản trị đơn vị (chu)", security: [{ phien: [] }], responses: { "200": { description: "{gan}" }, "403": { $ref: '#/components/responses/Loi' } } }
 

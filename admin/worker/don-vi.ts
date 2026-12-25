@@ -123,7 +123,7 @@ async function chiTietDonVi(n: NguPhien, dv: string): Promise<KetQua> {
   const api = cong(n);
   const tq = await rpc(() => api.tongQuan(tn, dv));
   const than: Record<string, unknown> = {
-    don_vi: { id: tq.don_vi.id, ten: tq.don_vi.ten },
+    don_vi: { id: tq.don_vi.id, ten: tq.don_vi.ten, cau_hinh_nhac: tq.don_vi.cau_hinh_nhac },
     ...(tq.tep ? { tep: { so: tq.tep.so, co: tq.tep.co, tran: tq.tep.tran } } : {}),
     bo_phan: tq.bo_phan,
     tai_khoan: tq.tai_khoan.map((t) => ({
@@ -210,6 +210,17 @@ async function suaCoCau(n: NguPhien, dv: string): Promise<KetQua> {
   const kq = await rpc(() => api.lenh(tn, dv, lenh));
   const kt = await ghiSauRpc(n, 'don_vi.co_cau', `don_vi:${dv}`, { sau: lenh });
   return ok({ id: lenh['id'], ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt });
+}
+
+// Lịch nhắc việc: gửi trọn cấu hình, máy chủ đơn vị kiểm chặt từng trường. Kiểm toán ghi số ngày lễ thay vì cả danh sách.
+async function suaNhac(n: NguPhien, dv: string): Promise<KetQua> {
+  const tn = await tacNhan(n, dv, 'don_vi.sua');
+  const api = cong(n);
+  const cau_hinh = docThan(n);
+  const kq = await rpc(() => api.lenh(tn, dv, { loai: 'cau_hinh_nhac', id: dv, cau_hinh }));
+  const { ngay_le, ...con } = cau_hinh;
+  const kt = await ghiSauRpc(n, 'don_vi.nhac', `don_vi:${dv}`, { sau: { ...con, so_ngay_le: Array.isArray(ngay_le) ? ngay_le.length : 0 } });
+  return ok({ ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt });
 }
 
 // Trường được ghi vào kiểm toán cho từng lệnh (không bao giờ mã kích hoạt, liên kết hay khoá).
@@ -383,6 +394,7 @@ export const DUONG_DON_VI: readonly DuongPhien[] = [
   ['GET', new RegExp(`^/api/don-vi/${DV}$`), (n, m) => chiTietDonVi(n, m[1] ?? '')],
   ['GET', new RegExp(`^/api/don-vi/${DV}/nhat-ky$`), (n, m, url) => nhatKy(n, m[1] ?? '', url)],
   ['POST', new RegExp(`^/api/don-vi/${DV}/co-cau$`), (n, m) => suaCoCau(n, m[1] ?? '')],
+  ['POST', new RegExp(`^/api/don-vi/${DV}/nhac$`), (n, m) => suaNhac(n, m[1] ?? '')],
   ['POST', new RegExp(`^/api/don-vi/${DV}/lenh$`), (n, m) => lenhNhay(n, m[1] ?? ''), 'nhay'],
   ['POST', RE_KHOI_PHUC, (n, m) => khoiPhuc(n, m[1] ?? ''), 'nhay'],
   ['GET', /^\/api\/gan-don-vi$/, (n) => dsGan(n)],

@@ -13,6 +13,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_doc_detail.dart';
 import 'unit_documents.dart';
+import 'unit_nudge.dart';
 import 'unit_status.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
@@ -92,6 +93,7 @@ Future<void> runUnitBulk(
   UnitAction a,
   List<UnitDoc> docs,
 ) async {
+  if (a == UnitAction.nudge) return runUnitBulkNudge(context, c, snap, docs);
   final l = AppLocalizations.of(context);
   final host = Navigator.of(context, rootNavigator: true).context;
   final today = civilDate(unitToday(context).date);
@@ -189,12 +191,17 @@ class UnitBulkBar extends StatelessWidget {
     final c = UnitWorkScope.of(context);
     final l = AppLocalizations.of(context);
     final picked = c.pickedDocs;
+    final now = unitNow(context);
     final able = {
       for (final a in UnitPermissions.bulkActions)
         a: [
           for (final d in picked)
             if (UnitPermissions.canBulk(snap.me, d, a)) d,
         ],
+      UnitAction.nudge: [
+        for (final d in picked)
+          if (snap.bulkNudgeTargets(d, now, support: true).isNotEmpty) d,
+      ],
     }..removeWhere((_, docs) => docs.isEmpty);
     return Material(
       key: const ValueKey('unit-bulk-bar'),

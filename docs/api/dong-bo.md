@@ -189,8 +189,9 @@ này trả `lenh_la`.
   của từng lịch lưu trong DO, Alarm đặt vào mốc sớm hơn. `cau_hinh_nhac` mặc định:
   `{"truoc_ngay": [3, 1], "gio": "07:30", "qua_han": "moi_ngay_lam_viec", "ngay_nghi": [6, 7], "ngay_le": [], "tong_hop_lanh_dao": true}`
   (`ngay_nghi` theo ISO: thứ hai = 1 ... chủ nhật = 7; `ngay_le` là danh sách `YYYY-MM-DD` đơn vị tự nhập; `truoc_ngay` ⊆ `[3, 1]`; `qua_han`
-  `moi_ngay_lam_viec` | `khong`). Trường hỏng ⇒ dùng mặc định của trường đó (lịch không bao giờ dừng vì cấu hình sai; trang quản trị kiểm chặt
-  khi ghi - lệnh `cau_hinh_nhac`, kênh quản trị).
+  `moi_ngay_lam_viec` | `khong`). Trường hỏng ⇒ dùng mặc định của trường đó (lịch không bao giờ dừng vì cấu hình sai; lúc ghi thì
+  kiểm chặt - lệnh quản trị `cau_hinh_nhac` `{id: mã đơn vị, cau_hinh: đủ sáu trường}`, thay trọn cấu hình, sai một trường ⇒ `du_lieu_sai`). Đổi giờ ⇒ tính lại mốc
+  kế; lượt hôm nay chưa chạy mà giờ mới đã qua ⇒ hôm nay vẫn chạy theo giờ cũ.
 - **Mốc của một văn bản** (đang làm: `moi`/`dang_xu_ly`, ngoài thùng rác, có `han_xu_ly`): chỉ gửi vào **ngày làm việc**. Mốc `truoc_3`,
   `truoc_1`, `dung_han` rơi vào ngày nghỉ/lễ ⇒ gửi vào ngày làm việc liền trước. Nhiều mốc dồn về cùng một ngày ⇒ chỉ mốc gấp nhất
   (`dung_han` > `truoc_1` > `truoc_3`). Sau hạn ⇒ `qua_han` mỗi ngày làm việc.
@@ -213,7 +214,7 @@ này trả `lenh_la`.
   khong_tim_thay`; không có quyền `don_doc` (`lanh_dao_pham_vi` / trưởng bộ phận `bo_phan`) ⇒ `403 khong_du_quyen`; văn bản không đang làm ⇒
   `422 trang_thai_sai`; lời nhắn có dấu hiệu độ mật ⇒ `nghi_van_ban_mat`; người nhận không phải người chủ trì/phối hợp, không hoạt động, là chính
   mình, hoặc (trưởng bộ phận) ngoài bộ phận mình ⇒ `nguoi_khong_hop_le`; đã đôn đốc cùng văn bản + người nhận trong 60 phút ⇒ `qua_nhieu`. Lỗi ở
-  một người nhận ⇒ cả lệnh bị từ chối. Mỗi bản ghi một dòng kiểm toán.
+  một người nhận ⇒ cả lệnh bị từ chối. Mỗi bản ghi một dòng kiểm toán. Đôn đốc nhiều văn bản trong app = nhiều lệnh `don_doc` xếp chung một lô, mỗi văn bản một lệnh.
 - **Biên nhận**: `xac_nhan_da_xem` (`id` = mã đôn đốc, `du_lieu` rỗng) đặt `xem_luc`; `phan_hoi_don_doc` (`du_lieu: {phan_hoi}`, 1-500 ký tự,
   không rỗng) đặt `phan_hoi` + `phan_hoi_luc` (gửi lại ⇒ thay phản hồi cũ). Cả hai đặt luôn `toi_luc` nếu còn trống. Chỉ người nhận; người khác
   ⇒ `khong_tim_thay` (không lộ tồn tại).

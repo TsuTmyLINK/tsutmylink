@@ -52,6 +52,7 @@
   Nghiệm thu sau #191 trượt 1 mục (tệp sao lưu bị sửa vẫn báo thành công khi bản đúng đã nạp sẵn), sửa ở #192 (`d7b6615`), chạy lại ĐẠT trọn. Hai điểm nhỏ còn lại (app báo khi bị hoãn gửi; nạp thử chen lượt chuyển) ĐÃ GỘP (PR #194 `041f377`, rà opus 2 lượt);
   staging: mọi mục đạt với tệp 1 MiB, bài 30 MiB chưa chạy được vì đường tải lên tới `tsumind.com` chậm (PLAN KP0). Còn: phiếu gửi bộ quy ước
   XD-0101 (luật tần suất ở tầng ngoài, cần trước khi ra mắt) và HD-0272 (hoàn thiện an toàn thông tin).
+  **TT5 phần còn thiếu (nhánh `tt5/cau-hinh-nhac`, 25/12)**: đơn vị tự đổi lịch nhắc + ngày lễ ở trang quản trị; đôn đốc nhiều văn bản một lần trong app. TT5 chỉ còn FCM (chờ O7).
   Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 
   👤 Nghiệm thu mốc A trên máy đang có dữ liệu thật: tài khoản văn thư staging, đưa vài văn bản có tệp lên, bấm lần hai không tạo bản trùng.
 
