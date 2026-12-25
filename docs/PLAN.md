@@ -694,7 +694,7 @@ bên dưới (ADR-0019). GV1-GV2 (sổ văn bản theo mẫu, trên thiết bị
 - [x] Duyệt ADR-0020 (chủ dự án 17/12); đồng bộ bộ quy ước `v13.105.0`
 - [ ] 👤 Làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a cho staging + production: ứng dụng Access thứ hai `/nhay/*` phiên 15 phút, tắt One-time PIN cả hai ứng dụng, MFA độc lập của Access nếu có, bật 2 bước mọi email; gửi hai `aud` nhạy (không phải bí mật) để điền `ACCESS_AUD_NHAY`
 - [x] Rà opus ADR-0020 + THREAT_MODEL bản 13 trước khi sửa mã (ĐẠT CÓ GÓP Ý; góp ý đã đưa vào ADR-0020 mục 2.3-2.5 và mã)
-- [ ] Spike (staging, cần 👤 ở bước trên): `iat` là lúc đăng nhập IdP hay lúc Access cấp lại từ phiên chung; `amr`/`auth_time`; cookie hai ứng dụng cùng host. Ghi vào ADR-0020 mục 2.6 (không đạt tiêu chí ⇒ ghi rủi ro chấp nhận ở 2.4). CHẶN deploy production (17/12: production đã deploy trước khi spike - BG-0019 mục 2; nay CHẶN bản phát danh bạ production đầu tiên)
+- [ ] Spike (staging, cần 👤 ở bước trên): `iat` là lúc đăng nhập IdP hay lúc Access cấp lại từ phiên chung; `amr`/`auth_time`; cookie hai ứng dụng cùng host. Ghi vào ADR-0020 mục 2.6 (không đạt tiêu chí ⇒ ghi rủi ro chấp nhận ở 2.4). CHẶN deploy production (17/12: production đã deploy trước khi spike - BG-0019 mục 2; nay CHẶN bản phát danh bạ production đầu tiên VÀ đơn vị thật đầu tiên)
 - [x] Mã: danh tính từ JWT (`worker/danh-tinh.ts`), CSRF header `x-tmy-yeu-cau` + Origin + `Sec-Fetch-Site`, đường nhạy `/nhay/api/` (`aud` riêng + `iat` ≤ 15 phút, 403), băm hành động mọi thao tác nhạy, gỡ passkey/mời/phiên/thử thách, người phát hành không còn đòi passkey, tăng tập người phát hành cũng cần duyệt khi hai người bật, chống trùng email Gmail
 - [x] Giao diện: thêm người = email + vai trò; bỏ màn đăng nhập/kích hoạt/passkey; cột "Vào gần nhất (phiên Access)"; chuyển trang `/nhay/xac-nhan` khi phiên nhạy hết hạn
 - [x] Migration `0005` chỉ thêm cột `thay_luc` (không phá huỷ - CI áp migration trước deploy); `tao-chu-dau-tien.mjs` ghi thẳng chủ hoạt động, khẩn cấp có `--email-cu`
@@ -1177,7 +1177,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   đơn vị đang trỏ kho KHÁC, kho đó có bản sao lưu đạt trong 2 ngày gần nhất và `seq` không thấp hơn; D1 lỗi, thiếu dòng hay trỏ về chính nó thì không xoá.
 - [ ] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. O6 đã chọn cách A ⇒ LÀM, xong trước khi ký thoả thuận với đơn vị đầu tiên
 - [ ] Dựng máy chủ production (runbook `API-HA-TANG.md` mục 2). Xong 25/12: D1 `tsutmylink-api`, R2 `tsutmylink-api-saoluu` (hết hạn 30 ngày), `tsutmylink-tep`, không URL công khai.
-  👤 chạy `server/scripts/tao-khoa-production.sh`, cất khoá ngoại tuyến, đưa khoá công khai. Rồi: điền khoá công khai (PR), đặt `KEK_TEP`, bật `API_DEPLOY_ENABLED`, nghiệm thu bằng đơn vị giả
+  Khoá đã sinh và cất (👤 25/12), `KEK_TEP` đã đặt, máy chủ đã deploy 25/12 (#206), trang quản trị nối ở #207. Còn: nghiệm thu bằng đơn vị giả (tạo đơn vị, tệp, sao lưu, khôi phục)
 - [x] Website: trang `/kich-hoat/` (nơi liên kết QR mở ra khi máy chưa có app; không đọc mã), hướng dẫn `/quan-tri-don-vi/`; cả hai ghi rõ đang thử nghiệm (25/12/2026)
 - [ ] Website lúc phát hành app có chế độ Đơn vị: cập nhật `/tai-ve/`, trang chủ (câu "dữ liệu chỉ nằm trên máy", "không tài khoản"), đưa hai trang trên vào menu;
   phiếu `WEB` cho website chính. Chưa làm trước vì bản tải công khai chưa có chế độ này
