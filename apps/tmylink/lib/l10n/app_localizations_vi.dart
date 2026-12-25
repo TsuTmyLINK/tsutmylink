@@ -2789,6 +2789,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwPickHint => 'Chọn văn bản để giao việc, đổi trạng thái hoặc xoá cùng lúc.';
 
   @override
+  String get uwBulkMore => 'Thao tác khác';
+
+  @override
   String uwBulkButton(String action, int count) {
     return '$action ($count)';
   }

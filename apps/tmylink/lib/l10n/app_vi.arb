@@ -1646,6 +1646,7 @@
   "@uwPickMax": {"placeholders": {"count": {"type": "int"}}},
   "uwPickNoAction": "Không có thao tác chung nào bạn được làm với các văn bản đã chọn.",
   "uwPickHint": "Chọn văn bản để giao việc, đổi trạng thái hoặc xoá cùng lúc.",
+  "uwBulkMore": "Thao tác khác",
   "uwBulkButton": "{action} ({count})",
   "@uwBulkButton": {"placeholders": {"action": {"type": "String"}, "count": {"type": "int"}}},
   "uwBulkApplies": "Áp dụng cho {count} văn bản.",

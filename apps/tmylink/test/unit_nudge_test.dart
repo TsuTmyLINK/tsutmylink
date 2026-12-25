@@ -441,6 +441,26 @@ void main() {
       expect(to(7, support: true), isEmpty);
     });
 
+    testWidgets('điện thoại 360: hai nút + menu, xoá và huỷ nằm trong menu và vẫn chạy được', (tester) async {
+      await _pump(tester, size: const Size(360, 800));
+      await _openPicker(tester);
+      await tester.tap(find.byKey(const ValueKey('unit-pick-all')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('unit-bulk-bar')), matching: find.byType(OutlinedButton)),
+        findsNWidgets(2),
+      );
+      expect(find.byKey(const ValueKey('unit-bulk-nudge')), findsOneWidget);
+      expect(find.byKey(const ValueKey('unit-bulk-trash')), findsNothing);
+      expect(tester.getSize(find.byKey(const ValueKey('unit-bulk-bar'))).height, lessThan(90));
+      await tester.tap(find.byKey(const ValueKey('unit-bulk-more')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('unit-bulk-trash')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('unit-bulk-cancel')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
+
     testWidgets('chọn hết ⇒ mỗi văn bản một lệnh, đúng người, không mã bản ghi; nói rõ số bị bỏ qua', (tester) async {
       final e = await _pump(tester);
       await _openPicker(tester);

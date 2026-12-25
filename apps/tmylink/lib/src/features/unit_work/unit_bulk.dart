@@ -185,6 +185,17 @@ class UnitBulkBar extends StatelessWidget {
 
   final UnitSnapshot snap;
 
+  /// Thứ tự ưu tiên hiện thành nút trên máy hẹp; xoá, huỷ, mở lại luôn nằm trong menu khi còn việc khác.
+  static const _narrowOrder = [
+    UnitAction.assign,
+    UnitAction.distribute,
+    UnitAction.nudge,
+    UnitAction.complete,
+    UnitAction.reopen,
+    UnitAction.cancel,
+    UnitAction.trash,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final c = UnitWorkScope.of(context);
@@ -202,6 +213,20 @@ class UnitBulkBar extends StatelessWidget {
           if (snap.bulkNudgeTargets(d, now, support: true).isNotEmpty) d,
       ],
     }..removeWhere((_, docs) => docs.isEmpty);
+    // Đôn đốc: hộp nhận cả văn bản không gửi được để nói rõ bị bỏ qua.
+    void run(UnitAction a) => unawaited(
+      a == UnitAction.nudge ? runUnitBulkNudge(context, c, snap, picked) : runUnitBulk(context, c, snap, a, able[a]!),
+    );
+    String label(UnitAction a) => l.uwBulkButton(unitActionName(l, a.command), able[a]!.length);
+    // Máy hẹp: hiện hai việc hay dùng nhất, phần còn lại vào menu để thanh nút không che danh sách.
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final shown = narrow && able.length > 2
+        ? _narrowOrder.where(able.containsKey).take(2).toList()
+        : able.keys.toList();
+    final rest = [
+      for (final a in able.keys)
+        if (!shown.contains(a)) a,
+    ];
     return Material(
       key: const ValueKey('unit-bulk-bar'),
       color: Theme.of(context).colorScheme.surfaceContainer,
@@ -214,17 +239,26 @@ class UnitBulkBar extends StatelessWidget {
               : Wrap(
                   spacing: TsSpace.s2,
                   runSpacing: TsSpace.s2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    for (final MapEntry(key: a, value: docs) in able.entries)
+                    for (final a in shown)
                       OutlinedButton(
                         key: ValueKey('unit-bulk-${a.name}'),
-                        // Đôn đốc: hộp nhận cả văn bản không gửi được để nói rõ bị bỏ qua.
-                        onPressed: () => unawaited(
-                          a == UnitAction.nudge
-                              ? runUnitBulkNudge(context, c, snap, picked)
-                              : runUnitBulk(context, c, snap, a, docs),
-                        ),
-                        child: Text(l.uwBulkButton(unitActionName(l, a.command), docs.length)),
+                        style: narrow
+                            ? OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4))
+                            : null,
+                        onPressed: () => run(a),
+                        child: Text(label(a)),
+                      ),
+                    if (rest.isNotEmpty)
+                      PopupMenuButton<UnitAction>(
+                        key: const ValueKey('unit-bulk-more'),
+                        tooltip: l.uwBulkMore,
+                        onSelected: run,
+                        itemBuilder: (_) => [
+                          for (final a in rest)
+                            PopupMenuItem(key: ValueKey('unit-bulk-${a.name}'), value: a, child: Text(label(a))),
+                        ],
                       ),
                   ],
                 ),

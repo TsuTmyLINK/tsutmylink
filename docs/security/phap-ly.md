@@ -4,6 +4,8 @@
 > **Không thay tư vấn pháp lý.** Câu chữ trang `privacy`/`terms` chờ chủ dự án duyệt (PLAN O5) trước v1.0.0; điểm "cần xác minh"
 > của bộ quy ước giữ nguyên trạng thái, không coi là chắc chắn. Trang công khai: `site/src/pages/privacy.astro`, `terms.astro`.
 
+> Tài liệu này nói về chế độ **Trên máy**. Chế độ Đơn vị (có máy chủ): `docs/phap-ly/CAN-CU-DON-VI.md`.
+
 ## 1. Văn bản áp dụng
 
 | Văn bản | Áp dụng cho app | Ghi chú |
