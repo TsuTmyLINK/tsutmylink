@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  # Trên main mỗi lượt một nhóm: lượt đang chờ người duyệt production không được giữ chân lượt sau. Thứ tự deploy do nhóm của từng job deploy giữ.
+  # Trên main mỗi lượt một nhóm: lượt đang chờ người duyệt production không được giữ chân lượt sau. Nhóm của job deploy chống chạy chồng; bước "Dừng nếu main đã có bản mới hơn" chặn lượt cũ.
   group: admin-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -105,6 +105,11 @@ jobs:
           rustup target add wasm32-unknown-unknown
           npm run build:wasm
       - run: npm run build
+      # Lượt cũ (duyệt muộn, chạy lại, Kiểm chậm) không được đè mã mới hơn đã có trên main.
+      - name: Dừng nếu main đã có bản mới hơn
+        run: |
+          git fetch -q --depth=1 origin main
+          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- :/admin :/crates/tmylink-url :/crates/tmylink-url-wasm :/Cargo.toml :/Cargo.lock :/rust-toolchain.toml :/network-egress.json :/.github/workflows/admin.yml || { echo "::error::main đã có bản mới hơn: dùng lượt chạy mới nhất."; exit 1; }
       - name: Áp migration D1
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

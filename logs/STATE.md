@@ -22,6 +22,10 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **26/12 - NGƯỜI DUYỆT CHO DEPLOY PRODUCTION (PR #217, làn C (workflow, Environment, token), rà độc lập opus: 0 cao, 4 vừa đã sửa)**: Environment `production-may-chu`
+  cho API + trang quản trị; token `tsutmylink-ci-may-chu-20261226` (id `856d6dbe98f421fc41ca5ee4a32c1a1b`, Workers Scripts + D1 + Workers Routes + Zone Read, hạn 24/01/2027).
+  👤 duyệt lượt API trước, Admin sau (`API-HA-TANG.md` mục 2a). **Sau khi cả hai deploy đạt**: xoá secret `CLOUDFLARE_ADMIN_API_TOKEN` ở Environment `production`, thu hồi token
+  `tsutmylink-ci-quantri` (id `b649193baaa64aa33c662db7a78a65d3`), sửa sổ hạn. Nghiệm thu production: 👤 chạy `nghiem-thu-chinh-thuc.mjs` (mục 3a), đã thử đủ hai bước kèm khôi phục ở máy cục bộ.
 - **26/12 - BẮT ĐẦU TỪ ĐÂY: phiếu `BG-0027`** (nghiệm thu máy chủ chính thức; việc chờ 👤, thứ tự làm tiếp, bẫy). Dọn build: ~4 GB (worktree đã gộp, bản build tạm).
 - **25/12 - MÁY CHỦ CHÍNH THỨC ĐÃ CHẠY** (`api-tmylink.tsumind.com`, #205-#207), 0 đơn vị; trang quản trị production đã nối. CHƯA nghiệm thu, CHƯA nhận dữ liệu thật:
   còn đủ các dòng `[ ]` cuối `docs/phap-ly/MAU-THOA-THUAN-XU-LY-DU-LIEU.md`. 👤 đang tạo "Đơn vị thử nghiệm" ở `quantri-tmylink.tsumind.com` và đo đăng nhập lại sau 15 phút
@@ -72,7 +76,7 @@
   Staging 25/12 ở `ae47d5c`: API nghiệm thu ĐẠT 59 mục (tệp 1 MiB), trang quản trị deploy tay cùng bản. Lượt đầu có MỘT lần tải tệp lên trả 500 sau 49 giây, chạy lại đạt,
   chưa rõ nguyên nhân (mạng tải lên khoảng 20 KB/giây, ngay sau khi deploy); gặp lại thì xem log Worker. Bài 30 MiB vẫn chờ mạng.
   **QT7 rà toàn luồng danh bạ ĐÃ GỘP (PR #198, `bba03cb`, 25/12)**: 0 cao, 5 vừa đã xử lý; app hiện ngày phát hành + cảnh báo quá 14 ngày. 👤 Trước bản danh bạ
-  production đầu tiên: sinh CẶP khoá ký (có dự phòng ngoại tuyến) và thêm người duyệt cho Environment `production` (runbook `KHOA-KY-DANH-BA.md` mục 3).
+  production đầu tiên: sinh CẶP khoá ký (có dự phòng ngoại tuyến) (runbook `KHOA-KY-DANH-BA.md` mục 3).
   Staging 25/12: Worker ký và trang quản trị deploy tay từ `bba03cb` (CI chỉ tự deploy API), kiểm ngoài đạt; bản danh bạ thử vẫn kiểm được chữ ký. 👤 Mở
   `quantri-tmylink-thu.tsumind.com` thử biểu mẫu "Lịch nhắc" ở trang đơn vị. Dọn build: ~4,8 GB (4 worktree đã gộp + bản dựng).
   **Bước tiếp**: phần tự làm được còn bài tệp 30 MiB khi mạng thông (PLAN KP0) và thanh nút chọn nhiều ở 360 px; phần pháp lý/website của QT7, TT8 đi cùng bản phát hành.

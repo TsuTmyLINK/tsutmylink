@@ -65,13 +65,13 @@ async function gui(duong, than, phien) {
   return { status: r.status, j: await r.json() };
 }
 
-async function vaoMay(ai, vaiTro) {
-  const ma = await hoiMa(ai);
+const loiCua = (r) => [r.j.loi ?? r.status, r.j.chi_tiet].filter(Boolean).join(' - ');
+async function vaoMay(ai, vaiTro, ma) {
   const khoa = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
   const spki = b64u(await webcrypto.subtle.exportKey('spki', khoa.publicKey));
   const kh = await gui('/v1/thiet-bi/kich-hoat', { v: 1, ma, khoa_cong_khai: spki, ten_thiet_bi: 'Máy nghiệm thu', nen_tang: 'windows' });
-  if (kh.status !== 201) dung(`kích hoạt ${ai} bị từ chối: ${kh.j.loi ?? kh.status}`);
-  if (!/thử/i.test(kh.j.don_vi.ten.normalize('NFC'))) dung('mã này thuộc đơn vị không có chữ "thử" trong tên: dừng, chưa ghi gì. Thu hồi "Máy nghiệm thu" ở trang quản trị');
+  if (kh.status !== 201) dung(`kích hoạt ${ai} bị từ chối: ${loiCua(kh)}`);
+  if (!/thử/i.test(kh.j.don_vi.ten.normalize('NFC'))) dung('mã này thuộc đơn vị không có chữ "thử" trong tên: đã dừng. Mã đã bị dùng và đơn vị đó có thêm "Máy nghiệm thu": thu hồi máy này ở trang quản trị rồi cấp mã mới');
   if (kh.j.tai_khoan.vai_tro !== vaiTro) dung(`tài khoản này có vai trò ${kh.j.tai_khoan.vai_tro}, cần ${vaiTro}`);
   const dungLai = await gui('/v1/thiet-bi/kich-hoat', { v: 1, ma, khoa_cong_khai: spki, ten_thiet_bi: 'x', nen_tang: 'windows' });
   kiem(dungLai.status === 401, `${ai}: kích hoạt được, mã dùng lại bị từ chối`);
@@ -79,7 +79,7 @@ async function vaoMay(ai, vaiTro) {
   const tt = (await gui('/v1/phien/thach-thuc', { v: 1, thiet_bi: id })).j.thach_thuc;
   const ky = await webcrypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, khoa.privateKey, new TextEncoder().encode(`tmylink-phien-v1\n${id}\n${tt}\n${TEN_MIEN}`));
   const p = await gui('/v1/phien', { v: 1, thiet_bi: id, thach_thuc: tt, chu_ky: b64u(ky) });
-  if (p.status !== 200) dung(`đăng nhập ${ai} bị từ chối: ${p.j.loi ?? p.status}`);
+  if (p.status !== 200) dung(`đăng nhập ${ai} bị từ chối: ${loiCua(p)}`);
   return { phien: p.j.phien, tk: kh.j.tai_khoan, dv: kh.j.don_vi.id };
 }
 
@@ -123,9 +123,11 @@ kiem(suc.moi_truong === (cucBo ? 'staging' : 'production'), `máy chủ ${suc.mo
 kiem((await fetch(`${GOC}/thu/don-vi`, { method: 'POST' })).status === (cucBo ? 401 : 404), cucBo ? 'đường thử đòi khoá' : 'máy chủ chính thức không có đường thử');
 
 if (a.buoc === 'truoc') {
-  const vt = await vaoMay('văn thư', 'van_thu');
-  const ld = await vaoMay('lãnh đạo', 'lanh_dao');
-  const cc = await vaoMay('công chức', 'cong_chuc');
+  // Hỏi đủ mã trước: phiên chỉ sống 10 phút.
+  const [maVt, maLd, maCc] = [await hoiMa('văn thư'), await hoiMa('lãnh đạo'), await hoiMa('công chức')];
+  const vt = await vaoMay('văn thư', 'van_thu', maVt);
+  const ld = await vaoMay('lãnh đạo', 'lanh_dao', maLd);
+  const cc = await vaoMay('công chức', 'cong_chuc', maCc);
   if (vt.dv !== ld.dv || vt.dv !== cc.dv) dung('ba mã không cùng một đơn vị');
   if (!cc.tk.bo_phan) dung('tài khoản công chức phải thuộc một bộ phận');
 
@@ -149,8 +151,10 @@ if (a.buoc === 'truoc') {
   luc = Date.now();
   kiem((await taiTep(ld, tep.lon.id)).bam === tep.lon.bam, `lãnh đạo tải tệp 30 MiB, đúng từng byte, ${String(Date.now() - luc)} ms`);
 
+  const version = (await docVanBan(vt)).get(vb)?.version;
+  if (!Number.isInteger(version)) dung('không đọc được version của văn bản');
   mkdirSync(THU_MUC, { recursive: true, mode: 0o700 });
-  writeFileSync(TEP_NHO, `${JSON.stringify({ don_vi: vt.dv, van_ban: vb, trich_yeu: chu, tep })}\n`, { mode: 0o600 });
+  writeFileSync(TEP_NHO, `${JSON.stringify({ don_vi: vt.dv, van_ban: vb, trich_yeu: chu, version, tep })}\n`, { mode: 0o600 });
   console.log(`\nĐơn vị: ${vt.dv}\nĐã ghi mốc so sánh vào ${TEP_NHO}`);
 } else {
   let nho;
@@ -159,9 +163,11 @@ if (a.buoc === 'truoc') {
   } catch {
     dung('chưa có mốc so sánh: chạy --buoc truoc trước');
   }
-  const vt = await vaoMay('văn thư', 'van_thu');
+  const vt = await vaoMay('văn thư', 'van_thu', await hoiMa('văn thư'));
   if (vt.dv !== nho.don_vi) dung('mã thuộc đơn vị khác với lượt trước');
   const vb = (await docVanBan(vt)).get(nho.van_ban);
+  // Khôi phục có chuyển nâng version thêm 1.000.000 (BIEN_THE_HE). Không nâng ⇒ vẫn là kho cũ, các mục dưới không chứng minh được gì.
+  kiem(vb?.version >= nho.version + 1_000_000, 'đơn vị đang chạy trên bản đã khôi phục (có chuyển)');
   kiem(vb?.trich_yeu === nho.trich_yeu && vb.han_xu_ly === '2099-01-01', 'sau khôi phục: văn bản và việc đã giao còn nguyên');
   for (const [ten, t] of Object.entries(nho.tep)) kiem((await taiTep(vt, t.id)).bam === t.bam, `sau khôi phục: tệp ${ten === 'nho' ? '100 KB' : '30 MiB'} mở được, đúng từng byte`);
   const moi = await lenh(vt, { loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Văn bản giả sau khôi phục' } });

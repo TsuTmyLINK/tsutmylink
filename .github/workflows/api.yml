@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  # Trên main mỗi lượt một nhóm: lượt đang chờ người duyệt production không được giữ chân lượt sau. Thứ tự deploy do nhóm của từng job deploy giữ.
+  # Trên main mỗi lượt một nhóm: lượt đang chờ người duyệt production không được giữ chân lượt sau. Nhóm của job deploy chống chạy chồng; bước "Dừng nếu main đã có bản mới hơn" chặn lượt cũ.
   group: api-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -107,6 +107,11 @@ jobs:
           rustup target add wasm32-unknown-unknown
           npm run build:wasm
       - run: node scripts/kiem-cau-hinh.mjs --deploy staging
+      # Lượt cũ (duyệt muộn, chạy lại, Kiểm chậm) không được đè mã mới hơn đã có trên main.
+      - name: Dừng nếu main đã có bản mới hơn
+        run: |
+          git fetch -q --depth=1 origin main
+          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- :/server :/docs/api/quyen.json :/crates/tmylink-attachment :/crates/tmylink-attachment-wasm :/Cargo.toml :/Cargo.lock :/rust-toolchain.toml :/.github/workflows/api.yml || { echo "::error::main đã có bản mới hơn: dùng lượt chạy mới nhất."; exit 1; }
       - name: Áp migration D1 + deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -121,7 +126,7 @@ jobs:
     name: Deploy production
     # Chờ staging (nếu staging bật thì phải xanh trước; staging bị bỏ qua thì vẫn chạy được) - migration production không áp trước staging.
     needs: [kiem, deploy-staging]
-    if: ${{ !failure() && !cancelled() && needs.kiem.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.API_DEPLOY_ENABLED == 'true' }}
+    if: ${{ !failure() && !cancelled() && needs.kiem.result == 'success' && (needs.deploy-staging.result == 'success' || needs.deploy-staging.result == 'skipped') && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.API_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
@@ -160,6 +165,11 @@ jobs:
           npm run build:wasm
       - name: Cấu hình đủ để deploy (database_id, khoá công khai sao lưu không trống)
         run: node scripts/kiem-cau-hinh.mjs --deploy production
+      # Lượt cũ (duyệt muộn, chạy lại, Kiểm chậm) không được đè mã mới hơn đã có trên main.
+      - name: Dừng nếu main đã có bản mới hơn
+        run: |
+          git fetch -q --depth=1 origin main
+          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- :/server :/docs/api/quyen.json :/crates/tmylink-attachment :/crates/tmylink-attachment-wasm :/Cargo.toml :/Cargo.lock :/rust-toolchain.toml :/.github/workflows/api.yml || { echo "::error::main đã có bản mới hơn: dùng lượt chạy mới nhất."; exit 1; }
       - name: Áp migration D1 + deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -46,7 +46,11 @@ Website vẫn ở Environment `production` và tự lên.
 
 - 👤 Duyệt: mở lượt chạy workflow **API** hoặc **Admin** trên `main`, bấm **Review deployments**, chọn `production-may-chu`, **Approve and deploy**.
   Agent KHÔNG duyệt hộ (máy chủ giữ dữ liệu cá nhân, SECURITY_BASELINE mục 12.6).
-- Chỉ duyệt khi `Kiểm` và `Deploy staging` xanh. Có nhiều lượt chờ thì **Reject** các lượt cũ, chỉ duyệt lượt mới nhất: duyệt lượt cũ sau lượt mới là đưa mã cũ lên.
+- API: chỉ duyệt khi `Kiểm` và `Deploy staging` xanh. Admin không có job staging: chỉ cần `Kiểm` xanh. Một lần gộp đổi cả hai thì duyệt API trước, Admin sau.
+- Có nhiều lượt chờ thì **Reject** các lượt cũ, chỉ duyệt lượt mới nhất. Duyệt nhầm lượt cũ thì job tự dừng trước khi áp migration.
+- Người duyệt chặn lượt deploy của workflow, không chặn chính token: token staging cũng có quyền Workers và D1 trên cả tài khoản (T42).
+- [ ] Dọn token cũ: khi API và Admin đều deploy đạt bằng token mới, xoá secret `CLOUDFLARE_ADMIN_API_TOKEN` ở Environment `production` và thu hồi token
+  `tsutmylink-ci-quantri`. Chưa xong thì vẫn còn một token ghi production ở Environment không có người duyệt.
 - Lượt không ai duyệt trong 30 ngày thì GitHub tự huỷ; chạy lại workflow trên `main`.
 
 ## 3. Nghiệm thu staging (TT1)
@@ -66,20 +70,21 @@ thử bản sao lưu bị sửa. Mỗi lần chạy để lại một đơn vị
 Cần "Đơn vị thử nghiệm" có bộ phận Văn phòng và ba tài khoản giả: Văn thư, Lãnh đạo (không gán bộ phận phụ trách), Công chức thuộc Văn phòng. Mã kích hoạt chỉ gõ vào cửa sổ
 lệnh, không gửi vào chat. Chạy trong `server/` (đã `npm ci`).
 
-1. Cấp mã cho ba tài khoản rồi chạy `node scripts/nghiem-thu-chinh-thuc.mjs --buoc truoc`: kích hoạt, quyền, giao việc, tệp 100 KB và 30 MiB. Công cụ in mã đơn vị.
+1. Cấp sẵn mã cho cả ba tài khoản rồi chạy `node scripts/nghiem-thu-chinh-thuc.mjs --buoc truoc`: kích hoạt, quyền, giao việc, tệp 100 KB và 30 MiB. Công cụ in mã đơn vị.
+   Phải chạy lại thì chờ 15 phút (trần 10 lần kích hoạt mỗi IP), thu hồi các "Máy nghiệm thu" cũ (mỗi tài khoản tối đa 3 máy) và cấp mã mới.
 2. Sáng hôm sau (đã có lượt sao lưu 02:30), tải và giải mã bản sao lưu:
 
    ```bash
-   mkdir -p -m 700 ~/khoi-phuc-thu
+   mkdir -p ~/khoi-phuc-thu && chmod 700 ~/khoi-phuc-thu
    ( set -a; . ~/.config/tsumind/tsutmylink-api-production.env; . ~/.config/tsumind/cloudflare-tsumind-workers.env; set +a
      node scripts/tai-sao-luu.mjs --don-vi <mã đơn vị> --ra ~/khoi-phuc-thu )
    ```
 
 3. Trang quản trị, mở đơn vị, "Khôi phục từ bản sao lưu": chọn tệp vừa tải, lần đầu KHÔNG đánh dấu chuyển; đúng số văn bản và tệp thì làm lại có chuyển.
-4. Cấp mã mới cho Văn thư, chạy `node scripts/nghiem-thu-chinh-thuc.mjs --buoc sau`: văn bản, việc đã giao và hai tệp còn đúng từng byte, ghi tiếp được.
-5. Xoá `~/khoi-phuc-thu` (bản rõ). Ngừng sử dụng đơn vị giả theo mục 5a.
+4. Cấp mã mới cho Văn thư, chạy `node scripts/nghiem-thu-chinh-thuc.mjs --buoc sau`: đơn vị đã sang bản khôi phục, văn bản, việc đã giao và hai tệp còn đúng từng byte, ghi tiếp được.
+5. Xoá `~/khoi-phuc-thu` (bản rõ). Ngừng sử dụng đơn vị giả theo mục 5a; vẫn phải bấm "Xác nhận đã trao bản xuất" với lý do "đơn vị giả", không thì máy chủ giữ mãi.
 
-`tai-sao-luu.mjs` cũng là cách lấy bản sao lưu khi phải khôi phục đơn vị thật (mục 5).
+`tai-sao-luu.mjs` cũng là cách lấy bản sao lưu khi phải khôi phục đơn vị thật (mục 5); dữ liệu đã hỏng từ trước bản mới nhất thì thêm `--ngay YYYY-MM-DD`.
 
 ## 4. Sao lưu
 
