@@ -135,7 +135,14 @@ const V8: readonly string[] = [
   `CREATE INDEX thay_doi_xoa_han ON thay_doi (nguoi, luc) WHERE lenh = 'xoa_han_van_ban' AND loai_ban_ghi = 'van_ban'`,
 ];
 
-export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6, V7, V8];
+// V9 (VB2, ADR-0024): lịch sử sửa từng văn bản. `doi`: JSON {trường: [cũ, mới]}. Khác `thay_doi` (nén sau 30 ngày, không có giá trị) và `nhat_ky` (chỉ băm,
+// không xoá được): bảng này có nội dung nên bị xoá cùng văn bản. WITHOUT ROWID: một lần sửa chỉ ghi thêm một dòng.
+const V9: readonly string[] = [
+  `CREATE TABLE lich_su (van_ban TEXT NOT NULL, version INTEGER NOT NULL, luc INTEGER NOT NULL, nguoi TEXT NOT NULL, lenh TEXT NOT NULL,
+     doi TEXT NOT NULL, PRIMARY KEY (van_ban, version)) WITHOUT ROWID`,
+];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9];
 
 // Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
 export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [
@@ -151,6 +158,7 @@ export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [
   ['tep', 'id'],
   ['khoa_du_lieu', 'id'],
   ['thay_doi', 'seq'],
+  ['lich_su', 'van_ban, version'],
   // Neo nạp TRƯỚC nhật ký (trigger seq liền sau đọc neo khi nhật ký rỗng).
   ['neo_kiem_toan', 'id'],
   ['nhat_ky', 'seq'],

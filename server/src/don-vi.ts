@@ -36,6 +36,11 @@ import {
   type KetQuaThungRac,
   type DongThungRac,
   TRANG_THUNG_RAC,
+  type DongLichSu,
+  DOT_CAT_LICH_SU,
+  GIU_LICH_SU,
+  type KetQuaLichSu,
+  TRANG_LICH_SU,
   KIEU_DONG_BO,
   type KieuDongBo,
   type PhanTu,
@@ -150,6 +155,7 @@ const HAN_NIEM_PHONG_MS = 5 * 60 * 1000;
 // Vượt trần NGÀY: app thử lại thưa hơn (giây).
 const CHO_TRAN_NGAY = 3600;
 const KHOI_BAN = 500;
+const KHOI_BAN_KY_TU = 2_000_000;
 const LAN_SAO_LUU = 5;
 // Nạp bản sao lưu: xả xuống SQLite khi đủ chừng này ký tự; quá hạn mà chưa chốt (DO khởi động lại giữa chừng) thì Alarm xoá phần dở.
 const KHOI_NAP_KY_TU = 2_000_000;
@@ -218,6 +224,12 @@ function vanBanRa(d: Dong): BanGhiRa {
   // Chỉ có giá trị khi văn bản ở thùng rác, mà văn bản đó không ra app theo đường này.
   delete o['nguoi_xoa'];
   return o;
+}
+
+// Cặp [cũ, mới] của các cột `cot` để ghi lịch sử.
+function cuMoi(truoc: Dong, sau: Dong, cot: readonly string[]): Record<string, [GiaTri, GiaTri]> {
+  const o = (v: SqlStorageValue | undefined): GiaTri => (typeof v === 'string' || typeof v === 'number' ? v : null);
+  return Object.fromEntries(cot.map((c) => [c, [o(truoc[c]), o(sau[c])]]));
 }
 
 export interface SoLieu {
@@ -794,6 +806,33 @@ export class DonVi extends DurableObject<Env> {
     );
   }
 
+  // Lịch sử sửa (ADR-0024): gọi trong cùng giao dịch với lần đổi văn bản, mỗi `version` một dòng.
+  private ghiLichSu(id: string, version: number, nguoi: string, lenh: string, doi: Record<string, [GiaTri, GiaTri]>): void {
+    this.sql.exec('INSERT INTO lich_su (van_ban, version, luc, nguoi, lenh, doi) VALUES (?, ?, ?, ?, ?, ?)', id, version, Date.now(), nguoi, lenh, JSON.stringify(doi));
+    // Cắt theo đợt: lệnh cắt phải đọc qua mọi dòng còn giữ, chạy ở mỗi lần sửa thì tốn hạn mức đọc.
+    if (version % DOT_CAT_LICH_SU === 0) this.sql.exec('DELETE FROM lich_su WHERE van_ban = ?1 AND version <= (SELECT version FROM lich_su WHERE van_ban = ?1 ORDER BY version DESC LIMIT 1 OFFSET ?2)', id, GIU_LICH_SU);
+  }
+
+  // `GET /v1/lich-su`: mới nhất trước. Văn bản không thấy được (kể cả đang ở thùng rác) ⇒ như không tồn tại. Người CHỈ được chia sẻ để xem thì không đọc lịch sử:
+  // giá trị cũ có thể là chữ đã được sửa bỏ trước khi chia sẻ.
+  lichSu(thietBi: string, id: string, truoc: number | null): KetQuaLichSu {
+    const nguoi = this.nguoiCuaThietBi(thietBi);
+    if (nguoi === null) return { ok: false, loi: this.vangMat() };
+    const d = this.docVanBan(id);
+    if (d === null || chieuVanBan(nguoi, vanBanRa(d), vanBanQuyen(d)) === null) return { ok: false, loi: 'khong_tim_thay' };
+    if (!duocXem('lich_su', nguoi, { van_ban: vanBanQuyen(d) })) return { ok: false, loi: 'khong_du_quyen' };
+    const ds = this.sql
+      .exec<Dong>('SELECT version, luc, nguoi, lenh, doi FROM lich_su WHERE van_ban = ? AND version < ? ORDER BY version DESC LIMIT ?', id, truoc ?? Number.MAX_SAFE_INTEGER, TRANG_LICH_SU + 1)
+      .toArray();
+    const muc = ds.slice(0, TRANG_LICH_SU).map((r): DongLichSu => {
+      const doi = JSON.parse(sv(r['doi'])) as Record<string, [string | number | null, string | number | null]>;
+      const ra: DongLichSu['doi'] = {};
+      for (const [k, [cu, moi]] of Object.entries(doi)) ra[k] = (COT_MANG_VB as readonly string[]).includes(k) ? [mangChuoi(cu), mangChuoi(moi)] : [cu, moi];
+      return { version: Number(r['version']), luc: Number(r['luc']), nguoi: sv(r['nguoi']), lenh: sv(r['lenh']), doi: ra };
+    });
+    return { ok: true, muc, con_nua: ds.length > TRANG_LICH_SU };
+  }
+
   private neo(): { seq: number; bam_chuoi: string } {
     return this.sql.exec<{ seq: number; bam_chuoi: string }>('SELECT seq, bam_chuoi FROM neo_kiem_toan WHERE id = 1').one();
   }
@@ -988,6 +1027,7 @@ export class DonVi extends DurableObject<Env> {
     const sau = this.docVanBan(l.id);
     if (sau === null) throw new Error('van_ban vừa tạo không đọc lại được');
     this.ghiThayDoi('van_ban', l.id, 1, seq, nguoi.id, l.loai, cot, phamViVanBan(sau));
+    this.ghiLichSu(l.id, 1, nguoi.id, l.loai, {});
     this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: l.loai, doi_tuong: `van_ban:${l.id}`, ket_qua: 'ap', bam_truoc: null, bam_sau: sha256Hex(JSON.stringify(sau)) });
     return this.ketQuaAp(l.khoa, seq, nguoi, sau);
   }
@@ -1079,6 +1119,7 @@ export class DonVi extends DurableObject<Env> {
     const sau = this.docVanBan(l.id);
     if (sau === null) throw new Error('van_ban vừa sửa không đọc lại được');
     this.ghiThayDoi('van_ban', l.id, version + 1, seq, nguoi.id, l.loai, doi, phamViVanBan(sau));
+    this.ghiLichSu(l.id, version + 1, nguoi.id, l.loai, cuMoi(truoc, sau, doi));
     this.chamDonDoc(l.id, phamViVanBan(truoc), phamViVanBan(sau), nguoi.id, l.loai);
     this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: l.loai, doi_tuong: `van_ban:${l.id}`, ket_qua: 'ap', bam_truoc: sha256Hex(JSON.stringify(truoc)), bam_sau: sha256Hex(JSON.stringify(sau)) });
     return this.ketQuaAp(l.khoa, seq, nguoi, sau);
@@ -1120,6 +1161,7 @@ export class DonVi extends DurableObject<Env> {
     const sau = this.docVanBan(l.id);
     if (sau === null) throw new Error('van_ban vừa đổi không đọc lại được');
     this.ghiThayDoi('van_ban', l.id, version, seq, nguoi.id, l.loai, ['xoa_luc'], phamViVanBan(sau));
+    this.ghiLichSu(l.id, version, nguoi.id, l.loai, {});
     this.chamDonDoc(l.id, phamViVanBan(truoc), phamViVanBan(sau), nguoi.id, l.loai);
     this.ghiNhatKy({ nguoi: nguoi.id, thiet_bi: thietBi, hanh_dong: l.loai, doi_tuong: `van_ban:${l.id}`, ket_qua: 'ap', bam_truoc: sha256Hex(JSON.stringify(truoc)), bam_sau: sha256Hex(JSON.stringify(sau)) });
     return this.ketQuaAp(l.khoa, seq, nguoi, sau);
@@ -1138,6 +1180,7 @@ export class DonVi extends DurableObject<Env> {
     this.sql.exec("DELETE FROM thay_doi WHERE loai_ban_ghi = 'nhac' AND id IN (SELECT id FROM nhac WHERE van_ban = ?) AND seq < (SELECT max(seq) FROM thay_doi)", id);
     this.sql.exec('DELETE FROM nhac WHERE van_ban = ?', id);
     this.sql.exec('DELETE FROM gia_han WHERE van_ban = ?', id);
+    this.sql.exec('DELETE FROM lich_su WHERE van_ban = ?', id);
     this.sql.exec('DELETE FROM tep WHERE van_ban = ? AND khoa_r2 IS NULL', id);
     this.sql.exec("UPDATE tep SET ten = '', mime = '', sha256 = '', da_xoa = 1, xoa_luc = 0, nguoi_xoa = ? WHERE van_ban = ?", nguoi, id);
     this.sql.exec('DELETE FROM van_ban WHERE id = ?', id);
@@ -1372,6 +1415,12 @@ export class DonVi extends DurableObject<Env> {
     this.ghiThayDoi('van_ban', id, version, seq, nguoi.id, l.loai, ['gia_han', ...cot], phamViVanBan(sau));
     this.chamDonDoc(id, phamViVanBan(truoc), phamViVanBan(sau), nguoi.id, l.loai);
     const g = this.sql.exec<Dong>('SELECT * FROM gia_han WHERE id = ?', giaHan).one();
+    const deNghi = l.loai === 'de_nghi_gia_han';
+    this.ghiLichSu(id, version, nguoi.id, l.loai, {
+      ...cuMoi(truoc, sau, cot),
+      gia_han: [deNghi ? null : 'cho', sv(g['trang_thai'])],
+      ...(deNghi ? { han_de_nghi: [null, sv(g['han_de_nghi'])], ly_do: [null, sv(g['ly_do'])] } : {}),
+    });
     this.ghiNhatKy({
       nguoi: nguoi.id,
       thiet_bi: thietBi,
@@ -1610,6 +1659,8 @@ export class DonVi extends DurableObject<Env> {
     const sau = this.docVanBan(idVb);
     if (sau === null) throw new Error('van_ban vừa đổi không đọc lại được');
     this.ghiThayDoi('van_ban', idVb, version, seq, nguoi.id, lenh, ['tep'], phamViVanBan(sau));
+    const ten = sv(this.docTepBang(id)?.['ten']);
+    this.ghiLichSu(idVb, version, nguoi.id, lenh, { tep: tepTruoc === null ? [null, ten] : [ten, null] });
     this.ghiNhatKy({
       nguoi: nguoi.id,
       thiet_bi: thietBi,
@@ -2414,11 +2465,20 @@ export class DonVi extends DurableObject<Env> {
       let sau: SqlStorageValue[] = [];
       for (;;) {
         const loc = sau.length === 0 ? '' : `WHERE (${khoa.join(', ')}) > (${khoa.map(() => '?').join(', ')})`;
-        const dong = Array.from(this.sql.exec(`SELECT * FROM ${ten} ${loc} ORDER BY ${thuTu} LIMIT ${String(KHOI_BAN)}`, ...sau).raw());
-        const cuoi = dong.at(-1);
+        // Một dòng văn bản hay lịch sử có thể tới vài chục KB ⇒ khối dừng theo cỡ chữ, không chỉ theo số dòng.
+        const khoi: string[] = [];
+        let coChu = 0;
+        let cuoi: SqlStorageValue[] | undefined;
+        for (const d of this.sql.exec(`SELECT * FROM ${ten} ${loc} ORDER BY ${thuTu} LIMIT ${String(KHOI_BAN)}`, ...sau).raw()) {
+          const chu = dongO(d);
+          khoi.push(chu);
+          coChu += chu.length;
+          cuoi = d;
+          if (coChu >= KHOI_BAN_KY_TU) break;
+        }
         if (cuoi === undefined) break;
-        yield dong.map(dongO).join('');
-        if (dong.length < KHOI_BAN) break;
+        yield khoi.join('');
+        if (khoi.length < KHOI_BAN && coChu < KHOI_BAN_KY_TU) break;
         sau = viTri.map((v) => cuoi[v] ?? null);
       }
     }

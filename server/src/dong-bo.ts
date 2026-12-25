@@ -44,6 +44,21 @@ export interface DongThungRac {
 export const TRANG_THUNG_RAC = 500;
 export type KetQuaThungRac = { ok: true; van_ban: DongThungRac[]; con_nua: boolean } | { ok: false; loi: 'thu_hoi' | 'tam_ngung' };
 
+// Một lần sửa văn bản (ADR-0024). `doi`: trường ⇒ [giá trị cũ, giá trị mới].
+export interface DongLichSu {
+  version: number;
+  luc: number;
+  nguoi: string;
+  lenh: string;
+  doi: Record<string, [GiaTriSu, GiaTriSu]>;
+}
+export type GiaTriSu = string | number | null | string[];
+export const TRANG_LICH_SU = 50;
+// Giữ ít nhất chừng này lần sửa gần nhất của mỗi văn bản; phần cũ hơn cắt mỗi khi phiên bản chia hết cho `DOT_CAT_LICH_SU`.
+export const GIU_LICH_SU = 500;
+export const DOT_CAT_LICH_SU = 50;
+export type KetQuaLichSu = { ok: true; muc: DongLichSu[]; con_nua: boolean } | { ok: false; loi: 'thu_hoi' | 'tam_ngung' | 'khong_tim_thay' | 'khong_du_quyen' };
+
 export type KetQuaAnh =
   | { ok: true; ban_ghi: Extract<PhanTu, { loai: 'ban_ghi' }>[]; seq: number; tiep: ConTroAnh | null }
   | { ok: false; loi: 'thu_hoi' | 'tam_ngung' | 'can_tai_lai' | 'du_lieu_sai' };

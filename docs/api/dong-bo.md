@@ -116,6 +116,16 @@ Quyền theo `quyen.json`; ràng buộc dưới đây kiểm SAU quyền (thứ 
   văn bản người hỏi khôi phục được, mới xoá trước, tối đa 500. `xoa_han` = người hỏi được xoá hẳn dòng đó. App chỉ hiện, không ghi vào bản đệm.
 - Quá 30 ngày trong thùng rác ⇒ tự xoá hẳn trong lượt bảo trì 02:30, kiểm toán ghi người `he_thong`.
 
+## 3c. Lịch sử sửa (VB2, ADR-0024)
+
+- Mỗi lần văn bản tăng `version` (trừ bước nhảy sau khôi phục đơn vị), máy chủ ghi một dòng: `version`, lúc nào, ai, lệnh gì, và `doi` = `{trường: [cũ, mới]}` của đúng các trường đã đổi.
+- `GET /v1/lich-su?van_ban=<id>[&truoc=<version>]` ⇒ `{v, muc: [{version, luc, nguoi, lenh, doi}], con_nua}`: mới nhất trước, 50 dòng một trang; trang sau gửi `truoc` =
+  `version` nhỏ nhất đã nhận. App chỉ hiện, không ghi vào bản đệm.
+- `tao_van_ban`, `xoa_van_ban`, `khoi_phuc_van_ban`: `doi` rỗng. Tệp: `tep` = `[null, tên]` khi thêm, `[tên, null]` khi xoá. Gia hạn: `gia_han` = `[null, "cho"]` kèm `han_de_nghi`,
+  `ly_do` khi đề nghị; `["cho", "dong_y" | "tu_choi"]` khi duyệt, kèm `han_xu_ly` nếu hạn đổi.
+- Không thấy văn bản, hoặc văn bản ở thùng rác ⇒ `404 khong_tim_thay`. Chỉ thấy nhờ `chia_se` ⇒ `403 khong_du_quyen`.
+- Giữ ít nhất 500 lần sửa gần nhất của mỗi văn bản. Xoá hẳn văn bản thì xoá cả lịch sử. Lần sửa trước lược đồ V9 không có trong lịch sử.
+
 ## 4. Đọc: thay đổi, ảnh chụp, WebSocket
 
 Loại bản ghi đi qua đồng bộ (TT3): `don_vi`, `bo_phan`, `tai_khoan` (đã bỏ trường chỉ quản trị), `van_ban`; từ TT5 thêm `nhac`, `don_doc`

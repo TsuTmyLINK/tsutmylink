@@ -1,6 +1,7 @@
 // Worker API đơn vị `tsutmylink-api` (ADR-0022). TT1: nền (định tuyến, giới hạn tần suất, trần thân, tiêu đề an toàn, lỗi không lộ chi tiết,
 // sao lưu hằng ngày bằng Alarm của từng DO). TT2: kích hoạt thiết bị, phiên ES256, `POST /v1/lenh` có phiên; cổng RPC `QuanTriApi` cho trang
 // quản trị. TT3: kéo thay đổi, ảnh chụp, WebSocket Hibernation (dong-bo.md mục 4). TT6: tệp đính kèm (tep.ts).
+import { laUuidV7 } from './chuan-hoa';
 import { DonVi } from './don-vi';
 import type { Env } from './env';
 import { kiemLo } from './lenh';
@@ -57,6 +58,18 @@ async function thungRac(req: Request, env: Env, url: URL): Promise<Response> {
   return json({ v: V, van_ban: kq.van_ban, con_nua: kq.con_nua });
 }
 
+// GET /v1/lich-su?van_ban=<id>[&truoc=<version>]: các lần sửa một văn bản, mới nhất trước (ADR-0024). App không lưu lại.
+async function lichSu(req: Request, env: Env, url: URL): Promise<Response> {
+  const dt = await xacThuc(req, env);
+  const ts = thamSo(url, ['van_ban', 'truoc']);
+  const id = ts['van_ban'];
+  if (!laUuidV7(id) || (ts['truoc'] !== undefined && !/^[1-9][0-9]{0,14}$/.test(ts['truoc']))) throw new LoiApi('du_lieu_sai');
+  await gioiHan(env.RL_KEO, dt.thiet_bi);
+  const kq = await stubDonVi(env, dt.do_ten).lichSu(dt.thiet_bi, id, ts['truoc'] === undefined ? null : Number(ts['truoc']));
+  if (!kq.ok) throw new LoiApi(kq.loi);
+  return json({ v: V, muc: kq.muc, con_nua: kq.con_nua });
+}
+
 // GET /v1/anh-chup?trang=<con_tro>
 async function anhChup(req: Request, env: Env, url: URL): Promise<Response> {
   const dt = await xacThuc(req, env);
@@ -108,12 +121,13 @@ async function dinhTuyen(req: Request, env: Env): Promise<Response> {
     if (p === '/v1/thay-doi') return keoThayDoi(req, env, url);
     if (p === '/v1/anh-chup') return anhChup(req, env, url);
     if (p === '/v1/thung-rac') return thungRac(req, env, url);
+    if (p === '/v1/lich-su') return lichSu(req, env, url);
     if (p === '/v1/ws') return moWs(req, env, url);
     if (p.startsWith('/v1/tep/')) return taiXuong(req, env, url);
   }
   if (req.method === 'PUT' && p.startsWith('/v1/tep/')) return taiLen(req, env, url);
   // Điểm cuối cần phiên nhưng sai phương thức: kiểm phiên TRƯỚC (không lộ gì cho người chưa đăng nhập) rồi 404.
-  if (p.startsWith('/v1/tep/') || ['/v1/lenh', '/v1/thay-doi', '/v1/anh-chup', '/v1/thung-rac', '/v1/ws'].includes(p)) {
+  if (p.startsWith('/v1/tep/') || ['/v1/lenh', '/v1/thay-doi', '/v1/anh-chup', '/v1/thung-rac', '/v1/lich-su', '/v1/ws'].includes(p)) {
     await xacThuc(req, env);
     return loi('khong_tim_thay');
   }
