@@ -214,7 +214,8 @@ export async function khoiPhucDonVi(
     try {
       if (!(await cu.niemPhong(luot)) || (await doTen(env, donVi)) !== doCu)
         throw new LoiApi('da_chuyen_luot_khac');
-      ({ tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay } = await moi.apAnNinh(await cu.anNinh()));
+      await moi.nhanLuot(luot);
+      ({ tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay } = await moi.apAnNinh(await cu.anNinh(), luot));
       trangThai = await moi.trangThai();
       if (Date.now() - batDau > HAN_CHUYEN_MS) throw new Error('chuyển đơn vị quá lâu, niêm phong sắp hết');
       daGhiD1 = true;
