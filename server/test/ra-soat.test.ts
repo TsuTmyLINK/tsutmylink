@@ -68,7 +68,7 @@ describe('bản sao lưu giả mạo (T63)', () => {
 });
 
 describe('Alarm sao lưu bền', () => {
-  it('DO bị bỏ: Alarm xoá lịch và đánh dấu thôi, đánh thức lạnh không đặt lại', async () => {
+  it('DO bị bỏ: Alarm thôi lịch sao lưu và đánh dấu, chỉ còn lịch tự xoá', async () => {
     const dv = await taoDonViGia();
     const b = await banSaoLuu(dv.don_vi);
     const kp = await (await khoiPhuc(dv.don_vi, b, true)).json<{ do_ten: string }>();
@@ -77,7 +77,8 @@ describe('Alarm sao lưu bền', () => {
     await denMocSaoLuu(cu);
     expect(await runDurableObjectAlarm(cu)).toBe(true);
     await runInDurableObject(cu, async (_o, st) => {
-      expect(await st.storage.getAlarm()).toBeNull();
+      // Chỉ còn lịch tự xoá sau 30 ngày.
+      expect(await st.storage.getAlarm()).toBeGreaterThan(Date.now() + 29 * 86400000);
       expect(st.storage.sql.exec("SELECT count(*) AS n FROM _meta WHERE khoa = 'thoi_sao_luu'").one()['n']).toBe(1);
     });
     // DO mới được định tuyến có lịch.

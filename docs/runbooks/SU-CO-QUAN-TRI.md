@@ -90,7 +90,7 @@ Chạy hằng tuần và trước mỗi migration. D1 còn có Time Travel của
 ## 7. Thời hạn giữ và cách xoá dữ liệu tài khoản quản trị
 
 Dữ liệu cá nhân của cơ sở dữ liệu trang quản trị là email và tên hiển thị của người quản trị. Họ tên, chức vụ cán bộ của đơn vị nằm ở kho của đơn vị (`docs/DATA_MAP.md`);
-nhật ký trang chỉ ghi là đã đổi, không ghi giá trị. Nhật ký không xoá được nên KHÔNG gõ họ tên cán bộ vào ô lý do.
+nhật ký trang chỉ ghi là đã đổi, không ghi giá trị. Nhật ký có email và tên hiển thị của người quản trị trang, không xoá được. KHÔNG gõ họ tên cán bộ vào ô lý do.
 
 | Dữ liệu | Giữ | Xoá |
 | --- | --- | --- |

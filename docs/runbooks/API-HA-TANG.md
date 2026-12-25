@@ -63,7 +63,11 @@ thử bản sao lưu bị sửa. Mỗi lần chạy để lại một đơn vị
 
 ## 5. Khôi phục
 
-Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO MỚI, kiểm băm trước và sau, đổi định tuyến là bước riêng; DO cũ giữ để đối chiếu.
+Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO MỚI, kiểm băm trước và sau, đổi định tuyến là bước riêng; DO cũ giữ 30 ngày để đối chiếu.
+
+- Quá 30 ngày kể từ đêm sao lưu đầu tiên sau khi chuyển, DO cũ và DO nạp thử tự xoá sạch, chỉ khi D1 xác nhận đơn vị đang ở DO khác và DO đó đã có bản sao lưu đạt.
+  Việc rơi giữa mốc sao lưu và lúc chuyển (kể cả nhật ký kiểm toán đoạn đó) chỉ còn ở DO cũ: cần giữ lâu hơn thì phải đối chiếu, xuất ra trong 30 ngày này.
+  Muốn hoãn: trỏ lại đơn vị là cách duy nhất để dừng hẳn; DO bị bỏ từ trước bản này không có lịch nên không tự xoá (chỉ có ở staging).
 
 - **Staging / diễn tập**: như `nghiem-thu-thu.mjs` - tải bản `.ndjson.gz.age`, `age -d` ở máy (ra tệp `.ndjson.gz`, KHÔNG cần giải nén),
   `POST /thu/khoi-phuc?don_vi=…&bam=…` thân `application/gzip` (`&chuyen=1` đổi định tuyến sang DO mới).

@@ -4,7 +4,7 @@
 tài liệu kỹ thuật cho hồ sơ cấp độ an toàn hệ thống thông tin của đơn vị. Bên kiểm soát dữ liệu là **đơn vị sử dụng**; TsuMIND vận hành máy chủ
 là **bên xử lý**. Sửa tệp này cùng lúc với mọi thay đổi lược đồ ở `docs/api/dong-bo.md`.
 Căn cứ và tài liệu nháp: `docs/phap-ly/`. Dữ liệu đã xoá còn trong bản sao lưu và
-bản khôi phục theo thời điểm của Cloudflare tối đa 30 ngày. Kho cũ sau một lần khôi phục được giữ để đối chiếu và **chưa có** đường tự xoá: họ tên đã xoá ở kho mới vẫn còn ở đó. Chỗ ghi **chưa làm** là quy tắc đã chốt nhưng mã chưa có (đối chiếu 25/12/2026); phải xong trước dữ liệu thật
+bản khôi phục theo thời điểm của Cloudflare tối đa 30 ngày. Kho cũ sau một lần khôi phục (và nơi nạp thử) giữ 30 ngày để đối chiếu rồi tự xoá sạch; tới lúc đó họ tên đã xoá ở kho mới vẫn còn ở kho cũ. Chỗ ghi **chưa làm** là quy tắc đã chốt nhưng mã chưa có (đối chiếu 25/12/2026); phải xong trước dữ liệu thật
 (PLAN TT8).
 
 ## 1. Dữ liệu trên máy chủ
@@ -22,7 +22,7 @@ bản khôi phục theo thời điểm của Cloudflare tối đa 30 ngày. Kho 
 | Tệp đính kèm | tên, cỡ, SHA-256, người tải; nội dung | Có thể (nội dung tệp) | Siêu dữ liệu: DO; nội dung: R2, mã hoá AES-256-GCM khoá đơn vị | Theo văn bản | Hồ sơ văn bản | Theo văn bản | Xoá tệp ⇒ xoá đối tượng R2 ngay |
 | Nhật ký đồng bộ `thay_doi` | seq, bản ghi, người, lệnh | Có (ai đổi gì) | DO đơn vị | Không ai trực tiếp (máy chủ dùng để đồng bộ) | Đồng bộ, trộn xung đột | 30 ngày | Nén tự động |
 | Nhật ký kiểm toán | lúc, người, thiết bị, hành động, đối tượng, kết quả, băm trước/sau | **Có** | DO đơn vị | Quản trị, lãnh đạo; công chức: dòng của chính mình | An ninh, truy vết sự cố, chứng cứ | 12 tháng | Tự động sau 12 tháng |
-| Nhật ký trang quản trị | lúc, email người quản trị trang, hành động, mã đơn vị, mã tài khoản, lý do gõ tay, vai trò và bộ phận đã đặt; họ tên và chức vụ chỉ ghi là đã đổi, KHÔNG ghi giá trị | **Có** (email người quản trị; lý do gõ tay) | D1 của trang quản trị | Chủ hệ thống, quản trị trang | Truy vết | Suốt thời gian vận hành (chỉ thêm, có chuỗi băm) | Không xoá. Không gõ họ tên cán bộ vào ô lý do |
+| Nhật ký trang quản trị | lúc, email và tên hiển thị của người quản trị trang, hành động, mã đơn vị, mã tài khoản, lý do gõ tay, vai trò và bộ phận đã đặt; họ tên và chức vụ chỉ ghi là đã đổi, KHÔNG ghi giá trị | **Có** (email, tên người quản trị trang; lý do gõ tay) | D1 của trang quản trị | Chủ hệ thống, quản trị trang | Truy vết | Suốt thời gian vận hành (chỉ thêm, có chuỗi băm) | Không xoá. Không gõ họ tên cán bộ vào ô lý do |
 | Định tuyến | mã thiết bị ⇒ mã đơn vị + mã tài khoản (UUID mờ, không họ tên), cờ thu hồi; mã đơn vị ⇒ tên DO | Không trực tiếp | D1 | Không ai | Gửi yêu cầu tới đúng DO, giới hạn tần suất theo tài khoản trước khi chạm DO | Như thiết bị | Như thiết bị |
 | Nhật ký lượt sao lưu | mã đơn vị, ngày, khoá đối tượng R2, `seq`, băm, đạt/lỗi | Không | D1 | Chủ hệ thống | Cảnh báo đơn vị không sao lưu được | 12 tháng | Tự động |
 | Sao lưu | bản xuất DO (mọi bảng nghiệp vụ + `thay_doi` + `nhat_ky`), mã hoá `age`; mỗi DO tự sao lưu lúc 02:30 giờ VN bằng Alarm | Như nguồn | R2 riêng (khoá riêng giải mã KHÔNG nằm trên máy chủ) | Chỉ chủ hệ thống khi khôi phục | Khôi phục sau sự cố | 30 ngày xoay vòng (staging 14 ngày) | Quy tắc vòng đời R2 tự xoá |

@@ -90,7 +90,7 @@ const THONG_BAO: Readonly<Record<string, string>> = {
 export function hoiLyDo(tieuDe: string): Promise<string | null> {
   return new Promise((xong) => {
     const o = el('textarea', { rows: '3', maxlength: '500', required: true, 'aria-label': 'Lý do' });
-    const hop = el('dialog', { 'aria-labelledby': 'tieu-de-hop' }, el('h2', { id: 'tieu-de-hop' }, tieuDe), el('label', {}, 'Lý do (ghi vào nhật ký kiểm toán)', o));
+    const hop = el('dialog', { 'aria-labelledby': 'tieu-de-hop' }, el('h2', { id: 'tieu-de-hop' }, tieuDe), el('label', {}, 'Lý do (ghi vĩnh viễn vào nhật ký, không gõ họ tên cán bộ)', o));
     const huy = el('button', { type: 'button', onclick: () => { hop.close(''); } }, 'Huỷ');
     const dongY = el('button', { type: 'button', class: 'chinh', onclick: () => { hop.close(o.value.trim().length >= 3 ? 'ok' : ''); } }, 'Xác nhận');
     them(hop, el('div', { class: 'hang' }, huy, dongY));
