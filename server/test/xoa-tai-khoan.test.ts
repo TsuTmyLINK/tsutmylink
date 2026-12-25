@@ -138,6 +138,28 @@ describe('xoá tài khoản', () => {
     expect(await maLoi(lam(dv, { loai: 'khoa_tai_khoan', id: dv.tk.cong_chuc_a, khoa: false }))).toBe('trang_thai_sai');
     expect((await trangThai(dv.don_vi)).chuoi_toan_ven).toBe(true);
   });
+
+  it('khôi phục hai lần sau khi mất sạch dữ liệu: bản cũ trước, rồi bản đã xoá ⇒ người đã xoá không sống lại, không bị báo cần tạo lại', async () => {
+    const dv = await taoDonViGia();
+    const id = dv.tk.cong_chuc_a;
+    await lam(dv, { loai: 'sua_tai_khoan', id, thay: { ho_ten: 'Người Nghỉ Việc' } });
+    const nap = async (b: { bam: string; gz: Uint8Array }) => napXong(khoiPhucDonVi(env, dv.don_vi, b.bam, new Response(b.gz).body as ReadableStream<Uint8Array>, true));
+    const b1 = await saoLuuNgay(dv.don_vi);
+    // Người vào sau mốc b1 rồi cũng bị xoá: không nằm trong danh sách "cần tạo lại".
+    const sau = uuid7();
+    await lam(dv, { loai: 'tao_tai_khoan', id: sau, ho_ten: 'B', chuc_vu: '', bo_phan: null, vai_tro: 'quan_tri', phu_trach: [] });
+    await xoa(dv, id);
+    await xoa(dv, sau);
+    const b2 = await saoLuuNgay(dv.don_vi);
+    const lan1 = await nap(b1);
+    expect(lan1).toMatchObject({ da_chuyen: true, tai_khoan_thieu: [] });
+    await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(`trong-${uuid7()}`, dv.don_vi).run();
+    await nap(b1);
+    expect(await caKho(dv.don_vi)).toContain('Người Nghỉ Việc');
+    await nap(b2);
+    expect(await caKho(dv.don_vi)).not.toContain('Người Nghỉ Việc');
+    expect(await maLoi(lam(dv, { loai: 'khoa_tai_khoan', id, khoa: false }))).toBe('trang_thai_sai');
+  });
 });
 
 describe('dọn theo thời hạn', () => {
@@ -159,6 +181,33 @@ describe('dọn theo thời hạn', () => {
     // Bản sao lưu sau khi dọn vẫn nạp được.
     const ban = await saoLuuNgay(dv.don_vi);
     expect(await napXong(khoiPhucDonVi(env, dv.don_vi, ban.bam, new Response(ban.gz).body as ReadableStream<Uint8Array>, false))).toMatchObject({ trang_thai: { chuoi_toan_ven: true } });
+  });
+
+  it('xoá tài khoản không lùi mốc 90 ngày của máy đã thu hồi từ trước', async () => {
+    const dv = await taoDonViGia();
+    const may = dv.tb.cong_chuc_a;
+    await lam(dv, { loai: 'thu_hoi_thiet_bi', id: may });
+    await runInDurableObject(stubDonVi(env, await doTen(dv.don_vi)), (_o: DonVi, st) => {
+      st.storage.sql.exec("UPDATE thay_doi SET luc = luc - ? WHERE loai_ban_ghi = 'thiet_bi' AND id = ?", 80 * NGAY, may);
+      st.storage.sql.exec('UPDATE thiet_bi SET tao_luc = tao_luc - ? WHERE id = ?', 200 * NGAY, may);
+    });
+    await xoa(dv, dv.tk.cong_chuc_a);
+    await baoTri(dv.don_vi, Date.now() + 9 * NGAY);
+    expect(await soThietBi(dv.don_vi, may)).toBe(1);
+    await baoTri(dv.don_vi, Date.now() + 11 * NGAY);
+    expect(await soThietBi(dv.don_vi, may)).toBe(0);
+  });
+
+  it('mã kích hoạt hết hạn quá 30 ngày mà không dùng bị xoá khỏi D1', async () => {
+    const dv = await taoDonViGia();
+    await capMa(dv.don_vi, dv.tk.cong_chuc_a);
+    const con = async () => (await env.DB.prepare('SELECT count(*) AS n FROM ma_kich_hoat WHERE don_vi = ?').bind(dv.don_vi).first<{ n: number }>())?.n;
+    const truoc = await con();
+    expect(truoc).toBeGreaterThan(0);
+    await baoTri(dv.don_vi, Date.now() + 30 * NGAY);
+    expect(await con()).toBe(truoc);
+    await baoTri(dv.don_vi, Date.now() + 32 * NGAY);
+    expect(await con()).toBe(0);
   });
 
   it('nhật ký lượt sao lưu quá 12 tháng bị xoá, chỉ của chính đơn vị', async () => {

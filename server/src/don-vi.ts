@@ -596,9 +596,16 @@ export class DonVi extends DurableObject<Env> {
     }
     try {
       if ((await this.dinhTuyen()) === true) await this.donThietBi(luc);
-      await this.env.DB.prepare('DELETE FROM sao_luu WHERE don_vi = ? AND luc < ?').bind(dv, luc - GIU_LUOT_SAO_LUU_MS).run();
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'don_thiet_bi_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
+    }
+    try {
+      await this.env.DB.batch([
+        this.env.DB.prepare('DELETE FROM sao_luu WHERE don_vi = ? AND luc < ?').bind(dv, luc - GIU_LUOT_SAO_LUU_MS),
+        this.env.DB.prepare('DELETE FROM ma_kich_hoat WHERE don_vi = ? AND het_han < ?').bind(dv, luc - 30 * NGAY_MS),
+      ]);
+    } catch (e) {
+      console.error(JSON.stringify({ su_kien: 'don_d1_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
     }
     // Trước dọn tệp: tệp của văn bản vừa xoá hẳn đi luôn trong lượt này.
     // Nơi cũ sau khi khôi phục sang DO khác giữ nguyên dữ liệu để đối chiếu: không xoá gì.
@@ -628,7 +635,10 @@ export class DonVi extends DurableObject<Env> {
       )
       .toArray();
     if (cu.length === 0) return;
-    await this.env.DB.batch(cu.map((d) => this.env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 1 WHERE id = ?').bind(d.id)));
+    // Một câu cho cả lô: gói miễn phí giới hạn số truy vấn D1 mỗi lượt chạy.
+    await this.env.DB.prepare('UPDATE thiet_bi SET thu_hoi = 1 WHERE id IN (SELECT value FROM json_each(?))')
+      .bind(JSON.stringify(cu.map((d) => d.id)))
+      .run();
     this.ctx.storage.transactionSync(() => {
       for (const { id } of cu) {
         this.sql.exec("DELETE FROM thay_doi WHERE loai_ban_ghi = 'thiet_bi' AND id = ? AND seq < (SELECT max(seq) FROM thay_doi)", id);
@@ -2229,7 +2239,9 @@ export class DonVi extends DurableObject<Env> {
         this.choPhepQT('xoa_tai_khoan', nl, { dich: { id: l.id, vai_tro: truoc['vai_tro'] as VaiTro } });
         if (truoc['trang_thai'] !== 'khoa' || truoc['xoa_luc'] !== null) throw new LoiLenh('trang_thai_sai');
         const tb = this.thietBiHoatDong(l.id);
-        for (const d of this.sql.exec<Dong>('SELECT * FROM thiet_bi WHERE tai_khoan = ?', l.id).toArray())
+        // Máy đã thu hồi từ trước: chỉ bỏ tên, không ghi `thay_doi` (dòng mới sẽ lùi mốc 90 ngày của `donThietBi`).
+        this.sql.exec("UPDATE thiet_bi SET ten = ?, danh_thuc = NULL WHERE tai_khoan = ? AND trang_thai = 'thu_hoi'", TEN_THIET_BI_DA_XOA, l.id);
+        for (const d of this.sql.exec<Dong>("SELECT * FROM thiet_bi WHERE tai_khoan = ? AND trang_thai <> 'thu_hoi'", l.id).toArray())
           this.suaBanGhi('thiet_bi', d, { ten: TEN_THIET_BI_DA_XOA, danh_thuc: null, trang_thai: 'thu_hoi' }, nl.ma, 'xoa_tai_khoan');
         const sau = this.suaBanGhi('tai_khoan', truoc, { ho_ten: TEN_DA_XOA, chuc_vu: '', xoa_luc: Date.now() }, nl.ma, 'xoa_tai_khoan');
         this.dongKetNoi(tb, 4401);
@@ -2448,9 +2460,11 @@ export class DonVi extends DurableObject<Env> {
       for (const t of cu.tai_khoan) {
         const truoc = this.docDong('tai_khoan', sv(t['id']));
         if (truoc === null) {
-          thieu.push(sv(t['id']));
+          if ((t['xoa_luc'] ?? null) === null) thieu.push(sv(t['id']));
           continue;
         }
+        // Đã xoá là một chiều: DO cũ có thể là bản khôi phục cũ hơn, còn họ tên và trạng thái hoạt động.
+        if (truoc['xoa_luc'] !== null) continue;
         const doi = Object.fromEntries(Object.entries(t).filter(([k, v]) => k !== 'id' && truoc[k] !== v));
         if (Object.keys(doi).length > 0) this.suaBanGhi('tai_khoan', truoc, doi, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
       }

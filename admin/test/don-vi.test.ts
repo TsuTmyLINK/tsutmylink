@@ -349,6 +349,15 @@ describe('kiểm toán + lỗi RPC + dữ liệu trả ra', () => {
     expect(kiemToan().at(-1)).toMatchObject({ hanh_dong: 'don_vi.lenh.xoa_tai_khoan', doi_tuong: `don_vi:${DV_THU}`, ly_do: 'thu nghiem' });
   });
 
+  it('họ tên, chức vụ cán bộ không vào nhật ký trang (nhật ký không xoá được), chỉ ghi là đã đổi', async () => {
+    const tao = { loai: 'tao_tai_khoan', ho_ten: 'Người Nghỉ Việc', chuc_vu: 'Chức Vụ Cũ', bo_phan: null, vai_tro: 'cong_chuc', phu_trach: [] };
+    expect((await lenhNhay(chu, DV_THU, tao)).status).toBe(200);
+    expect((await lenhNhay(chu, DV_THU, { loai: 'sua_tai_khoan', id: TKDV_CC, thay: { ho_ten: 'Tên Sửa Lại', vai_tro: 'van_thu' } })).status).toBe(200);
+    const s = JSON.stringify(kiemToan());
+    for (const c of ['Người Nghỉ Việc', 'Chức Vụ Cũ', 'Tên Sửa Lại']) expect(s).not.toContain(c);
+    for (const c of ['truong_ca_nhan', 'chuc_vu', 'van_thu']) expect(s).toContain(c);
+  });
+
   it('mã lỗi máy chủ đơn vị ⇒ HTTP theo bảng, `_` ⇒ `-`, chi_tiet ≤ 200; RPC ném ⇒ 502 không lộ thông điệp; không ghi kiểm toán khi lỗi', async () => {
     expect([maHttpRpc('khong_du_quyen'), maHttpRpc('khong_tim_thay'), maHttpRpc('xung_dot'), maHttpRpc('trang_thai_sai'), maHttpRpc('qua_nhieu'), maHttpRpc('loi_may_chu'), maHttpRpc('du_lieu_sai'), maHttpRpc('constructor')]).toEqual([403, 404, 409, 409, 429, 502, 400, 400]);
     const truoc = kiemToan().length;

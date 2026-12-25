@@ -69,7 +69,7 @@ Bên nhận ở nước ngoài: Cloudflare, Inc. Google LLC chỉ nhận mã đ�
 | Tách đơn vị | Mỗi đơn vị một kho riêng, không truy vấn chéo | T55 |
 | Dữ liệu khi lưu | Tệp mã hoá AES-256-GCM, khoá của từng đơn vị; sao lưu mã hoá `age`, khoá giải mã không ở máy chủ; kho trên máy SQLCipher | T55, T63, T68 |
 | Ứng dụng | Kiểm kiểu và cỡ tệp, chặn macro; chặn dấu hiệu văn bản mật; lõi Rust, kiểm thử mờ trong CI | T60, T66, T68 |
-| Nhật ký | Lệnh ghi, đăng nhập, kích hoạt, thu hồi, tải tệp; chỉ thêm, nối chuỗi băm; giữ 12 tháng | T64, ADR-0022 mục 2.9 |
+| Nhật ký | Lệnh ghi, đăng nhập, kích hoạt, thu hồi, tải tệp; chỉ thêm, nối chuỗi băm; giữ 12 tháng. Nhật ký trang quản trị giữ suốt thời gian vận hành, không ghi họ tên, chức vụ cán bộ | T64, ADR-0022 mục 2.9 |
 | Sao lưu, khôi phục | Hằng ngày, giữ 30 ngày; khôi phục vào kho mới, kiểm băm; đã diễn tập có biên bản trên máy và CI | `docs/runbooks/API-HA-TANG.md`, `docs/runbooks/DIEN-TAP-DON-VI.md` |
 | Quản lý thay đổi | Mã qua PR, kiểm tự động, rà độc lập; chạy ở máy chủ thử trước | `.github/workflows/` |
 | Ứng phó sự cố | Sổ tay sự cố, khôi phục từ sao lưu | `docs/runbooks/` |

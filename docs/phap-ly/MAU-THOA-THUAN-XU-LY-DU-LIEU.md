@@ -68,5 +68,6 @@ Mẫu trên hứa vài việc hệ thống **chưa làm được** ở ngày so�
 
 - [ ] Xuất dữ liệu trao cho đơn vị và xoá trọn một đơn vị khi chấm dứt (Điều 5)
 - [x] Xoá tài khoản cán bộ đã nghỉ: bỏ họ tên khỏi dữ liệu đang dùng (Điều 2 khoản 5) - trang quản trị, nút Xoá sau khi khoá
+- [ ] Kho cũ sau khi khôi phục tự xoá sạch sau 30 ngày (PLAN TT8)
 - [ ] Máy chủ production, khoá sao lưu và khoá tệp production (việc 👤)
 - [ ] Trả lời xong `CAN-CU-DON-VI.md` mục 4

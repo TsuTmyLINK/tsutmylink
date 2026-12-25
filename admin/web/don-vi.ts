@@ -525,7 +525,8 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
 const NHAT_KY_TRANG = 100;
 
 function phanNhatKy(tq: TongQuan): HTMLElement {
-  const ten = new Map(tq.tai_khoan.map((t) => [chu(t.tai_khoan['id']), chu(t.tai_khoan['ho_ten'])]));
+  // Người đã xoá cùng mang một tên thay ⇒ kèm đuôi mã để phân biệt.
+  const ten = new Map(tq.tai_khoan.map(({ tai_khoan: t }) => [chu(t['id']), typeof t['xoa_luc'] === 'number' ? `${chu(t['ho_ten'])} (${chu(t['id']).slice(-6)})` : chu(t['ho_ten'])]));
   const chon = el('select', { 'aria-label': 'Người thực hiện' }, el('option', { value: '' }, 'Mọi người'), ...Array.from(ten, ([id, t]) => el('option', { value: id }, t)));
   const noi = el('div', {});
   // Dòng mới nhất trước; `truoc` = seq nhỏ nhất đang hiện.

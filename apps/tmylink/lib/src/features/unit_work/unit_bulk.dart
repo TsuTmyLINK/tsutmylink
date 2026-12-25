@@ -214,9 +214,13 @@ class UnitBulkBar extends StatelessWidget {
       ],
     }..removeWhere((_, docs) => docs.isEmpty);
     // Đôn đốc: hộp nhận cả văn bản không gửi được để nói rõ bị bỏ qua.
-    void run(UnitAction a) => unawaited(
-      a == UnitAction.nudge ? runUnitBulkNudge(context, c, snap, picked) : runUnitBulk(context, c, snap, a, able[a]!),
-    );
+    void run(UnitAction a) {
+      if (a == UnitAction.nudge) return unawaited(runUnitBulkNudge(context, c, snap, picked));
+      // Menu đang mở mà đồng bộ tới thì việc vừa chọn có thể không còn áp dụng được.
+      final docs = able[a];
+      if (docs != null) unawaited(runUnitBulk(context, c, snap, a, docs));
+    }
+
     String label(UnitAction a) => l.uwBulkButton(unitActionName(l, a.command), able[a]!.length);
     // Máy hẹp: hiện hai việc hay dùng nhất, phần còn lại vào menu để thanh nút không che danh sách.
     final narrow = MediaQuery.sizeOf(context).width < 600;
