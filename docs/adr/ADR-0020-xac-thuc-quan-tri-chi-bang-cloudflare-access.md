@@ -53,7 +53,9 @@ khác). Bù bằng:
    `can-xac-thuc-lai` (đóng khi lỗi; danh sách nhạy GIAO với danh sách thường cũng đóng); (b) thao tác nhạy CHỈ đăng ký dưới `/nhay/api/`, và mỗi hàm xử lý nhạy tự gọi lại kiểm (a) - lớp thứ hai nếu
    bảng định tuyến sai. Một tiền tố duy nhất nên danh sách ở Access không lệch được với danh sách trong mã. Web nhận `can-xac-thuc-lai` ⇒ mở
    `/nhay/xac-nhan?ve=<đường nội bộ>` ở cấp trang (Access chặn, đăng nhập lại IdP, Worker chuyển về trang nội bộ theo mẫu chặt - không `//`, `\`,
-   scheme, ký tự điều khiển, `/api`, `/nhay`; chỉ hiện lại trang, không tự thi hành thao tác). Worker chỉ đọc header `Cf-Access-Jwt-Assertion`,
+   scheme, ký tự điều khiển, `/api`, `/nhay`; chỉ hiện lại trang, không tự thi hành thao tác). *Cập nhật 26/12/2026 (CN1, `BG-0028`)*: trang
+   xác nhận mở ở THẺ MỚI (`ve=/da-dang-nhap`), thẻ đang làm đứng nguyên nên không mất nội dung đã nhập; thẻ cũ kiểm lại `/nhay/api/con-han`, trong đó
+   mã tài khoản phải trùng người đang hiện trên trang, và người dùng tự bấm gửi. Worker chỉ đọc header `Cf-Access-Jwt-Assertion`,
    không đọc cookie. **Tập đường nhạy**: mọi ghi `tai_khoan.*` trừ đổi tên; `he_thong.*`; `de_nghi.duyet/thuc_hien/huy`; `danh_ba.phat_hanh/
    khoi_phuc/duyet/huy_yeu_cau/ban_hong/dong_bang` và gỡ đóng băng. Soạn nháp (`danh_ba.sua`) ở đường thường. Dự phòng nếu hai ứng dụng cùng host
    ghi đè cookie `CF_Authorization` gây đăng nhập lặp: tách đường nhạy sang hostname riêng (thêm vào danh sách `Origin` hợp lệ). Đây là "xác thực lại"

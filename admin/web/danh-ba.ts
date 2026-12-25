@@ -1,7 +1,7 @@
 // Màn soạn nháp Danh bạ hệ thống (QT3): nhóm + mục, tìm không dấu, sửa trong hộp thoại, sắp thứ tự (kéo hoặc nút), xem trước,
 // khôi phục mục đã xoá. Chỉ dựng DOM bằng API an toàn. Quyền và kiểm liên kết do máy chủ quyết; ẩn nút ở đây chỉ để gọn giao diện.
 import { bieuTuong, TEN_BIEU_TUONG_NHOM } from './bieu-tuong';
-import { baoLoi, baoXong, el, nut, them, thongDiepLoi } from './dom';
+import { baoLoi, baoXong, duO, el, nut, them, thongDiepLoi } from './dom';
 import { goi } from './goi-api';
 
 interface Nhom {
@@ -73,7 +73,7 @@ function tenMien(url: string): string {
 }
 
 // Hộp thoại có biểu mẫu: lỗi lưu hiện NGAY TRONG hộp và hộp không đóng, để không mất nội dung vừa gõ.
-function hopBieuMau(tieuDe: string, truong: Node[], luu: () => Promise<void>): void {
+function hopBieuMau(tieuDe: string, truong: Node[], du: () => boolean, luu: () => Promise<void>): void {
   const loi = el('p', { role: 'alert', class: 'loi' });
   const hop = el('dialog', { 'aria-label': tieuDe });
   const nutLuu = el('button', { type: 'submit', class: 'chinh' }, 'Lưu nháp');
@@ -87,6 +87,7 @@ function hopBieuMau(tieuDe: string, truong: Node[], luu: () => Promise<void>): v
   );
   bieuMau.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (!du()) return;
     nutLuu.disabled = true;
     loi.textContent = '';
     luu()
@@ -161,7 +162,7 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
     const ten = el('input', { value: g?.ten ?? '', maxlength: '200' });
     const bt = el('input', { value: g?.bieu_tuong ?? '', maxlength: '100', placeholder: 'ví dụ: local_hospital', list: 'ds-bieu-tuong' });
     const goiY = el('datalist', { id: 'ds-bieu-tuong' }, ...TEN_BIEU_TUONG_NHOM.map((t) => el('option', { value: t })));
-    hopBieuMau(g ? 'Sửa nhóm' : 'Thêm nhóm', [el('label', {}, 'Tên nhóm', ten), el('label', {}, 'Biểu tượng (tên Material, có thể để trống)', bt, goiY)], async () => {
+    hopBieuMau(g ? 'Sửa nhóm' : 'Thêm nhóm', [el('label', {}, 'Tên nhóm', ten), el('label', {}, 'Biểu tượng (tên Material, có thể để trống)', bt, goiY)], () => duO([ten, 'Nhập tên nhóm.']), async () => {
       const than = { ten: ten.value, bieu_tuong: bt.value.trim() };
       await goi('POST', g ? `/api/danh-ba/nhom/${g.id}` : '/api/danh-ba/nhom', g ? { ...than, phien_ban: g.phien_ban } : than);
       await taiLai();
@@ -190,6 +191,7 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
         el('label', { class: 'chon' }, sso, 'Đăng nhập qua SSO'),
         el('label', { class: 'chon' }, an, 'Ẩn (không đưa vào bản phát)'),
       ],
+      () => duO([ten, 'Nhập tên.'], [url, 'Nhập địa chỉ.']),
       async () => {
         const than = {
           nhom: nhom.value || null,

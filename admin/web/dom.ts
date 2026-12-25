@@ -10,8 +10,10 @@ const THONG_BAO: Readonly<Record<string, string>> = {
   'hanh-dong-da-doi': 'Nội dung vừa thay đổi sau khi bạn xem. Tải lại rồi làm lại.',
   'bam-hanh-dong': 'Thiếu thông tin xác nhận thao tác. Tải lại trang rồi làm lại.',
   'csrf': 'Yêu cầu bị chặn (không đúng nguồn). Tải lại trang.',
-  'dang-chuyen-xac-nhan': 'Đang chuyển sang đăng nhập lại cho thao tác nhạy...',
-  'dang-chuyen-dang-nhap': 'Phiên đã hết, đang tải lại trang...',
+  'chua-dang-nhap-lai': 'CHƯA làm gì vì bạn chưa đăng nhập lại. Nội dung đã nhập còn nguyên, bấm lại khi sẵn sàng.',
+  'nguoi-khac': 'Bạn vừa đăng nhập bằng tài khoản khác với tài khoản đang mở trang này. Chưa làm gì. Tải lại trang rồi làm lại.',
+  'khong-ket-noi': 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.',
+  'mat-mang': 'Mất kết nối giữa chừng, CHƯA RÕ máy chủ đã làm hay chưa. Tải lại trang xem kết quả trước khi bấm lại.',
   'tham-so': 'Bộ lọc không hợp lệ. Xem lại ngày đã nhập.',
   'khong-du-quyen': 'Bạn không có quyền làm việc này.',
   'qua-nhieu-lan': 'Thử quá nhiều lần, hãy đợi vài phút.',
@@ -91,11 +93,24 @@ const THONG_BAO: Readonly<Record<string, string>> = {
 // Hộp thoại nhập lý do (thao tác nhạy luôn kèm lý do bằng chữ - L6).
 export function hoiLyDo(tieuDe: string): Promise<string | null> {
   return new Promise((xong) => {
-    const o = el('textarea', { rows: '3', maxlength: '500', required: true, 'aria-label': 'Lý do' });
-    const hop = el('dialog', { 'aria-labelledby': 'tieu-de-hop' }, el('h2', { id: 'tieu-de-hop' }, tieuDe), el('label', {}, 'Lý do (ghi vĩnh viễn vào nhật ký, không gõ họ tên cán bộ)', o));
+    const o = el('textarea', { rows: '3', maxlength: '500', 'aria-label': 'Lý do', 'aria-required': 'true' });
     const huy = el('button', { type: 'button', onclick: () => { hop.close(''); } }, 'Huỷ');
-    const dongY = el('button', { type: 'button', class: 'chinh', onclick: () => { hop.close(o.value.trim().length >= 3 ? 'ok' : ''); } }, 'Xác nhận');
-    them(hop, el('div', { class: 'hang' }, huy, dongY));
+    const bieuMau = el(
+      'form',
+      { novalidate: true },
+      el('h2', { id: 'tieu-de-hop' }, tieuDe),
+      el('label', {}, 'Lý do, ít nhất 3 ký tự (ghi vĩnh viễn vào nhật ký, không gõ họ tên cán bộ)', o),
+      el('div', { class: 'hang' }, huy, el('button', { type: 'submit', class: 'chinh' }, 'Xác nhận')),
+    );
+    const hop = el('dialog', { 'aria-labelledby': 'tieu-de-hop' }, bieuMau);
+    bieuMau.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (o.value.trim().length < 3) {
+        baoO(o, 'Chưa gửi: lý do cần ít nhất 3 ký tự.');
+        return;
+      }
+      hop.close('ok');
+    });
     hop.addEventListener('close', () => {
       hop.remove();
       xong(hop.returnValue === 'ok' ? o.value.trim() : null);
@@ -104,6 +119,41 @@ export function hoiLyDo(tieuDe: string): Promise<string | null> {
     hop.showModal();
     o.focus();
   });
+}
+
+// ---------- Lỗi tại ô nhập ----------
+
+type ONhap = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+let soLoi = 0;
+
+// Câu lỗi ngay dưới ô, tự mất khi người dùng sửa ô đó.
+export function baoO(o: ONhap, cau: string): void {
+  const cu = document.getElementById(o.getAttribute('aria-describedby') ?? '');
+  if (o.getAttribute('aria-invalid') === 'true' && cu) cu.textContent = cau;
+  else {
+    const p = el('span', { class: 'loi loi-o', role: 'alert', id: `loi-o-${String(++soLoi)}` }, cau);
+    o.parentNode?.insertBefore(p, o.nextSibling);
+    o.setAttribute('aria-invalid', 'true');
+    o.setAttribute('aria-describedby', p.id);
+    const bo = () => {
+      p.remove();
+      o.removeAttribute('aria-invalid');
+      o.removeAttribute('aria-describedby');
+      o.removeEventListener('input', bo);
+      o.removeEventListener('change', bo);
+    };
+    o.addEventListener('input', bo);
+    o.addEventListener('change', bo);
+  }
+  o.focus();
+}
+
+// Mọi ô trống đều được báo; con trỏ về ô trống đầu tiên. true ⇒ đủ.
+export function duO(...ds: [ONhap, string][]): boolean {
+  const thieu = ds.filter(([o]) => o.value.trim() === '');
+  for (const [o, cau] of thieu) baoO(o, cau);
+  thieu[0]?.[0].focus();
+  return thieu.length === 0;
 }
 
 let khiHetPhien: () => void = () => undefined;
@@ -144,25 +194,58 @@ export const thongDiepMa = (ma: string): string => THONG_BAO[ma] ?? `Lỗi: ${ma
 
 export const thongDiepLoi = (e: unknown): string => thongDiepMa(e instanceof LoiGoi ? e.ma : '');
 
+// Chỗ người dùng đang nhìn: hộp thoại đang mở trên cùng, không có thì dải thông báo (dính đầu màn hình khi cuộn).
+function noiBao(): HTMLElement | null {
+  const hop = Array.from(document.querySelectorAll<HTMLElement>('dialog[open]')).at(-1);
+  if (!hop) return document.getElementById('thong-bao');
+  const co = hop.querySelector<HTMLElement>('.bao-hop');
+  if (co) return co;
+  const p = el('p', { class: 'bao-hop', role: 'status', 'aria-live': 'polite' });
+  them(hop, p);
+  return p;
+}
+
+function ghiBao(tb: HTMLElement | null, s: string, loi: boolean): void {
+  if (!tb) return;
+  tb.textContent = s;
+  tb.classList.toggle('la-loi', loi);
+}
+
 export function baoLoi(e: unknown): void {
-  const tb = document.getElementById('thong-bao');
-  if (tb) tb.textContent = thongDiepLoi(e);
+  ghiBao(noiBao(), thongDiepLoi(e), true);
   if (e instanceof LoiGoi && (e.ma === 'chua-duoc-cap-vai-tro' || e.ma === 'tai-khoan-khoa')) khiHetPhien();
 }
 
 export function baoXong(s: string): void {
-  const tb = document.getElementById('thong-bao');
-  if (tb) tb.textContent = s;
+  ghiBao(document.getElementById('thong-bao'), s, false);
+}
+
+// Việc chưa làm được vì dữ liệu nhập (không gắn được vào một ô cụ thể).
+export function baoChua(s: string): void {
+  ghiBao(noiBao(), s, true);
+}
+
+const DANG_GUI = 'Đang gửi, vui lòng đợi...';
+
+// Gọi khi bắt đầu gửi thao tác ghi; trả về hàm dọn (chỉ xoá đúng câu của mình).
+export function hienDangGui(): () => void {
+  const tb = noiBao();
+  ghiBao(tb, DANG_GUI, false);
+  return () => {
+    if (tb?.textContent === DANG_GUI) tb.textContent = '';
+  };
 }
 
 export function nut(nhan: string, viec: () => Promise<void>, nguyHiem = false): HTMLButtonElement {
   const b = el('button', { type: 'button', ...(nguyHiem ? { class: 'nguy-hiem' } : {}) }, nhan);
   b.addEventListener('click', () => {
     b.disabled = true;
+    b.setAttribute('aria-busy', 'true');
     viec()
       .catch(baoLoi)
       .finally(() => {
         b.disabled = false;
+        b.removeAttribute('aria-busy');
       });
   });
   return b;

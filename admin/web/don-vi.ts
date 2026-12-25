@@ -2,7 +2,7 @@
 // khoản, cấp mã kích hoạt (mã 12 ký tự + QR, hiện MỘT lần), gắn quản trị viên (chu), khôi phục từ bản sao lưu đã giải mã (chu), nhật ký đơn vị.
 // Chỉ dựng DOM bằng API an toàn; QR vẽ bằng SVG dựng từ ma trận điểm (không innerHTML, chạy dưới CSP hiện có). Máy chủ là nơi quyết quyền.
 import { encode } from 'uqr';
-import { bang, baoLoi, baoXong, chu, el, nut, them, type O } from './dom';
+import { bang, baoChua, baoLoi, baoO, chu, duO, el, nut, them, type O } from './dom';
 import { BAN_TOI_DA, docTomTat } from './ban-sao-luu';
 import { NGAY_LE_TOI_DA, docNgayLe, hienNgayLe } from './ngay-le';
 import { goi, goiNhay, goiNhayTep, hoiLyDoNhay } from './goi-api';
@@ -186,22 +186,29 @@ function bieuMauTk(tq: TongQuan, bc: BoiCanh, hienTai: O | null): HTMLDialogElem
         return Promise.resolve();
       }),
       nut(hienTai ? 'Lưu' : 'Tạo tài khoản', async () => {
+        if (!duO([hoTen, 'Nhập họ tên.'])) return;
         if (vai.value === 'lanh_dao' && pt.toan() === pt.gia().length > 0) {
           loiPv.textContent = 'Lãnh đạo: chọn "Toàn đơn vị" hoặc ít nhất một bộ phận phụ trách, không chọn cả hai.';
           return;
         }
-        h.close();
+        loiPv.textContent = '';
+        // Hộp chỉ đóng khi máy chủ đã làm xong: huỷ hoặc lỗi thì nội dung vừa nhập còn nguyên.
         const tt = { ho_ten: hoTen.value.trim(), chuc_vu: chucVu.value.trim(), bo_phan: boPhan.value || null, vai_tro: vai.value, phu_trach: pt.gia() };
         const phamVi = vai.value === 'lanh_dao' && pt.toan() ? ' - thấy TOÀN BỘ văn bản của đơn vị' : '';
         if (hienTai) {
           // Chỉ gửi trường đã đổi (máy chủ từ chối lệnh sửa rỗng).
           const thay: Record<string, unknown> = {};
           for (const [k, v] of Object.entries(tt)) if (JSON.stringify(v) !== JSON.stringify(hienTai[k] ?? (k === 'phu_trach' ? [] : k === 'bo_phan' ? null : ''))) thay[k] = v;
-          if (Object.keys(thay).length === 0) return;
+          if (Object.keys(thay).length === 0) {
+            baoChua('Chưa có gì thay đổi để lưu.');
+            return;
+          }
           if ((await lenh(dv, { loai: 'sua_tai_khoan', id: chu(hienTai['id']), thay }, `Sửa tài khoản ${chu(hienTai['ho_ten'])}${phamVi}`)) === null) return;
+          h.close();
           await bc.taiLai('Đã sửa tài khoản.');
         } else {
           if ((await lenh(dv, { loai: 'tao_tai_khoan', ...tt }, `Tạo tài khoản ${tt.ho_ten} (${VAI_TRO_DV[tt.vai_tro] ?? tt.vai_tro})${phamVi}`)) === null) return;
+          h.close();
           await bc.taiLai('Đã tạo tài khoản. Bấm "Cấp mã" để kích hoạt thiết bị đầu tiên.');
         }
       }),
@@ -237,13 +244,17 @@ function phanBoPhan(tq: TongQuan, bc: BoiCanh): HTMLElement {
             el(
               'div',
               { class: 'hang' },
-              nut('Đổi tên', () => coCau({ thao_tac: 'doi_ten', id: b.id, ten: o.value }, 'Đã đổi tên bộ phận.')),
+              nut('Đổi tên', async () => {
+                if (duO([o, 'Nhập tên bộ phận.'])) await coCau({ thao_tac: 'doi_ten', id: b.id, ten: o.value }, 'Đã đổi tên bộ phận.');
+              }),
               ...(conNguoi(b.id) ? [] : [nut('Xoá', () => coCau({ thao_tac: 'xoa', id: b.id }, 'Đã xoá bộ phận.'), true)]),
             ),
           ];
         }),
     ),
-    el('div', { class: 'hang' }, el('label', {}, 'Bộ phận mới ', ten), nut('Thêm bộ phận', () => coCau({ thao_tac: 'them', ten: ten.value }, 'Đã thêm bộ phận.'))),
+    el('div', { class: 'hang' }, el('label', {}, 'Bộ phận mới ', ten), nut('Thêm bộ phận', async () => {
+      if (duO([ten, 'Nhập tên bộ phận.'])) await coCau({ thao_tac: 'them', ten: ten.value }, 'Đã thêm bộ phận.');
+    })),
   );
 }
 
@@ -278,10 +289,10 @@ function phanNhac(tq: TongQuan, bc: BoiCanh): HTMLElement {
     nut('Lưu lịch nhắc', async () => {
       const ngayLe = docNgayLe(le.value);
       const ngayNghi = nghi.filter((t) => t.o.checked).map((t) => t.n);
-      if (ngayLe.sai !== null) baoXong(`Chưa lưu. Ngày lễ không đọc được: "${ngayLe.sai}". Ghi dạng ngày/tháng/năm.`);
-      else if (ngayLe.ngay.length > NGAY_LE_TOI_DA) baoXong(`Chưa lưu. Tối đa ${String(NGAY_LE_TOI_DA)} ngày lễ, bỏ bớt các năm đã qua.`);
-      else if (ngayNghi.length === THU.length) baoXong('Chưa lưu. Phải có ít nhất một ngày làm việc trong tuần.');
-      else if (gio.value === '') baoXong('Chưa lưu. Cần nhập giờ nhắc.');
+      if (ngayLe.sai !== null) baoO(le, `Chưa lưu. Ngày lễ không đọc được: "${ngayLe.sai}". Ghi dạng ngày/tháng/năm.`);
+      else if (ngayLe.ngay.length > NGAY_LE_TOI_DA) baoO(le, `Chưa lưu. Tối đa ${String(NGAY_LE_TOI_DA)} ngày lễ, bỏ bớt các năm đã qua.`);
+      else if (ngayNghi.length === THU.length) baoChua('Chưa lưu. Phải có ít nhất một ngày làm việc trong tuần.');
+      else if (gio.value === '') baoO(gio, 'Chưa lưu. Cần nhập giờ nhắc.');
       else {
         const than = {
           version: tq.don_vi.version,
@@ -485,20 +496,20 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
       async () => {
         const f = tep.files?.[0];
         if (!f) {
-          baoXong('Chưa chọn tệp.');
+          baoO(tep, 'Chưa chọn tệp.');
           return;
         }
         if (f.size > BAN_TOI_DA) {
-          baoXong('Tệp quá 95 MiB.');
+          baoO(tep, 'Tệp quá 95 MiB.');
           return;
         }
         const ban = await docTomTat(f);
         if (ban === null) {
-          baoXong('Tệp không phải bản sao lưu đã giải mã (chạy age -d trước, giữ nguyên đuôi .gz).');
+          baoO(tep, 'Tệp không phải bản sao lưu đã giải mã (chạy age -d trước, giữ nguyên đuôi .gz).');
           return;
         }
         if (ban.don_vi !== dv) {
-          baoXong('Bản sao lưu này của đơn vị khác.');
+          baoO(tep, 'Bản sao lưu này của đơn vị khác.');
           return;
         }
         const bam = ban.bam;
@@ -577,7 +588,7 @@ function phanNgung(tq: TongQuan, bc: BoiCanh): HTMLElement {
       async () => {
         const go = ten.value.normalize('NFC').trim();
         if (go !== tq.don_vi.ten.trim()) {
-          baoXong('Tên gõ lại chưa khớp tên đơn vị.');
+          baoO(ten, 'Chưa ngừng: tên gõ lại chưa khớp tên đơn vị.');
           return;
         }
         await gui('ngung', 'don_vi.ngung', `NGỪNG sử dụng ${tq.don_vi.ten}: mọi máy của đơn vị xoá dữ liệu ngay`, 'Đã ngừng đơn vị.', { ten: go });
@@ -651,6 +662,7 @@ function phanTaoDonVi(bc: BoiCanh): HTMLElement {
     el('label', {}, 'Bộ phận (mỗi dòng một tên) ', bp),
     el('div', { class: 'hang' }, el('label', {}, 'Quản trị đơn vị: họ tên ', hoTen), el('label', {}, 'Chức vụ ', chucVu)),
     nut('Tạo đơn vị', async () => {
+      if (!duO([ten, 'Nhập tên đơn vị.'], [hoTen, 'Nhập họ tên quản trị đơn vị.'])) return;
       const k: KhoiTaoGui = {
         ten: ten.value.trim(),
         bo_phan: bp.value
@@ -659,12 +671,25 @@ function phanTaoDonVi(bc: BoiCanh): HTMLElement {
           .filter((s) => s !== ''),
         quan_tri: { ho_ten: hoTen.value.trim(), chuc_vu: chucVu.value.trim() },
       };
+      if (new Set(k.bo_phan).size !== k.bo_phan.length) {
+        baoO(bp, 'Có tên bộ phận bị trùng, mỗi dòng một tên khác nhau.');
+        return;
+      }
+      if (k.bo_phan.length > 100) {
+        baoO(bp, 'Tối đa 100 bộ phận.');
+        return;
+      }
+      if (k.bo_phan.some((s) => s.length > 200)) {
+        baoO(bp, 'Mỗi tên bộ phận tối đa 200 ký tự.');
+        return;
+      }
       const ly = await hoiLyDoNhay(`Tạo đơn vị ${k.ten} (${String(k.bo_phan.length)} bộ phận, quản trị: ${k.quan_tri.ho_ten})`);
       if (!ly) return;
       const r = await goiNhay('/api/don-vi', { ...k, ly_do: ly }, { loai: 'don_vi.tao', doi_tuong: 'moi', noi_dung: noiDungTao(k) });
       kiemKiemToan(r.j);
       dvChon = chu(r.j['id']);
-      await bc.taiLai('Đã tạo đơn vị. Cấp mã kích hoạt cho tài khoản quản trị đơn vị ở bảng Tài khoản.');
+      await bc.taiLai(`Đã tạo đơn vị ${k.ten}. Cấp mã kích hoạt cho tài khoản quản trị đơn vị ở bảng Tài khoản.`);
+      window.scrollTo(0, 0);
     }),
   );
 }

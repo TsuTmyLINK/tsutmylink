@@ -115,7 +115,7 @@ paths:
 
   # ----- QT2b: đường NHẠY (ứng dụng Access thứ hai, xem securitySchemes.nhay). Mọi POST có `ly_do` + `bam_hanh_dong` -----
   /nhay/api/con-han:
-    get: { summary: "Phiên nhạy còn hạn (giao diện gọi trước hộp thoại thao tác nhạy)", security: [{ nhay: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "403": { $ref: '#/components/responses/Loi' } } }
+    get: { summary: "Phiên nhạy còn hạn, kèm `tai_khoan` = mã tài khoản của phiên nhạy (giao diện gọi trước hộp thoại thao tác nhạy)", security: [{ nhay: [] }], responses: { "200": { $ref: '#/components/responses/Ok' }, "403": { $ref: '#/components/responses/Loi' } } }
   /nhay/api/tai-khoan:
     post:
       summary: "Thêm tài khoản {email, ten, vai_tro, ly_do} - băm (tai_khoan.moi, moi, {email, vai_tro}); vai trò THẤP hơn mình, không bao giờ `chu`; hiệu lực ngay. Hai người đang bật + vai trò phát hành ⇒ tạo ở trạng thái khoá + đề nghị mở khoá (202)"

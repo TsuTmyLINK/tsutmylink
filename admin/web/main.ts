@@ -5,8 +5,9 @@
 import { phanDanhBa } from './danh-ba';
 import { phanDonVi } from './don-vi';
 import { phanPhatHanh } from './phat-hanh';
-import { bang, chu, ngay, baoLoi, baoXong, datKhiHetPhien, el, nut, them, type O } from './dom';
-import { goi, goiNhay, hoiLyDoNhay, LoiGoi } from './goi-api';
+import { bang, chu, duO, ngay, baoLoi, baoXong, datKhiHetPhien, el, nut, them, type O } from './dom';
+import { TRANG_XONG, trangXong } from './dang-nhap-lai';
+import { datNguoiDangXem, goi, goiNhay, hoiLyDoNhay, LoiGoi } from './goi-api';
 import { bieuTuong } from './bieu-tuong';
 import { phanKiemToan } from './nhat-ky';
 import { phanTongQuan } from './tong-quan';
@@ -79,9 +80,9 @@ function phanCuaToi(toi: Toi): HTMLElement {
 }
 
 async function ketQuaGiam(r: { status: number; j: O }, xong: string): Promise<void> {
-  if (r.status === 202) baoXong('Đã tạo đề nghị, chờ người phát hành khác duyệt và đủ 24 giờ.');
-  else baoXong(xong);
-  await moTrang(false);
+  // Báo SAU khi vẽ lại: vẽ lại thay cả dải thông báo.
+  await moTrang();
+  baoXong(r.status === 202 ? 'Đã tạo đề nghị, chờ người phát hành khác duyệt và đủ 24 giờ.' : xong);
 }
 
 // Chi tiết một tài khoản thấp hơn: đổi tên, đổi email.
@@ -91,7 +92,7 @@ async function moChiTiet(id: string): Promise<void> {
   const ten = el('input', { value: chu(t['ten']), maxlength: '80' });
   const email = el('input', { type: 'email', value: chu(t['email']), maxlength: '254' });
   const hop = el('dialog', { 'aria-label': `Chi tiết ${chu(t['email'])}` });
-  // Đóng hộp trước khi làm: thông báo kết quả/lỗi nằm ở trang chính, phía sau hộp thoại.
+  // Hộp chỉ đóng khi máy chủ đã làm xong: huỷ hoặc lỗi thì báo ngay trong hộp, nội dung vừa nhập còn nguyên.
   them(
     hop,
     el('h2', {}, `${chu(t['ten'])} · ${chu(t['email'])}`),
@@ -100,8 +101,10 @@ async function moChiTiet(id: string): Promise<void> {
       { class: 'hang' },
       el('label', {}, 'Tên ', ten),
       nut('Lưu tên', async () => {
+        if (!duO([ten, 'Nhập tên.'])) return;
+        const kq = await goi('POST', `/api/tai-khoan/${id}`, { ten: ten.value });
         hop.close();
-        await ketQuaGiam(await goi('POST', `/api/tai-khoan/${id}`, { ten: ten.value }), 'Đã đổi tên.');
+        await ketQuaGiam(kq, 'Đã đổi tên.');
       }),
     ),
     el(
@@ -109,11 +112,13 @@ async function moChiTiet(id: string): Promise<void> {
       { class: 'hang' },
       el('label', {}, 'Email ', email),
       nut('Đổi email', async () => {
-        hop.close();
+        if (!duO([email, 'Nhập email.'])) return;
         const moi = email.value.trim().toLowerCase();
         const ly = await hoiLyDoNhay(`Đổi email ${chu(t['email'])} thành ${moi} (nhớ đổi cả trong policy Access)`);
         if (!ly) return;
-        await ketQuaGiam(await goiNhay(`/api/tai-khoan/${id}/email`, { email: moi, ly_do: ly }, { loai: 'tai_khoan.doi_email', doi_tuong: id, noi_dung: { email: moi } }), 'Đã đổi email.');
+        const kq = await goiNhay(`/api/tai-khoan/${id}/email`, { email: moi, ly_do: ly }, { loai: 'tai_khoan.doi_email', doi_tuong: id, noi_dung: { email: moi } });
+        hop.close();
+        await ketQuaGiam(kq, 'Đã đổi email.');
       }),
     ),
     nut('Đóng', () => {
@@ -192,13 +197,15 @@ async function phanTaiKhoan(toi: Toi): Promise<HTMLElement> {
       el('label', {}, 'Tên ', ten),
       el('label', {}, 'Vai trò ', vai),
       nut('Thêm', async () => {
+        if (!duO([email, 'Nhập email.'], [ten, 'Nhập tên hiển thị.'])) return;
         const e = email.value.trim().toLowerCase();
         const v = vai.value;
         const ly = await hoiLyDoNhay(`Thêm ${e} (${VAI_TRO[v] ?? v})`);
         if (!ly) return;
         const kq = await goiNhay('/api/tai-khoan', { email: e, ten: ten.value, vai_tro: v, ly_do: ly }, { loai: 'tai_khoan.moi', doi_tuong: 'moi', noi_dung: { email: e, vai_tro: v } });
-        baoXong(kq.status === 202 ? 'Đã thêm ở trạng thái khoá; cần người phát hành khác duyệt mở khoá (luật hai người).' : 'Đã thêm. Nhớ thêm email vào policy Access.');
-        await moTrang(false);
+        const tb = kq.status === 202 ? 'Đã thêm ở trạng thái khoá; cần người phát hành khác duyệt mở khoá (luật hai người).' : 'Đã thêm. Nhớ thêm email vào policy Access.';
+        await moTrang();
+        baoXong(tb);
       }),
     ),
   );
@@ -260,6 +267,7 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
                   if (!ly) return;
                   await goiNhay(`/api/de-nghi/${id}/duyet`, { ly_do: ly }, { loai: 'de_nghi.duyet', doi_tuong: id, noi_dung: nd });
                   await moTrang();
+                  baoXong('Đã duyệt đề nghị.');
                 }),
               );
             if (d['trang_thai'] === 'da_duyet' && d['boi'] === toi.tai_khoan.id)
@@ -270,6 +278,7 @@ async function phanDeNghi(toi: Toi): Promise<HTMLElement> {
               nut('Huỷ', async () => {
                 await goiNhay(`/api/de-nghi/${id}/huy`, {}, { loai: 'de_nghi.huy', doi_tuong: id, noi_dung: nd });
                 await moTrang();
+                baoXong('Đã huỷ đề nghị.');
               }),
             );
             return [moTaDeNghi(d), chu(d['boi_ten']), chu(d['ly_do']), d['trang_thai'] === 'da_duyet' ? 'Đã duyệt' : 'Chờ duyệt', ngay(d['thuc_hien_tu']), ngay(d['het_han']), nutDs];
@@ -342,12 +351,13 @@ function thanhTab(ds: [Tab, string][], chon: (t: Tab) => void): HTMLElement {
   return thanh;
 }
 
-async function moTrang(xoaThongBao = true): Promise<void> {
+async function moTrang(): Promise<void> {
   const luot = ++luotVe;
   let toi: Toi;
   try {
     const r = await goi('GET', '/api/toi');
     toi = r.j as unknown as Toi;
+    datNguoiDangXem(toi.tai_khoan.id);
   } catch (e) {
     if (luot !== luotVe) return;
     if (e instanceof LoiGoi && e.status === 403) {
@@ -373,7 +383,6 @@ async function moTrang(xoaThongBao = true): Promise<void> {
     return [el('p', { role: 'alert' }, 'Không tải được phần này. Các tab khác vẫn dùng được; bấm lại tab để thử lại.')];
   });
   if (luot !== luotVe) return;
-  const cu = document.getElementById('thong-bao')?.textContent ?? '';
   const giuFocus = document.activeElement?.getAttribute('role') === 'tab';
   // Đăng xuất = đăng xuất Cloudflare Access (không còn phiên riêng của trang).
   const ra = el('a', { href: '/cdn-cgi/access/logout' }, 'Đăng xuất');
@@ -394,8 +403,8 @@ async function moTrang(xoaThongBao = true): Promise<void> {
   );
   if (giuFocus) document.getElementById(`tab-${tab}`)?.focus();
   if (loiTai !== null) baoLoi(loiTai);
-  else if (!xoaThongBao) baoXong(cu);
 }
 
 datKhiHetPhien(() => void moTrang());
-void moTrang();
+if (location.pathname === TRANG_XONG) trangXong(goc);
+else void moTrang();

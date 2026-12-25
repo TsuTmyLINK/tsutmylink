@@ -1248,11 +1248,13 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 ### Phase CN1 - Sửa lỗi tạo đơn vị và mọi thao tác nhạy trên trang quản trị
 
-- [ ] Tái hiện trên staging với phiên nhạy đã hết hạn và với lý do ngắn; ghi nguyên nhân thật vào phiếu
-- [ ] Đăng nhập lại xong quay về đúng thẻ, biểu mẫu còn nguyên (chỉ giữ trong phiên trình duyệt, xoá sau khi gửi hoặc đăng xuất), có câu "Chưa tạo, kiểm tra rồi bấm lại". Không tự gửi lại thao tác
-- [ ] Hộp lý do: thiếu ký tự thì báo ngay tại ô, không đóng. Ô bắt buộc trống thì báo tại ô
-- [ ] Mọi thao tác có trạng thái đang gửi, khoá nút chống bấm đôi, và kết quả hiện ở chỗ người dùng đang nhìn; sau khi tạo thì đơn vị hiện ngay trong danh sách
-- [ ] Rà cùng lỗi ở mọi chỗ gọi `hoiLyDoNhay`, `goiNhay`, `goiNhayTep`; test cho từng đường
+- [x] Tái hiện với phiên nhạy đã hết hạn và với lý do ngắn (máy cục bộ, Chromium thật, máy chủ giả: staging cần người đăng nhập Access); nguyên nhân ở `BG-0028` mục Kết quả
+- [x] Đăng nhập lại ở thẻ MỚI, thẻ đang làm đứng nguyên nên biểu mẫu, tệp đã chọn, lý do còn đủ (không cất dữ liệu cá nhân ở đâu). Hết hạn đúng lúc gửi thì báo "CHƯA được gửi"
+      và chờ người dùng bấm, không tự gửi lại thao tác
+- [x] Hộp lý do: thiếu ký tự thì báo ngay tại ô, không đóng. Ô bắt buộc trống thì báo tại ô
+- [x] Mọi thao tác có trạng thái đang gửi, khoá nút chống bấm đôi, và kết quả hiện ở chỗ người dùng đang nhìn; tạo xong mở ngay đơn vị mới, danh sách có đơn vị đó
+- [x] Rà cùng lỗi ở mọi chỗ gọi `hoiLyDoNhay`, `goiNhay`, `goiNhayTep`; test cho từng đường
+- [ ] 👤 Duyệt lượt deploy trang quản trị rồi tạo "Đơn vị thử nghiệm" trên production
 
 **Nghiệm thu**: chủ dự án tạo được "Đơn vị thử nghiệm" trên production. **Mô hình**: Opus.
 
