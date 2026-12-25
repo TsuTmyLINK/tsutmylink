@@ -4879,8 +4879,14 @@ abstract class AppLocalizations {
   /// No description provided for @uwBulkNudgeSkipped.
   ///
   /// In vi, this message translates to:
-  /// **'Bỏ qua {count} văn bản: chưa có người chủ trì nhận được, hoặc người đó vừa được đôn đốc trong 60 phút qua.'**
+  /// **'Bỏ qua {count} văn bản: đã xong, chưa có người nhận phù hợp, hoặc người nhận vừa được đôn đốc trong 60 phút qua.'**
   String uwBulkNudgeSkipped(int count);
+
+  /// No description provided for @uwBulkNudgeResting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không gửi lại {count} lượt vì người nhận vừa được đôn đốc văn bản đó trong 60 phút qua.'**
+  String uwBulkNudgeResting(int count);
 
   /// No description provided for @uwBulkNudgeSupport.
   ///

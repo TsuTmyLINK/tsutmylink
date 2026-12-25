@@ -123,7 +123,7 @@ async function chiTietDonVi(n: NguPhien, dv: string): Promise<KetQua> {
   const api = cong(n);
   const tq = await rpc(() => api.tongQuan(tn, dv));
   const than: Record<string, unknown> = {
-    don_vi: { id: tq.don_vi.id, ten: tq.don_vi.ten, cau_hinh_nhac: tq.don_vi.cau_hinh_nhac },
+    don_vi: { id: tq.don_vi.id, ten: tq.don_vi.ten, cau_hinh_nhac: tq.don_vi.cau_hinh_nhac, version: tq.don_vi.version },
     ...(tq.tep ? { tep: { so: tq.tep.so, co: tq.tep.co, tran: tq.tep.tran } } : {}),
     bo_phan: tq.bo_phan,
     tai_khoan: tq.tai_khoan.map((t) => ({
@@ -212,12 +212,12 @@ async function suaCoCau(n: NguPhien, dv: string): Promise<KetQua> {
   return ok({ id: lenh['id'], ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt });
 }
 
-// Lịch nhắc việc: gửi trọn cấu hình, máy chủ đơn vị kiểm chặt từng trường. Kiểm toán ghi số ngày lễ thay vì cả danh sách.
+// Lịch nhắc việc: gửi trọn cấu hình kèm phiên bản đã thấy, máy chủ đơn vị kiểm chặt từng trường. Kiểm toán ghi số ngày lễ thay vì cả danh sách.
 async function suaNhac(n: NguPhien, dv: string): Promise<KetQua> {
   const tn = await tacNhan(n, dv, 'don_vi.sua');
   const api = cong(n);
-  const cau_hinh = docThan(n);
-  const kq = await rpc(() => api.lenh(tn, dv, { loai: 'cau_hinh_nhac', id: dv, cau_hinh }));
+  const { version, ...cau_hinh } = docThan(n);
+  const kq = await rpc(() => api.lenh(tn, dv, { loai: 'cau_hinh_nhac', id: dv, version, cau_hinh }));
   const { ngay_le, ...con } = cau_hinh;
   const kt = await ghiSauRpc(n, 'don_vi.nhac', `don_vi:${dv}`, { sau: { ...con, so_ngay_le: Array.isArray(ngay_le) ? ngay_le.length : 0 } });
   return ok({ ban_ghi: kq.ban_ghi ?? null, kiem_toan: kt });

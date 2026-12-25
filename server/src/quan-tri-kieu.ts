@@ -24,8 +24,8 @@ export type LenhQuanTri =
   | { loai: 'khoa_tai_khoan'; id: string; khoa: boolean }
   | { loai: 'cap_ma_kich_hoat'; id: string }
   | { loai: 'thu_hoi_thiet_bi'; id: string }
-  // `id` = mã đơn vị; thay TOÀN BỘ cấu hình.
-  | { loai: 'cau_hinh_nhac'; id: string; cau_hinh: CauHinhNhac };
+  // `id` = mã đơn vị; thay TOÀN BỘ cấu hình, nên đòi đúng phiên bản người sửa đã thấy.
+  | { loai: 'cau_hinh_nhac'; id: string; version: number; cau_hinh: CauHinhNhac };
 
 const sai = (m: string): never => {
   throw new LoiTruong('du_lieu_sai', m);
@@ -106,11 +106,13 @@ export function kiemLenhQuanTri(x: unknown): LenhQuanTri {
       if (typeof o['khoa'] !== 'boolean') return sai('khoa');
       return { loai: 'khoa_tai_khoan', id, khoa: o['khoa'] };
     case 'cau_hinh_nhac': {
-      chiCo(o, ['loai', 'id', 'cau_hinh']);
+      chiCo(o, ['loai', 'id', 'version', 'cau_hinh']);
+      const version = o['version'];
+      if (typeof version !== 'number' || !Number.isSafeInteger(version)) return sai('version');
       const ch = o['cau_hinh'];
       if (typeof ch !== 'object' || ch === null || Array.isArray(ch)) return sai('cau_hinh');
       chiCo(ch as Record<string, unknown>, COT_NHAC);
-      return { loai: 'cau_hinh_nhac', id, cau_hinh: kiemCauHinhNhac(ch as Record<string, unknown>) ?? sai('cau_hinh') };
+      return { loai: 'cau_hinh_nhac', id, version, cau_hinh: kiemCauHinhNhac(ch as Record<string, unknown>) ?? sai('cau_hinh') };
     }
     case 'cap_ma_kich_hoat':
     case 'thu_hoi_thiet_bi':

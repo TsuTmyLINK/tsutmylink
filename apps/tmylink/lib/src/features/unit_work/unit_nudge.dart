@@ -276,7 +276,8 @@ class _BulkNudgeDialog extends StatefulWidget {
 }
 
 class _BulkNudgeDialogState extends State<_BulkNudgeDialog> {
-  bool _support = false;
+  // Không văn bản nào còn người chủ trì nhận được ⇒ chọn sẵn người phối hợp, thay vì mở ra một hộp không gửi được gì.
+  late bool _support = !widget.docs.any((d) => widget.snap.bulkNudgeTargets(d, widget.now, support: false).isNotEmpty);
   final _message = TextEditingController();
 
   @override
@@ -293,6 +294,12 @@ class _BulkNudgeDialogState extends State<_BulkNudgeDialog> {
         .where((x) => x.isNotEmpty)
         .toList();
     final skipped = widget.docs.length - to.length;
+    var resting = 0;
+    for (final d in widget.docs) {
+      if (widget.snap.bulkNudgeTargets(d, widget.now, support: _support).isEmpty) continue;
+      resting += widget.snap.bulkNudgeResting(d, widget.now, support: _support);
+    }
+    final note = t.bodySmall?.copyWith(color: context.palette.textMuted);
     return AlertDialog(
       title: Text(l.uwNudgeTitle),
       content: SizedBox(
@@ -305,7 +312,11 @@ class _BulkNudgeDialogState extends State<_BulkNudgeDialog> {
               Text(l.uwBulkNudgeScope(to.expand((x) => x).toSet().length, to.length)),
               if (skipped > 0) ...[
                 const SizedBox(height: TsSpace.s1),
-                Text(l.uwBulkNudgeSkipped(skipped), style: t.bodySmall?.copyWith(color: context.palette.textMuted)),
+                Text(l.uwBulkNudgeSkipped(skipped), style: note),
+              ],
+              if (resting > 0) ...[
+                const SizedBox(height: TsSpace.s1),
+                Text(l.uwBulkNudgeResting(resting), style: note),
               ],
               CheckboxListTile(
                 key: const ValueKey('unit-bulk-nudge-support'),

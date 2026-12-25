@@ -30,7 +30,7 @@ export type TacNhan = { loai: 'he_thong'; id: string } | { loai: 'quan_tri'; tai
 export type BanGhi = Record<string, string | number | null | string[]>;
 
 export interface TongQuanDonVi {
-  don_vi: { id: string; ten: string; cau_hinh_nhac: string };
+  don_vi: { id: string; ten: string; cau_hinh_nhac: string; version: number };
   bo_phan: { id: string; ten: string; thu_tu: number; da_xoa: number }[];
   tai_khoan: { tai_khoan: BanGhi; thiet_bi: BanGhi[]; ma_cho: { het_han: number }[] }[];
   // Thiếu khi máy chủ đơn vị còn bản cũ (hai Worker deploy riêng).

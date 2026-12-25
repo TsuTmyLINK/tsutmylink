@@ -2801,7 +2801,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String uwBulkNudgeSkipped(int count) {
-    return 'Bỏ qua $count văn bản: chưa có người chủ trì nhận được, hoặc người đó vừa được đôn đốc trong 60 phút qua.';
+    return 'Bỏ qua $count văn bản: đã xong, chưa có người nhận phù hợp, hoặc người nhận vừa được đôn đốc trong 60 phút qua.';
+  }
+
+  @override
+  String uwBulkNudgeResting(int count) {
+    return 'Không gửi lại $count lượt vì người nhận vừa được đôn đốc văn bản đó trong 60 phút qua.';
   }
 
   @override

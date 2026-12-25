@@ -190,7 +190,8 @@ này trả `lenh_la`.
   `{"truoc_ngay": [3, 1], "gio": "07:30", "qua_han": "moi_ngay_lam_viec", "ngay_nghi": [6, 7], "ngay_le": [], "tong_hop_lanh_dao": true}`
   (`ngay_nghi` theo ISO: thứ hai = 1 ... chủ nhật = 7; `ngay_le` là danh sách `YYYY-MM-DD` đơn vị tự nhập; `truoc_ngay` ⊆ `[3, 1]`; `qua_han`
   `moi_ngay_lam_viec` | `khong`). Trường hỏng ⇒ dùng mặc định của trường đó (lịch không bao giờ dừng vì cấu hình sai; lúc ghi thì
-  kiểm chặt - lệnh quản trị `cau_hinh_nhac` `{id: mã đơn vị, cau_hinh: đủ sáu trường}`, thay trọn cấu hình, sai một trường ⇒ `du_lieu_sai`). Đổi giờ ⇒ tính lại mốc
+  kiểm chặt - lệnh quản trị `cau_hinh_nhac` `{id: mã đơn vị, version: phiên bản đã đọc, cau_hinh: đủ sáu trường}`, thay trọn cấu hình; sai một trường ⇒ `du_lieu_sai`, người khác
+  vừa sửa ⇒ `xung_dot`). Đổi giờ ⇒ tính lại mốc
   kế; lượt hôm nay chưa chạy mà giờ mới đã qua ⇒ hôm nay vẫn chạy theo giờ cũ.
 - **Mốc của một văn bản** (đang làm: `moi`/`dang_xu_ly`, ngoài thùng rác, có `han_xu_ly`): chỉ gửi vào **ngày làm việc**. Mốc `truoc_3`,
   `truoc_1`, `dung_han` rơi vào ngày nghỉ/lễ ⇒ gửi vào ngày làm việc liền trước. Nhiều mốc dồn về cùng một ngày ⇒ chỉ mốc gấp nhất

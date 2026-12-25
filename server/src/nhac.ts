@@ -95,11 +95,13 @@ export function lanNhacKe(ms: number, gio: string): number {
 }
 
 // Mốc nhắc kế sau khi đơn vị đổi giờ. Lượt hôm nay chưa chạy mà giờ mới đã qua ⇒ giữ mốc cũ của hôm nay: đổi giờ không được làm mất lượt nhắc
-// của ngày. Đổi sang giờ muộn hơn trong ngày ⇒ có thể chạy thêm một lượt, khoá duy nhất của bảng `nhac` chống nhắc lặp.
+// của ngày. Mốc đã tới hạn mà Alarm trễ chưa chạy (dưới một ngày) cũng giữ, để Alarm chạy bù đúng ngày đó. Đổi sang giờ muộn hơn trong ngày ⇒ có thể chạy thêm một lượt, khoá duy nhất của bảng `nhac` chống nhắc lặp.
 export function lanNhacSauDoiGio(ms: number, cu: number | null, gio: string): number {
   const moi = lanNhacKe(ms, gio);
   const ngay = (x: number): number => Math.floor((x + GIO_VN_MS) / NGAY_MS);
-  return cu !== null && ngay(cu) === ngay(ms) && ngay(moi) > ngay(ms) ? cu : moi;
+  if (cu === null) return moi;
+  const conNo = cu <= ms && ms - cu < NGAY_MS;
+  return conNo || (ngay(cu) === ngay(ms) && ngay(moi) > ngay(ms)) ? cu : moi;
 }
 
 function soNgay(ngay: string): number {

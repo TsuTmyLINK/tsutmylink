@@ -58,6 +58,10 @@ describe('lịch nhắc - hàm thuần', () => {
     // 08:00, lượt hôm nay đã chạy.
     expect(lanNhacSauDoiGio(luc(9, 1, 0), luc(10), '06:30')).toBe(luc(9, 23, 30));
     expect(lanNhacSauDoiGio(luc(9, 1, 0), luc(10), '09:00')).toBe(luc(9, 2, 0));
+    // Alarm trễ qua nửa đêm: 00:01 ngày 09 còn nợ lượt 23:50 ngày 08 ⇒ giữ để chạy bù; trễ quá một ngày ⇒ thôi.
+    const no = Date.UTC(2099, 0, 8, 16, 50);
+    expect(lanNhacSauDoiGio(Date.UTC(2099, 0, 8, 17, 1), no, '07:30')).toBe(no);
+    expect(lanNhacSauDoiGio(no + 24 * 3600 * 1000, no, '07:30')).toBe(luc(10));
     expect(lanNhacSauDoiGio(bay, null, '06:30')).toBe(luc(9, 23, 30));
   });
 
@@ -229,9 +233,10 @@ describe('lượt nhắc hằng ngày (Alarm của DO)', () => {
     const y = await taoVb(m, '2099-01-11', false);
     const CHU = { loai: 'he_thong', id: 'thu' } as const;
     const cau_hinh = { truoc_ngay: [1], gio: '06:15', qua_han: 'moi_ngay_lam_viec', ngay_nghi: [7], ngay_le: ['2099-01-09'], tong_hop_lanh_dao: false };
-    const gui = (tn: Parameters<typeof lenhQuanTri>[1], them: Record<string, unknown> = {}) => lenhQuanTri(env, tn, m.id, { loai: 'cau_hinh_nhac', id: m.id, cau_hinh, ...them });
+    const gui = (tn: Parameters<typeof lenhQuanTri>[1], them: Record<string, unknown> = {}) => lenhQuanTri(env, tn, m.id, { loai: 'cau_hinh_nhac', id: m.id, version: 1, cau_hinh, ...them });
     await expect(gui({ loai: 'quan_tri', tai_khoan: m.tk.ct })).rejects.toMatchObject({ ma: 'khong_du_quyen' });
     await expect(gui(CHU, { id: uuid7() })).rejects.toMatchObject({ ma: 'khong_tim_thay' });
+    await expect(gui(CHU, { version: '1' })).rejects.toMatchObject({ ma: 'du_lieu_sai' });
     await expect(gui(CHU, { cau_hinh: { ...cau_hinh, la: 1 } })).rejects.toMatchObject({ ma: 'truong_la' });
     await expect(gui(CHU, { cau_hinh: { ...cau_hinh, gio: '6:15' } })).rejects.toMatchObject({ ma: 'du_lieu_sai' });
     expect(JSON.parse((await tongQuanDonVi(env, CHU, m.id)).don_vi.cau_hinh_nhac)).toEqual(CAU_HINH_NHAC_MAC_DINH);
@@ -249,11 +254,18 @@ describe('lượt nhắc hằng ngày (Alarm của DO)', () => {
       expect(st.storage.sql.exec<{ v: string }>("SELECT gia_tri AS v FROM _meta WHERE khoa = 'nhac_ke'").one().v).toBe(String(ke));
       expect(await st.storage.getAlarm()).toBe(ke);
     });
-    expect(JSON.parse((await tongQuanDonVi(env, CHU, m.id)).don_vi.cau_hinh_nhac)).toEqual(cau_hinh);
+    // Người thứ hai còn cầm bản cũ ⇒ bị chặn, không đè.
+    await expect(gui(CHU, { cau_hinh: { ...cau_hinh, ngay_le: [] } })).rejects.toMatchObject({ ma: 'xung_dot' });
+    const dv = (await tongQuanDonVi(env, CHU, m.id)).don_vi;
+    expect(JSON.parse(dv.cau_hinh_nhac)).toEqual(cau_hinh);
+    expect(dv.version).toBe(2);
     const toi = (await keo(m.tb.a1, tu)).thay_doi.filter((p) => p.loai === 'don_vi' || p.kieu === 'don_vi');
     expect(toi).toHaveLength(1);
     expect(JSON.stringify(toi[0]?.du_lieu)).toContain('2099-01-09');
-    expect((await nhatKyDonVi(env, CHU, m.id, 0, 500)).at(-1)).toMatchObject({ nguoi: 'he_thong:thu', hanh_dong: 'cau_hinh_nhac', doi_tuong: `don_vi:${m.id}`, ket_qua: 'ap' });
+    expect((await nhatKyDonVi(env, CHU, m.id, 0, 500)).slice(-2)).toMatchObject([
+      { nguoi: 'he_thong:thu', hanh_dong: 'cau_hinh_nhac', doi_tuong: `don_vi:${m.id}`, ket_qua: 'ap' },
+      { nguoi: 'he_thong:thu', hanh_dong: 'cau_hinh_nhac', ket_qua: 'tu_choi:xung_dot' },
+    ]);
 
     // Hạn chủ nhật 11: thứ sáu 09 là lễ, thứ bảy 10 thành ngày làm việc ⇒ nhắc đúng hạn vào thứ bảy.
     expect(await runInDurableObject(stub(m), (o) => o.chayNhac(luc(9)))).toBe(0);

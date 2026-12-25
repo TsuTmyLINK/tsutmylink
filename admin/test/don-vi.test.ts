@@ -133,14 +133,17 @@ describe('ánh xạ tác nhân', () => {
   it('sửa lịch nhắc: gửi trọn cấu hình với đúng đơn vị; kiểm toán ghi số ngày lễ; máy chủ từ chối ⇒ 400, không ghi kiểm toán', async () => {
     gan(qt, DV_THU, TKDV_QT);
     const ch = { truoc_ngay: [3], gio: '08:00', qua_han: 'khong', ngay_nghi: [7], ngay_le: ['2027-09-02', '2027-09-03'], tong_hop_lanh_dao: true };
-    expect(await goi(qt, 'POST', `/api/don-vi/${DV_THU}/nhac`, ch)).toMatchObject({ status: 200, j: { kiem_toan: true } });
-    expect(gia.luot.at(-1)).toMatchObject({ ham: 'lenh', tn: { loai: 'quan_tri', tai_khoan: TKDV_QT }, doi: [DV_THU, { loai: 'cau_hinh_nhac', id: DV_THU, cau_hinh: ch }] });
+    expect((await goi(qt, 'GET', `/api/don-vi/${DV_THU}`)).j['don_vi']).toMatchObject({ version: 4 });
+    expect(await goi(qt, 'POST', `/api/don-vi/${DV_THU}/nhac`, { ...ch, version: 4 })).toMatchObject({ status: 200, j: { kiem_toan: true } });
+    expect(gia.luot.at(-1)).toMatchObject({ ham: 'lenh', tn: { loai: 'quan_tri', tai_khoan: TKDV_QT }, doi: [DV_THU, { loai: 'cau_hinh_nhac', id: DV_THU, version: 4, cau_hinh: ch }] });
     const kt = kiemToan().at(-1) as unknown as Record<string, unknown>;
     expect(kt).toMatchObject({ hanh_dong: 'don_vi.nhac', doi_tuong: `don_vi:${DV_THU}` });
     expect(JSON.parse(String(kt['sau']))).toEqual({ truoc_ngay: [3], gio: '08:00', qua_han: 'khong', ngay_nghi: [7], so_ngay_le: 2, tong_hop_lanh_dao: true });
     const n = kiemToan().length;
     gia.tra.lenh = { ok: false, loi: 'du_lieu_sai', chi_tiet: 'cau_hinh' };
     expect(await goi(qt, 'POST', `/api/don-vi/${DV_THU}/nhac`, {})).toMatchObject({ status: 400, j: { loi: 'du-lieu-sai' } });
+    gia.tra.lenh = { ok: false, loi: 'xung_dot' };
+    expect(await goi(qt, 'POST', `/api/don-vi/${DV_THU}/nhac`, { ...ch, version: 3 })).toMatchObject({ status: 409, j: { loi: 'xung-dot' } });
     expect(kiemToan()).toHaveLength(n);
     expect((await goi(qt, 'POST', `/api/don-vi/${DV_KHAC}/nhac`, ch)).status).toBe(403);
   });

@@ -586,6 +586,10 @@ final class UnitSnapshot {
       if (people[id] case final p? when p.active && id != me.id && (role != UnitRole.deptHead || p.dept == me.dept)) p,
   ];
 
+  /// Số người của [bulkNudgeTargets] bị bỏ vì vừa được đôn đốc văn bản `d` trong 60 phút.
+  int bulkNudgeResting(UnitDoc d, DateTime now, {required bool support}) =>
+      nudgeTargets(d).where((p) => (support || p.id == d.leadPerson) && recentNudge(d.id, p.id, now) != null).length;
+
   /// Người nhận khi đôn đốc nhiều văn bản một lượt: người chủ trì, thêm người phối hợp nếu `support`. Bỏ người vừa được đôn đốc văn bản này
   /// trong 60 phút, vì máy chủ từ chối cả lệnh khi có một người như vậy.
   List<String> bulkNudgeTargets(UnitDoc d, DateTime now, {required bool support}) => [

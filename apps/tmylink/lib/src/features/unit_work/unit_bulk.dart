@@ -93,7 +93,6 @@ Future<void> runUnitBulk(
   UnitAction a,
   List<UnitDoc> docs,
 ) async {
-  if (a == UnitAction.nudge) return runUnitBulkNudge(context, c, snap, docs);
   final l = AppLocalizations.of(context);
   final host = Navigator.of(context, rootNavigator: true).context;
   final today = civilDate(unitToday(context).date);
@@ -219,7 +218,12 @@ class UnitBulkBar extends StatelessWidget {
                     for (final MapEntry(key: a, value: docs) in able.entries)
                       OutlinedButton(
                         key: ValueKey('unit-bulk-${a.name}'),
-                        onPressed: () => unawaited(runUnitBulk(context, c, snap, a, docs)),
+                        // Đôn đốc: hộp nhận cả văn bản không gửi được để nói rõ bị bỏ qua.
+                        onPressed: () => unawaited(
+                          a == UnitAction.nudge
+                              ? runUnitBulkNudge(context, c, snap, picked)
+                              : runUnitBulk(context, c, snap, a, docs),
+                        ),
                         child: Text(l.uwBulkButton(unitActionName(l, a.command), docs.length)),
                       ),
                   ],

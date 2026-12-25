@@ -111,7 +111,7 @@ export type KetQuaQuanTri =
   | { ok: false; ma_loi: MaLoi };
 
 export interface TongQuanDonVi {
-  don_vi: { id: string; ten: string; cau_hinh_nhac: string };
+  don_vi: { id: string; ten: string; cau_hinh_nhac: string; version: number };
   bo_phan: { id: string; ten: string; thu_tu: number; da_xoa: number }[];
   tai_khoan: { tai_khoan: BanGhi; thiet_bi: BanGhi[]; ma_cho: { het_han: number }[] }[];
   // Dung lượng tệp đính kèm tính vào trần đơn vị (gồm tệp đã xoá chưa dọn khỏi R2 và chỗ đang giữ, như `kiemTranTep`) và số tệp đang dùng.
@@ -2132,6 +2132,8 @@ export class DonVi extends DurableObject<Env> {
         this.choPhepQT('cau_hinh_nhac', nl, {});
         const truoc = this.sql.exec<Dong>('SELECT * FROM don_vi').one();
         if (truoc['id'] !== l.id) throw new LoiLenh('khong_tim_thay');
+        // Hai người cùng sửa: người lưu sau không được âm thầm xoá ngày lễ người trước vừa nhập.
+        if (truoc['version'] !== l.version) throw new LoiLenh('xung_dot');
         const sau = this.suaBanGhi('don_vi', truoc, { cau_hinh_nhac: JSON.stringify(l.cau_hinh) }, nl.ma, 'cau_hinh_nhac');
         this.ghiMeta('nhac_ke', lanNhacSauDoiGio(Date.now(), this.metaSo('nhac_ke'), l.cau_hinh.gio));
         return ok({ ban_ghi: dongRa(sau) });
@@ -2222,7 +2224,7 @@ export class DonVi extends DurableObject<Env> {
   // Màn đơn vị của trang quản trị: cơ cấu, tài khoản (kèm trường chỉ quản trị: thiết bị, trạng thái, lần đăng nhập cuối), mã chờ (chỉ hạn).
   tongQuan(tn: TacNhan): TongQuanDonVi | null {
     if (this.nguoiLam(tn) === null) return null;
-    const dv = this.sql.exec<{ id: string; ten: string; cau_hinh_nhac: string }>('SELECT id, ten, cau_hinh_nhac FROM don_vi').toArray()[0];
+    const dv = this.sql.exec<{ id: string; ten: string; cau_hinh_nhac: string; version: number }>('SELECT id, ten, cau_hinh_nhac, version FROM don_vi').toArray()[0];
     if (dv === undefined) return null;
     const luc = Date.now();
     const tep = this.sql.exec<{ so: number; co: number }>('SELECT coalesce(sum(da_xoa = 0), 0) AS so, coalesce(sum(co), 0) + (SELECT coalesce(sum(co), 0) FROM tep_cho) AS co FROM tep WHERE khoa_r2 IS NOT NULL').one();

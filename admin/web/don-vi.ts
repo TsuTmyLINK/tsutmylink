@@ -31,7 +31,7 @@ interface MucTk {
   ma_cho: { het_han: number }[];
 }
 interface TongQuan {
-  don_vi: { id: string; ten: string; cau_hinh_nhac: string };
+  don_vi: { id: string; ten: string; cau_hinh_nhac: string; version: number };
   bo_phan: BoPhan[];
   tai_khoan: MucTk[];
   tep?: { so: number; co: number; tran: number };
@@ -282,6 +282,7 @@ function phanNhac(tq: TongQuan, bc: BoiCanh): HTMLElement {
       else if (gio.value === '') baoXong('Chưa lưu. Cần nhập giờ nhắc.');
       else {
         const than = {
+          version: tq.don_vi.version,
           truoc_ngay: truoc.filter((t) => t.o.checked).map((t) => t.n),
           gio: gio.value.slice(0, 5),
           qua_han: quaHan.checked ? 'moi_ngay_lam_viec' : 'khong',
