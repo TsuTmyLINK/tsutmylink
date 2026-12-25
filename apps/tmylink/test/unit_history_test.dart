@@ -15,8 +15,8 @@ import 'unit_fakes.dart';
 
 Finder _key(String k) => find.byKey(ValueKey(k));
 
-Future<FakeUnitEngine> _pump(WidgetTester tester, {Size size = const Size(1366, 768)}) async {
-  final u = unitPlatform(role: 'lanh_dao');
+Future<FakeUnitEngine> _pump(WidgetTester tester, {Size size = const Size(1366, 768), String role = 'lanh_dao'}) async {
+  final u = unitPlatform(role: role);
   await pumpApp(tester, platform: u.platform, prefs: {'theme': 'light', 'unit.mode_on': true}, size: size);
   u.engine.emit(UnitEventKind.online);
   await tester.pumpAndSettle();
@@ -93,6 +93,56 @@ void main() {
     e.emit(UnitEventKind.dataChanged);
     await tester.pumpAndSettle();
     expect(_key('unit-edit-4'), findsNothing);
+  });
+
+  testWidgets('hết quyền xem lúc trang đang mở ⇒ nội dung cũ biến mất, không quay vòng tải', (tester) async {
+    for (final reload in [true, false]) {
+      final e = await _pump(tester, role: 'cong_chuc');
+      e.historyList = unitHistorySample();
+      await _open(tester);
+      expect(_key('unit-edit-4'), findsOneWidget);
+      final calls = e.historyCalls;
+      final old = e.recordList.firstWhere((r) => r.id == unitDocId(1));
+      // Chỉ còn được chia sẻ; `version` đổi (bị gỡ khỏi việc) hoặc giữ nguyên (ảnh chụp mới sau khi đổi vai trò).
+      e.put('van_ban', old.id, old.version + (reload ? 1 : 0), {
+        ...unitDocData(old),
+        'nguoi_chu_tri': null,
+        'nguoi_phoi_hop': <String>[],
+        'chia_se': [unitAccounts['cong_chuc']],
+      });
+      await tester.pumpAndSettle();
+      expect(_key('unit-edit-4'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(e.historyCalls, calls, reason: 'không hỏi máy chủ nữa');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('văn bản đổi đúng lúc mất mạng ⇒ không giữ danh sách thiếu lần mới nhất, Thử lại tải từ đầu', (
+    tester,
+  ) async {
+    for (final page in [50, 2]) {
+      final e = await _pump(tester);
+      e
+        ..historyList = unitHistorySample()
+        ..historyPage = page;
+      await _open(tester);
+      final old = e.recordList.firstWhere((r) => r.id == unitDocId(1));
+      e.historyError = const ApiError(code: 'unit.mang', detail: '');
+      e.put('van_ban', old.id, old.version + 1, unitDocData(old));
+      await tester.pumpAndSettle();
+      expect(_key('unit-edit-4'), findsNothing);
+      e
+        ..historyError = null
+        ..historyList.insert(
+          0,
+          UnitEdit(version: 5, atMs: 0, by: unitAccounts['lanh_dao']!, action: 'doi_han', changes: const []),
+        );
+      await _tap(tester, _key('unit-history-retry'));
+      expect(_key('unit-edit-5'), findsOneWidget);
+      expect(_key('unit-edit-4'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   test('ai xem được: như văn bản, trừ người chỉ được chia sẻ', () {

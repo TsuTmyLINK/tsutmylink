@@ -107,7 +107,12 @@ class _UnitHistoryPageState extends State<UnitHistoryPage> {
   /// Lượt tải mới nhất; trả lời của lượt cũ hơn bị bỏ.
   int _turn = 0;
 
-  UnitDoc? get _doc => _c?.snapshot?.live.where((d) => d.id == widget.document).firstOrNull;
+  /// Văn bản đang xem; `null` khi không còn thấy văn bản HOẶC không còn được xem lịch sử của nó (chỉ còn được chia sẻ, vừa đổi vai trò).
+  UnitDoc? get _doc {
+    final s = _c?.snapshot;
+    final d = s?.live.where((d) => d.id == widget.document).firstOrNull;
+    return s != null && d != null && UnitPermissions.canSeeHistory(s.me, d) ? d : null;
+  }
 
   @override
   void didChangeDependencies() {
@@ -115,7 +120,7 @@ class _UnitHistoryPageState extends State<UnitHistoryPage> {
     _c = UnitWorkScope.of(context);
     final v = _doc?.version;
     if (v == null) {
-      // Văn bản vừa bị thu hồi hoặc xoá: bỏ luôn nội dung cũ khỏi bộ nhớ.
+      // Vừa hết quyền xem, hoặc văn bản bị xoá: bỏ luôn nội dung cũ khỏi bộ nhớ.
       _turn++;
       _edits = null;
       _version = null;
@@ -143,6 +148,8 @@ class _UnitHistoryPageState extends State<UnitHistoryPage> {
     } on Object catch (e) {
       if (!mounted || turn != _turn) return;
       setState(() {
+        // Trang đầu hỏng ⇒ danh sách đang giữ có thể đã cũ (văn bản vừa đổi): bỏ, để người dùng thấy lỗi và thử lại từ đầu.
+        if (before == null) _edits = null;
         _error = e;
         _loading = false;
       });
