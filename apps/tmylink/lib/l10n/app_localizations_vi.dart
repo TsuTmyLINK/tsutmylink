@@ -2795,6 +2795,24 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String uwBulkNudgeScope(int people, int count) {
+    return 'Gửi tới $people người, về $count văn bản. Mỗi văn bản một đôn đốc riêng.';
+  }
+
+  @override
+  String uwBulkNudgeSkipped(int count) {
+    return 'Bỏ qua $count văn bản: đã xong, chưa có người nhận phù hợp, hoặc người nhận vừa được đôn đốc trong 60 phút qua.';
+  }
+
+  @override
+  String uwBulkNudgeResting(int count) {
+    return 'Không gửi lại $count lượt vì người nhận vừa được đôn đốc văn bản đó trong 60 phút qua.';
+  }
+
+  @override
+  String get uwBulkNudgeSupport => 'Gửi cả người phối hợp';
+
+  @override
   String get uwErrTooMany => 'Người nhận vừa được đôn đốc văn bản này trong 60 phút qua.';
 
   @override

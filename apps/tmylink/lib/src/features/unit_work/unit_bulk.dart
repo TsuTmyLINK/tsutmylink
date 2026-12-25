@@ -13,6 +13,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_doc_detail.dart';
 import 'unit_documents.dart';
+import 'unit_nudge.dart';
 import 'unit_status.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
@@ -189,12 +190,17 @@ class UnitBulkBar extends StatelessWidget {
     final c = UnitWorkScope.of(context);
     final l = AppLocalizations.of(context);
     final picked = c.pickedDocs;
+    final now = unitNow(context);
     final able = {
       for (final a in UnitPermissions.bulkActions)
         a: [
           for (final d in picked)
             if (UnitPermissions.canBulk(snap.me, d, a)) d,
         ],
+      UnitAction.nudge: [
+        for (final d in picked)
+          if (snap.bulkNudgeTargets(d, now, support: true).isNotEmpty) d,
+      ],
     }..removeWhere((_, docs) => docs.isEmpty);
     return Material(
       key: const ValueKey('unit-bulk-bar'),
@@ -212,7 +218,12 @@ class UnitBulkBar extends StatelessWidget {
                     for (final MapEntry(key: a, value: docs) in able.entries)
                       OutlinedButton(
                         key: ValueKey('unit-bulk-${a.name}'),
-                        onPressed: () => unawaited(runUnitBulk(context, c, snap, a, docs)),
+                        // Đôn đốc: hộp nhận cả văn bản không gửi được để nói rõ bị bỏ qua.
+                        onPressed: () => unawaited(
+                          a == UnitAction.nudge
+                              ? runUnitBulkNudge(context, c, snap, picked)
+                              : runUnitBulk(context, c, snap, a, docs),
+                        ),
                         child: Text(l.uwBulkButton(unitActionName(l, a.command), docs.length)),
                       ),
                   ],

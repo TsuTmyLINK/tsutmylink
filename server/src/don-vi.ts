@@ -9,7 +9,7 @@ import type { MaLoi } from './phan-hoi';
 import { type BocDek, LoiKhoa, bocDek, docKek, moBocDek, taoDek } from './khoa-du-lieu';
 import { BamBan, type DauBan, type O, docBan, dongBang, dongDau, dongHet, dongO } from './ban-sao-luu';
 import { type KetQuaSaoLuu, lanSaoLuuKe, maHoaLuong, nenGzip, ngayVietNam, taiNhieuPhan } from './sao-luu';
-import { CAU_HINH_NHAC_MAC_DINH, type MocNhac, congNgay, docCauHinhNhac, laNgayLamViec, lanNhacKe, mocHomNay } from './nhac';
+import { CAU_HINH_NHAC_MAC_DINH, type MocNhac, congNgay, docCauHinhNhac, laNgayLamViec, lanNhacKe, lanNhacSauDoiGio, mocHomNay } from './nhac';
 import { uuidV7 } from './khoa-thiet-bi';
 import {
   type BanGhi,
@@ -111,7 +111,7 @@ export type KetQuaQuanTri =
   | { ok: false; ma_loi: MaLoi };
 
 export interface TongQuanDonVi {
-  don_vi: { id: string; ten: string; cau_hinh_nhac: string };
+  don_vi: { id: string; ten: string; cau_hinh_nhac: string; version: number };
   bo_phan: { id: string; ten: string; thu_tu: number; da_xoa: number }[];
   tai_khoan: { tai_khoan: BanGhi; thiet_bi: BanGhi[]; ma_cho: { het_han: number }[] }[];
   // Dung lượng tệp đính kèm tính vào trần đơn vị (gồm tệp đã xoá chưa dọn khỏi R2 và chỗ đang giữ, như `kiemTranTep`) và số tệp đang dùng.
@@ -2072,7 +2072,7 @@ export class DonVi extends DurableObject<Env> {
     if (nl.nguoi !== null && !duocLam(ten, nl.nguoi, c)) throw new LoiLenh('khong_du_quyen');
   }
 
-  quanTri(tn: TacNhan, l: LenhQuanTri): KetQuaQuanTri {
+  async quanTri(tn: TacNhan, l: LenhQuanTri): Promise<KetQuaQuanTri> {
     const nl = this.nguoiLam(tn);
     if (nl === null) return { ok: false, ma_loi: 'khong_du_quyen' };
     if (this.idDonVi() === null) return { ok: false, ma_loi: 'khong_tim_thay' };
@@ -2080,6 +2080,14 @@ export class DonVi extends DurableObject<Env> {
     try {
       const kq = this.ctx.storage.transactionSync(() => this.xuLyQuanTri(nl, l));
       this.dayTatCa();
+      if (l.loai === 'cau_hinh_nhac' && !this.daThoiSaoLuu()) {
+        // Cấu hình và mốc kế đã lưu: đặt Alarm lỗi thì lần khởi động hoặc Alarm sau tự đặt lại, không báo người bấm là hỏng.
+        try {
+          await this.datLich();
+        } catch (e) {
+          console.error(JSON.stringify({ su_kien: 'dat_lich_loi', don_vi: this.idDonVi(), loi: e instanceof Error ? e.name : 'khac' }));
+        }
+      }
       return kq;
     } catch (e) {
       const ma: MaLoi | null = e instanceof LoiLenh || e instanceof LoiTruong ? e.ma : null;
@@ -2119,6 +2127,16 @@ export class DonVi extends DurableObject<Env> {
           .toArray().length;
         if (conNguoi > 0) throw new LoiLenh('trang_thai_sai');
         return ok({ ban_ghi: dongRa(this.suaBanGhi('bo_phan', truoc, { da_xoa: 1 }, nl.ma, 'sua_co_cau')) });
+      }
+      case 'cau_hinh_nhac': {
+        this.choPhepQT('cau_hinh_nhac', nl, {});
+        const truoc = this.sql.exec<Dong>('SELECT * FROM don_vi').one();
+        if (truoc['id'] !== l.id) throw new LoiLenh('khong_tim_thay');
+        // Hai người cùng sửa: người lưu sau không được âm thầm xoá ngày lễ người trước vừa nhập.
+        if (truoc['version'] !== l.version) throw new LoiLenh('xung_dot');
+        const sau = this.suaBanGhi('don_vi', truoc, { cau_hinh_nhac: JSON.stringify(l.cau_hinh) }, nl.ma, 'cau_hinh_nhac');
+        this.ghiMeta('nhac_ke', lanNhacSauDoiGio(Date.now(), this.metaSo('nhac_ke'), l.cau_hinh.gio));
+        return ok({ ban_ghi: dongRa(sau) });
       }
       case 'tao_tai_khoan': {
         this.choPhepQT('tao_tai_khoan', nl, { dich: { id: l.id, vai_tro: l.vai_tro } });
@@ -2206,12 +2224,13 @@ export class DonVi extends DurableObject<Env> {
   // Màn đơn vị của trang quản trị: cơ cấu, tài khoản (kèm trường chỉ quản trị: thiết bị, trạng thái, lần đăng nhập cuối), mã chờ (chỉ hạn).
   tongQuan(tn: TacNhan): TongQuanDonVi | null {
     if (this.nguoiLam(tn) === null) return null;
-    const dv = this.sql.exec<{ id: string; ten: string; cau_hinh_nhac: string }>('SELECT id, ten, cau_hinh_nhac FROM don_vi').toArray()[0];
+    const dv = this.sql.exec<{ id: string; ten: string; cau_hinh_nhac: string; version: number }>('SELECT id, ten, cau_hinh_nhac, version FROM don_vi').toArray()[0];
     if (dv === undefined) return null;
     const luc = Date.now();
     const tep = this.sql.exec<{ so: number; co: number }>('SELECT coalesce(sum(da_xoa = 0), 0) AS so, coalesce(sum(co), 0) + (SELECT coalesce(sum(co), 0) FROM tep_cho) AS co FROM tep WHERE khoa_r2 IS NOT NULL').one();
     return {
-      don_vi: dv,
+      // Cấu hình ĐANG CÓ HIỆU LỰC (trường hỏng đã thay bằng mặc định), để trang quản trị hiện đúng cái máy chủ dùng.
+      don_vi: { ...dv, cau_hinh_nhac: JSON.stringify(docCauHinhNhac(dv.cau_hinh_nhac)) },
       tep: { ...tep, tran: CO_MOI_DON_VI },
       bo_phan: this.sql.exec<{ id: string; ten: string; thu_tu: number; da_xoa: number }>('SELECT id, ten, thu_tu, da_xoa FROM bo_phan ORDER BY thu_tu, ten').toArray(),
       tai_khoan: this.sql

@@ -4,7 +4,8 @@ import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import type { DonVi as DoDonVi } from '../src/don-vi';
-import { CAU_HINH_NHAC_MAC_DINH, docCauHinhNhac, lanNhacKe, mocHomNay, ngayLamViecTruoc } from '../src/nhac';
+import { CAU_HINH_NHAC_MAC_DINH, docCauHinhNhac, kiemCauHinhNhac, lanNhacKe, lanNhacSauDoiGio, mocHomNay, ngayLamViecTruoc } from '../src/nhac';
+import { lenhQuanTri, nhatKyDonVi, tongQuanDonVi } from '../src/quan-tri';
 import { ngayVietNam } from '../src/sao-luu';
 import { type Ban, banR2, khoiPhuc, moGoi } from './ban-thu';
 import { GOC, chay, goi, kichHoat, lenh, phienCua, uuid7 } from './tien-ich';
@@ -47,6 +48,48 @@ describe('lịch nhắc - hàm thuần', () => {
     expect(mocHomNay('2099-01-05', '2099-01-14', { ...ch, qua_han: 'khong' })).toBeNull();
     expect(mocHomNay('khong-phai-ngay', '2099-01-14', ch)).toBeNull();
     expect(ngayLamViecTruoc('2099-01-11', ch)).toBe('2099-01-09');
+  });
+
+  it('đổi giờ nhắc: lượt hôm nay chưa chạy thì không mất; đã chạy hoặc giờ mới còn ở phía trước ⇒ theo giờ mới', () => {
+    // Bây giờ 07:00 VN ngày 09, lượt 07:30 hôm nay chưa chạy.
+    const bay = luc(9, 0, 0);
+    expect(lanNhacSauDoiGio(bay, luc(9), '06:30')).toBe(luc(9));
+    expect(lanNhacSauDoiGio(bay, luc(9), '09:00')).toBe(luc(9, 2, 0));
+    // 08:00, lượt hôm nay đã chạy.
+    expect(lanNhacSauDoiGio(luc(9, 1, 0), luc(10), '06:30')).toBe(luc(9, 23, 30));
+    expect(lanNhacSauDoiGio(luc(9, 1, 0), luc(10), '09:00')).toBe(luc(9, 2, 0));
+    // Alarm trễ qua nửa đêm: 00:01 ngày 09 còn nợ lượt 23:50 ngày 08 ⇒ giữ để chạy bù; trễ quá một ngày ⇒ thôi.
+    const no = Date.UTC(2099, 0, 8, 16, 50);
+    expect(lanNhacSauDoiGio(Date.UTC(2099, 0, 8, 17, 1), no, '07:30')).toBe(no);
+    expect(lanNhacSauDoiGio(no + 24 * 3600 * 1000, no, '07:30')).toBe(luc(10));
+    expect(lanNhacSauDoiGio(bay, null, '06:30')).toBe(luc(9, 23, 30));
+  });
+
+  it('kiểm chặt khi ghi: từng trường sai ⇒ null, không đoán hộ', () => {
+    const md = { ...CAU_HINH_NHAC_MAC_DINH };
+    expect(kiemCauHinhNhac({ ...md, truoc_ngay: [1, 3], ngay_nghi: [7, 6], ngay_le: ['2099-01-13', '2099-01-01'] })).toEqual({ ...md, ngay_le: ['2099-01-01', '2099-01-13'] });
+    expect(kiemCauHinhNhac({ ...md, truoc_ngay: [], ngay_nghi: [], qua_han: 'khong' })).not.toBeNull();
+    const nhieu = Array.from({ length: 401 }, (_, i) => new Date(Date.UTC(2099, 0, 1 + i)).toISOString().slice(0, 10));
+    expect(kiemCauHinhNhac({ ...md, ngay_le: nhieu.slice(1) })).not.toBeNull();
+    const sai: Record<string, unknown>[] = [
+      { truoc_ngay: [2] },
+      { truoc_ngay: [1, 1] },
+      { truoc_ngay: 3 },
+      { gio: '24:00' },
+      { gio: '7:30' },
+      { gio: null },
+      { qua_han: 'co' },
+      { ngay_nghi: [1, 2, 3, 4, 5, 6, 7] },
+      { ngay_nghi: [0] },
+      { ngay_nghi: [6, 6] },
+      { ngay_nghi: ['6'] },
+      { ngay_le: ['13/01/2099'] },
+      { ngay_le: ['2099-02-30'] },
+      { ngay_le: ['2099-01-13', '2099-01-13'] },
+      { ngay_le: nhieu },
+      { tong_hop_lanh_dao: 1 },
+    ];
+    for (const x of sai) expect(kiemCauHinhNhac({ ...md, ...x }), JSON.stringify(x).slice(0, 80)).toBeNull();
   });
 
   it('cấu hình hỏng ⇒ mặc định từng trường; nghỉ cả tuần ⇒ coi là hỏng', () => {
@@ -183,6 +226,54 @@ describe('lượt nhắc hằng ngày (Alarm của DO)', () => {
     expect(bo(await nhacNgay(m, '2099-01-14'))).toEqual(
       [`${a}|${m.tk.tbA}|qua_han`, `${y}|${m.tk.tbA}|qua_han`, `|${m.tk.ct}|tong_hop`, `|${m.tk.pa}|tong_hop`, `|${m.tk.pb}|tong_hop`].sort(),
     );
+  });
+
+  it('quản trị đổi mốc nhắc + ngày lễ: có hiệu lực ngay, đặt lại lịch, tới máy người dùng, có nhật ký; người không quản trị bị từ chối', async () => {
+    const m = await donVi();
+    const y = await taoVb(m, '2099-01-11', false);
+    const CHU = { loai: 'he_thong', id: 'thu' } as const;
+    const cau_hinh = { truoc_ngay: [1], gio: '06:15', qua_han: 'moi_ngay_lam_viec', ngay_nghi: [7], ngay_le: ['2099-01-09'], tong_hop_lanh_dao: false };
+    const gui = (tn: Parameters<typeof lenhQuanTri>[1], them: Record<string, unknown> = {}) => lenhQuanTri(env, tn, m.id, { loai: 'cau_hinh_nhac', id: m.id, version: 1, cau_hinh, ...them });
+    await expect(gui({ loai: 'quan_tri', tai_khoan: m.tk.ct })).rejects.toMatchObject({ ma: 'khong_du_quyen' });
+    await expect(gui(CHU, { id: uuid7() })).rejects.toMatchObject({ ma: 'khong_tim_thay' });
+    await expect(gui(CHU, { version: '1' })).rejects.toMatchObject({ ma: 'du_lieu_sai' });
+    await expect(gui(CHU, { cau_hinh: { ...cau_hinh, la: 1 } })).rejects.toMatchObject({ ma: 'truong_la' });
+    await expect(gui(CHU, { cau_hinh: { ...cau_hinh, gio: '6:15' } })).rejects.toMatchObject({ ma: 'du_lieu_sai' });
+    expect(JSON.parse((await tongQuanDonVi(env, CHU, m.id)).don_vi.cau_hinh_nhac)).toEqual(CAU_HINH_NHAC_MAC_DINH);
+    const tu = (await keo(m.tb.a1)).den;
+
+    // Mốc cũ đặt xa để thấy lệnh thật sự tính lại, và Alarm dời sớm lên theo.
+    await runInDurableObject(stub(m), async (_o, st) => {
+      const xa = Date.now() + 40 * 24 * 3600 * 1000;
+      st.storage.sql.exec("UPDATE _meta SET gia_tri = ? WHERE khoa IN ('nhac_ke', 'sao_luu_ke')", String(xa));
+      await st.storage.setAlarm(xa);
+    });
+    await gui(CHU);
+    const ke = lanNhacKe(Date.now(), '06:15');
+    await runInDurableObject(stub(m), async (_o, st) => {
+      expect(st.storage.sql.exec<{ v: string }>("SELECT gia_tri AS v FROM _meta WHERE khoa = 'nhac_ke'").one().v).toBe(String(ke));
+      expect(await st.storage.getAlarm()).toBe(ke);
+    });
+    // Người thứ hai còn cầm bản cũ ⇒ bị chặn, không đè.
+    await expect(gui(CHU, { cau_hinh: { ...cau_hinh, ngay_le: [] } })).rejects.toMatchObject({ ma: 'xung_dot' });
+    const dv = (await tongQuanDonVi(env, CHU, m.id)).don_vi;
+    expect(JSON.parse(dv.cau_hinh_nhac)).toEqual(cau_hinh);
+    expect(dv.version).toBe(2);
+    const toi = (await keo(m.tb.a1, tu)).thay_doi.filter((p) => p.loai === 'don_vi' || p.kieu === 'don_vi');
+    expect(toi).toHaveLength(1);
+    expect(JSON.stringify(toi[0]?.du_lieu)).toContain('2099-01-09');
+    expect((await nhatKyDonVi(env, CHU, m.id, 0, 500)).slice(-2)).toMatchObject([
+      { nguoi: 'he_thong:thu', hanh_dong: 'cau_hinh_nhac', doi_tuong: `don_vi:${m.id}`, ket_qua: 'ap' },
+      { nguoi: 'he_thong:thu', hanh_dong: 'cau_hinh_nhac', ket_qua: 'tu_choi:xung_dot' },
+    ]);
+
+    // Hạn chủ nhật 11: thứ sáu 09 là lễ, thứ bảy 10 thành ngày làm việc ⇒ nhắc đúng hạn vào thứ bảy.
+    expect(await runInDurableObject(stub(m), (o) => o.chayNhac(luc(9)))).toBe(0);
+    await runInDurableObject(stub(m), (o) => o.chayNhac(luc(10)));
+    expect(bo(await nhacNgay(m, '2099-01-10'))).toEqual([`${y}|${m.tk.tbA}|dung_han`]);
+    // Quá hạn: trưởng bộ phận được nhắc, tổng hợp cho lãnh đạo đã tắt.
+    await runInDurableObject(stub(m), (o) => o.chayNhac(luc(12)));
+    expect(bo(await nhacNgay(m, '2099-01-12'))).toEqual([`${y}|${m.tk.tbA}|qua_han`]);
   });
 
   it('nhắc đi qua đồng bộ CHỈ tới người nhận; nhắc cũ hơn 60 ngày bị dọn', async () => {

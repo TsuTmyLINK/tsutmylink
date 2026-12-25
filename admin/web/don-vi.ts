@@ -4,6 +4,7 @@
 import { encode } from 'uqr';
 import { bang, baoLoi, baoXong, chu, el, nut, them, type O } from './dom';
 import { BAN_TOI_DA, docTomTat } from './ban-sao-luu';
+import { NGAY_LE_TOI_DA, docNgayLe, hienNgayLe } from './ngay-le';
 import { goi, goiNhay, goiNhayTep, hoiLyDoNhay } from './goi-api';
 import { noiDungKhoiPhuc, noiDungLenh, noiDungTao, type KhoiTaoGui } from '../worker/lenh-don-vi';
 
@@ -30,7 +31,7 @@ interface MucTk {
   ma_cho: { het_han: number }[];
 }
 interface TongQuan {
-  don_vi: { id: string; ten: string };
+  don_vi: { id: string; ten: string; cau_hinh_nhac: string; version: number };
   bo_phan: BoPhan[];
   tai_khoan: MucTk[];
   tep?: { so: number; co: number; tran: number };
@@ -241,6 +242,58 @@ function phanBoPhan(tq: TongQuan, bc: BoiCanh): HTMLElement {
         }),
     ),
     el('div', { class: 'hang' }, el('label', {}, 'Bộ phận mới ', ten), nut('Thêm bộ phận', () => coCau({ thao_tac: 'them', ten: ten.value }, 'Đã thêm bộ phận.'))),
+  );
+}
+
+const THU = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'];
+
+// Lịch nhắc việc: máy chủ trả cấu hình đang có hiệu lực; lưu là thay trọn cấu hình.
+function phanNhac(tq: TongQuan, bc: BoiCanh): HTMLElement {
+  const ch = JSON.parse(tq.don_vi.cau_hinh_nhac) as { truoc_ngay: number[]; gio: string; qua_han: string; ngay_nghi: number[]; ngay_le: string[]; tong_hop_lanh_dao: boolean };
+  const o = (chon: boolean) => el('input', { type: 'checkbox', ...(chon ? { checked: true } : {}) });
+  const gio = el('input', { type: 'time', value: ch.gio, required: true, 'aria-label': 'Giờ nhắc' });
+  const truoc = [3, 1].map((n) => ({ n, o: o(ch.truoc_ngay.includes(n)) }));
+  const quaHan = o(ch.qua_han === 'moi_ngay_lam_viec');
+  const tongHop = o(ch.tong_hop_lanh_dao);
+  const nghi = THU.map((ten, i) => ({ ten, n: i + 1, o: o(ch.ngay_nghi.includes(i + 1)) }));
+  const le = el('textarea', { rows: '6', 'aria-label': 'Ngày lễ, mỗi dòng một ngày hoặc một khoảng ngày' }, hienNgayLe(ch.ngay_le));
+  return el(
+    'section',
+    {},
+    el('h2', {}, 'Lịch nhắc việc'),
+    el('p', {}, 'Áp dụng cho cả đơn vị, giờ Việt Nam. Ngày nghỉ và ngày lễ không gửi nhắc: mốc rơi vào ngày đó được nhắc sớm vào ngày làm việc liền trước. Văn bản đến hạn luôn được nhắc.'),
+    el('label', {}, 'Giờ nhắc ', gio),
+    el(
+      'fieldset',
+      {},
+      el('legend', {}, 'Nhắc khi'),
+      ...truoc.map((t) => el('label', {}, t.o, ` Còn ${String(t.n)} ngày`)),
+      el('label', {}, quaHan, ' Quá hạn (mỗi ngày làm việc)'),
+      el('label', {}, tongHop, ' Gửi lãnh đạo bản tổng hợp khi có văn bản quá hạn'),
+    ),
+    el('fieldset', {}, el('legend', {}, 'Ngày nghỉ trong tuần'), ...nghi.map((t) => el('label', {}, t.o, ` ${t.ten}`))),
+    el('div', { class: 'ngay-le' }, el('label', {}, 'Ngày lễ (mỗi dòng một ngày hoặc một khoảng, vd. 02/09/2027 hoặc 05/02/2027 - 11/02/2027)', le)),
+    nut('Lưu lịch nhắc', async () => {
+      const ngayLe = docNgayLe(le.value);
+      const ngayNghi = nghi.filter((t) => t.o.checked).map((t) => t.n);
+      if (ngayLe.sai !== null) baoXong(`Chưa lưu. Ngày lễ không đọc được: "${ngayLe.sai}". Ghi dạng ngày/tháng/năm.`);
+      else if (ngayLe.ngay.length > NGAY_LE_TOI_DA) baoXong(`Chưa lưu. Tối đa ${String(NGAY_LE_TOI_DA)} ngày lễ, bỏ bớt các năm đã qua.`);
+      else if (ngayNghi.length === THU.length) baoXong('Chưa lưu. Phải có ít nhất một ngày làm việc trong tuần.');
+      else if (gio.value === '') baoXong('Chưa lưu. Cần nhập giờ nhắc.');
+      else {
+        const than = {
+          version: tq.don_vi.version,
+          truoc_ngay: truoc.filter((t) => t.o.checked).map((t) => t.n),
+          gio: gio.value.slice(0, 5),
+          qua_han: quaHan.checked ? 'moi_ngay_lam_viec' : 'khong',
+          ngay_nghi: ngayNghi,
+          ngay_le: ngayLe.ngay,
+          tong_hop_lanh_dao: tongHop.checked,
+        };
+        kiemKiemToan((await goi('POST', `/api/don-vi/${tq.don_vi.id}/nhac`, than)).j);
+        await bc.taiLai('Đã lưu lịch nhắc.');
+      }
+    }),
   );
 }
 
@@ -490,6 +543,7 @@ async function phanMotDonVi(dv: string, bc: BoiCanh): Promise<HTMLElement[]> {
     ...(tq.tep ? [phanTep(tq.tep)] : []),
     phanBoPhan(tq, bc),
     phanTaiKhoan(tq, bc),
+    phanNhac(tq, bc),
   ];
   if (bc.laChu) ra.push(await phanGan(tq, bc), phanKhoiPhuc(tq, bc));
   ra.push(phanNhatKy(tq));

@@ -134,3 +134,6 @@ section section.khan-cap { border: 1px solid var(--danger); padding: 0.25rem 1re
 .qr { display: inline-block; padding: 0.5rem; background: #fff; border-radius: var(--radius-lg); }
 .qr svg { display: block; max-width: 100%; height: auto; }
 fieldset label { display: inline-flex; gap: 0.25rem; margin-right: 0.75rem; }
+.ngay-le { margin: 0.75rem 0; }
+.ngay-le label { display: grid; gap: 0.25rem; }
+.ngay-le textarea { width: 100%; max-width: 26rem; box-sizing: border-box; }

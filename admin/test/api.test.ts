@@ -432,10 +432,10 @@ describe('bảng định tuyến: cờ nhạy', () => {
   const ID16 = 'AAAAAAAAAAAAAAAA';
   const coNhay = (d: (typeof DUONG_PHIEN)[number]) => d[3] === 'nhay';
 
-  it('mọi đường POST đều có cờ nhạy, trừ đổi tên tài khoản, soạn nháp Danh bạ (DUONG_DANH_BA) và sửa cơ cấu đơn vị', () => {
+  it('mọi đường POST đều có cờ nhạy, trừ đổi tên tài khoản, soạn nháp Danh bạ (DUONG_DANH_BA) và sửa cơ cấu, lịch nhắc của đơn vị', () => {
     const khongNhay = DUONG_PHIEN.filter((d) => d[0] === 'POST' && !coNhay(d));
-    const coCau = khongNhay.filter((d) => d[1].test('/api/don-vi/0193f000-0000-7000-8000-000000000d01/co-cau'));
-    expect(coCau).toHaveLength(1);
+    const coCau = khongNhay.filter((d) => ['co-cau', 'nhac'].some((x) => d[1].test(`/api/don-vi/0193f000-0000-7000-8000-000000000d01/${x}`)));
+    expect(coCau).toHaveLength(2);
     const ngoaiDanhBa = khongNhay.filter((d) => !DUONG_DANH_BA.includes(d) && !coCau.includes(d));
     expect(ngoaiDanhBa).toHaveLength(1);
     const suaTen = can(ngoaiDanhBa[0])[1];
@@ -512,6 +512,7 @@ describe('ma trận vai trò × hành động (L4 + phân cấp)', () => {
     { hd: 'don_vi.xem', m: 'GET', duong: () => '/api/don-vi', coDich: false, nhay: false },
     { hd: 'don_vi.xem', m: 'GET', duong: () => `/api/don-vi/${DV_THU}`, coDich: false, nhay: false },
     { hd: 'don_vi.sua', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/co-cau`, than: {}, coDich: false, nhay: false },
+    { hd: 'don_vi.sua', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/nhac`, than: {}, coDich: false, nhay: false },
     { hd: 'don_vi.sua', m: 'POST', duong: () => `/api/don-vi/${DV_THU}/lenh`, than: {}, coDich: false, nhay: true },
     { hd: 'don_vi.tao', m: 'POST', duong: () => '/api/don-vi', than: {}, coDich: false, nhay: true },
     { hd: 'don_vi.gan', m: 'GET', duong: () => '/api/gan-don-vi', coDich: false, nhay: false },

@@ -44,6 +44,23 @@ Future<void> _openDoc3(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Mở danh sách văn bản đơn vị ở chế độ chọn nhiều.
+Future<void> _openPicker(WidgetTester tester) async {
+  await tester.tap(find.text('Văn bản đơn vị').last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('unit-pick-start')));
+  await tester.pumpAndSettle();
+}
+
+/// Các dòng phạm vi gửi trong hộp đôn đốc nhiều.
+List<String?> _bulkLines(WidgetTester tester) => [
+  for (final t in tester.widgetList<Text>(find.descendant(of: find.byType(AlertDialog), matching: find.byType(Text))))
+    if (RegExp('^(Gửi tới|Bỏ qua|Không gửi lại) ').hasMatch(t.data ?? '')) t.data,
+];
+
+String _skipped(int n) =>
+    'Bỏ qua $n văn bản: đã xong, chưa có người nhận phù hợp, hoặc người nhận vừa được đôn đốc trong 60 phút qua.';
+
 void main() {
   final leader = unitAccounts['lanh_dao']!;
   final officer = unitAccounts['cong_chuc']!;
@@ -406,6 +423,103 @@ void main() {
       expect(find.descendant(of: late, matching: find.text('Chưa nhận')), findsOneWidget);
       expect(find.text('Người nhận'), findsNothing, reason: 'không có hàng tiêu đề bảng');
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('đôn đốc nhiều văn bản', () {
+    test('người nhận: chủ trì, thêm phối hợp khi chọn; bỏ người vừa được đôn đốc văn bản đó', () async {
+      final s = await _snap('lanh_dao');
+      UnitDoc doc(int n) => s.docs.firstWhere((d) => d.id == unitDocId(n));
+      List<String> to(int n, {bool support = false, Duration later = Duration.zero}) =>
+          s.bulkNudgeTargets(doc(n), unitFakeNow.add(later), support: support);
+      // Văn bản 1 vừa đôn đốc công chức; hết 60 phút thì nhận lại được.
+      expect(to(1), isEmpty);
+      expect(to(1, later: const Duration(hours: 2)), [officer]);
+      expect(to(3), [officer]);
+      expect(to(3, support: true), [officer, unitOfficer2]);
+      // Văn bản đã xong không đôn đốc được.
+      expect(to(7, support: true), isEmpty);
+    });
+
+    testWidgets('chọn hết ⇒ mỗi văn bản một lệnh, đúng người, không mã bản ghi; nói rõ số bị bỏ qua', (tester) async {
+      final e = await _pump(tester);
+      await _openPicker(tester);
+      await tester.tap(find.byKey(const ValueKey('unit-pick-all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-bulk-nudge')));
+      await tester.pumpAndSettle();
+      expect(_bulkLines(tester), ['Gửi tới 2 người, về 2 văn bản. Mỗi văn bản một đôn đốc riêng.', _skipped(6)]);
+      await tester.enterText(find.byKey(const ValueKey('unit-nudge-message')), 'Báo cáo trước 11 giờ');
+      await tester.tap(find.byKey(const ValueKey('unit-bulk-nudge-support')));
+      await tester.pumpAndSettle();
+      expect(_bulkLines(tester), ['Gửi tới 2 người, về 2 văn bản. Mỗi văn bản một đôn đốc riêng.', _skipped(6)]);
+      await tester.tap(find.byKey(const ValueKey('unit-nudge-send')));
+      await tester.pumpAndSettle();
+      expect(e.pendingList, isNotEmpty);
+      final byDoc = <Object?, Object?>{};
+      for (var i = 0; i < e.pendingList.length; i++) {
+        final c = e.pendingList[i];
+        expect((c.action, c.id, c.baseVersion), ('don_doc', null, null));
+        final data = e.commandData(i);
+        expect(data['loi_nhan'], 'Báo cáo trước 11 giờ');
+        byDoc[data['van_ban']] = data['nguoi_nhan'];
+      }
+      expect(byDoc, hasLength(e.pendingList.length));
+      expect(byDoc[unitDocId(3)], [officer, unitOfficer2]);
+      expect(byDoc.keys, isNot(contains(unitDocId(1))), reason: 'vừa đôn đốc trong 60 phút');
+      expect(byDoc.keys, isNot(contains(unitDocId(7))), reason: 'đã xong');
+      expect(find.byKey(const ValueKey('unit-bulk-bar')), findsNothing, reason: 'xong thì thôi chọn');
+    });
+
+    testWidgets('huỷ ⇒ không gửi gì, lựa chọn còn nguyên', (tester) async {
+      final e = await _pump(tester);
+      await _openPicker(tester);
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(3)}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-bulk-nudge')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextButton)));
+      await tester.pumpAndSettle();
+      expect(e.pendingList, isEmpty);
+      expect(find.byKey(const ValueKey('unit-bulk-bar')), findsOneWidget);
+    });
+
+    testWidgets('chủ trì vừa được đôn đốc, còn người phối hợp ⇒ chọn sẵn phối hợp và nói rõ ai không nhận lại', (
+      tester,
+    ) async {
+      final e = await _pump(tester);
+      e.put('don_doc', '01900000-0000-7000-8000-0000000003a9', 1, {
+        'van_ban': unitDocId(3),
+        'nguoi_gui': leader,
+        'nguoi_nhan': officer,
+        'loi_nhan': '',
+        'gui_luc': unitVnMs(2, 8, 50),
+      });
+      await tester.pumpAndSettle();
+      await _openPicker(tester);
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(3)}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-bulk-nudge')));
+      await tester.pumpAndSettle();
+      expect(_bulkLines(tester), [
+        'Gửi tới 1 người, về 1 văn bản. Mỗi văn bản một đôn đốc riêng.',
+        'Không gửi lại 1 lượt vì người nhận vừa được đôn đốc văn bản đó trong 60 phút qua.',
+      ]);
+      await tester.tap(find.byKey(const ValueKey('unit-nudge-send')));
+      await tester.pumpAndSettle();
+      expect(e.commandData(0), {
+        'van_ban': unitDocId(3),
+        'nguoi_nhan': [unitOfficer2],
+      });
+    });
+
+    testWidgets('văn thư không có nút đôn đốc nhiều', (tester) async {
+      await _pump(tester, role: 'van_thu');
+      await _openPicker(tester);
+      await tester.tap(find.byKey(const ValueKey('unit-pick-all')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('unit-bulk-bar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('unit-bulk-nudge')), findsNothing);
     });
   });
 }

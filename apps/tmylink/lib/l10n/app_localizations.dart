@@ -4870,6 +4870,30 @@ abstract class AppLocalizations {
   /// **'Đã ghi thao tác cho {count} văn bản. Thao tác tự gửi lên máy chủ đơn vị khi có mạng.'**
   String uwBulkQueued(int count);
 
+  /// No description provided for @uwBulkNudgeScope.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi tới {people} người, về {count} văn bản. Mỗi văn bản một đôn đốc riêng.'**
+  String uwBulkNudgeScope(int people, int count);
+
+  /// No description provided for @uwBulkNudgeSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua {count} văn bản: đã xong, chưa có người nhận phù hợp, hoặc người nhận vừa được đôn đốc trong 60 phút qua.'**
+  String uwBulkNudgeSkipped(int count);
+
+  /// No description provided for @uwBulkNudgeResting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không gửi lại {count} lượt vì người nhận vừa được đôn đốc văn bản đó trong 60 phút qua.'**
+  String uwBulkNudgeResting(int count);
+
+  /// No description provided for @uwBulkNudgeSupport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi cả người phối hợp'**
+  String get uwBulkNudgeSupport;
+
   /// No description provided for @uwErrTooMany.
   ///
   /// In vi, this message translates to:

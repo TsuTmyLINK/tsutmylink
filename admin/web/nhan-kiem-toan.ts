@@ -44,6 +44,7 @@ export const NHAN_HANH_DONG: Readonly<Record<string, string>> = {
   'tan_suat.vuot': 'Vượt giới hạn số lần thao tác',
   'don_vi.tao': 'Tạo đơn vị',
   'don_vi.co_cau': 'Sửa cơ cấu đơn vị',
+  'don_vi.nhac': 'Sửa lịch nhắc việc của đơn vị',
   'don_vi.lenh.tao_tai_khoan': 'Tạo tài khoản trong đơn vị',
   'don_vi.lenh.sua_tai_khoan': 'Sửa tài khoản trong đơn vị',
   'don_vi.lenh.khoa_tai_khoan': 'Khoá/mở khoá tài khoản trong đơn vị',
