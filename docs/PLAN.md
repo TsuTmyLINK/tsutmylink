@@ -1,8 +1,8 @@
 # KẾ HOẠCH - Tsu Tmy LINK (bàn làm việc số cho cán bộ, công chức)
 
-> Mẫu theo `.standards/docs/AGENT_PROTOCOL.md` mục 4.2. **Một Phase mỗi ngữ cảnh**: xong Phase -> đánh `[x]` -> cập nhật
-> `logs/STATE.md` -> commit (+ push/PR khi có quyền) -> phiếu bàn giao `logs/handover/` -> AKB -> DỪNG, báo một dòng
-> `✅ Phase <id> xong. Gõ /clear rồi "tiếp" để sang Phase <id kế>.` Kiến trúc: `docs/adr/ADR-0001-kien-truc-tsutmylink.md`.
+> Mẫu theo `.standards/docs/AGENT_PROTOCOL.md` mục 4.2. **Làm từng Phase**: xong Phase -> đánh `[x]` -> cập nhật
+> `logs/STATE.md` -> commit (+ push/PR khi có quyền) -> phiếu bàn giao `logs/handover/` -> AKB -> báo một dòng
+> `✅ Phase <id> xong, sang Phase <id kế>.` rồi làm tiếp. Kiến trúc: `docs/adr/ADR-0001-kien-truc-tsutmylink.md`.
 > Mô hình mối đe doạ: `docs/THREAT_MODEL.md` (đọc trước khi viết mã đụng dữ liệu, mạng, mật mã).
 
 ## 1. Mục tiêu
@@ -502,7 +502,7 @@ mới: không khoá nhầm (đúng thiết kế "không chắc ⇒ không khoá"
 Làm thêm trong Phase này: sync bộ quy ước `13.79.0`; hai cổng CI mới (`check-nen-tang-dung.py` - HD-0185; `check-logo-nen.py
 --css` + icon maskable - HD-0163); sửa ảnh website mất logo ở thanh bên (có từ HD-0127).
 
-### Thứ tự còn lại (mỗi dòng MỘT phiên / một ngữ cảnh)
+### Thứ tự còn lại (làm từ trên xuống)
 
 1. ~~**PH-KE**~~ XONG 13/12 (`v26.12.1201`) - phát hành bản Windows + Android kế (gom MAU-0002, HD-0106, HD-0127): nâng phiên bản, thẻ, kiểm tệp, công bố,
    `kenh:cai`, Scoop. Nghiệm thu HD-0163 trên máy thật (icon Windows, khay, launcher Android) là 👤.
@@ -1262,6 +1262,6 @@ Theo `APPLE_CICD.md`; quyền mạng nội bộ cho TsuLink; Keychain; App Store
 
 - Đầu phiên: đọc `CLAUDE.md` → `AGENTS.md` → `logs/STATE.md` → phiếu mới nhất → Phase đầu tiên còn `- [ ]`; `akb start`.
 - Khoá tệp trong `logs/LOCKS.md` trước khi sửa, nhả ngay khi xong.
-- Không tự cắt phạm vi Phase để đỡ token; ngữ cảnh >= 75 % thì chốt tiến độ vào PLAN/STATE + phiếu rồi dừng.
+- Không tự cắt phạm vi Phase để đỡ token; ngữ cảnh >= 75 % thì chốt tiến độ vào PLAN/STATE + phiếu rồi làm tiếp (AGENT_PROTOCOL 4.5).
 - Mọi dữ liệu mẫu, ảnh chụp màn hình, video dùng **dữ liệu giả** rõ ràng; không tên/số văn bản thật.
 - Không câu chữ "do AI thực hiện" trong sản phẩm, commit, PR.

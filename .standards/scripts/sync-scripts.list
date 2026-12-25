@@ -25,6 +25,7 @@ check-ma-goi.py
 check-lien-ket-github.py
 check-chu-github-la.py
 check-ung-ho.py
+check-store-declarations.py
 quet-lien-ket-web.py
 check-giao-dien-app.py
 check-install-update.sh
@@ -38,4 +39,5 @@ nang-phien-ban.py
 kiem-deploy.py
 quet-osv.py
 luu-y.py
+viec-trung.py
 thu-muc-tam.py

@@ -90,9 +90,12 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 - Task lớn phải chia nhỏ; làm xong phần nào chốt phần đó vào log ngay, để mất
   phiên không mất công.
 - **Mô hình + Phase + ngữ cảnh** (từ `v8.1.0`): Sonnet thực thi, lên Opus khi việc khó
-  (`EnterPlanMode` hoặc subagent `model: "opus"`); một ngữ cảnh một Phase của
-  `docs/PLAN.md`, xong Phase thì đánh `[x]`, cập nhật STATE, commit rồi dừng chờ `/clear`.
+  (`EnterPlanMode` hoặc subagent `model: "opus"`); làm từng Phase của
+  `docs/PLAN.md`, xong Phase thì đánh `[x]`, cập nhật STATE, commit rồi làm tiếp Phase kế.
   Chi tiết: [`docs/AGENT_PROTOCOL.md`](docs/AGENT_PROTOCOL.md) mục 4.1-4.3.
+- **Làm liên tục, đủ điều kiện thì làm ngay** (từ `v13.159.0`, chủ dự án 25/12/2026, HD-0281): mọi dự án của hệ, kể cả UBND. Ngày trong kế hoạch là hạn chót, không phải
+  ngày bắt đầu; xong sớm thì sang việc kế. Chỉ chờ đúng ngày khi chủ dự án hoặc quy ước ấn định, đã hứa công khai, có hạn thật, chờ bên ngoài, hoặc cần theo dõi trước khi xoá dữ liệu. Bị chặn thì làm Phase
+  khác. Cổng kiểm, duyệt và mọi việc phải hỏi chủ dự án giữ nguyên. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 4.5.
 - **Nhiều tài khoản Claude** (từ `v9.1.0`): máy chủ dự án có lệnh `ccx <số|tên>` đổi tài khoản tức thì, chủ dự án
   tự chạy khi hết hạn mức. Agent không tự đổi/xoay tài khoản, không đụng `~/.claude-*`; phiên có thể bị cắt ngang
   bất cứ lúc nào nên chốt tiến độ vào `PLAN.md`/`STATE.md` ngay mỗi mốc. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 4.4.
@@ -172,6 +175,8 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 - Agent đang giữ khóa **có trách nhiệm đọc phiếu gửi đến mình trước khi nhả
   khóa** và ghi kết quả vào chính phiếu đó.
 - Không bao giờ can thiệp nhiệm vụ, nhánh git, hay file của agent khác.
+- **Mỗi repo một lúc chỉ một máy có phiên ghi** (từ `v13.150.0`, [ADR-0055](docs/adr/0055-mot-repo-mot-may-co-phien-ghi.md), chủ dự án 25/12/2026): trước khi sửa tệp
+  đầu tiên xem dòng `[ADR-0055]` của hook hoặc chạy `python3 ~/.claude/hooks/kiem-mot-may.py`; báo `DỪNG` thì xử lý xong mới sửa. Máy khác chỉ đọc hoặc gửi phiếu.
 
 Chi tiết: [`docs/AGENT_PROTOCOL.md`](docs/AGENT_PROTOCOL.md).
 
@@ -206,6 +211,8 @@ Chi tiết: [`docs/AGENT_PROTOCOL.md`](docs/AGENT_PROTOCOL.md).
 - **Bí mật lúc lưu trữ + xoay khoá** (từ `v8.3.0`): tệp bí mật `600`, thư mục `700`, không bản rõ trên ổ
   Windows/đám mây, sao lưu mã hoá `age`; thấy nguy cơ lộ -> báo ngay chủ dự án + phiếu `XK` (hook nhắc mọi phiên
   tới khi xoay); mọi task giữ hoặc nâng tư thế bảo mật. Chi tiết: `SECURITY_BASELINE.md` mục 12.2-12.4.
+- **Lọc IP cho token dùng trên máy** (từ `v13.148.0`, [ADR-0053](docs/adr/0053-loc-ip-cho-token-dung-tren-may.md), chủ dự án 24/12/2026): tạo hay hướng dẫn tạo token `MUST` nhắc
+  điền IP hợp lệ khi nền tảng hỗ trợ; không lọc thì ghi lý do vào sổ hạn. IP thật chỉ nằm trong kho, `MUST NOT` ghi vào repo, PR, phiếu hay hội thoại.
 - **Tên repo GitHub cũ là bất khả xâm phạm.** Repo hệ sinh thái nằm trong Organization
   `tsumind-org` (đổi tên từ `tsudev-org` ngày 30/11/2026, D-18, `TSUMIND_MIGRATION.md` mục 0.6); quy tắc dưới đây áp cho cả org mới,
   và mọi tên repo `tsudev*` vừa đổi đi cũng thành tên bất khả xâm phạm (chuyển từ tài khoản `tsudev-tsudev` ngày 09/11/2026). `MUST NOT` tạo,
@@ -238,7 +245,7 @@ Bảng nhà cung cấp và hạn mức: [`docs/FREE_TIER_STACK.md`](docs/FREE_TI
 ## 6. Kết thúc phiên và bàn giao
 
 Khi (a) hàng đợi trong `logs/STATE.md` cạn, (b) được yêu cầu bàn giao, hoặc
-(c) ngữ cảnh sắp cạn:
+(c) ngữ cảnh sắp cạn mà máy không tự nén được:
 
 1. Ghi vào `logs/STATE.md`: việc đã làm, việc dang dở **kèm bước tiếp theo cụ
    thể**, quyết định quan trọng.
@@ -248,7 +255,8 @@ Khi (a) hàng đợi trong `logs/STATE.md` cạn, (b) được yêu cầu bàn g
 3. Nhả toàn bộ khóa của mình trong `logs/LOCKS.md`.
 4. Dọn tàn dư: xóa file tạm, không để thay đổi chưa commit nằm ngoài phạm vi
    bàn giao.
-5. Đề xuất chủ project đóng terminal và mở phiên mới cho task kế tiếp.
+5. Mọi việc còn lại đều đang chờ, hoặc chủ dự án yêu cầu đóng phiên: đề xuất chủ project đóng terminal.
+   Còn việc làm được thì làm tiếp (`docs/AGENT_PROTOCOL.md` mục 4.5).
 
 ## 7. Quy ước giao diện và văn bản
 
