@@ -95,6 +95,10 @@ pub enum SuKien {
         /// Mã lỗi.
         ma_loi: String,
     },
+    /// Máy chủ báo gửi quá nhiều (`429`, gồm trần lệnh của ngày): lệnh nằm lại trong hàng, tự gửi lại sau chừng này. Vẫn nối và nhận.
+    HoanGui(Duration),
+    /// Hết hoãn: hàng lệnh đã gửi được trở lại.
+    HetHoanGui,
     /// Thiết bị/tài khoản bị thu hồi: bản đệm ĐÃ xoá sạch; app xoá tệp + khoá rồi về màn kích hoạt.
     ThuHoi,
     /// Kết nối này bị thay bởi kết nối mới hơn của cùng thiết bị (mã đóng 4000) - không tự nối lại.
@@ -336,6 +340,8 @@ pub struct DongBo<M: Mang, K: KyThietBi> {
     bao_cuoi: Option<Instant>,
     /// Máy chủ báo gửi lệnh quá nhiều (`429`): chưa gửi tiếp trước mốc này. Chỉ hoãn GỬI, vẫn nối và nhận thay đổi.
     hoan_gui: Option<Instant>,
+    /// Đã báo [`SuKien::HoanGui`] mà chưa báo [`SuKien::HetHoanGui`].
+    da_bao_hoan: bool,
 }
 
 /// Đồng hồ thực, mili-giây Unix.
@@ -404,6 +410,7 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
             da_bao: HashSet::new(),
             bao_cuoi: None,
             hoan_gui: None,
+            da_bao_hoan: false,
         };
         (s, dk, nhan)
     }
@@ -842,8 +849,16 @@ impl<M: Mang, K: KyThietBi> DongBo<M, K> {
                 cho_giay,
                 ..
             }) => {
-                self.hoan_gui =
-                    Some(Instant::now() + Duration::from_secs(cho_giay.unwrap_or(60).clamp(1, 3600)));
+                let cho = Duration::from_secs(cho_giay.unwrap_or(60).clamp(1, 3600));
+                self.hoan_gui = Some(Instant::now() + cho);
+                self.da_bao_hoan = true;
+                self.phat(SuKien::HoanGui(cho));
+                Ok(())
+            }
+            Ok(()) => {
+                if std::mem::take(&mut self.da_bao_hoan) {
+                    self.phat(SuKien::HetHoanGui);
+                }
                 Ok(())
             }
             r => r,

@@ -54,10 +54,22 @@ String unitRejectReason(AppLocalizations l, String code, {String? action}) => sw
   _ => l.uwErrOther(code),
 };
 
-({IconData icon, Color color, String label}) _look(BuildContext context, UnitStatus s) {
+/// Đang nối tốt nhưng máy chủ báo gửi quá nhiều: việc của máy này nằm chờ, vẫn nhận việc mới. Hết việc chờ thì không còn gì để báo.
+bool _sendPaused(UnitWorkController c) =>
+    c.status.phase == UnitPhase.online && c.repo.sendPaused != null && (c.snapshot?.unsent ?? 0) > 0;
+
+/// Máy chủ hẹn từ chừng này trở lên là hết lượt gửi của ngày (đặt lại 7 giờ sáng); ngắn hơn là gửi dồn trong phút.
+const _dayLimitWait = Duration(minutes: 10);
+
+({IconData icon, Color color, String label}) _look(BuildContext context, UnitWorkController c) {
   final l = AppLocalizations.of(context);
   final p = context.palette;
-  return switch (s.phase) {
+  return switch (c.status.phase) {
+    UnitPhase.online when _sendPaused(c) => (
+      icon: Icons.schedule_send_outlined,
+      color: p.warning,
+      label: l.uwStatusSendPaused,
+    ),
     UnitPhase.online => (icon: Icons.cloud_done_outlined, color: p.success, label: l.uwStatusOnline),
     UnitPhase.connecting => (icon: Icons.cloud_sync_outlined, color: p.info, label: l.uwStatusConnecting),
     UnitPhase.offline => (icon: Icons.cloud_off_outlined, color: p.warning, label: l.uwStatusOffline),
@@ -80,7 +92,7 @@ class UnitStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = UnitWorkScope.of(context);
     final l = AppLocalizations.of(context);
-    final look = _look(context, c.status);
+    final look = _look(context, c);
     final unsent = c.snapshot?.unsent ?? 0;
     final text = unsent > 0 ? '${look.label} · ${l.uwUnsentShort(unsent)}' : look.label;
     return ActionChip(
@@ -110,9 +122,11 @@ class _SyncDialog extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = context.palette;
     final s = c.status;
-    final look = _look(context, s);
+    final look = _look(context, c);
     final snap = c.snapshot;
     final body = switch (s.phase) {
+      UnitPhase.online when _sendPaused(c) =>
+        c.repo.sendPaused! >= _dayLimitWait ? l.uwSyncDayLimitBody : l.uwSyncSendPausedBody,
       UnitPhase.online => l.uwSyncOnlineBody,
       UnitPhase.connecting => l.uwSyncConnectingBody,
       UnitPhase.offline when c.repo.lastSignError == 'device_key.os' => l.uwSyncKeyBusyBody,

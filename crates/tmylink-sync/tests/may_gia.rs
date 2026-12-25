@@ -404,6 +404,8 @@ async fn qua_nhieu_lenh_van_nhan_thay_doi() {
     );
     t.dk.voi_ban_dem(|bd| bd.them_lenh("cap_nhat_van_ban", Some(&a.id), Some(1), Map::new()))
         .unwrap();
+    // Người dùng phải biết việc đang nằm chờ, kể cả khi kết nối vẫn tốt.
+    t.cho(|s| *s == SuKien::HoanGui(Duration::from_secs(60))).await;
     t.cho(|s| *s == SuKien::KetNoi(TrangThai::TrucTuyen)).await;
     timeout(Duration::from_secs(5), async {
         while t.ids().len() < 2 {
@@ -420,8 +422,46 @@ async fn qua_nhieu_lenh_van_nhan_thay_doi() {
         "{:?}",
         truoc.elapsed()
     );
+    t.cho(|s| *s == SuKien::HetHoanGui).await;
     assert_eq!(t.may.dem("/v1/lenh"), 2);
     assert_eq!(t.may.dem("WS "), 1);
+    t.dung_va_cho().await.unwrap();
+}
+
+/// Đang hoãn gửi mà lần gửi lại gặp lỗi máy chủ ⇒ nối lại, gửi được thì PHẢI báo hết hoãn, không để giao diện kẹt ở "Tạm hoãn gửi".
+#[tokio::test(start_paused = true)]
+async fn hoan_gui_gap_loi_roi_gui_duoc_van_bao_het_hoan() {
+    let a = ban_ghi(&uuid_moi(), 1, 3, "A");
+    let mut lan = 0;
+    let xu_ly: XuLy = Box::new(move |duong, than| {
+        if duong != "/v1/lenh" {
+            return None;
+        }
+        lan += 1;
+        match lan {
+            1 => {
+                let mut r = phan_hoi(429, &json!({"v": 1, "loi": "qua_nhieu"}));
+                r.cho_giay = Some(120);
+                Some(r)
+            }
+            2 => Some(phan_hoi(500, &json!({"v": 1, "loi": "loi_may_chu"}))),
+            _ => {
+                let l = &than.unwrap()["lenh"][0];
+                Some(phan_hoi(
+                    200,
+                    &json!({"v": 1, "ket_qua": [{"khoa": l["khoa"], "ket_qua": "tu_choi", "ma_loi": "khong_du_quyen"}]}),
+                ))
+            }
+        }
+    });
+    let mut t = dung(std::slice::from_ref(&a), xu_ly, vec![Ok(vec![]), Ok(vec![])]);
+    t.dk.voi_ban_dem(|bd| bd.them_lenh("cap_nhat_van_ban", Some(&a.id), Some(1), Map::new()))
+        .unwrap();
+    t.cho(|s| *s == SuKien::HoanGui(Duration::from_secs(120))).await;
+    t.cho(|s| matches!(s, SuKien::KetNoi(TrangThai::NgoaiTuyen { .. })))
+        .await;
+    t.cho(|s| *s == SuKien::HetHoanGui).await;
+    assert_eq!(t.may.dem("/v1/lenh"), 3);
     t.dung_va_cho().await.unwrap();
 }
 

@@ -3616,6 +3616,12 @@ abstract class AppLocalizations {
   /// **'Ngoại tuyến'**
   String get uwStatusOffline;
 
+  /// No description provided for @uwStatusSendPaused.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm hoãn gửi'**
+  String get uwStatusSendPaused;
+
   /// No description provided for @uwStatusPaused.
   ///
   /// In vi, this message translates to:
@@ -3645,6 +3651,18 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Thay đổi của người khác tới ngay; thao tác của bạn gửi lên máy chủ đơn vị ngay khi bấm.'**
   String get uwSyncOnlineBody;
+
+  /// No description provided for @uwSyncDayLimitBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này hoặc cả đơn vị đã hết lượt gửi trong ngày. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi trong khoảng 7 đến 8 giờ sáng hôm sau, khi app đang mở. Bạn vẫn nhận việc mới bình thường.'**
+  String get uwSyncDayLimitBody;
+
+  /// No description provided for @uwSyncSendPausedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa có nhiều thao tác gửi cùng lúc nên phần còn lại phải chờ. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi sau ít phút.'**
+  String get uwSyncSendPausedBody;
 
   /// No description provided for @uwSyncConnectingBody.
   ///

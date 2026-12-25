@@ -2078,6 +2078,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwStatusOffline => 'Ngoại tuyến';
 
   @override
+  String get uwStatusSendPaused => 'Tạm hoãn gửi';
+
+  @override
   String get uwStatusPaused => 'Tạm dừng đồng bộ';
 
   @override
@@ -2096,6 +2099,14 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get uwSyncOnlineBody =>
       'Thay đổi của người khác tới ngay; thao tác của bạn gửi lên máy chủ đơn vị ngay khi bấm.';
+
+  @override
+  String get uwSyncDayLimitBody =>
+      'Máy này hoặc cả đơn vị đã hết lượt gửi trong ngày. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi trong khoảng 7 đến 8 giờ sáng hôm sau, khi app đang mở. Bạn vẫn nhận việc mới bình thường.';
+
+  @override
+  String get uwSyncSendPausedBody =>
+      'Vừa có nhiều thao tác gửi cùng lúc nên phần còn lại phải chờ. Thao tác của bạn vẫn được giữ ở mục Chưa gửi và tự gửi sau ít phút.';
 
   @override
   String get uwSyncConnectingBody => 'Đang nối tới máy chủ đơn vị.';
