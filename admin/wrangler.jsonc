@@ -20,6 +20,8 @@
     { "name": "RL_DOC", "namespace_id": "4101", "simple": { "limit": 300, "period": 60 } },
     { "name": "RL_GHI", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
   ],
+  // Cổng RPC `QuanTriApi` của máy chủ đơn vị production. KY (Worker ký danh bạ) khai khi có khoá ký production (runbook KHOA-KY-DANH-BA.md).
+  "services": [{ "binding": "API", "service": "tsutmylink-api", "entrypoint": "QuanTriApi" }],
   "env": {
     // Môi trường thử: Worker + D1 RIÊNG, tên miền riêng, cũng sau Access (ứng dụng Access riêng, AUD riêng).
     "staging": {
@@ -36,7 +38,7 @@
         { "name": "RL_GHI", "namespace_id": "4112", "simple": { "limit": 60, "period": 60 } }
       ],
       // Worker ký thử (PR3c). Deploy Worker ký TRƯỚC Worker này (runbook KHOA-KY-DANH-BA.md).
-      // API: cổng RPC `QuanTriApi` của máy chủ đơn vị thử (TT2 mốc B). Production CHƯA khai (chờ XD-0088) ⇒ đường đơn vị trả 503 chua-noi-api.
+      // API: cổng RPC `QuanTriApi` của máy chủ đơn vị thử (TT2 mốc B).
       "services": [
         { "binding": "KY", "service": "tsutmylink-danhba-ky-thu" },
         { "binding": "API", "service": "tsutmylink-api-thu", "entrypoint": "QuanTriApi" }

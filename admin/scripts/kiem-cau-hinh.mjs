@@ -111,6 +111,20 @@ for (const [ten, c, kc] of [['production', cfg, ky], ['staging', cfg.env?.stagin
   if (!kc.r2_buckets?.some((b) => b.binding === 'KHO' && b.bucket_name)) loi.push(`${ten}: Worker ký thiếu bucket R2 binding KHO`);
   if (ds(kc.vars?.KHOA_CONG_KHAI).length === 0) loi.push(`${ten}: Worker ký thiếu KHOA_CONG_KHAI`);
 }
+// Binding tới máy chủ đơn vị: đúng máy chủ CÙNG môi trường - trang thử nối nhầm vào production là đọc được dữ liệu thật.
+const API_DUNG = { production: 'tsutmylink-api', staging: 'tsutmylink-api-thu' };
+for (const [ten, c] of [['production', cfg], ['staging', cfg.env?.staging ?? {}]]) {
+  const sv = (c.services ?? []).filter((s) => s.binding === 'API' || Object.values(API_DUNG).includes(s.service));
+  if (sv.length !== 1 || sv[0].binding !== 'API' || sv[0].service !== API_DUNG[ten] || sv[0].entrypoint !== 'QuanTriApi')
+    loi.push(`${ten}: đúng một service binding API, trỏ ${API_DUNG[ten]}, entrypoint QuanTriApi`);
+}
+// Đường khác tới dữ liệu đơn vị: Durable Object/R2/D1 của máy chủ đơn vị khai thẳng ở đây là bỏ qua `QuanTriApi`; đặt trùng tên Worker là deploy đè máy chủ.
+const TEN_DUNG = { production: 'tsutmylink-quantri', staging: 'tsutmylink-quantri-thu' };
+for (const [ten, c] of [['production', cfg], ['staging', cfg.env?.staging ?? {}]]) {
+  if (c.name !== TEN_DUNG[ten]) loi.push(`${ten}: tên Worker phải là ${TEN_DUNG[ten]}`);
+  if ('durable_objects' in c || 'r2_buckets' in c) loi.push(`${ten}: trang quản trị KHÔNG được khai durable_objects/r2_buckets`);
+  if (c.d1_databases?.length !== 1 || c.d1_databases[0].database_name !== TEN_DUNG[ten]) loi.push(`${ten}: đúng một D1, tên ${TEN_DUNG[ten]}`);
+}
 const r2P = ky.r2_buckets?.find((b) => b.binding === 'KHO')?.bucket_name;
 const r2S = ky.env?.staging?.r2_buckets?.find((b) => b.binding === 'KHO')?.bucket_name;
 if (r2P && r2S && r2P === r2S) loi.push('production và staging phải dùng bucket R2 RIÊNG');
