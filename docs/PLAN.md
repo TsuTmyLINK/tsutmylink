@@ -1171,7 +1171,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Pháp lý (O6), bản nháp: căn cứ + câu hỏi cần gửi, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ và đánh giá tác động ở `docs/phap-ly/`
   (25/12/2026). Phát hiện: nơi lưu dữ liệu và "dịch vụ xử lý dữ liệu cá nhân" có thể buộc đổi cách vận hành ⇒ 👤 O6
 - [ ] Pháp lý lúc phát hành app có chế độ Đơn vị: `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play (chờ O6 chọn cách vận hành)
-- [ ] Xoá dữ liệu đúng như `DATA_MAP.md` đã hứa (đối chiếu 25/12/2026, phải xong trước dữ liệu thật): xoá tài khoản đã nghỉ (bỏ họ tên); dọn thiết bị đã
+- [x] (25/12/2026) Xoá dữ liệu đúng như `DATA_MAP.md` đã hứa: xoá tài khoản đã nghỉ (bỏ họ tên); dọn thiết bị đã
   thu hồi quá 90 ngày; dọn nhật ký lượt sao lưu quá 12 tháng
 - [ ] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. Chỉ cần khi O6 chọn cách vận hành A (`docs/phap-ly/CAN-CU-DON-VI.md` mục 3) ⇒ làm sau O6
 - [x] Website: trang `/kich-hoat/` (nơi liên kết QR mở ra khi máy chưa có app; không đọc mã), hướng dẫn `/quan-tri-don-vi/`; cả hai ghi rõ đang thử nghiệm (25/12/2026)

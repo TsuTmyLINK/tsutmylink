@@ -24,6 +24,7 @@ export const LENH_NHAY = {
   tao_tai_khoan: 'don_vi.lenh.tao_tai_khoan',
   sua_tai_khoan: 'don_vi.lenh.sua_tai_khoan',
   khoa_tai_khoan: 'don_vi.lenh.khoa_tai_khoan',
+  xoa_tai_khoan: 'don_vi.lenh.xoa_tai_khoan',
   cap_ma_kich_hoat: 'don_vi.lenh.cap_ma_kich_hoat',
   thu_hoi_thiet_bi: 'don_vi.lenh.thu_hoi_thiet_bi',
 } as const;

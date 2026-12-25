@@ -342,6 +342,13 @@ describe('kiểm toán + lỗi RPC + dữ liệu trả ra', () => {
     expect((await kiemChuoi(kt)).ok).toBe(true);
   });
 
+  it('xoá tài khoản đơn vị chỉ đi qua đường nhạy, kèm lý do, vào nhật ký', async () => {
+    const l = { loai: 'xoa_tai_khoan', id: TKDV_CC };
+    expect((await goi(chu, 'POST', `/api/don-vi/${DV_THU}/lenh`, { ...l, ly_do: 'thu nghiem' })).status).toBeGreaterThanOrEqual(400);
+    expect((await lenhNhay(chu, DV_THU, l)).status).toBe(200);
+    expect(kiemToan().at(-1)).toMatchObject({ hanh_dong: 'don_vi.lenh.xoa_tai_khoan', doi_tuong: `don_vi:${DV_THU}`, ly_do: 'thu nghiem' });
+  });
+
   it('mã lỗi máy chủ đơn vị ⇒ HTTP theo bảng, `_` ⇒ `-`, chi_tiet ≤ 200; RPC ném ⇒ 502 không lộ thông điệp; không ghi kiểm toán khi lỗi', async () => {
     expect([maHttpRpc('khong_du_quyen'), maHttpRpc('khong_tim_thay'), maHttpRpc('xung_dot'), maHttpRpc('trang_thai_sai'), maHttpRpc('qua_nhieu'), maHttpRpc('loi_may_chu'), maHttpRpc('du_lieu_sai'), maHttpRpc('constructor')]).toEqual([403, 404, 409, 409, 429, 502, 400, 400]);
     const truoc = kiemToan().length;

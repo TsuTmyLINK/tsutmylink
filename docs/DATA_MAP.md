@@ -3,7 +3,8 @@
 Đầu vào cho: hồ sơ đánh giá tác động xử lý dữ liệu cá nhân (Luật 91/2025, Nghị định 356/2025), `/privacy`, `PRIVACY.md`, khai An toàn dữ liệu trên Play,
 tài liệu kỹ thuật cho hồ sơ cấp độ an toàn hệ thống thông tin của đơn vị. Bên kiểm soát dữ liệu là **đơn vị sử dụng**; TsuMIND vận hành máy chủ
 là **bên xử lý**. Sửa tệp này cùng lúc với mọi thay đổi lược đồ ở `docs/api/dong-bo.md`.
-Căn cứ và tài liệu nháp: `docs/phap-ly/`. Chỗ ghi **chưa làm** là quy tắc đã chốt nhưng mã chưa có (đối chiếu 25/12/2026); phải xong trước dữ liệu thật
+Căn cứ và tài liệu nháp: `docs/phap-ly/`. Dữ liệu đã xoá còn trong bản sao lưu và
+bản khôi phục theo thời điểm của Cloudflare tối đa 30 ngày. Chỗ ghi **chưa làm** là quy tắc đã chốt nhưng mã chưa có (đối chiếu 25/12/2026); phải xong trước dữ liệu thật
 (PLAN TT8).
 
 ## 1. Dữ liệu trên máy chủ
@@ -11,8 +12,8 @@ Căn cứ và tài liệu nháp: `docs/phap-ly/`. Chỗ ghi **chưa làm** là q
 | Dữ liệu | Trường | Dữ liệu cá nhân? | Nơi lưu | Ai thấy (`quyen.json`) | Mục đích | Thời hạn giữ | Xoá |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Đơn vị, bộ phận | tên, thứ tự, cấu hình nhắc | Không | DO đơn vị; tên đơn vị ở D1 | Mọi tài khoản của đơn vị | Cơ cấu, phân quyền | Khi đơn vị còn dùng | Đơn vị ngừng dùng ⇒ xoá DO + R2 sau 90 ngày (**chưa làm**) |
-| Tài khoản | họ tên, chức vụ, bộ phận, vai trò, phụ trách, trạng thái | **Có** (cơ bản) | DO đơn vị | Mọi tài khoản của đơn vị (để giao việc); trạng thái khoá, thiết bị: chỉ quản trị | Danh tính, giao việc | Tới khi xoá tài khoản | Khoá ⇒ ẩn khỏi danh sách giao việc; xoá ⇒ thay họ tên bằng "Tài khoản đã xoá" trong lịch sử, xoá bản ghi sau 12 tháng (**chưa làm**) |
-| Thiết bị | tên do người dùng đặt, nền tảng, khoá công khai P-256, nơi giữ khoá theo lời khai của máy (chip bảo mật hoặc phần mềm), lần đăng nhập cuối | **Có** (định danh thiết bị) | DO đơn vị; mã thiết bị ⇒ đơn vị ở D1 | Chủ tài khoản, quản trị | Đăng nhập, thu hồi | Tới khi thu hồi + 90 ngày | Tự động sau 90 ngày kể từ thu hồi (**chưa làm**: thu hồi chặn ngay nhưng dòng còn giữ) |
+| Tài khoản | họ tên, chức vụ, bộ phận, vai trò, phụ trách, trạng thái | **Có** (cơ bản) | DO đơn vị | Mọi tài khoản của đơn vị (để giao việc); trạng thái khoá, thiết bị: chỉ quản trị | Danh tính, giao việc | Tới khi xoá tài khoản | Khoá ⇒ ẩn khỏi danh sách giao việc; xoá (chỉ sau khi khoá) ⇒ thay họ tên bằng "Tài khoản đã xoá", bỏ chức vụ và tên máy ngay. Mã tài khoản (ngẫu nhiên, không họ tên) giữ lại vì văn bản và nhật ký trỏ tới. Tên người đó gõ trong nội dung văn bản: đơn vị tự sửa |
+| Thiết bị | tên do người dùng đặt, nền tảng, khoá công khai P-256, nơi giữ khoá theo lời khai của máy (chip bảo mật hoặc phần mềm), lần đăng nhập cuối | **Có** (định danh thiết bị) | DO đơn vị; mã thiết bị ⇒ đơn vị ở D1 | Chủ tài khoản, quản trị | Đăng nhập, thu hồi | Tới khi thu hồi + 90 ngày | Tự động sau 90 ngày kể từ thu hồi; D1 giữ mã thiết bị + cờ thu hồi để máy thất lạc nối lại vẫn bị bảo xoá bản đệm |
 | Mã đánh thức FCM | mã do Google cấp cho cài đặt app | **Có** (định danh) | DO đơn vị, mã hoá AES-GCM | Không ai (chỉ máy chủ dùng) | Đánh thức app khi có nhắc/đôn đốc | Tới khi thu hồi thiết bị hoặc app báo mã mới | Thu hồi thiết bị ⇒ xoá ngay |
 | Mã kích hoạt | băm SHA-256, hạn | Không (một lần) | DO đơn vị | Không ai | Gắn thiết bị | Dùng được 24 giờ | D1: dùng xong xoá ngay; DO: xoá sau 30 ngày kể từ hết hạn (chỉ còn băm) |
 | Phiên | băm, thiết bị, hạn | Không | DO đơn vị (bộ nhớ + lưu trữ) | Không ai | Xác thực yêu cầu | 10 phút | Hết hạn ⇒ xoá |
@@ -22,7 +23,7 @@ Căn cứ và tài liệu nháp: `docs/phap-ly/`. Chỗ ghi **chưa làm** là q
 | Nhật ký đồng bộ `thay_doi` | seq, bản ghi, người, lệnh | Có (ai đổi gì) | DO đơn vị | Không ai trực tiếp (máy chủ dùng để đồng bộ) | Đồng bộ, trộn xung đột | 30 ngày | Nén tự động |
 | Nhật ký kiểm toán | lúc, người, thiết bị, hành động, đối tượng, kết quả, băm trước/sau | **Có** | DO đơn vị | Quản trị, lãnh đạo; công chức: dòng của chính mình | An ninh, truy vết sự cố, chứng cứ | 12 tháng | Tự động sau 12 tháng |
 | Định tuyến | mã thiết bị ⇒ mã đơn vị + mã tài khoản (UUID mờ, không họ tên), cờ thu hồi; mã đơn vị ⇒ tên DO | Không trực tiếp | D1 | Không ai | Gửi yêu cầu tới đúng DO, giới hạn tần suất theo tài khoản trước khi chạm DO | Như thiết bị | Như thiết bị |
-| Nhật ký lượt sao lưu | mã đơn vị, ngày, khoá đối tượng R2, `seq`, băm, đạt/lỗi | Không | D1 | Chủ hệ thống | Cảnh báo đơn vị không sao lưu được | 12 tháng | Tự động (**chưa làm**) |
+| Nhật ký lượt sao lưu | mã đơn vị, ngày, khoá đối tượng R2, `seq`, băm, đạt/lỗi | Không | D1 | Chủ hệ thống | Cảnh báo đơn vị không sao lưu được | 12 tháng | Tự động |
 | Sao lưu | bản xuất DO (mọi bảng nghiệp vụ + `thay_doi` + `nhat_ky`), mã hoá `age`; mỗi DO tự sao lưu lúc 02:30 giờ VN bằng Alarm | Như nguồn | R2 riêng (khoá riêng giải mã KHÔNG nằm trên máy chủ) | Chỉ chủ hệ thống khi khôi phục | Khôi phục sau sự cố | 30 ngày xoay vòng (staging 14 ngày) | Quy tắc vòng đời R2 tự xoá |
 | Nhật ký hạ tầng Cloudflare | IP, thời điểm, đường dẫn | Có (IP) | Cloudflare | Chủ hệ thống | Vận hành | Theo Cloudflare; KHÔNG bật Logpush, không lưu thêm | - |
 
