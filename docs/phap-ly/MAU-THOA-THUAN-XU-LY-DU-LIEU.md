@@ -44,8 +44,10 @@
 
 1. Mỗi bên có quyền chấm dứt bằng văn bản, báo trước [30] ngày.
 2. Trước khi xoá, Bên xử lý trao cho Đơn vị một bản xuất dữ liệu mã hoá, đọc được độc lập với hệ thống.
-3. Trong [90] ngày kể từ ngày chấm dứt, Bên xử lý xoá dữ liệu trên máy chủ và tệp đính kèm; bản sao lưu tự hết hạn sau 30 ngày kế tiếp. Xoá xong lập
-   biên bản gửi Đơn vị. Phần pháp luật buộc giữ lâu hơn thì giữ riêng và nêu rõ trong biên bản.
+3. Bên xử lý giữ dữ liệu 90 ngày kể từ lúc ngừng sử dụng để Đơn vị nhận và kiểm bản xuất. Đủ 90 ngày và đã trao bản xuất thì xoá dữ liệu trên máy chủ và tệp
+   đính kèm trong [3] ngày; bản sao lưu tự hết hạn sau tối đa 30 ngày kế tiếp.
+4. Đơn vị không nhận bản xuất dù đã được báo bằng văn bản [2] lần, cách nhau ít nhất [15] ngày: hết 90 ngày Bên xử lý được coi là đã trao và xoá theo khoản 3.
+5. Xoá xong lập biên bản gửi Đơn vị, nêu rõ phần còn giữ lại (mã số không kèm tên, nhật ký thao tác của người vận hành) và phần pháp luật buộc giữ lâu hơn.
 
 ## Điều 6. Bồi thường, tranh chấp, hiệu lực
 
@@ -66,7 +68,7 @@ khi tính năng này được bật.
 
 Mẫu trên hứa vài việc hệ thống **chưa làm được** ở ngày soạn. Không ký khi còn dòng chưa đánh dấu:
 
-- [ ] Xuất dữ liệu trao cho đơn vị và xoá trọn một đơn vị khi chấm dứt (Điều 5)
+- [x] Xuất dữ liệu trao cho đơn vị và xoá trọn một đơn vị khi chấm dứt (Điều 5): `API-HA-TANG.md` mục 5a, biên bản `MAU-BIEN-BAN-XOA-DU-LIEU.md`
 - [x] Xoá tài khoản cán bộ đã nghỉ: bỏ họ tên khỏi dữ liệu đang dùng (Điều 2 khoản 5) - trang quản trị, nút Xoá sau khi khoá
 - [x] Kho cũ sau khi khôi phục tự xoá sạch sau 30 ngày (mất hẳn khỏi hạ tầng sau tối đa khoảng 60 ngày)
 - [ ] Máy chủ production đã nghiệm thu bằng đơn vị giả: tạo đơn vị, tệp đính kèm, sao lưu rồi khôi phục (khoá đã sinh 25/12/2026)

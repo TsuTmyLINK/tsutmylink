@@ -1175,7 +1175,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   thu hồi quá 90 ngày; dọn nhật ký lượt sao lưu quá 12 tháng
 - [x] Kho cũ sau khi khôi phục (có chuyển) và nơi nạp thử (nơi nạp dở đã tự xoá sau 3 ngày từ trước): tự xoá sạch sau 30 ngày không còn được định tuyến (rà độc lập PR #201, V1). Rào chắn: D1 xác nhận
   đơn vị đang trỏ kho KHÁC, kho đó có bản sao lưu đạt trong 2 ngày gần nhất và `seq` không thấp hơn; D1 lỗi, thiếu dòng hay trỏ về chính nó thì không xoá.
-- [ ] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. O6 đã chọn cách A ⇒ LÀM, xong trước khi ký thoả thuận với đơn vị đầu tiên. Thiết kế (25/12/2026):
+- [x] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. O6 đã chọn cách A ⇒ LÀM, xong trước khi ký thoả thuận với đơn vị đầu tiên. Thiết kế (25/12/2026):
   - [x] **N1 máy chủ**: D1 `0005` thêm `don_vi.ngung_luc`, `xoa_luc`. RPC `ngungDonVi`/`moLaiDonVi` chỉ `he_thong`. Kho ghi `_meta.ngung_luc` TRƯỚC, D1 sau: mọi lệnh, kéo,
     tệp, kích hoạt, lệnh quản trị bị từ chối (thu hồi mọi dòng `thiet_bi` trong kho là đủ đóng các đường của app; còn phải chặn riêng `kichHoat`, `quanTri`, `khoiPhucDonVi`,
     và `chayNhac`); mọi máy bị thu hồi (app tự xoá bản đệm bằng cơ chế `401 thu_hoi` sẵn có); thôi nhắc. Vẫn sao lưu hằng ngày tới lúc xoá. Mở lại trong 90 ngày thì mọi máy kích hoạt lại
@@ -1185,7 +1185,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   - [x] **N3 trang quản trị**: nút "Ngừng sử dụng" / "Mở lại" ở đường nhạy, gõ lại tên đơn vị, hiện ngày sẽ xoá; dòng kiểm toán; bắt xác nhận đã trao bản xuất thì máy chủ mới được tự xoá (thêm cột D1); ngừng thì gỡ `gan_don_vi`
   - [x] **N4 bản xuất trao đơn vị**: công cụ chạy trên máy người vận hành (không chạm giới hạn CPU máy chủ): bản sao lưu đã giải mã + tệp R2 + `KEK_TEP` ⇒ thư mục có trang HTML xem được
     khi không có mạng, CSV từng bảng, tệp gốc đúng băm, bảng kê SHA-256; đóng gói ZIP AES-256, mật khẩu sinh ngẫu nhiên (`server/scripts/xuat-don-vi.mjs`). Không gồm khoá, băm mã kích hoạt, khoá thiết bị
-  - [ ] **N5**: test (từng điểm từ chối, mở lại, xoá đúng hạn, xoá dở rồi tiếp, đơn vị khác không bị đụng, khôi phục đơn vị đã ngừng bị từ chối), DATA_MAP, THREAT_MODEL, runbook, biên bản xoá mẫu
+  - [x] **N5**: test (từng điểm từ chối, mở lại, xoá đúng hạn, xoá dở rồi tiếp, đơn vị khác không bị đụng, khôi phục đơn vị đã ngừng bị từ chối), DATA_MAP, THREAT_MODEL, runbook, biên bản xoá mẫu
 - [ ] Dựng máy chủ production (runbook `API-HA-TANG.md` mục 2). Xong 25/12: D1 `tsutmylink-api`, R2 `tsutmylink-api-saoluu` (hết hạn 30 ngày), `tsutmylink-tep`, không URL công khai.
   Khoá đã sinh và cất (👤 25/12), `KEK_TEP` đã đặt, máy chủ đã deploy 25/12 (#206), trang quản trị nối ở #207. Còn: nghiệm thu bằng đơn vị giả (tạo đơn vị, tệp, sao lưu, khôi phục)
 - [x] Website: trang `/kich-hoat/` (nơi liên kết QR mở ra khi máy chưa có app; không đọc mã), hướng dẫn `/quan-tri-don-vi/`; cả hai ghi rõ đang thử nghiệm (25/12/2026)
