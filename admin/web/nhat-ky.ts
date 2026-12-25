@@ -65,7 +65,8 @@ function dongBang(t: Trang): (Node | string)[][] {
   });
 }
 
-export async function phanKiemToan(): Promise<HTMLElement> {
+// `thayHet` = false (vai `quan_tri`): máy chủ ẩn dòng về đơn vị khác, nên KHÔNG cho xuất JSON - thiếu dòng thì chuỗi băm luôn báo hỏng oan.
+export async function phanKiemToan(thayHet: boolean): Promise<HTMLElement> {
   const loai = el('select', { id: 'nk-loai' }, el('option', { value: '' }, 'Tất cả'), el('optgroup', { label: 'Theo nhóm' }, ...NHOM_LOC.map(([v, n]) => el('option', { value: v }, n))), el('optgroup', { label: 'Từng thao tác' }, ...Object.entries(NHAN_HANH_DONG).map(([v, n]) => el('option', { value: v }, n))));
   const ai = el('select', { id: 'nk-ai' }, el('option', { value: '' }, 'Tất cả'));
   const tu = el('input', { type: 'date', id: 'nk-tu' });
@@ -141,8 +142,9 @@ export async function phanKiemToan(): Promise<HTMLElement> {
     {},
     el('h2', {}, 'Nhật ký kiểm toán'),
     el('p', {}, c['ok'] === true ? `Chuỗi băm toàn vẹn (${chu(c['so_dong'])} dòng).` : `CẢNH BÁO: chuỗi băm hỏng tại dòng ${chu(c['hong_tai'])}. Làm theo sổ tay sự cố.`),
+    ...(thayHet ? [] : [el('p', {}, 'Bạn không thấy dòng về đơn vị khác. Cần bản đủ để kiểm chuỗi băm thì nhờ chủ hệ thống xuất.')]),
     el('div', { class: 'hang loc' }, o('Thao tác', loai), o('Người thực hiện', ai), o('Từ ngày', tu), o('Đến hết ngày', den), nut('Lọc', ve)),
-    el('div', { class: 'hang' }, nut('Xuất CSV theo bộ lọc', () => xuat('csv')), nut('Xuất toàn bộ (JSON có chuỗi băm)', () => xuat('json'))),
+    el('div', { class: 'hang' }, nut('Xuất CSV theo bộ lọc', () => xuat('csv')), ...(thayHet ? [nut('Xuất toàn bộ (JSON có chuỗi băm)', () => xuat('json'))] : [])),
     ketQua,
   );
   await ve();

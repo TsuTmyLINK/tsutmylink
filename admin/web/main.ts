@@ -325,7 +325,7 @@ async function noiDungTab(tab: Tab, toi: Toi): Promise<HTMLElement[]> {
     case 'tai-khoan':
       return [phanCuaToi(toi), ...(vai === 'chu' || vai === 'quan_tri' ? [await phanTaiKhoan(toi), await phanDeNghi(toi)] : [])];
     case 'nhat-ky':
-      return [await phanKiemToan()];
+      return [await phanKiemToan(['chu', 'giam_sat'].includes(toi.tai_khoan.vai_tro))];
   }
 }
 
