@@ -53,9 +53,9 @@
   staging: mọi mục đạt với tệp 1 MiB, bài 30 MiB chưa chạy được vì đường tải lên tới `tsumind.com` chậm (PLAN KP0). Còn: phiếu gửi bộ quy ước
   XD-0101 (luật tần suất ở tầng ngoài, cần trước khi ra mắt) và HD-0272 (hoàn thiện an toàn thông tin).
   **TT5 phần còn thiếu ĐÃ GỘP (PR #197, `3bb679f`, 25/12, rà opus 2 lượt; staging đạt 59 mục với tệp 1 MiB)**: đơn vị tự đổi lịch nhắc + ngày lễ ở trang quản trị; đôn đốc nhiều văn bản một lần trong app. TT5 chỉ còn FCM (chờ O7).
-  **Pháp lý O6, bản nháp (25/12, nhánh `feat/thanh-chon-nhieu-gon`)**: `docs/phap-ly/` gồm căn cứ, mẫu thoả thuận, tài liệu kỹ thuật cho hồ sơ. 👤 Luật An ninh mạng 2025
+  **Pháp lý O6, bản nháp (25/12, nhánh `feat/xoa-du-lieu-ca-nhan`)**: `docs/phap-ly/` gồm căn cứ, mẫu thoả thuận, tài liệu kỹ thuật cho hồ sơ. 👤 Luật An ninh mạng 2025
   Điều 25 khoản 3 (lưu dữ liệu tại Việt Nam) và NĐ 356/2025 Điều 21-22 (dịch vụ có điều kiện) có thể buộc đổi cách vận hành máy chủ đơn vị: gửi 4 câu hỏi ở
-  `CAN-CU-DON-VI.md` mục 4; tới khi có trả lời chỉ dùng dữ liệu giả. Cùng nhánh: thanh chọn nhiều gọn trên điện thoại 360 px.
+  `CAN-CU-DON-VI.md` mục 4; tới khi có trả lời chỉ dùng dữ liệu giả. Cùng nhánh: xoá tài khoản đơn vị (lược đồ V11), dọn thiết bị thu hồi quá 90 ngày, thanh chọn nhiều gọn ở 360 px.
   **QT7 rà toàn luồng danh bạ ĐÃ GỘP (PR #198, `bba03cb`, 25/12)**: 0 cao, 5 vừa đã xử lý; app hiện ngày phát hành + cảnh báo quá 14 ngày. 👤 Trước bản danh bạ
   production đầu tiên: sinh CẶP khoá ký (có dự phòng ngoại tuyến) và thêm người duyệt cho Environment `production` (runbook `KHOA-KY-DANH-BA.md` mục 3).
   Staging 25/12: Worker ký và trang quản trị deploy tay từ `bba03cb` (CI chỉ tự deploy API), kiểm ngoài đạt; bản danh bạ thử vẫn kiểm được chữ ký. 👤 Mở
