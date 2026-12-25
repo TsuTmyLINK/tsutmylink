@@ -625,10 +625,13 @@ export class DonVi extends DurableObject<Env> {
       this.sql.exec('DELETE FROM ma_kich_hoat WHERE het_han < ?', luc - 30 * 24 * 3600 * 1000);
       this.sql.exec('DELETE FROM lenh_da_ap WHERE luc < ?', luc - GIU_LENH_MS);
       this.donNhac(luc);
-      const c = this.cuoiChuoi();
-      await this.env.DB.prepare('INSERT OR REPLACE INTO neo_kiem_toan (don_vi, ngay, seq, bam_chuoi, luc) VALUES (?, ?, ?, ?, ?)')
-        .bind(dv, ngayVietNam(luc), c.seq, c.bam_chuoi, luc)
-        .run();
+      // Kho nạp thử, kho cũ không được đè neo trong ngày của kho đơn vị đang dùng.
+      if ((await this.dinhTuyen()) !== false) {
+        const c = this.cuoiChuoi();
+        await this.env.DB.prepare('INSERT OR REPLACE INTO neo_kiem_toan (don_vi, ngay, seq, bam_chuoi, luc) VALUES (?, ?, ?, ?, ?)')
+          .bind(dv, ngayVietNam(luc), c.seq, c.bam_chuoi, luc)
+          .run();
+      }
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'bao_tri_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
     }

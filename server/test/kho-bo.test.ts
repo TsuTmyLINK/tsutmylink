@@ -94,6 +94,17 @@ describe('kho bị bỏ', () => {
     expect(await lich(moi)).not.toBeNull();
   });
 
+  it('kho không được định tuyến chạy bảo trì ⇒ không đè neo kiểm toán trong ngày của kho đang dùng', async () => {
+    const { dv, cu, moi } = await daChuyen();
+    const neo = () => env.DB.prepare('SELECT seq, bam_chuoi FROM neo_kiem_toan WHERE don_vi = ? ORDER BY luc DESC').bind(dv.don_vi).first();
+    const luc = Date.now();
+    await runInDurableObject(kho(moi), (o: DonVi) => o.baoTri(luc));
+    const truoc = await neo();
+    expect(truoc).not.toBeNull();
+    await runInDurableObject(kho(cu), (o: DonVi) => o.baoTri(luc + 1));
+    expect(await neo()).toEqual(truoc);
+  });
+
   it('người vận hành trỏ đơn vị về lại kho cũ ⇒ không xoá, chạy lịch sao lưu lại', async () => {
     const { dv, cu, moi } = await daChuyen();
     await saoLuuMoi(moi);
