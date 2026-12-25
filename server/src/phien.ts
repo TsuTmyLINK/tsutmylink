@@ -14,9 +14,10 @@ const PHIEN_THIET_BI = { tran: 30, cuaSo: 10 * 60 * 1000 };
 export async function demCuaSo(db: D1Database, khoa: string, gh: { tran: number; cuaSo: number }, luc = Date.now()): Promise<void> {
   // `cua_so` = mốc bắt đầu cửa sổ (mili-giây) ⇒ dọn chung được cho mọi cỡ cửa sổ.
   const cuaSo = Math.floor(luc / gh.cuaSo) * gh.cuaSo;
+  // Quá trần thì KHÔNG ghi nữa (không dòng trả về ⇒ null): người lạ gọi liên tục không được đốt hạn mức ghi D1 trong ngày của cả tài khoản.
   const r = await db
-    .prepare('INSERT INTO dem_tan_suat (khoa, cua_so, dem) VALUES (?, ?, 1) ON CONFLICT (khoa, cua_so) DO UPDATE SET dem = dem + 1 RETURNING dem')
-    .bind(khoa, cuaSo)
+    .prepare('INSERT INTO dem_tan_suat (khoa, cua_so, dem) VALUES (?, ?, 1) ON CONFLICT (khoa, cua_so) DO UPDATE SET dem = dem + 1 WHERE dem <= ? RETURNING dem')
+    .bind(khoa, cuaSo, gh.tran)
     .first<{ dem: number }>();
   // Dọn cửa sổ đã qua (thưa thớt, không cần mỗi yêu cầu).
   if (Math.random() < 0.02) await db.prepare('DELETE FROM dem_tan_suat WHERE cua_so < ?').bind(luc - 3600 * 1000).run();

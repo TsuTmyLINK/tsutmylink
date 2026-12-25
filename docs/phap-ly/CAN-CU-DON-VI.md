@@ -1,6 +1,6 @@
 # Căn cứ pháp lý của chế độ Đơn vị (việc O6)
 
-> **Bản nháp 25/12/2026, chờ chủ dự án quyết định. Không phải tư vấn pháp lý.** Điều khoản dưới đây đọc từ bản đăng lại trên các trang ở mục 5,
+> **Bản nháp 25/12/2026. Không phải tư vấn pháp lý.** Điều khoản dưới đây đọc từ bản đăng lại trên các trang ở mục 5,
 > chưa đối chiếu bản ký số trên Công báo. Trước khi ký hoặc nộp hồ sơ: đối chiếu bản gốc và nên hỏi người có chuyên môn luật.
 > Áp cho **chế độ Đơn vị** (dữ liệu trên máy chủ, ADR-0022). Chế độ Trên máy: xem `docs/security/phap-ly.md`.
 
@@ -38,7 +38,7 @@ Chưa đưa dữ liệu thật của đơn vị nào lên máy chủ. Ba điểm
 | C. Đơn vị hoặc cấp trên đặt máy chủ trong nước | Đơn vị | Đạt | Không còn | Máy chủ do đơn vị chịu; phải làm thêm bản chạy ngoài Cloudflare (ADR-0022 mục 2.2 "Dời được") |
 | D. Giữ như hiện nay: máy chủ thử chỉ có dữ liệu giả; người dùng thật dùng chế độ Trên máy | Người dùng | Không phát sinh | Không phát sinh | 0 đồng |
 
-**Chủ dự án chọn A ngày 25/12/2026**: TsuMIND vận hành trên Cloudflare; dữ liệu thật chỉ lên khi máy chủ production đã dựng xong. Điểm 1 và 2 vẫn là rủi ro đã biết;
+**Chủ dự án chọn A ngày 25/12/2026**: TsuMIND vận hành trên Cloudflare; dữ liệu thật chỉ lên khi máy chủ production đã dựng xong và đủ các dòng ở cuối `MAU-THOA-THUAN-XU-LY-DU-LIEU.md`. Điểm 1 và 2 vẫn là rủi ro đã biết;
 hướng B hoặc C là đường lui. Mỗi đơn vị một kho riêng
 nên tách được từng đơn vị; app sẽ cần cho phép đổi địa chỉ máy chủ (hiện ghim cố định).
 

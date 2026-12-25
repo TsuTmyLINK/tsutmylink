@@ -9,7 +9,7 @@ Mã ở `server/`; đặc tả ở `docs/api/`; mối đe doạ T52-T63 ở `doc
 | Môi trường | Worker | Tên miền | D1 | R2 (sao lưu) | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
 | staging | `tsutmylink-api-thu` | `api-thu-tmylink.tsumind.com` | `tsutmylink-api-thu` (`066ac46b-…`) | `tsutmylink-api-saoluu-thu`, hết hạn 14 ngày | Đã dựng, nghiệm thu TT1 ĐẠT 21/12 |
-| production | `tsutmylink-api` | `api-tmylink.tsumind.com` | `tsutmylink-api` (`87121c6f-…`) | `tsutmylink-api-saoluu`, hết hạn 30 ngày | D1, R2 đã tạo 25/12 (trống), chưa deploy. Chờ 👤 sinh hai khoá (mục 2 điểm 4) |
+| production | `tsutmylink-api` | `api-tmylink.tsumind.com` | `tsutmylink-api` (`87121c6f-…`) | `tsutmylink-api-saoluu`, hết hạn 30 ngày | D1, R2 đã tạo 25/12 (trống), khoá sao lưu và `KEK_TEP` đã đặt 25/12; CI deploy khi `API_DEPLOY_ENABLED=true` |
 
 Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Worker (đã hết). Sao lưu hằng ngày do Alarm của từng DO đặt lúc 02:30 giờ VN.
 
@@ -32,7 +32,8 @@ Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Wor
    khi đặt: **mất KEK là mất mọi tệp đính kèm**, Cloudflare không cho đọc lại secret. Không đặt lại giá trị khác khi đã có tệp - xoay theo mục 7.
 9. CI tầng 0: Environment GitHub `staging` (chỉ nhánh `main`) chứa `CLOUDFLARE_API_TOKEN` (token CI riêng: Workers Scripts Edit, D1 Edit, Workers
    Routes Edit trên zone `tsumind.com`, hạn ≤ 30 ngày) + `CLOUDFLARE_ACCOUNT_ID`; bật biến repo `API_STAGING_DEPLOY_ENABLED=true`. Production:
-   Environment `production` + `API_DEPLOY_ENABLED=true` chỉ sau bước 1-6 của production.
+   Environment `production` dùng `CLOUDFLARE_ADMIN_API_TOKEN` (nhóm Workers + D1, chung với trang quản trị), bật `API_DEPLOY_ENABLED=true` sau bước 1-5 và 8.
+   Bật biến sau khi đã gộp thì phải chạy tay workflow API trên `main`. Người duyệt cho Environment là điều kiện trước dữ liệu thật.
 
 10. Thứ tự: triển khai máy chủ TRƯỚC app. App có `khoa_phan_cung` (TT8) gặp máy chủ trước lược đồ V7 bị `truong_la`, không kích hoạt được thiết bị mới ⇒
     không lùi Worker về trước V7 khi app đó đã phát hành.
