@@ -70,7 +70,7 @@ if (!sl) dung('chưa có bản sao lưu nào');
 // Bản lập trước lúc ngừng có thể thiếu những thay đổi cuối.
 if (dv.ngung_luc !== null && sl.luc <= dv.ngung_luc) dung('chưa có bản sao lưu nào sau lúc ngừng: chờ lượt 02:30 kế tiếp rồi chạy lại');
 
-const ngay = new Date().toISOString().slice(0, 10);
+const ngay = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 const ten = `tsutmylink-${donVi}-${ngay}`;
 const ra = path.join(a.ra, `${ten}.zip`);
 const dangGhi = `${ra}.dang-ghi`;

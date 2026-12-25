@@ -99,10 +99,20 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
 ## 5a. Ngừng sử dụng một đơn vị
 
 1. Trước khi ngừng: báo đơn vị để mọi máy đồng bộ xong. Ngừng là mọi máy xoá bản đệm, việc chưa gửi mất. Mọi quản trị viên đã gắn bị gỡ.
-   **Phải trao bản xuất dữ liệu trong hạn 90 ngày** (thoả thuận Điều 5) rồi bấm "Xác nhận đã trao": chưa xác nhận thì máy chủ không xoá. KHÔNG ngừng đơn vị thật khi N4 chưa xong.
 2. Trang quản trị, mở đơn vị, mục "Ngừng sử dụng" (chỉ `chu`) ⇒ mọi đường đóng ngay. Vẫn sao lưu hằng ngày trong 90 ngày.
-3. Mở lại khi chưa xoá: cấp mã kích hoạt mới cho từng người, gắn lại quản trị viên.
-4. Sau 90 ngày, lượt 02:30 tự xoá: log `don_vi_da_xoa`, D1 `don_vi.xoa_xong_luc` có giá trị, `ten` rỗng. `xoa_luc` có mà `xoa_xong_luc` trống quá 2 ngày: xem log `ngung_loi`.
+3. **Trao bản xuất trong hạn 90 ngày** (thoả thuận Điều 5). Từ sáng hôm sau ngày ngừng (đã có bản sao lưu 02:30), 👤 chạy trên máy của mình, trong `server/` (đã `npm ci`):
+
+   ```bash
+   mkdir -p ~/trao-don-vi
+   ( set -a; . ~/.config/tsumind/tsutmylink-api-production.env; . ~/.config/tsumind/cloudflare-tsumind-workers.env; set +a
+     node scripts/xuat-don-vi.mjs --don-vi <mã đơn vị> --ra ~/trao-don-vi )
+   ```
+
+   Ra một tệp ZIP mã hoá AES-256 (trang HTML xem không cần mạng, CSV, tệp gốc, bảng kê SHA-256) và một tệp mật khẩu riêng ở `~/.config/tsumind`. Công cụ chỉ đọc máy chủ, tự mở
+   lại gói để so khớp; một tệp thiếu hay sai băm là không ra gói. Gói không có khoá, không có tệp đã xoá. Gửi gói và mật khẩu bằng hai đường KHÁC nhau.
+   Đơn vị mở được bằng 7-Zip và xem được `index.html` rồi mới bấm "Xác nhận đã trao bản xuất"; chưa bấm thì máy chủ không xoá. Trao xong xoá gói và tệp mật khẩu trên máy mình.
+4. Mở lại khi chưa xoá: cấp mã kích hoạt mới cho từng người, gắn lại quản trị viên.
+5. Sau 90 ngày, lượt 02:30 tự xoá: log `don_vi_da_xoa`, D1 `don_vi.xoa_xong_luc` có giá trị, `ten` rỗng. `xoa_luc` có mà `xoa_xong_luc` trống quá 2 ngày: xem log `ngung_loi`.
    D1 quay lui về trước lúc xoá: tìm log `don_vi_da_xoa` sau mốc quay lui, ghi lại `ten = ''`, `ngung_luc`, `xoa_luc`, `xoa_xong_luc` và `thiet_bi.thu_hoi = 1` cho đơn vị đó.
    Bản sao lưu ở R2 hết hạn sau tối đa 30 ngày nữa; bản khôi phục theo thời điểm của Cloudflare cũng tối đa 30 ngày.
 

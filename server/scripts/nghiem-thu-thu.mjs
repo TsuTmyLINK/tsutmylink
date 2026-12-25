@@ -6,7 +6,7 @@
 //   node scripts/nghiem-thu-thu.mjs
 // Khoá riêng chỉ đi qua stdin của `age -d`; bản rõ chỉ ở bộ nhớ; bản mã tải về thư mục tạm 700 rồi xoá.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
@@ -232,6 +232,23 @@ kiem(c6.status === 201, `tải lên 30 MiB: ${c6.status} trong ${Date.now() - lu
 luc = Date.now();
 const d6 = await taiTep(tb.ct, lon6);
 kiem(d6.status === 200 && bam(d6.than) === bam(lon), `tải xuống 30 MiB đúng băm trong ${Date.now() - luc} ms`);
+// Bản xuất trao đơn vị (N4), lúc cả hai tệp còn sống. HOME tạm: mật khẩu gói thử không vào thư mục khoá thật.
+if (process.env.KEK_TEP) {
+  await goi('/thu/sao-luu', { v: 1, don_vi: dv });
+  const x = mkdtempSync(join(tmpdir(), 'xuat-thu-'));
+  try {
+    mkdirSync(join(x, 'goi'));
+    const ra = execFileSync('node', [join(import.meta.dirname, 'xuat-don-vi.mjs'), '--don-vi', dv, '--ra', join(x, 'goi'), '--moi-truong', 'staging', '--chua-ngung'], {
+      env: { ...process.env, HOME: join(x, 'nha') },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    }).toString();
+    kiem(/^ĐẠT: \d+ văn bản, 2 tệp /.test(ra), `bản xuất trao đơn vị: ${ra.split('\n')[0]}`);
+  } catch {
+    kiem(false, 'bản xuất trao đơn vị');
+  } finally {
+    rmSync(x, { recursive: true, force: true });
+  }
+} else kiem(false, 'thiếu KEK_TEP của staging để thử bản xuất');
 const [e6] = await lenh(tb.cc, { loai: 'xoa_tep', id: tep6 });
 kiem(e6?.ket_qua === 'ap' && e6.ban_ghi?.tep?.length === 1, 'người tải lên xoá tệp trong 24 giờ');
 kiem((await taiTep(tb.vt, tep6)).status === 404, 'tệp đã xoá ⇒ 404');

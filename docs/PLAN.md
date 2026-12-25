@@ -1183,8 +1183,8 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
     bỏ tên đơn vị, mã kích hoạt, phiên; GIỮ mã thiết bị + cờ thu hồi (mã mờ) để máy lâu không mở vẫn nhận lệnh xoá. Lỗi giữa chừng thì lượt sau làm tiếp. Bản sao lưu tự hết hạn 30 ngày.
     Kho đã bỏ (`xuLyKhoBo`) của đơn vị đã ngừng cũng phải xoá được dù không còn bản sao lưu mới
   - [x] **N3 trang quản trị**: nút "Ngừng sử dụng" / "Mở lại" ở đường nhạy, gõ lại tên đơn vị, hiện ngày sẽ xoá; dòng kiểm toán; bắt xác nhận đã trao bản xuất thì máy chủ mới được tự xoá (thêm cột D1); ngừng thì gỡ `gan_don_vi`
-  - [ ] **N4 bản xuất trao đơn vị**: công cụ chạy trên máy người vận hành (không chạm giới hạn CPU máy chủ): bản sao lưu đã giải mã + tệp R2 + `KEK_TEP` ⇒ thư mục có trang HTML xem được
-    khi không có mạng, CSV từng bảng, tệp gốc đúng băm, bảng kê SHA-256; đóng gói mã hoá bằng mật khẩu/khoá của đơn vị. Không gồm khoá, băm mã kích hoạt, khoá thiết bị
+  - [x] **N4 bản xuất trao đơn vị**: công cụ chạy trên máy người vận hành (không chạm giới hạn CPU máy chủ): bản sao lưu đã giải mã + tệp R2 + `KEK_TEP` ⇒ thư mục có trang HTML xem được
+    khi không có mạng, CSV từng bảng, tệp gốc đúng băm, bảng kê SHA-256; đóng gói ZIP AES-256, mật khẩu sinh ngẫu nhiên (`server/scripts/xuat-don-vi.mjs`). Không gồm khoá, băm mã kích hoạt, khoá thiết bị
   - [ ] **N5**: test (từng điểm từ chối, mở lại, xoá đúng hạn, xoá dở rồi tiếp, đơn vị khác không bị đụng, khôi phục đơn vị đã ngừng bị từ chối), DATA_MAP, THREAT_MODEL, runbook, biên bản xoá mẫu
 - [ ] Dựng máy chủ production (runbook `API-HA-TANG.md` mục 2). Xong 25/12: D1 `tsutmylink-api`, R2 `tsutmylink-api-saoluu` (hết hạn 30 ngày), `tsutmylink-tep`, không URL công khai.
   Khoá đã sinh và cất (👤 25/12), `KEK_TEP` đã đặt, máy chủ đã deploy 25/12 (#206), trang quản trị nối ở #207. Còn: nghiệm thu bằng đơn vị giả (tạo đơn vị, tệp, sao lưu, khôi phục)
