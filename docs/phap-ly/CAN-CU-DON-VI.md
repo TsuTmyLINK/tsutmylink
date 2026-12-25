@@ -38,12 +38,14 @@ Chưa đưa dữ liệu thật của đơn vị nào lên máy chủ. Có ba đi
 | C. Đơn vị hoặc cấp trên đặt máy chủ trong nước | Đơn vị | Đạt | Không còn | Máy chủ do đơn vị chịu; phải làm thêm bản chạy ngoài Cloudflare (ADR-0022 mục 2.2 "Dời được") |
 | D. Giữ như hiện nay: máy chủ thử chỉ có dữ liệu giả; người dùng thật dùng chế độ Trên máy | Người dùng | Không phát sinh | Không phát sinh | 0 đồng |
 
-**Đề xuất**: giữ D cho tới khi có trả lời cho điểm 1 và 2. Nếu câu trả lời không thuận thì đi hướng B hoặc C, không cố giữ A. Mỗi đơn vị một kho riêng
+**Đề xuất**: giữ D cho tới khi chủ dự án chọn. Hướng B hoặc C tránh được cả hai điểm 1 và 2. Mỗi đơn vị một kho riêng
 nên tách được từng đơn vị; app sẽ cần cho phép đổi địa chỉ máy chủ (hiện ghim cố định).
 
-## 4. Câu hỏi cần gửi đi (👤)
+## 4. Câu hỏi còn để ngỏ (không gửi)
 
-Gửi cơ quan chuyên trách bảo vệ dữ liệu cá nhân (Bộ Công an hoặc Công an cấp tỉnh) và đơn vị chuyên trách an ninh mạng của cấp trên đơn vị thí điểm:
+> Chủ dự án quyết 25/12/2026: không gửi. Giữ làm ghi chú khi chọn cách vận hành ở mục 3.
+
+Nơi trả lời được: cơ quan chuyên trách bảo vệ dữ liệu cá nhân (Bộ Công an hoặc Công an cấp tỉnh) và đơn vị chuyên trách an ninh mạng của cấp trên đơn vị thí điểm:
 
 1. Cá nhân cung cấp miễn phí, theo thoả thuận, hệ thống theo dõi văn bản cho một xã có phải là "kinh doanh dịch vụ xử lý dữ liệu cá nhân" không?
 2. Dữ liệu theo dõi văn bản không mật của xã có được lưu trên đám mây của nhà cung cấp nước ngoài không? Nếu được thì cần thủ tục gì?

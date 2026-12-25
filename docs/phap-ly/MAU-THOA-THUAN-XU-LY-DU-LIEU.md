@@ -1,6 +1,6 @@
 # Mẫu thoả thuận xử lý dữ liệu cá nhân
 
-> **Bản nháp 25/12/2026, chưa dùng để ký.** Chờ chủ dự án duyệt (O6) và trả lời các câu hỏi ở `CAN-CU-DON-VI.md` mục 4. Chỗ `[...]` điền khi ký.
+> **Bản nháp 25/12/2026, chưa dùng để ký.** Chờ chủ dự án chọn cách vận hành (O6). Chỗ `[...]` điền khi ký.
 > Bản đã điền giữ riêng, KHÔNG đưa vào repo (repo công khai). Chỉ dùng cho cách vận hành A; cách B và C không có bên xử lý nên không cần mẫu này.
 
 **Căn cứ**: Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15; Nghị định số 356/2025/NĐ-CP; Luật An ninh mạng số 116/2025/QH15.
@@ -70,4 +70,4 @@ Mẫu trên hứa vài việc hệ thống **chưa làm được** ở ngày so�
 - [x] Xoá tài khoản cán bộ đã nghỉ: bỏ họ tên khỏi dữ liệu đang dùng (Điều 2 khoản 5) - trang quản trị, nút Xoá sau khi khoá
 - [x] Kho cũ sau khi khôi phục tự xoá sạch sau 30 ngày (mất hẳn khỏi hạ tầng sau tối đa khoảng 60 ngày)
 - [ ] Máy chủ production, khoá sao lưu và khoá tệp production (việc 👤)
-- [ ] Trả lời xong `CAN-CU-DON-VI.md` mục 4
+- [ ] Chủ dự án chọn cách vận hành A (`CAN-CU-DON-VI.md` mục 3)

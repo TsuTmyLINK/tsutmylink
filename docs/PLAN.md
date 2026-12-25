@@ -84,7 +84,7 @@ nặng (giám sát, đồng bộ, nhập tệp) ở isolate/luồng Rust, danh s
 | O3 | Token Cloudflare: tầng 1 Pages đã có trên máy; chủ dự án tạo token CI tầng 0 theo `docs/HUONG_DAN_TOKEN_CLOUDFLARE.md`; DNS do phiên điều phối. | P10 |
 | O4 | Chứng thư ký mã Windows (hoặc chấp nhận ký Sigstore + SmartScreen tạo uy tín dần) và tài khoản Google Play Console (đã có của hệ). | P8, P9 |
 | O5 | Duyệt câu chữ chính sách quyền riêng tư + điều khoản (P11) trước khi phát hành. | P12 |
-| O6 | Hệ thống tập trung (ADR-0022 mục 2.9): gửi 4 câu hỏi ở `docs/phap-ly/CAN-CU-DON-VI.md` mục 4 (nơi lưu dữ liệu, dịch vụ có điều kiện, miễn trừ hồ sơ, cấp độ 2) rồi chọn cách vận hành A-D; duyệt mẫu thoả thuận xử lý dữ liệu; đơn vị lập hồ sơ cấp độ (NĐ 331/2026) và hồ sơ đánh giá tác động (NĐ 356/2025). | TT8 |
+| O6 | Hệ thống tập trung (ADR-0022 mục 2.9). **Chủ dự án quyết 25/12/2026: không gửi câu hỏi, hồ sơ cho cơ quan chuyên trách** (HD-0282). Còn lại: chọn cách vận hành A-D (`docs/phap-ly/CAN-CU-DON-VI.md` mục 3) và xác nhận trước khi đưa dữ liệu thật của đơn vị lên máy chủ. | TT8 |
 | O7 | Tạo dự án Firebase chỉ dùng FCM cho kênh Android (không Analytics, không Crashlytics), cấp tài khoản dịch vụ quyền gửi FCM vào kho bí mật (`tsu-kv`). | TT5 |
 | O8 | Chọn đơn vị thí điểm + người làm Quản trị đơn vị; không dùng gói trả phí (ADR-0026). | TT8 |
 
@@ -1169,7 +1169,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   Bearer dùng ngăn đếm IP riêng 600/phút (thiết bị vẫn bị chặn 60/phút, đơn vị 3.000/phút); yêu cầu chưa có phiên giữ 60/phút; kích hoạt giữ 10 lần/15 phút
 - [ ] Từ TT4 mốc B (rà PR #148): thêm vân tay khoá Play App Signing vào `site/public/.well-known/assetlinks.json` khi lên Play; 👤 nghiệm thu khoá thiết bị trên máy Windows CÓ TPM (kỳ vọng `phan_cung = true`, CI không có TPM); ghi tên máy vào dữ liệu thu ở ADR-0022 mục 2.1
 - [x] Pháp lý (O6), bản nháp: căn cứ + câu hỏi cần gửi, mẫu thoả thuận xử lý dữ liệu, tài liệu kỹ thuật cho hồ sơ cấp độ và đánh giá tác động ở `docs/phap-ly/`
-  (25/12/2026). Phát hiện: nơi lưu dữ liệu và "dịch vụ xử lý dữ liệu cá nhân" có thể buộc đổi cách vận hành ⇒ 👤 O6
+  (25/12/2026). Phát hiện: nơi lưu dữ liệu và "dịch vụ xử lý dữ liệu cá nhân" có thể ảnh hưởng cách vận hành. 25/12: chủ dự án quyết không gửi câu hỏi (O6)
 - [ ] Pháp lý lúc phát hành app có chế độ Đơn vị: `/privacy`, `PRIVACY.md`, điều khoản, An toàn dữ liệu Play (chờ O6 chọn cách vận hành)
 - [x] (25/12/2026) Xoá dữ liệu đúng như `DATA_MAP.md` đã hứa: xoá tài khoản đã nghỉ (bỏ họ tên); dọn thiết bị đã
   thu hồi quá 90 ngày; dọn nhật ký lượt sao lưu quá 12 tháng
@@ -1183,7 +1183,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] W2 (ADR-0022 mục 2.11): máy chủ ghi nơi giữ khoá theo lời khai của máy (`khoa_phan_cung`, lược đồ V7) lúc kích hoạt, hiện ở trang quản trị;
   W7: app chặn chữ có dấu mật ngay ở ô nhập chế độ Đơn vị (25/12/2026)
 - [x] W5: diễn tập khôi phục có biên bản (lượt 1 trên máy + CI). 👤 Còn: nút khôi phục trên trang quản trị staging, thu hồi máy thật, bản sao lưu production
-- [ ] Cổng ADR-0044 mục 2.3 (👤): nơi lưu dữ liệu, hợp đồng xử lý dữ liệu, hồ sơ đánh giá tác động + chuyển dữ liệu ra nước ngoài (Luật 91/2025,
+- [ ] Cổng ADR-0044 mục 2.3 (👤; bộ quy ước đang sửa theo HD-0282, bỏ phần gửi hồ sơ): nơi lưu dữ liệu, hợp đồng xử lý dữ liệu, hồ sơ đánh giá tác động + chuyển dữ liệu ra nước ngoài (Luật 91/2025,
   NĐ 356/2025), rà độc lập W1-W8 không còn mức cao ⇒ phát hành app có chế độ Đơn vị; thí điểm một đơn vị (O8)
 
 **Nghiệm thu**: đơn vị thí điểm dùng một tuần, lãnh đạo đôn đốc và công chức nhận đúng việc của mình, không sự cố quyền. **Mô hình**: Opus
