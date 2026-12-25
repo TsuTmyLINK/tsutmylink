@@ -258,12 +258,13 @@ async function khoiPhuc(n: NguPhien): Promise<KetQua> {
   const goc = await n.db.prepare("SELECT bam FROM ban_phat WHERE so = ? AND trang_thai = 'da_phat'").bind(soGoc).first<{ bam: string }>();
   if (!goc) return loi(404, 'khong-co');
   const { hienHanh } = await haiBanCuoi(n.db);
-  // Cả sổ lẫn kho phát phải cùng là bản này: kho bị ghi đè bằng bản khác thì phải khôi phục được về chính bản sổ đang coi là hiện hành.
-  if (hienHanh?.so === soGoc && (soPhucVu ?? soGoc) === soGoc) return loi(409, 'dang-phuc-vu');
+  // Cả sổ lẫn kho phát phải cùng là bản này: kho mất tệp hoặc bị ghi đè bằng bản khác thì phải khôi phục được về chính bản sổ đang coi là hiện hành.
+  if (hienHanh?.so === soGoc && soPhucVu === soGoc) return loi(409, 'dang-phuc-vu');
   const me = n.tk.tai_khoan_id;
   const hai = await dung(n, SQL_HAI_NGUOI);
   // Một mình: khi chưa có luật hai người, hoặc rút bản PHÁT HÀNH đang phục vụ về ĐÚNG bản liền trước do người KHÁC duyệt (cả khi đóng băng).
-  const motMinh = !hai || (await dung(n, SQL_KHOI_PHUC_MOT_MINH, soGoc, me));
+  // Sổ lệch kho phát thì Worker ký không cho rút một mình: rơi thẳng sang đề nghị cho người thứ hai.
+  const motMinh = !hai || (soPhucVu === hienHanh?.so && (await dung(n, SQL_KHOI_PHUC_MOT_MINH, soGoc, me)));
   await kiemHanhDong(n, than['bam_hanh_dong'], 'danh_ba.khoi_phuc', `ban:${String(soGoc)}`, {});
   n.rao.push(...raoChan(n.db, `(${SQL_HAI_NGUOI}) = ?`, hai ? 1 : 0));
   const id = maNgauNhien(12);

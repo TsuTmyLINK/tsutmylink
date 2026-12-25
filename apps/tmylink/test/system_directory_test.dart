@@ -161,6 +161,11 @@ void main() {
     final c2 = SystemDirectoryController(src2, now: () => clock)..attach();
     await tester.pump();
     expect(c2.staleDays, greaterThan(14));
+    expect(c2.neverVerified, isTrue);
+    var told = 0;
+    c2.checked.addListener(() => told++);
+    await c2.check();
+    expect(told, 1, reason: 'kết quả giống lượt trước vẫn phải báo để vẽ lại cảnh báo');
     src2.checkResult = const SystemDirectoryCheckDto(outcome: SystemDirectoryOutcome.noSource);
     await c2.check();
     expect(c2.staleDays, isNull);

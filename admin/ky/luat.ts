@@ -79,7 +79,7 @@ const KHOA = /^[a-z0-9-]{1,64}$/;
 // Khớp `is_hidden` trong crates/tmylink-core/src/directory/content.rs; đổi một bên phải đổi cả hai.
 const KY_TU_CAM =
   // eslint-disable-next-line no-misleading-character-class
-  /[\p{Cc}\p{Cs}\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFEFF\uFFA0\uFFF0-\uFFFB\u{1D173}-\u{1D17A}\u{E0000}-\u{E0FFF}]/u;
+  /[\p{Cc}\p{Cs}\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0E\uFEFF\uFFA0\uFFF0-\uFFFB\u{1D173}-\u{1D17A}\u{E0000}-\u{E0FFF}]/u;
 
 // Liên kết: ngoài bộ kiểm của app, phải ở dạng NFC (app lưu dạng NFC, kiểm chuỗi khác chuỗi sẽ mở là lỗ hổng) và không chứa ký tự vô hình.
 export const chuLienKetHopLe = (s: string): boolean => s === s.normalize('NFC') && !KY_TU_CAM.test(s);

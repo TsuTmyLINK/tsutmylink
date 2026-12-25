@@ -81,6 +81,10 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get directoryNeverChecked =>
+      'Máy này chưa kiểm được danh bạ mới lần nào. Địa chỉ có thể đã đổi, hãy kết nối mạng rồi kiểm tra lại.';
+
+  @override
   String directoryStale(int days) {
     return 'Đã $days ngày máy này chưa kiểm được danh bạ mới. Địa chỉ có thể đã đổi, hãy kết nối mạng rồi kiểm tra lại.';
   }

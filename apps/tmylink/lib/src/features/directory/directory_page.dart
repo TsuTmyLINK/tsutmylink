@@ -227,7 +227,7 @@ class _DirectoryAgeState extends State<_DirectoryAge> {
   Widget build(BuildContext context) {
     final directory = AppScope.of(context).systemDirectory;
     return ListenableBuilder(
-      listenable: Listenable.merge([directory, directory.outcome]),
+      listenable: Listenable.merge([directory, directory.checked]),
       builder: (context, _) {
         final l = AppLocalizations.of(context);
         final p = context.palette;
@@ -255,7 +255,7 @@ class _DirectoryAgeState extends State<_DirectoryAge> {
               spacing: TsSpace.s2,
               children: [
                 Icon(Icons.warning_amber_outlined, color: p.warning, size: 20),
-                Text(l.directoryStale(days)),
+                Text(directory.neverVerified ? l.directoryNeverChecked : l.directoryStale(days)),
                 TextButton(
                   key: const ValueKey('directory-stale-check'),
                   onPressed: _busy ? null : () => unawaited(_check()),

@@ -220,6 +220,12 @@ abstract class AppLocalizations {
   /// **'Danh bạ hệ thống phát hành ngày {date}.'**
   String directoryIssued(String date);
 
+  /// No description provided for @directoryNeverChecked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này chưa kiểm được danh bạ mới lần nào. Địa chỉ có thể đã đổi, hãy kết nối mạng rồi kiểm tra lại.'**
+  String get directoryNeverChecked;
+
   /// No description provided for @directoryStale.
   ///
   /// In vi, this message translates to:

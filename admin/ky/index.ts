@@ -244,9 +244,14 @@ async function phat(env: EnvKy, yeuCauId: unknown): Promise<Response> {
     const conHieuLuc = () =>
       dung(db, `EXISTS (SELECT 1 FROM yeu_cau_phat WHERE id = ?1 AND trang_thai = 'dang_ky') AND (?2 = 'khoi_phuc' OR NOT (${SQL_DONG_BANG}))`, yc.id, yc.loai);
     if (!(await conHieuLuc())) tu(409, 'dieu-kien-da-doi');
-    const lichSu = await env.KHO.put(duongLichSu(so), bin, { onlyIf: { etagDoesNotMatch: '*' }, httpMetadata: { contentType: 'application/octet-stream', cacheControl: 'public, max-age=31536000, immutable' } });
-    if (!lichSu) tu(409, 'lich-su-da-co');
+    // Đặt cờ TRƯỚC lượt ghi: đứt kết nối sau khi R2 đã ghi vẫn phải gỡ tệp.
     daGhiLichSu = true;
+    const lichSu = await env.KHO.put(duongLichSu(so), bin, { onlyIf: { etagDoesNotMatch: '*' }, httpMetadata: { contentType: 'application/octet-stream', cacheControl: 'public, max-age=31536000, immutable' } });
+    if (!lichSu) {
+      // Tệp của lượt khác: không được gỡ.
+      daGhiLichSu = false;
+      tu(409, 'lich-su-da-co');
+    }
     if (!(await conHieuLuc())) tu(409, 'dieu-kien-da-doi');
     const ban = await env.KHO.put(DUONG_BAN, bin, {
       onlyIf: hienCo ? { etagMatches: hienCo.etag } : { etagDoesNotMatch: '*' },
@@ -270,14 +275,15 @@ async function phat(env: EnvKy, yeuCauId: unknown): Promise<Response> {
       return traJson({ loi: 'r2-khong-ro' }, 500);
     }
     // Lượt bị huỷ: gỡ tệp lịch sử vừa ghi để bản đã ký mà không được phát không nằm trên kho công khai (ai ghi được R2 có thể chép đè).
-    if (daGhiLichSu && !daLenR2 && so !== null) await env.KHO.delete(duongLichSu(so)).catch(() => undefined);
+    let conTep = false;
+    if (daGhiLichSu && !daLenR2 && so !== null) await env.KHO.delete(duongLichSu(so)).catch(() => (conTep = true));
     // Đã lên R2 thì bản ĐANG phục vụ: ghi đúng trạng thái `da_phat` (nếu được), không ghi `huy`.
-    await ketThuc(db, yc, so, daLenR2 ? 'da_phat' : 'huy', null, ma).catch(() => undefined);
+    await ketThuc(db, yc, so, daLenR2 ? 'da_phat' : 'huy', null, ma, conTep).catch(() => undefined);
     return daLenR2 ? traJson({ so, canh_bao: ma }) : traJson({ loi: ma }, status);
   }
 }
 
-async function ketThuc(db: D1Database, yc: YeuCau, so: number | null, kq: 'da_phat' | 'huy', vanTay: string | null, ma: string | null = null): Promise<void> {
+async function ketThuc(db: D1Database, yc: YeuCau, so: number | null, kq: 'da_phat' | 'huy', vanTay: string | null, ma: string | null = null, conTep = false): Promise<void> {
   const luc = new Date().toISOString();
   const cau: D1PreparedStatement[] = [db.prepare('UPDATE yeu_cau_phat SET trang_thai = ?, ket_qua = ? WHERE id = ?').bind(kq === 'da_phat' ? 'da_dung' : 'huy', kq === 'da_phat' ? String(so) : ma, yc.id)];
   if (so !== null) cau.push(db.prepare("UPDATE ban_phat SET trang_thai = ? WHERE so = ? AND trang_thai = 'giu_cho'").bind(kq, so));
@@ -294,7 +300,7 @@ async function ketThuc(db: D1Database, yc: YeuCau, so: number | null, kq: 'da_ph
     doi_tuong: `yeu_cau:${yc.id}`,
     ly_do: null,
     truoc: null,
-    sau: JSON.stringify(kq === 'da_phat' ? { so, loai: yc.loai, so_goc: yc.so_goc } : { so, loi: ma }),
+    sau: JSON.stringify(kq === 'da_phat' ? { so, loai: yc.loai, so_goc: yc.so_goc } : { so, loi: ma, ...(conTep ? { con_tep_lich_su: true } : {}) }),
   });
 }
 

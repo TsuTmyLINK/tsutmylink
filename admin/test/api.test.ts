@@ -1356,7 +1356,7 @@ describe('nháp Danh bạ hệ thống (QT3)', () => {
 
   it('ký tự vô hình trong tên, liên kết chưa ở dạng NFC hoặc có ký tự vô hình ⇒ từ chối (cùng danh sách với content.rs)', async () => {
     const chu = seedChu();
-    for (const c of [0xad, 0x34f, 0x61c, 0x115f, 0x17b4, 0x180e, 0x200b, 0x2028, 0x202e, 0x2066, 0x2800, 0x3164, 0xfeff, 0xffa0, 0xfffb, 0x1d173, 0xe0041].map((x) => String.fromCodePoint(x))) {
+    for (const c of [0xad, 0x34f, 0x61c, 0x115f, 0x17b4, 0x180e, 0x200b, 0x2028, 0x202e, 0x2066, 0x2800, 0x3164, 0xfe00, 0xfeff, 0xffa0, 0xfffb, 0x1d173, 0xe0041].map((x) => String.fromCodePoint(x))) {
       expect(await goi(chu, 'POST', '/api/danh-ba/muc', { ...MUC, ten: `Cổng${c}tỉnh` })).toMatchObject({ status: 400, j: { loi: 'ten' } });
       expect(await goi(chu, 'POST', '/api/danh-ba/muc', { ...MUC, url: `https://a.gov.vn/a${c}b` })).toMatchObject({ status: 400, j: { loi: 'url-cu-phap' } });
     }
@@ -1797,6 +1797,43 @@ describe('phát hành Danh bạ (QT3 PR3b)', () => {
     expect(await banDangPhuc()).toBe(3);
     expect(dongKiemToan().filter((d) => d.hanh_dong === 'danh_ba.ky.ban_huy_tren_r2')).toHaveLength(1);
     expect(dongKiemToan().some((d) => d.hanh_dong === 'danh_ba.ky.doi_soat')).toBe(false);
+  });
+
+  it('E4: ghi lịch sử xong mới đứt kết nối ⇒ vẫn gỡ tệp đã ký; gỡ không được thì dòng huỷ ghi rõ', async () => {
+    const chu = seedChu();
+    await themMuc(chu);
+    const put = r2.put.bind(r2);
+    r2.put = async (k, g, t) => {
+      await put(k, g, t);
+      throw new Error('dut ket noi');
+    };
+    expect((await phat(chu)).status).toBe(500);
+    expect(r2.kho.size).toBe(0);
+    r2.delete = () => Promise.reject(new Error('r2 loi'));
+    expect((await phat(chu)).status).toBe(500);
+    expect(dongKiemToan().filter((d) => d.hanh_dong === 'danh_ba.ky.huy').map((d) => (d.sau ?? '').includes('con_tep_lich_su'))).toEqual([false, true]);
+  });
+
+  it('E5: kho phát mất tệp ⇒ khôi phục được về chính bản hiện hành', async () => {
+    const chu = seedChu();
+    await themMuc(chu);
+    expect((await phat(chu)).j['so']).toBe(1);
+    expect(await khoiPhuc(chu, 1)).toMatchObject({ status: 409, j: { loi: 'dang-phuc-vu' } });
+    r2.kho.delete(DUONG_BAN);
+    expect((await khoiPhuc(chu, 1)).j['so']).toBe(2);
+    expect(await banDangPhuc()).toBe(2);
+  });
+
+  it('E6: hai người, sổ lệch kho phát ⇒ khôi phục thành đề nghị thay vì bị máy chủ ký từ chối lặp lại', async () => {
+    const { chu, qt } = await haiNguoi();
+    await themMuc(chu);
+    expect((await phat(qt)).status).toBe(200);
+    await themMuc(chu, { ten: 'Hai' });
+    expect((await phat(qt)).status).toBe(200);
+    await themMuc(chu, { ten: 'Ba' });
+    expect((await phat(qt)).j['so']).toBe(3);
+    sqlite.exec("UPDATE ban_phat SET trang_thai = 'huy' WHERE so = 3");
+    expect((await khoiPhuc(chu, 1)).status).toBe(202);
   });
 
   it('E3: sổ có số nhảy xa bản đang phục vụ ⇒ không ký, không đốt số; dọn dòng lạ thì phát tiếp', async () => {

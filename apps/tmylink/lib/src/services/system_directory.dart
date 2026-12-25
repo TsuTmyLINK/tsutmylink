@@ -52,6 +52,7 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
   DateTime? _lastVerified;
   SystemDirectoryDto? _directory;
   final ValueNotifier<SystemDirectoryOutcome?> _last = ValueNotifier(null);
+  final ValueNotifier<int> _checked = ValueNotifier(0);
   Timer? _timer;
   DateTime? _backgroundSince;
   Future<void>? _running;
@@ -75,6 +76,12 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
     final age = now().difference(since);
     return age >= staleAfter ? age.inDays : null;
   }
+
+  /// Chưa kiểm được bản phát lần nào trên máy này (bản đang giữ đi kèm bộ cài).
+  bool get neverVerified => _lastVerified == null;
+
+  /// Báo sau MỌI lượt kiểm, kể cả khi kết quả giống lượt trước (cảnh báo theo tuổi phải tính lại); không kích hoạt việc ghép danh bạ.
+  Listenable get checked => _checked;
 
   /// Báo riêng khi kết quả lượt kiểm đổi (bộ này chỉ báo khi có danh bạ mới để ghép).
   ValueListenable<SystemDirectoryOutcome?> get outcome => _last;
@@ -127,6 +134,7 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
       onVerified?.call(at);
     }
     _last.value = r.outcome;
+    _checked.value++;
     switch (r.outcome) {
       case SystemDirectoryOutcome.noSource:
         _stopped = true;
@@ -165,6 +173,7 @@ class SystemDirectoryController extends ChangeNotifier with WidgetsBindingObserv
     _timer?.cancel();
     if (_attached) WidgetsBinding.instance.removeObserver(this);
     _last.dispose();
+    _checked.dispose();
     super.dispose();
   }
 }
