@@ -33,6 +33,8 @@ if (!a.ra || !existsSync(a.ra)) dung('--ra phải là thư mục có sẵn');
 if (moiTruong !== 'production' && moiTruong !== 'staging') dung('--moi-truong chỉ là production hoặc staging');
 const danhTinh = moiTruong === 'staging' ? process.env.AGE_DANH_TINH_THU : process.env.AGE_DANH_TINH;
 const { KEK_TEP, CLOUDFLARE_API_TOKEN } = process.env;
+// Tiến trình con (esbuild) không được thừa hưởng khoá.
+for (const k of ['AGE_DANH_TINH', 'AGE_DANH_TINH_THU', 'KEK_TEP', 'CLOUDFLARE_API_TOKEN', 'KHOA_THU']) Reflect.deleteProperty(process.env, k);
 if (!danhTinh?.startsWith('AGE-SECRET-KEY-1')) dung(`thiếu ${moiTruong === 'staging' ? 'AGE_DANH_TINH_THU' : 'AGE_DANH_TINH'}`);
 if (!CLOUDFLARE_API_TOKEN) dung('thiếu CLOUDFLARE_API_TOKEN');
 setDefaultAutoSelectFamilyAttemptTimeout(5000);
@@ -71,12 +73,13 @@ if (!sl) dung('chưa có bản sao lưu nào');
 if (dv.ngung_luc !== null && sl.luc <= dv.ngung_luc) dung('chưa có bản sao lưu nào sau lúc ngừng: chờ lượt 02:30 kế tiếp rồi chạy lại');
 
 const ngay = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
-const ten = `tsutmylink-${donVi}-${ngay}`;
+const thu = dv.ngung_luc === null;
+const ten = `${thu ? 'THU-' : ''}tsutmylink-${donVi}-${ngay}`;
 const ra = path.join(a.ra, `${ten}.zip`);
 const dangGhi = `${ra}.dang-ghi`;
 const cauHinhRieng = path.join(homedir(), '.config/tsumind');
 const tepMk = path.join(cauHinhRieng, `${ten}.env`);
-for (const t of [ra, tepMk]) if (existsSync(t)) dung(`đã có ${t}, không ghi đè`);
+for (const t of [ra, dangGhi, tepMk]) if (existsSync(t)) dung(`đã có ${t}, không ghi đè`);
 
 const tam = mkdtempSync(path.join(tmpdir(), 'xuat-'));
 let loi = null;
@@ -93,7 +96,7 @@ try {
   giai.addIdentity(danhTinh);
   const banSaoLuu = await giai.decrypt(await r2(kho('SAO_LUU'), sl.khoa_r2));
   const kq = await taoBanXuat(
-    { banSaoLuu, bam: sl.bam, donVi, kek: KEK_TEP ?? '', taiTep: (k) => r2(kho('TEP'), k), matKhau, luc: Date.now() },
+    { banSaoLuu, bam: sl.bam, donVi, kek: KEK_TEP ?? '', taiTep: (k) => r2(kho('TEP'), k), matKhau, luc: Date.now(), thu },
     Writable.toWeb(createWriteStream(dangGhi, { flags: 'wx', mode: 0o600 })),
   );
   const so = await kiemBanXuat(new BlobReader(await openAsBlob(dangGhi)), matKhau);
@@ -101,6 +104,7 @@ try {
   writeFileSync(tepMk, `MAT_KHAU_GOI=${matKhau}\n`, { flag: 'wx', mode: 0o600 });
   renameSync(dangGhi, ra);
   console.log(`ĐẠT: ${kq.van_ban} văn bản, ${kq.tep} tệp (${(kq.co_tep / 1048576).toFixed(1)} MiB); đã mở lại gói và so khớp ${so} mục.`);
+  if (thu) console.log('BẢN THỬ, KHÔNG TRAO: đơn vị còn đang dùng.');
   console.log(`Gói:      ${ra}`);
   console.log(`Mật khẩu: trong ${tepMk} - gửi cho đơn vị bằng đường KHÁC với gói. Đơn vị mở bằng 7-Zip.`);
 } catch (e) {

@@ -6,6 +6,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import { type Reader, TextReader, TextWriter, ZipReader, ZipWriter } from '@zip.js/zip.js';
 import { BamBan, type DauBan, type O, docBan, dongBang, dongO } from '../src/ban-sao-luu';
 import { type BocDek, docKek, moBocDek } from '../src/khoa-du-lieu';
+import { LUOC_DO } from '../src/luoc-do';
 import { giaiMaTep } from '../src/ma-hoa-tep';
 
 type Dong = Record<string, O>;
@@ -20,6 +21,8 @@ export interface NguonXuat {
   taiTep: (khoaR2: string) => Promise<ReadableStream<Uint8Array>>;
   matKhau: string;
   luc: number;
+  // Đơn vị chưa ngừng: dữ liệu còn đổi, gói chỉ để thử.
+  thu: boolean;
 }
 
 export interface KetQuaXuat {
@@ -46,6 +49,24 @@ export const COT_XUAT: Readonly<Record<string, readonly string[]>> = {
   tep: ['id', 'van_ban', 'ten', 'mime', 'co', 'sha256', 'nguoi_tai_len', 'tai_len_luc', 'da_xoa', 'xoa_luc', 'nguoi_xoa'],
   lich_su: ['van_ban', 'version', 'luc', 'nguoi', 'lenh', 'doi'],
   nhat_ky: ['seq', 'luc', 'nguoi', 'thiet_bi', 'hanh_dong', 'doi_tuong', 'ket_qua', 'bam_truoc', 'bam_sau', 'bam_chuoi'],
+};
+
+// Phần của bản sao lưu CỐ Ý không trao. Bảng hay cột mới không có ở đây cũng không có ở COT_XUAT ⇒ test trượt, buộc phải quyết định.
+export const BO_CHU_Y: Readonly<Record<string, '*' | readonly string[]>> = {
+  bo_dem: '*',
+  khoa_du_lieu: '*',
+  thay_doi: '*',
+  neo_kiem_toan: '*',
+  lenh_da_ap: '*',
+  don_vi: ['version', 'seq'],
+  bo_phan: ['version', 'seq'],
+  tai_khoan: ['version', 'seq', 'quyen_seq'],
+  thiet_bi: ['version', 'seq', 'khoa_cong_khai', 'danh_thuc', 'khoa_phan_cung'],
+  van_ban: ['version', 'seq'],
+  gia_han: ['version', 'seq'],
+  nhac: ['version', 'seq'],
+  don_doc: ['version', 'seq'],
+  tep: ['version', 'seq', 'khoa_r2'],
 };
 
 const NHAN: Readonly<Record<string, string>> = {
@@ -101,11 +122,11 @@ const chu = (x: O | undefined): string => (x === null || x === undefined ? '' : 
 export const thoat = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${String(c.charCodeAt(0))};`);
 const gio = (x: O | undefined): string => (typeof x === 'number' ? new Date(x).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false }) : '');
 
-// Ô bắt đầu bằng = + - @ bị Excel chạy như công thức ⇒ thêm dấu nháy đơn (ghi rõ trong DOC-TRUOC.txt).
+// Ô bắt đầu bằng = + - @ bị Excel chạy như công thức ⇒ thêm dấu nháy đơn (ghi rõ trong DOC-TRUOC.txt). Cả sau `;`, tab, xuống dòng: máy đặt dấu tách khác dấu
+// phẩy sẽ cắt ô ở đó. Trang HTML giữ nguyên văn.
 export function oCsv(x: O | undefined): string {
   if (typeof x === 'number') return String(x);
-  let s = chu(x);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  const s = chu(x).replace(/(^|[;\t\r\n])(\s*)(?=[=+\-@])/g, "$1$2'");
   return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
@@ -149,12 +170,16 @@ async function docHet(n: NguonXuat): Promise<NoiDung> {
   let cot: string[] = [];
   let boc: BocDek | null = null;
   const khoaR2 = new Map<string, string>();
+  const daCo = new Set<string>();
   const bang = new Map<string, Dong[]>(Object.keys(COT_XUAT).map((t) => [t, []]));
   for await (const d of docBan(n.banSaoLuu)) {
     if (het !== '') throw new Error('bản sao lưu còn dữ liệu sau dòng cuối');
     if (d.loai === 'dau') {
       if (dau !== null) throw new Error('bản sao lưu có hai dòng đầu');
       dau = d.dau;
+      // Lệch lược đồ thì có thể có bảng, cột mà mã này không biết ⇒ gói thiếu mà không ai hay.
+      if (dau.luoc_do !== LUOC_DO.length)
+        throw new Error(`bản sao lưu lược đồ ${String(dau.luoc_do)}, công cụ biết lược đồ ${String(LUOC_DO.length)}: cập nhật mã trên máy (git pull), hoặc chờ lượt sao lưu 02:30 kế tiếp`);
       bam = new BamBan(d.dau.luoc_do);
       continue;
     }
@@ -166,6 +191,9 @@ async function docHet(n: NguonXuat): Promise<NoiDung> {
       bam.them(dongBang(d.ten, d.cot));
       ten = d.ten;
       cot = d.cot;
+      daCo.add(ten);
+      const thieu = (COT_XUAT[ten] ?? []).filter((c) => !d.cot.includes(c));
+      if (thieu.length > 0) throw new Error(`bản sao lưu thiếu cột ${ten}.${thieu.join(', ')}`);
     } else {
       bam.them(dongO(d.o));
       const x: Dong = Object.fromEntries(cot.map((c, i) => [c, d.o[i] ?? null]));
@@ -176,6 +204,8 @@ async function docHet(n: NguonXuat): Promise<NoiDung> {
     }
   }
   if (dau === null || het === '') throw new Error('bản sao lưu bị cụt');
+  const thieuBang = Object.keys(COT_XUAT).filter((t) => !daCo.has(t));
+  if (thieuBang.length > 0) throw new Error(`bản sao lưu thiếu bảng ${thieuBang.join(', ')}`);
   if (dau.don_vi !== n.donVi || het !== n.bam) throw new Error('bản sao lưu không phải bản đã ghi nhận của đơn vị này');
   return { dau, bang, boc, khoaR2 };
 }
@@ -327,14 +357,16 @@ export async function taoBanXuat(n: NguonXuat, ra: WritableStream<Uint8Array>): 
     '<h2>Tài khoản</h2>',
     bangHtml(['Họ tên', 'Chức vụ', 'Bộ phận', 'Vai trò', 'Trạng thái'], taiKhoan),
   ];
-  await themChu('index.html', trang(`${tenDv} - bản xuất dữ liệu`, chinh.join('')));
+  await themChu('index.html', trang(`${n.thu ? 'BẢN THỬ, KHÔNG TRAO: ' : ''}${tenDv} - bản xuất dữ liệu`, chinh.join('')));
 
   const docTruoc = [
+    ...(n.thu ? ['*** BẢN THỬ, KHÔNG TRAO: lập khi đơn vị còn đang dùng, thiếu các thay đổi sau đó. ***', ''] : []),
     `BẢN XUẤT DỮ LIỆU: ${tenDv}`,
     `Dữ liệu tính đến: ${gio(dau.luc)}. Lập lúc: ${gio(n.luc)} (giờ Việt Nam).`,
     '',
     '1. Giải nén TOÀN BỘ ra một thư mục rồi mở index.html bằng trình duyệt. Không cần mạng, không cần phần mềm Tsu Tmy LINK.',
-    '2. csv/: từng bảng dữ liệu, mở bằng Excel. Ô bắt đầu bằng = + - @ được thêm dấu nháy đơn phía trước để Excel không chạy như công thức.',
+    '2. csv/: từng bảng dữ liệu. Mở trong Excel bằng Data > From Text/CSV, chọn dấu phân cách là dấu phẩy.',
+    '   Chữ đứng ở đầu ô hoặc đầu dòng mà bắt đầu bằng = + - @ được thêm dấu nháy đơn để Excel không chạy như công thức; nguyên văn xem ở trang HTML.',
     '   Cột có đuôi "_luc" và cột "luc" là mili giây tính từ 01/01/1970 (UTC).',
     '3. tep/: tệp đính kèm gốc, giữ nguyên từng byte. Tên thật xem ở trang của văn bản hoặc cột "ten" trong csv/tep.csv.',
     '4. BANG-KE-SHA256.txt: mã kiểm SHA-256 của mọi tệp trong gói.',

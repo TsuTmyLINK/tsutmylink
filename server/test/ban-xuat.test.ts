@@ -3,9 +3,9 @@ import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
 import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { COT_XUAT, type NguonXuat, kiemBanXuat, oCsv, taoBanXuat } from '../cong-cu/ban-xuat';
+import { BO_CHU_Y, COT_XUAT, type NguonXuat, kiemBanXuat, oCsv, taoBanXuat } from '../cong-cu/ban-xuat';
 import type { DonVi } from '../src/don-vi';
-import { LUOC_DO } from '../src/luoc-do';
+import { BANG_SAO_LUU } from '../src/luoc-do';
 import { stubDonVi } from '../src/sao-luu';
 import { hex } from '../src/xu-ly-tep';
 import { dongGoi, moGoi, saoLuuNgay } from './ban-thu';
@@ -59,6 +59,7 @@ async function dung() {
     },
     matKhau: MK,
     luc: Date.now(),
+    thu: false,
     ...them,
   });
   return { dv, vb, giu, bo, than, gz, bam, n };
@@ -113,16 +114,17 @@ describe('bản xuất trao đơn vị', () => {
     for (const c of cam) expect(tatCa.includes(c)).toBe(false);
   });
 
-  it('mọi cột xuất đều có thật trong lược đồ hiện hành', async () => {
+  it('mọi bảng, cột của bản sao lưu hoặc được xuất, hoặc nằm trong danh sách cố ý bỏ; không cột nào ở cả hai', async () => {
     const dv = await taoDonViGia();
-    const thieu = await runInDurableObject(stubDonVi(env, dv.don_vi), (_o: DonVi, st) =>
-      Object.entries(COT_XUAT).flatMap(([t, cot]) => {
-        const co = new Set(st.storage.sql.exec<{ name: string }>(`SELECT name FROM pragma_table_info('${t}')`).toArray().map((x) => x.name));
-        return cot.filter((c) => !co.has(c)).map((c) => `${t}.${c}`);
-      }),
+    const that = await runInDurableObject(stubDonVi(env, dv.don_vi), (_o: DonVi, st) =>
+      BANG_SAO_LUU.map(([t]) => [t, st.storage.sql.exec<{ name: string }>(`SELECT name FROM pragma_table_info('${t}')`).toArray().map((x) => x.name)] as const),
     );
-    expect(thieu).toEqual([]);
-    expect(LUOC_DO.length).toBeGreaterThan(0);
+    expect(Object.keys(COT_XUAT).filter((t) => !that.some(([x]) => x === t))).toEqual([]);
+    for (const [t, cot] of that) {
+      const bo = BO_CHU_Y[t] ?? [];
+      if (bo === '*') expect(COT_XUAT[t]).toBeUndefined();
+      else expect([...(COT_XUAT[t] ?? []), ...bo].sort(), t).toEqual([...cot].sort());
+    }
   });
 
   it('bản sao lưu sai băm, bị sửa, của đơn vị khác ⇒ từ chối', async () => {
@@ -134,6 +136,40 @@ describe('bản xuất trao đơn vị', () => {
     const sua = await dongGoi(b);
     expect(await loi(xuat(d.n({ banSaoLuu: luong(sua.gz) })))).toContain('không phải bản đã ghi nhận');
     expect(await loi(xuat(d.n({ banSaoLuu: luong(d.gz.slice(0, -40)) })))).not.toBe('khong_loi');
+  });
+
+  it('bản sao lưu khác lược đồ, thiếu bảng hay thiếu cột ⇒ từ chối, không ra gói thiếu', async () => {
+    const d = await dung();
+    const thu = async (sua: (b: Awaited<ReturnType<typeof moGoi>>) => void): Promise<string> => {
+      const b = await moGoi(d.gz);
+      sua(b);
+      const g = await dongGoi(b);
+      return loi(xuat(d.n({ banSaoLuu: luong(g.gz), bam: g.bam })));
+    };
+    expect(await thu(() => undefined)).toBe('khong_loi');
+    expect(await thu((b) => {
+      b.luoc_do++;
+    })).toContain('cập nhật mã');
+    expect(await thu((b) => {
+      b.luoc_do--;
+    })).toContain('cập nhật mã');
+    expect(await thu((b) => {
+      delete b.bang['don_doc'];
+    })).toContain('thiếu bảng don_doc');
+    expect(
+      await thu((b) => {
+        const v = b.bang['van_ban'];
+        if (v) v.cot = v.cot.map((c) => (c === 'trich_yeu' ? 'trich_yeu_moi' : c));
+      }),
+    ).toContain('thiếu cột van_ban.trich_yeu');
+  });
+
+  it('gói lập khi đơn vị còn dùng ghi rõ là bản thử', async () => {
+    const d = await dung();
+    for (const thu of [true, false]) {
+      const m = await moZip(await xuat(d.n({ thu })));
+      for (const k of ['DOC-TRUOC.txt', 'index.html']) expect(new TextDecoder().decode(m.get(k)).includes('KHÔNG TRAO')).toBe(thu);
+    }
   });
 
   it('tệp mất, bị sửa, hoặc sai KEK ⇒ báo lỗi, không ra gói thiếu', async () => {
@@ -162,6 +198,8 @@ describe('bản xuất trao đơn vị', () => {
   it('ô CSV: chặn công thức, giữ dấu nháy và xuống dòng', () => {
     expect(oCsv('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
     expect(oCsv('a,b\n"c"')).toBe('"a,b\n""c"""');
+    expect(oCsv('abc;=HYPERLINK(1)\n @x')).toBe(`"abc;'=HYPERLINK(1)\n '@x"`);
+    expect(oCsv('12-BC;a+b')).toBe('12-BC;a+b');
     expect(oCsv(-5)).toBe('-5');
     expect(oCsv(null)).toBe('');
   });

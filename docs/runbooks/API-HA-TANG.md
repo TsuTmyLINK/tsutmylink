@@ -108,6 +108,7 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
      node scripts/xuat-don-vi.mjs --don-vi <mã đơn vị> --ra ~/trao-don-vi )
    ```
 
+   Cập nhật mã trước (`git pull`, `npm ci`): mã cũ hơn máy chủ thì công cụ từ chối. Tên bắt đầu bằng `THU-` là bản thử (đơn vị chưa ngừng), không trao.
    Ra một tệp ZIP mã hoá AES-256 (trang HTML xem không cần mạng, CSV, tệp gốc, bảng kê SHA-256) và một tệp mật khẩu riêng ở `~/.config/tsumind`. Công cụ chỉ đọc máy chủ, tự mở
    lại gói để so khớp; một tệp thiếu hay sai băm là không ra gói. Gói không có khoá, không có tệp đã xoá. Gửi gói và mật khẩu bằng hai đường KHÁC nhau.
    Đơn vị mở được bằng 7-Zip và xem được `index.html` rồi mới bấm "Xác nhận đã trao bản xuất"; chưa bấm thì máy chủ không xoá. Trao xong xoá gói và tệp mật khẩu trên máy mình.
