@@ -695,7 +695,7 @@ mod tests {
                     assert!(s.chars().all(|c| f.glyph(c).0 != 0), "{s}");
                 }
             }
-            assert!("đĐ–—“”…/·".chars().all(|c| f.glyph(c).0 != 0));
+            assert!("đĐ\u{2013}\u{2014}“”…/·".chars().all(|c| f.glyph(c).0 != 0));
         }
     }
 }
