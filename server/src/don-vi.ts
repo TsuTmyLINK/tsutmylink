@@ -764,6 +764,8 @@ export class DonVi extends DurableObject<Env> {
       await this.env.DB.batch([
         this.env.DB.prepare('DELETE FROM sao_luu WHERE don_vi = ? AND luc < ?').bind(dv, luc - GIU_LUOT_SAO_LUU_MS),
         this.env.DB.prepare('DELETE FROM ma_kich_hoat WHERE don_vi = ? AND het_han < ?').bind(dv, luc - 30 * NGAY_MS),
+        // Bộ đếm có băm địa chỉ IP: `demCuaSo` chỉ dọn thưa theo lưu lượng, ở đây dọn chắc mỗi ngày. Cửa sổ dài nhất một giờ nên mọi dòng bị xoá đều đã hết cửa sổ.
+        this.env.DB.prepare('DELETE FROM dem_tan_suat WHERE cua_so < ?').bind(luc - 3600 * 1000),
       ]);
     } catch (e) {
       console.error(JSON.stringify({ su_kien: 'don_d1_loi', don_vi: dv, loi: e instanceof Error ? e.name : 'khac' }));
