@@ -107,7 +107,7 @@ paths:
   /api/de-nghi:
     get: { summary: "Đề nghị đang chờ (chu, quan_tri); `noi_dung_goc` để tính băm hành động", security: [{ phien: [] }], responses: { "200": { description: OK } } }
   /api/kiem-toan:
-    get: { summary: "100 dòng kiểm toán mới nhất khớp bộ lọc - chu, quan_tri, giam_sat. Tham số: `truoc=<id>` lùi trang, `hanh_dong` (mã hoặc cả nhóm), `ai`, `tu` (>=), `den` (<) dạng ISO 8601 UTC; sai khuôn ⇒ 400 `tham-so`. `con`: còn dòng cũ hơn. `ten` là tên hiện tại của các mã tk:, nhom:, muc: trong trang", security: [{ phien: [] }], responses: { "200": { description: "{dong, con, ten}" }, "400": { $ref: '#/components/responses/Loi' } } }
+    get: { summary: "100 dòng kiểm toán mới nhất khớp bộ lọc - chu, giam_sat: mọi dòng; quan_tri: không thấy dòng về đơn vị không được gắn. Tham số: `truoc=<id>` lùi trang, `hanh_dong` (mã hoặc cả nhóm), `ai`, `tu` (>=), `den` (<) dạng ISO 8601 UTC; sai khuôn ⇒ 400 `tham-so`. `con`: còn dòng cũ hơn. `ten` là tên hiện tại của các mã tk:, nhom:, muc: trong trang", security: [{ phien: [] }], responses: { "200": { description: "{dong, con, ten}" }, "400": { $ref: '#/components/responses/Loi' } } }
   /api/kiem-toan/kiem-chuoi:
     get: { summary: "Kiểm chuỗi băm toàn nhật ký", security: [{ phien: [] }], responses: { "200": { description: "{ok, hong_tai, so_dong}" } } }
   /api/van-hanh:

@@ -5,13 +5,13 @@ import Trang from '../layouts/Trang.astro';
 import { TRANG_CHU } from '../lib/noi-dung';
 const ngoai = { target: '_blank', rel: 'noopener noreferrer' };
 const duLieu = [
-  ['Tài khoản', 'Họ tên, chức vụ, bộ phận, vai trò', 'Mọi người trong đơn vị', 'Tới khi quản trị đơn vị xoá tài khoản. Khi xoá, họ tên và chức vụ được bỏ ngay; mã số ngẫu nhiên giữ lại vì văn bản và nhật ký trỏ tới.'],
-  ['Thiết bị', 'Tên máy, Windows hay Android, khoá công khai, nơi giữ khoá, lần đăng nhập cuối', 'Bạn và quản trị đơn vị', '90 ngày sau khi máy bị thu hồi. Mã số máy giữ lại để máy thất lạc nối mạng lại vẫn bị yêu cầu xoá dữ liệu.'],
-  ['Văn bản và việc được giao', 'Thông tin sổ văn bản, ý kiến chỉ đạo, hạn, tiến độ, lịch sử sửa, đôn đốc và lúc đã xem', 'Người có quyền với văn bản đó', 'Tới khi đơn vị xoá. Văn bản bị xoá nằm trong thùng rác 30 ngày rồi xoá hẳn.'],
-  ['Tệp đính kèm', 'Nội dung tệp, tên tệp, người tải lên', 'Người xem được văn bản chứa tệp', 'Tệp bị xoá biến khỏi văn bản ngay; bản mã hoá trên máy chủ xoá sau 30 ngày.'],
-  ['Nhật ký', 'Ai làm gì, lúc nào, trên máy nào', 'Quản trị đơn vị và lãnh đạo; công chức xem được dòng của mình', '12 tháng'],
-  ['Người vào trang quản trị', 'Email, tên và thao tác trên trang quản trị; không áp dụng cho người chỉ dùng app', 'Người vận hành của TsuMIND', 'Suốt thời gian vận hành, để truy vết'],
-  ['Địa chỉ mạng (IP)', 'Lúc kích hoạt, máy chủ lưu mã băm của địa chỉ IP để chống dò mã', 'Không hiện ở đâu trong ứng dụng', 'Khoảng một ngày. Cloudflare có nhật ký kỹ thuật riêng theo chính sách của họ.'],
+  ['Tài khoản', 'Họ tên, chức vụ, bộ phận, vai trò', 'Mọi người trong đơn vị; người vận hành của TsuMIND', 'Tới khi quản trị đơn vị xoá tài khoản. Khi xoá, họ tên và chức vụ được bỏ ngay; mã số ngẫu nhiên giữ lại vì văn bản và nhật ký trỏ tới.'],
+  ['Thiết bị', 'Tên máy, Windows hay Android, khoá công khai, nơi giữ khoá, lần đăng nhập cuối', 'Quản trị đơn vị; người vận hành của TsuMIND', '90 ngày sau khi máy bị thu hồi. Mã số máy giữ lại để máy thất lạc nối mạng lại vẫn bị yêu cầu xoá dữ liệu.'],
+  ['Văn bản và việc được giao', 'Thông tin sổ văn bản, ý kiến chỉ đạo, hạn, tiến độ, lịch sử sửa, đôn đốc và lúc đã xem', 'Người có quyền với văn bản đó; người chỉ được chia sẻ thì không xem được lịch sử sửa', 'Tới khi đơn vị xoá. Văn bản bị xoá nằm trong thùng rác 30 ngày rồi xoá hẳn.'],
+  ['Tệp đính kèm', 'Nội dung tệp, tên tệp, người tải lên', 'Người xem được văn bản chứa tệp', 'Tệp bị xoá biến khỏi văn bản ngay; bản mã hoá trên máy chủ xoá sau 30 ngày. Tên tệp còn trong lịch sử sửa tới khi văn bản bị xoá hẳn.'],
+  ['Nhật ký', 'Ai làm gì, lúc nào, trên máy nào', 'Quản trị đơn vị; người vận hành của TsuMIND', '12 tháng'],
+  ['Người vào trang quản trị', 'Email, tên và thao tác trên trang quản trị; không áp dụng cho người chỉ dùng app', 'Người vận hành của TsuMIND và người có tài khoản trang quản trị', 'Suốt thời gian vận hành, để truy vết'],
+  ['Địa chỉ mạng (IP)', 'Lúc kích hoạt, máy chủ lưu mã băm của địa chỉ IP để chống dò mã; có thêm bộ đếm số lần đăng nhập, tải tệp theo mã số máy và tài khoản', 'Không hiện ở đâu trong ứng dụng', 'Khoảng một ngày. Cloudflare có nhật ký kỹ thuật riêng theo chính sách của họ.'],
 ];
 ---
 <Trang tieuDe="Quyền riêng tư ở chế độ Đơn vị" moTa="Khi dùng Tsu Tmy LINK ở chế độ Đơn vị: dữ liệu nào được lưu trên máy chủ, ai xem được, giữ bao lâu, lưu ở đâu và cách yêu cầu xem, sửa, xoá dữ liệu của bạn." duongDan="/rieng-tu-don-vi/">
@@ -34,28 +34,28 @@ const duLieu = [
       </table></div>
       <p>Dữ liệu đã xoá còn trong bản sao lưu mã hoá và bản khôi phục của nhà cung cấp tối đa 30 ngày. Nếu máy chủ vừa phải khôi phục sau sự cố, bản cũ được giữ
         thêm để đối chiếu, có thể tới khoảng 60 ngày.</p>
-      <p>Người dùng app không phải khai số điện thoại, email, số định danh, ngày sinh hay địa chỉ nhà. App không thu vị trí, danh bạ, ảnh trong máy hay thống kê sử dụng.</p>
+      <p>Muốn xem thông tin thiết bị hoặc nhật ký về mình thì hỏi quản trị đơn vị. Người dùng app không phải khai số điện thoại, email, số định danh, ngày sinh hay địa chỉ nhà. App không thu vị trí, danh bạ, ảnh trong máy hay thống kê sử dụng.</p>
 
       <h2 id="luu-o-dau">Lưu ở đâu, bảo vệ thế nào</h2>
       <ul>
         <li>Máy chủ, cơ sở dữ liệu và kho tệp thuê của Cloudflare, Inc., đặt <b>ngoài Việt Nam</b>. Đơn vị được biết và quyết định việc này trước khi dùng dữ liệu thật.</li>
         <li>Đường truyền được mã hoá. Tệp đính kèm được mã hoá thêm một lớp bằng khoá riêng của từng đơn vị. Bản sao lưu được mã hoá, khoá mở không nằm trên máy chủ.</li>
         <li>Mỗi máy đăng nhập bằng khoá riêng của máy, không có mật khẩu để lộ. Dữ liệu trên máy của bạn nằm trong cơ sở dữ liệu mã hoá.</li>
-        <li>Đây không phải mã hoá đầu cuối: người vận hành của TsuMIND có khả năng kỹ thuật để mở dữ liệu, và chỉ mở khi đơn vị yêu cầu hỗ trợ hoặc khi xử lý sự cố.</li>
+        <li>Đây không phải mã hoá đầu cuối: người vận hành của TsuMIND thấy danh sách tài khoản, thiết bị và nhật ký trên trang quản trị. Trang đó không hiện nội dung văn bản và tệp, nhưng họ có khả năng kỹ thuật để mở, và chỉ mở khi đơn vị yêu cầu hỗ trợ hoặc khi xử lý sự cố.</li>
       </ul>
 
       <h2 id="quyen">Quyền của bạn</h2>
       <ul>
         <li>Bạn được xem, yêu cầu sửa hoặc xoá dữ liệu về mình. Gửi yêu cầu cho <b>quản trị đơn vị</b> của bạn, vì đơn vị là bên quyết định.</li>
         <li>Gửi nhầm cho TsuMIND thì chúng tôi chuyển lại cho đơn vị.</li>
-        <li>Mất máy: báo quản trị đơn vị ngay để thu hồi. Máy bị thu hồi mất quyền ngay và tự xoá dữ liệu đơn vị khi có mạng.</li>
+        <li>Mất máy: báo quản trị đơn vị ngay để thu hồi. Máy bị thu hồi mất quyền ngay và tự xoá dữ liệu đơn vị khi app được mở và có mạng.</li>
       </ul>
 
       <h2 id="khong-nhap">Điều không được nhập</h2>
       <p>Không nhập văn bản mật hay thông tin bí mật nhà nước. Tránh ghi số định danh, tình trạng sức khoẻ, hoàn cảnh riêng của người dân vào trích yếu và ghi chú.</p>
 
       <h2 id="ngung">Khi đơn vị ngừng sử dụng</h2>
-      <p>Mọi máy bị đẩy ra và xoá dữ liệu đơn vị khi có mạng. TsuMIND trao cho đơn vị một bản xuất mã hoá, giữ dữ liệu 90 ngày rồi xoá trên máy chủ khi đã trao xong. Phần
+      <p>Mọi máy bị đẩy ra và xoá dữ liệu đơn vị khi app được mở và có mạng. TsuMIND trao cho đơn vị một bản xuất mã hoá, giữ dữ liệu 90 ngày rồi xoá trên máy chủ khi đã trao xong. Phần
         còn lại là các mã số không kèm tên và nhật ký thao tác của người vận hành, trong đó có tên đơn vị và tên bộ phận.</p>
 
       <h2 id="su-co">Khi có sự cố</h2>

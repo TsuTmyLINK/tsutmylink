@@ -10,6 +10,7 @@ import type { Env } from '../worker/env';
 import { jsonChuan, laUuidV7, noiDungKhoiPhuc, noiDungLenh, noiDungTao } from '../worker/lenh-don-vi';
 import { thongDiepMa } from '../web/dom';
 import { bamHanhDong as bamWeb, goiNhayTep } from '../web/goi-api';
+import { ghiLo } from '../worker/kiem-toan';
 import { kiemChuoi, type DongDaGhi } from '../worker/kiem-toan-bam';
 import { taoD1 } from './d1-gia';
 import { apiGia, DV_KHAC, DV_THU, TKDV_CC, TKDV_QT } from './api-gia';
@@ -104,6 +105,32 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('nhật ký trang quản trị theo đơn vị', () => {
+  it('quản trị chỉ thấy dòng về đơn vị đang được gắn, dòng mình làm và dòng gắn chính mình; chủ và giám sát thấy hết', async () => {
+    const DV_KHAC = '01920000-0000-7000-8000-0000000000ff';
+    const khac = seedTk('khac@example.com', 'quan_tri');
+    const gs = seedTk('gs@example.com', 'giam_sat');
+    gan(qt, DV_THU, '01920000-0000-7000-8000-0000000000aa');
+    const ghiDong = (ai: string, hd: string, dt: string, ly: string) =>
+      ghiLo(env.DB, [], { luc: '2026-12-22T07:00:00.000Z', ai, hanh_dong: hd, doi_tuong: dt, ly_do: ly, truoc: null, sau: null });
+    await ghiDong(`tk:${chu.id}`, 'don_vi.tao', `don_vi:${DV_THU}`, 'cua-toi');
+    await ghiDong(`tk:${khac.id}`, 'don_vi.lenh', `don_vi:${DV_KHAC}`, 'cua-nguoi');
+    await ghiDong(`tk:${chu.id}`, 'don_vi.gan', `tk:${khac.id}`, 'gan-nguoi');
+    await ghiDong(`tk:${chu.id}`, 'don_vi.gan', `tk:${qt.id}`, 'gan-toi');
+    await ghiDong(`tk:${qt.id}`, 'don_vi.lenh', `don_vi:${DV_KHAC}`, 'toi-tung-lam');
+    await ghiDong(`tk:${chu.id}`, 'danh_ba.ky', 'he_thong', 'chung');
+    const ly = async (b: Ban, loc = '') => ((await goi(b, 'GET', `/api/kiem-toan${loc}`)).j['dong'] as { ly_do: string }[]).map((d) => d.ly_do).sort();
+    expect(await ly(qt)).toEqual(['chung', 'cua-toi', 'gan-toi', 'toi-tung-lam']);
+    expect(await ly(qt, '?hanh_dong=don_vi')).toEqual(['cua-toi', 'gan-toi', 'toi-tung-lam']);
+    expect(await ly(qt, `?ai=tk:${khac.id}`)).toEqual([]);
+    expect(await ly(khac)).toEqual(['chung', 'cua-nguoi', 'gan-nguoi']);
+    expect(await ly(chu)).toHaveLength(6);
+    expect(await ly(gs)).toHaveLength(6);
+    sqlite.exec('DELETE FROM gan_don_vi');
+    expect(await ly(qt)).toEqual(['chung', 'gan-toi', 'toi-tung-lam']);
+  });
 });
 
 describe('ngừng sử dụng đơn vị', () => {

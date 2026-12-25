@@ -649,6 +649,11 @@ function mocLoc(url: URL, ten: string): string | null {
 
 const SO_DONG_TRANG = 100;
 
+// `quan_tri` là quản trị của MỘT đơn vị nên không được đọc dòng về đơn vị khác (T65): dòng `don_vi.*` chỉ hiện khi đơn vị đang được gắn cho mình,
+// khi chính mình làm, hoặc khi mình là người được gắn/gỡ. `chu` và `giam_sat` (người của hệ thống) thấy hết.
+const LOC_DON_VI = `(?6 IS NULL OR (substr(hanh_dong, 1, 7) <> 'don_vi.' AND substr(doi_tuong, 1, 7) <> 'don_vi:') OR ai = 'tk:' || ?6 OR doi_tuong = 'tk:' || ?6
+       OR doi_tuong IN (SELECT 'don_vi:' || don_vi FROM gan_don_vi WHERE tai_khoan = ?6))`;
+
 async function dsKiemToan(n: NguPhien, url: URL): Promise<KetQua> {
   if (!duoc(n.tk.vai_tro, 'kiem_toan.xem')) return loi(403, 'khong-du-quyen');
   const truoc = Number(thamSoLoc(url, 'truoc', /^[1-9]\d{0,14}$/) ?? '0');
@@ -659,9 +664,9 @@ async function dsKiemToan(n: NguPhien, url: URL): Promise<KetQua> {
   const r = await n.db
     .prepare(
       `SELECT id, luc, ai, hanh_dong, doi_tuong, ly_do, truoc, sau, bam_truoc, bam FROM kiem_toan WHERE (?1 = 0 OR id < ?1) AND (?2 IS NULL OR hanh_dong = ?2 OR substr(hanh_dong, 1, length(?2) + 1) = ?2 || '.')
-       AND (?3 IS NULL OR ai = ?3) AND (?4 IS NULL OR luc >= ?4) AND (?5 IS NULL OR luc < ?5) ORDER BY id DESC LIMIT ${String(SO_DONG_TRANG + 1)}`,
+       AND (?3 IS NULL OR ai = ?3) AND (?4 IS NULL OR luc >= ?4) AND (?5 IS NULL OR luc < ?5) AND ${LOC_DON_VI} ORDER BY id DESC LIMIT ${String(SO_DONG_TRANG + 1)}`,
     )
-    .bind(truoc, hanhDong, ai, tu, den)
+    .bind(truoc, hanhDong, ai, tu, den, n.tk.vai_tro === 'chu' || n.tk.vai_tro === 'giam_sat' ? null : n.tk.tai_khoan_id)
     .all<DongDaGhi>();
   const dong = r.results.slice(0, SO_DONG_TRANG);
   return { res: json({ dong, con: r.results.length > SO_DONG_TRANG, ten: await tenDoiTuong(n.db, dong) }), ma: 'ok' };
