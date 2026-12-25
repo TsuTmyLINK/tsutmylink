@@ -3,7 +3,7 @@
 - **Mã phiếu**: BG-0027
 - **Từ**: `agent-tsutmylink` (phiên 25-26/12) - **Đến**: phiên sau của `agent-tsutmylink`
 - **Thời điểm**: 26/12/2026
-- **Trạng thái**: MỞ (chờ 👤 tạo "Đơn vị thử nghiệm")
+- **Trạng thái**: ĐÓNG, việc còn lại chuyển sang `BG-0028`
 - **Mô hình**: Opus (dữ liệu production, khôi phục)
 
 ## 1. Đang ở đâu
@@ -39,7 +39,8 @@
 
 ## Kết quả
 
-(chưa có)
+- Mục 3.2 xong (PR #217): Environment `production-may-chu`, token mới, đã thu hồi token cũ.
+- Mục 3.1 có kịch bản sẵn nhưng chưa chạy được: tạo đơn vị trên production lỗi. Mục 3.1, 3.3, 3.4 chuyển sang `BG-0028` (CN1, CN6; 3.3 vẫn ở PLAN TT8).
 
 ## Bài học rút ra
 

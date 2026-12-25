@@ -1244,6 +1244,64 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 **Nghiệm thu**: test máy chủ, trang quản trị, app xanh; staging đạt. **Mô hình**: Opus
 
+## Đợt chuẩn hoá theo yêu cầu chủ dự án 26/12/2026 (phiếu `BG-0028`) - làm lần lượt CN1 → CN6, TRƯỚC P12
+
+### Phase CN1 - Sửa lỗi tạo đơn vị và mọi thao tác nhạy trên trang quản trị
+
+- [ ] Tái hiện trên staging với phiên nhạy đã hết hạn và với lý do ngắn; ghi nguyên nhân thật vào phiếu
+- [ ] Đăng nhập lại xong quay về đúng thẻ, biểu mẫu còn nguyên (chỉ giữ trong phiên trình duyệt, xoá sau khi gửi hoặc đăng xuất), có câu "Chưa tạo, kiểm tra rồi bấm lại". Không tự gửi lại thao tác
+- [ ] Hộp lý do: thiếu ký tự thì báo ngay tại ô, không đóng. Ô bắt buộc trống thì báo tại ô
+- [ ] Mọi thao tác có trạng thái đang gửi, khoá nút chống bấm đôi, và kết quả hiện ở chỗ người dùng đang nhìn; sau khi tạo thì đơn vị hiện ngay trong danh sách
+- [ ] Rà cùng lỗi ở mọi chỗ gọi `hoiLyDoNhay`, `goiNhay`, `goiNhayTep`; test cho từng đường
+
+**Nghiệm thu**: chủ dự án tạo được "Đơn vị thử nghiệm" trên production. **Mô hình**: Opus.
+
+### Phase CN2 - Đổi tên hiển thị "Tsu Tmy LINK" thành "Tmy LINK"
+
+- [ ] ADR đổi tên: đổi những gì, giữ những gì (danh sách ở `BG-0028` mục 4)
+- [ ] App, trang quản trị, website, bộ cài, bản kê, bản sao thương hiệu (`docs/brand`, ảnh mạng xã hội), tài liệu đang dùng, pháp lý, mẫu cửa hàng
+- [ ] Windows: dữ liệu và bản đã cài còn nguyên sau cập nhật; test nâng cấp từ bản đã phát hành gần nhất. Android: chỉ đổi nhãn
+- [ ] Cổng kiểm chặn tên cũ quay lại (trừ danh sách giữ có lý do)
+- [ ] Phiếu `WEB` cho website chính; phiếu `HD` cho bộ quy ước (tên sản phẩm trong danh mục thương hiệu)
+
+**Nghiệm thu**: không còn tên cũ trên giao diện nào; nâng cấp trên Windows giữ đủ dữ liệu. **Mô hình**: Opus cho phần đường dữ liệu.
+
+### Phase CN3 - Chuẩn hoá giao diện trang quản trị
+
+- [ ] Kiểm kê mọi màn (Tổng quan, Đơn vị, chi tiết đơn vị, Danh bạ, Phát hành, Tài khoản, Nhật ký, hộp thoại) ở 390, 768, 1280, 1920 px, sáng và tối: ảnh chụp + danh sách lỗi
+- [ ] Một bộ thành phần chung: ô nhập có nhãn trên, gợi ý và lỗi dưới ô; nút chính, phụ, nguy hiểm; thẻ; bảng; trạng thái trống; thông báo. Ô cùng hàng thẳng hàng, cùng chiều cao
+- [ ] Bố cục dùng hết bề ngang hợp lý trên màn rộng; danh sách đơn vị là bảng, "Tạo đơn vị" là nút mở biểu mẫu riêng; địa chỉ trang ghi thẻ và đơn vị đang mở (F5 không mất chỗ)
+- [ ] Bàn phím, đọc màn hình, tương phản AA, không tràn ngang, không lỗi CSP
+
+**Nghiệm thu**: chủ dự án duyệt ảnh hoặc staging trước khi gộp.
+
+### Phase CN4 - Chuẩn hoá giao diện app, trước hết là "Đôn đốc" trên điện thoại
+
+- [ ] Dựng lại lỗi màn Đôn đốc (`unit_nudge.dart`, `unit_alerts.dart`) ở 360x640, 390x844, xoay ngang, bàn phím mở, cỡ chữ 1,0 / 1,3 / 2,0: vùng văn bản luôn đọc và cuộn được
+- [ ] Rà mọi màn và hộp thoại của hai chế độ ở cùng ma trận + Windows 1024 tới 2560 px: tràn, che khuất, nút dưới thanh điều hướng, chữ bị cắt
+- [ ] Test tự động cho ma trận kích thước và cỡ chữ (lỗi tràn là test đỏ), ảnh chuẩn cho các màn chính
+- [ ] Thống nhất khoảng cách, tiêu đề, thẻ, trạng thái trống giữa các màn
+
+**Nghiệm thu**: test ma trận xanh; chủ dự án xem ảnh trước khi gộp; thử trên điện thoại thật.
+
+### Phase CN5 - Dữ liệu đúng vai trò, Danh bạ hệ thống theo người dùng
+
+- [ ] Rà mọi màn theo năm vai trò của `docs/api/quyen.json`: thấy đúng phần được xem, không hiện nút không có quyền; đối chiếu app, máy chủ, trang quản trị
+- [ ] Danh bạ hệ thống giống nhau trên mọi thiết bị và hai chế độ (cùng nguồn đã ký, cùng thứ tự, cùng nhóm)
+- [ ] Cài đặt › "Hệ thống của tôi": chọn các hệ thống mình phụ trách, có tìm kiếm và chọn theo nhóm; danh bạ mặc định chỉ hiện phần đã chọn, luôn có nút xem tất cả; chưa chọn thì hiện tất cả
+- [ ] ADR: lựa chọn này có đồng bộ giữa các máy của cùng một tài khoản đơn vị không (dữ liệu tối thiểu, chỉ chủ tài khoản đọc được); chế độ Trên máy thì lưu tại máy
+- [ ] Trạng thái các hệ thống đã chọn: tổng số, đang mở được, chậm, lỗi, lần kiểm gần nhất. Giữ ADR-0007: chỉ `HEAD`, tắt mặc định, kết quả ở máy
+- [ ] 👤 Quyết: có cho người khác (lãnh đạo) xem trạng thái hệ thống của một người không. Chưa quyết thì không làm
+
+**Nghiệm thu**: test quyền theo vai trò; hai thiết bị cùng tài khoản thấy cùng danh bạ và cùng lựa chọn (nếu ADR chọn đồng bộ). **Mô hình**: Opus.
+
+### Phase CN6 - Nghiệm thu máy chủ chính thức và phát hành
+
+- [ ] 👤 Đo đăng nhập lại sau 15 phút (ADR-0020 mục 2.6); tạo đơn vị giả và ba tài khoản, chạy `nghiem-thu-chinh-thuc.mjs` (`API-HA-TANG.md` mục 3a), sáng hôm sau khôi phục có chuyển rồi chạy bước `sau`
+- [ ] Đánh dấu các dòng còn lại cuối `docs/phap-ly/MAU-THOA-THUAN-XU-LY-DU-LIEU.md`
+- [ ] Trước khi phát hành app có chế độ Đơn vị: `/privacy`, điều khoản mục 6, An toàn dữ liệu trên Play, `/tai-ve/`, trang chủ, phiếu `WEB`
+- [ ] Phát hành bản mang CN2, CN4, CN5 theo quy trình hiện có
+
 ### Phase P12 - Nghiệm thu đa thiết bị + v1.0.0
 
 **Nghiệm thu**: phiên mới điều khiển trình duyệt + điện thoại qua `adb` chạy toàn bộ kịch bản (danh bạ, sổ văn bản, nhắc

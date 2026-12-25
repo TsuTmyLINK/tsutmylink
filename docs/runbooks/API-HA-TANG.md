@@ -49,8 +49,7 @@ Website vẫn ở Environment `production` và tự lên.
 - API: chỉ duyệt khi `Kiểm` và `Deploy staging` xanh. Admin không có job staging: chỉ cần `Kiểm` xanh. Một lần gộp đổi cả hai thì duyệt API trước, Admin sau.
 - Có nhiều lượt chờ thì **Reject** các lượt cũ, chỉ duyệt lượt mới nhất. Duyệt nhầm lượt cũ thì job tự dừng trước khi áp migration.
 - Người duyệt chặn lượt deploy của workflow, không chặn chính token: token staging cũng có quyền Workers và D1 trên cả tài khoản (T42).
-- [ ] Dọn token cũ: khi API và Admin đều deploy đạt bằng token mới, xoá secret `CLOUDFLARE_ADMIN_API_TOKEN` ở Environment `production` và thu hồi token
-  `tsutmylink-ci-quantri`. Chưa xong thì vẫn còn một token ghi production ở Environment không có người duyệt.
+- Token cũ `tsutmylink-ci-quantri` đã thu hồi, secret `CLOUDFLARE_ADMIN_API_TOKEN` đã xoá khỏi Environment `production` (26/12/2026).
 - Lượt không ai duyệt trong 30 ngày thì GitHub tự huỷ; chạy lại workflow trên `main`.
 
 ## 3. Nghiệm thu staging (TT1)
