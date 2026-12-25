@@ -1260,10 +1260,10 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 ### Phase CN2 - Đổi tên hiển thị "Tsu Tmy LINK" thành "Tmy LINK"
 
-- [ ] ADR đổi tên: đổi những gì, giữ những gì (danh sách ở `BG-0028` mục 4)
-- [ ] App, trang quản trị, website, bộ cài, bản kê, bản sao thương hiệu (`docs/brand`, ảnh mạng xã hội), tài liệu đang dùng, pháp lý, mẫu cửa hàng
-- [ ] Windows: dữ liệu và bản đã cài còn nguyên sau cập nhật; test nâng cấp từ bản đã phát hành gần nhất. Android: chỉ đổi nhãn
-- [ ] Cổng kiểm chặn tên cũ quay lại (trừ danh sách giữ có lý do)
+- [x] ADR-0027: đổi những gì, giữ những gì. `ProductName` và thư mục trên máy người dùng giữ tên cũ, vì Windows lấy chúng làm đường dẫn dữ liệu
+- [x] App, trang quản trị, website, bộ cài, bản kê, logo và ảnh chia sẻ, tài liệu đang dùng, pháp lý, mẫu cửa hàng. Còn hai video demo ở website mang tên cũ: quay lại ở CN6
+- [x] Windows: bộ cài và app nhận ra bản cũ đang chạy theo cả hai tiêu đề; CI nâng cấp từ bản phát hành thật `26.12.2301`, kiểm kho dữ liệu, chỗ cài, lối tắt. Android: chỉ đổi nhãn
+- [x] Cổng `scripts/kiem-ten-san-pham.py` trong CI chặn tên cũ quay lại (trừ danh sách giữ có lý do)
 - [ ] Phiếu `WEB` cho website chính; phiếu `HD` cho bộ quy ước (tên sản phẩm trong danh mục thương hiệu)
 
 **Nghiệm thu**: không còn tên cũ trên giao diện nào; nâng cấp trên Windows giữ đủ dữ liệu. **Mô hình**: Opus cho phần đường dữ liệu.
@@ -1302,6 +1302,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [ ] 👤 Đo đăng nhập lại sau 15 phút (ADR-0020 mục 2.6); tạo đơn vị giả và ba tài khoản, chạy `nghiem-thu-chinh-thuc.mjs` (`API-HA-TANG.md` mục 3a), sáng hôm sau khôi phục có chuyển rồi chạy bước `sau`
 - [ ] Đánh dấu các dòng còn lại cuối `docs/phap-ly/MAU-THOA-THUAN-XU-LY-DU-LIEU.md`
 - [ ] Trước khi phát hành app có chế độ Đơn vị: `/privacy`, điều khoản mục 6, An toàn dữ liệu trên Play, `/tai-ve/`, trang chủ, phiếu `WEB`
+- [ ] Chụp lại ảnh và quay lại hai video demo của website theo giao diện mới (`site/scripts/tao-anh.mjs`, `tao-video.mjs`; máy chạy cần `ffmpeg` có libsvtav1, máy `dell` chưa có)
 - [ ] Phát hành bản mang CN2, CN4, CN5 theo quy trình hiện có
 
 ### Phase P12 - Nghiệm thu đa thiết bị + v1.0.0

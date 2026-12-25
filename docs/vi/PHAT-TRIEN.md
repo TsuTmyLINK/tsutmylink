@@ -1,4 +1,4 @@
-# Hướng dẫn phát triển - Tsu Tmy LINK
+# Hướng dẫn phát triển - Tmy LINK
 
 > Theo mẫu bộ quy ước (`TESTING_QUALITY.md` mục 9-10, ADR-0009 mục 2.2.1; phiếu KN5R 03/12/2026). Stack: lõi Rust + app Flutter.
 

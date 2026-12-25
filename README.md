@@ -1,4 +1,4 @@
-# Tsu Tmy LINK
+# Tmy LINK
 
 **Bàn làm việc số cho cán bộ, công chức UBND cấp xã/phường.** Mở đúng hệ thống văn phòng điện tử trong một chạm, biết ngay
 hệ thống nào đang sập hoặc chậm, theo dõi văn bản đến/đi và hạn xử lý, đồng bộ máy tính với điện thoại bằng mã QR. Dữ liệu

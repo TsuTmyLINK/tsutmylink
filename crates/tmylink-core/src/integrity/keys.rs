@@ -26,7 +26,7 @@ pub const PRODUCTION: &[PinnedKey] = &[(
     ],
 )];
 
-/// Khoá updater của Tsu Tmy LINK (ADR-0011 mục 2.3, 5): ký mô tả gói `_update-<nền tảng>-<kiến trúc>.json` của từng Release.
+/// Khoá updater của Tmy LINK (ADR-0011 mục 2.3, 5): ký mô tả gói `_update-<nền tảng>-<kiến trúc>.json` của từng Release.
 /// Khoá riêng chỉ nằm ở GitHub Environment `release` (tạo 04/12/2026); `data/updater/jwks.json` là bản chép khoá công khai. Mô tả gói
 /// ký bằng khoá khác bị từ chối, giao diện đưa **Tải thủ công**: thà không cập nhật hơn chạy một tệp chưa kiểm được.
 pub const UPDATER: &[PinnedKey] = &[(

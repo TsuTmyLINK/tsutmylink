@@ -1,4 +1,4 @@
-# AGENTS.md - tsutmylink (Tsu Tmy LINK)
+# AGENTS.md - tsutmylink (Tmy LINK)
 
 > **ĐỌC FILE NÀY ĐẦU TIÊN trong mọi phiên làm việc mới.**
 
@@ -37,7 +37,7 @@ xuất tại repo `tsumind-standards` theo `.standards/docs/SYNC.md` mục 1.
 
 ### B.1. Repo này là gì
 
-- **Sản phẩm**: **Tsu Tmy LINK** - bàn làm việc số cho cán bộ, công chức UBND cấp xã/phường: danh bạ hệ thống văn phòng
+- **Sản phẩm**: **Tmy LINK** - bàn làm việc số cho cán bộ, công chức UBND cấp xã/phường: danh bạ hệ thống văn phòng
   điện tử, giám sát truy cập, sổ theo dõi văn bản + nhắc việc, gói cấu hình đơn vị có ký, đồng bộ máy tính ↔ điện thoại qua
   QR (TsuLink). Sản phẩm TsuMIND, miễn phí, mã nguồn mở. Kế hoạch: `docs/PLAN.md`.
 - **Loại**: app đa nền tảng (máy tính + điện thoại) + website sản phẩm.

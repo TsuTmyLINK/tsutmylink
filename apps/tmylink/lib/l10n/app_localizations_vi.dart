@@ -10,7 +10,7 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
-  String get appTitle => 'Tsu Tmy LINK';
+  String get appTitle => 'Tmy LINK';
 
   @override
   String get navDirectory => 'Danh bạ';
@@ -69,7 +69,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get directoryEmptyBody =>
-      'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.';
+      'Danh bạ hệ thống do Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.';
 
   @override
   String get directoryEmptyNoSource =>
@@ -177,7 +177,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get packImport => 'Nhập gói cấu hình';
 
   @override
-  String get packFileType => 'Gói cấu hình Tsu Tmy LINK';
+  String get packFileType => 'Gói cấu hình Tmy LINK';
 
   @override
   String packUnchanged(String publisher, int serial) {
@@ -308,7 +308,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String aboutVersion(String version) {
-    return 'Lõi Tsu Tmy LINK phiên bản $version';
+    return 'Lõi Tmy LINK phiên bản $version';
   }
 
   @override
@@ -316,7 +316,7 @@ class AppLocalizationsVi extends AppLocalizations {
       'Dữ liệu chỉ nằm trên thiết bị của bạn và được mã hoá. App không lưu mật khẩu của các hệ thống; bạn đăng nhập trực tiếp trên trình duyệt như bình thường.';
 
   @override
-  String get lockTitle => 'Tsu Tmy LINK đang khoá';
+  String get lockTitle => 'Tmy LINK đang khoá';
 
   @override
   String get lockEnterPin => 'Nhập PIN';
@@ -328,7 +328,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get lockUseBiometric => 'Dùng sinh trắc học / Windows Hello';
 
   @override
-  String get lockBiometricReason => 'Mở khoá Tsu Tmy LINK';
+  String get lockBiometricReason => 'Mở khoá Tmy LINK';
 
   @override
   String get lockBiometricTitle => 'Cần xác thực';
@@ -811,7 +811,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwTrayStopped => 'Đã dừng nhận đôn đốc, mở app để xem';
 
   @override
-  String get uwTrayNoticeTitle => 'Tsu Tmy LINK vẫn chạy ở khay';
+  String get uwTrayNoticeTitle => 'Tmy LINK vẫn chạy ở khay';
 
   @override
   String get uwTrayNoticeBody =>
@@ -1469,7 +1469,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get syncPairing => 'Đang ghép đôi…';
 
   @override
-  String get syncErrBadQr => 'Mã QR không phải mã ghép đôi của Tsu Tmy LINK.';
+  String get syncErrBadQr => 'Mã QR không phải mã ghép đôi của Tmy LINK.';
 
   @override
   String get syncErrPublic => 'Chỉ đồng bộ trong mạng nội bộ - địa chỉ này thuộc internet nên bị từ chối.';
@@ -1577,7 +1577,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get backupFileType => 'Bản sao lưu Tsu Tmy LINK (.tsubak)';
+  String get backupFileType => 'Bản sao lưu Tmy LINK (.tsubak)';
 
   @override
   String get backupUnlockTitle => 'Nhập mật khẩu bản sao lưu';
@@ -1681,7 +1681,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get updateErrorDraft => 'Không lưu tạm được biểu mẫu đang sửa nên chưa cài bản cập nhật.';
 
   @override
-  String get updateErrorPermission => 'Cần cho phép Tsu Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.';
+  String get updateErrorPermission => 'Cần cho phép Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.';
 
   @override
   String get updateErrorStorePending => 'Cửa hàng chưa có bản mới - thường chỉ chậm vài giờ, hãy thử lại sau.';
@@ -1735,11 +1735,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get externalBodyBrowser =>
-      'Tsu Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.';
+      'Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tmy LINK bất cứ lúc nào.';
 
   @override
   String externalBodyStore(String store) {
-    return 'Tsu Tmy LINK sẽ mở $store tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.';
+    return 'Tmy LINK sẽ mở $store tới địa chỉ dưới đây. Bạn có thể quay lại Tmy LINK bất cứ lúc nào.';
   }
 
   @override

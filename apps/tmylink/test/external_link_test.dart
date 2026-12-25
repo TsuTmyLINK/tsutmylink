@@ -167,7 +167,7 @@ void main() {
       expect(find.text('Mở trang tải về trên tmylink.tsumind.com?'), findsOneWidget);
       expect(
         find.text(
-          'Tsu Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.',
+          'Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tmy LINK bất cứ lúc nào.',
         ),
         findsOneWidget,
       );

@@ -1,6 +1,6 @@
 [package]
 name = "tmylink-url"
-description = "Bộ kiểm liên kết danh bạ Tsu Tmy LINK - dùng chung cho app (lõi Rust) và trang quản trị (WASM)"
+description = "Bộ kiểm liên kết danh bạ Tmy LINK - dùng chung cho app (lõi Rust) và trang quản trị (WASM)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

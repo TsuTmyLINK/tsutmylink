@@ -1,4 +1,4 @@
-# Kiến trúc - Tsu Tmy LINK
+# Kiến trúc - Tmy LINK
 
 > Quyết định và lý do: `docs/adr/ADR-0001-kien-truc-tsutmylink.md`. Mối đe doạ: `docs/THREAT_MODEL.md`.
 
@@ -98,7 +98,7 @@ Khởi động: đọc khoá CSDL trong kho bảo mật → chưa có CSDL thì 
 
 ## 3d. Vị trí cài đặt (đối chiếu `INSTALL_LOCATIONS.md` v1.0.0 mục 2-3, 04/12/2026, bản kế tiếp sau `v26.12.0401`)
 
-`<Sp>` = `Tsu Tmy LINK` (Runner.rc `CompanyName` = `TsuMIND`, `ProductName` = `Tsu Tmy LINK`). Bộ cài NSIS `packaging/windows/tmylink.nsi`
+`<Sp>` = `Tsu Tmy LINK`, tên thư mục giữ từ trước khi đổi tên hiển thị thành `Tmy LINK` (ADR-0027) (Runner.rc `CompanyName` = `TsuMIND`, `ProductName` = `Tsu Tmy LINK`). Bộ cài NSIS `packaging/windows/tmylink.nsi`
 chạy `RequestExecutionLevel user` (không UAC); `app-integrity.json` khai `install_scope: "per-user"`.
 
 | Mục | Chuẩn | Bản kế tiếp | Kết quả |
@@ -107,7 +107,7 @@ chạy `RequestExecutionLevel user` (không UAC); `app-integrity.json` khai `ins
 | Dữ liệu người dùng (Windows) | `%APPDATA%\TsuMIND\<Sp>` (`MUST`) | `%APPDATA%\TsuMIND\Tsu Tmy LINK\tmylink.db` (`getApplicationSupportDirectory`) | đạt |
 | Bộ đệm (Windows) | `%LOCALAPPDATA%\TsuMIND\<Sp>\Cache` | `...\Cache\integrity` (bản kê phiên bản), `...\Cache\update` (gói cập nhật tạm) | đạt |
 | Nhật ký | `%LOCALAPPDATA%\TsuMIND\<Sp>\Logs` | không ghi tệp nhật ký | không áp dụng |
-| Lối tắt | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\TsuMIND\<Sp>.lnk` (`SHOULD`) | `$SMPROGRAMS\TsuMIND\Tsu Tmy LINK.lnk` (bộ cài xoá lối tắt cũ ở gốc) | đạt |
+| Lối tắt | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\TsuMIND\<Sp>.lnk` (`SHOULD`) | `$SMPROGRAMS\TsuMIND\Tmy LINK.lnk` (bộ cài xoá lối tắt mang tên cũ) | đạt |
 | winget | `Scope: user`, cài im lặng | manifest `Scope: user`, `InstallerType: nullsoft` (winget tự dùng `/S`) | đạt |
 | Scoop | dữ liệu ngoài thư mục Scoop | dữ liệu ở `%APPDATA%` như trên | đạt |
 | Android | hộp cát | `getApplicationSupportDirectory` (hộp cát) | đạt |

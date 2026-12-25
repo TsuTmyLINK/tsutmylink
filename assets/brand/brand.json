@@ -1,19 +1,19 @@
 {
   "_ghi_chu": "Cấu hình dây chuyền nhận diện (site/scripts/brand-assets.mjs, BRAND_ASSETS mục 15 + 15.1). Đổi logo: sửa SVG ở source/, cập nhật sha256, chạy `node site/scripts/brand-assets.mjs`. CI chạy với --check.",
   "id": "tmylink",
-  "name": "Tsu Tmy LINK",
+  "name": "Tmy LINK",
   "sources": {
     "dark": {
       "file": "tmylink-logo.svg",
-      "sha256": "7bd4e3910ee547511ecc7edbcbcb22b9572195b7469e79c77a24fdf0f812924f"
+      "sha256": "052d982d4e8bdcc4e4a9c707b495bc3d9295f595e128ca2c88dea9f472a5bee9"
     },
     "light": {
       "file": "tmylink-logo-light.svg",
-      "sha256": "937f5c322a030ec7a9599454dad2653dd8e7ab0834577fdedc54e55aad4f3c96"
+      "sha256": "324ad76825421818079ab6c0989151ca3bac3b5bb36f96d0773c9fdba9368339"
     },
     "adaptive": {
       "file": "tmylink-logo-adaptive.svg",
-      "sha256": "aa812e47f19f2b92b6cb81b3c46c1aa77d2b2daeead33471fa431e39eca73968"
+      "sha256": "2f00145046a200ab4fb5c99d5583817890494d8adc40723941cbe99ecab2de9b"
     }
   },
   "_ghi_chu_o": "Ô biểu tượng (icon hệ điều hành, nền đặc theo yêu cầu nền tảng - mục 15.1 điểm 1): ô trắng bo góc `radius` (tỉ lệ cạnh), logo bản Sáng chiếm `scale` cạnh.",

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Tsu Tmy LINK">
-<!-- Logo Tsu Tmy LINK (tự theo prefers-color-scheme) - vòng vuông (đơn vị) lồng vòng tròn (con người), BRAND_ASSETS mục 15.1. Nguồn: assets/brand/README.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Tmy LINK">
+<!-- Logo Tmy LINK (tự theo prefers-color-scheme) - vòng vuông (đơn vị) lồng vòng tròn (con người), BRAND_ASSETS mục 15.1. Nguồn: assets/brand/README.md -->
 <style>.b0{stop-color:#2370F0}.b1{stop-color:#0A47B8}.g0{stop-color:#CC8A00}.g1{stop-color:#A86800}@media (prefers-color-scheme:dark){.b0{stop-color:#3B8BFF}.b1{stop-color:#0F5BE0}.g0{stop-color:#FFD84D}.g1{stop-color:#FFAE1A}}</style>
 <defs>
 <linearGradient id="xanh" x1="56" y1="456" x2="312" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" class="b1"/><stop offset="1" class="b0"/></linearGradient>

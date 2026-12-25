@@ -1,6 +1,6 @@
-# Đối chiếu OWASP ASVS 5.0 mức L2 (phần áp dụng) - Tsu Tmy LINK
+# Đối chiếu OWASP ASVS 5.0 mức L2 (phần áp dụng) - Tmy LINK
 
-> Lập 09/12/2026 (P11 M4) theo mã trên nhánh `phase-p11/gia-co-bao-mat`. ASVS viết cho ứng dụng web có máy chủ; Tsu Tmy LINK là app
+> Lập 09/12/2026 (P11 M4) theo mã trên nhánh `phase-p11/gia-co-bao-mat`. ASVS viết cho ứng dụng web có máy chủ; Tmy LINK là app
 > chạy trên thiết bị (lõi Rust + Flutter, không tài khoản, không máy chủ nhận dữ liệu - ADR-0008 bộ quy ước) và website tĩnh
 > `tmylink.tsumind.com`. Bảng ghi theo **chương**, mỗi dòng chỉ ra mã thật làm bằng chứng; chương không áp dụng ghi lý do.
 > Phần Android chi tiết: `docs/security/masvs-l2.md`. Mối đe doạ: `docs/THREAT_MODEL.md`.

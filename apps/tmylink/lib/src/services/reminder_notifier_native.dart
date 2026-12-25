@@ -39,7 +39,7 @@ final class LocalReminderNotifier implements ReminderNotifier {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         windows: WindowsInitializationSettings(
-          appName: 'Tsu Tmy LINK',
+          appName: 'Tmy LINK',
           // Cố định từ P5 - đổi sẽ mồ côi lịch toast cũ và mục thông báo trong Cài đặt Windows.
           appUserModelId: 'TsuMIND.TmyLINK',
           guid: '5e04bdfd-a767-49c3-8f53-9c208485980d',

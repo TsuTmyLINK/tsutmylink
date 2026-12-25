@@ -19,7 +19,7 @@ constexpr int kFastRetries = 30;
 constexpr UINT kIconId = 1;
 constexpr UINT kMenuOpen = 1;
 constexpr UINT kMenuQuit = 2;
-constexpr wchar_t kTitle[] = L"Tsu Tmy LINK";
+constexpr wchar_t kTitle[] = L"Tmy LINK";
 
 std::wstring Utf16FromUtf8(const std::string& utf8) {
   if (utf8.empty()) return std::wstring();
@@ -252,7 +252,7 @@ void TrayIcon::OpenMenu(int x, int y) {
   const HWND hwnd = hwnd_;
   HMENU menu = ::CreatePopupMenu();
   if (!menu) return;
-  ::AppendMenuW(menu, MF_STRING, kMenuOpen, L"Mở Tsu Tmy LINK");
+  ::AppendMenuW(menu, MF_STRING, kMenuOpen, L"Mở Tmy LINK");
   ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
   ::AppendMenuW(menu, MF_STRING, kMenuQuit, L"Thoát");
   ::SetMenuDefaultItem(menu, kMenuOpen, FALSE);

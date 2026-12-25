@@ -8,7 +8,7 @@
 
 | Mục | Nội dung |
 | --- | --- |
-| Tên hệ thống | Hệ thống theo dõi, đôn đốc xử lý văn bản - Tsu Tmy LINK, chế độ Đơn vị |
+| Tên hệ thống | Hệ thống theo dõi, đôn đốc xử lý văn bản - Tmy LINK, chế độ Đơn vị |
 | Chủ quản, đơn vị vận hành | [đơn vị điền]; xem Điều 4 và Điều 5 của nghị định |
 | Phục vụ | Lãnh đạo, văn thư, trưởng bộ phận, công chức của MỘT đơn vị. Không phục vụ người dân, không giải quyết thủ tục hành chính |
 | Quy mô | Mỗi tài khoản tối đa 3 thiết bị; đã đo với 50 máy và 20.000 văn bản |

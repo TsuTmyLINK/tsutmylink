@@ -91,7 +91,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Tsu Tmy LINK'**
+  /// **'Tmy LINK'**
   String get appTitle;
 
   /// No description provided for @navDirectory.
@@ -205,7 +205,7 @@ abstract class AppLocalizations {
   /// No description provided for @directoryEmptyBody.
   ///
   /// In vi, this message translates to:
-  /// **'Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.'**
+  /// **'Danh bạ hệ thống do Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.'**
   String get directoryEmptyBody;
 
   /// No description provided for @directoryEmptyNoSource.
@@ -379,7 +379,7 @@ abstract class AppLocalizations {
   /// No description provided for @packFileType.
   ///
   /// In vi, this message translates to:
-  /// **'Gói cấu hình Tsu Tmy LINK'**
+  /// **'Gói cấu hình Tmy LINK'**
   String get packFileType;
 
   /// No description provided for @packUnchanged.
@@ -601,7 +601,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutVersion.
   ///
   /// In vi, this message translates to:
-  /// **'Lõi Tsu Tmy LINK phiên bản {version}'**
+  /// **'Lõi Tmy LINK phiên bản {version}'**
   String aboutVersion(String version);
 
   /// No description provided for @aboutPrivacy.
@@ -613,7 +613,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Tsu Tmy LINK đang khoá'**
+  /// **'Tmy LINK đang khoá'**
   String get lockTitle;
 
   /// No description provided for @lockEnterPin.
@@ -637,7 +637,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockBiometricReason.
   ///
   /// In vi, this message translates to:
-  /// **'Mở khoá Tsu Tmy LINK'**
+  /// **'Mở khoá Tmy LINK'**
   String get lockBiometricReason;
 
   /// No description provided for @lockBiometricTitle.
@@ -1495,7 +1495,7 @@ abstract class AppLocalizations {
   /// No description provided for @uwTrayNoticeTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Tsu Tmy LINK vẫn chạy ở khay'**
+  /// **'Tmy LINK vẫn chạy ở khay'**
   String get uwTrayNoticeTitle;
 
   /// No description provided for @uwTrayNoticeBody.
@@ -2533,7 +2533,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncErrBadQr.
   ///
   /// In vi, this message translates to:
-  /// **'Mã QR không phải mã ghép đôi của Tsu Tmy LINK.'**
+  /// **'Mã QR không phải mã ghép đôi của Tmy LINK.'**
   String get syncErrBadQr;
 
   /// No description provided for @syncErrPublic.
@@ -2719,7 +2719,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupFileType.
   ///
   /// In vi, this message translates to:
-  /// **'Bản sao lưu Tsu Tmy LINK (.tsubak)'**
+  /// **'Bản sao lưu Tmy LINK (.tsubak)'**
   String get backupFileType;
 
   /// No description provided for @backupUnlockTitle.
@@ -2911,7 +2911,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateErrorPermission.
   ///
   /// In vi, this message translates to:
-  /// **'Cần cho phép Tsu Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.'**
+  /// **'Cần cho phép Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.'**
   String get updateErrorPermission;
 
   /// No description provided for @updateErrorStorePending.
@@ -3001,13 +3001,13 @@ abstract class AppLocalizations {
   /// No description provided for @externalBodyBrowser.
   ///
   /// In vi, this message translates to:
-  /// **'Tsu Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.'**
+  /// **'Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tmy LINK bất cứ lúc nào.'**
   String get externalBodyBrowser;
 
   /// No description provided for @externalBodyStore.
   ///
   /// In vi, this message translates to:
-  /// **'Tsu Tmy LINK sẽ mở {store} tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.'**
+  /// **'Tmy LINK sẽ mở {store} tới địa chỉ dưới đây. Bạn có thể quay lại Tmy LINK bất cứ lúc nào.'**
   String externalBodyStore(String store);
 
   /// No description provided for @externalOpen.

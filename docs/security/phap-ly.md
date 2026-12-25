@@ -1,4 +1,4 @@
-# Đối chiếu pháp lý - Tsu Tmy LINK
+# Đối chiếu pháp lý - Tmy LINK
 
 > Lập 09/12/2026 (P11 M8) theo bộ quy ước `LEGAL_COMPLIANCE.md` v1.0.0 (ngày tra văn bản 28/11/2026, mức nguồn A/B/C ở đó).
 > **Không thay tư vấn pháp lý.** Câu chữ trang `privacy`/`terms` chờ chủ dự án duyệt (PLAN O5) trước v1.0.0; điểm "cần xác minh"

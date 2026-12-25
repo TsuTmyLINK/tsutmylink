@@ -152,7 +152,7 @@ void main() {
       final (p, s) = await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true});
       tray.visible.value = false;
       await tester.pumpAndSettle();
-      expect(p.notifier.shown[unitTrayNoticeId]?.$1, 'Tsu Tmy LINK vẫn chạy ở khay');
+      expect(p.notifier.shown[unitTrayNoticeId]?.$1, 'Tmy LINK vẫn chạy ở khay');
       expect(s.unitTrayExplained, isTrue);
       p.notifier.shown.clear();
       tray.visible.value = true;

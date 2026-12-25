@@ -364,7 +364,7 @@ export async function taoBanXuat(n: NguonXuat, ra: WritableStream<Uint8Array>): 
     `BẢN XUẤT DỮ LIỆU: ${tenDv}`,
     `Dữ liệu tính đến: ${gio(dau.luc)}. Lập lúc: ${gio(n.luc)} (giờ Việt Nam).`,
     '',
-    '1. Giải nén TOÀN BỘ ra một thư mục rồi mở index.html bằng trình duyệt. Không cần mạng, không cần phần mềm Tsu Tmy LINK.',
+    '1. Giải nén TOÀN BỘ ra một thư mục rồi mở index.html bằng trình duyệt. Không cần mạng, không cần phần mềm Tmy LINK.',
     '2. csv/: từng bảng dữ liệu. Mở trong Excel bằng Data > From Text/CSV, chọn dấu phân cách là dấu phẩy.',
     '   Chữ đứng ở đầu ô hoặc đầu dòng mà bắt đầu bằng = + - @ được thêm dấu nháy đơn để Excel không chạy như công thức; nguyên văn xem ở trang HTML.',
     '   Cột có đuôi "_luc" và cột "luc" là mili giây tính từ 01/01/1970 (UTC).',

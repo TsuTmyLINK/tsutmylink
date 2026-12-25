@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Tsu Tmy LINK">
-<!-- Logo Tsu Tmy LINK (nền Sáng) - vòng vuông (đơn vị) lồng vòng tròn (con người), BRAND_ASSETS mục 15.1. Nguồn: assets/brand/README.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Tmy LINK">
+<!-- Logo Tmy LINK (nền Sáng) - vòng vuông (đơn vị) lồng vòng tròn (con người), BRAND_ASSETS mục 15.1. Nguồn: assets/brand/README.md -->
 <defs>
 <linearGradient id="xanh" x1="56" y1="456" x2="312" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0A47B8"/><stop offset="1" stop-color="#2370F0"/></linearGradient>
 <linearGradient id="vang" x1="200" y1="312" x2="436" y2="76" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A86800"/><stop offset="1" stop-color="#CC8A00"/></linearGradient>

@@ -26,7 +26,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <application
-        android:label="Tsu Tmy LINK"
+        android:label="Tmy LINK"
         android:name="${applicationName}"
         android:allowBackup="false"
         android:fullBackupContent="false"

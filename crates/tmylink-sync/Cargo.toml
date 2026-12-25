@@ -1,6 +1,6 @@
 [package]
 name = "tmylink-sync"
-description = "Đồng bộ thời gian thực chế độ Đơn vị của Tsu Tmy LINK: thông điệp có phiên bản, hàng đợi lệnh bền, bản đệm SQLCipher (ADR-0022, TT3)"
+description = "Đồng bộ thời gian thực chế độ Đơn vị của Tmy LINK: thông điệp có phiên bản, hàng đợi lệnh bền, bản đệm SQLCipher (ADR-0022, TT3)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

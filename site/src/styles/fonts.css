@@ -1,5 +1,5 @@
 /* Inter tự host (SIL OFL 1.1, xem /fonts/OFL-Inter.txt; tệp lấy từ @fontsource/inter 5.2.8) - phông của token nền
-   (--font-family) và của app Tsu Tmy LINK. Dải unicode chia latin / latin-ext / vietnamese như Google Fonts. */
+   (--font-family) và của app Tmy LINK. Dải unicode chia latin / latin-ext / vietnamese như Google Fonts. */
 @font-face {
   font-family: 'Inter';
   font-style: normal;

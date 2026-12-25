@@ -1,6 +1,6 @@
 [package]
 name = "tmylink-khoa"
-description = "Khoá thiết bị chế độ Đơn vị của Tsu Tmy LINK trên Windows: ES256 trong CNG (TPM ⇒ phần mềm KSP), khoá riêng không xuất (ADR-0022 mục 2.4, TT4)"
+description = "Khoá thiết bị chế độ Đơn vị của Tmy LINK trên Windows: ES256 trong CNG (TPM ⇒ phần mềm KSP), khoá riêng không xuất (ADR-0022 mục 2.4, TT4)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

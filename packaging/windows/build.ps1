@@ -1,4 +1,4 @@
-# Đóng gói Windows x64 của Tsu Tmy LINK (P8 M6) - dùng chung cho CI PR (.github/workflows/flutter.yml) và phát hành
+# Đóng gói Windows x64 của Tmy LINK (P8 M6) - dùng chung cho CI PR (.github/workflows/flutter.yml) và phát hành
 # (.github/workflows/release.yml). Đầu vào là thư mục `flutter build windows --release` ĐÃ dựng với
 # `--build-name=<V> --build-number=0`; script KHÔNG tự dựng.
 #
@@ -37,7 +37,8 @@ function Test-ExeVersion([string] $dir) {
   $vi = (Get-Item $exe).VersionInfo
   $num = '{0}.{1}.{2}.{3}' -f $vi.FileMajorPart, $vi.FileMinorPart, $vi.FileBuildPart, $vi.FilePrivatePart
   $got = @($num, $vi.FileVersion, $vi.ProductVersion, $vi.CompanyName, $vi.ProductName) -join '|'
-  $want = @($v4num, $v4str, $v4str, $pkg.publisher, 'Tsu Tmy LINK') -join '|'
+  # ProductName giữ tên cũ: Windows lấy nó làm tên thư mục dữ liệu (ADR-0027).
+  $want = @($v4num, $v4str, $v4str, $pkg.publisher, 'Tsu Tmy LINK') -join '|' # ten-cu
   Write-Host "Thông tin phiên bản ${exe}: $got"
   if ($got -ne $want) { throw "Thông tin phiên bản sai: '$got' (cần '$want') - dựng với --build-name=$Version --build-number=0" }
   if ([string]::IsNullOrWhiteSpace($vi.LegalCopyright) -or [string]::IsNullOrWhiteSpace($vi.FileDescription)) {

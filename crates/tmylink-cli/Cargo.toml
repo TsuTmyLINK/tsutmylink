@@ -1,6 +1,6 @@
 [package]
 name = "tmylink-cli"
-description = "Công cụ dòng lệnh Tsu Tmy LINK: tạo khoá, ký, kiểm, xem gói cấu hình đơn vị (.tmypack)"
+description = "Công cụ dòng lệnh Tmy LINK: tạo khoá, ký, kiểm, xem gói cấu hình đơn vị (.tmypack)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

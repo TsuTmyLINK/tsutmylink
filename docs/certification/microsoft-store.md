@@ -1,4 +1,4 @@
-# C4 - Microsoft Store (Partner Center) + IARC - Tsu Tmy LINK
+# C4 - Microsoft Store (Partner Center) + IARC - Tmy LINK
 
 > `CERTIFICATION.md` C4 mục 2.1 (chỉ đường miễn phí) + `STORE_SUBMISSION.md` mục 4.2. Giá trị lấy từ
 > [`docs/store/IDENTITY.md`](../store/IDENTITY.md). Lập 04/12/2026 (P8 M7). Trạng thái: **chưa nộp (chỉ đường miễn phí)**. Đã có
@@ -25,7 +25,7 @@ Không chọn dịch vụ trả phí của Store (quảng cáo, gói hỗ trợ)
 
 | Trường (Partner Center) | Giá trị |
 | --- | --- |
-| Tên ứng dụng (đặt trước) | `Tsu Tmy LINK` |
+| Tên ứng dụng (đặt trước) | `Tmy LINK` (ADR-0027; giữ chỗ xong thì đối chiếu lại `msix.identityName`) |
 | Danh mục | Năng suất (Productivity) |
 | Giá | Miễn phí; không mua trong app |
 | Thị trường | Mọi thị trường (mặc định) |
@@ -36,7 +36,7 @@ Không chọn dịch vụ trả phí của Store (quảng cáo, gói hỗ trợ)
 | Chính sách quyền riêng tư | `https://tmylink.tsumind.com/privacy/` |
 | Trang hỗ trợ | `https://github.com/TsuTmyLINK/tsutmylink/issues` |
 | Yêu cầu hệ thống | Windows 10 2004 (19041) trở lên, x64 (Windows 11 ARM chạy bản x64) |
-| Ghi chú cho người chứng nhận (`runFullTrust`) | "Tsu Tmy LINK is a Flutter desktop (Win32) app packaged as MSIX; runFullTrust is required for any Win32 desktop app. The app runs as the current user (no elevation), stores encrypted data only on the device, has no account or sign-in, and only connects to check the signed version manifest, to sync with the user's own devices on the local network, and to run HEAD checks on addresses the user enters." |
+| Ghi chú cho người chứng nhận (`runFullTrust`) | "Tmy LINK is a Flutter desktop (Win32) app packaged as MSIX; runFullTrust is required for any Win32 desktop app. The app runs as the current user (no elevation), stores encrypted data only on the device, has no account or sign-in, and only connects to check the signed version manifest, to sync with the user's own devices on the local network, and to run HEAD checks on addresses the user enters." |
 | Tính năng AI tạo sinh | Không |
 
 ## 4. IARC (bảng câu hỏi xếp hạng tuổi)
@@ -60,7 +60,7 @@ Không thu thập, không chia sẻ dữ liệu cá nhân; không tài khoản; 
 ## 6. Khởi động phiên nộp (khi chủ dự án muốn nộp)
 
 ```
-👤 Mở phiên nộp duyệt Microsoft Store cho Tsu Tmy LINK (khoảng 40 phút): mở phiên Claude mới trong repo tsutmylink, nói
+👤 Mở phiên nộp duyệt Microsoft Store cho Tmy LINK (khoảng 40 phút): mở phiên Claude mới trong repo tsutmylink, nói
 "nộp Store theo docs/certification/microsoft-store.md". Chuẩn bị: đăng nhập sẵn Partner Center trên trình duyệt, điện thoại nhận
 mã 2FA. Agent điền mọi trường; bạn đăng nhập, trả lời xác nhận IARC và bấm gửi cuối cùng.
 ```

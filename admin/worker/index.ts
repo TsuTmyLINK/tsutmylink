@@ -1,4 +1,4 @@
-// Worker quản trị Tsu Tmy LINK (ADR-0019, ADR-0037). Chạy TRƯỚC tệp tĩnh (`run_worker_first`): mọi request, kể cả tệp tĩnh và `/api`,
+// Worker quản trị Tmy LINK (ADR-0019, ADR-0037). Chạy TRƯỚC tệp tĩnh (`run_worker_first`): mọi request, kể cả tệp tĩnh và `/api`,
 // phải mang JWT Cloudflare Access hợp lệ (L2). Lỗi bất kỳ ⇒ từ chối (đóng khi lỗi).
 import { kidCua, kiemJwtAccess, nhayConHan, tachDs, type DanhTinhAccess } from './access-jwt';
 import { xuLyApi } from './api';

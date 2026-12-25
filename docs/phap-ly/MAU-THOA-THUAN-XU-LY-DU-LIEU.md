@@ -11,7 +11,7 @@
 
 ## Điều 1. Phạm vi
 
-1. Bên xử lý vận hành máy chủ của ứng dụng Tsu Tmy LINK, chế độ Đơn vị, để Đơn vị theo dõi và đôn đốc xử lý văn bản không mật. Không thu tiền.
+1. Bên xử lý vận hành máy chủ của ứng dụng Tmy LINK, chế độ Đơn vị, để Đơn vị theo dõi và đôn đốc xử lý văn bản không mật. Không thu tiền.
 2. Loại dữ liệu, người có dữ liệu, nơi lưu và thời hạn giữ: Phụ lục 1.
 3. Đơn vị quyết định mục đích xử lý. Bên xử lý không dùng dữ liệu cho việc khác, không phân tích, không quảng cáo, không huấn luyện mô hình, không bán.
 

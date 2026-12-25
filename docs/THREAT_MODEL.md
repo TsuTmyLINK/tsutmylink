@@ -1,4 +1,4 @@
-# Mô hình mối đe doạ - Tsu Tmy LINK (bản 13, 17/12/2026 - QT2b ADR-0020: xác thực chỉ bằng Cloudflare Access, sửa T38-T41/T45/T49; bản 12, 16/12/2026 - QT0: trang quản trị + danh bạ tập trung, T38-T50, đóng T33-T36; bản 11 09/12 - P11 rà toàn bộ theo mã thật; đối chiếu `docs/security/masvs-l2.md`, `asvs-l2.md`)
+# Mô hình mối đe doạ - Tmy LINK (bản 13, 17/12/2026 - QT2b ADR-0020: xác thực chỉ bằng Cloudflare Access, sửa T38-T41/T45/T49; bản 12, 16/12/2026 - QT0: trang quản trị + danh bạ tập trung, T38-T50, đóng T33-T36; bản 11 09/12 - P11 rà toàn bộ theo mã thật; đối chiếu `docs/security/masvs-l2.md`, `asvs-l2.md`)
 
 > Viết trước mã theo `LANGUAGE_SELECTION.md` 5.2. Cập nhật ở mỗi Phase đụng dữ liệu/mạng/mật mã; rà toàn bộ ở P11.
 > Phương pháp: STRIDE theo luồng dữ liệu.

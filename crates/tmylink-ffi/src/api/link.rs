@@ -194,7 +194,7 @@ fn clean_alias(alias: &str) -> String {
         .collect();
     let a = a.trim();
     if a.is_empty() {
-        "Tsu Tmy LINK".to_owned()
+        "Tmy LINK".to_owned()
     } else {
         a.to_owned()
     }
@@ -577,7 +577,7 @@ pub(crate) mod tests {
 
     #[test]
     fn ten_may_bo_ky_tu_dieu_khien_va_cat_ngan() {
-        assert_eq!(clean_alias("  \n"), "Tsu Tmy LINK");
+        assert_eq!(clean_alias("  \n"), "Tmy LINK");
         assert_eq!(clean_alias("Máy\u{0007} A"), "Máy A");
         assert_eq!(clean_alias(&"x".repeat(100)).chars().count(), MAX_ALIAS_CHARS);
     }

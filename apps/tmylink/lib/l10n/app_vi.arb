@@ -1,6 +1,6 @@
 {
   "@@locale": "vi",
-  "appTitle": "Tsu Tmy LINK",
+  "appTitle": "Tmy LINK",
   "navDirectory": "Danh bạ",
   "navSettings": "Cài đặt",
   "actionCancel": "Huỷ",
@@ -19,7 +19,7 @@
   "directorySso": "SSO",
   "directoryLoadError": "Không tải được danh bạ",
   "directoryEmptyTitle": "Danh bạ đang trống",
-  "directoryEmptyBody": "Danh bạ hệ thống do Tsu Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.",
+  "directoryEmptyBody": "Danh bạ hệ thống do Tmy LINK phát hành chưa tải được trên máy này. Kết nối mạng rồi bấm Kiểm tra lại; sau khi có, danh bạ vẫn mở được khi không có mạng. Máy không nối mạng: nhập gói ở Cài đặt, mục Nâng cao.",
   "directoryEmptyNoSource": "Bản này chưa nhận danh bạ qua mạng. Nhập gói cấu hình của đơn vị ở Cài đặt, mục Nâng cao.",
   "directoryIssued": "Danh bạ hệ thống phát hành ngày {date}.",
   "@directoryIssued": { "placeholders": { "date": { "type": "String" } } },
@@ -108,7 +108,7 @@
   },
   "paletteKeys": "↑ ↓ chọn · Enter mở · Esc đóng",
   "packImport": "Nhập gói cấu hình",
-  "packFileType": "Gói cấu hình Tsu Tmy LINK",
+  "packFileType": "Gói cấu hình Tmy LINK",
   "packUnchanged": "Gói của {publisher} (bản {serial}) đã được cài, không có gì mới.",
   "@packUnchanged": {
     "placeholders": {
@@ -219,7 +219,7 @@
   "settingsSecurity": "Bảo mật",
   "settingsPacks": "Nâng cao: gói cấu hình đơn vị",
   "settingsAbout": "Giới thiệu",
-  "aboutVersion": "Lõi Tsu Tmy LINK phiên bản {version}",
+  "aboutVersion": "Lõi Tmy LINK phiên bản {version}",
   "@aboutVersion": {
     "placeholders": {
       "version": {
@@ -228,11 +228,11 @@
     }
   },
   "aboutPrivacy": "Dữ liệu chỉ nằm trên thiết bị của bạn và được mã hoá. App không lưu mật khẩu của các hệ thống; bạn đăng nhập trực tiếp trên trình duyệt như bình thường.",
-  "lockTitle": "Tsu Tmy LINK đang khoá",
+  "lockTitle": "Tmy LINK đang khoá",
   "lockEnterPin": "Nhập PIN",
   "lockUnlock": "Mở khoá",
   "lockUseBiometric": "Dùng sinh trắc học / Windows Hello",
-  "lockBiometricReason": "Mở khoá Tsu Tmy LINK",
+  "lockBiometricReason": "Mở khoá Tmy LINK",
   "lockBiometricTitle": "Cần xác thực",
   "lockBiometricHint": "Xác minh danh tính",
   "lockBiometricCancel": "Dùng mã PIN",
@@ -518,7 +518,7 @@
   "uwAutostartHelp": "App chạy ẩn ở khay hệ thống khi đăng nhập Windows để nhận đôn đốc và nhắc việc. Đóng cửa sổ chỉ thu app xuống khay; muốn tắt hẳn, bấm chuột phải biểu tượng ở khay rồi chọn Thoát.",
   "uwAutostartBlocked": "Windows đang tắt mục này. Bật lại trong Cài đặt Windows > Ứng dụng > Khởi động.",
   "uwTrayStopped": "Đã dừng nhận đôn đốc, mở app để xem",
-  "uwTrayNoticeTitle": "Tsu Tmy LINK vẫn chạy ở khay",
+  "uwTrayNoticeTitle": "Tmy LINK vẫn chạy ở khay",
   "uwTrayNoticeBody": "App tiếp tục nhận đôn đốc và nhắc việc. Muốn tắt hẳn: bấm chuột phải biểu tượng ở khay rồi chọn Thoát.",
   "unitNotifyNudgeTitle": "Đôn đốc mới",
   "@unitNotifyNudgeTitle": {"description": "Tiêu đề thông báo đôn đốc (chế độ Đơn vị). Không chứa nội dung văn bản (T20)."},
@@ -1116,7 +1116,7 @@
   "syncSasMatch": "Khớp",
   "syncSasMismatch": "Không khớp",
   "syncPairing": "Đang ghép đôi…",
-  "syncErrBadQr": "Mã QR không phải mã ghép đôi của Tsu Tmy LINK.",
+  "syncErrBadQr": "Mã QR không phải mã ghép đôi của Tmy LINK.",
   "syncErrPublic": "Chỉ đồng bộ trong mạng nội bộ - địa chỉ này thuộc internet nên bị từ chối.",
   "syncErrExpired": "Mã ghép đôi đã hết hạn. Tạo mã mới trên máy kia.",
   "syncErrNoNetwork": "Máy này chưa nối mạng nội bộ (Wi-Fi/LAN).",
@@ -1154,7 +1154,7 @@
       }
     }
   },
-  "backupFileType": "Bản sao lưu Tsu Tmy LINK (.tsubak)",
+  "backupFileType": "Bản sao lưu Tmy LINK (.tsubak)",
   "backupUnlockTitle": "Nhập mật khẩu bản sao lưu",
   "backupRestoreTitle": "Khôi phục dữ liệu?",
   "backupRestoreBody": "Bản ghi trong tệp sẽ được gộp vào máy này. Bản nào trên máy mới hơn được giữ nguyên; bản ghi đã xoá không sống lại. Thiết bị đã ghép đôi nhận các thay đổi ở lần đồng bộ kế.",
@@ -1220,7 +1220,7 @@
   "updateErrorIo": "Không ghi được tệp cập nhật - ổ đĩa có thể đã đầy hoặc tệp đang bị khoá.",
   "updateErrorNotNewer": "Bản cập nhật không mới hơn phiên bản đang chạy nên chưa được cài.",
   "updateErrorDraft": "Không lưu tạm được biểu mẫu đang sửa nên chưa cài bản cập nhật.",
-  "updateErrorPermission": "Cần cho phép Tsu Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.",
+  "updateErrorPermission": "Cần cho phép Tmy LINK cài ứng dụng (màn cài đặt vừa mở) rồi bấm Thử lại.",
   "updateErrorStorePending": "Cửa hàng chưa có bản mới - thường chỉ chậm vài giờ, hãy thử lại sau.",
   "docsDraftRestored": "Đây là nội dung bạn đang sửa dở trước khi app cập nhật - chưa được lưu. Kiểm tra rồi bấm Lưu.",
   "docsDraftLost": "Không mở lại được văn bản đang sửa trước khi cập nhật (văn bản có thể đã bị xoá).",
@@ -1255,8 +1255,8 @@
       }
     }
   },
-  "externalBodyBrowser": "Tsu Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.",
-  "externalBodyStore": "Tsu Tmy LINK sẽ mở {store} tới địa chỉ dưới đây. Bạn có thể quay lại Tsu Tmy LINK bất cứ lúc nào.",
+  "externalBodyBrowser": "Tmy LINK sẽ mở trình duyệt của bạn tới địa chỉ dưới đây. Bạn có thể quay lại Tmy LINK bất cứ lúc nào.",
+  "externalBodyStore": "Tmy LINK sẽ mở {store} tới địa chỉ dưới đây. Bạn có thể quay lại Tmy LINK bất cứ lúc nào.",
   "@externalBodyStore": {
     "placeholders": {
       "store": {

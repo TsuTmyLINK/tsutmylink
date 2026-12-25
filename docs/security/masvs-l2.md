@@ -1,4 +1,4 @@
-# Đối chiếu OWASP MASVS L2 - Tsu Tmy LINK trên Android
+# Đối chiếu OWASP MASVS L2 - Tmy LINK trên Android
 
 > Lập 08/12/2026 (P9 M6) theo mã trên `main` sau PR #43; rà lại 09/12/2026 (P11 M3: PLATFORM-3, RESILIENCE). Bản: OWASP MASVS v2 (nhóm STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE,
 > PRIVACY; RESILIENCE là hồ sơ R, ngoài L2 - ghi để tham khảo). Mỗi dòng chỉ ra **mã thật** làm bằng chứng; điều chưa làm ghi rõ
