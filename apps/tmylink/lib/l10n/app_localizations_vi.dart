@@ -3025,6 +3025,10 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get upConfirmSlow =>
+      'Máy chủ nhận tối đa 3.000 thay đổi mỗi ngày từ một máy và 5.000 từ cả đơn vị, nên lần này sẽ gửi trong nhiều ngày. Việc bạn làm sau đó trên máy này cũng phải chờ tới lượt. Nên chỉ một máy đưa sổ cũ lên, mỗi ngày một phần không quá 2.500 văn bản.';
+
+  @override
   String upQueued(int count) {
     return 'Đã xếp $count văn bản vào hàng gửi.';
   }

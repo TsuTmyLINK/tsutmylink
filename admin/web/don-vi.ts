@@ -437,6 +437,10 @@ function phanKhoiPhuc(tq: TongQuan, bc: BoiCanh): HTMLElement {
         if (!ly) return;
         const r = await goiNhayTep(`/api/don-vi/${dv}/khoi-phuc`, f, { bam, chuyen: c, ly_do: ly }, { loai: 'don_vi.khoi_phuc', doi_tuong: dv, noi_dung: noiDungKhoiPhuc(bam, c) });
         kiemKiemToan(r.j);
+        if (r.j['dang_do'] === true) {
+          await bc.taiLai(`Chưa xong: đã nạp ${chu(r.j['da_nap'])} dòng, hết phần ghi miễn phí của hôm nay. Đơn vị chưa thay đổi gì. Từ ${ngayMs(r.j['tiep_luc'])}, chọn lại đúng tệp này rồi bấm Khôi phục để nạp tiếp (trong vòng 3 ngày).${c ? ' Việc đơn vị làm sau ngày sao lưu, kể cả trong lúc chờ, sẽ không có trong bản khôi phục: báo đơn vị tạm ngừng nhập.' : ''}`);
+          return;
+        }
         const thieu = (r.j['tai_khoan_thieu'] as string[] | undefined) ?? [];
         const sl = r.j['so_lieu'] as O | null;
         const soMay = Number(r.j['so_may_can_ma'] ?? 0);

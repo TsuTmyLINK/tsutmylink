@@ -183,10 +183,10 @@ describe('cấp mã, tổng quan, kiểm toán', () => {
     const { dv } = await donViCoQuanTri();
     const { gz, bam } = await saoLuuNgay(dv);
     const cong = (exports as unknown as { QuanTriApi: Pick<QuanTriApi, 'khoiPhuc'> }).QuanTriApi;
+    expect(await cong.khoiPhuc(CHU, dv, bam, new Response(gz.slice(0, 200)).body, false)).toMatchObject({ ok: false, loi: 'du_lieu_sai' });
     const kq = await cong.khoiPhuc(CHU, dv, bam, new Response(gz).body, false);
     expect(kq).toMatchObject({ ok: true });
     expect(JSON.stringify(kq)).toContain(bam);
-    expect(await cong.khoiPhuc(CHU, dv, bam, new Response(gz.slice(0, 200)).body, false)).toMatchObject({ ok: false, loi: 'du_lieu_sai' });
     expect(await cong.khoiPhuc(CHU, dv, bam, 'khong phai luong', false)).toMatchObject({ ok: false, loi: 'du_lieu_sai' });
   });
 });

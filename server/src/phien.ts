@@ -139,6 +139,8 @@ export async function moPhien(req: Request, env: Env): Promise<Response> {
   return json({ v: V, phien, het_han: luc + HAN_PHIEN_MS, tai_khoan: kq.tai_khoan, vai_tro: kq.vai_tro, seq_hien_tai: kq.seq_hien_tai });
 }
 
+const DA_XAC_THUC = new WeakMap<Request, DanhTinh>();
+
 export interface DanhTinh {
   thiet_bi: string;
   tai_khoan: string;
@@ -148,7 +150,10 @@ export interface DanhTinh {
 }
 
 // `Authorization: Bearer <phien>` ⇒ danh tính đã định tuyến. DO vẫn kiểm lại thiết bị + tài khoản ở từng lệnh.
+// Cổng vào kiểm trước để chọn ngăn giới hạn theo IP (index.ts); hàm xử lý gọi lại thì dùng kết quả đó, không đọc D1 lần hai.
 export async function xacThuc(req: Request, env: Env): Promise<DanhTinh> {
+  const san = DA_XAC_THUC.get(req);
+  if (san !== undefined) return san;
   const h = req.headers.get('authorization') ?? '';
   const m = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(h);
   if (m === null) throw new LoiApi('chua_dang_nhap');
@@ -161,5 +166,7 @@ export async function xacThuc(req: Request, env: Env): Promise<DanhTinh> {
   if (r === null) throw new LoiApi('chua_dang_nhap');
   if (r.thu_hoi !== 0) throw new LoiApi('thu_hoi');
   if (r.het_han < Date.now()) throw new LoiApi('phien_het_han');
-  return { thiet_bi: r.thiet_bi, tai_khoan: r.tai_khoan, don_vi: r.don_vi, do_ten: r.do_ten, het_han: r.het_han };
+  const dt = { thiet_bi: r.thiet_bi, tai_khoan: r.tai_khoan, don_vi: r.don_vi, do_ten: r.do_ten, het_han: r.het_han };
+  DA_XAC_THUC.set(req, dt);
+  return dt;
 }

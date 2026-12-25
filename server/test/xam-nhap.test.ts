@@ -18,7 +18,7 @@ import { type KetQua, GOC, chay, goi, kichHoat, phienCua, uuid7 } from './tien-i
 const CHU = { loai: 'he_thong', id: 'chu-test' } as const;
 const LUON_CHO: RateLimit = { limit: () => Promise.resolve({ success: true }) };
 // Bài này thử quyền, không thử giới hạn tần suất (có bài riêng).
-const MT: Env = { ...env, RL_IP: LUON_CHO, RL_KEO: LUON_CHO, RL_LENH: LUON_CHO, RL_TAI_KHOAN: LUON_CHO, RL_DON_VI: LUON_CHO };
+const MT: Env = { ...env, RL_IP: LUON_CHO, RL_IP_PHIEN: LUON_CHO, RL_KEO: LUON_CHO, RL_LENH: LUON_CHO, RL_TAI_KHOAN: LUON_CHO, RL_DON_VI: LUON_CHO };
 
 type VaiTro = 'lanh_dao' | 'truong_bo_phan' | 'van_thu' | 'cong_chuc' | 'quan_tri';
 interface Nguoi {

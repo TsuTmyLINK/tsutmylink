@@ -71,8 +71,11 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
   đơn vị 20.000 văn bản khoảng 4 MB). Trình duyệt đọc đơn vị, ngày, băm rồi gửi nguyên tệp; máy chủ nạp theo luồng. Diễn tập khôi phục production là tiêu chí TT8 trước khi ra mắt.
 
 - Dữ liệu cũ mất sạch ⇒ khôi phục có chuyển thu hồi MỌI thiết bị; việc phải làm trước khi cấp mã mới ở `DIEN-TAP-DON-VI.md` mục 1.
-- **Hạn mức ghi**: khôi phục ghi lại mọi dòng của đơn vị. Gói Free cho 100.000 dòng ghi/ngày, đơn vị 20.000 văn bản cần vài trăm nghìn dòng ⇒ khôi phục
-  đơn vị lớn (kể cả diễn tập) PHẢI ở gói trả phí; hết hạn mức giữa chừng thì lần nạp hỏng và các đơn vị khác có thể cũng không ghi được tới hết ngày.
+- **Hạn mức ghi**: khôi phục ghi lại mọi dòng của đơn vị. Gói miễn phí cho 100.000 dòng ghi/ngày, nên mỗi ngày một lần khôi phục nạp
+  tối đa khoảng 40.000 dòng rồi trả `dang_do` kèm `tiep_luc` (07:00 giờ Việt Nam hôm sau). Từ lúc đó gửi lại ĐÚNG tệp cũ, cùng băm, để nạp tiếp; lặp tới khi xong. Đơn vị không bị động
+  tới cho tới lần cuối. Để quá 3 ngày không gửi tiếp thì phần dở bị xoá, làm lại từ đầu. Tệp gửi bị đứt thì gửi lại, phần đã nạp vẫn giữ.
+  Nạp thử trước (không chuyển) rồi gửi lại có chuyển thì dùng luôn bản đã nạp. Nên làm cuối tuần hoặc ngày đơn vị ít việc,
+  và mỗi ngày chỉ một lần khôi phục (ADR-0026 mục 5). Khôi phục có chuyển: báo đơn vị tạm ngừng nhập, vì việc làm trong lúc chờ không có trong bản khôi phục.
 - Bản sao lưu của lược đồ CŨ hơn máy chủ nạp được: DO mới dựng đúng lược đồ đó, nạp, kiểm băm, rồi nâng. Bản của lược đồ MỚI hơn máy chủ bị từ chối
   (đã lùi phiên bản Worker) ⇒ triển khai lại bản Worker mới trước khi khôi phục.
 - Chuyển định tuyến (`chuyen: true`) nâng `seq` và `version` văn bản thêm 1.000.000 ⇒ mọi thiết bị tải lại ảnh chụp một lần, không bỏ sót thay đổi; lệnh

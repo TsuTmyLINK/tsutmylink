@@ -2,9 +2,9 @@
 // đã kiểm khuôn lô lệnh và giới hạn tần suất, DO kiểm danh tính thiết bị, quyền, ràng buộc nghiệp vụ, xung đột, idempotency, kiểm toán.
 import { DurableObject } from 'cloudflare:workers';
 import { chuoi, coDauHieuMat, laUuidV7, sha256Hex } from './chuan-hoa';
-import type { Env } from './env';
+import { type Env, boTranNgay } from './env';
 import type { Lenh } from './lenh';
-import { BANG_SAO_LUU, LUOC_DO, apLuocDo, dungLaiLuocDo, phienBanLuocDo } from './luoc-do';
+import { BANG_SAO_LUU, LUOC_DO, apLuocDo, dungLaiLuocDo, phienBanLuocDo, taoMeta } from './luoc-do';
 import type { MaLoi } from './phan-hoi';
 import { type BocDek, LoiKhoa, bocDek, docKek, moBocDek, taoDek } from './khoa-du-lieu';
 import { BamBan, type DauBan, type O, docBan, dongBang, dongDau, dongHet, dongO } from './ban-sao-luu';
@@ -146,9 +146,9 @@ const ANH_QUET_TOI_DA = 5000;
 const TRUONG_GIAO_PHAM_VI = ['bo_phan_chu_tri', 'nguoi_chu_tri', 'han_xu_ly', 'ket_qua_du_kien'];
 // Số dòng mỗi khối khi xuất và nạp bản sao lưu; số lần xuất lại khi dữ liệu đổi giữa chừng.
 // Trần theo SỐ LỆNH của mỗi thiết bị (giới hạn ở Worker đếm theo yêu cầu, mỗi yêu cầu tới 100 lệnh). Lệnh bị từ chối cũng ghi kiểm toán nên có
-// trần riêng, thấp hơn; tệp bị từ chối tính chung vào đó. Trần lệnh hợp lệ đặt theo gói trả phí, đủ để đưa 20.000 văn bản cũ lên trong một ngày: tạo một
-// văn bản ghi khoảng 9 dòng, nên ở gói Free (100.000 dòng ghi/ngày cho mọi đơn vị) một máy vẫn dùng cạn được hạn mức (T59).
-const TRAN_LENH = { phut: 1200, ngay: 25_000 };
+// trần riêng, thấp hơn; tệp bị từ chối tính chung vào đó. Trần NGÀY giữ hệ thống trong gói miễn phí (100.000 dòng ghi/ngày cho MỌI đơn vị, ADR-0026):
+// một lệnh ghi khoảng 8 dòng (`do-ghi.test.ts`) ⇒ cả đơn vị nhiều nhất khoảng 40.000 dòng. Một máy (vd. đang đưa sổ cũ lên) không dùng hết phần của đơn vị.
+export const TRAN_LENH = { phut: 1200, ngay: 3000, don_vi_ngay: 5000 };
 const TRAN_TU_CHOI = { phut: 200, ngay: 2000 };
 // Niêm phong tự hết sau chừng này: lần chuyển đơn vị đứt giữa chừng không làm đơn vị đứng mãi. Worker không chuyển nếu đã quá `HAN_CHUYEN_MS` (quan-tri.ts).
 const HAN_NIEM_PHONG_MS = 5 * 60 * 1000;
@@ -159,8 +159,16 @@ const KHOI_BAN_KY_TU = 2_000_000;
 const LAN_SAO_LUU = 5;
 // Nạp bản sao lưu: xả xuống SQLite khi đủ chừng này ký tự; quá hạn mà chưa chốt (DO khởi động lại giữa chừng) thì Alarm xoá phần dở.
 const KHOI_NAP_KY_TU = 2_000_000;
-// 25 giờ: nếu hỏng vì hết hạn mức ghi trong ngày thì tới lúc dọn hạn mức đã về.
-const HAN_NAP_MS = 25 * 3600 * 1000;
+// 3 ngày: đủ để người vận hành gửi lại tệp nạp tiếp ở ngày sau, và nếu hỏng vì hết hạn mức ghi thì tới lúc dọn hạn mức đã về.
+const HAN_NAP_MS = 3 * 24 * 3600 * 1000;
+// Mỗi ngày (UTC) một lần khôi phục ghi tối đa chừng này dòng rồi dừng, hôm sau gửi lại đúng tệp đó thì nạp tiếp (ADR-0026).
+const TRAN_NAP_NGAY = 40_000;
+// Dấu của lần nạp đang dở. `nap_ngay`, `nap_ghi` (số dòng đã ghi trong ngày) KHÔNG xoá cùng: hỏng rồi nạp lại trong ngày vẫn tính vào một trần.
+// `nap_bam` + `nap_xong` (seq lúc chốt) ở lại sau khi nạp xong: bản đó còn nguyên thì lần sau dùng luôn, không nạp lại.
+const META_NAP = "'nap_han', 'nap_vi_tri'";
+// Lỗi của đường truyền hay hạ tầng, không phải của nội dung ⇒ giữ phần đã nạp để gửi lại nạp tiếp (băm toàn bộ dữ liệu vẫn được kiểm lúc chốt).
+const loiTam = (e: unknown): boolean => !(e instanceof Error) || !e.message.startsWith('NAP:') || /^NAP: (bản sao lưu bị cụt|không giải nén được)/.test(e.message);
+const NGAY_MS = 24 * 3600 * 1000;
 // Khoảng nhảy của seq và version mỗi lần khôi phục (`apAnNinh`).
 const BIEN_THE_HE = 1_000_000;
 // Cột tài khoản đi qua đồng bộ (danh sách TRẮNG - cột thêm sau không tự lộ); cột chỉ quản trị còn bị chieuTaiKhoan bỏ với vai trò khác.
@@ -307,9 +315,18 @@ interface LenhDaNho {
   id?: string;
 }
 
+// Khôi phục dừng giữa chừng vì hết phần ghi của ngày: gửi lại đúng tệp đó từ `tiep_luc` (ms) thì nạp tiếp.
+export interface NapDo {
+  dang_do: true;
+  da_nap: number;
+  tiep_luc: number;
+}
+
 export class DonVi extends DurableObject<Env> {
   // Đang nạp bản sao lưu (`nhapSaoLuu`): chặn lần nạp thứ hai chen vào giữa.
   private dangNap = false;
+  // Test hạ xuống để dừng giữa chừng với dữ liệu nhỏ.
+  tranNapNgay = TRAN_NAP_NGAY;
   private readonly sql: SqlStorage;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -318,7 +335,11 @@ export class DonVi extends DurableObject<Env> {
     // App gửi "ping" mỗi 30 giây; DO trả "pong" mà không thức dậy (WebSocket Hibernation).
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     void ctx.blockConcurrencyWhile(async () => {
-      ctx.storage.transactionSync(() => apLuocDo(this.sql));
+      // Đang nạp dở bản sao lưu lược đồ cũ: giữ nguyên lược đồ đó tới lúc chốt (`chotNap`), nâng giữa chừng thì phần còn lại không khớp cột.
+      ctx.storage.transactionSync(() => {
+        taoMeta(this.sql);
+        if (this.metaSo('nap_han') === null) apLuocDo(this.sql);
+      });
       // DO đã bị bỏ (khôi phục sang DO khác, diễn tập) đánh dấu `thoi_sao_luu` ⇒ đánh thức lạnh không đặt lịch lại.
       if (this.idDonVi() !== null && this.tenDo() !== null && !this.daThoiSaoLuu()) await this.datLich();
     });
@@ -344,6 +365,10 @@ export class DonVi extends DurableObject<Env> {
 
   private daThoiSaoLuu(): boolean {
     return this.sql.exec("SELECT 1 FROM _meta WHERE khoa = 'thoi_sao_luu'").toArray().length > 0;
+  }
+
+  private metaChu(khoa: string): string | null {
+    return this.sql.exec<{ gia_tri: string }>('SELECT gia_tri FROM _meta WHERE khoa = ?', khoa).toArray()[0]?.gia_tri ?? null;
   }
 
   private metaSo(khoa: string): number | null {
@@ -394,6 +419,16 @@ export class DonVi extends DurableObject<Env> {
     return { phut, ngay, lenh_phut: cungPhut ? lp : 0, lenh_ngay: cungNgay ? ln : 0, tu_choi_phut: cungPhut ? tp : 0, tu_choi_ngay: cungNgay ? tn : 0 };
   }
 
+  // Tổng số lệnh hôm nay của mọi máy trong đơn vị (cộng các bộ đếm ở trên, không ghi thêm dòng nào).
+  private lenhDonViNgay(ngay: number): number {
+    let tong = 0;
+    for (const { gia_tri } of this.sql.exec<{ gia_tri: string }>("SELECT gia_tri FROM _meta WHERE khoa >= 'dem_lenh:' AND khoa < 'dem_lenh;'")) {
+      const [, n = 0, , ln = 0] = gia_tri.split(',').map(Number);
+      if (n === ngay) tong += ln;
+    }
+    return tong;
+  }
+
   private ghiDemLenh(thietBi: string, d: ReturnType<DonVi['demLenh']>, lenh: number, tuChoi: number): void {
     this.sql.exec(
       'INSERT INTO _meta (khoa, gia_tri) VALUES (?, ?) ON CONFLICT (khoa) DO UPDATE SET gia_tri = excluded.gia_tri',
@@ -408,7 +443,7 @@ export class DonVi extends DurableObject<Env> {
 
   // DO vừa được định tuyến (khôi phục xong): Alarm có thể đã nổ trước lúc chuyển và đánh dấu thôi lịch ⇒ bỏ dấu, đặt lại lịch.
   async batLich(): Promise<void> {
-    this.sql.exec("DELETE FROM _meta WHERE khoa = 'thoi_sao_luu'");
+    this.sql.exec("DELETE FROM _meta WHERE khoa IN ('thoi_sao_luu', 'nap_xong')");
     await this.datLich(true);
   }
 
@@ -890,10 +925,10 @@ export class DonVi extends DurableObject<Env> {
     if (this.dangNiemPhong()) return { ok: false, loi: 'tam_ngung' };
     // Vượt trần ⇒ từ chối cả lô trước khi ghi bất cứ thứ gì (app giữ hàng đợi và thử lại).
     const d = this.demLenh(thietBi);
-    if (d.lenh_ngay + lo.length > TRAN_LENH.ngay || d.tu_choi_ngay >= TRAN_TU_CHOI.ngay) return { ok: false, loi: 'qua_nhieu', cho_giay: CHO_TRAN_NGAY };
+    const quaNgay = !boTranNgay(this.env) && (d.lenh_ngay + lo.length > TRAN_LENH.ngay || this.lenhDonViNgay(d.ngay) + lo.length > TRAN_LENH.don_vi_ngay);
+    if (quaNgay || d.tu_choi_ngay >= TRAN_TU_CHOI.ngay) return { ok: false, loi: 'qua_nhieu', cho_giay: CHO_TRAN_NGAY };
     if (d.lenh_phut + lo.length > TRAN_LENH.phut || this.quaTuChoi(d)) return { ok: false, loi: 'qua_nhieu' };
     if (this.daThoiSaoLuu()) this.ctx.waitUntil(this.tuBatLich());
-    this.sql.exec('DELETE FROM lenh_da_ap WHERE luc < ?', Date.now() - GIU_LENH_MS);
     const taoLoi = new Set<string>();
     const ketQua: KetQuaLenh[] = [];
     try {
@@ -2280,7 +2315,7 @@ export class DonVi extends DurableObject<Env> {
   // ---------- khôi phục: giữ trạng thái an ninh HIỆN TẠI (rà độc lập PR #137) ----------
 
   // Trước khi đọc `anNinh`: ngừng nhận ghi và đóng mọi kết nối, để lệnh hạ quyền hay văn bản gửi vào lúc đang chuyển không mất theo DO này. App nối
-  // lại, gặp `503` thì chờ, rồi vào DO mới và nhận `410`. `luot`: tên DO đích. `false` ⇒ lượt khác đang chuyển hoặc đã chuyển xong.
+  // lại, gặp `503` thì chờ, rồi vào DO mới và nhận `410`. `luot`: mã riêng của lượt chuyển. `false` ⇒ lượt khác đang chuyển hoặc đã chuyển xong.
   async niemPhong(luot: string): Promise<boolean> {
     await this.moLaiNeuDuocTro();
     const np = this.docNiemPhong();
@@ -2324,6 +2359,8 @@ export class DonVi extends DurableObject<Env> {
   // nó là bản khôi phục cũ hơn). Không biết ⇒ đóng: việc hạ quyền sau mốc sao lưu có thể đã mất dấu, quản trị xem lại từng người khi cấp mã mới.
   apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number } {
     return this.ctx.storage.transactionSync(() => {
+      // Chỉ áp vào bản vừa nạp còn nguyên: lời gọi tới muộn, khi lượt khác đã chuyển đơn vị sang đây, không được đè quyền và việc mới.
+      if (this.metaSo('nap_xong') !== this.seqHienTai()) throw new Error('bản khôi phục đã có thay đổi');
       // Thế hệ mới: nâng bộ đếm seq VÀ điểm nén lên trên mọi con trỏ thiết bị đang giữ ⇒ con trỏ cũ nhận `410` và tải lại ảnh chụp. Nếu đếm tiếp
       // từ mốc sao lưu, seq mới đuổi kịp con trỏ cũ rồi thiết bị lặng lẽ bỏ sót thay đổi. Biên phủ thay đổi lọt vào DO cũ ngay trước khi chuyển.
       const moc = Math.max(this.seqHienTai(), cu.seq) + BIEN_THE_HE;
@@ -2352,6 +2389,8 @@ export class DonVi extends DurableObject<Env> {
         this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
         if (!daThuHoi.has(sv(truoc['id']))) soMay++;
       }
+      // Chuyển hỏng sau bước này thì lần sau vẫn dùng lại được bản đã nạp (áp lại trạng thái an ninh lúc đó).
+      this.ghiMeta('nap_xong', this.seqHienTai());
       return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong, so_may_can_ma: soMay };
     });
   }
@@ -2565,19 +2604,32 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // Nạp bản sao lưu (đã giải mã age, còn nén gzip) vào DO RỖNG - không bao giờ ghi đè dữ liệu đang có. Đọc theo luồng nên không gói được trong
-  // một giao dịch: DO đích là tên mới, chưa được định tuyến; lỗi ở bất kỳ bước nào ⇒ xoá phần đã nạp, trở về DO rỗng.
-  async nhapSaoLuu(luong: ReadableStream<Uint8Array>, bamKhai: string, donVi: string, doTen: string): Promise<TrangThai> {
-    if (this.dangNap || this.seqHienTai() !== 0 || this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n > 0) throw new Error('NAP: DO đích không rỗng');
+  // một giao dịch: DO đích là tên mới, chưa được định tuyến; nội dung sai ⇒ xoá phần đã nạp, trở về DO rỗng;
+  // lỗi đường truyền, hạ tầng ⇒ giữ để nạp tiếp, Alarm dọn nếu bỏ quên.
+  // Hết phần ghi của ngày ⇒ dừng, giữ phần đã nạp và trả `NapDo`; gọi lại với ĐÚNG bản đó (cùng băm) thì đọc lại từ đầu, bỏ qua phần đã có, nạp tiếp.
+  async nhapSaoLuu(luong: ReadableStream<Uint8Array>, bamKhai: string, donVi: string, doTen: string): Promise<TrangThai | NapDo> {
+    if (this.dangNap) throw new Error('NAP: đang nạp bản này, chờ lượt kia xong');
+    const cungBan = this.metaChu('nap_bam') === bamKhai && this.tenDo() === doTen;
+    if (cungBan && this.metaSo('nap_xong') === this.seqHienTai()) {
+      await luong.cancel().catch(() => undefined);
+      return this.trangThai();
+    }
+    const tiep = this.metaSo('nap_han') !== null && this.metaChu('nap_bam') === bamKhai;
+    // Đang dở bản khác: kiểm trước, vì bộ đếm seq có thể chưa được nạp.
+    if (!tiep && (this.metaSo('nap_vi_tri') !== null || this.seqHienTai() !== 0 || this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n > 0)) throw new Error('NAP: DO đích không rỗng');
     this.dangNap = true;
     try {
       this.ghiMeta('nap_han', Date.now() + HAN_NAP_MS);
       await this.ctx.storage.setAlarm(Date.now() + HAN_NAP_MS);
-      const dau = await this.napDong(luong, bamKhai, donVi);
+      const dau = await this.napDong(luong, bamKhai, donVi, tiep);
+      if (dau === null) return { dang_do: true, da_nap: this.metaSo('nap_vi_tri') ?? 0, tiep_luc: (Math.floor(Date.now() / NGAY_MS) + 1) * NGAY_MS };
       this.ctx.storage.transactionSync(() => {
         this.chotNap(dau, bamKhai, doTen);
-        this.sql.exec("DELETE FROM _meta WHERE khoa = 'nap_han'");
+        this.sql.exec(`DELETE FROM _meta WHERE khoa IN (${META_NAP})`);
+        this.ghiMeta('nap_xong', this.seqHienTai());
       });
     } catch (e) {
+      if (loiTam(e)) throw e;
       // Dọn hỏng (vd. hết hạn mức ghi) ⇒ vẫn trả lỗi GỐC; Alarm đã đặt sẽ dọn lại.
       try {
         await this.boNapDo();
@@ -2597,12 +2649,18 @@ export class DonVi extends DurableObject<Env> {
     if (this.metaSo('nap_han') === null) return;
     this.ctx.storage.transactionSync(() => {
       dungLaiLuocDo(this.sql, LUOC_DO.length);
-      this.sql.exec("DELETE FROM _meta WHERE khoa IN ('nap_han', 'sao_luu_ke', 'nhac_ke')");
+      this.sql.exec(`DELETE FROM _meta WHERE khoa IN (${META_NAP}, 'nap_bam', 'sao_luu_ke', 'nhac_ke')`);
     });
     await this.ctx.storage.deleteAlarm();
   }
 
-  private async napDong(luong: ReadableStream<Uint8Array>, bamKhai: string, donVi: string): Promise<DauBan> {
+  // Trả null khi dừng giữa chừng vì hết phần ghi của ngày.
+  private async napDong(luong: ReadableStream<Uint8Array>, bamKhai: string, donVi: string, tiep: boolean): Promise<DauBan | null> {
+    const ngay = Math.floor(Date.now() / NGAY_MS);
+    // Số dòng dữ liệu đã nằm trong DO từ lượt trước, số dòng đã đọc ở lượt này, số dòng ghi hôm nay.
+    const daCo = tiep ? (this.metaSo('nap_vi_tri') ?? 0) : 0;
+    let daDoc = 0;
+    let daGhi = this.metaSo('nap_ngay') === ngay ? (this.metaSo('nap_ghi') ?? 0) : 0;
     let dau: DauBan | null = null;
     let bam = new BamBan(0);
     let het = false;
@@ -2617,11 +2675,22 @@ export class DonVi extends DurableObject<Env> {
       const lo = cho;
       cho = [];
       kyTu = 0;
-      this.ctx.storage.transactionSync(() => {
-        for (const o of lo) this.sql.exec(cau, ...o);
-      });
+      const moi = lo.slice(Math.max(0, daCo - daDoc));
+      daDoc += lo.length;
+      if (moi.length > 0) {
+        this.ctx.storage.transactionSync(() => {
+          let n = daGhi;
+          for (const o of moi) n += this.sql.exec(cau, ...o).rowsWritten;
+          // Vị trí ghi CÙNG giao dịch với dữ liệu: DO khởi động lại giữa chừng thì nạp tiếp không thiếu, không trùng.
+          this.ghiMeta('nap_vi_tri', daDoc);
+          this.ghiMeta('nap_ngay', ngay);
+          this.ghiMeta('nap_ghi', n);
+          daGhi = n;
+        });
+      }
       bam.them(lo.map(dongO).join(''));
     };
+    const hetPhan = (): boolean => daDoc >= daCo && daGhi >= this.tranNapNgay;
     for await (const d of docBan(luong)) {
       if (het) throw new Error('NAP: còn dữ liệu sau dòng kết thúc');
       if (dau === null) {
@@ -2631,6 +2700,12 @@ export class DonVi extends DurableObject<Env> {
         if (dau.don_vi !== donVi) throw new Error('NAP: bản sao lưu không thuộc đơn vị này');
         if (!Number.isInteger(ld) || ld < 1 || ld > LUOC_DO.length) throw new Error(`NAP: bản sao lưu lược đồ ${String(ld)}, máy chủ lược đồ ${String(LUOC_DO.length)}`);
         this.ctx.storage.transactionSync(() => {
+          if (tiep) {
+            const co = this.bangCo();
+            conLai = BANG_SAO_LUU.map(([t]) => t).filter((t) => co.has(t));
+            return;
+          }
+          this.sql.exec("INSERT INTO _meta (khoa, gia_tri) VALUES ('nap_bam', ?) ON CONFLICT (khoa) DO UPDATE SET gia_tri = excluded.gia_tri", bamKhai);
           // Bản sao lưu lược đồ cũ: nạp vào đúng lược đồ đó rồi mới nâng (`chotNap`).
           if (ld < LUOC_DO.length) dungLaiLuocDo(this.sql, ld);
           const co = this.bangCo();
@@ -2652,7 +2727,10 @@ export class DonVi extends DurableObject<Env> {
         if (ten === '' || d.o.length !== cot.length) throw new Error(`NAP: dòng bảng ${ten} sai số cột`);
         cho.push(d.o);
         for (const x of d.o) if (typeof x === 'string') kyTu += x.length;
-        if (cho.length >= KHOI_BAN || kyTu >= KHOI_NAP_KY_TU) xa();
+        if (cho.length >= KHOI_BAN || kyTu >= KHOI_NAP_KY_TU) {
+          if (hetPhan()) return null;
+          xa();
+        }
       } else if (d.loai === 'het') {
         xa();
         if (conLai.length > 0) throw new Error(`NAP: thiếu bảng ${conLai[0] ?? ''}`);

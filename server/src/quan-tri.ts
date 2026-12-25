@@ -3,7 +3,7 @@
 // kiểm quyền theo quyen.json. Lỗi trả dạng giá trị `{ok: false, loi}` (lớp lỗi không đi qua RPC).
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { chuoi, laUuidV7 } from './chuan-hoa';
-import type { SoLieu, TongQuanDonVi, TrangThai } from './don-vi';
+import type { NapDo, SoLieu, TongQuanDonVi, TrangThai } from './don-vi';
 import type { Env } from './env';
 import { type LenhQuanTri, type TacNhan, kiemLenhQuanTri, kiemTacNhan } from './quan-tri-kieu';
 import { LoiApi, type MaLoi } from './phan-hoi';
@@ -142,6 +142,27 @@ export async function lenhQuanTri(env: Env, tn: TacNhan, donVi: unknown, x: unkn
 // Phải ngắn hơn hạn niêm phong của DO (`HAN_NIEM_PHONG_MS`, don-vi.ts).
 const HAN_CHUYEN_MS = 4 * 60 * 1000;
 
+// Nơi nạp của bản sao lưu này: cùng một bản thì luôn cùng một DO (nạp tiếp, hoặc dùng lại bản đã nạp xong) tới khi chuyển xong. Ghi dấu TRƯỚC khi nạp:
+// lỗi giữa chừng hay hai lượt bấm cùng lúc cũng không sinh DO thứ hai, nên trần ghi mỗi ngày của DO đó giữ đúng.
+async function layNoiNap(env: Env, donVi: string, bam: string, doCu: string): Promise<string> {
+  const ten = `${donVi}~kp-${String(Date.now())}-${crypto.randomUUID().slice(0, 8)}`;
+  // Dấu sót lại trỏ tới DO đơn vị đang dùng (đã chuyển mà xoá dấu bị lỗi) ⇒ nạp vào nơi mới.
+  await env.DB.prepare('DELETE FROM nap_do WHERE do_ten = ?').bind(doCu).run();
+  await env.DB.prepare('INSERT INTO nap_do (don_vi, bam, do_ten, luc) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(donVi, bam, ten, Date.now()).run();
+  const r = await env.DB.prepare('SELECT do_ten FROM nap_do WHERE don_vi = ? AND bam = ?').bind(donVi, bam).first<{ do_ten: string }>();
+  if (r === null) throw new Error('mất dấu nơi nạp');
+  return r.do_ten;
+}
+
+// Lỗi D1 ở đây không được làm hỏng lần khôi phục đã nạp xong.
+async function boNapDo(env: Env, doTenNap: string): Promise<void> {
+  try {
+    await env.DB.prepare('DELETE FROM nap_do WHERE do_ten = ?').bind(doTenNap).run();
+  } catch {
+    console.error(JSON.stringify({ su_kien: 'bo_nap_do_loi' }));
+  }
+}
+
 // Khôi phục đơn vị từ bản sao lưu ĐÃ GIẢI MÃ (giải mã ở máy người vận hành; khoá riêng age không lên máy chủ) vào một DO MỚI; `chuyen` ⇒ đổi
 // định tuyến sang DO mới (DO cũ giữ nguyên để đối chiếu). Nguồn gốc (T63): băm của bản nạp phải khớp một lượt sao lưu ĐẠT của chính đơn vị.
 export async function khoiPhucDonVi(
@@ -150,19 +171,29 @@ export async function khoiPhucDonVi(
   bam: unknown,
   luong: ReadableStream<Uint8Array>,
   chuyen: boolean,
-): Promise<{ do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number; so_lieu: SoLieu }> {
+): Promise<
+  | (NapDo & { do_ten: string })
+  | { dang_do?: undefined; do_ten: string; da_chuyen: boolean; trang_thai: TrangThai; tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number; so_lieu: SoLieu }
+> {
   if (!laUuidV7(donVi) || typeof bam !== 'string' || !/^[0-9a-f]{64}$/.test(bam)) throw new LoiApi('du_lieu_sai', 'Thiếu đơn vị hoặc băm bản sao lưu.');
   const doCu = await doTen(env, donVi);
   const nguon = await env.DB.prepare("SELECT 1 AS co FROM sao_luu WHERE don_vi = ? AND bam = ? AND ket_qua = 'dat'").bind(donVi, bam).first();
   if (nguon === null) throw new LoiApi('du_lieu_sai', 'Bản sao lưu không khớp lượt sao lưu nào của máy chủ.');
-  const doMoi = `${donVi}~kp-${String(Date.now())}`;
+  const doMoi = await layNoiNap(env, donVi, bam, doCu);
   let trangThai: TrangThai;
   try {
-    trangThai = await stubDonVi(env, doMoi).nhapSaoLuu(luong, bam, donVi, doMoi);
+    const kq = await stubDonVi(env, doMoi).nhapSaoLuu(luong, bam, donVi, doMoi);
+    if ('dang_do' in kq) return { ...kq, do_ten: doMoi };
+    trangThai = kq;
   } catch (e) {
     // Chỉ lỗi có chủ đích (tiền tố NAP:) mới thành 400 kèm lý do; lỗi khác (hạ tầng, SQLite) ⇒ 500 không chi tiết.
     const m = e instanceof Error ? /NAP: (.*)$/s.exec(e.message) : null;
     if (m === null) throw e;
+    // Nơi nạp cũ đã có thay đổi, không còn đúng bản sao lưu ⇒ bỏ dấu, gửi lại là nạp vào nơi mới.
+    if (m[1] === 'DO đích không rỗng') {
+      await boNapDo(env, doMoi);
+      throw new LoiApi('du_lieu_sai', 'Nơi nạp cũ của bản này đã có thay đổi. Gửi lại tệp để nạp vào nơi mới.');
+    }
     throw new LoiApi('du_lieu_sai', (m[1] ?? '').slice(0, 200));
   }
   // Đọc số liệu TRƯỚC khi chuyển: lỗi ở đây thì đơn vị chưa bị chuyển, và số liệu là của đúng bản sao lưu (bước dưới ghi thêm nhật ký).
@@ -177,12 +208,16 @@ export async function khoiPhucDonVi(
     const moi = stubDonVi(env, doMoi);
     const cu = stubDonVi(env, doCu);
     const batDau = Date.now();
+    // Riêng từng lượt: hai lượt của cùng một bản dùng chung nơi nạp, nhưng chỉ một lượt được chuyển.
+    const luot = `${doMoi}#${crypto.randomUUID()}`;
+    let daGhiD1 = false;
     try {
-      if (!(await cu.niemPhong(doMoi)) || (await doTen(env, donVi)) !== doCu)
+      if (!(await cu.niemPhong(luot)) || (await doTen(env, donVi)) !== doCu)
         throw new LoiApi('da_chuyen_luot_khac');
       ({ tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay } = await moi.apAnNinh(await cu.anNinh()));
       trangThai = await moi.trangThai();
       if (Date.now() - batDau > HAN_CHUYEN_MS) throw new Error('chuyển đơn vị quá lâu, niêm phong sắp hết');
+      daGhiD1 = true;
       const r = await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ? AND do_ten = ?').bind(doMoi, donVi, doCu).run();
       if (r.meta.changes !== 1) throw new LoiApi('da_chuyen_luot_khac');
     } catch (e) {
@@ -192,10 +227,10 @@ export async function khoiPhucDonVi(
         console.error(JSON.stringify({ su_kien: 'chuyen_chua_ro', don_vi: donVi }));
         throw new LoiApi('chuyen_chua_ro');
       }
-      if (nay !== doMoi) {
+      if (nay !== doMoi || !daGhiD1) {
         // Chưa chuyển ⇒ nơi cũ nhận việc lại ngay (không gọi được thì niêm phong tự hết).
         try {
-          await cu.boNiemPhong(doMoi);
+          await cu.boNiemPhong(luot);
         } catch {
           console.error(JSON.stringify({ su_kien: 'bo_niem_phong_loi', don_vi: donVi }));
         }
@@ -203,7 +238,7 @@ export async function khoiPhucDonVi(
       }
     }
     try {
-      await cu.daChuyenDi(doMoi);
+      await cu.daChuyenDi(luot);
     } catch {
       console.error(JSON.stringify({ su_kien: 'niem_phong_han_loi', don_vi: donVi }));
     }
@@ -213,6 +248,7 @@ export async function khoiPhucDonVi(
     } catch {
       console.error(JSON.stringify({ su_kien: 'bat_lich_loi', don_vi: donVi }));
     }
+    await boNapDo(env, doMoi);
   }
   // Thiết bị + phiên giữ nguyên (định tuyến theo đơn vị, không theo tên DO); DO mới có cùng bảng thiết bị.
   return { do_ten: doMoi, da_chuyen: chuyen, trang_thai: trangThai, tai_khoan_thieu: thieu, thu_hoi_het: thuHoiHet, so_may_can_ma: soMay, so_lieu: soLieu };

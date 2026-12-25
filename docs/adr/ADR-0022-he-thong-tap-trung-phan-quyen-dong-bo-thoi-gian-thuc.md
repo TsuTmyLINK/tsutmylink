@@ -178,8 +178,8 @@ nên **không nhận văn bản mật, tối mật, tuyệt mật**, kể cả k
 - **Sao lưu máy chủ**: mỗi ngày xuất dữ liệu từng DO, mã hoá `age` bằng khoá công khai (khoá riêng không nằm trên máy chủ) lên bucket R2
   riêng; diễn tập khôi phục trước khi ra mắt (như QT5). Người dùng không còn tự xuất `.tsubak` dữ liệu đơn vị (đó là đường mang dữ liệu ra
   ngoài); `.tsubak` chỉ còn cho dữ liệu ở chế độ Trên máy.
-- **Chi phí**: Durable Objects lưu trữ SQLite, R2, D1 nằm trong hạn mức miễn phí ở quy mô một vài xã. Vượt hạn mức (vd. cần Workers Paid) là
-  quyết định của chủ dự án (Q5), có cảnh báo từ QT5 trước khi chạm trần.
+- **Chi phí**: Durable Objects lưu trữ SQLite, R2, D1 nằm trong hạn mức miễn phí ở quy mô một vài xã. Không dùng gói trả phí: chạm trần thì
+  việc chờ sang ngày sau (chủ dự án chốt 25/12/2026, ADR-0026); có cảnh báo từ QT5 trước khi chạm trần.
 
 ### 2.10. Phân phối app
 

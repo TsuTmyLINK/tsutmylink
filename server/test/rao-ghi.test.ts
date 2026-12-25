@@ -9,7 +9,7 @@ import { LoiKhoa } from '../src/khoa-du-lieu';
 import { mangIp } from '../src/phien';
 import { khoiPhucDonVi, lenhQuanTri } from '../src/quan-tri';
 import { stubDonVi } from '../src/sao-luu';
-import { saoLuuNgay } from './ban-thu';
+import { saoLuuNgay, napXong } from './ban-thu';
 import { type DonViGia, GOC, capMa, chay, denMocSaoLuu, goi, guiLo, kichHoatTho, lenh, phienCua, spki, taoCapKhoa, taoDonViGia, trangThai, uuid7 } from './tien-ich';
 
 const CHU = { loai: 'he_thong', id: 'chu-test' } as const;
@@ -61,13 +61,28 @@ describe('trần theo số lệnh', () => {
         const ngay = Math.floor(Date.now() / 86_400_000) - ngayLui;
         st.storage.sql.exec('INSERT OR REPLACE INTO _meta (khoa, gia_tri) VALUES (?, ?)', `dem_lenh:${tb}`, [0, ngay, 0, soLenh, 0, tuChoi].join(','));
       });
-    await dat(0, 25_000, 0);
+    await dat(0, 3000, 0);
     const r = await tao();
     expect(r.status).toBe(429);
     expect(r.headers.get('retry-after')).toBe('3600');
     await dat(0, 10, 2000);
     expect((await tao()).status).toBe(429);
-    await dat(1, 25_000, 2000);
+    await dat(1, 3000, 2000);
+    expect((await tao()).status).toBe(200);
+  });
+
+  it('trần ngày của cả đơn vị: các máy khác đã dùng hết 5.000 lệnh ⇒ máy chưa gửi gì cũng phải chờ; số của ngày trước không tính', async () => {
+    const dv = await taoDonViGia();
+    const dat = (ngayLui: number): Promise<void> =>
+      runInDurableObject(stubDonVi(env, dv.don_vi), (_o: DonVi, st) => {
+        const ngay = Math.floor(Date.now() / 86_400_000) - ngayLui;
+        for (const [tb, n] of [[dv.tb.van_thu, 3000], [dv.tb.chu_tich, 2000]] as const) st.storage.sql.exec('INSERT OR REPLACE INTO _meta (khoa, gia_tri) VALUES (?, ?)', `dem_lenh:${tb}`, [0, ngay, 0, n, 0, 0].join(','));
+      });
+    const tao = (): Promise<Response> => guiLo(dv.tb.truong_a, { v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Việc' } }] });
+    await dat(0);
+    const r = await tao();
+    expect([r.status, r.headers.get('retry-after')]).toEqual([429, '3600']);
+    await dat(1);
     expect((await tao()).status).toBe(200);
   });
 });
@@ -161,7 +176,7 @@ describe('chuyển đơn vị khi khôi phục', () => {
       });
     });
     const kq: Record<string, unknown> = {};
-    const kp = await khoiPhucDonVi(
+    const kp = await napXong(khoiPhucDonVi(
       truocKhiChuyen(async () => {
         const l = await guiLo(dv.tb.chu_tich, { v: 1, lenh: [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'Trong khe' } }] });
         kq['lenh'] = l.status;
@@ -174,7 +189,7 @@ describe('chuyển đơn vị khi khôi phục', () => {
       ban.bam,
       luong(ban.gz),
       true,
-    );
+    ));
     expect(kq).toEqual({ lenh: 503, cho: '30', quan_tri: 'tu_choi', kich_hoat: 503, ws: 503 });
     expect(await dong).toBe(4401);
     expect(kp.da_chuyen).toBe(true);
@@ -203,7 +218,7 @@ describe('chuyển đơn vị khi khôi phục', () => {
   it('đã chuyển ⇒ nơi cũ không nhận ghi nữa dù quá 5 phút; trỏ tay về nơi cũ ⇒ tự mở', async () => {
     const dv = await taoDonViGia();
     const ban = await saoLuuNgay(dv.don_vi);
-    const kp = await khoiPhucDonVi(env, dv.don_vi, ban.bam, luong(ban.gz), true);
+    const kp = await napXong(khoiPhucDonVi(env, dv.don_vi, ban.bam, luong(ban.gz), true));
     const cu = stubDonVi(env, dv.don_vi);
     const lo = (): Lenh[] => [{ khoa: uuid7(), loai: 'tao_van_ban', id: uuid7(), du_lieu: { chieu: 'den', trich_yeu: 'x' } }];
     await runInDurableObject(cu, (_o: DonVi, st) => {
@@ -257,13 +272,13 @@ describe('chuyển đơn vị khi khôi phục', () => {
   it('lượt B bấm lúc lượt A đang chuyển ⇒ B bị từ chối, A chuyển xong', async () => {
     const dv = await taoDonViGia();
     const ban = await saoLuuNgay(dv.don_vi);
-    const kp = await khoiPhucDonVi(
+    const kp = await napXong(khoiPhucDonVi(
       truocKhiChuyen(() => expect(khoiPhucDonVi(env, dv.don_vi, ban.bam, luong(ban.gz), true)).rejects.toMatchObject({ ma: 'da_chuyen_luot_khac' })),
       dv.don_vi,
       ban.bam,
       luong(ban.gz),
       true,
-    );
+    ));
     expect(await doTen(dv)).toBe(kp.do_ten);
   });
 
@@ -335,7 +350,7 @@ describe('chuyển đơn vị khi khôi phục', () => {
     };
     const dv = await taoDonViGia();
     const ban = await saoLuuNgay(dv.don_vi);
-    const kp = await khoiPhucDonVi(matPhanHoi(false), dv.don_vi, ban.bam, luong(ban.gz), true);
+    const kp = await napXong(khoiPhucDonVi(matPhanHoi(false), dv.don_vi, ban.bam, luong(ban.gz), true));
     expect(kp.da_chuyen).toBe(true);
     expect(await doTen(dv)).toBe(kp.do_ten);
 
@@ -369,7 +384,7 @@ describe('chuyển đơn vị khi khôi phục', () => {
         return typeof v === 'function' ? (v as (...x: unknown[]) => unknown).bind(goc) : v;
       },
     });
-    const kp = await khoiPhucDonVi({ ...e, DON_VI }, dv.don_vi, ban.bam, luong(ban.gz), true);
+    const kp = await napXong(khoiPhucDonVi({ ...e, DON_VI }, dv.don_vi, ban.bam, luong(ban.gz), true));
     expect(moi).toBe(kp.do_ten);
     const xem = (): Promise<{ alarm: number | null; thoi: number }> =>
       runInDurableObject(stubDonVi(env, kp.do_ten), async (_o: DonVi, st) => ({

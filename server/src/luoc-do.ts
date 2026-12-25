@@ -142,7 +142,11 @@ const V9: readonly string[] = [
      doi TEXT NOT NULL, PRIMARY KEY (van_ban, version)) WITHOUT ROWID`,
 ];
 
-export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9];
+// V10 (KP0, ADR-0026): bỏ hai chỉ mục mà mỗi lệnh phải trả thêm một dòng ghi. Cả hai chỉ phục vụ việc chạy mỗi ngày một lần (nhắc hạn, dọn khoá lệnh cũ),
+// quét cả bảng lúc đó rẻ hơn nhiều: hạn mức đọc gấp 50 lần hạn mức ghi.
+const V10: readonly string[] = [`DROP INDEX van_ban_han`, `DROP INDEX lenh_da_ap_luc`];
+
+export const LUOC_DO: readonly (readonly string[])[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10];
 
 // Bảng nằm trong bản sao lưu, kèm thứ tự xuất ổn định (khoá chính) để băm dữ liệu trùng khớp sau khôi phục.
 export const BANG_SAO_LUU: readonly (readonly [string, string])[] = [
@@ -185,10 +189,14 @@ export function dungLaiLuocDo(sql: SqlStorage, phienBan: number): void {
   apLuocDo(sql, phienBan);
 }
 
+// Siêu dữ liệu riêng của bản DO (vd. tên DO để biết mình còn được định tuyến không). KHÔNG nằm trong bản sao lưu.
+export function taoMeta(sql: SqlStorage): void {
+  sql.exec('CREATE TABLE IF NOT EXISTS _meta (khoa TEXT PRIMARY KEY, gia_tri TEXT NOT NULL)');
+}
+
 // Gọi trong `transactionSync`: lỗi giữa chừng ⇒ không bước nào được ghi.
 export function apLuocDo(sql: SqlStorage, den = LUOC_DO.length): number {
-  // Siêu dữ liệu riêng của bản DO (vd. tên DO để biết mình còn được định tuyến không). KHÔNG nằm trong bản sao lưu.
-  sql.exec('CREATE TABLE IF NOT EXISTS _meta (khoa TEXT PRIMARY KEY, gia_tri TEXT NOT NULL)');
+  taoMeta(sql);
   const hien = phienBanLuocDo(sql);
   for (let i = hien; i < den; i++) {
     for (const cau of LUOC_DO[i] ?? []) sql.exec(cau);
