@@ -2549,6 +2549,127 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwActReply => 'Phản hồi';
 
   @override
+  String get uwActTrash => 'Xoá';
+
+  @override
+  String get uwActRestore => 'Khôi phục';
+
+  @override
+  String get uwActPurge => 'Xoá hẳn';
+
+  @override
+  String get uwErrPurgeLimit => 'Bạn đã xoá hẳn 20 văn bản trong 24 giờ qua. Thử lại vào ngày mai.';
+
+  @override
+  String get uwUndo => 'Hoàn tác';
+
+  @override
+  String uwTrashed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã chuyển $count văn bản vào thùng rác.',
+      one: 'Đã chuyển văn bản vào thùng rác.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uwTrashTitle => 'Thùng rác';
+
+  @override
+  String get uwTrashFilesTitle => 'Còn tệp chưa gửi';
+
+  @override
+  String uwTrashFilesBody(int count) {
+    return '$count tệp đính kèm chưa tới máy chủ, chỉ có ở máy này. Xoá văn bản thì các tệp đó mất, khôi phục văn bản không lấy lại được.';
+  }
+
+  @override
+  String get uwTrashNote =>
+      'Văn bản ở đây tự xoá hẳn sau 30 ngày kể từ lúc bị xoá. Danh sách lấy từ máy chủ đơn vị, không lưu trên máy này.';
+
+  @override
+  String get uwTrashEmpty => 'Thùng rác trống.';
+
+  @override
+  String get uwTrashFailed => 'Chưa lấy được thùng rác';
+
+  @override
+  String get uwTrashMore => 'Chỉ hiện 500 văn bản bị xoá gần nhất.';
+
+  @override
+  String uwTrashedAt(String time) {
+    return 'Xoá lúc $time';
+  }
+
+  @override
+  String uwTrashedAtBy(String person, String time) {
+    return '$person xoá lúc $time';
+  }
+
+  @override
+  String uwTrashDaysLeft(int days) {
+    return 'còn $days ngày';
+  }
+
+  @override
+  String get uwTrashBusy => 'Đang gửi lên máy chủ';
+
+  @override
+  String get uwPurgeTitle => 'Xoá hẳn văn bản?';
+
+  @override
+  String uwPurgeBody(String name) {
+    return '\"$name\" cùng tệp đính kèm, gia hạn và nội dung đôn đốc sẽ mất vĩnh viễn, không khôi phục được.';
+  }
+
+  @override
+  String get uwPickStart => 'Chọn nhiều văn bản';
+
+  @override
+  String uwPickCount(int count) {
+    return 'Đã chọn $count';
+  }
+
+  @override
+  String get uwPickAll => 'Chọn tất cả';
+
+  @override
+  String get uwPickDone => 'Thôi chọn';
+
+  @override
+  String uwPickMax(int count) {
+    return 'Mỗi lần chọn tối đa $count văn bản.';
+  }
+
+  @override
+  String get uwPickNoAction => 'Không có thao tác chung nào bạn được làm với các văn bản đã chọn.';
+
+  @override
+  String get uwPickHint => 'Chọn văn bản để giao việc, đổi trạng thái hoặc xoá cùng lúc.';
+
+  @override
+  String uwBulkButton(String action, int count) {
+    return '$action ($count)';
+  }
+
+  @override
+  String uwBulkApplies(int count) {
+    return 'Áp dụng cho $count văn bản.';
+  }
+
+  @override
+  String uwBulkAssignNote(int count) {
+    return 'Áp dụng cho $count văn bản. Ô để trống thì giữ nguyên nội dung cũ của từng văn bản, riêng người chủ trì luôn theo hộp này.';
+  }
+
+  @override
+  String uwBulkQueued(int count) {
+    return 'Đã ghi thao tác cho $count văn bản. Thao tác tự gửi lên máy chủ đơn vị khi có mạng.';
+  }
+
+  @override
   String get uwErrTooMany => 'Người nhận vừa được đôn đốc văn bản này trong 60 phút qua.';
 
   @override

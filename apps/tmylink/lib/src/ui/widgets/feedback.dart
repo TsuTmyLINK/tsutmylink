@@ -109,13 +109,33 @@ void showWarning(BuildContext context, String message) =>
 void showInfo(BuildContext context, String message) =>
     _toast(context, message, Icons.check_circle_outline, context.palette.success, const Duration(seconds: 4));
 
-void _toast(BuildContext context, String message, IconData icon, Color color, Duration duration) {
+/// Toast kèm nút hoàn tác (8 giây).
+void showUndo(BuildContext context, String message, {required String label, required VoidCallback onUndo}) => _toast(
+  context,
+  message,
+  Icons.delete_outline,
+  context.palette.textSecondary,
+  const Duration(seconds: 8),
+  action: SnackBarAction(label: label, textColor: context.palette.primary, onPressed: onUndo),
+);
+
+void _toast(
+  BuildContext context,
+  String message,
+  IconData icon,
+  Color color,
+  Duration duration, {
+  SnackBarAction? action,
+}) {
   final p = context.palette;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         duration: duration,
+        // Mặc định của Flutter giữ thanh có nút tới khi bấm. Chỉ giữ khi đang dùng trình đọc màn hình: vài giây không đủ để tới nút.
+        persist: action != null && MediaQuery.accessibleNavigationOf(context),
+        action: action,
         backgroundColor: p.bgSurface,
         content: Row(
           children: [

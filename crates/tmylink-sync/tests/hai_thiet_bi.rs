@@ -34,7 +34,7 @@ use tmylink_sync::ky::KyThietBi;
 use tmylink_sync::lui_dan::LuiDan;
 use tmylink_sync::mang::{CauHinh, KenhWs, Mang, MangThat, PhanHoi, SuKienWs};
 use tmylink_sync::thong_diep::{Kieu, uuid_moi};
-use tmylink_sync::{BanDem, KetQua, Loi};
+use tmylink_sync::{BanDem, KetQua, LenhMoi, Loi};
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep, timeout};
@@ -990,6 +990,115 @@ async fn tep_dinh_kem_giua_cac_may() {
         "attachment.not_found"
     );
     for t in [m_ld, m_a, m_b] {
+        t.dung().await;
+    }
+}
+
+/// Thùng rác (VB1, ADR-0023): xoá cả lô ở máy A ⇒ văn bản rời máy B và không nằm lại trong bản đệm máy A; khôi phục thì về đủ cả hai máy; hoàn tác xếp
+/// ngay sau lệnh xoá không làm mất văn bản; xoá hẳn thì hết trong thùng rác; người không có quyền chỉ thấy danh sách rỗng.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn thung_rac_giua_hai_may() {
+    let Some(mc) = MayChu::tu_moi_truong() else {
+        eprintln!("BỎ QUA: chưa đặt TMYLINK_API_GOC (xem đầu tệp)");
+        return;
+    };
+    let (dv, bp) = (uuid_moi(), uuid_moi());
+    let (ld, cc) = (uuid_moi(), uuid_moi());
+    mc.thu(
+        "/thu/don-vi",
+        json!({"v": 1, "don_vi": {"id": dv, "ten": "THỬ thùng rác"},
+               "bo_phan": [{"id": bp, "ten": "Địa chính"}],
+               "tai_khoan": [{"id": ld, "ho_ten": "Chủ tịch Giả", "vai_tro": "lanh_dao"},
+                             {"id": cc, "ho_ten": "Công chức Giả", "vai_tro": "cong_chuc", "bo_phan": bp}]}),
+    )
+    .await;
+    let ch = mc.ch.clone();
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &ld).await;
+    let mut a = chay("lãnh đạo", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    let (d, bd, ky) = kich_hoat_tb(&mc, &dv, &cc).await;
+    let mut b = chay("công chức", MangThat::moi(&ch).unwrap(), ky, &ch, bd, d);
+    for t in [&mut a, &mut b] {
+        t.cho_truc_tuyen().await;
+    }
+    let vb: Vec<String> = (0..3).map(|_| uuid_moi()).collect();
+    let lo = |loai: &str, ds: &[(String, i64)]| -> Vec<LenhMoi> {
+        ds.iter()
+            .map(|(id, v)| LenhMoi {
+                loai: loai.into(),
+                id: Some(id.clone()),
+                base_version: Some(*v),
+                du_lieu: Map::new(),
+            })
+            .collect()
+    };
+    let het_hang = |t: &ThietBi| {
+        assert!(
+            t.dk.voi_ban_dem(|b| b.lenh_loi()).unwrap().is_empty(),
+            "có lệnh bị từ chối"
+        );
+        t.dk.voi_ban_dem(|b| b.lenh_cho()).unwrap().is_empty()
+    };
+    a.dk.them_nhieu_lenh(
+        vb.iter()
+            .map(|id| LenhMoi {
+                loai: "tao_van_ban".into(),
+                id: Some(id.clone()),
+                base_version: None,
+                du_lieu: obj(
+                    json!({"chieu": "den", "trich_yeu": "Văn bản thử", "bo_phan_chu_tri": bp, "nguoi_chu_tri": cc}),
+                ),
+            })
+            .collect(),
+    )
+    .unwrap();
+    for t in [&mut a, &mut b] {
+        t.cho(CHO_BUOC, |t| vb.iter().all(|id| t.version(id) == 1)).await;
+    }
+
+    // Xoá hai văn bản một lần.
+    let xoa: Vec<(String, i64)> = vb.iter().take(2).map(|id| (id.clone(), 1)).collect();
+    a.dk.them_nhieu_lenh(lo("xoa_van_ban", &xoa)).unwrap();
+    for t in [&mut a, &mut b] {
+        t.cho(CHO_BUOC, |t| xoa.iter().all(|(id, _)| t.doc(id).is_none()))
+            .await;
+        assert!(t.doc(&vb[2]).is_some());
+    }
+    a.cho(CHO_BUOC, het_hang).await;
+    let rac = a.dk.thung_rac().await.unwrap();
+    assert_eq!((rac.van_ban.len(), rac.con_nua), (2, false));
+    assert!(
+        rac.van_ban
+            .iter()
+            .all(|v| v.xoa_han && v.nguoi_xoa.as_deref() == Some(ld.as_str()))
+    );
+    assert_eq!(
+        b.dk.thung_rac().await.unwrap().van_ban,
+        [],
+        "công chức không khôi phục được gì ⇒ rỗng"
+    );
+
+    // Khôi phục một, xoá hẳn một.
+    let ver = |id: &str| rac.van_ban.iter().find(|v| v.id == id).unwrap().version;
+    a.dk.them_nhieu_lenh(lo("khoi_phuc_van_ban", &[(vb[0].clone(), ver(&vb[0]))]))
+        .unwrap();
+    a.dk.them_nhieu_lenh(lo("xoa_han_van_ban", &[(vb[1].clone(), ver(&vb[1]))]))
+        .unwrap();
+    for t in [&mut a, &mut b] {
+        t.cho(CHO_BUOC, |t| t.doc(&vb[0]).is_some()).await;
+    }
+    a.cho(CHO_BUOC, het_hang).await;
+    assert_eq!(a.dk.thung_rac().await.unwrap().van_ban, []);
+    assert!(a.doc(&vb[1]).is_none() && b.doc(&vb[1]).is_none());
+
+    // Hoàn tác bấm ngay: lệnh khôi phục mang phiên bản TRƯỚC khi xoá.
+    let truoc = vec![(vb[2].clone(), a.version(&vb[2]))];
+    a.dk.them_nhieu_lenh(lo("xoa_van_ban", &truoc)).unwrap();
+    a.dk.them_nhieu_lenh(lo("khoi_phuc_van_ban", &truoc)).unwrap();
+    a.cho(CHO_BUOC, het_hang).await;
+    for t in [&mut a, &mut b] {
+        t.cho(CHO_BUOC, |t| t.version(&vb[2]) > truoc[0].1).await;
+    }
+    for t in [a, b] {
         t.dung().await;
     }
 }

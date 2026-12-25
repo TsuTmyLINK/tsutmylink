@@ -44,7 +44,50 @@ final class UnitWorkController extends ChangeNotifier {
   UnitDoc? get selectedDoc {
     final id = _selected;
     if (id == null) return null;
-    return _snapshot?.docs.where((d) => d.id == id).firstOrNull;
+    return _snapshot?.live.where((d) => d.id == id).firstOrNull;
+  }
+
+  /// Văn bản đang chọn ở chế độ chọn nhiều, kèm phiên bản LÚC CHỌN; `null` khi không ở chế độ đó.
+  Map<String, int>? _picked;
+
+  bool get picking => _picked != null;
+
+  /// Văn bản đang chọn còn nguyên như lúc chọn. Người khác vừa sửa, giao, xoá hoặc thu hồi ⇒ rời khỏi lựa chọn: lệnh cả lô không được đè lên thay đổi
+  /// người dùng chưa xem (đọc lại phiên bản mới thì máy chủ không còn thấy xung đột).
+  List<UnitDoc> get pickedDocs => [
+    for (final d in _snapshot?.live ?? const <UnitDoc>[])
+      if (_picked?[d.id] == d.version) d,
+  ];
+
+  void startPicking([UnitDoc? d]) {
+    _picked = {if (d != null) d.id: d.version};
+    notifyListeners();
+  }
+
+  void stopPicking() {
+    if (_picked == null) return;
+    _picked = null;
+    notifyListeners();
+  }
+
+  /// Chọn/bỏ chọn; `false` khi đã đủ [unitBatchMax] văn bản.
+  bool togglePick(UnitDoc d) {
+    final p = _picked;
+    if (p == null) return false;
+    if (p[d.id] == d.version) {
+      p.remove(d.id);
+    } else {
+      if (pickedDocs.length >= unitBatchMax) return false;
+      p[d.id] = d.version;
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// Chọn các văn bản đầu danh sách đang hiện, tối đa [unitBatchMax].
+  void pickAll(Iterable<UnitDoc> docs) {
+    _picked = {for (final d in docs.take(unitBatchMax)) d.id: d.version};
+    notifyListeners();
   }
 
   void _onRepo() {
@@ -99,13 +142,20 @@ final class UnitWorkController extends ChangeNotifier {
   void setFilter(UnitDocFilter f, {String? dept}) {
     _filter = f;
     _dept = dept;
+    _unpick();
     notifyListeners();
   }
 
   void setQuery(String q) {
     if (q == _query) return;
     _query = q;
+    _unpick();
     notifyListeners();
+  }
+
+  /// Danh sách đổi ⇒ bỏ chọn hết: không thao tác trên văn bản người dùng không còn nhìn thấy.
+  void _unpick() {
+    if (_picked != null) _picked = {};
   }
 
   void select(String? id) {
@@ -117,6 +167,9 @@ final class UnitWorkController extends ChangeNotifier {
   /// Trang chi tiết văn bản đã đẩy lên Navigator (máy hẹp) - phải đóng khi thu hồi/rời đơn vị/tắt chế độ, nếu không dữ liệu đơn vị
   /// còn hiện trên trang cũ và nút gọi kho đã dừng (rà độc lập TT4 mốc D).
   final List<Route<void>> _pages = [];
+
+  /// `route` là trang đơn vị riêng (máy hẹp), không phải khung chính của app.
+  bool ownsPage(Route<Object?>? route) => route != null && _pages.contains(route);
 
   /// Ghi nhớ trang `route` vừa đẩy; tự quên khi trang đóng.
   void trackPage(Route<void> route) {

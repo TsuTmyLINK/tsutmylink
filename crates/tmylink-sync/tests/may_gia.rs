@@ -551,6 +551,44 @@ async fn ws_410_tai_lai_anh_chup() {
     assert!(t.dung_va_cho().await.is_ok());
 }
 
+/// Thùng rác hỏi thẳng máy chủ, tự lấy phiên mới khi hết hạn, không chạm bản đệm; thông điệp sai khuôn bị từ chối.
+#[tokio::test(start_paused = true)]
+async fn thung_rac_khong_vao_ban_dem() {
+    let (a, xoa) = (ban_ghi(&uuid_moi(), 1, 3, "còn"), uuid_moi());
+    let dong = json!({"id": xoa, "version": 4, "chieu": "den", "so_ky_hieu": "1/A", "ngay_ban_hanh": null, "co_quan_ban_hanh": "",
+                      "trich_yeu": "đã xoá", "xoa_luc": 1_766_000_000_000_i64, "nguoi_xoa": null, "xoa_han": true});
+    let mut lan = 0;
+    let xu_ly: XuLy = Box::new(move |duong, _| {
+        (duong == "/v1/thung-rac").then(|| {
+            lan += 1;
+            match lan {
+                1 => loi(401, "khong_xac_thuc"),
+                2 => phan_hoi(200, &json!({"v": 1, "van_ban": [dong], "con_nua": false})),
+                3 => {
+                    let mut sai = dong.clone();
+                    sai["xoa_han"] = json!("co");
+                    phan_hoi(200, &json!({"v": 1, "van_ban": [sai], "con_nua": false}))
+                }
+                _ => loi(503, "tam_ngung"),
+            }
+        })
+    });
+    let mut t = dung(std::slice::from_ref(&a), xu_ly, vec![Ok(vec![])]);
+    t.cho(truc_tuyen).await;
+    let r = t.dk.thung_rac().await.unwrap();
+    assert_eq!(r.van_ban.len(), 1);
+    assert_eq!(
+        (r.van_ban[0].id.as_str(), r.van_ban[0].version),
+        (xoa.as_str(), 4)
+    );
+    assert!(r.van_ban[0].xoa_han && !r.con_nua);
+    assert_eq!(t.ids(), vec![a.id.clone()], "không ghi vào bản đệm");
+    assert_eq!(t.dk.thung_rac().await.unwrap_err().ma(), "thong_diep_sai");
+    assert_eq!(t.dk.thung_rac().await.unwrap_err().ma(), "may_chu");
+    t.dung_va_cho().await.unwrap();
+    assert_eq!(t.dk.thung_rac().await.unwrap_err().ma(), "da_dung");
+}
+
 /// Đóng 4409 (con trỏ quá cũ/quyền đổi) ⇒ chụp lại; đóng 4408 (chậm) ⇒ kéo `thay-doi` qua HTTP rồi nối từ con trỏ mới.
 #[tokio::test(start_paused = true)]
 async fn dong_4409_chup_lai_va_4408_keo_http() {
@@ -1160,7 +1198,8 @@ async fn gui_tep_thu_lai_cung_ma_va_khong_chan_lenh() {
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert_eq!(t.may.dem("/v1/lenh"), 1, "lệnh đi ngay khi tệp còn đang gửi");
     let dau = tokio::time::Instant::now();
-    t.cho(|s| matches!(s, SuKien::DuLieuDoi(_))).await;
+    t.cho(|s| matches!(s, SuKien::DuLieuDoi(d) if d.cap_nhat > 0))
+        .await;
     assert!(
         dau.elapsed() >= Duration::from_secs(60),
         "phải chờ đủ Retry-After"

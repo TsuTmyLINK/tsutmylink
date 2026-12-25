@@ -55,6 +55,19 @@ pub struct LenhLoi {
     pub luc: i64,
 }
 
+/// Lệnh người dùng vừa thao tác, chưa có `khoa`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LenhMoi {
+    /// Loại lệnh (`quyen.json`).
+    pub loai: String,
+    /// Bản ghi đích.
+    pub id: Option<String>,
+    /// Phiên bản bản ghi app đang thấy.
+    pub base_version: Option<i64>,
+    /// Dữ liệu lệnh.
+    pub du_lieu: Map<String, Value>,
+}
+
 /// Tóm tắt một lần áp.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TomTat {
@@ -449,25 +462,47 @@ impl BanDem {
         base_version: Option<i64>,
         du_lieu: Map<String, Value>,
     ) -> KetQua<String> {
-        if !la_ma(loai) {
-            return Err(Loi::LenhSai("loai"));
+        let moi = LenhMoi {
+            loai: loai.to_owned(),
+            id: id.map(ToOwned::to_owned),
+            base_version,
+            du_lieu,
+        };
+        Ok(self.them_nhieu_lenh(vec![moi])?.remove(0))
+    }
+
+    /// Xếp cả lô (thao tác trên nhiều văn bản) trong MỘT giao dịch: đủ mọi lệnh hoặc không lệnh nào. Tối đa [`TRAN_LO`] lệnh. Trả `khoa`
+    /// theo đúng thứ tự.
+    pub fn them_nhieu_lenh(&mut self, ds: Vec<LenhMoi>) -> KetQua<Vec<String>> {
+        if ds.is_empty() || ds.len() > TRAN_LO {
+            return Err(Loi::LenhSai("số lệnh"));
         }
-        if id.is_some_and(|i| !la_uuid_v7(i)) {
-            return Err(Loi::LenhSai("id"));
+        let luc = bay_gio();
+        let tx = self.conn.transaction()?;
+        let mut ra = Vec::with_capacity(ds.len());
+        for l in ds {
+            if !la_ma(&l.loai) {
+                return Err(Loi::LenhSai("loai"));
+            }
+            if l.id.as_deref().is_some_and(|i| !la_uuid_v7(i)) {
+                return Err(Loi::LenhSai("id"));
+            }
+            if l.base_version.is_some_and(|b| !(1..=SO_AN_TOAN).contains(&b)) {
+                return Err(Loi::LenhSai("base_version"));
+            }
+            let du = Value::Object(l.du_lieu).to_string();
+            if du.len() > TRAN_DU_LIEU_LENH {
+                return Err(Loi::LenhSai("du_lieu quá lớn"));
+            }
+            let khoa = uuid_moi();
+            tx.execute(
+                "INSERT INTO lenh_cho (khoa, loai, id, base_version, du_lieu, tao_luc) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![khoa, l.loai, l.id, l.base_version, du, luc],
+            )?;
+            ra.push(khoa);
         }
-        if base_version.is_some_and(|b| !(1..=SO_AN_TOAN).contains(&b)) {
-            return Err(Loi::LenhSai("base_version"));
-        }
-        let du = Value::Object(du_lieu).to_string();
-        if du.len() > TRAN_DU_LIEU_LENH {
-            return Err(Loi::LenhSai("du_lieu quá lớn"));
-        }
-        let khoa = uuid_moi();
-        self.conn.execute(
-            "INSERT INTO lenh_cho (khoa, loai, id, base_version, du_lieu, tao_luc) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![khoa, loai, id, base_version, du, bay_gio()],
-        )?;
-        Ok(khoa)
+        tx.commit()?;
+        Ok(ra)
     }
 
     /// Gộp thêm trường vào lệnh đang chờ CHƯA từng gửi (người dùng sửa tiếp khi chưa có mạng). Lệnh đã rời máy ⇒ `false`
@@ -589,6 +624,15 @@ impl BanDem {
             match k.ket_qua {
                 LoaiKetQua::Ap | LoaiKetQua::Trung => {
                     tom.lenh_xong += tx.execute("DELETE FROM lenh_cho WHERE khoa = ?1", [&l.khoa])?;
+                    // Văn bản vừa xoá rời danh sách ngay, không chờ `thu_hoi`. Bản đệm đã mang bản đổi SAU lần xoá (người khác vừa khôi phục, thay
+                    // đổi tới trước trả lời này) ⇒ giữ: máy chủ không gửi lại nó. So `seq` của lần xoá: phiên bản có thể đã tăng ngay trước lần xoá
+                    // (lệnh khác cùng lô, tệp vừa gửi xong).
+                    if matches!(l.loai.as_str(), "xoa_van_ban" | "xoa_han_van_ban") {
+                        tom.xoa += tx.execute(
+                            "DELETE FROM ban_ghi WHERE kieu = 'van_ban' AND id = ?1 AND (version <= ?2 OR seq < ?3)",
+                            params![l.id, l.base_version, k.seq],
+                        )?;
+                    }
                     if let (Some(id), Some(b)) = (&l.id, &k.ban_ghi)
                         && b.id == *id
                         && b.version == l.base_version.unwrap_or(0) + 1
@@ -605,7 +649,7 @@ impl BanDem {
                 }
             }
         }
-        crate::tep::khop_tep(&tx)?;
+        tom.tep_bo = crate::tep::khop_tep(&tx)?;
         tx.commit()?;
         Ok(tom)
     }
@@ -958,6 +1002,77 @@ mod tests {
         )
         .unwrap();
         assert_eq!(b.lenh_cho().unwrap()[0].base_version, Some(4));
+    }
+
+    #[test]
+    fn xep_ca_lo_du_het_hoac_khong_gi() {
+        let (_d, mut b) = mo();
+        let l = |id: &String| LenhMoi {
+            loai: "xoa_van_ban".into(),
+            id: Some(id.clone()),
+            base_version: Some(1),
+            du_lieu: Map::new(),
+        };
+        let ids: Vec<String> = (0..TRAN_LO).map(|_| uuid_moi()).collect();
+        let mut hong: Vec<LenhMoi> = ids.iter().take(3).map(l).collect();
+        hong.push(l(&"khong-phai-uuid".to_owned()));
+        assert!(matches!(b.them_nhieu_lenh(hong), Err(Loi::LenhSai("id"))));
+        assert_eq!(
+            b.so_lenh_cho().unwrap(),
+            0,
+            "lệnh cuối hỏng ⇒ ba lệnh đầu cũng không được xếp"
+        );
+        assert!(b.them_nhieu_lenh(vec![]).is_err());
+        let mut qua: Vec<LenhMoi> = ids.iter().map(l).collect();
+        qua.push(l(&uuid_moi()));
+        assert!(b.them_nhieu_lenh(qua).is_err());
+        let khoa = b.them_nhieu_lenh(ids.iter().map(l).collect()).unwrap();
+        let cho = b.lenh_cho().unwrap();
+        assert_eq!(cho.iter().map(|c| c.khoa.clone()).collect::<Vec<_>>(), khoa);
+        assert_eq!(
+            cho.iter().map(|c| c.id.clone().unwrap()).collect::<Vec<_>>(),
+            ids,
+            "giữ thứ tự"
+        );
+    }
+
+    /// Xoá được áp ⇒ văn bản rời bản đệm ngay; bản ghi mới hơn (đã được khôi phục) thì giữ.
+    #[test]
+    fn xoa_duoc_ap_bo_van_ban_tru_khi_da_khoi_phuc() {
+        // `bg` đặt `seq` = phiên bản; lần xoá có `seq` 8.
+        for (version_trong_dem, con) in [(3, false), (5, false), (9, true)] {
+            for ket_qua in [LoaiKetQua::Ap, LoaiKetQua::Trung] {
+                let (_d, mut b) = mo();
+                let id = uuid_moi();
+                b.ap_trang(&TrangThayDoi {
+                    thay_doi: vec![PhanTu::BanGhi(bg(Kieu::VanBan, &id, version_trong_dem, "x"))],
+                    den: 9,
+                    con_nua: false,
+                })
+                .unwrap();
+                b.them_lenh("xoa_van_ban", Some(&id), Some(3), Map::new())
+                    .unwrap();
+                b.them_lenh("khoi_phuc_van_ban", Some(&id), Some(3), Map::new())
+                    .unwrap();
+                let lo = b.lay_lo(100).unwrap();
+                assert_eq!(lo.len(), 1, "hoàn tác đi sau lệnh xoá, ở lô kế");
+                let t = b
+                    .xu_ly_ket_qua(
+                        &lo,
+                        &[KetQuaLenh {
+                            khoa: lo[0].khoa.clone(),
+                            ket_qua,
+                            ma_loi: None,
+                            seq: Some(8),
+                            ban_ghi: None,
+                        }],
+                    )
+                    .unwrap();
+                assert_eq!(t.xoa, usize::from(!con));
+                assert_eq!(b.doc(Kieu::VanBan, &id).unwrap().is_some(), con);
+                assert_eq!(b.lenh_cho().unwrap()[0].loai, "khoi_phuc_van_ban");
+            }
+        }
     }
 
     #[test]

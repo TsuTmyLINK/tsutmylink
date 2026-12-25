@@ -1128,8 +1128,9 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 - [x] ADR-0023, THREAT_MODEL T70 trước mã (25/12/2026)
 - [x] Mốc A - máy chủ: `xoa_van_ban`, `khoi_phuc_van_ban`, `xoa_han_van_ban`, `GET /v1/thung-rac`, tự xoá hẳn sau 30 ngày; `thung-rac.test.ts`, `xam-nhap.test.ts`
-- [ ] Mốc B - app: xoá + hoàn tác, màn thùng rác, chọn nhiều dòng (xoá, giao, chuyển trạng thái), xếp cả lô trong một giao dịch ở lõi
-- [ ] Nghiệm thu staging: xoá ở máy A biến khỏi máy B, khôi phục về lại, xoá hẳn thì tệp mất khỏi R2
+- [x] Mốc B - app: xoá + hoàn tác, màn thùng rác, chọn nhiều dòng (xoá, giao, chuyển trạng thái), xếp cả lô trong một giao dịch ở lõi (25/12/2026):
+  `unit_trash_test.dart`, bài `thung_rac_giua_hai_may` với máy chủ thật chạy cục bộ (workflow Đồng bộ)
+- [x] Nghiệm thu staging: xoá ở máy A biến khỏi máy B, khôi phục về lại, xoá hẳn thì tệp mất khỏi R2 (25/12/2026, `nghiem-thu-thu.mjs` 57 mục ĐẠT)
 
 **Nghiệm thu**: như trên; `flutter test`, `cargo test`, test máy chủ xanh. **Mô hình**: Opus (máy chủ), Sonnet (app)
 
@@ -1172,14 +1173,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 **Nghiệm thu**: đơn vị thí điểm dùng một tuần, lãnh đạo đôn đốc và công chức nhận đúng việc của mình, không sự cố quyền. **Mô hình**: Opus
 
-### Phase VB1 - Sổ văn bản: thùng rác + chọn nhiều (chủ dự án ủy quyền 10/12/2026) - sau bản phát hành có MAU-0002
-
-- [ ] ADR + THREAT_MODEL trước mã: xoá mềm (`deleted_at`), migration có phiên bản, đồng bộ/sao lưu giữa bản cũ và mới không mất dữ liệu
-- [ ] Xoá vào thùng rác + hoàn tác ngay; màn thùng rác: khôi phục, xoá hẳn (xác nhận); tự dọn sau 30 ngày
-- [ ] Chọn nhiều dòng: đổi trạng thái, giao người xử lý, xoá, xuất; ghi cả lô trong MỘT giao dịch ở lõi Rust
-- [ ] Test: migration từ dữ liệu bản đã phát hành, đồng bộ hai thiết bị lệch phiên bản, thao tác bằng bàn phím + trình đọc màn hình
-
-**Nghiệm thu**: `cargo test` + `flutter test` xanh, golden cập nhật, chạy thật trên Windows. **Mô hình**: Opus → Sonnet
+> **Phase VB1 bản chế độ Trên máy (lập 10/12/2026) đã thay bằng VB1 chế độ Đơn vị ở trên** (ADR-0023: thùng rác nằm ở máy chủ). Mục "xuất các dòng đã chọn" chuyển sang VB3.
 
 ### Phase VB2 - Lịch sử sửa từng văn bản (chế độ Đơn vị, ADR-0024)
 
@@ -1195,7 +1189,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 ### Phase VB3 - In / xuất sổ đăng ký văn bản đến, đi
 
 - [ ] Đối chiếu mẫu sổ trong Nghị định 30/2020/NĐ-CP từ văn bản chính thức TRƯỚC khi làm (ghi nguồn vào docs/)
-- [ ] Xuất XLSX/PDF đúng mẫu theo khoảng ngày, chiều đến/đi; chống chèn công thức như đường xuất hiện có
+- [ ] Xuất XLSX/PDF đúng mẫu theo khoảng ngày, chiều đến/đi, hoặc chỉ các dòng đã chọn (từ VB1); chống chèn công thức như đường xuất hiện có
 
 **Nghiệm thu**: tệp mẫu khớp mẫu sổ, test nội dung ô, chủ dự án xem bản in thử. **Mô hình**: Sonnet
 

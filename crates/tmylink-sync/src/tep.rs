@@ -146,7 +146,8 @@ pub(crate) fn kiem_mo(ten: &str, than: &[u8]) -> KetQua<()> {
 
 /// Khớp nội dung tệp với `tep[]` của văn bản: gọi trong giao dịch áp thay đổi. Trả số tệp chờ gửi bị bỏ vì mất văn bản.
 /// - Tệp chờ gửi mà văn bản đã khai (mất trả lời của lần gửi trước) ⇒ coi là gửi xong, không gửi lại.
-/// - Nội dung không văn bản nào còn khai (đúng văn bản, mã, băm), tệp chờ gửi của văn bản không còn thấy ⇒ xoá.
+/// - Nội dung không văn bản nào còn khai (đúng văn bản, mã, băm), tệp chờ gửi của văn bản không còn thấy ⇒ xoá. Riêng tệp chờ gửi của văn bản đang
+///   chờ khôi phục (người dùng vừa hoàn tác) được giữ: bản trong hàng có thể là bản duy nhất.
 pub(crate) fn khop_tep(tx: &Connection) -> KetQua<usize> {
     const DA_KHAI: &str = "EXISTS (SELECT 1 FROM ban_ghi b, json_each(b.du_lieu, '$.tep') j
         WHERE b.kieu = 'van_ban' AND b.id = t.van_ban AND CASE WHEN j.type = 'object' THEN json_extract(j.value, '$.id') = t.id AND json_extract(j.value, '$.sha256') = t.sha256 END)";
@@ -164,7 +165,8 @@ pub(crate) fn khop_tep(tx: &Connection) -> KetQua<usize> {
         cat_dem(tx, TRAN_DEM, "")?;
     }
     Ok(tx.execute(
-        "DELETE FROM tep_gui WHERE NOT EXISTS (SELECT 1 FROM ban_ghi b WHERE b.kieu = 'van_ban' AND b.id = tep_gui.van_ban)",
+        "DELETE FROM tep_gui WHERE NOT EXISTS (SELECT 1 FROM ban_ghi b WHERE b.kieu = 'van_ban' AND b.id = tep_gui.van_ban)
+         AND NOT EXISTS (SELECT 1 FROM lenh_cho l WHERE l.loai = 'khoi_phuc_van_ban' AND l.id = tep_gui.van_ban)",
         [],
     )?)
 }
@@ -320,12 +322,16 @@ impl BanDem {
         Ok(ds.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Tệp kế tiếp phải gửi, kèm nội dung.
+    /// Tệp kế tiếp phải gửi, kèm nội dung. Văn bản đang ở thùng rác chờ khôi phục ⇒ chưa gửi tệp của nó.
     pub fn tep_gui_ke(&self) -> KetQua<Option<(TepGui, Vec<u8>)>> {
         Ok(self
             .conn
             .query_row(
-                &format!("SELECT {COT_GUI}, than FROM tep_gui WHERE ma_loi IS NULL ORDER BY lan_hong / 3, thu_tu LIMIT 1"),
+                &format!(
+                    "SELECT {COT_GUI}, than FROM tep_gui WHERE ma_loi IS NULL
+                     AND EXISTS (SELECT 1 FROM ban_ghi b WHERE b.kieu = 'van_ban' AND b.id = tep_gui.van_ban)
+                     ORDER BY lan_hong / 3, thu_tu LIMIT 1"
+                ),
                 [],
                 |r| Ok((doc_gui(r)?, r.get(7)?)),
             )
@@ -446,6 +452,64 @@ mod tests {
         b.conn
             .query_row(&format!("SELECT count(*) FROM {bang}"), [], |r| r.get(0))
             .unwrap()
+    }
+
+    /// Xoá rồi hoàn tác khi tệp chưa gửi: tệp không mất, không gửi lúc văn bản ở thùng rác, gửi tiếp khi văn bản về. Khôi phục bị từ chối ⇒ bỏ tệp.
+    #[test]
+    fn xoa_roi_hoan_tac_giu_tep_chua_gui() {
+        for duoc in [true, false] {
+            let v = uuid_moi();
+            let (_d, mut b) = mo(&[vb(&v, 1, &[])]);
+            let t = them(&mut b, &v, "a.pdf").unwrap();
+            for loai in ["xoa_van_ban", "khoi_phuc_van_ban"] {
+                b.them_lenh(loai, Some(&v), Some(1), Map::new()).unwrap();
+            }
+            let kq = |lo: &[crate::thong_diep::Lenh], ket_qua, ban_ghi| KetQuaLenh {
+                khoa: lo[0].khoa.clone(),
+                ket_qua,
+                ma_loi: None,
+                seq: Some(20),
+                ban_ghi,
+            };
+            let lo = b.lay_lo(100).unwrap();
+            assert_eq!(
+                b.xu_ly_ket_qua(&lo, &[kq(&lo, LoaiKetQua::Ap, None)])
+                    .unwrap()
+                    .tep_bo,
+                0
+            );
+            // `thu_hoi` của chính lần xoá tới sau cũng không được làm mất tệp.
+            b.ap_trang(&trang(PhanTu::ThuHoi {
+                kieu: Kieu::VanBan,
+                id: v.clone(),
+                seq: 2,
+            }))
+            .unwrap();
+            assert!(b.doc(Kieu::VanBan, &v).unwrap().is_none());
+            assert_eq!(so_dong(&b, "tep_gui"), 1);
+            assert!(b.tep_gui_ke().unwrap().is_none());
+            let lo = b.lay_lo(100).unwrap();
+            assert_eq!(lo[0].loai, "khoi_phuc_van_ban");
+            if duoc {
+                let mut ve = vb(&v, 3, &[]);
+                ve.seq = 20;
+                assert_eq!(
+                    b.xu_ly_ket_qua(&lo, &[kq(&lo, LoaiKetQua::Ap, Some(ve))])
+                        .unwrap()
+                        .tep_bo,
+                    0
+                );
+                assert_eq!(b.tep_gui_ke().unwrap().unwrap().0.id, t);
+            } else {
+                assert_eq!(
+                    b.xu_ly_ket_qua(&lo, &[kq(&lo, LoaiKetQua::TuChoi, None)])
+                        .unwrap()
+                        .tep_bo,
+                    1
+                );
+                assert_eq!(so_dong(&b, "tep_gui"), 0);
+            }
+        }
     }
 
     #[test]

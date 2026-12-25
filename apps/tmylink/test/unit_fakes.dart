@@ -156,6 +156,24 @@ final class FakeUnitEngine implements UnitEngine {
   }
 
   @override
+  Future<List<String>> enqueueAll(List<UnitNewCommand> commands) async => [
+    for (final c in commands)
+      await enqueue(action: c.action, id: c.id, baseVersion: c.baseVersion, dataJson: c.dataJson),
+  ];
+
+  /// Thùng rác máy chủ giả trả về; [trashError] ⇒ ném.
+  List<UnitTrashedDoc> trashList = [];
+  Object? trashError;
+  int trashCalls = 0;
+
+  @override
+  Future<UnitTrash> trash() async {
+    trashCalls++;
+    if (trashError case final e?) throw e;
+    return UnitTrash(docs: List.of(trashList), more: false);
+  }
+
+  @override
   Future<bool> mergePending(String key, String dataJson) async => false;
 
   @override

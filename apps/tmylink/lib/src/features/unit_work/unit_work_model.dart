@@ -175,7 +175,16 @@ final class UnitDoc {
   String? get progressNote => _str(_d['ghi_chu_tien_do']);
   String? get doneOn => _str(_d['ngay_hoan_thanh']);
   String? get result => _str(_d['ket_qua']);
-  bool get trashed => _d['xoa_luc'] != null;
+
+  /// Đã vào thùng rác, kể cả khi lệnh xoá của máy này còn chờ gửi. Lệnh xoá/hoàn tác xếp SAU quyết định.
+  bool get trashed {
+    var t = _d['xoa_luc'] != null;
+    for (final a in item.pendingActions) {
+      if (a == 'xoa_van_ban' || a == 'xoa_han_van_ban') t = true;
+      if (a == 'khoi_phuc_van_ban') t = false;
+    }
+    return t;
+  }
 
   /// Số tệp đính kèm (máy chủ đã nhận + ở máy này chưa gửi).
   int get fileCount => (_d['tep'] is List ? (_d['tep']! as List).length : 0) + item.outgoing.length;
@@ -394,7 +403,10 @@ final class UnitSnapshot {
     final people = {for (final i in await repo.items('tai_khoan')) i.id: UnitPerson.from(i)};
     final docs = [for (final i in await repo.items('van_ban')) UnitDoc(i)];
     final serverName = units.isEmpty ? null : _str(units.first.data['ten']);
-    final known = {for (final d in docs) d.id};
+    final known = {
+      for (final d in docs)
+        if (!d.trashed) d.id,
+    };
     // Nhắc/đôn đốc của văn bản không còn trên máy (thu hồi, xoá) không hiện (`dong-bo.md` mục 5). Giao diện chỉ hiện nhắc của hôm nay
     // ([remindersOn]); nhắc cũ hơn 60 ngày lõi Rust dọn khỏi bản đệm mỗi lượt nối (B3).
     final nudges = [
@@ -686,7 +698,8 @@ enum UnitAction {
   changeDue('doi_han'),
   requestExtension('de_nghi_gia_han'),
   reviewExtension('duyet_gia_han'),
-  nudge('don_doc');
+  nudge('don_doc'),
+  trash('xoa_van_ban');
 
   const UnitAction(this.command);
 
@@ -726,6 +739,7 @@ abstract final class UnitPermissions {
         if (open) out.add(UnitAction.progress);
         if (open && _canAssign(me, d)) out.add(UnitAction.assign);
         if (_wholeDoc(me, d)) {
+          out.add(UnitAction.trash);
           if (open) out.addAll([UnitAction.complete, UnitAction.cancel, UnitAction.changeDue]);
           if (!open) out.add(UnitAction.reopen);
           if (open && d.waitingExtension != null && !d._pending('duyet_gia_han')) out.add(UnitAction.reviewExtension);
@@ -743,7 +757,7 @@ abstract final class UnitPermissions {
           }
         }
       case UnitRole.clerk:
-        out.add(UnitAction.register);
+        out.addAll([UnitAction.register, UnitAction.trash]);
         if (open) out.add(UnitAction.distribute);
       case UnitRole.officer:
         if (!open) return out;
@@ -799,6 +813,26 @@ abstract final class UnitPermissions {
       _ => false,
     };
   }
+
+  /// Thao tác làm được trên nhiều văn bản một lúc, theo thứ tự nút.
+  static const bulkActions = [
+    UnitAction.assign,
+    UnitAction.distribute,
+    UnitAction.complete,
+    UnitAction.reopen,
+    UnitAction.cancel,
+    UnitAction.trash,
+  ];
+
+  /// Văn bản `d` nhận được thao tác nhiều `a` không. Phân phối: văn bản đã có người chủ trì thì văn thư không đổi được bộ phận.
+  static bool canBulk(UnitPerson me, UnitDoc d, UnitAction a) =>
+      !d.trashed && !d.item.localOnly && of(me, d).contains(a) && !(a == UnitAction.distribute && d.leadPerson != null);
+
+  /// Có thao tác nhiều nào cho vai trò này không (hiện nút "Chọn nhiều").
+  static bool hasBulk(UnitRole role) => role != UnitRole.admin && role != UnitRole.unknown;
+
+  /// Được xem thùng rác (`quyen.json` `khoi_phuc_van_ban`).
+  static bool canSeeTrash(UnitRole role) => role == UnitRole.clerk || role == UnitRole.leader;
 
   /// Được tạo văn bản mới (văn thư, lãnh đạo).
   static bool canCreate(UnitRole role) => role == UnitRole.clerk || role == UnitRole.leader;

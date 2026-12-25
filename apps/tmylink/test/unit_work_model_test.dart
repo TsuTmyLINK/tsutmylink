@@ -142,13 +142,13 @@ void main() {
       'trang_thai': 'dang_xu_ly',
     });
 
-    test('lãnh đạo (Chủ tịch): giao việc, đổi hạn, hoàn thành, huỷ; đã xong ⇒ chỉ mở lại + sửa sổ', () {
+    test('lãnh đạo (Chủ tịch): giao việc, đổi hạn, hoàn thành, huỷ; đã xong ⇒ chỉ mở lại + sửa sổ + xoá', () {
       expect(
         UnitPermissions.of(ld, open),
         containsAll([UnitAction.assign, UnitAction.changeDue, UnitAction.complete, UnitAction.cancel]),
       );
       final done = _doc({'bo_phan_chu_tri': 'b1', 'trang_thai': 'hoan_thanh'});
-      expect(UnitPermissions.of(ld, done), {UnitAction.register, UnitAction.reopen});
+      expect(UnitPermissions.of(ld, done), {UnitAction.register, UnitAction.reopen, UnitAction.trash});
     });
 
     test('lãnh đạo phụ trách bộ phận PHỐI HỢP: tiến độ được; giao việc + việc của cả văn bản thì không (mục 3a)', () {
@@ -223,8 +223,8 @@ void main() {
       expect(UnitPermissions.of(other, open), {UnitAction.delegate, UnitAction.progress}, reason: 'bộ phận phối hợp');
     });
 
-    test('văn thư: sửa sổ + phân phối; không tiến độ', () {
-      expect(UnitPermissions.of(vt, open), {UnitAction.register, UnitAction.distribute});
+    test('văn thư: sửa sổ + phân phối + xoá; không tiến độ', () {
+      expect(UnitPermissions.of(vt, open), {UnitAction.register, UnitAction.distribute, UnitAction.trash});
       expect(UnitPermissions.canCreate(UnitRole.clerk), isTrue);
       expect(UnitPermissions.canCreate(UnitRole.officer), isFalse);
     });

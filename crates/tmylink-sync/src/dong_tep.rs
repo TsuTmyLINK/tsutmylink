@@ -15,7 +15,7 @@ use crate::loi::{KetQua, Loi};
 use crate::lui_dan::LuiDan;
 use crate::mang::{Mang, PhanHoi};
 use crate::tep::{NoiDung, TepGui};
-use crate::thong_diep::doc_ket_qua_tep;
+use crate::thong_diep::{ThungRac, doc_ket_qua_tep, doc_thung_rac};
 
 /// Yêu cầu mở một tệp chưa có trong bản đệm.
 #[derive(Debug)]
@@ -24,6 +24,9 @@ pub(crate) struct YeuCauTai {
     pub id: String,
     pub tra: oneshot::Sender<KetQua<Vec<u8>>>,
 }
+
+/// Yêu cầu lấy danh sách thùng rác.
+pub(crate) type YeuCauRac = oneshot::Sender<KetQua<ThungRac>>;
 
 pub(crate) struct DongTep<M: Mang, K: KyThietBi> {
     pub phien: BoPhien<M, K>,
@@ -61,8 +64,23 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
     }
 
     /// Không bao giờ tự kết thúc: bên gọi bỏ future này khi bộ máy dừng.
-    pub async fn chay(&self, mut tai: mpsc::UnboundedReceiver<YeuCauTai>) {
-        tokio::join!(self.vong_gui(), async {
+    pub async fn chay(
+        &self,
+        mut tai: mpsc::UnboundedReceiver<YeuCauTai>,
+        mut rac: mpsc::UnboundedReceiver<YeuCauRac>,
+    ) {
+        // Vòng riêng: xem thùng rác không phải chờ sau một tệp lớn đang tải.
+        let vong_rac = async {
+            while let Some(mut tra) = rac.recv().await {
+                let kq = tokio::select! {
+                    kq = self.lay_thung_rac() => kq,
+                    () = tra.closed() => continue,
+                };
+                let _ = tra.send(kq);
+            }
+            std::future::pending::<()>().await;
+        };
+        tokio::join!(self.vong_gui(), vong_rac, async {
             while let Some(mut y) = tai.recv().await {
                 let kq = tokio::select! {
                     kq = self.tai_mot(&y.van_ban, &y.id) => kq,
@@ -171,6 +189,28 @@ impl<M: Mang, K: KyThietBi> DongTep<M, K> {
             self.noi_ngay.notify_waiters();
         }
         r.thanh_loi()
+    }
+
+    async fn lay_thung_rac(&self) -> KetQua<ThungRac> {
+        let mut da_doi_phien = false;
+        loop {
+            let phien = self.phien.lay().await?;
+            let r = self
+                .phien
+                .mang
+                .gui("/v1/thung-rac", Some(&phien.ma), None)
+                .await?;
+            match r.trang_thai {
+                200 => return Ok(doc_thung_rac(&r.than)?),
+                401 if !da_doi_phien => {
+                    da_doi_phien = true;
+                    if let Loi::ThuHoi = self.loi_phien(&r, &phien.ma).await {
+                        return Err(Loi::ThuHoi);
+                    }
+                }
+                _ => return Err(r.thanh_loi()),
+            }
+        }
     }
 
     async fn tai_mot(&self, van_ban: &str, id: &str) -> KetQua<Vec<u8>> {

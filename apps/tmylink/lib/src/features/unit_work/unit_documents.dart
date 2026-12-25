@@ -8,13 +8,16 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
+import '../../services/unit_repository.dart' show unitBatchMax;
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
 import '../documents/document_attachments.dart' show AttachmentMark;
+import 'unit_bulk.dart';
 import 'unit_doc_detail.dart';
 import 'unit_doc_form.dart';
 import 'unit_status.dart';
+import 'unit_trash.dart';
 import 'unit_work_controller.dart';
 import 'unit_work_model.dart';
 
@@ -234,16 +237,42 @@ class _List extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final pad = narrow ? TsSpace.s4 : TsSpace.s6;
+    final picked = {for (final d in c.pickedDocs) d.id};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: pad),
-          child: TextField(
-            key: const ValueKey('unit-doc-search'),
-            controller: search,
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l.uwSearchHint, isDense: true),
-            onChanged: c.setQuery,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('unit-doc-search'),
+                  controller: search,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: l.uwSearchHint,
+                    isDense: true,
+                  ),
+                  onChanged: c.setQuery,
+                ),
+              ),
+              if (UnitPermissions.hasBulk(snap.role))
+                IconButton(
+                  key: const ValueKey('unit-pick-start'),
+                  tooltip: l.uwPickStart,
+                  isSelected: c.picking,
+                  onPressed: c.picking ? c.stopPicking : c.startPicking,
+                  icon: const Icon(Icons.checklist),
+                ),
+              if (UnitPermissions.canSeeTrash(snap.role))
+                IconButton(
+                  key: const ValueKey('unit-trash-open'),
+                  tooltip: l.uwTrashTitle,
+                  onPressed: () => openUnitTrash(context, c),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: TsSpace.s2),
@@ -273,6 +302,7 @@ class _List extends StatelessWidget {
             ],
           ),
         ),
+        if (c.picking) UnitPickHeader(docs: docs),
         const SizedBox(height: TsSpace.s2),
         Expanded(
           child: docs.isEmpty
@@ -286,13 +316,22 @@ class _List extends StatelessWidget {
                     snap: snap,
                     day: day,
                     selected: c.selected == docs[i].id,
-                    onTap: () => openUnitDoc(context, c, docs[i].id),
+                    picked: c.picking ? picked.contains(docs[i].id) : null,
+                    onTap: c.picking ? () => _toggle(context, c, docs[i]) : () => openUnitDoc(context, c, docs[i].id),
+                    onLongPress: c.picking || !UnitPermissions.hasBulk(snap.role)
+                        ? null
+                        : () => c.startPicking(docs[i]),
                   ),
                 ),
         ),
+        if (c.picking) UnitBulkBar(snap: snap),
       ],
     );
   }
+}
+
+void _toggle(BuildContext context, UnitWorkController c, UnitDoc d) {
+  if (!c.togglePick(d)) showWarning(context, AppLocalizations.of(context).uwPickMax(unitBatchMax));
 }
 
 /// Một dòng văn bản: số ký hiệu, trích yếu, bộ phận/người chủ trì, hạn, nhãn trạng thái + "Chưa gửi"/"Bị từ chối".
@@ -303,14 +342,20 @@ class UnitDocTile extends StatelessWidget {
     required this.snap,
     required this.day,
     this.selected = false,
+    this.picked,
     required this.onTap,
+    this.onLongPress,
   });
 
   final UnitDoc doc;
   final UnitSnapshot snap;
   final UnitDay day;
   final bool selected;
+
+  /// Đang chọn nhiều: có được chọn không; `null` ⇒ không ở chế độ chọn.
+  final bool? picked;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -335,14 +380,15 @@ class UnitDocTile extends StatelessWidget {
     return Card(
       key: ValueKey('unit-doc-${doc.id}'),
       margin: EdgeInsets.zero,
-      color: selected ? p.glow : null,
+      color: selected || (picked ?? false) ? p.glow : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(TsRadius.md),
-        side: BorderSide(color: selected ? p.primary : p.border),
+        side: BorderSide(color: selected || (picked ?? false) ? p.primary : p.border),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(TsRadius.md),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.all(TsSpace.s3),
           child: Column(
@@ -350,6 +396,19 @@ class UnitDocTile extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  if (picked case final on?)
+                    Padding(
+                      padding: const EdgeInsets.only(right: TsSpace.s2),
+                      child: SizedBox.square(
+                        dimension: 24,
+                        child: Checkbox(
+                          key: ValueKey('unit-pick-${doc.id}'),
+                          value: on,
+                          semanticLabel: doc.number.isEmpty ? doc.summary : doc.number,
+                          onChanged: (_) => onTap(),
+                        ),
+                      ),
+                    ),
                   Icon(
                     doc.incoming ? Icons.call_received : Icons.call_made,
                     size: 16,
