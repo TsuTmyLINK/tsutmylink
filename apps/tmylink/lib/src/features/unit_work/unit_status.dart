@@ -30,11 +30,15 @@ String unitActionName(AppLocalizations l, String action) => switch (action) {
   'xac_nhan_da_xem' => l.uwActSeen,
   'phan_hoi_don_doc' => l.uwActReply,
   'xoa_tep' => l.attachmentDelete,
+  'xoa_van_ban' => l.uwActTrash,
+  'khoi_phuc_van_ban' => l.uwActRestore,
+  'xoa_han_van_ban' => l.uwActPurge,
   _ => action,
 };
 
 /// Lý do bị từ chối (`docs/api/dong-bo.md` mục 7).
-String unitRejectReason(AppLocalizations l, String code) => switch (code) {
+String unitRejectReason(AppLocalizations l, String code, {String? action}) => switch (code) {
+  'qua_nhieu' when action == 'xoa_han_van_ban' => l.uwErrPurgeLimit,
   'xung_dot' => l.uwErrConflict,
   'khong_du_quyen' => l.uwErrForbidden,
   'khong_tim_thay' => l.uwErrNotFound,
@@ -181,7 +185,7 @@ class _RejectedTile extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(unitActionName(l, r.action)),
-      subtitle: Text(unitRejectReason(l, r.code)),
+      subtitle: Text(unitRejectReason(l, r.code, action: r.action)),
       trailing: Wrap(
         spacing: TsSpace.s1,
         children: [

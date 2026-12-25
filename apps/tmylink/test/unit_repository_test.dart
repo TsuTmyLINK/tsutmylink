@@ -90,6 +90,15 @@ final class _Engine implements UnitEngine {
   }
 
   @override
+  Future<List<String>> enqueueAll(List<UnitNewCommand> commands) async => [
+    for (final c in commands)
+      await enqueue(action: c.action, id: c.id, baseVersion: c.baseVersion, dataJson: c.dataJson),
+  ];
+
+  @override
+  Future<UnitTrash> trash() async => const UnitTrash(docs: [], more: false);
+
+  @override
   Future<bool> mergePending(String key, String dataJson) async => pendingList.any((c) => c.key == key);
 
   @override

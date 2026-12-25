@@ -4480,6 +4480,174 @@ abstract class AppLocalizations {
   /// **'Phản hồi'**
   String get uwActReply;
 
+  /// No description provided for @uwActTrash.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá'**
+  String get uwActTrash;
+
+  /// No description provided for @uwActRestore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khôi phục'**
+  String get uwActRestore;
+
+  /// No description provided for @uwActPurge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá hẳn'**
+  String get uwActPurge;
+
+  /// No description provided for @uwErrPurgeLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã xoá hẳn 20 văn bản trong 24 giờ qua. Thử lại vào ngày mai.'**
+  String get uwErrPurgeLimit;
+
+  /// No description provided for @uwUndo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tác'**
+  String get uwUndo;
+
+  /// No description provided for @uwTrashed.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =1{Đã chuyển văn bản vào thùng rác.} other{Đã chuyển {count} văn bản vào thùng rác.}}'**
+  String uwTrashed(int count);
+
+  /// No description provided for @uwTrashTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thùng rác'**
+  String get uwTrashTitle;
+
+  /// No description provided for @uwTrashNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản ở đây tự xoá hẳn sau 30 ngày kể từ lúc bị xoá. Danh sách lấy từ máy chủ đơn vị, không lưu trên máy này.'**
+  String get uwTrashNote;
+
+  /// No description provided for @uwTrashEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thùng rác trống.'**
+  String get uwTrashEmpty;
+
+  /// No description provided for @uwTrashFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lấy được thùng rác'**
+  String get uwTrashFailed;
+
+  /// No description provided for @uwTrashMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ hiện 500 văn bản bị xoá gần nhất.'**
+  String get uwTrashMore;
+
+  /// No description provided for @uwTrashedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá lúc {time}'**
+  String uwTrashedAt(String time);
+
+  /// No description provided for @uwTrashedAtBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'{person} xoá lúc {time}'**
+  String uwTrashedAtBy(String person, String time);
+
+  /// No description provided for @uwTrashDaysLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'còn {days} ngày'**
+  String uwTrashDaysLeft(int days);
+
+  /// No description provided for @uwTrashBusy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang gửi lên máy chủ'**
+  String get uwTrashBusy;
+
+  /// No description provided for @uwPurgeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá hẳn văn bản?'**
+  String get uwPurgeTitle;
+
+  /// No description provided for @uwPurgeBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'\"{name}\" cùng tệp đính kèm, gia hạn và nội dung đôn đốc sẽ mất vĩnh viễn, không khôi phục được.'**
+  String uwPurgeBody(String name);
+
+  /// No description provided for @uwPickStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn nhiều văn bản'**
+  String get uwPickStart;
+
+  /// No description provided for @uwPickCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chọn {count}'**
+  String uwPickCount(int count);
+
+  /// No description provided for @uwPickAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tất cả'**
+  String get uwPickAll;
+
+  /// No description provided for @uwPickDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thôi chọn'**
+  String get uwPickDone;
+
+  /// No description provided for @uwPickMax.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi lần chọn tối đa {count} văn bản.'**
+  String uwPickMax(int count);
+
+  /// No description provided for @uwPickNoAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có thao tác chung nào bạn được làm với các văn bản đã chọn.'**
+  String get uwPickNoAction;
+
+  /// No description provided for @uwPickHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn văn bản để giao việc, đổi trạng thái hoặc xoá cùng lúc.'**
+  String get uwPickHint;
+
+  /// No description provided for @uwBulkButton.
+  ///
+  /// In vi, this message translates to:
+  /// **'{action} ({count})'**
+  String uwBulkButton(String action, int count);
+
+  /// No description provided for @uwBulkApplies.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp dụng cho {count} văn bản.'**
+  String uwBulkApplies(int count);
+
+  /// No description provided for @uwBulkAssignNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp dụng cho {count} văn bản. Ô để trống thì giữ nguyên nội dung cũ của từng văn bản, riêng người chủ trì luôn theo hộp này.'**
+  String uwBulkAssignNote(int count);
+
+  /// No description provided for @uwBulkQueued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ghi thao tác cho {count} văn bản. Thao tác tự gửi lên máy chủ đơn vị khi có mạng.'**
+  String uwBulkQueued(int count);
+
   /// No description provided for @uwErrTooMany.
   ///
   /// In vi, this message translates to:

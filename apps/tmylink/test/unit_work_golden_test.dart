@@ -26,10 +26,31 @@ Future<void> _pump(
   String theme = 'light',
   bool nudges = false,
   bool files = false,
+  bool trash = false,
 }) async {
   final u = unitPlatform(role: role);
   if (nudges) seedUnitNudges(u.engine);
   if (files) seedUnitFiles(u.engine);
+  if (trash) {
+    u.engine.trashList = [
+      for (final (n, number, summary) in const [
+        (41, '402/UBND-NV', 'Rà soát danh sách cán bộ tham gia lớp bồi dưỡng'),
+        (42, '', 'Văn bản nhập trùng, đã có trong sổ'),
+      ])
+        UnitTrashedDoc(
+          id: unitDocId(n),
+          version: 4,
+          incoming: true,
+          number: number,
+          issuedOn: '2026-11-20',
+          issuer: 'UBND tỉnh Giả Lập',
+          summary: summary,
+          deletedAtMs: unitFakeNow.subtract(Duration(days: n - 40)).millisecondsSinceEpoch,
+          deletedBy: unitAccounts['van_thu'],
+          canPurge: true,
+        ),
+    ];
+  }
   await pumpApp(tester, platform: u.platform, prefs: {'theme': theme, 'unit.mode_on': true}, size: size);
   u.engine.emit(UnitEventKind.online);
   await tester.pumpAndSettle();
@@ -56,6 +77,28 @@ void main() {
     await _pump(tester, role: 'lanh_dao', size: const Size(1366, 768), theme: 'dark');
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/don-vi-lanh-dao-laptop-1366-toi.png'));
   });
+
+  for (final (name, size) in const [('dien-thoai-360', Size(360, 800)), ('laptop-1366', Size(1366, 768))]) {
+    testWidgets('golden đơn vị - chọn nhiều văn bản $name (sáng)', (tester) async {
+      await _pump(tester, role: 'lanh_dao', size: size);
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-overdue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-pick-start')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-pick-all')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/don-vi-chon-nhieu-$name-sang.png'));
+    });
+
+    testWidgets('golden đơn vị - thùng rác $name (sáng)', (tester) async {
+      await _pump(tester, role: 'lanh_dao', size: size, trash: true);
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-overdue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-trash-open')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/don-vi-thung-rac-$name-sang.png'));
+    });
+  }
 
   for (final (name, size) in const [('dien-thoai-360', Size(360, 800)), ('laptop-1366', Size(1366, 768))]) {
     testWidgets('golden đơn vị - việc của tôi $name (sáng)', (tester) async {

@@ -37,8 +37,10 @@
   **TT8 mốc B ĐÃ GỘP (PR #180, rà opus 2 lượt)**: sao lưu/khôi phục theo luồng (định dạng v2), ảnh chụp nhanh gần 10 lần, tải thử 20.000 văn bản ĐẠT (số đo ở PLAN TT8).
   **TT8 mốc C ĐÃ GỘP (PR #181)**: diễn tập trong bộ test + sổ tay `DIEN-TAP-DON-VI.md`; dữ liệu cũ mất sạch ⇒ khôi phục thu hồi mọi thiết bị.
   **TT8 mốc D ĐÃ GỘP (PR #182, `ba1428b`, rà opus 3 lượt)**: rà máy chủ toàn hệ, trần theo số lệnh, niêm phong khi chuyển đơn vị, công cụ thử xâm nhập ma trận quyền.
-  **TT8 mốc E (nhánh `tt8/moc-e-app`)**: sửa hết phát hiện rà app + giao thức. **Mốc F (nhánh `tt8/moc-f-website`)**: trang `/kich-hoat/`, hướng dẫn quản trị đơn vị.
-  Kế tiếp sau E, F: VB1 (ADR + THREAT_MODEL trước mã). Phần TT8 còn lại chờ chủ dự án (pháp lý O6, gói trả phí O8, thí điểm).
+  **TT8 mốc E (PR #183) và F (PR #184) ĐÃ GỘP**: sửa hết phát hiện rà app + giao thức; trang `/kich-hoat/`, `/quan-tri-don-vi/`.
+  Phần TT8 còn lại chờ chủ dự án (pháp lý O6, gói trả phí O8, thí điểm).
+  **VB1 mốc A ĐÃ GỘP (PR #185, `51c397c`, rà opus 3 lượt)**: thùng rác ở máy chủ (ADR-0023). **Mốc B (nhánh `vb1/app`)**: app xoá + hoàn tác, màn thùng rác,
+  chọn nhiều văn bản. Bước kế: nghiệm thu staging, rồi VB2 (lịch sử sửa).
   👤 Diễn tập phần cần đăng nhập/máy thật (danh sách ở `DIEN-TAP-DON-VI.md` mục 2).
   👤 Quyết `RL_IP` cho văn phòng chung một đường mạng (đề xuất + số đo ở PLAN TT8).
   Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 

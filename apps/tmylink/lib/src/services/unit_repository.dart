@@ -20,6 +20,12 @@ abstract interface class UnitEngine {
   Future<List<rust.UnitRecord>> records(String kind);
   Future<rust.UnitRecord?> record(String kind, String id);
   Future<String> enqueue({required String action, String? id, int? baseVersion, required String dataJson});
+
+  /// Xếp cả lô trong một giao dịch: đủ hết hoặc không lệnh nào (tối đa [unitBatchMax]).
+  Future<List<String>> enqueueAll(List<rust.UnitNewCommand> commands);
+
+  /// Thùng rác, hỏi thẳng máy chủ (cần mạng); không lưu gì trên máy.
+  Future<rust.UnitTrash> trash();
   Future<bool> mergePending(String key, String dataJson);
   Future<List<rust.UnitCommand>> pending();
   Future<List<rust.UnitFailedCommand>> failed();
@@ -37,6 +43,12 @@ abstract interface class UnitEngine {
   /// Nhả đối tượng lõi (sau `stopped`).
   void dispose();
 }
+
+/// Số lệnh tối đa của một lô (trần lô của máy chủ, `dong-bo.md` mục 3).
+const unitBatchMax = 100;
+
+/// Một lệnh của lô thao tác trên nhiều văn bản.
+typedef UnitDraft = ({String action, String id, int? baseVersion, Map<String, Object?> data});
 
 /// Mở bộ máy trên bản đệm đã kích hoạt. Lỗi: `ApiError` (`unit.*`).
 typedef UnitEngineOpener = Future<UnitEngine> Function({
@@ -87,6 +99,10 @@ final class RustUnitEngine implements UnitEngine {
   @override
   Future<String> enqueue({required String action, String? id, int? baseVersion, required String dataJson}) =>
       _s.enqueue(action: action, id: id, baseVersion: baseVersion, dataJson: dataJson);
+  @override
+  Future<List<String>> enqueueAll(List<rust.UnitNewCommand> commands) => _s.enqueueAll(commands: commands);
+  @override
+  Future<rust.UnitTrash> trash() => _s.trash();
   @override
   Future<bool> mergePending(String key, String dataJson) => _s.mergePending(key: key, dataJson: dataJson);
   @override
@@ -652,6 +668,25 @@ final class UnitRepository extends ChangeNotifier {
     _bump();
     return k;
   }
+
+  /// Xếp cả lô thao tác trong một giao dịch ở lõi: đủ hết hoặc không lệnh nào.
+  Future<List<String>> sendAll(List<UnitDraft> drafts) async {
+    final k = await _need().enqueueAll([
+      for (final d in drafts)
+        rust.UnitNewCommand(action: d.action, id: d.id, baseVersion: d.baseVersion, dataJson: jsonEncode(d.data)),
+    ]);
+    _bump();
+    return k;
+  }
+
+  /// Danh sách thùng rác của đơn vị (cần mạng; lỗi `ApiError` `unit.*`).
+  Future<rust.UnitTrash> trash() => _need().trash();
+
+  /// Lệnh chờ gửi có hành động trong `actions`: khoá lệnh ⇒ mã bản ghi.
+  Future<Map<String, String>> pendingOn(Set<String> actions) async => {
+    for (final c in await _need().pending())
+      if (c.id case final id? when actions.contains(c.action)) c.key: id,
+  };
 
   /// Gộp thêm trường vào lệnh chưa gửi `key` (sửa tiếp khi đang ngoại tuyến); `false` ⇒ lệnh đã rời máy, gọi [send].
   Future<bool> amend(String key, Map<String, Object?> data) async {

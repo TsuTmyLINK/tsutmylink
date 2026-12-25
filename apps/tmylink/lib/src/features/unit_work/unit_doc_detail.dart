@@ -8,9 +8,11 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../data/document_repository.dart' show civilDate;
+import '../../services/unit_repository.dart' show UnitItem;
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_attachments.dart';
+import 'unit_bulk.dart';
 import 'unit_doc_form.dart';
 import 'unit_documents.dart';
 import 'unit_nudge.dart';
@@ -73,7 +75,7 @@ class UnitDocDetail extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: TsSpace.s2),
                   child: Text(
-                    '${unitActionName(l, r.action)}: ${unitRejectReason(l, r.code)}',
+                    '${unitActionName(l, r.action)}: ${unitRejectReason(l, r.code, action: r.action)}',
                     style: t.bodySmall?.copyWith(color: p.danger),
                   ),
                 ),
@@ -209,6 +211,7 @@ class _ActionBar extends StatelessWidget {
       UnitAction.reopen,
       UnitAction.register,
       UnitAction.cancel,
+      UnitAction.trash,
     ];
     final shown = [
       for (final a in order)
@@ -373,10 +376,48 @@ Future<void> _runUnitAction(
       );
       if (data == null) return;
       await send(data);
+    case UnitAction.trash:
+      await trashUnitDocs(context, c, [doc]);
+      return;
     case UnitAction.nudge:
       return;
   }
   if (context.mounted) showInfo(context, l.uwQueued);
+}
+
+/// Hộp hoàn thành; `count` = số văn bản khi làm nhiều.
+Future<({String date, String result})?> askUnitComplete(
+  BuildContext context,
+  UnitWorkController c,
+  String today,
+  int count,
+) => showUnitDialog(
+  context,
+  c,
+  builder: (_) => _CompleteDialog(today: today, count: count),
+);
+
+/// Hộp giao việc / phân phối cho `count` văn bản: chỉ trả trường người dùng đã điền (`nguoi_chu_tri` luôn có khi giao việc, vì đổi bộ
+/// phận chủ trì thì người chủ trì cũ không còn hợp lệ).
+Future<Map<String, Object?>?> askUnitAssign(
+  BuildContext context,
+  UnitWorkController c,
+  UnitSnapshot snap,
+  UnitAction action,
+  String today,
+  int count,
+) async {
+  const blank = UnitDoc(UnitItem(kind: 'van_ban', id: '', version: 0, data: {}));
+  final data = await showUnitDialog<Map<String, Object?>>(
+    context,
+    c,
+    builder: (_) => _AssignDialog(doc: blank, snap: snap, action: action, today: today, count: count),
+  );
+  if (data == null) return null;
+  return {
+    for (final MapEntry(:key, :value) in data.entries)
+      if (key == 'nguoi_chu_tri' || !(value == null || value == '' || (value is List && value.isEmpty))) key: value,
+  };
 }
 
 /// Chọn ngày (`YYYY-MM-DD`) trong khoảng [first, +3 năm].
@@ -479,8 +520,9 @@ class _ProgressDialogState extends State<_ProgressDialog> {
 }
 
 class _CompleteDialog extends StatefulWidget {
-  const _CompleteDialog({required this.today});
+  const _CompleteDialog({required this.today, this.count});
   final String today;
+  final int? count;
 
   @override
   State<_CompleteDialog> createState() => _CompleteDialogState();
@@ -506,6 +548,7 @@ class _CompleteDialogState extends State<_CompleteDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (widget.count case final n?) ...[Text(l.uwBulkApplies(n)), const SizedBox(height: TsSpace.s3)],
             _DateField(
               label: l.uwFieldDoneOn,
               value: _date,
@@ -615,11 +658,14 @@ class _ExtensionDialogState extends State<_ExtensionDialog> {
 
 /// Giao việc (lãnh đạo), phân phối (văn thư: không hạn, không người), phân công trong bộ phận (trưởng bộ phận: chỉ người).
 class _AssignDialog extends StatefulWidget {
-  const _AssignDialog({required this.doc, required this.snap, required this.action, required this.today});
+  const _AssignDialog({required this.doc, required this.snap, required this.action, required this.today, this.count});
   final UnitDoc doc;
   final UnitSnapshot snap;
   final UnitAction action;
   final String today;
+
+  /// Số văn bản khi giao nhiều ([doc] rỗng).
+  final int? count;
 
   @override
   State<_AssignDialog> createState() => _AssignDialogState();
@@ -743,6 +789,7 @@ class _AssignDialogState extends State<_AssignDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.count case final n?) ...[Text(l.uwBulkAssignNote(n)), const SizedBox(height: TsSpace.s3)],
               if (!_delegate) ...[
                 DropdownButtonFormField<String>(
                   key: const ValueKey('unit-assign-dept'),
