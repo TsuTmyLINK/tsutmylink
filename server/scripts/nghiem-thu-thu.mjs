@@ -256,10 +256,13 @@ kiem((await mot(tb.vt, 'xoa_van_ban')) === 'ap' && (await thayRac(tuRac)) === 't
 const racVt = (await docGet(tb.vt, '/v1/thung-rac')).van_ban.find((x) => x.id === vbRac);
 kiem(racVt?.xoa_han === false && (await docGet(tb.cc, '/v1/thung-rac')).van_ban.length === 0, 'thùng rác: văn thư thấy, công chức không thấy');
 kiem((await mot(tb.vt, 'khoi_phuc_van_ban')) === 'ap' && (await thayRac(tuRac)) === 'ban_ghi', 'khôi phục ⇒ văn bản về lại máy công chức');
+const su = (await docGet(tb.cc, `/v1/lich-su?van_ban=${vbRac}`)).muc;
+kiem(su?.map((m) => m.lenh).join() === 'khoi_phuc_van_ban,xoa_van_ban,them_tep,tao_van_ban' && su[2].doi.tep[1] === 'rac.pdf', 'lịch sử sửa đủ bốn lần, mới nhất trước');
 await mot(tb.vt, 'xoa_van_ban');
 kiem((await mot(tb.vt, 'xoa_han_van_ban')) === 'khong_du_quyen' && (await mot(tb.ct, 'xoa_han_van_ban')) === 'ap', 'chỉ lãnh đạo xoá hẳn được');
+kiem((await docGet(tb.ct, `/v1/lich-su?van_ban=${vbRac}`)).loi === 'khong_tim_thay', 'xoá hẳn ⇒ lịch sử không còn');
 kiem((await mot(tb.ct, 'khoi_phuc_van_ban')) === 'khong_tim_thay' && (await taiTep(tb.ct, tepRac)).status === 404 && (await thayRac(tuRac)) === 'xoa', 'xoá hẳn ⇒ không khôi phục được, tệp 404, máy nhận xoa');
 kiem((await goi(`/thu/don-vi/${dv}`)).j.trang_thai.chuoi_toan_ven === true, 'chuỗi kiểm toán toàn vẹn sau thùng rác');
 
-console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A + VB1 mốc A (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A + VB1 mốc A (staging): ${soLoi} mục TRƯỢT`);
+console.log(soLoi === 0 ? '\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A + VB1 + VB2 mốc A (staging): ĐẠT' : `\nNGHIỆM THU TT1 + TT2 + TT4 mốc A + TT5 mốc A + TT6 mốc A + VB1 + VB2 mốc A (staging): ${soLoi} mục TRƯỢT`);
 process.exit(soLoi === 0 ? 0 : 1);
