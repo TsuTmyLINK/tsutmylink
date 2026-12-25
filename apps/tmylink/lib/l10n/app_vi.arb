@@ -1604,6 +1604,8 @@
   "registryBusy": "Đang tạo tệp...",
   "registryMissing": "Các ký tự sau không in được trong PDF, hiện thành ô vuông: {chars}. Tệp Excel vẫn giữ đủ.",
   "@registryMissing": {"placeholders": {"chars": {"type": "String"}}},
+  "registryMissingMore": "Và {n} ký tự khác.",
+  "@registryMissingMore": {"placeholders": {"n": {"type": "int"}}},
   "registryBlankIncoming": "Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.",
   "registryBlankOutgoing": "Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Người ký, Bản lưu, Số lượng bản, Ngày chuyển, Ký nhận để trống để ghi tay.",
   "registryExport": "Xuất Excel",

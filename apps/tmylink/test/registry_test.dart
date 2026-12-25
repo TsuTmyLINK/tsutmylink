@@ -206,6 +206,54 @@ void main() {
     }
   });
 
+  testWidgets('tệp xong đúng lúc hộp đang chạy hiệu ứng đóng ⇒ không lưu, không đóng nhầm trang bên dưới', (
+    tester,
+  ) async {
+    for (final ms in [1, 60, 140]) {
+      for (final byBarrier in [false, true]) {
+        final (p, _) = await _unit(tester);
+        final gate = p.docs.registryGate = Completer<void>();
+        await _tap(tester, _key('unit-registry-open'));
+        await tester.tap(_key('registry-export-pdf'));
+        await tester.pump();
+        if (byBarrier) {
+          await tester.tapAt(const Offset(5, 5));
+        } else {
+          await tester.tap(find.text('Huỷ'));
+        }
+        await tester.pump();
+        await tester.pump(Duration(milliseconds: ms));
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(p.tableFiles.saved, isEmpty, reason: '$ms ms');
+        expect(_key('unit-registry-open'), findsOneWidget, reason: '$ms ms');
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
+  testWidgets('mất quyền lúc đang chọn ngày ⇒ đóng cả hộp chọn ngày lẫn hộp xuất', (tester) async {
+    for (final revoke in [false, true]) {
+      final (_, e) = await _unit(tester);
+      await _tap(tester, _key('unit-registry-open'));
+      await _tap(tester, _key('registry-from'));
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      if (revoke) {
+        e
+          ..emit(UnitEventKind.revoked)
+          ..emit(UnitEventKind.stopped);
+      } else {
+        _demote(e);
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsNothing);
+      expect(_key('registry-export'), findsNothing);
+      expect(find.byType(Scaffold), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('đổi vai trò lúc hộp đang mở ⇒ hộp đóng, trang bên dưới còn nguyên', (tester) async {
     final (p, e) = await _unit(tester);
     await _tap(tester, _key('unit-registry-open'));

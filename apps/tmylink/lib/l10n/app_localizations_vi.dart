@@ -2667,6 +2667,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String registryMissingMore(int n) {
+    return 'Và $n ký tự khác.';
+  }
+
+  @override
   String get registryBlankIncoming =>
       'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.';
 

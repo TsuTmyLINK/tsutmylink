@@ -46,7 +46,7 @@ Bìa: tên cơ quan chủ quản trực tiếp, tên cơ quan/đơn vị, tên s
 - PDF dựng bằng `pdf-writer` + `subsetter` + `skrifa` (MIT/Apache-2.0, thuần Rust), nhúng đúng các chữ có dùng của phông Inter đã đóng gói trong app; không liên kết ngoài, không mã chạy,
   không ghi tên người hay tên máy vào siêu dữ liệu. Chữ tìm và chép được. Hàng dài hơn một trang cắt sang trang sau, không mất chữ. Ký tự phông không có (biểu tượng cảm xúc, chữ Hán, một số ký hiệu Word) in thành ô vuông
   và app liệt kê sau khi lưu; tệp Excel giữ đủ.
-- Hộp thoại đọc lại dữ liệu và quyền khi có thay đổi, và ngay trước khi lưu: bị thu hồi, đổi vai trò hoặc app khoá thì không ghi tệp.
+- Hộp thoại đọc lại dữ liệu và quyền khi có thay đổi; tệp mang dữ liệu lúc bấm nút, và quyền được kiểm lại ngay trước khi lưu: đã huỷ, bị thu hồi, đổi vai trò hoặc app khoá thì không ghi tệp.
 - Văn bản chưa có trên máy chủ không vào sổ; chọn lẫn cả hai chiều thì mỗi lần xuất một sổ. Cả hai trường hợp app nói rõ số lượng.
 - Ở chế độ Đơn vị, người dùng chỉ xuất được văn bản mình thấy; sổ của công chức vì vậy không phải sổ của cả đơn vị. App chỉ hiện mục này cho văn thư và
   lãnh đạo xem cả đơn vị (không có danh sách bộ phận phụ trách).

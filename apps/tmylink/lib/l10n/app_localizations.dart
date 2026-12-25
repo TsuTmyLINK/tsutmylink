@@ -4672,6 +4672,12 @@ abstract class AppLocalizations {
   /// **'Các ký tự sau không in được trong PDF, hiện thành ô vuông: {chars}. Tệp Excel vẫn giữ đủ.'**
   String registryMissing(String chars);
 
+  /// No description provided for @registryMissingMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Và {n} ký tự khác.'**
+  String registryMissingMore(int n);
+
   /// No description provided for @registryBlankIncoming.
   ///
   /// In vi, this message translates to:

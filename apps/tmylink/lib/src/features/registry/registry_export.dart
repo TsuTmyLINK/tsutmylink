@@ -58,15 +58,23 @@ Future<void> exportRegistryBook(
   final done = await (show == null ? showDialog<RegistrySaved>(context: context, builder: dialog) : show(dialog));
   if (done == null || !context.mounted) return;
   if (done.missing.isEmpty) return showInfo(context, l.registryDone);
+  final more = done.missing.length - _missingShown;
   await showDialog<void>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(l.registryDone),
-      content: Text(l.registryMissing(done.missing.take(20).join(' '))), // l10n-ok
+      content: Text(
+        [
+          l.registryMissing(done.missing.take(_missingShown).join(' ')),
+          if (more > 0) l.registryMissingMore(more),
+        ].join(' '),
+      ),
       actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(l.uwClose))],
     ),
   );
 }
+
+const _missingShown = 20;
 
 Future<Uint8List> _font(String weight) async =>
     Uint8List.sublistView(await rootBundle.load('assets/fonts/Inter-$weight.ttf'));
@@ -117,16 +125,23 @@ class _RegistryDialogState extends State<RegistryDialog> {
   DocDirection get _other => _direction == DocDirection.incoming ? DocDirection.outgoing : DocDirection.incoming;
 
   void _changed() {
-    if (!mounted) return;
+    if (!_open) return;
     final data = widget.read();
     // Không còn được xuất ⇒ đóng hộp; tệp đang dựng dở bị bỏ.
     if (data == null) return _close();
     setState(() => _data = data);
   }
 
+  /// Hộp còn trong ngăn trang. `mounted` chưa đủ: vẫn đúng trong lúc hộp chạy hiệu ứng đóng.
+  bool get _open => mounted && (ModalRoute.of(context)?.isActive ?? false);
+
   void _close() {
     final route = ModalRoute.of(context);
-    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+    if (route == null || !route.isActive) return;
+    // Gỡ cả hộp chọn ngày đang mở phía trên.
+    route.navigator
+      ?..popUntil((r) => r == route)
+      ..removeRoute(route);
   }
 
   int _count(DocDirection d) => _data?.rows[d]?.length ?? 0;
@@ -157,14 +172,14 @@ class _RegistryDialogState extends State<RegistryDialog> {
         out = RegistryPdf(bytes: await scope.documents.exportRegistry(rows, o), missing: const []);
       }
       // Đã đóng hộp, app đã khoá, hoặc hết quyền trong lúc dựng ⇒ không ghi bản rõ ra đĩa.
-      if (!mounted || scope.lock.locked || widget.read() == null) return;
+      if (!_open || scope.lock.locked || widget.read() == null) return;
       final dir = o.direction == DocDirection.outgoing ? 'di' : 'den'; // l10n-ok - tên tệp ASCII
       final saved = await scope.platform.tableFiles.save(
         suggestedName: 'so-dang-ky-van-ban-$dir-${civilDate(widget.today)}.${pdf ? 'pdf' : 'xlsx'}', // l10n-ok
         mimeType: pdf ? pdfMime : xlsxMime,
         bytes: out.bytes,
       );
-      if (saved && mounted) Navigator.of(context).pop((missing: out.missing));
+      if (saved && mounted && _open) Navigator.of(context).pop((missing: out.missing));
     } on Object catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
