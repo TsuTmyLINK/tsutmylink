@@ -5251,7 +5251,7 @@ abstract class AppLocalizations {
   /// No description provided for @upConfirmSlow.
   ///
   /// In vi, this message translates to:
-  /// **'Máy chủ nhận tối đa 3.000 thay đổi mỗi ngày từ một máy, nên lần này sẽ gửi trong nhiều ngày. Việc bạn làm sau đó trên máy này cũng phải chờ tới lượt. Nên chọn từng phần không quá 2.500 văn bản, mỗi ngày một phần.'**
+  /// **'Máy chủ nhận tối đa 3.000 thay đổi mỗi ngày từ một máy và 5.000 từ cả đơn vị, nên lần này sẽ gửi trong nhiều ngày. Việc bạn làm sau đó trên máy này cũng phải chờ tới lượt. Nên chỉ một máy đưa sổ cũ lên, mỗi ngày một phần không quá 2.500 văn bản.'**
   String get upConfirmSlow;
 
   /// No description provided for @upQueued.

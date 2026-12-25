@@ -185,7 +185,7 @@ describe('sao lưu theo luồng (TT8)', () => {
     expect(ban.bang['bo_phan']?.dong.every((d) => d[cot] === 'Đổi giữa chừng')).toBe(true);
   });
 
-  it('tệp cụt, chưa giải mã, thừa dữ liệu ⇒ từ chối có lý do; DO sạch và nạp lại được bản đúng', async () => {
+  it('tệp cụt, chưa giải mã, thừa dữ liệu ⇒ từ chối có lý do, không bao giờ coi là đã nạp xong; gửi lại bản đúng thì được', async () => {
     const dv = await taoDonViGia();
     await lenh(dv.tb.van_thu, { loai: 'tao_van_ban', id: uuid7(), du_lieu: VB });
     const k = await saoLuu(dv.don_vi);
@@ -198,9 +198,10 @@ describe('sao lưu theo luồng (TT8)', () => {
       ['thừa', thua],
     ] as const) {
       expect(await napGoi(dich, b, k.bam, dv.don_vi), ten).toMatch(/^NAP: /);
-      expect(await runInDurableObject(dich, (o: DonVi) => o.trangThai()), ten).toMatchObject({ seq: 0, so_nhat_ky: 0 });
+      expect(await runInDurableObject(dich, (_o: DonVi, st) => st.storage.sql.exec("SELECT khoa FROM _meta WHERE khoa IN ('nap_xong', 'do_ten')").toArray()), ten).toEqual([]);
     }
     expect(await napGoi(dich, gz, k.bam, dv.don_vi)).toBe('dat');
+    expect(await runInDurableObject(dich, (o: DonVi) => o.trangThai())).toMatchObject({ bam_du_lieu: k.bam, chuoi_toan_ven: true });
   });
 
   it('tải R2 nhiều phần: 20 MiB ra đúng nội dung; không duyệt ⇒ không có đối tượng', async () => {

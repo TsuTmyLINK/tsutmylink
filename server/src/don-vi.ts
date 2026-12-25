@@ -163,7 +163,11 @@ const KHOI_NAP_KY_TU = 2_000_000;
 const HAN_NAP_MS = 3 * 24 * 3600 * 1000;
 // Mỗi ngày (UTC) một lần khôi phục ghi tối đa chừng này dòng rồi dừng, hôm sau gửi lại đúng tệp đó thì nạp tiếp (ADR-0026).
 const TRAN_NAP_NGAY = 40_000;
-const META_NAP = "'nap_han', 'nap_bam', 'nap_vi_tri', 'nap_ngay', 'nap_ghi'";
+// Dấu của lần nạp đang dở. `nap_ngay`, `nap_ghi` (số dòng đã ghi trong ngày) KHÔNG xoá cùng: hỏng rồi nạp lại trong ngày vẫn tính vào một trần.
+// `nap_bam` + `nap_xong` (seq lúc chốt) ở lại sau khi nạp xong: bản đó còn nguyên thì lần sau dùng luôn, không nạp lại.
+const META_NAP = "'nap_han', 'nap_vi_tri'";
+// Lỗi của đường truyền hay hạ tầng, không phải của nội dung ⇒ giữ phần đã nạp để gửi lại nạp tiếp (băm toàn bộ dữ liệu vẫn được kiểm lúc chốt).
+const loiTam = (e: unknown): boolean => !(e instanceof Error) || !e.message.startsWith('NAP:') || /^NAP: (bản sao lưu bị cụt|không giải nén được)/.test(e.message);
 const NGAY_MS = 24 * 3600 * 1000;
 // Khoảng nhảy của seq và version mỗi lần khôi phục (`apAnNinh`).
 const BIEN_THE_HE = 1_000_000;
@@ -439,7 +443,7 @@ export class DonVi extends DurableObject<Env> {
 
   // DO vừa được định tuyến (khôi phục xong): Alarm có thể đã nổ trước lúc chuyển và đánh dấu thôi lịch ⇒ bỏ dấu, đặt lại lịch.
   async batLich(): Promise<void> {
-    this.sql.exec("DELETE FROM _meta WHERE khoa = 'thoi_sao_luu'");
+    this.sql.exec("DELETE FROM _meta WHERE khoa IN ('thoi_sao_luu', 'nap_xong')");
     await this.datLich(true);
   }
 
@@ -2311,7 +2315,7 @@ export class DonVi extends DurableObject<Env> {
   // ---------- khôi phục: giữ trạng thái an ninh HIỆN TẠI (rà độc lập PR #137) ----------
 
   // Trước khi đọc `anNinh`: ngừng nhận ghi và đóng mọi kết nối, để lệnh hạ quyền hay văn bản gửi vào lúc đang chuyển không mất theo DO này. App nối
-  // lại, gặp `503` thì chờ, rồi vào DO mới và nhận `410`. `luot`: tên DO đích. `false` ⇒ lượt khác đang chuyển hoặc đã chuyển xong.
+  // lại, gặp `503` thì chờ, rồi vào DO mới và nhận `410`. `luot`: mã riêng của lượt chuyển. `false` ⇒ lượt khác đang chuyển hoặc đã chuyển xong.
   async niemPhong(luot: string): Promise<boolean> {
     await this.moLaiNeuDuocTro();
     const np = this.docNiemPhong();
@@ -2355,6 +2359,8 @@ export class DonVi extends DurableObject<Env> {
   // nó là bản khôi phục cũ hơn). Không biết ⇒ đóng: việc hạ quyền sau mốc sao lưu có thể đã mất dấu, quản trị xem lại từng người khi cấp mã mới.
   apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number } {
     return this.ctx.storage.transactionSync(() => {
+      // Chỉ áp vào bản vừa nạp còn nguyên: lời gọi tới muộn, khi lượt khác đã chuyển đơn vị sang đây, không được đè quyền và việc mới.
+      if (this.metaSo('nap_xong') !== this.seqHienTai()) throw new Error('bản khôi phục đã có thay đổi');
       // Thế hệ mới: nâng bộ đếm seq VÀ điểm nén lên trên mọi con trỏ thiết bị đang giữ ⇒ con trỏ cũ nhận `410` và tải lại ảnh chụp. Nếu đếm tiếp
       // từ mốc sao lưu, seq mới đuổi kịp con trỏ cũ rồi thiết bị lặng lẽ bỏ sót thay đổi. Biên phủ thay đổi lọt vào DO cũ ngay trước khi chuyển.
       const moc = Math.max(this.seqHienTai(), cu.seq) + BIEN_THE_HE;
@@ -2383,6 +2389,8 @@ export class DonVi extends DurableObject<Env> {
         this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
         if (!daThuHoi.has(sv(truoc['id']))) soMay++;
       }
+      // Chuyển hỏng sau bước này thì lần sau vẫn dùng lại được bản đã nạp (áp lại trạng thái an ninh lúc đó).
+      this.ghiMeta('nap_xong', this.seqHienTai());
       return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong, so_may_can_ma: soMay };
     });
   }
@@ -2596,12 +2604,19 @@ export class DonVi extends DurableObject<Env> {
   }
 
   // Nạp bản sao lưu (đã giải mã age, còn nén gzip) vào DO RỖNG - không bao giờ ghi đè dữ liệu đang có. Đọc theo luồng nên không gói được trong
-  // một giao dịch: DO đích là tên mới, chưa được định tuyến; lỗi ở bất kỳ bước nào ⇒ xoá phần đã nạp, trở về DO rỗng.
+  // một giao dịch: DO đích là tên mới, chưa được định tuyến; nội dung sai ⇒ xoá phần đã nạp, trở về DO rỗng;
+  // lỗi đường truyền, hạ tầng ⇒ giữ để nạp tiếp, Alarm dọn nếu bỏ quên.
   // Hết phần ghi của ngày ⇒ dừng, giữ phần đã nạp và trả `NapDo`; gọi lại với ĐÚNG bản đó (cùng băm) thì đọc lại từ đầu, bỏ qua phần đã có, nạp tiếp.
   async nhapSaoLuu(luong: ReadableStream<Uint8Array>, bamKhai: string, donVi: string, doTen: string): Promise<TrangThai | NapDo> {
     if (this.dangNap) throw new Error('NAP: đang nạp bản này, chờ lượt kia xong');
+    const cungBan = this.metaChu('nap_bam') === bamKhai && this.tenDo() === doTen;
+    if (cungBan && this.metaSo('nap_xong') === this.seqHienTai()) {
+      await luong.cancel().catch(() => undefined);
+      return this.trangThai();
+    }
     const tiep = this.metaSo('nap_han') !== null && this.metaChu('nap_bam') === bamKhai;
-    if (!tiep && (this.seqHienTai() !== 0 || this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n > 0)) throw new Error('NAP: DO đích không rỗng');
+    // Đang dở bản khác: kiểm trước, vì bộ đếm seq có thể chưa được nạp.
+    if (!tiep && (this.metaSo('nap_vi_tri') !== null || this.seqHienTai() !== 0 || this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM don_vi').one().n > 0)) throw new Error('NAP: DO đích không rỗng');
     this.dangNap = true;
     try {
       this.ghiMeta('nap_han', Date.now() + HAN_NAP_MS);
@@ -2611,8 +2626,10 @@ export class DonVi extends DurableObject<Env> {
       this.ctx.storage.transactionSync(() => {
         this.chotNap(dau, bamKhai, doTen);
         this.sql.exec(`DELETE FROM _meta WHERE khoa IN (${META_NAP})`);
+        this.ghiMeta('nap_xong', this.seqHienTai());
       });
     } catch (e) {
+      if (loiTam(e)) throw e;
       // Dọn hỏng (vd. hết hạn mức ghi) ⇒ vẫn trả lỗi GỐC; Alarm đã đặt sẽ dọn lại.
       try {
         await this.boNapDo();
@@ -2632,7 +2649,7 @@ export class DonVi extends DurableObject<Env> {
     if (this.metaSo('nap_han') === null) return;
     this.ctx.storage.transactionSync(() => {
       dungLaiLuocDo(this.sql, LUOC_DO.length);
-      this.sql.exec(`DELETE FROM _meta WHERE khoa IN (${META_NAP}, 'sao_luu_ke', 'nhac_ke')`);
+      this.sql.exec(`DELETE FROM _meta WHERE khoa IN (${META_NAP}, 'nap_bam', 'sao_luu_ke', 'nhac_ke')`);
     });
     await this.ctx.storage.deleteAlarm();
   }
@@ -2643,7 +2660,7 @@ export class DonVi extends DurableObject<Env> {
     // Số dòng dữ liệu đã nằm trong DO từ lượt trước, số dòng đã đọc ở lượt này, số dòng ghi hôm nay.
     const daCo = tiep ? (this.metaSo('nap_vi_tri') ?? 0) : 0;
     let daDoc = 0;
-    let daGhi = tiep && this.metaSo('nap_ngay') === ngay ? (this.metaSo('nap_ghi') ?? 0) : 0;
+    let daGhi = this.metaSo('nap_ngay') === ngay ? (this.metaSo('nap_ghi') ?? 0) : 0;
     let dau: DauBan | null = null;
     let bam = new BamBan(0);
     let het = false;

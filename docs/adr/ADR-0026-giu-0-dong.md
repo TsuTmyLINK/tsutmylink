@@ -24,7 +24,8 @@ Trần cũ là 25.000 lệnh mỗi ngày mỗi máy, tức khoảng 250.000 dòn
 2. **Trần lệnh mỗi ngày**: 3.000 mỗi máy, 5.000 mỗi đơn vị (khoảng 40.000 dòng ghi). Vượt thì máy chủ trả `429`; app giữ hàng đợi, vẫn nhận việc mới và tự gửi tiếp.
 3. **Đưa sổ cũ lên** đi theo trần đó: 10.000 văn bản mất khoảng 4 ngày. Từ 2.500 văn bản một lần, app báo trước và khuyên chia phần.
 4. **Khôi phục chia nhiều ngày**: mỗi ngày nạp tối đa khoảng 40.000 dòng rồi dừng. Hôm sau gửi lại đúng tệp đó thì máy chủ nạp tiếp, không ghi lại phần đã có. Đơn vị chỉ
-   được chuyển khi đã nạp xong và khớp băm. Bản nạp dở bị xoá sau 3 ngày không ai gửi tiếp.
+   được chuyển khi đã nạp xong và khớp băm. Tệp đứt giữa chừng hay máy chủ lỗi thì phần đã nạp vẫn giữ. Nạp xong để xem trước rồi mới chuyển thì không phải nạp lại. Bản nạp dở
+   bị xoá sau 3 ngày không ai gửi tiếp.
 5. **Giới hạn theo địa chỉ mạng**: yêu cầu có phiên hợp lệ dùng ngăn đếm riêng 600 lần/phút; yêu cầu không có phiên, phiên sai hoặc hết hạn giữ 60 lần/phút; kích hoạt giữ
    10 lần/15 phút. Trước đây cả phòng chung một địa chỉ mạng dùng chung 60 lần/phút, 50 máy nối lại mất khoảng 2,5 phút.
 
