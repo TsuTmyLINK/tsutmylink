@@ -112,6 +112,32 @@ describe('diễn tập sự cố đơn vị', () => {
     for (const tb of Object.values(dv.tb)) expect((await dangNhap(thietBiGia(tb))).status).toBe(401);
   });
 
+  it('chuyển hỏng ngay sau khi áp quyền rồi chuyển lại ⇒ vẫn báo đủ số máy phải cấp mã; lời gọi tới muộn của lượt hỏng không mở lại quyền đã thu', async () => {
+    const dv = await taoDonViGia();
+    const ban = await saoLuuNgay(dv.don_vi);
+    const cu = stubDonVi(env, dv.don_vi);
+    const anhCu = await cu.anNinh();
+    await env.DB.prepare('UPDATE don_vi SET do_ten = ? WHERE id = ?').bind(`mat-${uuid7()}`, dv.don_vi).run();
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- gọi lại bằng apply với đúng đối tượng
+    const goc = DonVi.prototype.apAnNinh;
+    const hong = vi.spyOn(DonVi.prototype, 'apAnNinh').mockImplementationOnce(function (this: DonVi, ...x) {
+      goc.apply(this, x);
+      throw new Error('mất phản hồi');
+    });
+    try {
+      await expect(khoiPhuc(dv, ban)).rejects.toThrow('mất phản hồi');
+    } finally {
+      hong.mockRestore();
+    }
+    const doNap = await env.DB.prepare('SELECT do_ten FROM nap_do WHERE don_vi = ?').bind(dv.don_vi).first<string>('do_ten');
+    const moi = stubDonVi(env, doNap ?? '');
+    await runInDurableObject(moi, (o: DonVi) => {
+      o.nhanLuot('hai');
+      expect(() => o.apAnNinh(anhCu, 'mot')).toThrow('đã có thay đổi');
+    });
+    expect(await khoiPhuc(dv, ban)).toMatchObject({ do_ten: doNap, da_chuyen: true, thu_hoi_het: true, so_may_can_ma: 5 });
+  });
+
   it('lỗi khi đọc số liệu bản vừa nạp ⇒ đơn vị CHƯA bị chuyển; số liệu là của bản sao lưu, không lẫn dòng nhật ký lúc khôi phục', async () => {
     const dv = await taoDonViGia();
     const ban = await saoLuuNgay(dv.don_vi);

@@ -443,7 +443,7 @@ export class DonVi extends DurableObject<Env> {
 
   // DO vừa được định tuyến (khôi phục xong): Alarm có thể đã nổ trước lúc chuyển và đánh dấu thôi lịch ⇒ bỏ dấu, đặt lại lịch.
   async batLich(): Promise<void> {
-    this.sql.exec("DELETE FROM _meta WHERE khoa IN ('thoi_sao_luu', 'nap_xong')");
+    this.sql.exec("DELETE FROM _meta WHERE khoa IN ('thoi_sao_luu', 'nap_xong', 'nap_luot')");
     await this.datLich(true);
   }
 
@@ -2354,13 +2354,18 @@ export class DonVi extends DurableObject<Env> {
     };
   }
 
+  // Lượt chuyển nhận bản khôi phục này TRƯỚC khi đọc quyền ở DO cũ. Lời gọi `apAnNinh` tới muộn của lượt trước mang ảnh quyền cũ ⇒ bị từ chối.
+  nhanLuot(luot: string): void {
+    this.sql.exec("INSERT INTO _meta (khoa, gia_tri) VALUES ('nap_luot', ?) ON CONFLICT (khoa) DO UPDATE SET gia_tri = excluded.gia_tri", luot);
+  }
+
   // Áp trạng thái an ninh của DO cũ vào DO vừa nạp. Tài khoản chỉ có ở DO cũ (tạo sau mốc sao lưu) ⇒ trả về để người vận hành tạo lại.
   // Thiết bị nào DO cũ không ghi là đang hoạt động thì thu hồi: gồm máy đã thu hồi, và máy DO cũ không biết (DO cũ rỗng, mất một phần, hoặc chính
   // nó là bản khôi phục cũ hơn). Không biết ⇒ đóng: việc hạ quyền sau mốc sao lưu có thể đã mất dấu, quản trị xem lại từng người khi cấp mã mới.
-  apAnNinh(cu: ReturnType<DonVi['anNinh']>): { tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number } {
+  apAnNinh(cu: ReturnType<DonVi['anNinh']>, luot: string): { tai_khoan_thieu: string[]; thu_hoi_het: boolean; so_may_can_ma: number } {
     return this.ctx.storage.transactionSync(() => {
       // Chỉ áp vào bản vừa nạp còn nguyên: lời gọi tới muộn, khi lượt khác đã chuyển đơn vị sang đây, không được đè quyền và việc mới.
-      if (this.metaSo('nap_xong') !== this.seqHienTai()) throw new Error('bản khôi phục đã có thay đổi');
+      if (this.metaChu('nap_luot') !== luot || this.metaSo('nap_xong') !== this.seqHienTai()) throw new Error('bản khôi phục đã có thay đổi');
       // Thế hệ mới: nâng bộ đếm seq VÀ điểm nén lên trên mọi con trỏ thiết bị đang giữ ⇒ con trỏ cũ nhận `410` và tải lại ảnh chụp. Nếu đếm tiếp
       // từ mốc sao lưu, seq mới đuổi kịp con trỏ cũ rồi thiết bị lặng lẽ bỏ sót thay đổi. Biên phủ thay đổi lọt vào DO cũ ngay trước khi chuyển.
       const moc = Math.max(this.seqHienTai(), cu.seq) + BIEN_THE_HE;
@@ -2387,8 +2392,9 @@ export class DonVi extends DurableObject<Env> {
       for (const truoc of this.sql.exec<Dong>("SELECT * FROM thiet_bi WHERE trang_thai = 'hoat_dong'").toArray()) {
         if (conDung.has(sv(truoc['id']))) continue;
         this.suaBanGhi('thiet_bi', truoc, { trang_thai: 'thu_hoi' }, 'he_thong:khoi_phuc', 'khoi_phuc_an_ninh');
-        if (!daThuHoi.has(sv(truoc['id']))) soMay++;
       }
+      // Đếm từ nhật ký thay đổi chứ không đếm trong vòng trên: lần chuyển trước hỏng giữa chừng thì máy đã bị thu hồi từ lần đó.
+      for (const { id } of this.sql.exec<{ id: string }>("SELECT DISTINCT id FROM thay_doi WHERE loai_ban_ghi = 'thiet_bi' AND lenh = 'khoi_phuc_an_ninh'")) if (!daThuHoi.has(id)) soMay++;
       // Chuyển hỏng sau bước này thì lần sau vẫn dùng lại được bản đã nạp (áp lại trạng thái an ninh lúc đó).
       this.ghiMeta('nap_xong', this.seqHienTai());
       return { tai_khoan_thieu: thieu, thu_hoi_het: cu.rong, so_may_can_ma: soMay };

@@ -74,6 +74,7 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
 - **Hạn mức ghi**: khôi phục ghi lại mọi dòng của đơn vị. Gói miễn phí cho 100.000 dòng ghi/ngày, nên mỗi ngày một lần khôi phục nạp
   tối đa khoảng 40.000 dòng rồi trả `dang_do` kèm `tiep_luc` (07:00 giờ Việt Nam hôm sau). Từ lúc đó gửi lại ĐÚNG tệp cũ, cùng băm, để nạp tiếp; lặp tới khi xong. Đơn vị không bị động
   tới cho tới lần cuối. Để quá 3 ngày không gửi tiếp thì phần dở bị xoá, làm lại từ đầu. Tệp gửi bị đứt thì gửi lại, phần đã nạp vẫn giữ.
+  Gửi lại nhiều lần vẫn cùng một lỗi máy chủ: ngừng gửi 3 ngày thì phần dở tự xoá, hoặc dùng bản sao lưu của ngày khác.
   Nạp thử trước (không chuyển) rồi gửi lại có chuyển thì dùng luôn bản đã nạp. Nên làm cuối tuần hoặc ngày đơn vị ít việc,
   và mỗi ngày chỉ một lần khôi phục (ADR-0026 mục 5). Khôi phục có chuyển: báo đơn vị tạm ngừng nhập, vì việc làm trong lúc chờ không có trong bản khôi phục.
 - Bản sao lưu của lược đồ CŨ hơn máy chủ nạp được: DO mới dựng đúng lược đồ đó, nạp, kiểm băm, rồi nâng. Bản của lược đồ MỚI hơn máy chủ bị từ chối

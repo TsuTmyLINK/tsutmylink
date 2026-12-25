@@ -207,7 +207,7 @@ describe('khôi phục chia nhiều ngày', () => {
     const con = () => env.DB.prepare('SELECT count(*) AS n FROM nap_do WHERE don_vi = ?').bind(b.don_vi).first('n');
     expect(await con()).toBe(0);
     // Lời gọi tới muộn của một lượt cũ không đè được lên đơn vị đang chạy.
-    await expect(runInDurableObject(stub(l1.do_ten), (x: DonVi) => x.apAnNinh(x.anNinh()))).rejects.toThrow('đã có thay đổi');
+    await expect(runInDurableObject(stub(l1.do_ten), (x: DonVi) => x.apAnNinh(x.anNinh(), 'muon'))).rejects.toThrow('đã có thay đổi');
     // Dấu sót lại trỏ tới DO đơn vị đang dùng ⇒ lần khôi phục sau nạp vào nơi mới.
     await env.DB.prepare('INSERT INTO nap_do (don_vi, bam, do_ten, luc) VALUES (?, ?, ?, 0)').bind(b.don_vi, b.bam, l1.do_ten).run();
     tran = 1e9;
