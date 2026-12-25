@@ -66,7 +66,7 @@ khi tính năng này được bật.
 
 Mẫu trên hứa vài việc hệ thống **chưa làm được** ở ngày soạn. Không ký khi còn dòng chưa đánh dấu:
 
-- [ ] Xuất dữ liệu trao cho đơn vị và xoá trọn một đơn vị khi chấm dứt (Điều 5)
+- [x] Xuất dữ liệu trao cho đơn vị và xoá trọn một đơn vị khi chấm dứt (Điều 5): `API-HA-TANG.md` mục 5a, biên bản `MAU-BIEN-BAN-XOA-DU-LIEU.md`
 - [x] Xoá tài khoản cán bộ đã nghỉ: bỏ họ tên khỏi dữ liệu đang dùng (Điều 2 khoản 5) - trang quản trị, nút Xoá sau khi khoá
 - [x] Kho cũ sau khi khôi phục tự xoá sạch sau 30 ngày (mất hẳn khỏi hạ tầng sau tối đa khoảng 60 ngày)
 - [ ] Máy chủ production đã nghiệm thu bằng đơn vị giả: tạo đơn vị, tệp đính kèm, sao lưu rồi khôi phục (khoá đã sinh 25/12/2026)

@@ -63,8 +63,8 @@ cat "$T/khoa-cong-khai.txt"; rm -r "$T"
   khoá kế tiếp, nghĩa là phải giữ khoá riêng dự phòng ở đâu đó ngoài secret của Worker. Cách làm 👤: lúc dựng sinh HAI khoá, khoá đang dùng
   vào `secret put`, khoá dự phòng ống thẳng vào `age -p` thành tệp `.age` cất ngoài máy (`SECURITY_BASELINE.md` mục 12.2); `KHOA_CONG_KHAI` và app
   ghim cả hai. Không có nó thì mất/lộ khoá là phải phát hành app mới và người dùng không cập nhật sẽ kẹt bản cũ.
-- Trước khi bật `ADMIN_DEPLOY_ENABLED`: thêm người duyệt vào Environment `production` trên GitHub (25/12/2026 chưa có). CI deploy Worker ký rồi mới
-  tới Worker quản trị.
+- `ADMIN_DEPLOY_ENABLED` đã bật từ 25/12/2026, Environment `production` trên GitHub CHƯA có người duyệt: phải thêm trước khi đặt khoá ký production và
+  trước đơn vị thật đầu tiên. CI deploy Worker ký rồi mới tới Worker quản trị.
 
 ## 4. Xoay khoá
 
