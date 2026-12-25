@@ -69,7 +69,8 @@ Nguyên tắc: không bao giờ ghi đè DO đang có dữ liệu; nạp vào DO
   có bản sao lưu đạt trong 2 ngày gần nhất với `seq` không thấp hơn DO sắp xoá. Không đủ thì giữ và hỏi lại mỗi ngày.
   Việc rơi giữa mốc sao lưu và lúc chuyển (kể cả nhật ký kiểm toán đoạn đó) chỉ còn ở DO cũ: cần giữ lâu hơn thì phải đối chiếu, xuất ra trong 30 ngày này.
 - Quay lui D1 (Time Travel) thì kiểm `don_vi.do_ten` của MỌI đơn vị ngay sau đó: tên đúng là `do_ten` ở dòng `don_vi.khoi_phuc` MỚI NHẤT
-  có `da_chuyen: true` trong nhật ký trang quản trị; không có dòng nào thì tên DO chính là mã đơn vị. Trỏ về DO đã tự xoá thì
+  có `da_chuyen: true` trong nhật ký trang quản trị; không có dòng nào thì tên DO chính là mã đơn vị.
+  Có dòng `ket_qua: chua_ro` mới hơn thì đối chiếu `seq` của hai DO trước khi trỏ (DO đúng có `seq` cao hơn). Trỏ về DO đã tự xoá thì
   app nhận `tam_ngung` (không mất bản đệm), trỏ lại DO đúng là chạy tiếp.
 - DO bị bỏ từ trước bản này không có lịch nên không tự xoá (chỉ có ở staging).
 
