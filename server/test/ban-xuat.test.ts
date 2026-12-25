@@ -199,6 +199,7 @@ describe('bản xuất trao đơn vị', () => {
     expect(oCsv('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
     expect(oCsv('a,b\n"c"')).toBe('"a,b\n""c"""');
     expect(oCsv('abc;=HYPERLINK(1)\n @x')).toBe(`"abc;'=HYPERLINK(1)\n '@x"`);
+    expect(oCsv('abc;"=1+1;x')).toBe(`"abc;""'=1+1;x"`);
     expect(oCsv('12-BC;a+b')).toBe('12-BC;a+b');
     expect(oCsv(-5)).toBe('-5');
     expect(oCsv(null)).toBe('');
