@@ -27,10 +27,12 @@ Future<void> _pump(
   bool nudges = false,
   bool files = false,
   bool trash = false,
+  bool history = false,
 }) async {
   final u = unitPlatform(role: role);
   if (nudges) seedUnitNudges(u.engine);
   if (files) seedUnitFiles(u.engine);
+  if (history) u.engine.historyList = unitHistorySample();
   if (trash) {
     u.engine.trashList = [
       for (final (n, number, summary) in const [
@@ -88,6 +90,27 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('unit-pick-all')));
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/don-vi-chon-nhieu-$name-sang.png'));
+    });
+
+    testWidgets('golden đơn vị - lịch sử sửa $name (sáng)', (tester) async {
+      await _pump(tester, role: 'lanh_dao', size: size, history: true);
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-overdue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
+      await tester.pumpAndSettle();
+      final open = find.byKey(const ValueKey('unit-history-open'));
+      await tester.scrollUntilVisible(
+        open,
+        200,
+        scrollable: find
+            .descendant(of: find.byKey(ValueKey('unit-detail-${unitDocId(1)}')), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/don-vi-lich-su-$name-sang.png'));
     });
 
     testWidgets('golden đơn vị - thùng rác $name (sáng)', (tester) async {

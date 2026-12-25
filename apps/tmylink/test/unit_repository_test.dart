@@ -99,6 +99,9 @@ final class _Engine implements UnitEngine {
   Future<UnitTrash> trash() async => const UnitTrash(docs: [], more: false);
 
   @override
+  Future<UnitHistory> history(String document, int? before) async => const UnitHistory(edits: [], more: false);
+
+  @override
   Future<bool> mergePending(String key, String dataJson) async => pendingList.any((c) => c.key == key);
 
   @override

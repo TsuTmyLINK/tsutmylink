@@ -15,6 +15,7 @@ import 'unit_attachments.dart';
 import 'unit_bulk.dart';
 import 'unit_doc_form.dart';
 import 'unit_documents.dart';
+import 'unit_history.dart';
 import 'unit_nudge.dart';
 import 'unit_sensitive.dart';
 import 'unit_status.dart';
@@ -138,6 +139,16 @@ class UnitDocDetail extends StatelessWidget {
                     ),
                   ),
               ],
+              if (UnitPermissions.canSeeHistory(snap.me, doc))
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const ValueKey('unit-history-open'),
+                    onPressed: () => openUnitHistory(context, UnitWorkScope.of(context), doc.id),
+                    icon: const Icon(Icons.history),
+                    label: Text(l.uwHistTitle),
+                  ),
+                ),
             ],
           ),
         ),

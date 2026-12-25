@@ -831,6 +831,19 @@ abstract final class UnitPermissions {
   /// Có thao tác nhiều nào cho vai trò này không (hiện nút "Chọn nhiều").
   static bool hasBulk(UnitRole role) => role != UnitRole.admin && role != UnitRole.unknown;
 
+  /// Được xem lịch sử sửa (`quyen.json` `xem.lich_su`): như văn bản, trừ người chỉ được chia sẻ để xem.
+  static bool canSeeHistory(UnitPerson me, UnitDoc d) {
+    if (d.item.localOnly) return false;
+    final handles = d.leadPerson == me.id || d.supportPeople.contains(me.id);
+    return switch (me.role) {
+      UnitRole.clerk => true,
+      UnitRole.leader => _leaderScope(me, d),
+      UnitRole.deptHead => handles || (me.dept != null && d.touchesDept(me.dept!)),
+      UnitRole.officer => handles,
+      _ => false,
+    };
+  }
+
   /// Được xem thùng rác (`quyen.json` `khoi_phuc_van_ban`).
   static bool canSeeTrash(UnitRole role) => role == UnitRole.clerk || role == UnitRole.leader;
 

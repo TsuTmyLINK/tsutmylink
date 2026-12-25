@@ -242,6 +242,41 @@ pub struct UnitTrash {
     pub more: bool,
 }
 
+/// Một trường đổi trong một lần sửa; giá trị trống ⇒ danh sách rỗng, danh sách ⇒ từng mã.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitFieldChange {
+    /// Tên trường ở máy chủ (`han_xu_ly`...).
+    pub field: String,
+    /// Giá trị trước.
+    pub before: Vec<String>,
+    /// Giá trị sau.
+    pub after: Vec<String>,
+}
+
+/// Một lần sửa văn bản.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitEdit {
+    /// Phiên bản sau lần sửa.
+    pub version: i64,
+    /// Lúc sửa (mili-giây Unix).
+    pub at_ms: i64,
+    /// Tài khoản đã sửa.
+    pub by: String,
+    /// Loại lệnh.
+    pub action: String,
+    /// Các trường đổi.
+    pub changes: Vec<UnitFieldChange>,
+}
+
+/// Một trang lịch sử sửa, mới nhất trước.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitHistory {
+    /// Các lần sửa.
+    pub edits: Vec<UnitEdit>,
+    /// Còn lần sửa cũ hơn.
+    pub more: bool,
+}
+
 /// Lệnh bị máy chủ từ chối.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnitFailedCommand {
@@ -696,6 +731,33 @@ impl UnitSync {
                     deleted_at_ms: d.xoa_luc,
                     deleted_by: d.nguoi_xoa,
                     can_purge: d.xoa_han,
+                })
+                .collect(),
+            more: r.con_nua,
+        })
+    }
+
+    /// Lịch sử sửa một văn bản, hỏi thẳng máy chủ (cần mạng); `before` ⇒ trang kế (phiên bản nhỏ hơn). Không lưu gì trên máy.
+    pub async fn history(&self, document: String, before: Option<i64>) -> ApiResult<UnitHistory> {
+        let r = self.dk.lich_su(&document, before).await?;
+        Ok(UnitHistory {
+            edits: r
+                .muc
+                .into_iter()
+                .map(|m| UnitEdit {
+                    version: m.version,
+                    at_ms: m.luc,
+                    by: m.nguoi,
+                    action: m.lenh,
+                    changes: m
+                        .doi
+                        .into_iter()
+                        .map(|d| UnitFieldChange {
+                            field: d.truong,
+                            before: d.cu,
+                            after: d.moi,
+                        })
+                        .collect(),
                 })
                 .collect(),
             more: r.con_nua,

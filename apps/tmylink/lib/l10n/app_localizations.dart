@@ -4516,6 +4516,84 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Đã chuyển văn bản vào thùng rác.} other{Đã chuyển {count} văn bản vào thùng rác.}}'**
   String uwTrashed(int count);
 
+  /// No description provided for @uwFieldShared.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ cho'**
+  String get uwFieldShared;
+
+  /// No description provided for @uwFieldState.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạng thái'**
+  String get uwFieldState;
+
+  /// No description provided for @uwHistTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử sửa'**
+  String get uwHistTitle;
+
+  /// No description provided for @uwHistNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới nhất ở trên. Danh sách lấy từ máy chủ đơn vị, không lưu trên máy này.'**
+  String get uwHistNote;
+
+  /// No description provided for @uwHistEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có lần sửa nào được ghi lại.'**
+  String get uwHistEmpty;
+
+  /// No description provided for @uwHistFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lấy được lịch sử sửa'**
+  String get uwHistFailed;
+
+  /// No description provided for @uwHistMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem các lần sửa cũ hơn'**
+  String get uwHistMore;
+
+  /// No description provided for @uwHistEmptyValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'(trống)'**
+  String get uwHistEmptyValue;
+
+  /// No description provided for @uwHistGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'(không còn trong danh bạ)'**
+  String get uwHistGone;
+
+  /// No description provided for @uwHistFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp'**
+  String get uwHistFile;
+
+  /// No description provided for @uwHistFileAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đính kèm tệp'**
+  String get uwHistFileAdded;
+
+  /// No description provided for @uwHistExtUntil.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn đề nghị'**
+  String get uwHistExtUntil;
+
+  /// No description provided for @uwHistExtReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do gia hạn'**
+  String get uwHistExtReason;
+
   /// No description provided for @uwTrashTitle.
   ///
   /// In vi, this message translates to:

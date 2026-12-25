@@ -1181,7 +1181,8 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 - [x] ADR-0024, THREAT_MODEL T71 trước mã (25/12/2026)
 - [x] Mốc A - máy chủ: bảng `lich_su` (lược đồ V9) ghi cùng giao dịch với mỗi lần đổi, `GET /v1/lich-su`, xoá hẳn thì xoá theo; `lich-su.test.ts`, `xam-nhap.test.ts`
-- [ ] Mốc B - app: xem lịch sử ở chi tiết văn bản (ai, lúc nào, trường nào, cũ và mới), chỉ khi có mạng, không lưu vào máy
+- [x] Mốc B - app: xem lịch sử ở chi tiết văn bản (ai, lúc nào, trường nào, cũ và mới), chỉ khi có mạng, không lưu vào máy; `unit_history_test.dart`,
+      bài máy chủ thật `thung_rac_giua_hai_may`; kèm sửa ba khe nhỏ của thùng rác do rà PR #186 nêu
 - [ ] Nghiệm thu staging
 
 **Nghiệm thu**: test máy chủ + giao diện; xoá hẳn văn bản thì mất cả lịch sử. **Mô hình**: Opus → Sonnet

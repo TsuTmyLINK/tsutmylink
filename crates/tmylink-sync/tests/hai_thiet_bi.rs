@@ -1077,6 +1077,19 @@ async fn thung_rac_giua_hai_may() {
         "công chức không khôi phục được gì ⇒ rỗng"
     );
 
+    // Lịch sử (VB2): văn bản ở thùng rác thì không đọc được; văn bản đang dùng thì đủ.
+    assert!(a.dk.lich_su(&vb[0], None).await.is_err());
+    let su = b.dk.lich_su(&vb[2], None).await.unwrap();
+    assert_eq!(
+        (
+            su.muc.len(),
+            su.con_nua,
+            su.muc[0].lenh.as_str(),
+            su.muc[0].nguoi.as_str()
+        ),
+        (1, false, "tao_van_ban", ld.as_str())
+    );
+
     // Khôi phục một, xoá hẳn một.
     let ver = |id: &str| rac.van_ban.iter().find(|v| v.id == id).unwrap().version;
     a.dk.them_nhieu_lenh(lo("khoi_phuc_van_ban", &[(vb[0].clone(), ver(&vb[0]))]))
@@ -1098,6 +1111,30 @@ async fn thung_rac_giua_hai_may() {
     for t in [&mut a, &mut b] {
         t.cho(CHO_BUOC, |t| t.version(&vb[2]) > truoc[0].1).await;
     }
+    a.dk.them_lenh(
+        "giao_viec",
+        Some(&vb[2]),
+        Some(a.version(&vb[2])),
+        obj(json!({"han_xu_ly": "2099-01-05", "nguoi_phoi_hop": [ld]})),
+    )
+    .unwrap();
+    a.cho(CHO_BUOC, het_hang).await;
+    let su = b.dk.lich_su(&vb[2], None).await.unwrap().muc;
+    let mut doi = su[0].doi.clone();
+    doi.sort_by(|x, y| x.truong.cmp(&y.truong));
+    let cap: Vec<_> = doi
+        .iter()
+        .map(|d| (d.truong.as_str(), d.cu.clone(), d.moi.clone()))
+        .collect();
+    assert_eq!(
+        cap,
+        [
+            ("han_xu_ly", vec![], vec!["2099-01-05".to_owned()]),
+            ("nguoi_phoi_hop", vec![], vec![ld.clone()])
+        ]
+    );
+    let truoc = b.dk.lich_su(&vb[2], Some(su[0].version)).await.unwrap().muc;
+    assert_eq!(truoc[0].lenh, "khoi_phuc_van_ban");
     for t in [a, b] {
         t.dung().await;
     }

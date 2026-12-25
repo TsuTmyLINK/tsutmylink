@@ -599,6 +599,86 @@ pub fn doc_thung_rac(than: &[u8]) -> KetQua<ThungRac, SaiThongDiep> {
     })
 }
 
+/// Một trường đổi trong một lần sửa. Giá trị đưa về danh sách chữ: trống ⇒ rỗng, số ⇒ chữ số, danh sách ⇒ từng mã.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TruongDoi {
+    /// Tên trường ở máy chủ.
+    pub truong: String,
+    /// Giá trị trước.
+    pub cu: Vec<String>,
+    /// Giá trị sau.
+    pub moi: Vec<String>,
+}
+
+/// Một lần sửa văn bản (`GET /v1/lich-su`). Chỉ để hiện, KHÔNG BAO GIỜ ghi vào bản đệm.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LanSua {
+    /// Phiên bản sau lần sửa.
+    pub version: i64,
+    /// Lúc sửa (mili-giây Unix).
+    pub luc: i64,
+    /// Tài khoản đã sửa.
+    pub nguoi: String,
+    /// Loại lệnh.
+    pub lenh: String,
+    /// Các trường đổi.
+    pub doi: Vec<TruongDoi>,
+}
+
+/// Một trang lịch sử, mới nhất trước.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LichSu {
+    /// Các lần sửa.
+    pub muc: Vec<LanSua>,
+    /// Còn lần sửa cũ hơn.
+    pub con_nua: bool,
+}
+
+fn gia_tri_chu(v: &Value) -> KetQua<Vec<String>, SaiThongDiep> {
+    let mot = |v: &Value| match v {
+        Value::String(s) => Ok(s.clone()),
+        Value::Number(n) => Ok(n.to_string()),
+        _ => Err(SaiThongDiep::Truong("doi")),
+    };
+    match v {
+        Value::Null => Ok(Vec::new()),
+        Value::String(s) if s.is_empty() => Ok(Vec::new()),
+        Value::Array(a) => a.iter().map(mot).collect(),
+        v => Ok(vec![mot(v)?]),
+    }
+}
+
+/// Đọc `GET /v1/lich-su`.
+pub fn doc_lich_su(than: &[u8]) -> KetQua<LichSu, SaiThongDiep> {
+    let o = doc_goc(than)?;
+    let mut muc = Vec::new();
+    for v in mang(&o, "muc")? {
+        let d = doi_tuong(v, "muc[]")?;
+        let mut doi = Vec::new();
+        for (truong, cap) in doi_tuong(d.get("doi").unwrap_or(&Value::Null), "doi")? {
+            let Some([cu, moi]) = cap.as_array().map(Vec::as_slice) else {
+                return Err(SaiThongDiep::Truong("doi"));
+            };
+            doi.push(TruongDoi {
+                truong: truong.clone(),
+                cu: gia_tri_chu(cu)?,
+                moi: gia_tri_chu(moi)?,
+            });
+        }
+        muc.push(LanSua {
+            version: so(d, "version")?,
+            luc: so(d, "luc")?,
+            nguoi: chuoi(d, "nguoi")?.to_owned(),
+            lenh: chuoi(d, "lenh")?.to_owned(),
+            doi,
+        });
+    }
+    Ok(LichSu {
+        muc,
+        con_nua: bool_(&o, "con_nua")?,
+    })
+}
+
 /// Đọc thân lỗi; không đọc được ⇒ `None` (bên gọi chỉ dựa vào mã HTTP).
 #[must_use]
 pub fn doc_loi(than: &[u8]) -> Option<ThanLoi> {

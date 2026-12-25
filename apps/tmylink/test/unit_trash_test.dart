@@ -1,5 +1,6 @@
 // VB1 (ADR-0023): xoá + hoàn tác, thùng rác, thao tác trên nhiều văn bản.
 
+import 'dart:async';
 import 'dart:convert';
 
 // ignore: deprecated_member_use
@@ -284,6 +285,41 @@ void main() {
     e.trashError = null;
     await _tap(tester, _key('unit-trash-retry'));
     expect(_key('unit-trash-${unitDocId(41)}'), findsOneWidget);
+  });
+
+  testWidgets('khôi phục lúc danh sách đang tải, lệnh xong trước khi danh sách cũ về ⇒ vẫn hỏi lại, dòng biến mất', (
+    tester,
+  ) async {
+    final e = await _pump(tester, trash: [_trashed(8)]);
+    await _tap(tester, _key('unit-trash-open'));
+    final gate = e.trashGate = Completer<void>();
+    await tester.tap(_key('unit-trash-reload'));
+    await tester.pump();
+    await tester.tap(_key('unit-restore-${unitDocId(8)}'));
+    await tester.pump();
+    await tester.pump();
+    expect(e.pendingList.single.action, 'khoi_phuc_van_ban');
+    e.trashList.clear();
+    _applyFirst(e);
+    await tester.pump();
+    e.trashGate = null;
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(_key('unit-restore-${unitDocId(8)}'), findsNothing);
+  });
+
+  testWidgets('đọc hàng gửi lỗi một lần ⇒ báo lỗi, Thử lại được chứ không đứng', (tester) async {
+    final e = await _pump(tester, trash: [_trashed(8)]);
+    await _tap(tester, _key('unit-trash-open'));
+    final calls = e.trashCalls;
+    e.pendingErrorOnce = const ApiError(code: 'db.sqlite', detail: '');
+    await tester.tap(_key('unit-trash-reload'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(e.trashCalls, calls);
+    await _tap(tester, _key('unit-trash-retry'));
+    expect(e.trashCalls, calls + 1);
+    expect(_key('unit-restore-${unitDocId(8)}'), findsOneWidget);
   });
 
   testWidgets('bị thu hồi lúc đang mở thùng rác ⇒ trang đóng, không còn chữ của đơn vị', (tester) async {

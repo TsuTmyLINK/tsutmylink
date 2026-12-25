@@ -26,6 +26,9 @@ abstract interface class UnitEngine {
 
   /// Thùng rác, hỏi thẳng máy chủ (cần mạng); không lưu gì trên máy.
   Future<rust.UnitTrash> trash();
+
+  /// Lịch sử sửa một văn bản, hỏi thẳng máy chủ (cần mạng); không lưu gì trên máy.
+  Future<rust.UnitHistory> history(String document, int? before);
   Future<bool> mergePending(String key, String dataJson);
   Future<List<rust.UnitCommand>> pending();
   Future<List<rust.UnitFailedCommand>> failed();
@@ -103,6 +106,8 @@ final class RustUnitEngine implements UnitEngine {
   Future<List<String>> enqueueAll(List<rust.UnitNewCommand> commands) => _s.enqueueAll(commands: commands);
   @override
   Future<rust.UnitTrash> trash() => _s.trash();
+  @override
+  Future<rust.UnitHistory> history(String document, int? before) => _s.history(document: document, before: before);
   @override
   Future<bool> mergePending(String key, String dataJson) => _s.mergePending(key: key, dataJson: dataJson);
   @override
@@ -681,6 +686,9 @@ final class UnitRepository extends ChangeNotifier {
 
   /// Danh sách thùng rác của đơn vị (cần mạng; lỗi `ApiError` `unit.*`).
   Future<rust.UnitTrash> trash() => _need().trash();
+
+  /// Các lần sửa một văn bản, mới nhất trước (cần mạng); `before` ⇒ trang kế.
+  Future<rust.UnitHistory> history(String document, {int? before}) => _need().history(document, before);
 
   /// Lệnh chờ gửi có hành động trong `actions`: khoá lệnh ⇒ mã bản ghi.
   Future<Map<String, String>> pendingOn(Set<String> actions) async => {

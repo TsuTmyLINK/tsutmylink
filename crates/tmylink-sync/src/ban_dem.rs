@@ -261,10 +261,12 @@ impl BanDem {
                         tom.cap_nhat += 1;
                     }
                 }
-                PhanTu::ThuHoi { kieu, id, .. } | PhanTu::Xoa { kieu, id, .. } => {
+                PhanTu::ThuHoi { kieu, id, seq } | PhanTu::Xoa { kieu, id, seq } => {
+                    // Văn bản: `seq` là của chính lần đổi làm mất quyền xem. Bản đang giữ mới hơn (khôi phục về bằng kết quả lệnh trước khi `thu_hoi` của
+                    // lần xoá tới) ⇒ thông điệp cũ, bỏ qua. Loại khác luôn xoá.
                     tom.xoa += tx.execute(
-                        "DELETE FROM ban_ghi WHERE kieu = ?1 AND id = ?2",
-                        [kieu.ten(), id],
+                        "DELETE FROM ban_ghi WHERE kieu = ?1 AND id = ?2 AND (kieu <> 'van_ban' OR seq <= ?3)",
+                        params![kieu.ten(), id, seq],
                     )?;
                 }
             }
