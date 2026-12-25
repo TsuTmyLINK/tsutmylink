@@ -124,7 +124,7 @@ Quyền theo `quyen.json`; ràng buộc dưới đây kiểm SAU quyền (thứ 
 - `tao_van_ban`, `xoa_van_ban`, `khoi_phuc_van_ban`: `doi` rỗng. Tệp: `tep` = `[null, tên]` khi thêm, `[tên, null]` khi xoá. Gia hạn: `gia_han` = `[null, "cho"]` kèm `han_de_nghi`,
   `ly_do` khi đề nghị; `["cho", "dong_y" | "tu_choi"]` khi duyệt, kèm `han_xu_ly` nếu hạn đổi.
 - Không thấy văn bản, hoặc văn bản ở thùng rác ⇒ `404 khong_tim_thay`. Chỉ thấy nhờ `chia_se` ⇒ `403 khong_du_quyen`.
-- Giữ 500 lần sửa gần nhất của mỗi văn bản. Xoá hẳn văn bản thì xoá cả lịch sử. Lần sửa trước lược đồ V9 không có trong lịch sử.
+- Giữ ít nhất 500 lần sửa gần nhất của mỗi văn bản. Xoá hẳn văn bản thì xoá cả lịch sử. Lần sửa trước lược đồ V9 không có trong lịch sử.
 
 ## 4. Đọc: thay đổi, ảnh chụp, WebSocket
 

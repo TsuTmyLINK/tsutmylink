@@ -37,6 +37,7 @@ import {
   type DongThungRac,
   TRANG_THUNG_RAC,
   type DongLichSu,
+  DOT_CAT_LICH_SU,
   GIU_LICH_SU,
   type KetQuaLichSu,
   TRANG_LICH_SU,
@@ -154,6 +155,7 @@ const HAN_NIEM_PHONG_MS = 5 * 60 * 1000;
 // Vượt trần NGÀY: app thử lại thưa hơn (giây).
 const CHO_TRAN_NGAY = 3600;
 const KHOI_BAN = 500;
+const KHOI_BAN_KY_TU = 2_000_000;
 const LAN_SAO_LUU = 5;
 // Nạp bản sao lưu: xả xuống SQLite khi đủ chừng này ký tự; quá hạn mà chưa chốt (DO khởi động lại giữa chừng) thì Alarm xoá phần dở.
 const KHOI_NAP_KY_TU = 2_000_000;
@@ -807,7 +809,8 @@ export class DonVi extends DurableObject<Env> {
   // Lịch sử sửa (ADR-0024): gọi trong cùng giao dịch với lần đổi văn bản, mỗi `version` một dòng.
   private ghiLichSu(id: string, version: number, nguoi: string, lenh: string, doi: Record<string, [GiaTri, GiaTri]>): void {
     this.sql.exec('INSERT INTO lich_su (van_ban, version, luc, nguoi, lenh, doi) VALUES (?, ?, ?, ?, ?, ?)', id, version, Date.now(), nguoi, lenh, JSON.stringify(doi));
-    this.sql.exec('DELETE FROM lich_su WHERE van_ban = ?1 AND version <= (SELECT version FROM lich_su WHERE van_ban = ?1 ORDER BY version DESC LIMIT 1 OFFSET ?2)', id, GIU_LICH_SU);
+    // Cắt theo đợt: lệnh cắt phải đọc qua mọi dòng còn giữ, chạy ở mỗi lần sửa thì tốn hạn mức đọc.
+    if (version % DOT_CAT_LICH_SU === 0) this.sql.exec('DELETE FROM lich_su WHERE van_ban = ?1 AND version <= (SELECT version FROM lich_su WHERE van_ban = ?1 ORDER BY version DESC LIMIT 1 OFFSET ?2)', id, GIU_LICH_SU);
   }
 
   // `GET /v1/lich-su`: mới nhất trước. Văn bản không thấy được (kể cả đang ở thùng rác) ⇒ như không tồn tại. Người CHỈ được chia sẻ để xem thì không đọc lịch sử:
@@ -2462,11 +2465,20 @@ export class DonVi extends DurableObject<Env> {
       let sau: SqlStorageValue[] = [];
       for (;;) {
         const loc = sau.length === 0 ? '' : `WHERE (${khoa.join(', ')}) > (${khoa.map(() => '?').join(', ')})`;
-        const dong = Array.from(this.sql.exec(`SELECT * FROM ${ten} ${loc} ORDER BY ${thuTu} LIMIT ${String(KHOI_BAN)}`, ...sau).raw());
-        const cuoi = dong.at(-1);
+        // Một dòng văn bản hay lịch sử có thể tới vài chục KB ⇒ khối dừng theo cỡ chữ, không chỉ theo số dòng.
+        const khoi: string[] = [];
+        let coChu = 0;
+        let cuoi: SqlStorageValue[] | undefined;
+        for (const d of this.sql.exec(`SELECT * FROM ${ten} ${loc} ORDER BY ${thuTu} LIMIT ${String(KHOI_BAN)}`, ...sau).raw()) {
+          const chu = dongO(d);
+          khoi.push(chu);
+          coChu += chu.length;
+          cuoi = d;
+          if (coChu >= KHOI_BAN_KY_TU) break;
+        }
         if (cuoi === undefined) break;
-        yield dong.map(dongO).join('');
-        if (dong.length < KHOI_BAN) break;
+        yield khoi.join('');
+        if (khoi.length < KHOI_BAN && coChu < KHOI_BAN_KY_TU) break;
         sau = viTri.map((v) => cuoi[v] ?? null);
       }
     }

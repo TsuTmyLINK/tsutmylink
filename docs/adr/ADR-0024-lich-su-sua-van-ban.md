@@ -6,7 +6,7 @@
 ## 1. Bối cảnh
 
 Nhiều người cùng sửa một văn bản: văn thư sửa sổ, lãnh đạo đổi hạn, trưởng bộ phận phân công lại. Khi có thắc mắc "ai đổi hạn, trước đó là ngày nào" thì chưa có chỗ xem.
-Hai nhật ký sẵn có không trả lời được: `thay_doi` chỉ ghi tên trường và bị nén sau 60 ngày; `nhat_ky` (kiểm toán) chỉ ghi băm, chỉ quản trị xem, và không xoá được.
+Hai nhật ký sẵn có không trả lời được: `thay_doi` chỉ ghi tên trường và bị nén sau 30 ngày; `nhat_ky` (kiểm toán) chỉ ghi băm, chỉ quản trị xem, và không xoá được.
 
 Kế hoạch cũ (10/12/2026) định ghi lịch sử trên từng máy. Từ khi có máy chủ, làm vậy thì mỗi máy có một lịch sử thiếu khác nhau.
 
@@ -17,13 +17,13 @@ Kế hoạch cũ (10/12/2026) định ghi lịch sử trên từng máy. Từ kh
 - Xem qua `GET /v1/lich-su`, chỉ khi có mạng, không lưu vào máy: máy bị mất thì không kéo theo toàn bộ nội dung cũ.
 - **Ai xem được**: người thấy văn bản, trừ người chỉ được chia sẻ để xem (điều kiện `xu_ly` của `quyen.json`). Giá trị cũ có thể là chữ đã sửa bỏ trước khi chia sẻ.
 - **Xoá hẳn văn bản thì xoá cả lịch sử** (ADR-0023). Kiểm toán vẫn giữ băm và tên hành động.
-- Giữ 500 lần sửa gần nhất của mỗi văn bản. Lịch sử nằm trong bản sao lưu.
+- Giữ ít nhất 500 lần sửa gần nhất của mỗi văn bản. Lịch sử nằm trong bản sao lưu.
 - Chế độ Trên máy không có lịch sử: chỉ một người dùng, và đồng bộ TsuLink của chế độ đó sắp gỡ (TT7 mốc B).
 
 ## 3. Phương án đã loại
 
 - **Thêm giá trị vào `nhat_ky`**: nhật ký kiểm toán không xoá được trong 12 tháng, nên chữ mật lỡ nhập sẽ không gỡ được.
-- **Thêm giá trị vào `thay_doi`**: bảng này bị nén sau 60 ngày và được đọc ở mọi lượt đồng bộ; thêm nội dung làm mọi máy chậm đi.
+- **Thêm giá trị vào `thay_doi`**: bảng này bị nén sau 30 ngày và được đọc ở mọi lượt đồng bộ; thêm nội dung làm mọi máy chậm đi.
 - **Đồng bộ lịch sử xuống máy**: tăng dữ liệu nằm ở máy, ít khi dùng tới.
 
 ## 4. Rủi ro còn lại

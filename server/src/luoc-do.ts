@@ -135,7 +135,7 @@ const V8: readonly string[] = [
   `CREATE INDEX thay_doi_xoa_han ON thay_doi (nguoi, luc) WHERE lenh = 'xoa_han_van_ban' AND loai_ban_ghi = 'van_ban'`,
 ];
 
-// V9 (VB2, ADR-0024): lịch sử sửa từng văn bản. `doi`: JSON {trường: [cũ, mới]}. Khác `thay_doi` (nén sau 60 ngày, không có giá trị) và `nhat_ky` (chỉ băm,
+// V9 (VB2, ADR-0024): lịch sử sửa từng văn bản. `doi`: JSON {trường: [cũ, mới]}. Khác `thay_doi` (nén sau 30 ngày, không có giá trị) và `nhat_ky` (chỉ băm,
 // không xoá được): bảng này có nội dung nên bị xoá cùng văn bản. WITHOUT ROWID: một lần sửa chỉ ghi thêm một dòng.
 const V9: readonly string[] = [
   `CREATE TABLE lich_su (van_ban TEXT NOT NULL, version INTEGER NOT NULL, luc INTEGER NOT NULL, nguoi TEXT NOT NULL, lenh TEXT NOT NULL,
