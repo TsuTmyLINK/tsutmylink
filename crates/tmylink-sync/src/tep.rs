@@ -500,6 +500,17 @@ mod tests {
                     0
                 );
                 assert_eq!(b.tep_gui_ke().unwrap().unwrap().0.id, t);
+                // `thu_hoi` của lần xoá tới SAU khi văn bản đã về: thông điệp cũ. Mất quyền thật (`seq` mới hơn) thì vẫn xoá ngay.
+                for (seq, con) in [(19, 1), (21, 0)] {
+                    b.ap_trang(&trang(PhanTu::ThuHoi {
+                        kieu: Kieu::VanBan,
+                        id: v.clone(),
+                        seq,
+                    }))
+                    .unwrap();
+                    assert_eq!(b.doc(Kieu::VanBan, &v).unwrap().is_some(), con == 1);
+                    assert_eq!(so_dong(&b, "tep_gui"), con);
+                }
             } else {
                 assert_eq!(
                     b.xu_ly_ket_qua(&lo, &[kq(&lo, LoaiKetQua::TuChoi, None)])

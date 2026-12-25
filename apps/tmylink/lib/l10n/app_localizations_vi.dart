@@ -2575,6 +2575,45 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get uwFieldShared => 'Chia sẻ cho';
+
+  @override
+  String get uwFieldState => 'Trạng thái';
+
+  @override
+  String get uwHistTitle => 'Lịch sử sửa';
+
+  @override
+  String get uwHistNote => 'Mới nhất ở trên. Danh sách lấy từ máy chủ đơn vị, không lưu trên máy này.';
+
+  @override
+  String get uwHistEmpty => 'Chưa có lần sửa nào được ghi lại.';
+
+  @override
+  String get uwHistFailed => 'Chưa lấy được lịch sử sửa';
+
+  @override
+  String get uwHistMore => 'Xem các lần sửa cũ hơn';
+
+  @override
+  String get uwHistEmptyValue => '(trống)';
+
+  @override
+  String get uwHistGone => '(không còn trong danh bạ)';
+
+  @override
+  String get uwHistFile => 'Tệp';
+
+  @override
+  String get uwHistFileAdded => 'Đính kèm tệp';
+
+  @override
+  String get uwHistExtUntil => 'Hạn đề nghị';
+
+  @override
+  String get uwHistExtReason => 'Lý do gia hạn';
+
+  @override
   String get uwTrashTitle => 'Thùng rác';
 
   @override

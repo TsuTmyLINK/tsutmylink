@@ -451,7 +451,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UnitCommand> dco_decode_list_unit_command(dynamic raw);
 
   @protected
+  List<UnitEdit> dco_decode_list_unit_edit(dynamic raw);
+
+  @protected
   List<UnitFailedCommand> dco_decode_list_unit_failed_command(dynamic raw);
+
+  @protected
+  List<UnitFieldChange> dco_decode_list_unit_field_change(dynamic raw);
 
   @protected
   List<UnitFile> dco_decode_list_unit_file(dynamic raw);
@@ -604,6 +610,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UnitCommand dco_decode_unit_command(dynamic raw);
 
   @protected
+  UnitEdit dco_decode_unit_edit(dynamic raw);
+
+  @protected
   UnitEnv dco_decode_unit_env(dynamic raw);
 
   @protected
@@ -616,7 +625,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UnitFailedCommand dco_decode_unit_failed_command(dynamic raw);
 
   @protected
+  UnitFieldChange dco_decode_unit_field_change(dynamic raw);
+
+  @protected
   UnitFile dco_decode_unit_file(dynamic raw);
+
+  @protected
+  UnitHistory dco_decode_unit_history(dynamic raw);
 
   @protected
   UnitIdentity dco_decode_unit_identity(dynamic raw);
@@ -1067,7 +1082,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UnitCommand> sse_decode_list_unit_command(SseDeserializer deserializer);
 
   @protected
+  List<UnitEdit> sse_decode_list_unit_edit(SseDeserializer deserializer);
+
+  @protected
   List<UnitFailedCommand> sse_decode_list_unit_failed_command(SseDeserializer deserializer);
+
+  @protected
+  List<UnitFieldChange> sse_decode_list_unit_field_change(SseDeserializer deserializer);
 
   @protected
   List<UnitFile> sse_decode_list_unit_file(SseDeserializer deserializer);
@@ -1220,6 +1241,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UnitCommand sse_decode_unit_command(SseDeserializer deserializer);
 
   @protected
+  UnitEdit sse_decode_unit_edit(SseDeserializer deserializer);
+
+  @protected
   UnitEnv sse_decode_unit_env(SseDeserializer deserializer);
 
   @protected
@@ -1232,7 +1256,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UnitFailedCommand sse_decode_unit_failed_command(SseDeserializer deserializer);
 
   @protected
+  UnitFieldChange sse_decode_unit_field_change(SseDeserializer deserializer);
+
+  @protected
   UnitFile sse_decode_unit_file(SseDeserializer deserializer);
+
+  @protected
+  UnitHistory sse_decode_unit_history(SseDeserializer deserializer);
 
   @protected
   UnitIdentity sse_decode_unit_identity(SseDeserializer deserializer);
@@ -1721,7 +1751,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_unit_command(List<UnitCommand> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_unit_edit(List<UnitEdit> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_unit_failed_command(List<UnitFailedCommand> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_unit_field_change(List<UnitFieldChange> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_unit_file(List<UnitFile> self, SseSerializer serializer);
@@ -1874,6 +1910,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit_command(UnitCommand self, SseSerializer serializer);
 
   @protected
+  void sse_encode_unit_edit(UnitEdit self, SseSerializer serializer);
+
+  @protected
   void sse_encode_unit_env(UnitEnv self, SseSerializer serializer);
 
   @protected
@@ -1886,7 +1925,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit_failed_command(UnitFailedCommand self, SseSerializer serializer);
 
   @protected
+  void sse_encode_unit_field_change(UnitFieldChange self, SseSerializer serializer);
+
+  @protected
   void sse_encode_unit_file(UnitFile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unit_history(UnitHistory self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit_identity(UnitIdentity self, SseSerializer serializer);

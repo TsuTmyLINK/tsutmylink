@@ -166,18 +166,46 @@ final class FakeUnitEngine implements UnitEngine {
   Object? trashError;
   int trashCalls = 0;
 
+  /// Giữ câu trả lời thùng rác (danh sách chụp lúc hỏi) tới khi hoàn tất.
+  Completer<void>? trashGate;
+
+  /// Lần đọc hàng gửi kế ném lỗi này, một lần.
+  Object? pendingErrorOnce;
+
   @override
   Future<UnitTrash> trash() async {
     trashCalls++;
     if (trashError case final e?) throw e;
-    return UnitTrash(docs: List.of(trashList), more: false);
+    final docs = List.of(trashList);
+    if (trashGate case final g?) await g.future;
+    return UnitTrash(docs: docs, more: false);
+  }
+
+  /// Lịch sử máy chủ giả giữ (mới nhất trước), trả mỗi lần [historyPage] dòng; [historyError] ⇒ ném.
+  List<UnitEdit> historyList = [];
+  int historyPage = 50;
+  Object? historyError;
+  int historyCalls = 0;
+
+  @override
+  Future<UnitHistory> history(String document, int? before) async {
+    historyCalls++;
+    if (historyError case final e?) throw e;
+    final rest = historyList.where((e) => before == null || e.version < before).toList();
+    return UnitHistory(edits: rest.take(historyPage).toList(), more: rest.length > historyPage);
   }
 
   @override
   Future<bool> mergePending(String key, String dataJson) async => false;
 
   @override
-  Future<List<UnitCommand>> pending() async => List.of(pendingList);
+  Future<List<UnitCommand>> pending() async {
+    if (pendingErrorOnce case final e?) {
+      pendingErrorOnce = null;
+      throw e;
+    }
+    return List.of(pendingList);
+  }
 
   @override
   Future<List<UnitFailedCommand>> failed() async => List.of(failedList);
@@ -532,4 +560,39 @@ void seedUnitFiles(FakeUnitEngine e) {
         code: 'vuot_tran_tep',
       ),
     );
+}
+
+/// Lịch sử giả của văn bản 1 (VB2): đủ loại trường, có người đã rời danh bạ và một trường app chưa biết.
+List<UnitEdit> unitHistorySample() {
+  UnitEdit edit(
+    int version,
+    String by,
+    String action,
+    int daysAgo,
+    Map<String, (List<String>, List<String>)> changes,
+  ) => UnitEdit(
+    version: version,
+    atMs: unitFakeNow.subtract(Duration(days: daysAgo)).millisecondsSinceEpoch,
+    by: unitAccounts[by]!,
+    action: action,
+    changes: [
+      for (final MapEntry(:key, :value) in changes.entries)
+        UnitFieldChange(field: key, before: value.$1, after: value.$2),
+    ],
+  );
+  return [
+    edit(4, 'lanh_dao', 'giao_viec', 0, {
+      'bo_phan_chu_tri': (const [], [unitDeptCulture]),
+      'nguoi_phoi_hop': (const [], const ['nguoi-da-roi']),
+      'truong_moi': (const [], const ['x']),
+    }),
+    edit(3, 'lanh_dao', 'doi_han', 1, {
+      'han_xu_ly': (const ['2026-11-20'], const ['2026-11-25']),
+      'tien_do_phan_tram': (const ['30'], const ['60']),
+    }),
+    edit(2, 'van_thu', 'them_tep', 2, {
+      'tep': (const [], const ['Biên bản.pdf']),
+    }),
+    edit(1, 'van_thu', 'tao_van_ban', 5, const {}),
+  ];
 }

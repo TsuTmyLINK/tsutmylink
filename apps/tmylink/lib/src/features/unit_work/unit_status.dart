@@ -29,6 +29,7 @@ String unitActionName(AppLocalizations l, String action) => switch (action) {
   'don_doc' => l.uwActNudge,
   'xac_nhan_da_xem' => l.uwActSeen,
   'phan_hoi_don_doc' => l.uwActReply,
+  'them_tep' => l.uwHistFileAdded,
   'xoa_tep' => l.attachmentDelete,
   'xoa_van_ban' => l.uwActTrash,
   'khoi_phuc_van_ban' => l.uwActRestore,

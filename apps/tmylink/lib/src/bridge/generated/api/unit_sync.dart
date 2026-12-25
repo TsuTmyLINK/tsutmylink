@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `cau_hinh`, `chay_co_quyen`, `dem`, `doi_tuong_json`, `kieu`, `mime_theo_duoi`, `mo_ban_dem`, `runtime`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `KyDart`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `ky`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `ky`
 
 /// Rút mã kích hoạt từ chữ người dùng gõ/dán (mã trần hoặc liên kết kích hoạt) hoặc nội dung QR, chuẩn hoá như máy chủ
 /// (`chuanHoaMa`: bỏ khoảng trắng/gạch, viết hoa, I/L ⇒ 1, O ⇒ 0). Sai khuôn hoặc liên kết khác ⇒ `None`.
@@ -84,6 +84,9 @@ abstract class UnitSync implements RustOpaqueInterface {
 
   /// Tệp của văn bản `document` máy chủ đã nhận.
   Future<List<UnitFile>> files({required String document});
+
+  /// Lịch sử sửa một văn bản, hỏi thẳng máy chủ (cần mạng); `before` ⇒ trang kế (phiên bản nhỏ hơn). Không lưu gì trên máy.
+  Future<UnitHistory> history({required String document, PlatformInt64? before});
 
   /// Danh tính trong bản đệm (`None` sau khi bị thu hồi).
   Future<UnitIdentity?> identity();
@@ -213,6 +216,46 @@ class UnitCommand {
           dataJson == other.dataJson;
 }
 
+/// Một lần sửa văn bản.
+class UnitEdit {
+  /// Phiên bản sau lần sửa.
+  final PlatformInt64 version;
+
+  /// Lúc sửa (mili-giây Unix).
+  final PlatformInt64 atMs;
+
+  /// Tài khoản đã sửa.
+  final String by;
+
+  /// Loại lệnh.
+  final String action;
+
+  /// Các trường đổi.
+  final List<UnitFieldChange> changes;
+
+  const UnitEdit({
+    required this.version,
+    required this.atMs,
+    required this.by,
+    required this.action,
+    required this.changes,
+  });
+
+  @override
+  int get hashCode => version.hashCode ^ atMs.hashCode ^ by.hashCode ^ action.hashCode ^ changes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitEdit &&
+          runtimeType == other.runtimeType &&
+          version == other.version &&
+          atMs == other.atMs &&
+          by == other.by &&
+          action == other.action &&
+          changes == other.changes;
+}
+
 /// Máy chủ API đơn vị.
 enum UnitEnv {
   /// `api-tmylink.tsumind.com`.
@@ -338,6 +381,32 @@ class UnitFailedCommand {
           atMs == other.atMs;
 }
 
+/// Một trường đổi trong một lần sửa; giá trị trống ⇒ danh sách rỗng, danh sách ⇒ từng mã.
+class UnitFieldChange {
+  /// Tên trường ở máy chủ (`han_xu_ly`...).
+  final String field;
+
+  /// Giá trị trước.
+  final List<String> before;
+
+  /// Giá trị sau.
+  final List<String> after;
+
+  const UnitFieldChange({required this.field, required this.before, required this.after});
+
+  @override
+  int get hashCode => field.hashCode ^ before.hashCode ^ after.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitFieldChange &&
+          runtimeType == other.runtimeType &&
+          field == other.field &&
+          before == other.before &&
+          after == other.after;
+}
+
 /// Tệp đính kèm máy chủ đã nhận.
 class UnitFile {
   /// Mã tệp.
@@ -399,6 +468,25 @@ class UnitFile {
           uploader == other.uploader &&
           uploadedAtMs == other.uploadedAtMs &&
           downloaded == other.downloaded;
+}
+
+/// Một trang lịch sử sửa, mới nhất trước.
+class UnitHistory {
+  /// Các lần sửa.
+  final List<UnitEdit> edits;
+
+  /// Còn lần sửa cũ hơn.
+  final bool more;
+
+  const UnitHistory({required this.edits, required this.more});
+
+  @override
+  int get hashCode => edits.hashCode ^ more.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitHistory && runtimeType == other.runtimeType && edits == other.edits && more == other.more;
 }
 
 /// Danh tính đã lưu trong bản đệm.

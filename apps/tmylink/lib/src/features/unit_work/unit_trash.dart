@@ -91,9 +91,25 @@ class _UnitTrashPageState extends State<UnitTrashPage> {
     _again = true;
     if (_syncing) return;
     _syncing = true;
+    try {
+      await _syncLoop();
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _syncLoop() async {
     while (_again && mounted) {
       _again = false;
-      final now = await _readPending();
+      final Map<String, String> now;
+      try {
+        now = await _readPending();
+      } on Object catch (e) {
+        // Không biết lệnh nào đã xong ⇒ lượt kế phải hỏi lại máy chủ.
+        _stale = true;
+        if (mounted) setState(() => _error = e);
+        continue;
+      }
       if (!mounted) break;
       if (_pending.keys.any((k) => !now.containsKey(k))) _stale = true;
       setState(() => _pending = now);
@@ -117,7 +133,6 @@ class _UnitTrashPageState extends State<UnitTrashPage> {
         _error = error;
       });
     }
-    _syncing = false;
   }
 
   Future<void> _send(UnitTrashedDoc d, String action) async {
@@ -138,7 +153,11 @@ class _UnitTrashPageState extends State<UnitTrashPage> {
       for (final r in await c.repo.rejections()) {
         if (r.id == d.id && _actions.contains(r.action)) await c.repo.discard(r.key);
       }
-      await c.repo.send(action, id: d.id, baseVersion: d.version);
+      final key = await c.repo.send(action, id: d.id, baseVersion: d.version);
+      if (!mounted) return;
+      // Ghi ngay: trang có thể đang chờ danh sách, lệnh áp xong trước khi đọc lại hàng gửi thì không ai biết phải hỏi lại.
+      setState(() => _pending = {..._pending, key: d.id});
+      _onRepo();
     } on StateError {
       if (mounted) showWarning(context, l.uwModeStopped);
     } on Object catch (e) {
