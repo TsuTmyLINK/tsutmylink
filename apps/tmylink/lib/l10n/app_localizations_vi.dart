@@ -2614,6 +2614,50 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uwHistExtReason => 'Lý do gia hạn';
 
   @override
+  String get registryTitle => 'Xuất sổ đăng ký văn bản';
+
+  @override
+  String get registryByReceived => 'Văn bản có ngày đến trong khoảng';
+
+  @override
+  String get registryByIssued => 'Văn bản có ngày ban hành trong khoảng';
+
+  @override
+  String get registryFrom => 'Từ';
+
+  @override
+  String get registryTo => 'Đến';
+
+  @override
+  String registryCount(int n) {
+    return '$n văn bản vào sổ';
+  }
+
+  @override
+  String registryNoReceived(int n) {
+    return '$n văn bản chưa ghi ngày đến nên không vào sổ.';
+  }
+
+  @override
+  String registryNoIssued(int n) {
+    return '$n văn bản chưa ghi ngày ban hành nên không vào sổ.';
+  }
+
+  @override
+  String get registryBlankIncoming =>
+      'Tệp Excel theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.';
+
+  @override
+  String get registryBlankOutgoing =>
+      'Tệp Excel theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Người ký, Bản lưu, Số lượng bản, Ngày chuyển, Ký nhận để trống để ghi tay.';
+
+  @override
+  String get registryExport => 'Xuất Excel';
+
+  @override
+  String get registryDone => 'Đã lưu sổ đăng ký.';
+
+  @override
   String get uwTrashTitle => 'Thùng rác';
 
   @override

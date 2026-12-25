@@ -5,6 +5,7 @@ import '../bridge/generated/api/dashboard.dart';
 import '../bridge/generated/api/directory.dart';
 import '../bridge/generated/api/documents.dart';
 import '../bridge/generated/api/table_io.dart';
+import '../bridge/generated/api/table_io.dart' as rust show exportRegistry;
 
 export '../bridge/generated/api/attachments.dart' show AttachmentContent, AttachmentDto;
 export '../bridge/generated/api/dashboard.dart' show DocumentStatsDto, StatusCountsDto;
@@ -17,6 +18,9 @@ export '../bridge/generated/api/table_io.dart'
         ImportIssue,
         ImportIssueKind,
         ImportPreview,
+        RegistryExport,
+        RegistryRow,
+        RegistrySource,
         TableKind,
         TrackingExport,
         TrackingPeriodKind;
@@ -55,6 +59,12 @@ abstract interface class DocumentRepository {
 
   /// Bảng theo dõi, đôn đốc đúng mẫu đơn vị (`.xlsx`, mỗi cán bộ một trang tính) - ADR-0015 mục 2.1 điểm 4.
   Future<Uint8List> exportTracking(DocumentQuery query, TrackingExport options);
+
+  /// Mọi văn bản đến/đi trên máy, đổi sang dòng của sổ đăng ký (ADR-0025).
+  Future<RegistrySource> registrySource(DocDirection direction);
+
+  /// Dựng sổ đăng ký `.xlsx` theo mẫu Nghị định 30/2020/NĐ-CP từ các dòng bất kỳ (không đọc kho).
+  Future<Uint8List> exportRegistry(List<RegistryRow> rows, RegistryExport options);
 
   /// Giá trị (không trùng, sắp không dấu) của một cột người/đơn vị cho ô lọc bảng đôn đốc.
   Future<List<String>> values(DocValueColumn column);
@@ -120,6 +130,11 @@ final class RustDocumentRepository implements DocumentRepository {
   @override
   Future<Uint8List> exportTracking(DocumentQuery query, TrackingExport options) =>
       _h.exportTracking(query: query, options: options);
+  @override
+  Future<RegistrySource> registrySource(DocDirection direction) => _h.registrySource(direction: direction);
+  @override
+  Future<Uint8List> exportRegistry(List<RegistryRow> rows, RegistryExport options) =>
+      rust.exportRegistry(rows: rows, options: options);
   @override
   Future<List<String>> values(DocValueColumn column) => _h.documentValues(column: column);
   @override

@@ -16,6 +16,7 @@ import '../documents/document_attachments.dart' show AttachmentMark;
 import 'unit_bulk.dart';
 import 'unit_doc_detail.dart';
 import 'unit_doc_form.dart';
+import 'unit_registry.dart';
 import 'unit_status.dart';
 import 'unit_trash.dart';
 import 'unit_work_controller.dart';
@@ -264,6 +265,22 @@ class _List extends StatelessWidget {
                   isSelected: c.picking,
                   onPressed: c.picking ? c.stopPicking : c.startPicking,
                   icon: const Icon(Icons.checklist),
+                ),
+              if (UnitPermissions.canExportRegistry(snap.me))
+                IconButton(
+                  key: const ValueKey('unit-registry-open'),
+                  tooltip: l.registryTitle,
+                  onPressed: () {
+                    final picked = c.pickedDocs;
+                    exportUnitRegistry(
+                      context,
+                      c,
+                      snap,
+                      picked.isEmpty ? snap.live.toList() : picked,
+                      picked: picked.isNotEmpty,
+                    );
+                  },
+                  icon: const Icon(Icons.menu_book_outlined),
                 ),
               if (UnitPermissions.canSeeTrash(snap.role))
                 IconButton(

@@ -154,6 +154,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// Nội dung một tệp; hỏng ⇒ `attachment.corrupt`, không có ⇒ `attachment.not_found`.
   Future<AttachmentContent> readAttachment({required String id});
 
+  /// Mọi văn bản đến hoặc đi trên máy, đổi sang dòng của sổ đăng ký (ADR-0025), kèm tên đơn vị cho bìa.
+  Future<RegistrySource> registrySource({required DocDirection direction});
+
   /// Gỡ gói (xoá mọi mục gói quản lý, bỏ ghim khoá). Trả về số bản ghi đã xoá.
   Future<int> removePack({required String packId});
 

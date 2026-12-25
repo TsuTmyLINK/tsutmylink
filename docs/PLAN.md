@@ -1183,14 +1183,16 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Mốc A - máy chủ: bảng `lich_su` (lược đồ V9) ghi cùng giao dịch với mỗi lần đổi, `GET /v1/lich-su`, xoá hẳn thì xoá theo; `lich-su.test.ts`, `xam-nhap.test.ts`
 - [x] Mốc B - app: xem lịch sử ở chi tiết văn bản (ai, lúc nào, trường nào, cũ và mới), chỉ khi có mạng, không lưu vào máy; `unit_history_test.dart`,
       bài máy chủ thật `thung_rac_giua_hai_may`; kèm sửa ba khe nhỏ của thùng rác do rà PR #186 nêu
-- [ ] Nghiệm thu staging
+- [x] Nghiệm thu staging: 59 mục ĐẠT (25/12/2026, `nghiem-thu-thu.mjs`)
 
 **Nghiệm thu**: test máy chủ + giao diện; xoá hẳn văn bản thì mất cả lịch sử. **Mô hình**: Opus → Sonnet
 
 ### Phase VB3 - In / xuất sổ đăng ký văn bản đến, đi
 
-- [ ] Đối chiếu mẫu sổ trong Nghị định 30/2020/NĐ-CP từ văn bản chính thức TRƯỚC khi làm (ghi nguồn vào docs/)
-- [ ] Xuất XLSX/PDF đúng mẫu theo khoảng ngày, chiều đến/đi, hoặc chỉ các dòng đã chọn (từ VB1); chống chèn công thức như đường xuất hiện có
+- [x] Đối chiếu mẫu sổ trong Nghị định 30/2020/NĐ-CP từ bản ký số trên cổng Chính phủ TRƯỚC khi làm (nguồn + ánh xạ cột ở ADR-0025)
+- [x] Mốc A - XLSX đúng mẫu theo khoảng ngày, chiều đến/đi, hoặc chỉ các dòng đã chọn (từ VB1), ở cả hai chế độ; ô chữ không bao giờ là công thức
+- [ ] Mốc B - PDF cùng nội dung, in được trên máy không có phần mềm bảng tính
+- [ ] 👤 Chủ dự án xem bản in thử
 
 **Nghiệm thu**: tệp mẫu khớp mẫu sổ, test nội dung ô, chủ dự án xem bản in thử. **Mô hình**: Sonnet
 

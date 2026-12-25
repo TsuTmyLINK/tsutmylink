@@ -264,6 +264,33 @@ final class MemoryDocumentRepository implements DocumentRepository {
     return Uint8List.fromList(utf8.encode('tracking'));
   }
 
+  /// Lần xuất sổ đăng ký gần nhất (test).
+  (List<RegistryRow>, RegistryExport)? lastRegistryExport;
+
+  @override
+  Future<RegistrySource> registrySource(DocDirection direction) async => RegistrySource(
+    unitName: 'UBND xã Giả Lập',
+    entries: [
+      for (final d in _docs)
+        if (d.direction == direction)
+          RegistryRow(
+            number: d.number,
+            issuedOn: d.issuedOn,
+            receivedOn: d.receivedOn,
+            party: d.issuer,
+            summary: d.summary,
+            receiver: [d.department, d.assignee].where((s) => s.isNotEmpty).join(', '),
+            remark: d.remark,
+          ),
+    ],
+  );
+
+  @override
+  Future<Uint8List> exportRegistry(List<RegistryRow> rows, RegistryExport options) async {
+    lastRegistryExport = (rows, options);
+    return Uint8List.fromList(utf8.encode('registry'));
+  }
+
   @override
   Future<List<String>> values(DocValueColumn column) async {
     final out = {

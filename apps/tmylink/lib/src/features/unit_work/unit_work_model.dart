@@ -831,6 +831,10 @@ abstract final class UnitPermissions {
   /// Có thao tác nhiều nào cho vai trò này không (hiện nút "Chọn nhiều").
   static bool hasBulk(UnitRole role) => role != UnitRole.admin && role != UnitRole.unknown;
 
+  /// Được xuất sổ đăng ký (ADR-0025): vai trò thấy đủ sổ. Công chức, trưởng bộ phận chỉ thấy một phần, xuất ra dễ bị hiểu nhầm là sổ của đơn vị.
+  static bool canExportRegistry(UnitPerson me) =>
+      me.role == UnitRole.clerk || (me.role == UnitRole.leader && me.oversees.isEmpty);
+
   /// Được xem lịch sử sửa (`quyen.json` `xem.lich_su`): như văn bản, trừ người chỉ được chia sẻ để xem.
   static bool canSeeHistory(UnitPerson me, UnitDoc d) {
     if (d.item.localOnly) return false;

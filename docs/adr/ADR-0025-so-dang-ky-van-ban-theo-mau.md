@@ -40,9 +40,11 @@ Bìa: tên cơ quan chủ quản trực tiếp, tên cơ quan/đơn vị, tên s
   văn bản nào nằm ngoài app. Đánh số tự động theo thứ tự trong app sẽ ra số sai trên một sổ có giá trị pháp lý.
 - Chọn văn bản theo chiều và khoảng ngày (sổ đến: ngày đến; sổ đi: ngày ban hành), hoặc đúng các dòng đã chọn. Văn bản thiếu ngày đó không vào sổ theo khoảng ngày;
   app nói rõ có bao nhiêu văn bản như vậy trước khi xuất, không bỏ im lặng.
+- Ở chế độ Đơn vị, ô "Cơ quan ban hành" của văn bản đi đổi nhãn thành "Nơi nhận", như chế độ Trên máy đã làm.
 - Sắp theo ngày tăng dần; cùng ngày thì theo số ký hiệu.
 - Mọi ô chữ ghi dạng chuỗi, không bao giờ là công thức (T21). Dựng tệp ở lõi Rust, lưu qua hộp thoại của hệ điều hành, không gửi đi đâu.
-- Ở chế độ Đơn vị, người dùng chỉ xuất được văn bản mình thấy; sổ của công chức vì vậy không phải sổ của cả đơn vị. App chỉ hiện mục này cho văn thư và lãnh đạo.
+- Ở chế độ Đơn vị, người dùng chỉ xuất được văn bản mình thấy; sổ của công chức vì vậy không phải sổ của cả đơn vị. App chỉ hiện mục này cho văn thư và
+  lãnh đạo xem cả đơn vị (không có danh sách bộ phận phụ trách).
 
 ## 4. Phương án đã loại
 

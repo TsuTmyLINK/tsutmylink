@@ -145,7 +145,10 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                   key: const ValueKey('unit-form-issuer'),
                   controller: _issuer,
                   maxLength: 300,
-                  decoration: InputDecoration(labelText: l.uwFieldIssuer, errorMaxLines: 3),
+                  decoration: InputDecoration(
+                    labelText: _incoming ? l.uwFieldIssuer : l.docsColRecipient,
+                    errorMaxLines: 3,
+                  ),
                   validator: (v) => sensitiveError(context, v),
                 ),
                 Row(
