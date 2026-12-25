@@ -24,7 +24,8 @@ Windows, lối tắt, tên gói hiển thị ở winget và Microsoft Store, ghi
 | Gói mẫu `packs/an-giang-nui-cam` | đã ký; đổi ở lần ký kế |
 | Migration đã phát hành, ADR, phiếu, nhật ký, ghi chú của bản đã công bố | lịch sử |
 
-Bộ cài và app tìm cửa sổ đang chạy theo **cả hai** tiêu đề. Bộ cài xoá lối tắt mang tên cũ rồi tạo lối tắt mới.
+Bộ cài tìm cửa sổ đang chạy theo **cả hai** tiêu đề. App mới mở lên mà thấy cửa sổ của bản cũ thì nhờ người dùng đóng bản cũ trước, để hai bản không cùng ghi một kho.
+Bộ cài xoá lối tắt mang tên cũ rồi tạo lối tắt mới.
 
 Phương án bị loại: đổi `ProductName` rồi dời thư mục dữ liệu. Phải dời an toàn khi mất điện giữa chừng, khi bản cũ còn chạy, khi người dùng quay lại bản cũ. Đổi lại chỉ được
 một tên thư mục hầu như không ai mở.
@@ -32,6 +33,7 @@ một tên thư mục hầu như không ai mở.
 ## 3. Hệ quả
 
 - Người dùng xem thuộc tính tệp `tmylink.exe` hoặc mở thư mục dữ liệu vẫn thấy tên cũ. Chấp nhận.
+- Mở bản cũ khi bản mới đang chạy thì không chặn được: các bản tới `26.12.2301` không kiểm bản đang chạy. Giới hạn đã có từ trước.
 - `scripts/kiem-ten-san-pham.py` chạy trong CI, chặn tên cũ quay lại. Danh sách giữ và lý do nằm trong chính tệp đó.
 - CI Windows cài bản phát hành `26.12.2301` thật, chạy cho có kho dữ liệu, nâng cấp khi nó đang mở, rồi kiểm kho, chỗ cài, lối tắt (`packaging/windows/test-install.ps1 -OldSetup`).
 - Trước khi nộp Microsoft Store: giữ chỗ tên `Tmy LINK`, đối chiếu lại `msix.identityName`.

@@ -141,6 +141,8 @@ Wait-Until { $first.Refresh(); $first.MainWindowHandle -ne 0 } 60 'cửa sổ ap
 $u = Start-Update
 Start-Sleep -Seconds 5
 if ($u.HasExited) { throw "Bộ cài không chờ app đóng (mã $($u.ExitCode))" }
+# Đổi tên thư mục tự thử lại 20 giây khi tệp bị khoá ⇒ còn chạy sau 5 giây chưa chứng tỏ đã thấy cửa sổ.
+if (Test-Path "$dir.tmylink-new") { throw 'Bộ cài đã giải nén khi app còn chạy: không nhận ra cửa sổ app' }
 if ((Get-ItemProperty $key).DisplayVersion -ne $old) { throw 'Bộ cài thay bản cài khi app còn chạy' }
 Stop-App
 Wait-Setup $u 0 'cập nhật N -> N+1'
@@ -194,13 +196,21 @@ if ($OldSetup) {
   if ($first.MainWindowTitle -ne 'Tsu Tmy LINK') { throw "Tiêu đề bản cũ: $($first.MainWindowTitle)" } # ten-cu
   Wait-Until { Test-Path $db } 60 'bản cũ tạo kho dữ liệu'
   Start-Sleep -Seconds 5
-  $taoLuc = (Get-Item $db).CreationTimeUtc
+  # 16 byte đầu là muối SQLCipher: đổi nếu kho bị tạo lại. Đọc chia sẻ vì app đang mở tệp.
+  function Get-Salt {
+    $f = [IO.File]::Open($db, 'Open', 'Read', 'ReadWrite,Delete')
+    try { $b = [byte[]]::new(16); [void]$f.Read($b, 0, 16); [Convert]::ToHexString($b) } finally { $f.Dispose() }
+  }
+  $muoi = Get-Salt
+  $dau = Join-Path $data 'kiem-nang-cap.txt'
+  Set-Content -Path $dau -Value 'giu'
   # Phiên bản trong pubspec có thể bằng bản đã phát hành ⇒ hạ số đã ghi để bộ cài không từ chối.
   Set-ItemProperty $key DisplayVersion $old
   # Cập nhật khi bản cũ ĐANG CHẠY: bộ cài mới phải thấy cửa sổ mang tiêu đề cũ và chờ.
   $u = Start-Update
   Start-Sleep -Seconds 5
   if ($u.HasExited) { throw "Bộ cài mới không thấy bản cũ đang chạy (mã $($u.ExitCode))" }
+  if (Test-Path "$dir.tmylink-new") { throw 'Bộ cài đã giải nén khi app còn chạy: không nhận ra cửa sổ app' }
   Stop-App
   Wait-Setup $u 0 'nâng cấp từ bản đã phát hành'
   Wait-Until { @(Get-App).Count -gt 0 } 30 'app mở lại sau nâng cấp'
@@ -208,7 +218,7 @@ if ($OldSetup) {
   Wait-Until { $moi.Refresh(); $moi.MainWindowHandle -ne 0 } 60 'cửa sổ bản mới'
   if ($moi.MainWindowTitle -ne 'Tmy LINK') { throw "Tiêu đề bản mới: $($moi.MainWindowTitle)" }
   Start-Sleep -Seconds 5
-  if (-not (Test-Path $db) -or (Get-Item $db).CreationTimeUtc -ne $taoLuc) { throw 'Kho dữ liệu của bản cũ không còn nguyên' }
+  if (-not (Test-Path $db) -or -not (Test-Path $dau) -or (Get-Salt) -ne $muoi) { throw 'Kho dữ liệu của bản cũ không còn nguyên' }
   $khac = @(Get-ChildItem (Join-Path $env:APPDATA 'TsuMIND') -Directory | Where-Object Name -ne 'Tsu Tmy LINK') # ten-cu
   if ($khac.Count -ne 0) { throw "App mới mở kho ở chỗ khác: $($khac.FullName -join ', ')" }
   $reg = Get-ItemProperty $key

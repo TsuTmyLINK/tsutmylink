@@ -3,13 +3,25 @@
 namespace {
 
 constexpr wchar_t kMutexName[] = L"Local\\TsuMIND.TmyLINK.Instance";
-// Tiêu đề của bản phát hành trước ADR-0027: người dùng còn có thể đang chạy bản đó (vd. bản portable) khi mở bản này.
+// Tiêu đề của bản phát hành trước ADR-0027 (tới 26.12.2301). Các bản đó KHÔNG tạo mutex: chỉ nhận ra được qua cửa sổ.
 constexpr wchar_t kOldTitle[] = L"Tsu Tmy LINK";  // ten-cu
 constexpr DWORD kStepMs = 200;
 constexpr UINT kAckTimeoutMs = 2000;
 constexpr ULONGLONG kMaxWaitMs = 15000;       // bản kia không có cửa sổ (đang mở hoặc đang thoát)
 constexpr ULONGLONG kMaxWaitWindowMs = 45000;  // bản kia có cửa sổ nhưng chưa trả lời (máy chậm lúc đăng nhập)
 
+
+// Bản cũ đang mở cùng kho dữ liệu ⇒ nhờ người dùng đóng nó rồi mới mở bản này. false ⇒ không mở.
+bool WaitOldVersionClosed(const wchar_t* window_class, const wchar_t* title, bool show) {
+  while (::FindWindowW(window_class, kOldTitle)) {
+    if (!show) return false;
+    const int choice = ::MessageBoxW(nullptr,
+                                     L"Bản cũ của phần mềm này (Tsu Tmy LINK) đang mở.\n\nHãy đóng cửa sổ đó rồi bấm Thử lại.",  // ten-cu
+                                     title, MB_RETRYCANCEL | MB_ICONWARNING | MB_SETFOREGROUND);
+    if (choice != IDRETRY) return false;
+  }
+  return true;
+}
 }  // namespace
 
 UINT ShowWindowMessage() {
@@ -27,12 +39,13 @@ bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool
   const HANDLE mutex = ::CreateMutexW(nullptr, TRUE, kMutexName);
   const DWORD error = ::GetLastError();
   // Từ chối truy cập = bản đang chạy có quyền cao hơn (quản trị) ⇒ vẫn là "đã có bản chạy".
-  if (mutex == nullptr ? error != ERROR_ACCESS_DENIED : error != ERROR_ALREADY_EXISTS) return true;
+  if (mutex == nullptr ? error != ERROR_ACCESS_DENIED : error != ERROR_ALREADY_EXISTS) {
+    return WaitOldVersionClosed(window_class, title, show);
+  }
   ULONGLONG start = ::GetTickCount64();
   bool has_window = false;
   while (::GetTickCount64() - start < (has_window ? kMaxWaitWindowMs : kMaxWaitMs)) {
-    HWND window = ::FindWindowW(window_class, title);
-    if (!window) window = ::FindWindowW(window_class, kOldTitle);
+    const HWND window = ::FindWindowW(window_class, title);
     // Cửa sổ vừa mất: bản kia đang thoát ⇒ tính lại hạn chờ để kịp nhận mutex.
     if (has_window && !window) start = ::GetTickCount64();
     has_window = window != nullptr;

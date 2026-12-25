@@ -2,6 +2,8 @@
 """Cổng tên sản phẩm (ADR-0027): tên hiển thị là "Tmy LINK". Tên cũ "Tsu Tmy LINK" chỉ được còn ở nơi giữ có lý do.
 
     python3 scripts/kiem-ten-san-pham.py          # mã thoát 1 nếu tên cũ xuất hiện ngoài danh sách giữ
+
+Không đọc được chữ trong ảnh (ảnh chuẩn, ảnh website): đổi tên thì phải sinh lại ảnh.
 """
 
 import re
@@ -24,12 +26,16 @@ GIU = {
 }
 
 # Dòng được giữ: đường dẫn trên máy người dùng, ProductName (quyết định thư mục dữ liệu), dòng có dấu `ten-cu`.
+# ProductName chỉ được giữ ở nơi khai và nơi mô tả nó; bộ cài phải mang tên mới.
+TEP_PRODUCT_NAME = ("apps/tmylink/windows/runner/Runner.rc", "docs/")
 DONG_GIU = re.compile(
-    r"TsuMIND[\\/]+Tsu Tmy LINK|Programs[\\/]+Tsu Tmy LINK|AppData\\Local\\Tsu Tmy LINK|'TsuMIND', 'Tsu Tmy LINK'|ProductName|ten-cu"
+    r"TsuMIND[\\/]+Tsu Tmy LINK|Programs[\\/]+Tsu Tmy LINK|AppData\\Local\\Tsu Tmy LINK|'TsuMIND', 'Tsu Tmy LINK'|ten-cu"
 )
 
 
 def duoc_giu(tep: str, dong: str) -> bool:
+    if "ProductName" in dong and tep.startswith(TEP_PRODUCT_NAME):
+        return True
     return any(tep.startswith(g) for g in GIU) or DONG_GIU.search(dong) is not None
 
 
