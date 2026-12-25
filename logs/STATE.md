@@ -39,8 +39,10 @@
   **TT8 mốc D ĐÃ GỘP (PR #182, `ba1428b`, rà opus 3 lượt)**: rà máy chủ toàn hệ, trần theo số lệnh, niêm phong khi chuyển đơn vị, công cụ thử xâm nhập ma trận quyền.
   **TT8 mốc E (PR #183) và F (PR #184) ĐÃ GỘP**: sửa hết phát hiện rà app + giao thức; trang `/kich-hoat/`, `/quan-tri-don-vi/`.
   Phần TT8 còn lại chờ chủ dự án (pháp lý O6, gói trả phí O8, thí điểm).
-  **VB1 mốc A ĐÃ GỘP (PR #185, `51c397c`, rà opus 3 lượt)**: thùng rác ở máy chủ (ADR-0023). **Mốc B (nhánh `vb1/app`)**: app xoá + hoàn tác, màn thùng rác,
-  chọn nhiều văn bản. Bước kế: nghiệm thu staging, rồi VB2 (lịch sử sửa).
+  **VB1 mốc A ĐÃ GỘP (PR #185, `51c397c`, rà opus 3 lượt)**: thùng rác ở máy chủ (ADR-0023). **Mốc B ĐÃ GỘP (PR #186, `b732d36`,
+  rà opus 2 lượt)**: app xoá + hoàn tác, màn thùng rác, chọn nhiều văn bản. Phase VB1 xong, staging nghiệm thu ĐẠT.
+  **VB2 mốc A ĐÃ GỘP (PR #187, `99f79af`, rà opus 2 lượt)**: lịch sử sửa ở máy chủ (ADR-0024, lược đồ V9). **Mốc B (nhánh `vb2/app`)**: app xem lịch sử;
+  kèm sửa ba khe nhỏ của thùng rác. Bước kế: nghiệm thu staging VB2, rồi VB3 (đối chiếu mẫu sổ Nghị định 30/2020/NĐ-CP trước khi làm).
   👤 Diễn tập phần cần đăng nhập/máy thật (danh sách ở `DIEN-TAP-DON-VI.md` mục 2).
   👤 Quyết `RL_IP` cho văn phòng chung một đường mạng (đề xuất + số đo ở PLAN TT8).
   Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 
