@@ -783,7 +783,7 @@ Chủ dự án mở lại 21/12/2026: đăng nhập không để xem danh bạ (
 - [x] Rà độc lập opus toàn luồng (web quản trị → bản phát → app), sửa hết phát hiện mức cao: 25/12/2026 ở `3bb679f`, 0 cao, 5 vừa, 5 thấp; đã sửa hết phần sửa
   được bằng mã, phần còn lại ghi rõ ở THREAT_MODEL T42-T44, T47, T50 (PR #198, `bba03cb`, rà opus 2 lượt)
 - [ ] 👤 Trước bản danh bạ production đầu tiên: sinh CẶP khoá ký (đang dùng + dự phòng ngoại tuyến, runbook `KHOA-KY-DANH-BA.md` mục 3); thêm người duyệt vào
-  Environment `production` trước khi bật `ADMIN_DEPLOY_ENABLED`
+  Environment `production` trước đơn vị thật đầu tiên (biến `ADMIN_DEPLOY_ENABLED` đã bật)
 - [ ] Cập nhật Quyền riêng tư, Điều khoản, trang Bảo mật, hướng dẫn sử dụng (kể cả hướng dẫn cho quản trị viên), An toàn dữ liệu kênh `play`
 - [ ] Nếu đã có người phát hành thứ hai: bật cờ hai người trước bản danh bạ production đầu tiên; chưa có thì ghi rủi ro một người (T38) vào biên bản ra mắt
 - [ ] Production: tạo tài khoản chủ thật (👤 theo ADR-0020: một email quản trị theo quyết định 17/12, mục 2.4; bật 2 bước, làm đủ runbook `QUAN-TRI-HA-TANG.md` mục 3a), phát bản danh bạ đầu tiên, rồi mới phát hành bản app có QT4
@@ -1175,7 +1175,17 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   thu hồi quá 90 ngày; dọn nhật ký lượt sao lưu quá 12 tháng
 - [x] Kho cũ sau khi khôi phục (có chuyển) và nơi nạp thử (nơi nạp dở đã tự xoá sau 3 ngày từ trước): tự xoá sạch sau 30 ngày không còn được định tuyến (rà độc lập PR #201, V1). Rào chắn: D1 xác nhận
   đơn vị đang trỏ kho KHÁC, kho đó có bản sao lưu đạt trong 2 ngày gần nhất và `seq` không thấp hơn; D1 lỗi, thiếu dòng hay trỏ về chính nó thì không xoá.
-- [ ] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. O6 đã chọn cách A ⇒ LÀM, xong trước khi ký thoả thuận với đơn vị đầu tiên
+- [ ] Ngừng sử dụng một đơn vị: xuất trao đơn vị, xoá kho + tệp sau 90 ngày. O6 đã chọn cách A ⇒ LÀM, xong trước khi ký thoả thuận với đơn vị đầu tiên. Thiết kế (25/12/2026):
+  - [ ] **N1 máy chủ**: D1 `0005` thêm `don_vi.ngung_luc`, `xoa_luc`. RPC `ngungDonVi`/`moLaiDonVi` chỉ `he_thong`. Kho ghi `_meta.ngung_luc` TRƯỚC, D1 sau: mọi lệnh, kéo,
+    tệp, kích hoạt, lệnh quản trị bị từ chối (thu hồi mọi dòng `thiet_bi` trong kho là đủ đóng các đường của app; còn phải chặn riêng `kichHoat`, `quanTri`, `khoiPhucDonVi`,
+    và `chayNhac`); mọi máy bị thu hồi (app tự xoá bản đệm bằng cơ chế `401 thu_hoi` sẵn có); thôi nhắc. Vẫn sao lưu hằng ngày tới lúc xoá. Mở lại trong 90 ngày thì mọi máy kích hoạt lại
+  - [ ] **N2 xoá sau 90 ngày**: Alarm của kho, chỉ khi D1 trỏ đúng kho này VÀ `ngung_luc` ở D1 và ở kho cùng nói đã quá hạn. Xoá tệp R2 theo từng trang rồi mới dọn kho, sau cùng D1:
+    bỏ tên đơn vị, mã kích hoạt, phiên; GIỮ mã thiết bị + cờ thu hồi (mã mờ) để máy lâu không mở vẫn nhận lệnh xoá. Lỗi giữa chừng thì lượt sau làm tiếp. Bản sao lưu tự hết hạn 30 ngày.
+    Kho đã bỏ (`xuLyKhoBo`) của đơn vị đã ngừng cũng phải xoá được dù không còn bản sao lưu mới
+  - [ ] **N3 trang quản trị**: nút "Ngừng sử dụng" / "Mở lại" ở đường nhạy, gõ lại tên đơn vị, hiện ngày sẽ xoá; dòng kiểm toán; sau khi xoá thì dọn `gan_don_vi`
+  - [ ] **N4 bản xuất trao đơn vị**: công cụ chạy trên máy người vận hành (không chạm giới hạn CPU máy chủ): bản sao lưu đã giải mã + tệp R2 + `KEK_TEP` ⇒ thư mục có trang HTML xem được
+    khi không có mạng, CSV từng bảng, tệp gốc đúng băm, bảng kê SHA-256; đóng gói mã hoá bằng mật khẩu/khoá của đơn vị. Không gồm khoá, băm mã kích hoạt, khoá thiết bị
+  - [ ] **N5**: test (từng điểm từ chối, mở lại, xoá đúng hạn, xoá dở rồi tiếp, đơn vị khác không bị đụng, khôi phục đơn vị đã ngừng bị từ chối), DATA_MAP, THREAT_MODEL, runbook, biên bản xoá mẫu
 - [ ] Dựng máy chủ production (runbook `API-HA-TANG.md` mục 2). Xong 25/12: D1 `tsutmylink-api`, R2 `tsutmylink-api-saoluu` (hết hạn 30 ngày), `tsutmylink-tep`, không URL công khai.
   Khoá đã sinh và cất (👤 25/12), `KEK_TEP` đã đặt, máy chủ đã deploy 25/12 (#206), trang quản trị nối ở #207. Còn: nghiệm thu bằng đơn vị giả (tạo đơn vị, tệp, sao lưu, khôi phục)
 - [x] Website: trang `/kich-hoat/` (nơi liên kết QR mở ra khi máy chưa có app; không đọc mã), hướng dẫn `/quan-tri-don-vi/`; cả hai ghi rõ đang thử nghiệm (25/12/2026)

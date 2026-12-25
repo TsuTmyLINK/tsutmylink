@@ -22,6 +22,10 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- **25/12 - MÁY CHỦ CHÍNH THỨC ĐÃ CHẠY** (`api-tmylink.tsumind.com`, #205-#207), 0 đơn vị; trang quản trị production đã nối. CHƯA nghiệm thu, CHƯA nhận dữ liệu thật:
+  còn đủ các dòng `[ ]` cuối `docs/phap-ly/MAU-THOA-THUAN-XU-LY-DU-LIEU.md`. 👤 đang tạo "Đơn vị thử nghiệm" ở `quantri-tmylink.tsumind.com` và đo đăng nhập lại sau 15 phút
+  (ADR-0020 mục 2.6). Kế: agent làm "Ngừng sử dụng một đơn vị" N1-N5 (thiết kế ở `docs/PLAN.md`), nhánh `feat/ngung-don-vi`.
+
 - **24/12 - TT6 mốc A1 (PR #174) + A2 (PR #175, `14b1b8e`) ĐÃ GỘP, staging nghiệm thu ĐẠT** (`nghiem-thu-thu.mjs`: gửi/tải/xoá tệp, 30 MiB lên 4,6 giây, xuống 1,9 giây;
   gói Free đủ, số đo ở PLAN TT6). A2 rà opus 4 lượt; lượt 2 bắt được đường xoá nhầm tệp vừa chốt do chính bản sửa lượt 1 ⇒ test đột biến 6/6.
   Bộ kiểm ZIP chung app + máy chủ đã siết (EOCD lùi, trùng tên): app đã cài chỉ có bản vá ở lần phát hành kế.
