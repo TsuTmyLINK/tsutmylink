@@ -422,6 +422,27 @@ pub struct RegistryExport {
 
 /// Dựng sổ đăng ký `.xlsx` theo Phụ lục IV Nghị định 30/2020/NĐ-CP (ADR-0025).
 pub fn export_registry(rows: Vec<RegistryRow>, options: RegistryExport) -> ApiResult<Vec<u8>> {
+    let (entries, options) = registry_input(rows, options)?;
+    Ok(registry::export_registry_xlsx(&entries, &options)?)
+}
+
+/// Cùng sổ đó dạng `.pdf` để in. `regular`, `bold`: phông TrueType của app (chỉ nhúng chữ có dùng).
+pub fn export_registry_pdf(
+    rows: Vec<RegistryRow>,
+    options: RegistryExport,
+    regular: Vec<u8>,
+    bold: Vec<u8>,
+) -> ApiResult<Vec<u8>> {
+    let (entries, options) = registry_input(rows, options)?;
+    Ok(tmylink_core::tabular::registry_pdf::export_registry_pdf(
+        &entries, &options, &regular, &bold,
+    )?)
+}
+
+fn registry_input(
+    rows: Vec<RegistryRow>,
+    options: RegistryExport,
+) -> ApiResult<(Vec<registry::RegistryEntry>, registry::RegistryOptions)> {
     let date = |field: &'static str, d: Option<String>| {
         d.map(|d| {
             d.trim().parse::<tmylink_core::CivilDate>().map_err(|_| {
@@ -447,16 +468,14 @@ pub fn export_registry(rows: Vec<RegistryRow>, options: RegistryExport) -> ApiRe
             })
         })
         .collect::<ApiResult<Vec<_>>>()?;
-    Ok(registry::export_registry_xlsx(
-        &entries,
-        &registry::RegistryOptions {
-            direction: options.direction.into(),
-            parent_unit: String::new(),
-            unit_name: options.unit_name,
-            from: date("from", options.from)?,
-            to: date("to", options.to)?,
-        },
-    )?)
+    let options = registry::RegistryOptions {
+        direction: options.direction.into(),
+        parent_unit: String::new(),
+        unit_name: options.unit_name,
+        from: date("from", options.from)?,
+        to: date("to", options.to)?,
+    };
+    Ok((entries, options))
 }
 
 /// Loại kỳ theo dõi.
@@ -649,6 +668,10 @@ mod tests {
         let bytes = export_registry(src.entries.clone(), opts(Some("2026-01-01")))?;
         assert!(bytes.starts_with(b"PK"));
         assert!(export_registry(src.entries.clone(), opts(Some("01/01/2026"))).is_err());
+        let font = include_bytes!("../../../../apps/tmylink/assets/fonts/Inter-Regular.ttf").to_vec();
+        let pdf = export_registry_pdf(src.entries.clone(), opts(None), font.clone(), font.clone())?;
+        assert!(pdf.starts_with(b"%PDF-"));
+        assert!(export_registry_pdf(src.entries.clone(), opts(None), font, vec![1, 2, 3]).is_err());
         Ok(())
     }
 

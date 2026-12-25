@@ -93,6 +93,7 @@ final class SystemTableFiles implements TableFiles {
   }
 }
 
+const pdfMime = 'application/pdf';
 const xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const csvMime = 'text/csv';
 

@@ -43,10 +43,14 @@ Bìa: tên cơ quan chủ quản trực tiếp, tên cơ quan/đơn vị, tên s
 - Ở chế độ Đơn vị, ô "Cơ quan ban hành" của văn bản đi đổi nhãn thành "Nơi nhận", như chế độ Trên máy đã làm.
 - Sắp theo ngày tăng dần; cùng ngày thì theo số ký hiệu.
 - Mọi ô chữ ghi dạng chuỗi, không bao giờ là công thức (T21). Dựng tệp ở lõi Rust, lưu qua hộp thoại của hệ điều hành, không gửi đi đâu.
+- PDF dựng bằng `pdf-writer` + `subsetter` + `skrifa` (MIT/Apache-2.0, thuần Rust), nhúng đúng các chữ có dùng của phông Inter đã đóng gói trong app; không liên kết ngoài, không mã chạy,
+  không ghi tên người hay tên máy vào siêu dữ liệu. Chữ tìm và chép được. Hàng dài hơn một trang cắt sang trang sau, không mất chữ.
 - Ở chế độ Đơn vị, người dùng chỉ xuất được văn bản mình thấy; sổ của công chức vì vậy không phải sổ của cả đơn vị. App chỉ hiện mục này cho văn thư và
   lãnh đạo xem cả đơn vị (không có danh sách bộ phận phụ trách).
 
 ## 4. Phương án đã loại
 
 - **Thêm trường số đến, người ký, số lượng bản vào dữ liệu**: đổi lược đồ, giao thức và mọi màn nhập; hệ thống của tỉnh đã giữ các trường này. Xem lại khi đơn vị thí điểm yêu cầu.
+- **`ttf-parser` để đọc phông**: đã ngừng bảo trì (RUSTSEC-2026-0192).
+- **In thẳng từ app**: mỗi nền tảng một đường in riêng; mở tệp PDF rồi in đủ dùng.
 - **Thêm cột vào tệp "Sổ văn bản" sẵn có**: tệp đó dùng để nhập lại vào app, trộn hai mục đích thì hỏng cả hai.

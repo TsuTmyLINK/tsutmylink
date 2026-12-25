@@ -43,7 +43,7 @@
   rà opus 2 lượt)**: app xoá + hoàn tác, màn thùng rác, chọn nhiều văn bản. Phase VB1 xong, staging nghiệm thu ĐẠT.
   **VB2 mốc A ĐÃ GỘP (PR #187, `99f79af`, rà opus 2 lượt)**: lịch sử sửa ở máy chủ (ADR-0024, lược đồ V9). **Mốc B (nhánh `vb2/app`)**: app xem lịch sử;
   kèm sửa ba khe nhỏ của thùng rác. Staging nghiệm thu VB2 ĐẠT 59 mục.
-  **VB3 mốc A (nhánh `vb3/so-dang-ky`)**: xuất sổ đăng ký `.xlsx` theo Phụ lục IV Nghị định 30/2020/NĐ-CP (ADR-0025). Bước kế: mốc B (PDF).
+  **VB3 (nhánh `vb3/so-dang-ky`)**: xuất sổ đăng ký `.xlsx` và `.pdf` theo Phụ lục IV Nghị định 30/2020/NĐ-CP (ADR-0025). Bước kế: gộp, nghiệm thu, rồi UI-51 (chờ bộ quy ước), P12.
   👤 Xem bản in thử sổ đăng ký; Quyết định 2279/QĐ-TTg (18/11/2026) giao sửa Nghị định 30/2020 ⇒ có bản mới thì đối chiếu lại mẫu.
   👤 Diễn tập phần cần đăng nhập/máy thật (danh sách ở `DIEN-TAP-DON-VI.md` mục 2).
   👤 Quyết `RL_IP` cho văn phòng chung một đường mạng (đề xuất + số đo ở PLAN TT8).

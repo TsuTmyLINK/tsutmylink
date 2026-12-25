@@ -78,8 +78,8 @@ pub const OUTGOING_HEADERS: [&str; 10] = [
     "Ký nhận",
     "Ghi chú",
 ];
-const INCOMING_WIDTHS: [f64; 10] = [11.0, 7.0, 22.0, 17.0, 11.0, 48.0, 22.0, 11.0, 12.0, 18.0];
-const OUTGOING_WIDTHS: [f64; 10] = [17.0, 11.0, 48.0, 16.0, 26.0, 18.0, 8.0, 11.0, 12.0, 18.0];
+pub(super) const INCOMING_WIDTHS: [f64; 10] = [11.0, 7.0, 22.0, 17.0, 11.0, 48.0, 22.0, 11.0, 12.0, 18.0];
+pub(super) const OUTGOING_WIDTHS: [f64; 10] = [17.0, 11.0, 48.0, 16.0, 26.0, 18.0, 8.0, 11.0, 12.0, 18.0];
 
 /// Ngày dùng để xếp và lọc: sổ đến theo ngày đến, sổ đi theo ngày văn bản.
 #[must_use]
@@ -134,7 +134,7 @@ pub fn registry_cells(e: &RegistryEntry, direction: Direction) -> [RegistryCell<
 }
 
 /// Sắp theo ngày tăng dần (thiếu ngày ở cuối), cùng ngày theo số ký hiệu.
-fn sorted(entries: &[RegistryEntry], direction: Direction) -> Vec<&RegistryEntry> {
+pub(super) fn sorted(entries: &[RegistryEntry], direction: Direction) -> Vec<&RegistryEntry> {
     let mut v: Vec<&RegistryEntry> = entries.iter().collect();
     v.sort_by_cached_key(|e| {
         let d = registry_date(e, direction);
@@ -163,7 +163,10 @@ fn font(size: u32) -> Format {
 }
 
 /// Các dòng của bìa: chữ, cỡ, đậm, nghiêng.
-fn cover_lines(rows: &[&RegistryEntry], opts: &RegistryOptions) -> Vec<(u32, String, u32, bool, bool)> {
+pub(super) fn cover_lines(
+    rows: &[&RegistryEntry],
+    opts: &RegistryOptions,
+) -> Vec<(u32, String, u32, bool, bool)> {
     let dates = || rows.iter().filter_map(|e| registry_date(e, opts.direction));
     let from = opts.from.or_else(|| dates().min());
     let to = opts.to.or_else(|| dates().max());

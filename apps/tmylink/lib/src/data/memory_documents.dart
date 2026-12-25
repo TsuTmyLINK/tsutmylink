@@ -292,6 +292,18 @@ final class MemoryDocumentRepository implements DocumentRepository {
   }
 
   @override
+  Future<Uint8List> exportRegistryPdf(
+    List<RegistryRow> rows,
+    RegistryExport options, {
+    required Uint8List regular,
+    required Uint8List bold,
+  }) async {
+    if (regular.isEmpty || bold.isEmpty) throw StateError('thiếu phông');
+    lastRegistryExport = (rows, options);
+    return Uint8List.fromList(utf8.encode('registry-pdf'));
+  }
+
+  @override
   Future<List<String>> values(DocValueColumn column) async {
     final out = {
       for (final d in _docs)

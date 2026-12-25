@@ -1191,7 +1191,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 - [x] Đối chiếu mẫu sổ trong Nghị định 30/2020/NĐ-CP từ bản ký số trên cổng Chính phủ TRƯỚC khi làm (nguồn + ánh xạ cột ở ADR-0025)
 - [x] Mốc A - XLSX đúng mẫu theo khoảng ngày, chiều đến/đi, hoặc chỉ các dòng đã chọn (từ VB1), ở cả hai chế độ; ô chữ không bao giờ là công thức
-- [ ] Mốc B - PDF cùng nội dung, in được trên máy không có phần mềm bảng tính
+- [x] Mốc B - PDF cùng nội dung, in được trên máy không có phần mềm bảng tính (phông Inter nhúng phần chữ có dùng; hàng dài cắt sang trang sau, không mất chữ)
 - [ ] 👤 Chủ dự án xem bản in thử
 
 **Nghiệm thu**: tệp mẫu khớp mẫu sổ, test nội dung ô, chủ dự án xem bản in thử. **Mô hình**: Sonnet

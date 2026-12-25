@@ -153,6 +153,11 @@ criteria = "safe-to-deploy"
 version = "1.25.2"
 criteria = "safe-to-deploy"
 
+[[exemptions.bytemuck_derive]]
+version = "1.12.1"
+criteria = "safe-to-deploy"
+notes = "VB3 moc B (ADR-0025): dung so dang ky PDF; phong dau vao la Inter dong goi trong app. Ra nhanh 25/12/2026: khong build.rs, khong mang, khong tien trinh con."
+
 [[exemptions.byteorder]]
 version = "1.5.1"
 criteria = "safe-to-deploy"
@@ -384,6 +389,11 @@ criteria = "safe-to-deploy"
 [[exemptions.flutter_rust_bridge_macros]]
 version = "2.13.0"
 criteria = "safe-to-deploy"
+
+[[exemptions.font-types]]
+version = "0.12.7"
+criteria = "safe-to-deploy"
+notes = "VB3 moc B (ADR-0025): dung so dang ky PDF; phong dau vao la Inter dong goi trong app. Ra nhanh 25/12/2026: khong build.rs, khong mang, khong tien trinh con."
 
 [[exemptions.form_urlencoded]]
 version = "1.2.3"
@@ -692,6 +702,11 @@ criteria = "safe-to-deploy"
 version = "0.6.1"
 criteria = "safe-to-deploy"
 
+[[exemptions.pdf-writer]]
+version = "0.16.0"
+criteria = "safe-to-deploy"
+notes = "VB3 moc B (ADR-0025): dung so dang ky PDF; phong dau vao la Inter dong goi trong app. Ra nhanh 25/12/2026: khong build.rs, khong mang, khong tien trinh con."
+
 [[exemptions.pem-rfc7468]]
 version = "1.0.0"
 criteria = "safe-to-deploy"
@@ -743,6 +758,11 @@ criteria = "safe-to-deploy"
 [[exemptions.rcgen]]
 version = "0.14.12"
 criteria = "safe-to-deploy"
+
+[[exemptions.read-fonts]]
+version = "0.47.0"
+criteria = "safe-to-deploy"
+notes = "VB3 moc B (ADR-0025): dung so dang ky PDF; phong dau vao la Inter dong goi trong app. Ra nhanh 25/12/2026: khong build.rs, khong mang, khong tien trinh con."
 
 [[exemptions.redox_syscall]]
 version = "0.5.18"
@@ -890,6 +910,11 @@ criteria = "safe-to-deploy"
 version = "1.2.0"
 criteria = "safe-to-deploy"
 
+[[exemptions.skrifa]]
+version = "0.50.0"
+criteria = "safe-to-deploy"
+notes = "VB3 moc B (ADR-0025): dung so dang ky PDF; phong dau vao la Inter dong goi trong app. Ra nhanh 25/12/2026: khong build.rs, khong mang, khong tien trinh con."
+
 [[exemptions.slab]]
 version = "0.4.12"
 criteria = "safe-to-deploy"
@@ -921,6 +946,11 @@ criteria = "safe-to-deploy"
 [[exemptions.stable_deref_trait]]
 version = "1.2.1"
 criteria = "safe-to-deploy"
+
+[[exemptions.subsetter]]
+version = "0.2.6"
+criteria = "safe-to-deploy"
+notes = "VB3 moc B (ADR-0025): dung so dang ky PDF; phong dau vao la Inter dong goi trong app. Ra nhanh 25/12/2026: khong build.rs, khong mang, khong tien trinh con."
 
 [[exemptions.syn]]
 version = "2.0.119"

@@ -122,7 +122,8 @@ void main() {
     expect(find.text('0 văn bản vào sổ'), findsOneWidget);
     expect(tester.widget<FilledButton>(_key('registry-export')).onPressed, isNull);
     await _tap(tester, find.descendant(of: _key('registry-direction'), matching: find.text('Văn bản đến')));
-    await _tap(tester, _key('registry-export'));
+    await _tap(tester, _key('registry-export-pdf'));
+    expect(p.tableFiles.saved.single.$1, 'so-dang-ky-van-ban-den-2026-12-02.pdf');
     final (rows, _) = p.docs.lastRegistryExport!;
     expect(rows.map((r) => r.number), isNot(contains('61/THIEU')));
     final first = rows.firstWhere((r) => r.number == '125/UBND-ĐC');

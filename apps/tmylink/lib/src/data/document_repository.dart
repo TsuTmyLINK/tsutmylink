@@ -5,7 +5,7 @@ import '../bridge/generated/api/dashboard.dart';
 import '../bridge/generated/api/directory.dart';
 import '../bridge/generated/api/documents.dart';
 import '../bridge/generated/api/table_io.dart';
-import '../bridge/generated/api/table_io.dart' as rust show exportRegistry;
+import '../bridge/generated/api/table_io.dart' as rust show exportRegistry, exportRegistryPdf;
 
 export '../bridge/generated/api/attachments.dart' show AttachmentContent, AttachmentDto;
 export '../bridge/generated/api/dashboard.dart' show DocumentStatsDto, StatusCountsDto;
@@ -65,6 +65,14 @@ abstract interface class DocumentRepository {
 
   /// Dựng sổ đăng ký `.xlsx` theo mẫu Nghị định 30/2020/NĐ-CP từ các dòng bất kỳ (không đọc kho).
   Future<Uint8List> exportRegistry(List<RegistryRow> rows, RegistryExport options);
+
+  /// Cùng sổ đó dạng `.pdf` để in; hai phông là tệp TrueType của app.
+  Future<Uint8List> exportRegistryPdf(
+    List<RegistryRow> rows,
+    RegistryExport options, {
+    required Uint8List regular,
+    required Uint8List bold,
+  });
 
   /// Giá trị (không trùng, sắp không dấu) của một cột người/đơn vị cho ô lọc bảng đôn đốc.
   Future<List<String>> values(DocValueColumn column);
@@ -135,6 +143,13 @@ final class RustDocumentRepository implements DocumentRepository {
   @override
   Future<Uint8List> exportRegistry(List<RegistryRow> rows, RegistryExport options) =>
       rust.exportRegistry(rows: rows, options: options);
+  @override
+  Future<Uint8List> exportRegistryPdf(
+    List<RegistryRow> rows,
+    RegistryExport options, {
+    required Uint8List regular,
+    required Uint8List bold,
+  }) => rust.exportRegistryPdf(rows: rows, options: options, regular: regular, bold: bold);
   @override
   Future<List<String>> values(DocValueColumn column) => _h.documentValues(column: column);
   @override

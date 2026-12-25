@@ -2,6 +2,7 @@
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Uint8List, rootBundle;
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
@@ -14,8 +15,11 @@ import '../documents/document_labels.dart' show displayDate;
 /// Các dòng đưa vào sổ, theo chiều.
 typedef RegistryRows = Map<DocDirection, List<RegistryRow>>;
 
+/// Lựa chọn trong hộp thoại: tuỳ chọn của sổ và dạng tệp.
+typedef RegistryChoice = ({RegistryExport options, bool pdf});
+
 /// Mở hộp thoại; nơi gọi ở chế độ Đơn vị truyền cách mở riêng (hộp đóng theo khi bị thu hồi).
-typedef ShowRegistryDialog = Future<RegistryExport?> Function(WidgetBuilder builder);
+typedef ShowRegistryDialog = Future<RegistryChoice?> Function(WidgetBuilder builder);
 
 /// Ngày xếp sổ của một dòng: sổ đến theo ngày đến, sổ đi theo ngày văn bản.
 String? registryDate(RegistryRow r, DocDirection d) => d == DocDirection.incoming ? r.receivedOn : r.issuedOn;
@@ -42,14 +46,18 @@ Future<void> exportRegistryBook(
   final scope = AppScope.of(context);
   Widget dialog(BuildContext _) =>
       RegistryDialog(rows: rows, unitName: unitName, direction: direction, picked: picked, now: scope.platform.now());
-  final o = await (show == null ? showDialog<RegistryExport>(context: context, builder: dialog) : show(dialog));
-  if (o == null || !context.mounted) return;
+  final choice = await (show == null ? showDialog<RegistryChoice>(context: context, builder: dialog) : show(dialog));
+  if (choice == null || !context.mounted) return;
+  final (options: o, :pdf) = choice;
   try {
-    final bytes = await scope.documents.exportRegistry(registryRowsIn(rows, o), o);
+    final picked = registryRowsIn(rows, o);
+    final bytes = pdf
+        ? await scope.documents.exportRegistryPdf(picked, o, regular: await _font('Regular'), bold: await _font('Bold'))
+        : await scope.documents.exportRegistry(picked, o);
     final dir = o.direction == DocDirection.outgoing ? 'di' : 'den'; // l10n-ok - tên tệp ASCII
     final saved = await scope.platform.tableFiles.save(
-      suggestedName: 'so-dang-ky-van-ban-$dir-${civilDate(scope.platform.now())}.xlsx', // l10n-ok - tên tệp ASCII
-      mimeType: xlsxMime,
+      suggestedName: 'so-dang-ky-van-ban-$dir-${civilDate(scope.platform.now())}.${pdf ? 'pdf' : 'xlsx'}', // l10n-ok - tên tệp ASCII
+      mimeType: pdf ? pdfMime : xlsxMime,
       bytes: bytes,
     );
     if (saved && context.mounted) showInfo(context, l.registryDone);
@@ -57,6 +65,9 @@ Future<void> exportRegistryBook(
     if (context.mounted) showError(context, e);
   }
 }
+
+Future<Uint8List> _font(String weight) async =>
+    Uint8List.sublistView(await rootBundle.load('assets/fonts/Inter-$weight.ttf'));
 
 class RegistryDialog extends StatefulWidget {
   const RegistryDialog({
@@ -192,9 +203,14 @@ class _RegistryDialogState extends State<RegistryDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
+        OutlinedButton(
+          key: const ValueKey('registry-export-pdf'),
+          onPressed: n == 0 ? null : () => Navigator.of(context).pop((options: _options, pdf: true)),
+          child: Text(l.registryExportPdf),
+        ),
         FilledButton(
           key: const ValueKey('registry-export'),
-          onPressed: n == 0 ? null : () => Navigator.of(context).pop(_options),
+          onPressed: n == 0 ? null : () => Navigator.of(context).pop((options: _options, pdf: false)),
           child: Text(l.registryExport),
         ),
       ],

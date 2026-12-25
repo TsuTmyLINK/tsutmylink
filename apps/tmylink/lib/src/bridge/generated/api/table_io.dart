@@ -9,12 +9,20 @@ import 'error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `all_matching`, `into_core`, `issue`, `plan`
+// These functions are ignored because they are not marked as `pub`: `all_matching`, `into_core`, `issue`, `plan`, `registry_input`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Dựng sổ đăng ký `.xlsx` theo Phụ lục IV Nghị định 30/2020/NĐ-CP (ADR-0025).
 Future<Uint8List> exportRegistry({required List<RegistryRow> rows, required RegistryExport options}) =>
     RustLib.instance.api.crateApiTableIoExportRegistry(rows: rows, options: options);
+
+/// Cùng sổ đó dạng `.pdf` để in. `regular`, `bold`: phông TrueType của app (chỉ nhúng chữ có dùng).
+Future<Uint8List> exportRegistryPdf({
+  required List<RegistryRow> rows,
+  required RegistryExport options,
+  required List<int> regular,
+  required List<int> bold,
+}) => RustLib.instance.api.crateApiTableIoExportRegistryPdf(rows: rows, options: options, regular: regular, bold: bold);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ImportDraft>>
 abstract class ImportDraft implements RustOpaqueInterface {

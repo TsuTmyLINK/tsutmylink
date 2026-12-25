@@ -4645,13 +4645,13 @@ abstract class AppLocalizations {
   /// No description provided for @registryBlankIncoming.
   ///
   /// In vi, this message translates to:
-  /// **'Tệp Excel theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.'**
+  /// **'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.'**
   String get registryBlankIncoming;
 
   /// No description provided for @registryBlankOutgoing.
   ///
   /// In vi, this message translates to:
-  /// **'Tệp Excel theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Người ký, Bản lưu, Số lượng bản, Ngày chuyển, Ký nhận để trống để ghi tay.'**
+  /// **'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Người ký, Bản lưu, Số lượng bản, Ngày chuyển, Ký nhận để trống để ghi tay.'**
   String get registryBlankOutgoing;
 
   /// No description provided for @registryExport.
@@ -4659,6 +4659,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xuất Excel'**
   String get registryExport;
+
+  /// No description provided for @registryExportPdf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất PDF'**
+  String get registryExportPdf;
 
   /// No description provided for @registryDone.
   ///

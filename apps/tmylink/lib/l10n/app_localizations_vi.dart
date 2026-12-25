@@ -2645,14 +2645,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get registryBlankIncoming =>
-      'Tệp Excel theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.';
+      'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Số đến, Ngày chuyển, Ký nhận để trống để ghi tay.';
 
   @override
   String get registryBlankOutgoing =>
-      'Tệp Excel theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Người ký, Bản lưu, Số lượng bản, Ngày chuyển, Ký nhận để trống để ghi tay.';
+      'Theo mẫu Nghị định 30/2020/NĐ-CP, khổ A4 ngang. Cột Người ký, Bản lưu, Số lượng bản, Ngày chuyển, Ký nhận để trống để ghi tay.';
 
   @override
   String get registryExport => 'Xuất Excel';
+
+  @override
+  String get registryExportPdf => 'Xuất PDF';
 
   @override
   String get registryDone => 'Đã lưu sổ đăng ký.';
