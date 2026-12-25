@@ -32,11 +32,22 @@ Không dùng Cron Trigger: tài khoản gói Free chỉ có 5 cron cho mọi Wor
    khi đặt: **mất KEK là mất mọi tệp đính kèm**, Cloudflare không cho đọc lại secret. Không đặt lại giá trị khác khi đã có tệp - xoay theo mục 7.
 9. CI tầng 0: Environment GitHub `staging` (chỉ nhánh `main`) chứa `CLOUDFLARE_API_TOKEN` (token CI riêng: Workers Scripts Edit, D1 Edit, Workers
    Routes Edit trên zone `tsumind.com`, hạn ≤ 30 ngày) + `CLOUDFLARE_ACCOUNT_ID`; bật biến repo `API_STAGING_DEPLOY_ENABLED=true`. Production:
-   Environment `production` dùng `CLOUDFLARE_ADMIN_API_TOKEN` (nhóm Workers + D1, chung với trang quản trị), bật `API_DEPLOY_ENABLED=true` sau bước 1-5 và 8.
-   Bật biến sau khi đã gộp thì phải chạy tay workflow API trên `main`. Người duyệt cho Environment là điều kiện trước dữ liệu thật.
+   Environment `production-may-chu` (mục 2a), bật `API_DEPLOY_ENABLED=true` sau bước 1-5 và 8.
+   Bật biến sau khi đã gộp thì phải chạy tay workflow API trên `main`.
 
 10. Thứ tự: triển khai máy chủ TRƯỚC app. App có `khoa_phan_cung` (TT8) gặp máy chủ trước lược đồ V7 bị `truong_la`, không kích hoạt được thiết bị mới ⇒
     không lùi Worker về trước V7 khi app đó đã phát hành.
+
+## 2a. Duyệt lượt deploy production (từ 26/12/2026)
+
+Máy chủ đơn vị và trang quản trị dùng chung Environment GitHub `production-may-chu`: chỉ nhánh `main`, người duyệt `nguyentrangtinhsu`, quản trị viên repo
+không bỏ qua được. Token `tsutmylink-ci-may-chu-<ngày>`: Workers Scripts, D1 (tài khoản), Workers Routes, Zone Read (chỉ zone `tsumind.com`), hạn 30 ngày.
+Website vẫn ở Environment `production` và tự lên.
+
+- 👤 Duyệt: mở lượt chạy workflow **API** hoặc **Admin** trên `main`, bấm **Review deployments**, chọn `production-may-chu`, **Approve and deploy**.
+  Agent KHÔNG duyệt hộ (máy chủ giữ dữ liệu cá nhân, SECURITY_BASELINE mục 12.6).
+- Chỉ duyệt khi `Kiểm` và `Deploy staging` xanh. Có nhiều lượt chờ thì **Reject** các lượt cũ, chỉ duyệt lượt mới nhất: duyệt lượt cũ sau lượt mới là đưa mã cũ lên.
+- Lượt không ai duyệt trong 30 ngày thì GitHub tự huỷ; chạy lại workflow trên `main`.
 
 ## 3. Nghiệm thu staging (TT1)
 
@@ -49,6 +60,26 @@ node scripts/nghiem-thu-thu.mjs
 Kịch bản tạo một đơn vị giả (tên bắt đầu `THỬ `), gửi lệnh tạo/sửa văn bản qua `/thu/lenh`, kiểm `seq`, trộn theo trường, `409`, quyền, idempotency,
 nhật ký kiểm toán + chuỗi băm, sao lưu, tải bản mã về thư mục tạm, giải mã bằng `age -d -i -` (khoá qua stdin), khôi phục vào DO mới và so băm,
 thử bản sao lưu bị sửa. Mỗi lần chạy để lại một đơn vị giả trên staging - chấp nhận được (chỉ dữ liệu giả, bản sao lưu tự hết hạn).
+
+## 3a. Nghiệm thu máy chủ chính thức bằng đơn vị giả (👤 chạy)
+
+Cần "Đơn vị thử nghiệm" có bộ phận Văn phòng và ba tài khoản giả: Văn thư, Lãnh đạo (không gán bộ phận phụ trách), Công chức thuộc Văn phòng. Mã kích hoạt chỉ gõ vào cửa sổ
+lệnh, không gửi vào chat. Chạy trong `server/` (đã `npm ci`).
+
+1. Cấp mã cho ba tài khoản rồi chạy `node scripts/nghiem-thu-chinh-thuc.mjs --buoc truoc`: kích hoạt, quyền, giao việc, tệp 100 KB và 30 MiB. Công cụ in mã đơn vị.
+2. Sáng hôm sau (đã có lượt sao lưu 02:30), tải và giải mã bản sao lưu:
+
+   ```bash
+   mkdir -p -m 700 ~/khoi-phuc-thu
+   ( set -a; . ~/.config/tsumind/tsutmylink-api-production.env; . ~/.config/tsumind/cloudflare-tsumind-workers.env; set +a
+     node scripts/tai-sao-luu.mjs --don-vi <mã đơn vị> --ra ~/khoi-phuc-thu )
+   ```
+
+3. Trang quản trị, mở đơn vị, "Khôi phục từ bản sao lưu": chọn tệp vừa tải, lần đầu KHÔNG đánh dấu chuyển; đúng số văn bản và tệp thì làm lại có chuyển.
+4. Cấp mã mới cho Văn thư, chạy `node scripts/nghiem-thu-chinh-thuc.mjs --buoc sau`: văn bản, việc đã giao và hai tệp còn đúng từng byte, ghi tiếp được.
+5. Xoá `~/khoi-phuc-thu` (bản rõ). Ngừng sử dụng đơn vị giả theo mục 5a.
+
+`tai-sao-luu.mjs` cũng là cách lấy bản sao lưu khi phải khôi phục đơn vị thật (mục 5).
 
 ## 4. Sao lưu
 

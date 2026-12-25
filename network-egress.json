@@ -29,7 +29,8 @@
     "legacy/*",
     "apps/tmylink/rust_builder/cargokit/build_tool/*",
     "site/scripts/kenh-cai.mjs",
-    "server/scripts/xuat-don-vi.mjs"
+    "server/scripts/xuat-don-vi.mjs",
+    "server/scripts/tai-sao-luu.mjs"
   ],
   "signed_feed": {
     "adr": "docs/adr/ADR-0019-tach-ubnd-trang-quan-tri-danh-ba-tap-trung.md",
