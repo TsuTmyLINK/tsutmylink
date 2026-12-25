@@ -49,7 +49,8 @@
   👤 Diễn tập phần cần đăng nhập/máy thật (danh sách ở `DIEN-TAP-DON-VI.md` mục 2).
   **KP0 (nhánh `kp0/khong-dong`, ADR-0026)**: chủ dự án chốt 0 đồng ⇒ bỏ giả định gói trả phí. Trần lệnh ngày 3.000/máy, 5.000/đơn vị; khôi phục chia nhiều ngày;
   bỏ hai chỉ mục (lược đồ V10); IP có phiên hợp lệ 600/phút. ĐÃ GỘP (PR #191 `64af1fb`, PR #192; rà opus 4 lượt).
-  Nghiệm thu sau #191 trượt 1 mục (tệp sao lưu bị sửa vẫn báo thành công khi bản đúng đã nạp sẵn), sửa ở #192 (`d7b6615`), chạy lại ĐẠT trọn. Hai điểm nhỏ còn lại (app báo khi bị hoãn gửi; nạp thử chen lượt chuyển) làm ở nhánh `kp0/bao-tran-ngay`. Còn: phiếu gửi bộ quy ước
+  Nghiệm thu sau #191 trượt 1 mục (tệp sao lưu bị sửa vẫn báo thành công khi bản đúng đã nạp sẵn), sửa ở #192 (`d7b6615`), chạy lại ĐẠT trọn. Hai điểm nhỏ còn lại (app báo khi bị hoãn gửi; nạp thử chen lượt chuyển) ĐÃ GỘP (PR #194 `041f377`, rà opus 2 lượt);
+  staging: mọi mục đạt với tệp 1 MiB, bài 30 MiB chưa chạy được vì đường tải lên tới `tsumind.com` chậm (PLAN KP0). Còn: phiếu gửi bộ quy ước
   XD-0101 (luật tần suất ở tầng ngoài, cần trước khi ra mắt) và HD-0272 (hoàn thiện an toàn thông tin).
   Mốc B (gỡ TsuLink) HOÃN tới lần phát hành đầu tiên có chế độ Đơn vị (lý do ở PLAN TT7). 
   👤 Nghiệm thu mốc A trên máy đang có dữ liệu thật: tài khoản văn thư staging, đưa vài văn bản có tệp lên, bấm lần hai không tạo bản trùng.
@@ -497,7 +498,7 @@
 - XONG 04/12 (chủ dự án chốt trong phiên P8 M8): giấy phép **độc quyền TsuMIND** (`LICENSE`); ký mã theo **chi phí 0** ⇒ C6
   `không áp dụng` (không OSI ⇒ không SignPath; không mua chứng thư) - bản GitHub chưa ký Authenticode, Store ký lại MSIX; **duyệt**
   mã winget `tsumind.TmyLINK` + tên Scoop `tsutmylink`; **ủy quyền agent tự duyệt** PR #18 (`release.yml`) và phát hành bản đầu.
-- MSIX `identityName`/`publisher`: thay bằng Product identity của Partner Center khi chủ dự án mở tài khoản Store (cá nhân, miễn phí) - O4.
+- MSIX: đã có tài khoản Partner Center chung (KN-0074), `publisher` đã đúng; `identityName` chốt khi giữ tên app lúc sắp nộp.
 - P8 M8 còn lại (04/12):
   - winget-pkgs **#496348** mở 04/12 (agent, chủ dự án ủy quyền). 06/12: check `license/cla` treo từ 03/12 (gộp #486462 KHÔNG có nghĩa
     đã ký CLA) ⇒ chủ dự án chốt "đồng ý, cá nhân", agent bình luận `@microsoft-github-policy-service agree` ⇒ `license/cla` = pass;

@@ -868,7 +868,8 @@ idempotency, `seq` 8 ⇒ 11, 5 lệnh vào kiểm toán kể cả bị từ ch�
 - [ ] Rà lại đường `/thu/*` của staging (T62) khi kích hoạt + phiên thật chạy (gỡ phần gửi lệnh thay thiết bị); nối khôi phục production vào trang quản trị (RPC qua service binding,
   ứng dụng Access nhạy - T63) (21/12: `/thu/lenh` đã gỡ, thêm `/thu/ma-kich-hoat`; `QuanTriApi.khoiPhuc` chỉ chủ hệ thống; **còn mốc B**: nút
   trang quản trị sau `/nhay/*`) (22/12 mốc B: nút khôi phục `POST /nhay/api/don-vi/{dv}/khoi-phuc` xong mã, T63/T65; còn nghiệm thu staging;
-  rà lại `/thu/*` sau khi trang quản trị cấp mã thật được)
+  rà lại `/thu/*` sau khi trang quản trị cấp mã thật được) (25/12: đã rà `/thu/*` - đóng ở production kể cả khi có khoá, `api.test.ts`; còn 👤 bấm nút
+  khôi phục trên trang quản trị staging)
 - [x] Test sinh tự động MỌI tổ hợp vai trò × hành động × phạm vi (cùng bộ phận / khác bộ phận / khác đơn vị / không liên quan): sai quyền ⇒
   `403`, không lộ tồn tại; test thu hồi; test không tự nâng quyền (21/12: `test/ma-tran-quyen.test.ts` - bảng chân trị viết tay × quyen.json,
   12 người × 16 phạm vi × mọi hành động + mọi đối tượng xem; đầu-cuối qua `/v1/lenh`: không thấy ⇒ câu trả lời GIỐNG HỆT bản ghi không tồn
@@ -1075,15 +1076,15 @@ nhật tiến độ ⇒ lãnh đạo thấy ngay. **Mô hình**: Sonnet (Opus r�
 > vẫn nhường được, dọn thu hồi dở thì dọn nốt (theo dấu `unit_wiping` trong kho khoá) + cờ báo ghi trước khi xoá, sổ thông báo đọc thẳng từ kho, hệ điều hành dừng lượt nền thì đóng
 > bộ máy tử tế, thúc lúc trực tuyến thì `ping` hạn 8 giây. Chấp nhận: giao diện đang hiện ở "cần xác thực lại" chỉ biết thu hồi khi quay lại app.
 
-- [ ] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
+- [x] Lịch nhắc ở DO (Alarm, giờ Việt Nam, mốc cấu hình theo đơn vị; mặc định 3 ngày, 1 ngày, ngày hạn 07:30, quá hạn 07:30 mỗi ngày làm
   việc); người nhận theo vai trò; bảng tổng hợp quá hạn mỗi sáng cho lãnh đạo
-- [ ] Đôn đốc thủ công (một/nhiều văn bản, lời nhắn tuỳ chọn), biên nhận đã tới/đã xem/đã phản hồi, giới hạn 1 lần/văn bản/người/giờ, mục
+- [x] Đôn đốc thủ công (một/nhiều văn bản, lời nhắn tuỳ chọn), biên nhận đã tới/đã xem/đã phản hồi, giới hạn 1 lần/văn bản/người/giờ, mục
   "Chưa nhận" sau 2 giờ
   - Bố cục bảng biên nhận (👤 chủ dự án chốt 23/12/2026): **phương án A - bảng theo người**: mỗi dòng một người nhận, cột Tới / Xem /
     Phản hồi ghi giờ; người "Chưa nhận" xếp đầu, tô đỏ; màn hẹp (điện thoại) gập thành danh sách.
-- [ ] Kênh giao: WebSocket; FCM chỉ mã đánh thức (O7) + thông báo cục bộ ẩn nội dung trên màn khoá; WorkManager 15 phút khi không có dịch vụ
+- [ ] (còn FCM - mốc C, chờ O7; phần khác đã gộp) Kênh giao: WebSocket; FCM chỉ mã đánh thức (O7) + thông báo cục bộ ẩn nội dung trên màn khoá; WorkManager 15 phút khi không có dịch vụ
   Google; Windows chạy nền ở khay; lịch nhắc cục bộ dự phòng khử trùng lặp theo mã nhắc
-- [ ] Test: mốc nhắc theo giờ VN quanh nửa đêm/ngày nghỉ, không nhắc lặp khi đã tới, đôn đốc vượt quyền ⇒ `403`
+- [x] Test: mốc nhắc theo giờ VN quanh nửa đêm/ngày nghỉ, không nhắc lặp khi đã tới, đôn đốc vượt quyền ⇒ `403`
 
 **Nghiệm thu**: lãnh đạo bấm Đôn đốc ⇒ điện thoại Android đang đóng app hiện thông báo trong < 10 giây (trên staging), trạng thái "đã tới" về
 máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonnet
@@ -1206,6 +1207,8 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Lượt nạp thử đang đọc tệp mà lượt khác áp quyền hoặc chuyển đơn vị sang chính nơi đó ⇒ báo gửi lại, không trả số liệu lẫn
 - [x] App báo rõ khi máy chủ hoãn gửi: chip "Tạm hoãn gửi", bảng chi tiết nói hết lượt trong ngày (tự gửi khoảng 7 đến 8 giờ sáng hôm sau) hay gửi dồn
 - [x] Nghiệm thu staging: ĐẠT ở `d7b6615` (25/12/2026, `nghiem-thu-thu.mjs`)
+- [ ] Chạy lại trọn nghiệm thu staging ở `041f377` (PR #194) khi tuyến mạng tới `tsumind.com` thông: 25/12 tải lên chỉ 28-70 KB/giây (trang tĩnh cùng tên miền
+  cũng vậy), bài tệp 30 MiB quá hạn. Bản chạy tạm với tệp 1 MiB thay tệp 30 MiB: mọi mục ĐẠT
 - [ ] Luật tần suất ở tầng ngoài cho `api-tmylink.tsumind.com` (chờ phiên điều phối, phiếu `XD`); cần trước khi ra mắt
 
 **Nghiệm thu**: test máy chủ, trang quản trị, app xanh; staging đạt. **Mô hình**: Opus
@@ -1242,7 +1245,7 @@ Theo `APPLE_CICD.md`; quyền mạng nội bộ cho TsuLink; Keychain; App Store
 | C1 | OpenSSF Best Practices | chưa (Public; trước khai: README/CONTRIBUTING/SECURITY phần English, mẫu Issue báo lỗi, chính sách test viết ra) | `docs/certification/openssf-best-practices.{json,md}` | soạn trong P11; nộp khi được ủy quyền | agent, 👤 đăng nhập |
 | C2 | OpenSSF Scorecard | chưa (chưa có `scorecard.yml`) | `.github/workflows/scorecard.yml` (ghim SHA) | P11 | agent |
 | C3 | Ký + chứng thực bản phát hành (Sigstore, attestation, SBOM) | chưa (chưa có Release) | `docs/APP_INTEGRITY.md` của bộ quy ước | bản đầu tiên P8 | agent (CI) |
-| C4 | Microsoft Partner Center (Store) + IARC | đang soạn (hồ sơ 04/12; chờ 👤 tài khoản - O4) | `docs/certification/microsoft-store.md` | P8 | 👤 tài khoản + agent soạn |
+| C4 | Microsoft Partner Center (Store) + IARC | đang soạn (hồ sơ 04/12; tài khoản chung đã có 24/12, KN-0074) | `docs/certification/microsoft-store.md` | P8 | 👤 đồng ý nộp + agent soạn |
 | C5 | winget-pkgs / Scoop | đang soạn (bộ sinh manifest + CI 04/12; nộp sau M8, 👤 duyệt mã winget) | `docs/certification/winget-scoop.md` | P8 | agent (CI) |
 | C6 | Ký mã Windows (chỉ SignPath Foundation; Certum: không áp dụng - có phí) | không áp dụng: giấy phép độc quyền (không OSI ⇒ không SignPath), chi phí 0 ⇒ không mua chứng thư (chủ dự án chốt 04/12) | `docs/certification/ky-ma-windows.md` | - | - |
 | C7 | Microsoft WDSI (báo nhầm) | không áp dụng tới khi có tệp bị gắn cờ | `docs/certification/wdsi.md` | khi phát sinh | agent soạn, 👤 đăng nhập |

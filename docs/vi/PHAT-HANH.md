@@ -42,8 +42,8 @@ Gỡ cài đặt KHÔNG xoá dữ liệu người dùng ở `%APPDATA%\TsuMIND\T
   `docs/certification/ky-ma-windows.md`): SmartScreen có thể hỏi; ghi chú phát hành nói rõ, kèm cách kiểm SHA-256 + Sigstore +
   attestation. Chữ ký Windows đến từ Microsoft Store (Store ký lại MSIX). Nếu sau này đủ điều kiện ký ⇒ thêm bước ký TRƯỚC
   `SHA256SUMS` (bí mật ở Environment có người duyệt).
-- MSIX: `identityName`/`publisher` trong `packaging/package.json` là giá trị TẠM - thay bằng giá trị Partner Center cấp khi có tài
-  khoản Store.
+- MSIX: `publisher` trong `packaging/package.json` là mã nhà phát hành TsuMIND trên Partner Center; `identityName` chốt khi giữ tên app,
+  chỉ giữ tên khi sắp nộp (tên giữ chỗ hết hiệu lực sau 3 tháng).
 - Giấy phép: độc quyền TsuMIND (`LICENSE`, chủ dự án chốt 04/12/2026); winget/Scoop hiện "Proprietary".
 
 ## 5. Kiểm chứng tệp tải về (cho người dùng)
