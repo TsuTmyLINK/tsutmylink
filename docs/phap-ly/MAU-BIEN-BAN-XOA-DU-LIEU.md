@@ -21,7 +21,9 @@ thì Đơn vị tự gỡ ứng dụng.
 - Tên gói: [...]; SHA-256 của gói: [...]
 - Nội dung: [...] văn bản, [...] tệp đính kèm, dữ liệu tính đến [giờ, ngày].
 - Cách trao gói: [...]; cách trao mật khẩu (đường khác): [...]
-- Đơn vị xác nhận đã mở được gói, xem được trang chính và mở thử tệp đính kèm: ngày [...]
+- Chọn một dòng, bỏ dòng kia:
+  - Đơn vị xác nhận đã mở được gói, xem được trang chính và mở thử tệp đính kèm: ngày [...]
+  - Đơn vị không nhận bản xuất; đã báo bằng văn bản ngày [...] và ngày [...] (thoả thuận Điều 5 khoản 4).
 
 ## 3. Xoá dữ liệu
 
