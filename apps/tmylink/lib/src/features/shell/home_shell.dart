@@ -32,6 +32,9 @@ import '../unit_work/unit_work_model.dart';
 abstract final class Breakpoints {
   static const compact = 600.0;
   static const expanded = 1024.0;
+
+  /// Cửa sổ thấp hơn mức này (điện thoại xoay ngang): thu gọn mọi phần ghim cố định, nhường chỗ cho nội dung.
+  static const shortHeight = 500.0;
 }
 
 /// Khung app: điều hướng thích ứng + phím tắt toàn cục `Ctrl+K` (bảng lệnh).
@@ -497,23 +500,32 @@ class _HomeShellState extends State<HomeShell> {
                   ],
                 ),
         ),
+        // Bốn mục chia đều bề ngang: nhãn phải nằm trên một dòng, xuống dòng là đè lên biểu tượng khi chữ to.
         bottomNavigationBar: NavigationBar(
           selectedIndex: selected,
           onDestinationSelected: _select,
           destinations: [
             for (final (icon, selected, label) in destinations)
-              NavigationDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: label),
+              NavigationDestination(
+                icon: Icon(icon),
+                selectedIcon: Icon(selected),
+                label: label == l.uwNavDocuments ? l.navDocuments : label,
+                tooltip: label,
+              ),
           ],
         ),
       );
     } else {
       final extended = width >= Breakpoints.expanded;
+      // Điện thoại xoay ngang: bỏ logo và cho cuộn, không thì mục cuối (Cài đặt) nằm ngoài màn.
+      final short = MediaQuery.sizeOf(context).height < Breakpoints.shortHeight;
       scaffold = Scaffold(
         body: SafeArea(
           child: Row(
             children: [
               NavigationRail(
                 extended: extended,
+                scrollable: true,
                 minExtendedWidth: 220,
                 labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
                 selectedIndex: selected,
@@ -523,9 +535,9 @@ class _HomeShellState extends State<HomeShell> {
                   child: Column(
                     crossAxisAlignment: extended ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                     children: [
-                      _Brand(extended: extended),
+                      if (!short) _Brand(extended: extended),
                       if (modeSwitch != null) ...[
-                        const SizedBox(height: 12),
+                        if (!short) const SizedBox(height: 12),
                         SizedBox(width: extended ? 196 : null, child: modeSwitch.compact(!extended)),
                       ],
                     ],

@@ -11,6 +11,7 @@ import '../../data/document_repository.dart' show civilDate;
 import '../../services/unit_repository.dart' show UnitItem;
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../shell/home_shell.dart' show Breakpoints;
 import 'unit_attachments.dart';
 import 'unit_bulk.dart';
 import 'unit_doc_form.dart';
@@ -228,30 +229,63 @@ class _ActionBar extends StatelessWidget {
       for (final a in order)
         if (actions.contains(a)) a,
     ];
+    Widget button(UnitAction a, {required bool main, bool oneLine = false}) {
+      final key = ValueKey('unit-act-${a.name}');
+      void run() => unawaited(runUnitAction(context, c, doc, snap, a));
+      final label = Text(
+        unitActionName(l, a.command),
+        maxLines: oneLine ? 1 : null,
+        overflow: oneLine ? TextOverflow.ellipsis : null,
+      );
+      return main
+          ? FilledButton(key: key, onPressed: run, child: label)
+          : OutlinedButton(key: key, onPressed: run, child: label);
+    }
+
+    // Màn hẹp hoặc thấp: MỘT hàng, phần còn lại vào "Thao tác khác". Xếp đủ nút thì chúng chiếm tới 40% màn điện thoại và che văn bản.
+    final media = MediaQuery.of(context);
+    final small = media.size.width < Breakpoints.compact || media.size.height < Breakpoints.shortHeight;
+    // Chữ to thì một hàng chỉ đủ chỗ cho một việc chính.
+    final direct = media.textScaler.scale(14) > 14 * 1.3 + 0.01 ? 1 : 2;
+    final Widget bar;
+    if (small && shown.length > direct) {
+      final rest = shown.skip(direct).toList();
+      bar = Row(
+        children: [
+          for (final (i, a) in shown.take(direct).indexed) ...[
+            Expanded(child: button(a, main: i == 0, oneLine: true)),
+            const SizedBox(width: TsSpace.s2),
+          ],
+          PopupMenuButton<UnitAction>(
+            key: const ValueKey('unit-act-more'),
+            tooltip: l.uwBulkMore,
+            icon: const Icon(Icons.more_vert),
+            onSelected: (a) => unawaited(runUnitAction(context, c, doc, snap, a)),
+            itemBuilder: (_) => [
+              for (final a in rest)
+                PopupMenuItem(
+                  key: ValueKey('unit-act-${a.name}'),
+                  value: a,
+                  child: Text(unitActionName(l, a.command)),
+                ),
+            ],
+          ),
+        ],
+      );
+    } else {
+      bar = Wrap(
+        spacing: TsSpace.s2,
+        runSpacing: TsSpace.s2,
+        children: [for (final (i, a) in shown.indexed) button(a, main: i == 0)],
+      );
+    }
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4, vertical: TsSpace.s3),
-          child: Wrap(
-            spacing: TsSpace.s2,
-            runSpacing: TsSpace.s2,
-            children: [
-              for (final (i, a) in shown.indexed)
-                i == 0
-                    ? FilledButton(
-                        key: ValueKey('unit-act-${a.name}'),
-                        onPressed: () => unawaited(runUnitAction(context, c, doc, snap, a)),
-                        child: Text(unitActionName(l, a.command)),
-                      )
-                    : OutlinedButton(
-                        key: ValueKey('unit-act-${a.name}'),
-                        onPressed: () => unawaited(runUnitAction(context, c, doc, snap, a)),
-                        child: Text(unitActionName(l, a.command)),
-                      ),
-            ],
-          ),
+          padding: EdgeInsets.symmetric(horizontal: TsSpace.s4, vertical: small ? TsSpace.s2 : TsSpace.s3),
+          child: bar,
         ),
       ),
     );
