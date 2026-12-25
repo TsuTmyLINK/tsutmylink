@@ -99,7 +99,8 @@ export async function danhSachDonVi(env: Env, tn: TacNhan): Promise<DongDonVi[]>
 export async function ngungDonVi(env: Env, tn: TacNhan, donVi: unknown): Promise<{ ngung_luc: number; xoa_tu: number }> {
   chiHeThong(tn);
   const ten = await doTen(env, donVi);
-  const kq = await stubDonVi(env, ten).ngung(`he_thong:${tn.loai === 'he_thong' ? tn.id : ''}`);
+  const lucD1 = await env.DB.prepare('SELECT ngung_luc FROM don_vi WHERE id = ?').bind(donVi).first<number>('ngung_luc');
+  const kq = await stubDonVi(env, ten).ngung(`he_thong:${tn.loai === 'he_thong' ? tn.id : ''}`, lucD1);
   if (!kq.ok) throw new LoiApi(kq.loi);
   const [r] = await env.DB.batch([
     env.DB.prepare('UPDATE don_vi SET ngung_luc = ? WHERE id = ? AND do_ten = ? AND xoa_luc IS NULL').bind(kq.luc, donVi, ten),

@@ -73,11 +73,35 @@ describe('ngừng sử dụng', () => {
     const dv = await taoDonViGia();
     const kq = await runInDurableObject(kho(dv.don_vi), async (o: DonVi, st) => {
       st.storage.sql.exec("INSERT INTO ma_kich_hoat (bam, tai_khoan, het_han, tao_luc, tao_boi, dung_luc) VALUES ('bam-gia', ?, ?, 0, 't', 1)", dv.tk.truong_a, Date.now() + NGAY);
-      o.ngung('he_thong:t');
+      o.ngung('he_thong:t', null);
       o.huyKichHoat(uuid7(), 'bam-gia');
       return o.kichHoat('bam-gia', uuid7(), await spki(await taoCapKhoa()), 'Máy', 'windows', null);
     });
     expect(kq).toEqual({ ok: false, loi: 'ma_khong_hop_le' });
+  });
+
+  it('dấu ngừng cũ còn sót trong kho ⇒ bấm Ngừng tính lại đủ 90 ngày, không xoá ngay trong đêm', async () => {
+    const dv = await daNgung();
+    // Mở lại dở: D1 đã bỏ dấu, kho chưa.
+    await env.DB.prepare('UPDATE don_vi SET ngung_luc = NULL WHERE id = ?').bind(dv.don_vi).run();
+    await luiNgung(dv.don_vi, 95, { d1: false });
+    const { ngung_luc } = await ngungDonVi(env, CHU, dv.don_vi);
+    expect(Date.now() - ngung_luc).toBeLessThan(NGAY);
+    await denMocSaoLuu(kho(dv.don_vi));
+    await chuong(dv.don_vi);
+    expect(await tepCua(dv.don_vi)).toBe(3);
+    expect(await dong(dv.don_vi)).toMatchObject({ ngung_luc, xoa_luc: null });
+  });
+
+  it('Ngừng xen giữa hai bước của Mở lại ⇒ kho vẫn đóng', async () => {
+    const dv = await daNgung();
+    const loi = await runInDurableObject(kho(dv.don_vi), (o: DonVi) => o.moLai('he_thong:t').then(() => 'da_mo', () => 'giu'));
+    expect(loi).toBe('giu');
+    expect((await tongQuanDonVi(env, CHU, dv.don_vi)).ngung_luc).not.toBeNull();
+    // Mở lại dở (D1 đã bỏ dấu, kho chưa) thì bấm Mở lại lần nữa là xong.
+    await env.DB.prepare('UPDATE don_vi SET ngung_luc = NULL WHERE id = ?').bind(dv.don_vi).run();
+    await moLaiDonVi(env, CHU, dv.don_vi);
+    expect((await tongQuanDonVi(env, CHU, dv.don_vi)).ngung_luc).toBeNull();
   });
 
   it('không khôi phục được đơn vị đã ngừng, kể cả khi lượt khôi phục đã bắt đầu trước', async () => {

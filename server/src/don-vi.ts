@@ -541,13 +541,14 @@ export class DonVi extends DurableObject<Env> {
 
   // ---------- ngừng sử dụng đơn vị ----------
 
-  // Ngừng: thu hồi mọi máy (đường của app nào cũng kiểm máy còn hoạt động, và app tự xoá bản đệm khi bị thu hồi), huỷ mọi mã chờ. Gọi lại thì trả đúng
-  // lúc ngừng cũ: Worker ghi D1 sau bước này, D1 lỗi thì người vận hành bấm lại.
-  ngung(nguoi: string): { ok: true; luc: number } | { ok: false; loi: MaLoi } {
+  // Ngừng: thu hồi mọi máy (đường của app nào cũng kiểm máy còn hoạt động, và app tự xoá bản đệm khi bị thu hồi), huỷ mọi mã chờ. `lucD1`:
+  // lúc ngừng D1 đang ghi. Chỉ giữ lúc cũ khi hai nơi khớp nhau; dấu cũ còn sót (mở lại dở, D1 lỗi hay quay lui) ⇒ tính lại từ đầu, không thì bấm Ngừng là
+  // hết hạn giữ ngay trong đêm.
+  ngung(nguoi: string, lucD1: number | null): { ok: true; luc: number } | { ok: false; loi: MaLoi } {
     const dv = this.idDonVi();
     if (dv === null || this.dangNiemPhong()) return { ok: false, loi: 'tam_ngung' };
     const cu = this.metaSo('ngung_luc');
-    if (cu !== null) return { ok: true, luc: cu };
+    if (cu !== null && cu === lucD1) return { ok: true, luc: cu };
     const luc = Date.now();
     const may = this.ctx.storage.transactionSync(() => {
       this.ghiMeta('ngung_luc', luc);
@@ -564,7 +565,11 @@ export class DonVi extends DurableObject<Env> {
   // Mở lại, SAU khi D1 đã bỏ dấu ngừng (D1 là nơi phân xử với lượt xoá). Máy vẫn ở trạng thái thu hồi: mọi người kích hoạt lại.
   async moLai(nguoi: string): Promise<void> {
     const dv = this.idDonVi();
-    if (dv === null || this.metaSo('ngung_luc') === null) return;
+    const cu = this.metaSo('ngung_luc');
+    if (dv === null || cu === null) return;
+    // Người khác vừa bấm Ngừng xen giữa (D1 có dấu lại, hoặc dấu trong kho đã đổi lúc đang hỏi) ⇒ giữ nguyên là đã ngừng.
+    const d1 = await this.env.DB.prepare('SELECT ngung_luc FROM don_vi WHERE id = ?').bind(dv).first<{ ngung_luc: number | null }>();
+    if (d1 === null || d1.ngung_luc !== null || this.metaSo('ngung_luc') !== cu) throw new Error('đơn vị vừa bị ngừng lại');
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM _meta WHERE khoa = 'ngung_luc'");
       this.ghiNhatKy({ nguoi, thiet_bi: null, hanh_dong: 'mo_lai_don_vi', doi_tuong: `don_vi:${dv}`, ket_qua: 'ap', bam_truoc: null, bam_sau: null });

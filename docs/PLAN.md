@@ -1182,7 +1182,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
   - [x] **N2 xoá sau 90 ngày**: Alarm của kho, chỉ khi D1 trỏ đúng kho này VÀ `ngung_luc` ở D1 và ở kho cùng nói đã quá hạn. Xoá tệp R2 theo từng trang rồi mới dọn kho, sau cùng D1:
     bỏ tên đơn vị, mã kích hoạt, phiên; GIỮ mã thiết bị + cờ thu hồi (mã mờ) để máy lâu không mở vẫn nhận lệnh xoá. Lỗi giữa chừng thì lượt sau làm tiếp. Bản sao lưu tự hết hạn 30 ngày.
     Kho đã bỏ (`xuLyKhoBo`) của đơn vị đã ngừng cũng phải xoá được dù không còn bản sao lưu mới
-  - [ ] **N3 trang quản trị**: nút "Ngừng sử dụng" / "Mở lại" ở đường nhạy, gõ lại tên đơn vị, hiện ngày sẽ xoá; dòng kiểm toán; sau khi xoá thì dọn `gan_don_vi`
+  - [ ] **N3 trang quản trị**: nút "Ngừng sử dụng" / "Mở lại" ở đường nhạy, gõ lại tên đơn vị, hiện ngày sẽ xoá; dòng kiểm toán; bắt xác nhận đã trao bản xuất thì máy chủ mới được tự xoá (thêm cột D1); sau khi xoá thì dọn `gan_don_vi`
   - [ ] **N4 bản xuất trao đơn vị**: công cụ chạy trên máy người vận hành (không chạm giới hạn CPU máy chủ): bản sao lưu đã giải mã + tệp R2 + `KEK_TEP` ⇒ thư mục có trang HTML xem được
     khi không có mạng, CSV từng bảng, tệp gốc đúng băm, bảng kê SHA-256; đóng gói mã hoá bằng mật khẩu/khoá của đơn vị. Không gồm khoá, băm mã kích hoạt, khoá thiết bị
   - [ ] **N5**: test (từng điểm từ chối, mở lại, xoá đúng hạn, xoá dở rồi tiếp, đơn vị khác không bị đụng, khôi phục đơn vị đã ngừng bị từ chối), DATA_MAP, THREAT_MODEL, runbook, biên bản xoá mẫu

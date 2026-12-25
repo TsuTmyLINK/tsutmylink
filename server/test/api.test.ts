@@ -109,10 +109,15 @@ describe('biên HTTP', () => {
   });
 
   it('giới hạn tần suất theo IP cho yêu cầu chưa danh tính ⇒ 429 kèm Retry-After', async () => {
-    let cuoi: Response | undefined;
-    for (let i = 0; i < 62; i++) cuoi = await goi('/v1/suc-khoe', undefined, { khoa: null, ip: '198.51.100.99' });
-    expect(cuoi?.status).toBe(429);
-    expect(cuoi?.headers.get('retry-after')).toBe('60');
+    // Bộ đếm về 0 ở mốc phút đồng hồ: gửi đủ hai lần trần thì dù mốc phút rơi vào giữa, một bên vẫn vượt trần.
+    let chan: Response | undefined;
+    for (let i = 0; i < 122 && chan === undefined; i++) {
+      const r = await goi('/v1/suc-khoe', undefined, { khoa: null, ip: '198.51.100.99' });
+      if (r.status === 429) chan = r;
+      // Không chặn sớm hơn trần.
+      if (i < 60) expect(r.status).toBe(200);
+    }
+    expect(chan?.headers.get('retry-after')).toBe('60');
   });
 
   it('nhiều máy chung một IP: yêu cầu có phiên hợp lệ không bị ngăn 60/phút của người lạ; phiên sai vẫn bị', async () => {
@@ -123,7 +128,8 @@ describe('biên HTTP', () => {
     for (let i = 0; i < 80; i++) ma.push((await goi('/v1/thay-doi?tu=0', undefined, { khoa: i % 2 === 0 ? a : b, ip })).status);
     expect(new Set(ma)).toEqual(new Set([200]));
     const la: number[] = [];
-    for (let i = 0; i < 62; i++) la.push((await goi('/v1/thay-doi?tu=0', undefined, { khoa: 'A'.repeat(43), ip })).status);
+    // Tới khi bị chặn (mốc phút có thể rơi vào giữa, như bài trên).
+    while (la.length < 122 && la.at(-1) !== 429) la.push((await goi('/v1/thay-doi?tu=0', undefined, { khoa: 'A'.repeat(43), ip })).status);
     expect([la[0], la.at(-1)]).toEqual([401, 429]);
     // Người lạ dùng hết ngăn hẹp không chặn máy đã đăng nhập cùng mạng.
     expect((await goi('/v1/thay-doi?tu=0', undefined, { khoa: a, ip })).status).toBe(200);
