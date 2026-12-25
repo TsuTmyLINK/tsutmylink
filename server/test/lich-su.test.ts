@@ -70,27 +70,45 @@ describe('lịch sử sửa', () => {
     expect((await goi(`/v1/lich-su?van_ban=${id}`, undefined, { khoa: 'sai' })).status).toBe(401);
   });
 
-  it('chia trang 50 dòng; chỉ giữ 500 lần sửa gần nhất; xoá hẳn thì lịch sử mất theo, văn bản khác còn nguyên', async () => {
+  it('chia trang 50 dòng; giữ 500 lần sửa gần nhất; xoá hẳn thì lịch sử mất theo, văn bản khác còn nguyên', async () => {
     const dv = await taoDonViGia();
     const id = await taoVb(dv);
     const khac = await taoVb(dv);
     await runInDurableObject(stubDonVi(env, dv.don_vi), (_o: DonVi, st) => {
-      for (let v = 2; v <= 505; v++) st.storage.sql.exec("INSERT INTO lich_su (van_ban, version, luc, nguoi, lenh, doi) VALUES (?, ?, 1, 'x', 'sua_thong_tin_so', '{}')", id, v);
-      st.storage.sql.exec('UPDATE van_ban SET version = 505 WHERE id = ?', id);
+      for (let v = 2; v <= 549; v++) st.storage.sql.exec("INSERT INTO lich_su (van_ban, version, luc, nguoi, lenh, doi) VALUES (?, ?, 1, 'x', 'sua_thong_tin_so', '{}')", id, v);
+      st.storage.sql.exec('UPDATE van_ban SET version = 549 WHERE id = ?', id);
     });
-    await ap(dv.tb.van_thu, { loai: 'sua_thong_tin_so', id, base_version: 505, du_lieu: { ghi_chu_so: 'mới' } });
+    await ap(dv.tb.van_thu, { loai: 'sua_thong_tin_so', id, base_version: 549, du_lieu: { ghi_chu_so: 'mới' } });
     const dem = async (vb: string): Promise<{ n: number; dau: number | null }> =>
       runInDurableObject(stubDonVi(env, dv.don_vi), (_o: DonVi, st) => st.storage.sql.exec<{ n: number; dau: number | null }>('SELECT count(*) AS n, min(version) AS dau FROM lich_su WHERE van_ban = ?', vb).one());
-    expect(await dem(id)).toEqual({ n: 500, dau: 7 });
+    expect(await dem(id)).toEqual({ n: 500, dau: 51 });
     const t1 = await doc(dv.tb.van_thu, id);
-    expect([t1.muc.length, t1.con_nua, t1.muc[0]?.version, t1.muc.at(-1)?.version]).toEqual([50, true, 506, 457]);
-    const t2 = await doc(dv.tb.van_thu, id, '&truoc=457');
-    expect(t2.muc[0]?.version).toBe(456);
-    const cuoi = await doc(dv.tb.van_thu, id, '&truoc=57');
+    expect([t1.muc.length, t1.con_nua, t1.muc[0]?.version, t1.muc.at(-1)?.version]).toEqual([50, true, 550, 501]);
+    const t2 = await doc(dv.tb.van_thu, id, '&truoc=501');
+    expect(t2.muc[0]?.version).toBe(500);
+    const cuoi = await doc(dv.tb.van_thu, id, '&truoc=101');
     expect([cuoi.muc.length, cuoi.con_nua]).toEqual([50, false]);
-    await ap(dv.tb.chu_tich, { loai: 'xoa_van_ban', id, base_version: 506, du_lieu: {} });
-    await ap(dv.tb.chu_tich, { loai: 'xoa_han_van_ban', id, base_version: 507, du_lieu: {} });
+    await ap(dv.tb.chu_tich, { loai: 'xoa_van_ban', id, base_version: 550, du_lieu: {} });
+    await ap(dv.tb.chu_tich, { loai: 'xoa_han_van_ban', id, base_version: 551, du_lieu: {} });
     expect(await dem(id)).toEqual({ n: 0, dau: null });
     expect((await dem(khac)).n).toBe(1);
+  });
+
+  it('sao lưu: khối dừng theo cỡ chữ mà không sót dòng nào', async () => {
+    const dv = await taoDonViGia();
+    const id = await taoVb(dv);
+    const stub = stubDonVi(env, dv.don_vi);
+    const [dem, dong] = await runInDurableObject(stub, (o: DonVi, st) => {
+      for (let v = 2; v <= 121; v++) st.storage.sql.exec("INSERT INTO lich_su (van_ban, version, luc, nguoi, lenh, doi) VALUES (?, ?, 1, 'x', 'giao_viec', ?)", id, v, JSON.stringify({ y_kien_chi_dao: ['', 'ấ'.repeat(40_000)] }));
+      let d = 0;
+      let lonNhat = 0;
+      for (const k of (o as unknown as { khoiBan(): Generator<string> }).khoiBan()) {
+        lonNhat = Math.max(lonNhat, k.length);
+        d += k.split('"giao_viec"').length - 1;
+      }
+      return [d, lonNhat];
+    });
+    expect(dem).toBe(120);
+    expect(dong).toBeLessThan(2_100_000);
   });
 });
