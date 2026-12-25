@@ -17,7 +17,13 @@ TAM="$(mktemp "$THU_MUC/.tao-khoa.XXXXXX")"
 trap 'rm -f "$TAM"' EXIT
 RIENG="$(age-keygen 2>/dev/null | grep '^AGE-SECRET-KEY-1')"
 CONG_KHAI="$(printf '%s\n' "$RIENG" | age-keygen -y)"
-printf 'AGE_DANH_TINH=%s\nKEK_TEP=1:%s\n' "$RIENG" "$(openssl rand -base64 32)" >"$TAM"
+KEK="$(openssl rand -base64 32)"
+# Kiểm khuôn TRƯỚC khi ghi: cất một khoá rỗng hay cụt thì tới lúc dùng mới biết.
+KHUON_RIENG='^AGE-SECRET-KEY-1[0-9A-Z]{58}$'
+KHUON_CONG_KHAI='^age1[0-9a-z]{58}$'
+KHUON_KEK='^[A-Za-z0-9+/]{43}=$'
+[[ "$RIENG" =~ $KHUON_RIENG && "$CONG_KHAI" =~ $KHUON_CONG_KHAI && "$KEK" =~ $KHUON_KEK ]] || { echo "LỖI: khoá sinh ra không đúng khuôn, chưa ghi gì" >&2; exit 4; }
+printf 'AGE_DANH_TINH=%s\nKEK_TEP=1:%s\n' "$RIENG" "$KEK" >"$TAM"
 # `ln` thất bại khi tệp đích đã có: hai lần chạy cùng lúc không đè nhau.
 ln "$TAM" "$TEP"
 

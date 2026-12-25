@@ -86,6 +86,6 @@ vị; repo không thay được. Bảng này **chưa đối chiếu từng yêu 
 | Mất máy, cán bộ nghỉ việc | Lộ bản đệm | Khoá app, kho mã hoá, lệnh xoá bản đệm | Máy không bao giờ nối mạng lại vẫn giữ bản đệm đã mã hoá |
 | Đưa nhầm văn bản mật | Vi phạm bí mật nhà nước | Chặn theo dấu hiệu ở app và máy chủ | Không đọc được nội dung bên trong tệp |
 | Máy chủ ngừng hoặc chạm hạn mức miễn phí | Chậm việc | App xem và soạn được khi mất mạng; sao lưu hằng ngày | Mất sạch kho thì mất phần việc sau bản sao lưu gần nhất (tối đa khoảng một ngày) |
-| Dữ liệu ngoài Việt Nam | Tuân thủ | Chưa đưa dữ liệu thật lên | Chờ xác minh (`CAN-CU-DON-VI.md`) |
+| Dữ liệu ngoài Việt Nam | Tuân thủ | Chưa đưa dữ liệu thật lên | Rủi ro đã biết, chủ dự án chọn cách A 25/12/2026 (`CAN-CU-DON-VI.md` mục 3) |
 
 Chi tiết từng mối đe doạ: `docs/THREAT_MODEL.md` T52-T71. Cập nhật tài liệu này khi đổi lược đồ dữ liệu, bên thứ ba hoặc biện pháp ở mục 4.

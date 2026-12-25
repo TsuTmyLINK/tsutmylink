@@ -55,7 +55,7 @@
   **TT5 phần còn thiếu ĐÃ GỘP (PR #197, `3bb679f`, 25/12, rà opus 2 lượt; staging đạt 59 mục với tệp 1 MiB)**: đơn vị tự đổi lịch nhắc + ngày lễ ở trang quản trị; đôn đốc nhiều văn bản một lần trong app. TT5 chỉ còn FCM (chờ O7).
   **Pháp lý O6, bản nháp (25/12, PR #201 và #202 ĐÃ GỘP, rà opus 2 và 3 lượt)**: `docs/phap-ly/` gồm căn cứ, mẫu thoả thuận, tài liệu kỹ thuật cho hồ sơ. 👤 Luật An ninh mạng 2025
   Điều 25 khoản 3 (lưu dữ liệu tại Việt Nam) và NĐ 356/2025 Điều 21-22 (dịch vụ có điều kiện) có thể ảnh hưởng cách vận hành máy chủ đơn vị. **Chủ dự án quyết 25/12:
-  không gửi câu hỏi, hồ sơ cho cơ quan** (phiếu HD-0282 sang bộ quy ước, HD-0283 sang website chính); **chọn cách vận hành A**, cho đưa dữ liệu thật lên khi production dựng xong.
+  không gửi câu hỏi, hồ sơ cho cơ quan** (phiếu HD-0282 sang bộ quy ước, HD-0283 sang website chính); **chọn cách vận hành A**, cho đưa dữ liệu thật lên khi production dựng xong và đủ các dòng cuối mẫu thoả thuận.
   Production: D1 và hai kho R2 đã tạo (trống). 👤 Chờ: chạy `server/scripts/tao-khoa-production.sh` rồi cất khoá ngoại tuyến. Kế tiếp agent làm: ngừng sử dụng một đơn vị. Cùng nhánh: xoá tài khoản đơn vị (lược đồ V11), dọn thiết bị thu hồi quá 90 ngày, thanh chọn nhiều gọn ở 360 px.
   **Xoá dữ liệu cá nhân (#201, #202)**: xoá tài khoản đơn vị, dọn thiết bị thu hồi 90 ngày, kho cũ sau khôi phục tự xoá 30 ngày, nhật ký trang quản trị không ghi họ tên.
   Staging 25/12 ở `ae47d5c`: API nghiệm thu ĐẠT 59 mục (tệp 1 MiB), trang quản trị deploy tay cùng bản. Lượt đầu có MỘT lần tải tệp lên trả 500 sau 49 giây, chạy lại đạt,

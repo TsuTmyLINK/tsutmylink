@@ -2,7 +2,7 @@
 // sao lưu mã hoá `age`. KHÔNG dùng Cron Trigger: sao lưu hằng ngày do Alarm của từng DO (gói Free chỉ có 5 cron cho cả tài khoản). Tài khoản ghim: tài khoản TsuMIND chứa zone tsumind.com.
 // Điều KHÔNG được đổi (scripts/kiem-cau-hinh.mjs kiểm): workers_dev/preview_urls = false (không đường vòng ngoài tên miền), production
 // không có biến/route thử, staging và production KHÔNG dùng chung D1/R2/namespace giới hạn tần suất.
-// `database_id` production để trống tới khi dựng hạ tầng production (sau khi bộ quy ước trả lời XD-0088): trống thì deploy bị từ chối.
+// Production: `SAO_LUU_NGUOI_NHAN` để trống tới khi chủ dự án sinh khoá (scripts/tao-khoa-production.sh): trống thì deploy bị từ chối.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tsutmylink-api",

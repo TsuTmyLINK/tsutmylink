@@ -6,7 +6,7 @@
 
 ## 1. Kết luận ngắn
 
-Chưa đưa dữ liệu thật của đơn vị nào lên máy chủ. Có ba điểm phải có câu trả lời trước, điểm nào cũng có thể buộc đổi cách vận hành:
+Chưa đưa dữ liệu thật của đơn vị nào lên máy chủ. Ba điểm dưới đây là rủi ro đã biết; chủ dự án đã chọn cách vận hành A (mục 3):
 
 1. **Nơi lưu.** Luật An ninh mạng buộc doanh nghiệp cung cấp dịch vụ trên mạng lưu dữ liệu người dùng tại Việt Nam. Máy chủ hiện ở Cloudflare,
    không cam kết nằm trong Việt Nam.
