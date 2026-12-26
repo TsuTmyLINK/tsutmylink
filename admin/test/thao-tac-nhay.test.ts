@@ -50,7 +50,7 @@ describe('hộp lý do', () => {
     gui(hop());
     expect(hop()?.open).toBe(true);
     expect(o.getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(o.getAttribute('aria-describedby') ?? '')?.textContent).toContain('ít nhất 3 ký tự');
+    expect(document.getElementById(o.getAttribute('aria-describedby')?.split(' ')[0] ?? '')?.textContent).toContain('ít nhất 3 ký tự');
     o.value = 'lý do đủ';
     o.dispatchEvent(new Event('input'));
     expect(o.hasAttribute('aria-invalid')).toBe(false);
@@ -187,21 +187,25 @@ describe('tạo đơn vị', () => {
     const goc = document.getElementById('goc');
     goc?.replaceChildren(await phanDonVi({ laChu: true, taiLai }));
     const o = (ten: string) => {
-      const x = document.querySelector<HTMLInputElement>(`[aria-label="${ten}"]`);
+      const n = Array.from(document.querySelectorAll('label')).find((l) => l.textContent === ten);
+      const x = document.getElementById(n?.getAttribute('for') ?? '') as HTMLInputElement | null;
       if (!x) throw new Error(ten);
       return x;
     };
+    nutTen('Tạo đơn vị').click();
+    await hien('Người quản trị của đơn vị');
     return { taiLai, o };
   };
 
   it('ô bắt buộc trống ⇒ báo tại ô, không gọi máy chủ', async () => {
     dap = () => ({ j: { don_vi: [] } });
     const { o } = await dung();
+    await vi.waitFor(() => { expect(nutTen('Tạo đơn vị').disabled).toBe(false); });
     goiDi = [];
     nutTen('Tạo đơn vị').click();
     await cho();
     expect(o('Tên đơn vị').getAttribute('aria-invalid')).toBe('true');
-    expect(o('Họ tên quản trị đơn vị').getAttribute('aria-invalid')).toBe('true');
+    expect(o('Họ tên').getAttribute('aria-invalid')).toBe('true');
     expect(goiDi).toHaveLength(0);
   });
 
@@ -210,7 +214,7 @@ describe('tạo đơn vị', () => {
     dap = (d, pt) => (d === '/api/don-vi' ? { j: { don_vi: [] } } : het ? { chuyen: true } : pt === 'POST' ? { status: 201, j: { id: 'dv-1', kiem_toan: true } } : conHan);
     const { o, taiLai } = await dung();
     o('Tên đơn vị').value = 'Đơn vị thử';
-    o('Họ tên quản trị đơn vị').value = 'Người Thử';
+    o('Họ tên').value = 'Người Thử';
     nutTen('Tạo đơn vị').click();
     await hien('Cần đăng nhập lại');
     het = false;
@@ -224,5 +228,7 @@ describe('tạo đơn vị', () => {
     expect(daGui()).toHaveLength(1);
     expect(JSON.parse(daGui()[0]?.than ?? '{}')).toMatchObject({ ten: 'Đơn vị thử', ly_do: 'nghiệm thu' });
     expect(taiLai).toHaveBeenCalledWith(expect.stringContaining('Đã tạo đơn vị Đơn vị thử'));
+    expect(location.hash).toBe('#/don-vi/dv-1');
+    expect(document.querySelectorAll('dialog')).toHaveLength(0);
   });
 });
