@@ -1278,7 +1278,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 Kiểm kê bản cũ: 90 mục lỗi trên 10 màn × 4 bề rộng × sáng/tối (đích bấm nhỏ, ô lệch hàng, Nhật ký tràn ngang 390 px). Bản mới: 21 màn và hộp, 0 lỗi, không lỗi CSP.
 Trang một đơn vị chia bốn phần (Tài khoản và thiết bị, Bộ phận và lịch nhắc, Vận hành, Nhật ký); màn dưới 1100 px mỗi dòng bảng thành một thẻ. Chưa thử với trình đọc màn hình thật.
 
-- [ ] 👤 Chủ dự án duyệt ảnh hoặc staging trước khi gộp
+- [x] 👤 Chủ dự án duyệt (26/12/2026, ủy quyền trong phiên), sau khi rà độc lập và sửa câu báo bị hàng nút che
 
 ### Phase CN4 - Chuẩn hoá giao diện app, trước hết là "Đôn đốc" trên điện thoại
 

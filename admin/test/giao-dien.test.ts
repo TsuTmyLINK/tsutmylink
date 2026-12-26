@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { datDiaChi, diaChi, docDiaChi } from '../web/dia-chi';
-import { bang, baoO, el, hopThoai, truong } from '../web/dom';
+import { bang, baoChua, baoO, el, hopThoai, truong } from '../web/dom';
 import { phanDonVi } from '../web/don-vi';
 
 beforeEach(() => {
@@ -54,6 +54,15 @@ describe('thành phần chung', () => {
   it('bảng ghi tên cột vào từng ô cho màn hẹp', () => {
     const b = bang('Thử', ['Tên', ''], [['A', '']]);
     expect(Array.from(b.querySelectorAll('td')).map((x) => x.dataset['nhan'])).toEqual(['Tên', '']);
+  });
+
+  it('câu báo trong hộp nằm ở hàng nút dính đáy, không nằm dưới nó', () => {
+    const h = hopThoai('Thử', '', el('div', { class: 'hang chan-hop' }, el('button', {}, 'Lưu')));
+    if (!h.open) h.setAttribute('open', '');
+    baoChua('Chưa lưu được.');
+    baoChua('Vẫn chưa lưu được.');
+    expect(h.querySelectorAll('.bao-hop')).toHaveLength(1);
+    expect(h.querySelector('.chan-hop > .bao-hop:first-child')?.textContent).toBe('Vẫn chưa lưu được.');
   });
 
   it('đang nhập dở bấm Esc ⇒ hỏi lại; chưa nhập thì đóng luôn', () => {

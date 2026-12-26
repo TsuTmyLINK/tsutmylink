@@ -252,7 +252,10 @@ function noiBao(): HTMLElement | null {
   const co = hop.querySelector<HTMLElement>('.bao-hop');
   if (co) return co;
   const p = el('p', { class: 'bao-hop', role: 'status', 'aria-live': 'polite' });
-  them(hop, p);
+  // Hàng nút dính đáy hộp: câu báo phải nằm trong hàng đó, để dưới nó thì hộp dài che mất.
+  const chan = hop.querySelector('.chan-hop');
+  if (chan) chan.insertBefore(p, chan.firstChild);
+  else them(hop, p);
   return p;
 }
 

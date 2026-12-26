@@ -80,8 +80,7 @@ function hopBieuMau(tieuDe: string, truong: Node[], du: () => boolean, luu: () =
     'form',
     { class: 'bieu-mau', novalidate: true },
     ...truong,
-    loi,
-    el('div', { class: 'hang chan-hop' }, el('button', { type: 'button', onclick: () => { hop.close(); } }, 'Huỷ'), nutLuu),
+    el('div', { class: 'hang chan-hop' }, loi, el('button', { type: 'button', onclick: () => { hop.close(); } }, 'Huỷ'), nutLuu),
   );
   const hop = hopThoai(tieuDe, '', bieuMau);
   bieuMau.addEventListener('submit', (e) => {

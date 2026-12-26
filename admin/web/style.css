@@ -183,6 +183,8 @@ dialog.rong { width: min(56rem, calc(100vw - 2rem)); }
 .chan-hop { position: sticky; bottom: 0; justify-content: flex-end; margin: 1.25rem -1.25rem 0; padding: 0.75rem 1.25rem; background: var(--bg-surface); border-top: 1px solid var(--border); }
 .bieu-mau > .chan-hop { margin: 0.35rem -1.25rem 0; }
 dialog > .bao-hop:last-child { padding-bottom: 1rem; }
+.chan-hop > .bao-hop, .chan-hop > .loi { flex: 1 0 100%; margin: 0; }
+.chan-hop > .loi:empty { display: none; }
 
 /* ---------- Tổng quan ---------- */
 .luoi-tq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem; }

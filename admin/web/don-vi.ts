@@ -160,7 +160,7 @@ function bieuMauTk(tq: TongQuan, bc: BoiCanh, hienTai: O | null): HTMLDialogElem
   const dv = tq.don_vi.id;
   const h = hop(
     hienTai ? `Sửa ${chu(hienTai['ho_ten'])}` : 'Thêm tài khoản',
-    el('div', { class: 'bieu-mau' }, truong('Họ tên', hoTen), truong('Chức vụ', chucVu), truong('Bộ phận', boPhan), truong('Vai trò', vai), pt.o, loiPv),
+    el('div', { class: 'bieu-mau' }, truong('Họ tên', hoTen), truong('Chức vụ', chucVu), truong('Bộ phận', boPhan), truong('Vai trò', vai), pt.o),
   );
   // Phạm vi chỉ có nghĩa với Lãnh đạo.
   const theoVai = () => {
@@ -173,6 +173,7 @@ function bieuMauTk(tq: TongQuan, bc: BoiCanh, hienTai: O | null): HTMLDialogElem
     el(
       'div',
       { class: 'hang chan-hop' },
+      loiPv,
       nutDong(h, 'Huỷ'),
       nut(hienTai ? 'Lưu' : 'Tạo tài khoản', async () => {
         if (!duO([hoTen, 'Nhập họ tên.'])) return;
