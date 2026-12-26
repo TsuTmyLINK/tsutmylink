@@ -13,21 +13,27 @@ import '../../services/settings_store.dart';
 import '../../services/tray_icon.dart';
 import '../../services/unit_mode.dart';
 import '../../services/update_gate.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
+import '../directory/my_systems.dart';
 import '../lock/biometric_text.dart';
 import '../lock/set_pin_dialog.dart';
 import '../packs/import_pack.dart';
 import '../sync/sync_page.dart';
 import '../unit/unit_activation_page.dart';
 import '../unit_work/unit_upload.dart';
+import '../unit_work/unit_work_model.dart';
 import '../update/update_lock.dart';
 import 'backup_section.dart';
 
 /// Màn Cài đặt: giao diện, khoá app, gói cấu hình đã cài, đồng bộ, sao lưu, giới thiệu.
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.unitRole = UnitRole.unknown});
+
+  /// Vai trò của tài khoản đơn vị trên máy này; chưa biết ⇒ chưa hiện việc cần quyền.
+  final UnitRole unitRole;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +59,7 @@ class SettingsPage extends StatelessWidget {
                     children: [const _LockSettings(), if (scope.platform.guard.captureControl) const _CaptureSetting()],
                   ),
                   _Section(title: l.settingsReminders, children: const [_ReminderSettings()]),
+                  _Section(title: l.mineTitle, children: const [_MySystemsEntry()]),
                   _Section(title: l.monitorSetting, children: const [_MonitorSettings()]),
                   _Section(title: l.unitSection, children: const [_UnitName()]),
                   _Section(title: l.settingsPacks, children: const [_PackList()]),
@@ -74,7 +81,7 @@ class SettingsPage extends StatelessWidget {
                   if (scope.platform.unit case final unit?)
                     _Section(
                       title: l.unitModeSection,
-                      children: [_UnitModeEntry(unit: unit)],
+                      children: [_UnitModeEntry(unit: unit, role: unitRole)],
                     ),
                   if (scope.backup != null)
                     _Section(
@@ -153,9 +160,9 @@ class _ThemePicker extends StatelessWidget {
       control: SegmentedButton<ThemeChoice>(
         showSelectedIcon: false,
         segments: [
-          ButtonSegment(value: ThemeChoice.light, label: Text(l.themeLight)),
-          ButtonSegment(value: ThemeChoice.dark, label: Text(l.themeDark)),
-          ButtonSegment(value: ThemeChoice.system, label: Text(l.themeSystem)),
+          ButtonSegment(value: ThemeChoice.light, label: SegmentLabel(l.themeLight)),
+          ButtonSegment(value: ThemeChoice.dark, label: SegmentLabel(l.themeDark)),
+          ButtonSegment(value: ThemeChoice.system, label: SegmentLabel(l.themeSystem)),
         ],
         selected: {s.theme},
         onSelectionChanged: (v) => unawaited(s.setTheme(v.first)),
@@ -178,7 +185,7 @@ class _ReminderSettings extends StatelessWidget {
       final l = AppLocalizations.of(context);
       final go = await showDialog<bool>(
         context: context,
-        builder: (c) => AlertDialog(
+        builder: (c) => AppDialog(
           icon: const Icon(Icons.notifications_outlined),
           title: Text(l.reminderPermissionTitle),
           content: SizedBox(width: 440, child: Text(l.reminderPermissionBody)),
@@ -274,26 +281,7 @@ class _MonitorSettings extends StatelessWidget {
   Future<void> _toggle(BuildContext context, bool on) async {
     final scope = AppScope.of(context);
     if (!on) return scope.monitor.setEnabled(false);
-    final l = AppLocalizations.of(context);
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        icon: const Icon(Icons.monitor_heart_outlined),
-        title: Text(l.monitorSetting),
-        content: SizedBox(width: 460, child: Text(l.monitorSettingHelp)),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
-          FilledButton(
-            key: const ValueKey('monitor-confirm'),
-            onPressed: () => Navigator.of(c).pop(true),
-            child: Text(l.reminderPermissionContinue),
-          ),
-        ],
-      ),
-    );
-    if (go != true || !context.mounted) return;
-    final notifier = scope.platform.notifier;
-    if (notifier.supported && !await notifier.permitted()) await notifier.requestPermission();
+    if (!await confirmMonitoring(context) || !context.mounted) return;
     try {
       await scope.monitor.setEnabled(true);
     } on Object catch (e) {
@@ -376,6 +364,36 @@ class _MonitorSettings extends StatelessWidget {
   }
 }
 
+/// Lối vào màn chọn "Hệ thống của tôi", kèm số đã chọn.
+class _MySystemsEntry extends StatelessWidget {
+  const _MySystemsEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scope = AppScope.of(context);
+    return ListenableBuilder(
+      listenable: scope.changes,
+      builder: (context, _) => FutureBuilder<(Set<String>, List<SystemDto>)>(
+        key: ValueKey(scope.changes.revision),
+        future: (scope.repository.mySystems(), scope.repository.systems()).wait,
+        builder: (context, snap) => ListTile(
+          key: const ValueKey('settings-mine'),
+          leading: const Icon(Icons.checklist),
+          title: Text(l.mineChoose),
+          subtitle: switch (snap.data) {
+            (final mine, _) when mine.isEmpty => Text(l.mineNone),
+            (final mine, final all) => Text(l.mineCount(mine.length, all.length)),
+            null => null,
+          },
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => unawaited(openMySystems(context)),
+        ),
+      ),
+    );
+  }
+}
+
 /// Tên đơn vị in ở đầu bảng theo dõi, đôn đốc (ADR-0019 mục 2.4 điểm 9).
 class _UnitName extends StatefulWidget {
   const _UnitName();
@@ -453,7 +471,7 @@ class _UnitNameDialogState extends State<_UnitNameDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.unitNameTitle),
       content: SizedBox(
         width: 440,
@@ -823,7 +841,8 @@ class _About extends StatelessWidget {
 
 /// Lối vào chế độ Đơn vị (chỉ bản dựng `TMY_UNIT=staging`, TT4).
 class _UnitModeEntry extends StatefulWidget {
-  const _UnitModeEntry({required this.unit});
+  const _UnitModeEntry({required this.unit, required this.role});
+  final UnitRole role;
 
   final UnitActivator unit;
 
@@ -868,7 +887,7 @@ class _UnitModeEntryState extends State<_UnitModeEntry> {
             onTap: () => unawaited(_open()),
           ),
           if (snap.data case UnitProfile(confirmed: true) && final profile) ...[
-            if (AppScope.of(context).platform.unitData case final repo?)
+            if (AppScope.of(context).platform.unitData case final repo? when UnitPermissions.canCreate(widget.role))
               ListTile(
                 key: const ValueKey('unit-upload-entry'),
                 leading: const Icon(Icons.drive_folder_upload_outlined),

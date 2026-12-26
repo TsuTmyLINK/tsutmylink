@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../data/document_repository.dart' show civilDate;
+import '../../ui/layout.dart';
 import '../../ui/theme/tokens.g.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_doc_detail.dart' show clampDate;
@@ -108,7 +109,7 @@ class _UnitDocFormState extends State<_UnitDocForm> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(widget.existing == null ? l.uwNewDoc : l.uwActRegister),
       content: SizedBox(
         width: 560,
@@ -123,10 +124,14 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                   segments: [
                     ButtonSegment(
                       value: true,
-                      label: Text(l.uwRegistryIncoming),
+                      label: SegmentLabel(l.uwRegistryIncoming),
                       icon: const Icon(Icons.call_received),
                     ),
-                    ButtonSegment(value: false, label: Text(l.uwRegistryOutgoing), icon: const Icon(Icons.call_made)),
+                    ButtonSegment(
+                      value: false,
+                      label: SegmentLabel(l.uwRegistryOutgoing),
+                      icon: const Icon(Icons.call_made),
+                    ),
                   ],
                   selected: {_incoming},
                   onSelectionChanged: (s) => setState(() => _incoming = s.first),
@@ -176,6 +181,7 @@ class _UnitDocFormState extends State<_UnitDocForm> {
                   validator: (v) => (v ?? '').trim().isEmpty ? l.uwRequired : sensitiveError(context, v),
                 ),
                 DropdownButtonFormField<int>(
+                  isExpanded: true,
                   initialValue: _urgency,
                   decoration: InputDecoration(labelText: l.uwUrgencyLabel),
                   items: [

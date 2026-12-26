@@ -53,7 +53,7 @@ Future<(FakeUnitEngine, FakePlatform)> _pump(
   );
   u.engine.emit(UnitEventKind.online);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Văn bản đơn vị').first);
+  await tester.tap(find.byIcon(Icons.folder_shared_outlined).first);
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
   await tester.pumpAndSettle();

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../data/document_repository.dart' show civilDate;
 import '../../services/unit_repository.dart' show UnitItem;
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_attachments.dart';
@@ -228,32 +229,69 @@ class _ActionBar extends StatelessWidget {
       for (final a in order)
         if (actions.contains(a)) a,
     ];
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: TsSpace.s4, vertical: TsSpace.s3),
-          child: Wrap(
+    Widget button(UnitAction a, {required bool main, bool oneLine = false}) {
+      final key = ValueKey('unit-act-${a.name}');
+      void run() => unawaited(runUnitAction(context, c, doc, snap, a));
+      final label = Text(
+        unitActionName(l, a.command),
+        maxLines: oneLine ? 1 : null,
+        overflow: oneLine ? TextOverflow.ellipsis : null,
+      );
+      return main
+          ? FilledButton(key: key, onPressed: run, child: label)
+          : OutlinedButton(key: key, onPressed: run, child: label);
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Ngăn hẹp hoặc màn thấp: MỘT hàng, phần còn lại vào "Thao tác khác". Xếp đủ nút thì chúng chiếm tới 40% màn điện thoại và
+        // che văn bản.
+        final small = box.maxWidth / textFactor(context) < Breakpoints.compact || isShort(context);
+        // Chữ to thì một hàng chỉ đủ chỗ cho một việc chính.
+        final direct = textFactor(context) > 1.31 ? 1 : 2;
+        final Widget bar;
+        if (small && shown.length > direct) {
+          final rest = shown.skip(direct).toList();
+          bar = Row(
+            children: [
+              for (final (i, a) in shown.take(direct).indexed) ...[
+                Expanded(child: button(a, main: i == 0, oneLine: true)),
+                const SizedBox(width: TsSpace.s2),
+              ],
+              PopupMenuButton<UnitAction>(
+                key: const ValueKey('unit-act-more'),
+                tooltip: l.uwBulkMore,
+                icon: const Icon(Icons.more_vert),
+                onSelected: (a) => unawaited(runUnitAction(context, c, doc, snap, a)),
+                itemBuilder: (_) => [
+                  for (final a in rest)
+                    PopupMenuItem(
+                      key: ValueKey('unit-act-${a.name}'),
+                      value: a,
+                      child: Text(unitActionName(l, a.command)),
+                    ),
+                ],
+              ),
+            ],
+          );
+        } else {
+          bar = Wrap(
             spacing: TsSpace.s2,
             runSpacing: TsSpace.s2,
-            children: [
-              for (final (i, a) in shown.indexed)
-                i == 0
-                    ? FilledButton(
-                        key: ValueKey('unit-act-${a.name}'),
-                        onPressed: () => unawaited(runUnitAction(context, c, doc, snap, a)),
-                        child: Text(unitActionName(l, a.command)),
-                      )
-                    : OutlinedButton(
-                        key: ValueKey('unit-act-${a.name}'),
-                        onPressed: () => unawaited(runUnitAction(context, c, doc, snap, a)),
-                        child: Text(unitActionName(l, a.command)),
-                      ),
-            ],
+            children: [for (final (i, a) in shown.indexed) button(a, main: i == 0)],
+          );
+        }
+        return Material(
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: TsSpace.s4, vertical: small ? TsSpace.s2 : TsSpace.s3),
+              child: bar,
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -324,7 +362,7 @@ Future<void> _runUnitAction(
       final ok = await showUnitDialog<bool>(
         context,
         c,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppDialog(
           title: Text(l.uwActReviewExt),
           content: Text(
             [
@@ -487,7 +525,7 @@ class _ProgressDialogState extends State<_ProgressDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.uwActProgress),
       content: SizedBox(
         width: 420,
@@ -555,7 +593,7 @@ class _CompleteDialogState extends State<_CompleteDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.uwActComplete),
       content: SizedBox(
         width: 420,
@@ -627,7 +665,7 @@ class _ExtensionDialogState extends State<_ExtensionDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final first = DateTime.parse(widget.after).add(const Duration(days: 1));
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.uwActRequestExt),
       content: SizedBox(
         width: 420,
@@ -797,7 +835,7 @@ class _AssignDialogState extends State<_AssignDialog> {
               if (_supportOk(id) && !{?_leadDept, ..._supportDepts}.contains(snap.people[id]?.dept))
                 snap.people[id] ?? UnitPerson(id: id, name: l.uwUnknownPerson, role: UnitRole.unknown),
           ];
-    return AlertDialog(
+    return AppDialog(
       title: Text(title),
       content: SizedBox(
         width: 520,
@@ -809,6 +847,7 @@ class _AssignDialogState extends State<_AssignDialog> {
               if (widget.count case final n?) ...[Text(l.uwBulkAssignNote(n)), const SizedBox(height: TsSpace.s3)],
               if (!_delegate) ...[
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   key: const ValueKey('unit-assign-dept'),
                   initialValue: _depts.any((d) => d.id == _leadDept) ? _leadDept : null,
                   decoration: InputDecoration(labelText: l.uwFieldLeadDept),
@@ -829,6 +868,7 @@ class _AssignDialogState extends State<_AssignDialog> {
               ],
               if ((_assign || _delegate) && _canPickLead) ...[
                 DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   key: ValueKey('unit-assign-person-$personDept'),
                   initialValue: leadCandidates.any((p) => p.id == _leadPerson) ? _leadPerson : null,
                   decoration: InputDecoration(labelText: l.uwFieldLeadPerson),
@@ -878,6 +918,7 @@ class _AssignDialogState extends State<_AssignDialog> {
               ],
               if (!_delegate) ...[
                 DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   initialValue: snap.leaders.any((p) => p.id == _leader) ? _leader : null,
                   decoration: InputDecoration(labelText: l.uwFieldLeader),
                   items: [

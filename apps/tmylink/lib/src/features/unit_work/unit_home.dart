@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_doc_form.dart';
@@ -69,64 +70,59 @@ class _Overview extends StatelessWidget {
       (UnitDocFilter.waitingExtension, l.uwKpiWaitingExt, stats.waitingExtension, Icons.more_time, p.info),
       (UnitDocFilter.unassigned, l.uwKpiUnassigned, stats.unassigned, Icons.assignment_late_outlined, p.textSecondary),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        UnitHeader(title: unitHomeLabel(l, snap.role), subtitle: _who(snap)),
-        Expanded(
-          child: ListView(
-            padding: _pad(context),
-            children: [
-              _inbox(snap, onOpen),
-              LayoutBuilder(
-                builder: (context, c) {
-                  final cols = c.maxWidth >= 900 ? 4 : 2;
-                  final w = (c.maxWidth - TsSpace.s4 * (cols - 1)) / cols;
-                  return Wrap(
-                    spacing: TsSpace.s4,
-                    runSpacing: TsSpace.s4,
-                    children: [
-                      for (final (f, label, n, icon, color) in kpis)
-                        SizedBox(
-                          width: w,
-                          child: _Kpi(
-                            key: ValueKey('unit-kpi-${f.name}'),
-                            label: label,
-                            value: n,
-                            icon: icon,
-                            color: color,
-                            onTap: () => onOpen(f),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: TsSpace.s6),
-              Text(l.uwDeptTable, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: TsSpace.s2),
-              if (rows.isEmpty)
-                EmptyState(icon: Icons.account_tree_outlined, title: l.uwNoDepts)
-              else
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      if (MediaQuery.sizeOf(context).width >= 600) _DeptRow.header(context),
-                      for (final r in rows) ...[
-                        const Divider(height: 1),
-                        _DeptRow(
-                          row: r,
-                          onTap: () => onOpen(UnitDocFilter.all, dept: r.dept.id),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-            ],
+    return HeaderList(
+      header: UnitHeader(title: unitHomeLabel(l, snap.role), subtitle: _who(snap)),
+      body: ListView(
+        padding: _pad(context),
+        children: [
+          _inbox(snap, onOpen),
+          LayoutBuilder(
+            builder: (context, c) {
+              final cols = c.maxWidth >= 900 ? 4 : 2;
+              final w = (c.maxWidth - TsSpace.s4 * (cols - 1)) / cols;
+              return Wrap(
+                spacing: TsSpace.s4,
+                runSpacing: TsSpace.s4,
+                children: [
+                  for (final (f, label, n, icon, color) in kpis)
+                    SizedBox(
+                      width: w,
+                      child: _Kpi(
+                        key: ValueKey('unit-kpi-${f.name}'),
+                        label: label,
+                        value: n,
+                        icon: icon,
+                        color: color,
+                        onTap: () => onOpen(f),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
-        ),
-      ],
+          const SizedBox(height: TsSpace.s6),
+          Text(l.uwDeptTable, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: TsSpace.s2),
+          if (rows.isEmpty)
+            EmptyState(icon: Icons.account_tree_outlined, title: l.uwNoDepts)
+          else
+            Card(
+              margin: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  if (MediaQuery.sizeOf(context).width >= 600) _DeptRow.header(context),
+                  for (final r in rows) ...[
+                    const Divider(height: 1),
+                    _DeptRow(
+                      row: r,
+                      onTap: () => onOpen(UnitDocFilter.all, dept: r.dept.id),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -402,66 +398,74 @@ class _RegistryState extends State<_Registry> {
     final docs = snap.filter(filter, day)
       ..sort((a, b) => (b.receivedOn ?? b.issuedOn ?? '').compareTo(a.receivedOn ?? a.issuedOn ?? ''));
     final waiting = snap.live.where((d) => d.unassigned && d.incoming).length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        UnitHeader(
-          title: l.uwNavRegistry,
-          subtitle: _who(snap),
-          trailing: FilledButton.icon(
-            key: const ValueKey('unit-doc-add'),
-            onPressed: () => showUnitDocForm(context, c),
-            icon: const Icon(Icons.add),
-            label: Text(l.uwNewDoc),
+    return HeaderList(
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          UnitHeader(
+            title: l.uwNavRegistry,
+            subtitle: _who(snap),
+            trailing: FilledButton.icon(
+              key: const ValueKey('unit-doc-add'),
+              onPressed: () => showUnitDocForm(context, c),
+              icon: const Icon(Icons.add),
+              label: Text(l.uwNewDoc),
+            ),
           ),
-        ),
-        Padding(
-          padding: _pad(context).copyWith(bottom: TsSpace.s2),
-          child: Wrap(
-            spacing: TsSpace.s3,
-            runSpacing: TsSpace.s2,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SegmentedButton<bool>(
-                key: const ValueKey('unit-registry-direction'),
-                segments: [
-                  ButtonSegment(value: true, label: Text(l.uwRegistryIncoming), icon: const Icon(Icons.call_received)),
-                  ButtonSegment(value: false, label: Text(l.uwRegistryOutgoing), icon: const Icon(Icons.call_made)),
-                ],
-                selected: {_incoming},
-                onSelectionChanged: (s) => setState(() => _incoming = s.first),
-              ),
-              if (waiting > 0)
-                ActionChip(
-                  key: const ValueKey('unit-registry-waiting'),
-                  avatar: const Icon(Icons.assignment_late_outlined, size: 18),
-                  label: Text(l.uwNeedsDistribution(waiting)),
-                  onPressed: () => widget.onOpen(UnitDocFilter.unassigned),
+          Padding(
+            padding: _pad(context).copyWith(bottom: TsSpace.s2),
+            child: Wrap(
+              spacing: TsSpace.s3,
+              runSpacing: TsSpace.s2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SegmentedButton<bool>(
+                  key: const ValueKey('unit-registry-direction'),
+                  segments: [
+                    ButtonSegment(
+                      value: true,
+                      label: SegmentLabel(l.uwRegistryIncoming),
+                      icon: const Icon(Icons.call_received),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      label: SegmentLabel(l.uwRegistryOutgoing),
+                      icon: const Icon(Icons.call_made),
+                    ),
+                  ],
+                  selected: {_incoming},
+                  onSelectionChanged: (s) => setState(() => _incoming = s.first),
                 ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            padding: _pad(context).copyWith(top: 0),
-            children: [
-              _inbox(snap, widget.onOpen),
-              if (docs.isEmpty)
-                EmptyState(icon: Icons.menu_book_outlined, title: l.uwRegistryEmpty)
-              else
-                for (final (i, d) in docs.indexed) ...[
-                  if (i > 0) const SizedBox(height: TsSpace.s2),
-                  UnitDocTile(
-                    doc: d,
-                    snap: snap,
-                    day: day,
-                    onTap: () => widget.onOpen(filter, id: d.id),
+                if (waiting > 0)
+                  ActionChip(
+                    key: const ValueKey('unit-registry-waiting'),
+                    avatar: const Icon(Icons.assignment_late_outlined, size: 18),
+                    label: Text(l.uwNeedsDistribution(waiting)),
+                    onPressed: () => widget.onOpen(UnitDocFilter.unassigned),
                   ),
-                ],
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
+      body: ListView(
+        padding: _pad(context).copyWith(top: 0),
+        children: [
+          _inbox(snap, widget.onOpen),
+          if (docs.isEmpty)
+            EmptyState(icon: Icons.menu_book_outlined, title: l.uwRegistryEmpty)
+          else
+            for (final (i, d) in docs.indexed) ...[
+              if (i > 0) const SizedBox(height: TsSpace.s2),
+              UnitDocTile(
+                doc: d,
+                snap: snap,
+                day: day,
+                onTap: () => widget.onOpen(filter, id: d.id),
+              ),
+            ],
+        ],
+      ),
     );
   }
 }
@@ -490,41 +494,36 @@ class _MyWork extends StatelessWidget {
     ];
     // Cùng điều kiện với thẻ Nhắc việc (rà độc lập PR #164): thẻ trống mà nhóm việc trống ⇒ màn trống, thẻ có nội dung ⇒ luôn hiện.
     final empty = groups.every((g) => g.$2.isEmpty) && unitInboxEmpty(snap.inbox(unitNow(context)));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        UnitHeader(title: l.uwNavMyWork, subtitle: _who(snap)),
-        Expanded(
-          child: empty
-              ? EmptyState(icon: Icons.task_alt, title: l.uwMyWorkEmpty)
-              : ListView(
-                  padding: _pad(context),
-                  children: [
-                    _inbox(snap, onOpen),
-                    for (final (title, docs, color) in groups)
-                      if (docs.isNotEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(top: TsSpace.s2, bottom: TsSpace.s2),
-                          child: Text(
-                            '$title (${docs.length})', // l10n-ok
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color),
-                          ),
+    return HeaderList(
+      header: UnitHeader(title: l.uwNavMyWork, subtitle: _who(snap)),
+      body: empty
+          ? EmptyState(icon: Icons.task_alt, title: l.uwMyWorkEmpty)
+          : ListView(
+              padding: _pad(context),
+              children: [
+                _inbox(snap, onOpen),
+                for (final (title, docs, color) in groups)
+                  if (docs.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: TsSpace.s2, bottom: TsSpace.s2),
+                      child: Text(
+                        '$title (${docs.length})', // l10n-ok
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color),
+                      ),
+                    ),
+                    for (final d in docs)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: TsSpace.s2),
+                        child: UnitDocTile(
+                          doc: d,
+                          snap: snap,
+                          day: day,
+                          onTap: () => onOpen(UnitDocFilter.all, id: d.id),
                         ),
-                        for (final d in docs)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: TsSpace.s2),
-                            child: UnitDocTile(
-                              doc: d,
-                              snap: snap,
-                              day: day,
-                              onTap: () => onOpen(UnitDocFilter.all, id: d.id),
-                            ),
-                          ),
-                      ],
+                      ),
                   ],
-                ),
-        ),
-      ],
+              ],
+            ),
     );
   }
 }

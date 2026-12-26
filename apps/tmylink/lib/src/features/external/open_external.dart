@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show PredictiveBackEvent;
 import '../../../l10n/app_localizations.dart';
 import '../../services/link_policy.dart';
 import '../../services/url_opener.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 
 /// Lối ra của chính app (mẫu `UNG_HO_VA_MO_NGOAI_APP.md` mục 3). App không có nút "Ủng hộ" (ADR-0018 của repo).
@@ -97,7 +98,7 @@ class ExternalLinkDialog extends StatelessWidget {
     return Semantics(
       role: SemanticsRole.alertDialog,
       explicitChildNodes: true,
-      child: AlertDialog(
+      child: AppDialog(
         key: const ValueKey('external-dialog'),
         semanticLabel: title,
         title: Text(title),

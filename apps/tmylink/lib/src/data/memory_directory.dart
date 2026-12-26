@@ -67,6 +67,27 @@ final class MemoryDirectoryRepository implements DirectoryRepository {
   @override
   Future<SystemDto> setPinned(String id, {required bool pinned}) async => _edit(id, pinned: pinned);
 
+  /// "Hệ thống của tôi" giả; [mineError] ⇒ lần ghi kế lỗi.
+  final Set<String> mine = {};
+  Object? mineError;
+
+  @override
+  Future<Set<String>> mySystems() async => {
+    for (final s in _systems)
+      if (mine.contains(s.id)) s.id,
+  };
+
+  @override
+  Future<void> changeMySystems({List<String> add = const [], List<String> remove = const []}) async {
+    if (mineError case final e?) {
+      mineError = null;
+      throw e;
+    }
+    mine
+      ..addAll(add)
+      ..removeAll(remove);
+  }
+
   /// Giả bản phát mới bỏ hết mục.
   Future<void> removeSystems() async => _systems.clear();
 

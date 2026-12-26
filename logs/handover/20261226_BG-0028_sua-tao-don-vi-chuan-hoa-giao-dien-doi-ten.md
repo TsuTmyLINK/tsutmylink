@@ -76,6 +76,12 @@ Cả hai ảnh hưởng MỌI thao tác nhạy, không riêng tạo đơn vị. 
 **CN2 (26/12)** - đổi tên hiển thị thành "Tmy LINK", ADR-0027. Dữ liệu và bản đã cài không dời chỗ. CI Windows nâng cấp thử từ bản `26.12.2301`. Tên mới tới người dùng ở lần
 phát hành kế (CN6); website và trang quản trị có ngay khi triển khai.
 
+**CN5 (26/12)** - mã xong, chờ duyệt ảnh. "Hệ thống của tôi" theo ADR-0028 (lưu ở máy, đi theo ghép máy và sao lưu).
+
+- Rà quyền: máy chủ và trang quản trị khớp ma trận quyền. App lệch hai chỗ, đều chỉ là lối vào thừa, không lộ dữ liệu: mục Văn bản của quản trị đơn vị, và "Đưa văn bản lên" với
+  vai trò không được nhập sổ. Đã sửa. Test: `unit_permissions_matrix_test.dart`, `my_systems_test.dart`.
+- Danh bạ vốn đã cùng một nguồn ở mọi máy và hai chế độ; thêm thứ tự cố định khi hai mục trùng tên và trùng số thứ tự.
+
 ## Bài học rút ra
 
 - AKB `LES-20261226-0225-1781` (Environment có người duyệt và concurrency).

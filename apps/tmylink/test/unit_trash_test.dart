@@ -31,7 +31,7 @@ Future<FakeUnitEngine> _pump(
   u.engine.emit(UnitEventKind.online);
   await tester.pumpAndSettle();
   if (openDocs) {
-    await tester.tap(find.text('Văn bản đơn vị').last);
+    await tester.tap(find.byIcon(Icons.folder_shared_outlined).last);
     await tester.pumpAndSettle();
   }
   return u.engine;
@@ -95,6 +95,7 @@ void main() {
     final e = await _pump(tester, size: const Size(360, 800));
     await _tap(tester, _doc(1));
     expect(find.byType(BackButton), findsOneWidget);
+    await _tap(tester, _key('unit-act-more'));
     await _tap(tester, _key('unit-act-trash'));
     expect(find.byType(BackButton), findsNothing);
     expect(_doc(1), findsNothing);

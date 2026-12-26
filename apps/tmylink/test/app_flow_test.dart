@@ -12,7 +12,7 @@ import 'support.dart';
 
 void main() {
   testWidgets('danh bạ hiện nhóm theo thứ tự, mục không nhóm vào "Khác"', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, size: const Size(1366, 1200));
     expect(find.text('Danh bạ hệ thống'), findsOneWidget);
     for (final g in ['Bộ Mẫu Một', 'Sở Thử Nghiệm', 'Hệ thống SSO tỉnh Mẫu', 'Khác']) {
       expect(find.text(g), findsOneWidget);
@@ -103,6 +103,7 @@ void main() {
     await tester.tap(find.text('Danh bạ').first);
     await tester.pumpAndSettle();
     expect(find.text('Nhóm gói mới'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Hệ thống mới (mẫu)'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('Hệ thống mới (mẫu)'), findsOneWidget);
   });
 

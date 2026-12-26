@@ -20,7 +20,7 @@ Future<FakeUnitEngine> _pump(WidgetTester tester, {Size size = const Size(1366, 
   await pumpApp(tester, platform: u.platform, prefs: {'theme': 'light', 'unit.mode_on': true}, size: size);
   u.engine.emit(UnitEventKind.online);
   await tester.pumpAndSettle();
-  await _tap(tester, find.text('Văn bản đơn vị').last);
+  await _tap(tester, find.byIcon(Icons.folder_shared_outlined).last);
   await _tap(tester, _key('unit-doc-${unitDocId(1)}'));
   return u.engine;
 }
