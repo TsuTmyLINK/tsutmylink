@@ -29,7 +29,6 @@ import '../unit_work/unit_status.dart';
 import '../unit_work/unit_work_controller.dart';
 import '../unit_work/unit_work_model.dart';
 
-/// Mốc bố cục (PLAN P4): < 600 thanh dưới; 600-1023 thanh trái thu gọn; >= 1024 ngăn điều hướng trái có nhãn.
 /// Khung app: điều hướng thích ứng + phím tắt toàn cục `Ctrl+K` (bảng lệnh).
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});

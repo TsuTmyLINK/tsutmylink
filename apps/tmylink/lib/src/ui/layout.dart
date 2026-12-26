@@ -128,13 +128,14 @@ class FormFrame extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!titleScrolls) title,
+        // Xoay máy đổi chỗ tiêu đề: cây phải giữ nguyên số ô, nếu không thân bị dựng lại và mất tệp đang chờ.
+        if (titleScrolls) const SizedBox.shrink() else title,
         Flexible(
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (titleScrolls) title,
+                if (titleScrolls) title else const SizedBox.shrink(),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: TsSpace.s6, vertical: TsSpace.s2),
                   child: body,

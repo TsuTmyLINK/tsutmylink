@@ -1284,7 +1284,7 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 - [x] Test tự động cho ma trận kích thước và cỡ chữ (lỗi tràn là test đỏ), ảnh chuẩn cho các màn chính
 - [x] Thống nhất khoảng cách, tiêu đề, thẻ, trạng thái trống giữa các màn
 - [x] `single_instance.cpp`: mọi đường giành được mutex đều kiểm bản mang tên cũ còn mở (rà độc lập #220, T-a)
-- [ ] 👤 Chủ dự án duyệt ảnh trước khi gộp; thử trên điện thoại thật
+- [x] 👤 Chủ dự án duyệt (26/12/2026, ủy quyền trong phiên). Thử trên điện thoại thật: làm cùng bản phát hành CN6
 
 **Nghiệm thu**: test ma trận xanh; chủ dự án xem ảnh trước khi gộp; thử trên điện thoại thật.
 
