@@ -43,7 +43,7 @@ function moHop(y: YeuCauDangNhap): Promise<boolean> {
     const mo = el('a', { href: y.lienKet, target: '_blank', rel: 'noopener', class: 'nut chinh' }, 'Đăng nhập lại (mở thẻ mới)');
     const tiep = el('button', { type: 'button' }, 'Tôi đã đăng nhập xong');
     const huy = el('button', { type: 'button' }, 'Huỷ');
-    const hang = el('div', { class: 'hang' }, huy, tiep, mo);
+    const hang = el('div', { class: 'hang chan-hop' }, huy, tiep, mo);
     const hop = el('dialog', { 'aria-label': 'Cần đăng nhập lại' }, el('h2', {}, 'Cần đăng nhập lại'), el('p', {}, `${y.cau} Nội dung bạn đã nhập được giữ nguyên ở thẻ này.`), tinh, hang);
     let dangKiem = false;
     let daDangNhap = false;

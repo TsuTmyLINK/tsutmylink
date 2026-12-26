@@ -1,7 +1,7 @@
 // Màn soạn nháp Danh bạ hệ thống (QT3): nhóm + mục, tìm không dấu, sửa trong hộp thoại, sắp thứ tự (kéo hoặc nút), xem trước,
 // khôi phục mục đã xoá. Chỉ dựng DOM bằng API an toàn. Quyền và kiểm liên kết do máy chủ quyết; ẩn nút ở đây chỉ để gọn giao diện.
 import { bieuTuong, TEN_BIEU_TUONG_NHOM } from './bieu-tuong';
-import { baoLoi, baoXong, duO, el, nut, them, thongDiepLoi } from './dom';
+import { baoLoi, baoXong, dauKhoi, duO, el, hopThoai, nhanTt, nut, nutDong, oTich, them, thongDiepLoi, trong, truong } from './dom';
 import { goi } from './goi-api';
 
 interface Nhom {
@@ -50,11 +50,11 @@ async function docSoBan(): Promise<SoBan | null> {
 }
 
 function nhanTrangThai(m: Muc, b: SoBan | null): HTMLElement | null {
-  if (m.an) return el('em', {}, 'Ẩn');
+  if (m.an) return nhanTt('Ẩn');
   if (!b) return null;
-  if (b.them.has(m.khoa)) return el('em', { class: 'moi' }, 'Mới, chưa phát hành');
-  if (b.sua.has(m.khoa)) return el('em', { class: 'moi' }, 'Đã sửa, chưa phát hành');
-  return el('em', { class: 'da-phat' }, 'Đã phát hành');
+  if (b.them.has(m.khoa)) return nhanTt('Mới, chưa phát hành', 'chu-y');
+  if (b.sua.has(m.khoa)) return nhanTt('Đã sửa, chưa phát hành', 'chu-y');
+  return nhanTt('Đã phát hành', 'tot');
 }
 
 const khongDau = (s: string) =>
@@ -75,16 +75,14 @@ function tenMien(url: string): string {
 // Hộp thoại có biểu mẫu: lỗi lưu hiện NGAY TRONG hộp và hộp không đóng, để không mất nội dung vừa gõ.
 function hopBieuMau(tieuDe: string, truong: Node[], du: () => boolean, luu: () => Promise<void>): void {
   const loi = el('p', { role: 'alert', class: 'loi' });
-  const hop = el('dialog', { 'aria-label': tieuDe });
   const nutLuu = el('button', { type: 'submit', class: 'chinh' }, 'Lưu nháp');
   const bieuMau = el(
     'form',
     { class: 'bieu-mau', novalidate: true },
-    el('h2', {}, tieuDe),
     ...truong,
-    loi,
-    el('div', { class: 'hang' }, el('button', { type: 'button', onclick: () => { hop.close(); } }, 'Huỷ'), nutLuu),
+    el('div', { class: 'hang chan-hop' }, loi, el('button', { type: 'button', onclick: () => { hop.close(); } }, 'Huỷ'), nutLuu),
   );
+  const hop = hopThoai(tieuDe, '', bieuMau);
   bieuMau.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!du()) return;
@@ -101,16 +99,10 @@ function hopBieuMau(tieuDe: string, truong: Node[], du: () => boolean, luu: () =
         nutLuu.disabled = false;
       });
   });
-  them(hop, bieuMau);
-  hop.addEventListener('close', () => {
-    hop.remove();
-  });
-  them(document.body, hop);
-  hop.showModal();
 }
 
 function xemTruoc(d: Nhap): void {
-  const hop = el('dialog', { 'aria-label': 'Xem trước danh bạ', class: 'xem-truoc' }, el('h2', {}, 'Xem trước (chưa phát hành)'));
+  const hop = hopThoai('Xem trước (chưa phát hành)', 'rong');
   const veNhom = (ten: string, ds: Muc[]) => {
     if (ds.length === 0) return;
     them(
@@ -123,12 +115,7 @@ function xemTruoc(d: Nhap): void {
   for (const g of d.nhom) if (!g.xoa_luc) veNhom(g.ten, hien.filter((m) => m.nhom === g.id));
   veNhom('Khác', hien.filter((m) => m.nhom === null));
   if (hien.length === 0) them(hop, el('p', {}, 'Nháp chưa có mục nào hiển thị.'));
-  them(hop, el('button', { type: 'button', onclick: () => { hop.close(); } }, 'Đóng'));
-  hop.addEventListener('close', () => {
-    hop.remove();
-  });
-  them(document.body, hop);
-  hop.showModal();
+  them(hop, el('div', { class: 'hang chan-hop' }, nutDong(hop)));
 }
 
 export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
@@ -162,7 +149,7 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
     const ten = el('input', { value: g?.ten ?? '', maxlength: '200' });
     const bt = el('input', { value: g?.bieu_tuong ?? '', maxlength: '100', placeholder: 'ví dụ: local_hospital', list: 'ds-bieu-tuong' });
     const goiY = el('datalist', { id: 'ds-bieu-tuong' }, ...TEN_BIEU_TUONG_NHOM.map((t) => el('option', { value: t })));
-    hopBieuMau(g ? 'Sửa nhóm' : 'Thêm nhóm', [el('label', {}, 'Tên nhóm', ten), el('label', {}, 'Biểu tượng (tên Material, có thể để trống)', bt, goiY)], () => duO([ten, 'Nhập tên nhóm.']), async () => {
+    hopBieuMau(g ? 'Sửa nhóm' : 'Thêm nhóm', [truong('Tên nhóm', ten), truong('Biểu tượng', bt, 'Tên Material, có thể để trống.'), goiY], () => duO([ten, 'Nhập tên nhóm.']), async () => {
       const than = { ten: ten.value, bieu_tuong: bt.value.trim() };
       await goi('POST', g ? `/api/danh-ba/nhom/${g.id}` : '/api/danh-ba/nhom', g ? { ...than, phien_ban: g.phien_ban } : than);
       await taiLai();
@@ -183,13 +170,13 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
     hopBieuMau(
       m ? 'Sửa mục' : 'Thêm mục',
       [
-        el('label', {}, 'Tên', ten),
-        el('label', {}, 'Địa chỉ (https://)', url),
-        el('label', {}, 'Mô tả', moTa),
-        el('label', {}, 'Từ khoá tìm, cách nhau bằng dấu phẩy', tuKhoa),
-        el('label', {}, 'Nhóm', nhom),
-        el('label', { class: 'chon' }, sso, 'Đăng nhập qua SSO'),
-        el('label', { class: 'chon' }, an, 'Ẩn (không đưa vào bản phát)'),
+        truong('Tên', ten),
+        truong('Địa chỉ', url, 'Bắt đầu bằng https://'),
+        truong('Mô tả', moTa),
+        truong('Từ khoá tìm', tuKhoa, 'Cách nhau bằng dấu phẩy.'),
+        truong('Nhóm', nhom),
+        oTich('Đăng nhập qua SSO', sso),
+        oTich('Ẩn (không đưa vào bản phát)', an),
       ],
       () => duO([ten, 'Nhập tên.'], [url, 'Nhập địa chỉ.']),
       async () => {
@@ -254,7 +241,7 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
         el(
           'span',
           { class: 'ten' },
-          el('span', { class: 'dong-ten' }, el('strong', {}, m.ten), nhanTrangThai(m, soBan), m.sso ? el('em', {}, 'SSO') : null),
+          el('span', { class: 'dong-ten' }, el('strong', {}, m.ten), nhanTrangThai(m, soBan), m.sso ? nhanTt('SSO') : null),
           m.mo_ta ? el('span', { class: 'mo-ta' }, m.mo_ta) : null,
           el('small', { class: 'ma' }, tenMien(m.url)),
         ),
@@ -316,7 +303,7 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
     });
     const roi = mucSong.filter((m) => m.nhom === null);
     if (roi.some(khop)) them(noiDung, el('div', { class: 'dau-nhom' }, bieuTuong('folder'), el('h3', {}, 'Không nhóm')), veDanhSachMuc(roi, khop, sapDuoc));
-    if (noiDung.childElementCount === 0) them(noiDung, el('p', {}, tu === '' ? 'Nháp chưa có nhóm hay mục nào.' : 'Không có mục nào khớp.'));
+    if (noiDung.childElementCount === 0) them(noiDung, trong(tu === '' ? 'Nháp chưa có nhóm hay mục nào.' : 'Không có mục nào khớp.'));
     const daXoa: [Loai, Nhom | Muc][] = [...d.nhom.filter((g) => g.xoa_luc).map((g): [Loai, Nhom] => ['nhom', g]), ...d.muc.filter((m) => m.xoa_luc).map((m): [Loai, Muc] => ['muc', m])];
     if (daXoa.length > 0) {
       them(
@@ -344,26 +331,23 @@ export async function phanDanhBa(duocSua: boolean): Promise<HTMLElement> {
 
   tim.addEventListener('input', ve);
   ve();
-  const thanh = el('div', { class: 'hang' }, tim);
-  if (duocSua) {
-    them(
-      thanh,
-      nut('Thêm mục', () => {
-        suaMuc(null, null);
-        return Promise.resolve();
-      }),
-      nut('Thêm nhóm', () => {
-        suaNhom(null);
-        return Promise.resolve();
-      }),
-    );
-  }
-  them(
-    thanh,
+  const viec = [
     nut('Xem trước', () => {
       xemTruoc(d);
       return Promise.resolve();
     }),
-  );
-  return el('section', { class: 'danh-ba' }, el('h2', {}, 'Danh bạ hệ thống (nháp)'), thanh, nguoiSua, noiDung);
+    ...(duocSua
+      ? [
+          nut('Thêm nhóm', () => {
+            suaNhom(null);
+            return Promise.resolve();
+          }),
+          nut('Thêm mục', () => {
+            suaMuc(null, null);
+            return Promise.resolve();
+          }, 'chinh'),
+        ]
+      : []),
+  ];
+  return el('section', { class: 'danh-ba' }, dauKhoi('Danh bạ hệ thống (nháp)', ...viec), tim, nguoiSua, noiDung);
 }
