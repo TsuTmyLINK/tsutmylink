@@ -3243,4 +3243,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String mineMonitorMoved(int count) {
     return '$count hệ thống vừa đổi tên miền nên chưa được theo dõi. Mở từng hệ thống để xác nhận tên miền mới trước.';
   }
+
+  @override
+  String mineMonitorOthers(int count) {
+    return 'Ngoài phần của tôi, $count hệ thống khác bạn đã bật giám sát từ trước cũng sẽ được kiểm lại.';
+  }
 }

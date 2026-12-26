@@ -5565,6 +5565,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{count} hệ thống vừa đổi tên miền nên chưa được theo dõi. Mở từng hệ thống để xác nhận tên miền mới trước.'**
   String mineMonitorMoved(int count);
+
+  /// No description provided for @mineMonitorOthers.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngoài phần của tôi, {count} hệ thống khác bạn đã bật giám sát từ trước cũng sẽ được kiểm lại.'**
+  String mineMonitorOthers(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

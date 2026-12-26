@@ -22,7 +22,7 @@ Danh bạ đã thống nhất từ trước: hai chế độ đọc cùng một 
    tắt mặc định, kết quả không rời máy.
 6. **Bật theo dõi cả nhóm bằng một lần đồng ý.** Nút này mở hộp nêu số hệ thống và cách kiểm; đồng ý rồi mới bật cờ giám sát của từng mục đã chọn và công tắc tổng. Chọn một hệ thống là "của
    tôi" KHÔNG tự bật giám sát. Mục vừa đổi tên miền bị bỏ qua cho tới khi người dùng xác nhận tên miền mới.
-7. **Không ai xem được trạng thái hay lựa chọn của người khác**, kể cả lãnh đạo. Làm việc đó là gửi dữ liệu mới lên máy chủ: cần chủ dự án quyết và một ADR riêng.
+7. **Không ai xem được trạng thái hay lựa chọn của người khác** ở bản này. Chủ dự án đã quyết cho lãnh đạo xem trạng thái (26/12/2026): làm riêng theo ADR-0029.
 
 ## 3. Phương án bị loại
 
@@ -39,3 +39,4 @@ Danh bạ đã thống nhất từ trước: hai chế độ đọc cùng một 
 - Bản app cũ nhận bản ghi này qua đồng bộ thì giữ nguyên, không hiển thị.
 - Không đổi lược đồ kho, không đổi `network-egress.json`, `/privacy`, `DATA_MAP.md`.
 - Quản trị phát hành thêm hệ thống mới: người đã chọn phần của mình không tự thấy mục đó, chỉ thấy số ở nút "Tất cả" tăng lên.
+- Chọn mục bản phát rồi mới cài gói có cùng liên kết, sau đó bản phát bỏ mục đó: mục gói hiện lại nhưng phải chọn lại. Hiếm, chấp nhận.

@@ -150,6 +150,34 @@ void main() {
     });
   });
 
+  testWidgets('liên kết đổi trong lúc hộp đồng ý đang mở ⇒ không giám sát tên miền mới', (t) async {
+    final repo = sampleRepository(empty: true)
+      ..pendingSystemDirectory = (sampleGroups(), [fakeSystem('a', 'Hệ thống A', group: 'g1')]);
+    await repo.applySystemDirectory();
+    repo.mine.add('a');
+    await pumpApp(t, platform: FakePlatform(repo: repo));
+    await _tap(t, _key('mine-monitor'));
+    await repo.removeSystems();
+    repo.pendingSystemDirectory = (const [], [fakeSystem('a', 'Hệ thống A', group: 'g1', movedFrom: 'cu.example')]);
+    await repo.applySystemDirectory();
+    await _tap(t, _key('monitor-confirm'));
+    expect((await repo.systems()).single.monitor, isFalse);
+    expect(repo.monitorOn, isFalse);
+    expect(find.textContaining('1 hệ thống vừa đổi tên miền'), findsOneWidget);
+  });
+
+  testWidgets('hộp đồng ý nêu cả hệ thống khác đã bật cờ từ trước', (t) async {
+    final p = FakePlatform();
+    p.repo.mine.add('dvc');
+    for (final s in await p.repo.systems()) {
+      await p.repo.setSystemMonitor(s.id, on: s.id == 'hotich' || s.id == 'vanban');
+    }
+    await pumpApp(t, platform: p);
+    await _tap(t, _key('mine-monitor'));
+    expect(find.text('Theo dõi 1 hệ thống của tôi'), findsOneWidget);
+    expect(find.textContaining('2 hệ thống khác bạn đã bật giám sát từ trước'), findsOneWidget);
+  });
+
   testWidgets('hai chế độ cùng một danh bạ, cùng thứ tự, cùng lựa chọn', (t) async {
     final u = unitPlatform(role: 'cong_chuc');
     u.platform.repo.mine.addAll(['vanban', 'motcua']);

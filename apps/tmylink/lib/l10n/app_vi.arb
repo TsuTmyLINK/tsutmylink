@@ -1812,5 +1812,7 @@
   "mineMonitorTitle": "Theo dõi {count} hệ thống của tôi",
   "@mineMonitorTitle": {"placeholders": {"count": {"type": "int"}}},
   "mineMonitorMoved": "{count} hệ thống vừa đổi tên miền nên chưa được theo dõi. Mở từng hệ thống để xác nhận tên miền mới trước.",
-  "@mineMonitorMoved": {"placeholders": {"count": {"type": "int"}}}
+  "@mineMonitorMoved": {"placeholders": {"count": {"type": "int"}}},
+  "mineMonitorOthers": "Ngoài phần của tôi, {count} hệ thống khác bạn đã bật giám sát từ trước cũng sẽ được kiểm lại.",
+  "@mineMonitorOthers": {"placeholders": {"count": {"type": "int"}}}
 }

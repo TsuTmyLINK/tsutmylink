@@ -77,12 +77,10 @@ class _DashboardPageState extends State<DashboardPage> {
     try {
       final docs = scope.documents.stats(civilDate(now), days: dashboardDays);
       final health = scope.repository.monitorOverview(dayBounds(now));
-      final (stats, overview, mine, systems) = await (
-        docs,
-        health,
-        scope.repository.mySystems(),
-        scope.repository.systems(),
-      ).wait;
+      final (m, s) = (scope.repository.mySystems(), scope.repository.systems());
+      // `Future.wait` ném đúng lỗi gốc để báo cho người dùng; `.wait` của bản ghi thì bọc lại và mất mã lỗi.
+      await Future.wait([docs, health, m, s]);
+      final (stats, overview, mine, systems) = (await docs, await health, await m, await s);
       final data = (docs: stats, health: overview, mine: systems.where((s) => mine.contains(s.id)).toList(), now: now);
       if (!mounted || gen != _gen) return;
       setState(() {

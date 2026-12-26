@@ -86,7 +86,9 @@ final class MySystemsStatus {
 }
 
 /// Hỏi trước khi bật giám sát (ADR-0007 mục 2 điều 3), rồi xin quyền thông báo. `false` ⇒ người dùng không đồng ý.
-Future<bool> confirmMonitoring(BuildContext context, {int? count}) async {
+///
+/// [others]: số hệ thống ngoài phần của tôi đã bật cờ từ trước (cờ theo người dùng qua các máy), sẽ được kiểm lại cùng lúc.
+Future<bool> confirmMonitoring(BuildContext context, {int? count, int others = 0}) async {
   final l = AppLocalizations.of(context);
   final notifier = AppScope.of(context).platform.notifier;
   final go = await showDialog<bool>(
@@ -94,7 +96,10 @@ Future<bool> confirmMonitoring(BuildContext context, {int? count}) async {
     builder: (c) => AppDialog(
       icon: const Icon(Icons.monitor_heart_outlined),
       title: Text(count == null ? l.monitorSetting : l.mineMonitorTitle(count)),
-      content: SizedBox(width: 460, child: Text(l.monitorSettingHelp)),
+      content: SizedBox(
+        width: 460,
+        child: Text(others == 0 ? l.monitorSettingHelp : '${l.monitorSettingHelp}\n\n${l.mineMonitorOthers(others)}'),
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.actionCancel)),
         FilledButton(
@@ -114,16 +119,30 @@ Future<bool> confirmMonitoring(BuildContext context, {int? count}) async {
 Future<void> _monitorMine(BuildContext context, List<SystemDto> mine) async {
   final scope = AppScope.of(context);
   final l = AppLocalizations.of(context);
-  final targets = mine.where((s) => s.movedFrom == null).toList();
-  final moved = mine.length - targets.length;
-  if (targets.isEmpty) {
-    showInfo(context, l.mineMonitorMoved(moved));
+  final asked = {
+    for (final s in mine)
+      if (s.movedFrom == null) s.id: s.url,
+  };
+  if (asked.isEmpty) {
+    showInfo(context, l.mineMonitorMoved(mine.length));
     return;
   }
-  if (!await confirmMonitoring(context, count: targets.length)) return;
   try {
+    final before = await scope.repository.systems();
+    final others = scope.monitor.enabled ? 0 : before.where((s) => s.monitor && !asked.containsKey(s.id)).length;
+    if (!context.mounted || !await confirmMonitoring(context, count: asked.length, others: others)) return;
+    // Bản phát mới có thể đổi liên kết trong lúc hộp đang mở: đồng ý chỉ có giá trị với đúng liên kết đã hỏi.
+    final now = await scope.repository.systems();
+    final targets = now.where((s) => s.movedFrom == null && asked[s.id] == s.url).toList();
+    final moved = mine.length - targets.length;
     for (final s in targets) {
       if (!s.monitor) await scope.repository.setSystemMonitor(s.id, on: true);
+    }
+    // Hiện lại thẻ ngay, không đợi lượt kiểm đầu.
+    scope.changes.bump();
+    if (targets.isEmpty) {
+      if (context.mounted) showInfo(context, l.mineMonitorMoved(moved));
+      return;
     }
     // Lập lịch cả khi công tắc tổng đang bật: các mục vừa thêm được kiểm ngay lượt này.
     await scope.monitor.setEnabled(true);
@@ -252,7 +271,9 @@ class _MySystemsPageState extends State<MySystemsPage> {
   Future<void> _load() async {
     final repo = AppScope.of(context).repository;
     try {
-      final (groups, systems, mine) = await (repo.groups(), repo.systems(), repo.mySystems()).wait;
+      final (g, s, m) = (repo.groups(), repo.systems(), repo.mySystems());
+      await Future.wait([g, s, m]);
+      final (groups, systems, mine) = (await g, await s, await m);
       if (!mounted) return;
       setState(() {
         _groups = groups;
