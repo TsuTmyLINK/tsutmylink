@@ -1,5 +1,5 @@
 // Tab Nhật ký (QT5): xem, lọc, xuất. Chỉ ĐỌC; nhật ký chỉ-thêm, không có nút sửa hay xoá.
-import { bang, baoXong, chu, el, ngay, nut } from './dom';
+import { bang, baoXong, chu, dauKhoi, el, hangO, ngay, nhanTt, nut, trong, truong } from './dom';
 import { goi, LoiGoi } from './goi-api';
 import { NHAN_HANH_DONG, nhanHanhDong, nhanLyDo, nhanMa, type TenTheoMa } from './nhan-kiem-toan';
 import { csvNhatKy, jsonNhatKy, mocNgay, type DongNhatKy } from './xuat-nhat-ky';
@@ -105,7 +105,7 @@ export async function phanKiemToan(thayHet: boolean): Promise<HTMLElement> {
     const hien = (): void => {
       gomNguoi(t);
       ketQua.replaceChildren(
-        el('p', {}, t.dong.length === 0 ? 'Không có dòng nào khớp bộ lọc.' : `Đang hiện ${String(t.dong.length)} dòng${t.con ? ', còn nữa' : ''}.`),
+        t.dong.length === 0 ? trong('Không có dòng nào khớp bộ lọc.') : el('p', { class: 'phu' }, `Đang hiện ${String(t.dong.length)} dòng${t.con ? ', còn nữa' : ''}.`),
         ...(t.dong.length === 0 ? [] : [bang('Nhật ký kiểm toán', ['Lúc', 'Ai', 'Hành động', 'Đối tượng', 'Lý do', 'Chi tiết'], dongBang(t))]),
         ...(t.con
           ? [
@@ -135,16 +135,14 @@ export async function phanKiemToan(thayHet: boolean): Promise<HTMLElement> {
     baoXong(`Đã xuất ${String(t.dong.length)} dòng${t.con ? ' gần nhất; còn dòng cũ hơn, hãy thu hẹp khoảng ngày' : ''}.`);
   };
 
-  const o = (nhan: string, dk: Node): HTMLElement => el('label', {}, nhan, dk);
   const c = (await goi('GET', '/api/kiem-toan/kiem-chuoi')).j;
   const khoi = el(
     'section',
     {},
-    el('h2', {}, 'Nhật ký kiểm toán'),
-    el('p', {}, c['ok'] === true ? `Chuỗi băm toàn vẹn (${chu(c['so_dong'])} dòng).` : `CẢNH BÁO: chuỗi băm hỏng tại dòng ${chu(c['hong_tai'])}. Làm theo sổ tay sự cố.`),
+    dauKhoi('Nhật ký kiểm toán', nut('Xuất CSV theo bộ lọc', () => xuat('csv')), ...(thayHet ? [nut('Xuất toàn bộ (JSON có chuỗi băm)', () => xuat('json'))] : [])),
+    el('p', {}, c['ok'] === true ? nhanTt('Chuỗi băm toàn vẹn', 'tot') : nhanTt('CHUỖI BĂM HỎNG', 'nguy'), c['ok'] === true ? ` ${chu(c['so_dong'])} dòng.` : ` Hỏng tại dòng ${chu(c['hong_tai'])}. Làm theo sổ tay sự cố.`),
     ...(thayHet ? [] : [el('p', {}, 'Bạn không thấy dòng về đơn vị khác. Cần bản đủ để kiểm chuỗi băm thì nhờ chủ hệ thống xuất.')]),
-    el('div', { class: 'hang loc' }, o('Thao tác', loai), o('Người thực hiện', ai), o('Từ ngày', tu), o('Đến hết ngày', den), nut('Lọc', ve)),
-    el('div', { class: 'hang' }, nut('Xuất CSV theo bộ lọc', () => xuat('csv')), ...(thayHet ? [nut('Xuất toàn bộ (JSON có chuỗi băm)', () => xuat('json'))] : [])),
+    hangO(truong('Thao tác', loai), truong('Người thực hiện', ai), truong('Từ ngày', tu), truong('Đến hết ngày', den), nut('Lọc', ve, 'chinh')),
     ketQua,
   );
   await ve();

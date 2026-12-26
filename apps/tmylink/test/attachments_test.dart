@@ -169,4 +169,26 @@ void main() {
     }
     expect(find.text('Cao'), findsNothing);
   });
+
+  testWidgets('xoay điện thoại lúc đang chọn tệp: tệp vừa chọn không mất', (tester) async {
+    final p = FakePlatform();
+    await pumpApp(tester, platform: p, size: const Size(360, 640));
+    await tester.tap(find.byIcon(Icons.description_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('doc-add')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('attachment-upload')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('attachment-upload')));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(640, 360);
+    await tester.pumpAndSettle();
+    p.attachmentFiles.next = [
+      PickedAttachment('a.pdf', Uint8List.fromList([1, 2])),
+    ];
+    await tester.tap(find.byKey(const ValueKey('attachment-warn-continue')));
+    await tester.pumpAndSettle();
+    final w = tester.widget<DocumentAttachments>(find.byType(DocumentAttachments, skipOffstage: false));
+    expect(w.pending, hasLength(1));
+  });
 }
