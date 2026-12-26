@@ -57,6 +57,8 @@ Future<(FakeUnitEngine, MemoryDocumentRepository)> _pump(
   await tester.tap(find.text('Cài đặt').last);
   await tester.pumpAndSettle();
   await tester.scrollUntilVisible(_key('unit-upload-entry'), 300, scrollable: find.byType(Scrollable).last);
+  await tester.ensureVisible(_key('unit-upload-entry'));
+  await tester.pumpAndSettle();
   await tester.tap(_key('unit-upload-entry'));
   await tester.pumpAndSettle();
   return (u.engine, local);
@@ -338,8 +340,18 @@ void main() {
     expect(d['ghi_chu_so'], contains('Ngày ban hành: 20/11/2926'));
   });
 
-  testWidgets('công chức: không có quyền nhập sổ ⇒ chỉ thấy lời giải thích', (tester) async {
-    await _pump(tester, role: 'cong_chuc');
+  // Công chức không thấy lối vào (`my_systems_test.dart`); quyền bị rút lúc trang đang mở thì trang tự đổi.
+  testWidgets('mất quyền nhập sổ khi đang mở trang ⇒ chỉ còn lời giải thích', (tester) async {
+    final (e, _) = await _pump(tester);
+    expect(_key('upload-send'), findsOneWidget);
+    e.put('tai_khoan', unitAccounts['van_thu']!, 2, {
+      'ho_ten': 'Văn Thư Giả',
+      'chuc_vu': 'Công chức',
+      'bo_phan': unitDeptOffice,
+      'vai_tro': 'cong_chuc',
+      'trang_thai': 'hoat_dong',
+    });
+    await tester.pumpAndSettle();
     expect(find.text('Chỉ văn thư và lãnh đạo được nhập văn bản vào sổ đơn vị.'), findsOneWidget);
     expect(_key('upload-send'), findsNothing);
   });

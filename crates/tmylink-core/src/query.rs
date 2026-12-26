@@ -279,7 +279,7 @@ impl Store {
                    SELECT d.id, danhba_fts.rank FROM danhba_systems d JOIN danhba_fts ON danhba_fts.rowid = d.seq
                    WHERE danhba_fts MATCH ?1)
                  SELECT {cols} FROM hit JOIN directory_systems s ON s.id = hit.id
-                 ORDER BY s.pinned DESC, hit.rank LIMIT ?2"
+                 ORDER BY s.pinned DESC, hit.rank, s.id LIMIT ?2"
             );
             let mut stmt = self.conn.prepare_cached(&sql)?;
             let mut rows = stmt.query(rusqlite::params![q, limit])?;
@@ -288,7 +288,7 @@ impl Store {
             }
         } else {
             let sql = format!(
-                "SELECT {cols} FROM directory_systems s ORDER BY s.pinned DESC, s.sort_order, s.name LIMIT ?1"
+                "SELECT {cols} FROM directory_systems s ORDER BY s.pinned DESC, s.sort_order, s.name, s.id LIMIT ?1"
             );
             let mut stmt = self.conn.prepare_cached(&sql)?;
             let mut rows = stmt.query([limit])?;

@@ -3151,4 +3151,96 @@ class AppLocalizationsVi extends AppLocalizations {
   String upFilesPartial(int added, int left, String reason) {
     return 'Đã xếp $added tệp. Còn $left tệp chưa gửi được: $reason';
   }
+
+  @override
+  String get mineTitle => 'Hệ thống của tôi';
+
+  @override
+  String get mineHelp =>
+      'Đánh dấu những hệ thống bạn phụ trách. Danh bạ sẽ mở vào phần này, vẫn xem được tất cả bất cứ lúc nào. Mỗi lần bấm được lưu ngay trên máy; lựa chọn đi theo khi ghép máy tính với điện thoại và khi sao lưu, không gửi lên máy chủ.';
+
+  @override
+  String get mineChoose => 'Chọn hệ thống của tôi';
+
+  @override
+  String get mineEdit => 'Sửa lựa chọn';
+
+  @override
+  String get mineNone => 'Chưa chọn, danh bạ hiện tất cả hệ thống.';
+
+  @override
+  String mineCount(int chosen, int total) {
+    return 'Đã chọn $chosen/$total hệ thống';
+  }
+
+  @override
+  String mineViewMine(int count) {
+    return 'Của tôi ($count)';
+  }
+
+  @override
+  String mineViewAll(int count) {
+    return 'Tất cả ($count)';
+  }
+
+  @override
+  String mineStatusTitle(int count) {
+    return 'Trạng thái $count hệ thống của tôi';
+  }
+
+  @override
+  String mineUp(int count) {
+    return '$count hoạt động';
+  }
+
+  @override
+  String mineSlow(int count) {
+    return '$count chậm';
+  }
+
+  @override
+  String mineDown(int count) {
+    return '$count không truy cập được';
+  }
+
+  @override
+  String mineUnchecked(int count) {
+    return '$count chưa kiểm';
+  }
+
+  @override
+  String mineDownNames(String names) {
+    return 'Không truy cập được: $names';
+  }
+
+  @override
+  String mineSlowNames(String names) {
+    return 'Chậm: $names';
+  }
+
+  @override
+  String mineAndMore(String names, int count) {
+    return '$names và $count hệ thống khác';
+  }
+
+  @override
+  String mineLastChecked(String time) {
+    return 'Kiểm gần nhất lúc $time. Kết quả chỉ lưu trên máy này.';
+  }
+
+  @override
+  String get mineNeverChecked => 'Chưa có lượt kiểm nào trong 24 giờ qua.';
+
+  @override
+  String get mineMonitorAction => 'Theo dõi trạng thái các hệ thống này';
+
+  @override
+  String mineMonitorTitle(int count) {
+    return 'Theo dõi $count hệ thống của tôi';
+  }
+
+  @override
+  String mineMonitorMoved(int count) {
+    return '$count hệ thống vừa đổi tên miền nên chưa được theo dõi. Mở từng hệ thống để xác nhận tên miền mới trước.';
+  }
 }

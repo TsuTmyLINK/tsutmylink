@@ -59,6 +59,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
   /// các thiết bị đã ghép đôi ở lần đồng bộ kế.
   Future<RestoreResult> backupRestore({required List<int> bytes, String? password});
 
+  /// Thêm / bớt hệ thống của tôi (chỉ gửi phần thay đổi). Trả về số mục đổi.
+  Future<int> changeMySystems({required List<String> add, required List<String> remove});
+
   /// Kiểm theo ánh xạ: số dòng hợp lệ + lỗi theo dòng. `sheets`: chỉ số trang tính được nhập (rỗng ⇒ mọi trang); trần
   /// [`tabular::MAX_ROWS`] tính trên trang được chọn. Lỗi: `import.summary_not_mapped|duplicate_mapping|mapping_mismatch|
   /// too_many_rows|empty`.
@@ -139,6 +142,9 @@ abstract class DirectoryHandle implements RustOpaqueInterface {
 
   /// Tình trạng giám sát gộp theo các mốc tăng dần (2..=169 mốc); mốc lỗi ⇒ `record.invalid`.
   Future<List<SystemHealthDto>> monitorOverview({required Int64List bounds});
+
+  /// Mã các hệ thống người dùng chọn là của mình (chỉ mục đang có trong danh bạ), theo thứ tự hiển thị.
+  Future<List<String>> mySystems();
 
   /// Mở kho (tạo mới khi `create` và chưa có tệp). Khoá sai ⇒ `db.wrong_key`.
   static Future<DirectoryHandle> open({required String path, required List<int> dbKey, required bool create}) =>

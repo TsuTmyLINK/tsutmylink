@@ -4,7 +4,7 @@
 //! (hoặc đánh dấu giám sát lúc cài gói, giữ ghim lúc gỡ gói); chưa có thì view suy từ mục gói trùng liên kết. Nhờ vậy áp bản phát không bao giờ đè lựa chọn của người dùng, kể cả giữa các máy
 //! giữ bản phát khác nhau hay khi khôi phục sao lưu. Mọi chỗ đọc danh bạ dùng view `directory_systems`.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::{OptionalExtension, Transaction, params};
 use serde_json::{Map, Value};
@@ -21,6 +21,8 @@ use crate::text;
 pub const SOURCE: &str = "@danhba";
 const PIN: &str = "danhba.ghim.";
 const MONITOR: &str = "danhba.giamsat.";
+/// "Hệ thống của tôi" (ADR-0028): `1` đã chọn, `0` đã bỏ. Dùng cho MỌI mục (cả mục gói, mục tự thêm), không chỉ mục bản phát.
+const MINE: &str = "danhba.cuatoi.";
 
 type GroupRow = (String, String, String, i64);
 
@@ -132,7 +134,7 @@ impl Store {
         let sql = format!(
             "SELECT {} FROM groups WHERE deleted = 0
              UNION ALL SELECT id, '', 0, 0, NULL, name, icon, sort_order FROM danhba_groups
-             ORDER BY sort_order, name",
+             ORDER BY sort_order, name, id",
             select_list(Entity::Group, "")
         );
         let mut stmt = self.conn.prepare_cached(&sql)?;
@@ -143,7 +145,7 @@ impl Store {
     /// Mọi hệ thống người dùng thấy, theo thứ tự hiển thị rồi tên.
     pub fn directory_systems(&self) -> Result<Vec<Stored<System>>> {
         let sql = format!(
-            "SELECT {} FROM directory_systems ORDER BY sort_order, name",
+            "SELECT {} FROM directory_systems ORDER BY sort_order, name, id",
             select_list(Entity::System, "")
         );
         let mut stmt = self.conn.prepare_cached(&sql)?;
@@ -235,6 +237,62 @@ impl Store {
         self.directory_system(id)
     }
 
+    /// Mã các hệ thống người dùng chọn là của mình, chỉ những mục đang thấy, theo thứ tự hiển thị. Mục bản phát chưa có lựa chọn riêng thì
+    /// theo mục gói đang ẩn sau nó.
+    pub fn my_systems(&self) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT s.id FROM directory_systems s
+             WHERE coalesce(
+               (SELECT t.value = '1' FROM settings t WHERE t.id = ?1 || s.id AND t.deleted = 0),
+               (SELECT max(t.value = '1') FROM danhba_hidden h JOIN settings t ON t.id = ?1 || h.system_id AND t.deleted = 0
+                WHERE h.entry_id = s.id), 0)
+             ORDER BY s.sort_order, s.name, s.id",
+        )?;
+        let rows = stmt.query_map([MINE], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Thêm / bớt hệ thống của tôi trong MỘT giao dịch. Chỉ nhận phần THAY ĐỔI, không nhận cả danh sách: mỗi hệ thống một bản ghi, nên hai
+    /// máy cùng sửa hai mục khác nhau thì giữ cả hai. Mã không có trong danh bạ thì bỏ qua. Trả về số mục đổi.
+    pub fn change_my_systems(&mut self, add: &[String], remove: &[String]) -> Result<usize> {
+        let current: HashSet<String> = self.my_systems()?.into_iter().collect();
+        let known: HashSet<String> = self.directory_systems()?.into_iter().map(|s| s.id).collect();
+        let mut wanted: BTreeMap<&str, bool> = BTreeMap::new();
+        for (ids, on) in [(add, true), (remove, false)] {
+            for id in ids {
+                wanted.insert(id, on);
+            }
+        }
+        wanted.retain(|id, on| known.contains(*id) && current.contains(*id) != *on);
+        let mut writes = Vec::new();
+        for (id, on) in &wanted {
+            let setting = fields(&serde_json::json!({ "value": if *on { "1" } else { "0" } }))?;
+            let values = to_values(Entity::Setting, &setting)?;
+            // Mục gói đang ẩn theo cùng lựa chọn, để khi nó hiện lại người dùng không phải chọn lần nữa.
+            let hidden: Vec<String> = self
+                .conn
+                .prepare_cached("SELECT system_id FROM danhba_hidden WHERE entry_id = ?1")?
+                .query_map([id], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            for h in std::iter::once((*id).to_owned()).chain(hidden) {
+                writes.push((format!("{MINE}{h}"), values.clone()));
+            }
+        }
+        if writes.is_empty() {
+            return Ok(0);
+        }
+        let now = self.now_ms();
+        let tx = self.conn.transaction()?;
+        for (key, values) in &writes {
+            let ts = self.hlc.tick();
+            upsert(&tx, Entity::Setting, key, &ts.to_string(), Some(values), now, now)?;
+            audit(&tx, &ts, Entity::Setting, key, Action::Update, now)?;
+            meta_set(&tx, "hlc", &ts.to_string())?;
+        }
+        tx.commit()?;
+        Ok(wanted.len())
+    }
+
     /// Người dùng vừa cài mới một mục gói và đánh dấu giám sát liên kết `url`: ghi thành lựa chọn của mục bản phát cùng liên kết, kẻo lần
     /// tắt trước đây che mất.
     pub(crate) fn confirm_monitor(&mut self, url: &str) -> Result<()> {
@@ -258,6 +316,24 @@ impl Store {
                  AND NOT EXISTS (SELECT 1 FROM settings t WHERE t.id = ?2 || h.entry_id AND t.deleted = 0)",
             )?
             .query_map([pack_id, PIN], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        for k in keys {
+            self.set_setting(&k, "1")?;
+        }
+        Ok(())
+    }
+
+    /// Sắp gỡ gói: mục bản phát đang là "của tôi" nhờ mục gói thì giữ lựa chọn đó.
+    pub(crate) fn keep_mine_of(&mut self, pack_id: &str) -> Result<()> {
+        let keys: Vec<String> = self
+            .conn
+            .prepare_cached(
+                "SELECT DISTINCT ?2 || h.entry_id FROM danhba_hidden h
+                 JOIN settings c ON c.id = ?2 || h.system_id AND c.deleted = 0 AND c.value = '1'
+                 WHERE h.pack_id = ?1
+                 AND NOT EXISTS (SELECT 1 FROM settings t WHERE t.id = ?2 || h.entry_id AND t.deleted = 0)",
+            )?
+            .query_map([pack_id, MINE], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?;
         for k in keys {
             self.set_setting(&k, "1")?;

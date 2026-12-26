@@ -264,6 +264,7 @@ impl Store {
             .installed_pack_items(pack_id)?
             .ok_or(Error::Pack(PackError::NotInstalled))?;
         self.keep_pins_of(pack_id)?;
+        self.keep_mine_of(pack_id)?;
         let mut targets = Vec::new();
         for id in &items {
             for entity in [Entity::System, Entity::Group, Entity::Unit] {

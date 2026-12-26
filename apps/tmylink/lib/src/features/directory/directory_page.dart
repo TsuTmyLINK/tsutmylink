@@ -13,11 +13,17 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
 import 'command_palette.dart';
-import 'group_icons.dart';
+import 'my_systems.dart';
 import 'system_tile.dart';
 
 /// Dữ liệu một lần tải danh bạ.
-typedef DirectoryData = ({List<GroupDto> groups, List<SystemDto> systems});
+typedef DirectoryData = ({
+  List<GroupDto> groups,
+  List<SystemDto> systems,
+  Set<String> mine,
+  List<SystemHealthDto> health,
+  DateTime now,
+});
 
 /// Mở một hệ thống bằng trình duyệt của hệ điều hành; báo lỗi khi không mở được.
 Future<void> openSystem(BuildContext context, SystemDto s) async {
@@ -126,6 +132,9 @@ class _DirectoryPageState extends State<DirectoryPage> {
   DirectoryChanges? _changes;
   DirectoryRepository? _repo;
 
+  /// Đang xem cả danh bạ thay vì phần của tôi (chỉ nhớ trong lần mở này).
+  bool _showAll = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -147,10 +156,17 @@ class _DirectoryPageState extends State<DirectoryPage> {
   void _reload() {
     if (!mounted) return;
     final repo = _repo!;
+    final now = AppScope.of(context).platform.now();
+    final bounds = [now.subtract(myStatusMaxAge).millisecondsSinceEpoch, now.millisecondsSinceEpoch + 1];
     setState(() {
       _data = () async {
-        final (groups, systems) = await (repo.groups(), repo.systems()).wait;
-        return (groups: groups, systems: systems);
+        final (groups, systems, mine, health) = await (
+          repo.groups(),
+          repo.systems(),
+          repo.mySystems(),
+          repo.monitorOverview(bounds),
+        ).wait;
+        return (groups: groups, systems: systems, mine: mine, health: health, now: now);
       }();
     });
   }
@@ -174,7 +190,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
         } else if (snap.data!.systems.isEmpty) {
           body = const _EmptyDirectory();
         } else {
-          body = _DirectoryList(data: snap.data!);
+          body = _DirectoryList(data: snap.data!, showAll: _showAll, onShowAll: (v) => setState(() => _showAll = v));
         }
         return Column(
           children: [
@@ -399,23 +415,22 @@ class _SearchButton extends StatelessWidget {
 }
 
 class _DirectoryList extends StatelessWidget {
-  const _DirectoryList({required this.data});
+  const _DirectoryList({required this.data, required this.showAll, required this.onShowAll});
   final DirectoryData data;
+  final bool showAll;
+  final ValueChanged<bool> onShowAll;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    // Mục đã ghim luôn hiện, kể cả khi không nằm trong phần của tôi: người dùng đã tự tay đưa nó lên đầu.
     final pinned = data.systems.where((s) => s.pinned).toList();
-    final known = {for (final g in data.groups) g.id};
+    final mine = data.systems.where((s) => data.mine.contains(s.id)).toList();
+    final shown = mine.isEmpty || showAll ? data.systems : mine;
     final sections = <(IconData, String, List<SystemDto>)>[
       if (pinned.isNotEmpty) (Icons.push_pin_outlined, l.directoryPinned, pinned),
-      for (final g in data.groups) (groupIcon(g.icon), g.name, data.systems.where((s) => s.groupId == g.id).toList()),
-      (
-        Icons.folder_open_outlined,
-        l.directoryUngrouped,
-        data.systems.where((s) => s.groupId == null || !known.contains(s.groupId)).toList(),
-      ),
-    ].where((s) => s.$3.isNotEmpty).toList();
+      for (final g in directorySections(l, data.groups, shown)) (g.icon, g.title, g.systems),
+    ];
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final pad = narrow ? TsSpace.s4 : TsSpace.s6;
     return CustomScrollView(
@@ -425,6 +440,19 @@ class _DirectoryList extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: pad),
           sliver: const SliverToBoxAdapter(child: _DirectoryAge(warning: true)),
         ),
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: pad),
+          sliver: SliverToBoxAdapter(
+            child: _MineBar(mine: mine.length, total: data.systems.length, showAll: showAll, onShowAll: onShowAll),
+          ),
+        ),
+        if (mine.isNotEmpty)
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(pad, TsSpace.s2, pad, 0),
+            sliver: SliverToBoxAdapter(
+              child: MySystemsStatusCard(mine: mine, health: data.health, now: data.now),
+            ),
+          ),
         for (final (icon, title, systems) in sections) ...[
           SliverPadding(
             padding: EdgeInsets.fromLTRB(pad, TsSpace.s4, pad, TsSpace.s2),
@@ -457,6 +485,44 @@ class _DirectoryList extends StatelessWidget {
           sliver: const SliverToBoxAdapter(child: _DirectoryAge(warning: false)),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: TsSpace.s8)),
+      ],
+    );
+  }
+}
+
+/// Chọn xem phần của tôi hay cả danh bạ, và lối vào màn chọn. Chưa chọn hệ thống nào thì chỉ có lối vào.
+class _MineBar extends StatelessWidget {
+  const _MineBar({required this.mine, required this.total, required this.showAll, required this.onShowAll});
+  final int mine;
+  final int total;
+  final bool showAll;
+  final ValueChanged<bool> onShowAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Wrap(
+      spacing: TsSpace.s2,
+      runSpacing: TsSpace.s2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (mine > 0)
+          SegmentedButton<bool>(
+            key: const ValueKey('mine-view'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: false, label: SegmentLabel(l.mineViewMine(mine))),
+              ButtonSegment(value: true, label: SegmentLabel(l.mineViewAll(total))),
+            ],
+            selected: {showAll},
+            onSelectionChanged: (v) => onShowAll(v.first),
+          ),
+        TextButton.icon(
+          key: const ValueKey('mine-open'),
+          onPressed: () => unawaited(openMySystems(context)),
+          icon: const Icon(Icons.checklist),
+          label: Text(mine > 0 ? l.mineEdit : l.mineChoose),
+        ),
       ],
     );
   }

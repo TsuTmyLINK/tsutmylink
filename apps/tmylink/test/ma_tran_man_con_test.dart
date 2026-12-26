@@ -130,6 +130,18 @@ void main() {
         await _cuonHet(t, 'cai-dat-$ten');
       });
 
+      testWidgets('trên máy: hệ thống của tôi, thẻ trạng thái, $ten', (t) async {
+        final p = await moMay(t);
+        await _bam(t, _key('mine-open'));
+        await _bam(t, _key('mine-group-g1'));
+        await _bam(t, _key('mine-group-g2'));
+        await _cuonHet(t, 'cua-toi-chon-$ten');
+        expect(p.repo.mine, hasLength(3));
+        await t.tap(find.byType(BackButton));
+        await t.pumpAndSettle();
+        await _cuonHet(t, 'cua-toi-danh-ba-$ten');
+      });
+
       testWidgets('trên máy: nhập tệp văn bản, $ten', (t) async {
         final p = await moMay(t);
         await _bam(t, find.byIcon(Icons.description_outlined));

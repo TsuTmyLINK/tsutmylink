@@ -5439,6 +5439,132 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã xếp {added} tệp. Còn {left} tệp chưa gửi được: {reason}'**
   String upFilesPartial(int added, int left, String reason);
+
+  /// No description provided for @mineTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hệ thống của tôi'**
+  String get mineTitle;
+
+  /// No description provided for @mineHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu những hệ thống bạn phụ trách. Danh bạ sẽ mở vào phần này, vẫn xem được tất cả bất cứ lúc nào. Mỗi lần bấm được lưu ngay trên máy; lựa chọn đi theo khi ghép máy tính với điện thoại và khi sao lưu, không gửi lên máy chủ.'**
+  String get mineHelp;
+
+  /// No description provided for @mineChoose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn hệ thống của tôi'**
+  String get mineChoose;
+
+  /// No description provided for @mineEdit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa lựa chọn'**
+  String get mineEdit;
+
+  /// No description provided for @mineNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa chọn, danh bạ hiện tất cả hệ thống.'**
+  String get mineNone;
+
+  /// No description provided for @mineCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chọn {chosen}/{total} hệ thống'**
+  String mineCount(int chosen, int total);
+
+  /// No description provided for @mineViewMine.
+  ///
+  /// In vi, this message translates to:
+  /// **'Của tôi ({count})'**
+  String mineViewMine(int count);
+
+  /// No description provided for @mineViewAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả ({count})'**
+  String mineViewAll(int count);
+
+  /// No description provided for @mineStatusTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạng thái {count} hệ thống của tôi'**
+  String mineStatusTitle(int count);
+
+  /// No description provided for @mineUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} hoạt động'**
+  String mineUp(int count);
+
+  /// No description provided for @mineSlow.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} chậm'**
+  String mineSlow(int count);
+
+  /// No description provided for @mineDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} không truy cập được'**
+  String mineDown(int count);
+
+  /// No description provided for @mineUnchecked.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} chưa kiểm'**
+  String mineUnchecked(int count);
+
+  /// No description provided for @mineDownNames.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không truy cập được: {names}'**
+  String mineDownNames(String names);
+
+  /// No description provided for @mineSlowNames.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chậm: {names}'**
+  String mineSlowNames(String names);
+
+  /// No description provided for @mineAndMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'{names} và {count} hệ thống khác'**
+  String mineAndMore(String names, int count);
+
+  /// No description provided for @mineLastChecked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm gần nhất lúc {time}. Kết quả chỉ lưu trên máy này.'**
+  String mineLastChecked(String time);
+
+  /// No description provided for @mineNeverChecked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có lượt kiểm nào trong 24 giờ qua.'**
+  String get mineNeverChecked;
+
+  /// No description provided for @mineMonitorAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi trạng thái các hệ thống này'**
+  String get mineMonitorAction;
+
+  /// No description provided for @mineMonitorTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi {count} hệ thống của tôi'**
+  String mineMonitorTitle(int count);
+
+  /// No description provided for @mineMonitorMoved.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} hệ thống vừa đổi tên miền nên chưa được theo dõi. Mở từng hệ thống để xác nhận tên miền mới trước.'**
+  String mineMonitorMoved(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

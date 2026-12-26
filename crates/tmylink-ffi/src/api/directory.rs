@@ -373,6 +373,16 @@ impl DirectoryHandle {
         found(s, &store)
     }
 
+    /// Mã các hệ thống người dùng chọn là của mình (chỉ mục đang có trong danh bạ), theo thứ tự hiển thị.
+    pub fn my_systems(&self) -> ApiResult<Vec<String>> {
+        Ok(self.lock()?.my_systems()?)
+    }
+
+    /// Thêm / bớt hệ thống của tôi (chỉ gửi phần thay đổi). Trả về số mục đổi.
+    pub fn change_my_systems(&self, add: Vec<String>, remove: Vec<String>) -> ApiResult<u32> {
+        Ok(to_u32(self.lock()?.change_my_systems(&add, &remove)?))
+    }
+
     /// Người dùng đồng ý mở liên kết `url` sau dấu báo đổi tên miền. `false` ⇒ bản phát vừa đổi liên kết khác, phải hỏi lại.
     pub fn acknowledge_domain(&self, id: String, url: String) -> ApiResult<bool> {
         Ok(self.lock()?.acknowledge_system(&id, &url)?)

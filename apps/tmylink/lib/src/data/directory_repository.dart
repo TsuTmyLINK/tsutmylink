@@ -34,6 +34,12 @@ abstract interface class DirectoryRepository {
   Future<List<SearchHit>> search(String query, {int limit = 20});
   Future<SystemDto> setPinned(String id, {required bool pinned});
 
+  /// Mã các hệ thống người dùng chọn là của mình (chỉ mục đang có trong danh bạ).
+  Future<Set<String>> mySystems();
+
+  /// Thêm / bớt hệ thống của tôi. Chỉ gửi phần thay đổi, để lựa chọn từ máy khác vừa đồng bộ tới không bị đè.
+  Future<void> changeMySystems({List<String> add = const [], List<String> remove = const []});
+
   /// Người dùng đồng ý mở liên kết [url] sau dấu báo đổi tên miền ([SystemDto.movedFrom]). `false` ⇒ bản phát vừa đổi liên kết khác.
   Future<bool> acknowledgeDomain(String id, {required String url});
 
@@ -90,6 +96,11 @@ final class RustDirectoryRepository implements DirectoryRepository {
   Future<List<SearchHit>> search(String query, {int limit = 20}) => _h.search(query: query, limit: limit);
   @override
   Future<SystemDto> setPinned(String id, {required bool pinned}) => _h.setPinned(id: id, pinned: pinned);
+  @override
+  Future<Set<String>> mySystems() async => (await _h.mySystems()).toSet();
+  @override
+  Future<void> changeMySystems({List<String> add = const [], List<String> remove = const []}) =>
+      _h.changeMySystems(add: add, remove: remove);
   @override
   Future<PackPreview> checkPack(List<int> bytes) => _h.checkPack(bytes: bytes);
   @override

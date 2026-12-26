@@ -112,7 +112,21 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  void _select(int i) => setState(() => _unitOn ? (_unitIndex = i) : (_index = i));
+  void _select(int i) => setState(() => _unitOn ? (_unitIndex = _unitTabs[i]) : (_index = i));
+
+  /// Các trang của chế độ Đơn vị theo vai trò: quản trị đơn vị không thấy văn bản (`quyen.json` `xem.van_ban`) nên không có mục Văn bản.
+  List<int> get _unitTabs => _unitRole == UnitRole.admin ? const [0, 2, 3] : const [0, 1, 2, 3];
+  UnitRole _unitRole = UnitRole.unknown;
+
+  /// Vai trò đến sau ảnh chụp đầu tiên và đổi được khi quản trị đổi vai trò ⇒ dựng lại thanh điều hướng.
+  void _onUnitSnapshot() {
+    final role = _unit?.snapshot?.role ?? UnitRole.unknown;
+    if (!mounted || role == _unitRole) return;
+    setState(() {
+      _unitRole = role;
+      if (!_unitTabs.contains(_unitIndex)) _unitIndex = 0;
+    });
+  }
 
   /// Đang hiện chế độ Đơn vị: người dùng bật công tắc VÀ máy đã kích hoạt + xác nhận.
   bool get _unitOn => _unit != null && AppScope.of(context).settings.unitModeOn;
@@ -293,8 +307,9 @@ class _HomeShellState extends State<HomeShell> {
     setState(() {
       _unit?.dispose();
       _unitProfile = p;
-      _unit = p == null ? null : UnitWorkController(repo: data, profile: p);
+      _unit = p == null ? null : (UnitWorkController(repo: data, profile: p)..addListener(_onUnitSnapshot));
       _unitIndex = 0;
+      _unitRole = _unit?.snapshot?.role ?? UnitRole.unknown;
     });
     final c = _unit;
     final next = c == null || p == null
@@ -342,7 +357,7 @@ class _HomeShellState extends State<HomeShell> {
   /// Màn chính ⇒ Văn bản đơn vị đã lọc (thẻ 1); có `id` ⇒ mở luôn văn bản đó.
   void _openUnitDocs(UnitDocFilter filter, {String? dept, String? id}) {
     final c = _unit;
-    if (c == null) return;
+    if (c == null || !_unitTabs.contains(1)) return;
     c.setFilter(filter, dept: dept);
     setState(() => _unitIndex = 1);
     if (id != null) openUnitDoc(context, c, id);
@@ -427,12 +442,11 @@ class _HomeShellState extends State<HomeShell> {
     final l = AppLocalizations.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final unit = _unitOn ? _unit : null;
-    final role = unit?.snapshot?.role ?? UnitRole.unknown;
-    final selected = unit != null ? _unitIndex : _index;
+    final selected = unit != null ? _unitTabs.indexOf(_unitIndex) : _index;
     final destinations = unit != null
         ? [
-            (Icons.flag_outlined, Icons.flag, unitHomeLabel(l, role)),
-            (Icons.folder_shared_outlined, Icons.folder_shared, l.uwNavDocuments),
+            (Icons.flag_outlined, Icons.flag, unitHomeLabel(l, _unitRole)),
+            if (_unitTabs.contains(1)) (Icons.folder_shared_outlined, Icons.folder_shared, l.uwNavDocuments),
             (Icons.apps_outlined, Icons.apps, l.navDirectory),
             (Icons.settings_outlined, Icons.settings, l.navSettings),
           ]
@@ -456,7 +470,7 @@ class _HomeShellState extends State<HomeShell> {
                   UnitHomePage(onOpen: _openUnitDocs),
                   const UnitDocumentsPage(),
                   const DirectoryPage(),
-                  const SettingsPage(),
+                  SettingsPage(unitRole: _unitRole),
                 ],
               ),
             ),
@@ -466,7 +480,12 @@ class _HomeShellState extends State<HomeShell> {
     } else {
       body = IndexedStack(
         index: _index,
-        children: const [DirectoryPage(), DocumentsPage(), DashboardPage(), SettingsPage()],
+        children: [
+          const DirectoryPage(),
+          const DocumentsPage(),
+          const DashboardPage(),
+          SettingsPage(unitRole: _unitRole),
+        ],
       );
     }
     final modeSwitch = _unit == null

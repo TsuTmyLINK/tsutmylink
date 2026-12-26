@@ -637,3 +637,85 @@ fn ten_don_vi_lay_tu_cai_dat_truoc_goi() {
     assert!(f.store.set_unit_name(&"x".repeat(201)).is_err());
     assert!(f.store.set_unit_name("a\u{7}b").is_err());
 }
+
+fn mine(f: &Fixture) -> Vec<String> {
+    f.store.my_systems().unwrap()
+}
+
+fn choose(f: &mut Fixture, add: &[String], remove: &[String]) -> usize {
+    f.store.change_my_systems(add, remove).unwrap()
+}
+
+#[test]
+fn he_thong_cua_toi_theo_thu_tu_danh_ba_va_bo_ma_la() {
+    let mut f = open();
+    install(&mut f, 1);
+    apply(&mut f, &base());
+    assert_eq!(mine(&f).len(), 0);
+    let picked = [pid("noibo"), sid("mail"), sid("motcua")];
+    assert_eq!(choose(&mut f, &picked, &[]), 3);
+    assert_eq!(choose(&mut f, &["khong-co".to_owned()], &[]), 0);
+    let want: Vec<_> = systems(&f)
+        .into_iter()
+        .map(|s| s.id)
+        .filter(|id| picked.contains(id))
+        .collect();
+    assert_eq!(mine(&f), want);
+    // Chọn lại thứ đã chọn thì không ghi thêm bản ghi nào.
+    let before = f.store.all_audit().unwrap().len();
+    assert_eq!(choose(&mut f, &picked, &[]), 0);
+    assert_eq!(f.store.all_audit().unwrap().len(), before);
+    assert_eq!(choose(&mut f, &[], &[sid("mail")]), 1);
+    assert!(!mine(&f).contains(&sid("mail")));
+}
+
+#[test]
+fn he_thong_cua_toi_di_theo_muc_khi_ghep_va_go_goi() {
+    let mut f = open();
+    install(&mut f, 1);
+    choose(&mut f, &[pid("motcua")], &[]);
+    apply(&mut f, &base());
+    assert_eq!(
+        mine(&f),
+        [sid("motcua")],
+        "mục gói đã chọn bị ẩn thì mục bản phát thay chỗ"
+    );
+    let mut d = base();
+    d.entries.retain(|e| e.khoa != "motcua");
+    apply(&mut f, &d);
+    assert_eq!(
+        mine(&f),
+        [pid("motcua")],
+        "bản phát bỏ mục thì mục gói hiện lại, vẫn là của tôi"
+    );
+    apply(&mut f, &base());
+    f.store.remove_pack(PACK).unwrap();
+    assert_eq!(mine(&f), [sid("motcua")], "gỡ gói không làm mất lựa chọn");
+
+    let mut f = open();
+    install(&mut f, 1);
+    choose(&mut f, &[pid("motcua")], &[]);
+    apply(&mut f, &base());
+    choose(&mut f, &[], &[sid("motcua")]);
+    assert_eq!(mine(&f).len(), 0, "bỏ chọn thắng lựa chọn cũ của mục gói đang ẩn");
+    apply(&mut f, &d);
+    assert_eq!(mine(&f).len(), 0);
+}
+
+#[test]
+fn hai_may_cung_chon_thi_giu_ca_hai_va_cung_thu_tu() {
+    let (mut a, mut b) = (open(), open());
+    for f in [&mut a, &mut b] {
+        apply(f, &base());
+    }
+    choose(&mut a, &[sid("mail")], &[]);
+    choose(&mut b, &[sid("le")], &[]);
+    sync(&mut a, &mut b);
+    assert_eq!(mine(&a), [sid("mail"), sid("le")]);
+    assert_eq!(mine(&a), mine(&b));
+    assert_eq!(names(&a), names(&b));
+    at(&a, &b, 1);
+    choose(&mut b, &[], &[sid("mail")]);
+    sync(&mut a, &mut b);
+    assert_eq!(mine(&a), [sid("le")]);
+}

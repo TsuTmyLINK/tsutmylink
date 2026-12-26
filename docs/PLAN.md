@@ -1290,12 +1290,13 @@ máy lãnh đạo; nhắc quá hạn đúng 07:30. **Mô hình**: Opus → Sonne
 
 ### Phase CN5 - Dữ liệu đúng vai trò, Danh bạ hệ thống theo người dùng
 
-- [ ] Rà mọi màn theo năm vai trò của `docs/api/quyen.json`: thấy đúng phần được xem, không hiện nút không có quyền; đối chiếu app, máy chủ, trang quản trị
-- [ ] Danh bạ hệ thống giống nhau trên mọi thiết bị và hai chế độ (cùng nguồn đã ký, cùng thứ tự, cùng nhóm)
-- [ ] Cài đặt › "Hệ thống của tôi": chọn các hệ thống mình phụ trách, có tìm kiếm và chọn theo nhóm; danh bạ mặc định chỉ hiện phần đã chọn, luôn có nút xem tất cả; chưa chọn thì hiện tất cả
-- [ ] ADR: lựa chọn này có đồng bộ giữa các máy của cùng một tài khoản đơn vị không (dữ liệu tối thiểu, chỉ chủ tài khoản đọc được); chế độ Trên máy thì lưu tại máy
-- [ ] Trạng thái các hệ thống đã chọn: tổng số, đang mở được, chậm, lỗi, lần kiểm gần nhất. Giữ ADR-0007: chỉ `HEAD`, tắt mặc định, kết quả ở máy
+- [x] Rà mọi màn theo năm vai trò của `docs/api/quyen.json`: thấy đúng phần được xem, không hiện nút không có quyền; đối chiếu app, máy chủ, trang quản trị
+- [x] Danh bạ hệ thống giống nhau trên mọi thiết bị và hai chế độ (cùng nguồn đã ký, cùng thứ tự, cùng nhóm)
+- [x] Cài đặt › "Hệ thống của tôi": chọn các hệ thống mình phụ trách, có tìm kiếm và chọn theo nhóm; danh bạ mặc định chỉ hiện phần đã chọn, luôn có nút xem tất cả; chưa chọn thì hiện tất cả
+- [x] ADR-0028: lựa chọn này có đồng bộ giữa các máy của cùng một tài khoản đơn vị không (dữ liệu tối thiểu, chỉ chủ tài khoản đọc được); chế độ Trên máy thì lưu tại máy. Chốt: lưu ở máy, đi theo ghép máy (TsuLink) và sao lưu, không lên máy chủ
+- [x] Trạng thái các hệ thống đã chọn: tổng số, đang mở được, chậm, lỗi, lần kiểm gần nhất. Giữ ADR-0007: chỉ `HEAD`, tắt mặc định, kết quả ở máy
 - [ ] 👤 Quyết: có cho người khác (lãnh đạo) xem trạng thái hệ thống của một người không. Chưa quyết thì không làm
+- [ ] 👤 Duyệt ảnh CN5, rồi rà độc lập và gộp
 
 **Nghiệm thu**: test quyền theo vai trò; hai thiết bị cùng tài khoản thấy cùng danh bạ và cùng lựa chọn (nếu ADR chọn đồng bộ). **Mô hình**: Opus.
 
