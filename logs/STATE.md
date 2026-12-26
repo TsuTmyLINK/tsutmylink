@@ -25,7 +25,7 @@
 - **26/12 - CN5 ĐÚNG VAI TRÒ + "HỆ THỐNG CỦA TÔI"** (PR #223 nháp, rẽ từ CN4, CI xanh; ADR-0028): chọn hệ thống mình phụ trách, danh bạ mở vào phần đã chọn, thẻ trạng thái gộp. Lựa chọn
   lưu ở máy, đi theo ghép máy và sao lưu, không lên máy chủ. Quản trị đơn vị hết thấy mục Văn bản trống; vai trò không được nhập sổ hết thấy lối vào "Đưa văn bản lên". Test đối chiếu app với `quyen.json`.
   👤 (1) Duyệt ảnh `~/.local/share/tsumind/tsutmylink-bg0028/cn5/xem.html`; gộp theo thứ tự #222 rồi CN5, làn C. (2) Có cho lãnh đạo xem trạng thái hệ thống của người khác không (chưa quyết thì không làm).
-  Dọn build: ~4,6 GB. Chưa kiểm: hai máy thật ghép TsuLink. Lệnh `chia_se` có quyền ở máy chủ nhưng app chưa có màn (không phải lỗi quyền). **Kế: CN6** (cần chủ dự án thao tác trên máy chủ chính thức).
+  Dọn build: CHƯA (công cụ giữ 4,6 GB vì vừa ghi trong 120 phút), phiên kế chạy lại ở worktree `cn5-vai-tro`. Chưa kiểm: hai máy thật ghép TsuLink. Lệnh `chia_se` có quyền ở máy chủ nhưng app chưa có màn (không phải lỗi quyền). **Kế: CN6** (cần chủ dự án thao tác trên máy chủ chính thức).
 - **26/12 - CN4 GIAO DIỆN APP** (PR #222, nháp, CI xanh kể cả cài thật trên Windows): hộp Đôn đốc hết co về 0 khi mở bàn phím (`AppDialog`), thanh thao tác một hàng trên ngăn hẹp, đầu trang cuộn theo danh sách
   trên màn nhỏ (`HeaderList`), chiều cao theo cỡ chữ; ma trận tự động khổ màn × cỡ chữ. 👤 Duyệt ảnh `~/.local/share/tsumind/tsutmylink-bg0028/cn4/xem.html` rồi mới gộp (làn C: rà độc lập trước khi gộp).
   Chưa kiểm: điện thoại thật, trang ghép thiết bị, hộp sao lưu. Bẫy: hộp thoại mới dùng `AppDialog`, không `AlertDialog`; danh sách trong `HeaderList` không tự đặt `controller`.
