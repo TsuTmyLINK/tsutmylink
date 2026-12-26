@@ -8,6 +8,7 @@ import '../../app_scope.dart';
 import '../../bootstrap/platform.dart';
 import '../../services/data_backup.dart';
 import '../../services/table_files.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../documents/document_attachments.dart' show formatBytes;
@@ -209,7 +210,7 @@ class _BackupExportDialogState extends State<BackupExportDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = context.palette;
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.backupExport),
       content: SizedBox(
         width: 440,
@@ -296,7 +297,7 @@ class _BackupUnlockDialogState extends State<BackupUnlockDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.backupUnlockTitle),
       content: SizedBox(
         width: 400,

@@ -46,7 +46,7 @@ Future<void> _openDoc3(WidgetTester tester) async {
 
 /// Mở danh sách văn bản đơn vị ở chế độ chọn nhiều.
 Future<void> _openPicker(WidgetTester tester) async {
-  await tester.tap(find.text('Văn bản đơn vị').last);
+  await tester.tap(find.byIcon(Icons.folder_shared_outlined).last);
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('unit-pick-start')));
   await tester.pumpAndSettle();

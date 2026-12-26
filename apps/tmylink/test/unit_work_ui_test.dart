@@ -438,7 +438,7 @@ void main() {
       tester,
     ) async {
       final e = await _pump(tester, role: 'van_thu');
-      await tester.tap(find.text('Văn bản đơn vị').first);
+      await tester.tap(find.byIcon(Icons.folder_shared_outlined).first);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
       await tester.pumpAndSettle();
@@ -546,6 +546,8 @@ void main() {
       await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
       await tester.pumpAndSettle();
       expect(find.byKey(ValueKey('unit-detail-${unitDocId(1)}')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('unit-act-more')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('unit-act-cancel')));
       await tester.pumpAndSettle();
       u.engine
@@ -556,6 +558,31 @@ void main() {
       expect(find.byType(BackButton), findsNothing);
       expect(find.text('Huỷ việc'), findsNothing, reason: 'hộp thoại phía trên trang cũng đóng');
       expect(find.text('Văn bản'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('điện thoại: thu hồi khi menu Thao tác khác đang mở ⇒ menu và trang cùng đóng, không ném lỗi', (
+      tester,
+    ) async {
+      final u = unitPlatform();
+      await pumpApp(tester, platform: u.platform, prefs: {'unit.mode_on': true}, size: const Size(360, 800));
+      u.engine.emit(UnitEventKind.online);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-kpi-overdue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('unit-doc-${unitDocId(1)}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('unit-act-more')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('unit-act-cancel')), findsOneWidget);
+      u.engine
+        ..emit(UnitEventKind.revoked)
+        ..emit(UnitEventKind.stopped);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('unit-act-cancel')), findsNothing);
+      expect(find.byKey(ValueKey('unit-detail-${unitDocId(1)}')), findsNothing);
+      expect(tester.takeException(), isNull);
+      expect(u.engine.pendingList, isEmpty);
       await tester.pump(const Duration(seconds: 5));
     });
 

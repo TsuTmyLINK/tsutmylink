@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../services/unit_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import 'unit_work_controller.dart';
@@ -135,7 +136,7 @@ class _SyncDialog extends StatelessWidget {
     };
     final rejected = snap?.rejections ?? const <UnitRejection>[];
     final files = snap?.rejectedFiles.toList() ?? const [];
-    return AlertDialog(
+    return AppDialog(
       title: Row(
         children: [
           Icon(look.icon, color: look.color),

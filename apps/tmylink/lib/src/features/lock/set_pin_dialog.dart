@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../services/app_lock.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 
 /// Hộp thoại đặt PIN mới (nhập hai lần, 4-12 chữ số). Trả PIN hoặc `null` khi huỷ.
@@ -48,7 +49,7 @@ class _SetPinDialogState extends State<SetPinDialog> {
     final l = AppLocalizations.of(context);
     InputDecoration deco(String label, {String? error}) => InputDecoration(labelText: label, errorText: error);
     final formatters = [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(12)];
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.pinSetTitle),
       content: SizedBox(
         width: 400,
@@ -140,7 +141,7 @@ class _CurrentPinDialogState extends State<CurrentPinDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.pinCurrentTitle),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),

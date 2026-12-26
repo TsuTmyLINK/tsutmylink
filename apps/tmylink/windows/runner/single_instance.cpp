@@ -10,7 +10,6 @@ constexpr UINT kAckTimeoutMs = 2000;
 constexpr ULONGLONG kMaxWaitMs = 15000;       // bản kia không có cửa sổ (đang mở hoặc đang thoát)
 constexpr ULONGLONG kMaxWaitWindowMs = 45000;  // bản kia có cửa sổ nhưng chưa trả lời (máy chậm lúc đăng nhập)
 
-
 // Bản cũ đang mở cùng kho dữ liệu ⇒ nhờ người dùng đóng nó rồi mới mở bản này. false ⇒ không mở.
 bool WaitOldVersionClosed(const wchar_t* window_class, const wchar_t* title, bool show) {
   while (::FindWindowW(window_class, kOldTitle)) {
@@ -69,7 +68,7 @@ bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool
       ::Sleep(kStepMs);
     } else {
       const DWORD wait = ::WaitForSingleObject(mutex, kStepMs);
-      if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED) return true;
+      if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED) return WaitOldVersionClosed(window_class, title, show);
     }
   }
   if (has_window) {
@@ -81,5 +80,5 @@ bool ClaimSingleInstance(const wchar_t* window_class, const wchar_t* title, bool
     return false;
   }
   // Tiến trình kia còn mà không có cửa sổ: vẫn cho mở, không để người dùng mất lối vào app.
-  return true;
+  return WaitOldVersionClosed(window_class, title, show);
 }

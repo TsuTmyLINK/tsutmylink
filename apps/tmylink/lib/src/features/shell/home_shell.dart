@@ -13,6 +13,7 @@ import '../../services/settings_store.dart';
 import '../../services/tray_icon.dart';
 import '../../services/unit_mode.dart';
 import '../../services/unit_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/widgets/feedback.dart';
 import '../dashboard/dashboard_page.dart';
 import '../directory/command_palette.dart';
@@ -27,12 +28,6 @@ import '../unit_work/unit_home.dart';
 import '../unit_work/unit_status.dart';
 import '../unit_work/unit_work_controller.dart';
 import '../unit_work/unit_work_model.dart';
-
-/// Mốc bố cục (PLAN P4): < 600 thanh dưới; 600-1023 thanh trái thu gọn; >= 1024 ngăn điều hướng trái có nhãn.
-abstract final class Breakpoints {
-  static const compact = 600.0;
-  static const expanded = 1024.0;
-}
 
 /// Khung app: điều hướng thích ứng + phím tắt toàn cục `Ctrl+K` (bảng lệnh).
 class HomeShell extends StatefulWidget {
@@ -497,23 +492,36 @@ class _HomeShellState extends State<HomeShell> {
                   ],
                 ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selected,
-          onDestinationSelected: _select,
-          destinations: [
-            for (final (icon, selected, label) in destinations)
-              NavigationDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: label),
-          ],
+        // Bốn mục chia đều bề ngang: nhãn phải nằm trên một dòng, xuống dòng là đè lên biểu tượng khi chữ to. Nhấn giữ vẫn hiện
+        // nhãn đầy đủ theo cỡ chữ hệ thống.
+        bottomNavigationBar: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.1,
+          child: NavigationBar(
+            selectedIndex: selected,
+            onDestinationSelected: _select,
+            destinations: [
+              for (final (icon, selected, label) in destinations)
+                NavigationDestination(
+                  icon: Icon(icon),
+                  selectedIcon: Icon(selected),
+                  label: label == l.uwNavDocuments ? l.navDocuments : label,
+                  tooltip: label,
+                ),
+            ],
+          ),
         ),
       );
     } else {
       final extended = width >= Breakpoints.expanded;
+      // Điện thoại xoay ngang: bỏ logo và cho cuộn, không thì mục cuối (Cài đặt) nằm ngoài màn.
+      final short = isShort(context);
       scaffold = Scaffold(
         body: SafeArea(
           child: Row(
             children: [
               NavigationRail(
                 extended: extended,
+                scrollable: short || textFactor(context) > 1.31,
                 minExtendedWidth: 220,
                 labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
                 selectedIndex: selected,
@@ -523,9 +531,9 @@ class _HomeShellState extends State<HomeShell> {
                   child: Column(
                     crossAxisAlignment: extended ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                     children: [
-                      _Brand(extended: extended),
+                      if (!short) _Brand(extended: extended),
                       if (modeSwitch != null) ...[
-                        const SizedBox(height: 12),
+                        if (!short) const SizedBox(height: 12),
                         SizedBox(width: extended ? 196 : null, child: modeSwitch.compact(!extended)),
                       ],
                     ],

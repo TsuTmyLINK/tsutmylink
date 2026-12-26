@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/document_repository.dart';
 import '../../services/table_files.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 
@@ -81,7 +82,7 @@ Future<int?> importDocuments(BuildContext context, {required DocDirection direct
   final scope = AppScope.of(context);
   final go = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => AppDialog(
       key: const ValueKey('import-secret'),
       icon: Icon(Icons.warning_amber_outlined, color: ctx.palette.warning),
       title: Text(l.importSecretTitle),
@@ -111,7 +112,7 @@ Future<int?> importDocuments(BuildContext context, {required DocDirection direct
     draft.dispose();
     return null;
   }
-  final narrow = MediaQuery.sizeOf(context).width < 720;
+  final narrow = MediaQuery.sizeOf(context).width < 720 || isSmall(context);
   final page = ImportDocumentsPage(draft: draft, direction: direction);
   final n = await showDialog<int>(
     context: context,
@@ -237,111 +238,103 @@ class _ImportDocumentsPageState extends State<ImportDocumentsPage> {
     final p = context.palette;
     final valid = _check?.valid ?? 0;
     final kind = _p.kind == TableKind.xlsx ? 'XLSX' : 'CSV'; // l10n-ok - tên định dạng tệp
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(TsSpace.s6, TsSpace.s4, TsSpace.s2, TsSpace.s2),
-          child: Row(
-            children: [
-              Expanded(
-                child: Semantics(header: true, child: Text(l.importTitle, style: t.titleLarge)),
-              ),
-              IconButton(
-                tooltip: l.actionCancel,
-                onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
+    return FormFrame(
+      title: Padding(
+        padding: const EdgeInsets.fromLTRB(TsSpace.s6, TsSpace.s4, TsSpace.s2, TsSpace.s2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(header: true, child: Text(l.importTitle, style: t.titleLarge)),
+            ),
+            IconButton(
+              tooltip: l.actionCancel,
+              onPressed: _saving ? null : () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close),
+            ),
+          ],
         ),
-        Flexible(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: TsSpace.s6, vertical: TsSpace.s2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Banner(icon: Icons.warning_amber_outlined, color: p.warning, text: l.importSecretBody),
+          const SizedBox(height: TsSpace.s3),
+          Text(l.importFileInfo(kind, _pickedRows), key: const ValueKey('import-info'), style: t.bodyMedium),
+          if (_p.sheets.length > 1) ...[
+            const SizedBox(height: TsSpace.s4),
+            Semantics(header: true, child: Text(l.importSheets, style: t.titleMedium)),
+            const SizedBox(height: TsSpace.s1),
+            Text(l.importSheetsHint, style: t.bodySmall?.copyWith(color: p.textSecondary)),
+            const SizedBox(height: TsSpace.s2),
+            Wrap(
+              spacing: TsSpace.s2,
+              runSpacing: TsSpace.s2,
               children: [
-                _Banner(icon: Icons.warning_amber_outlined, color: p.warning, text: l.importSecretBody),
-                const SizedBox(height: TsSpace.s3),
-                Text(l.importFileInfo(kind, _pickedRows), key: const ValueKey('import-info'), style: t.bodyMedium),
-                if (_p.sheets.length > 1) ...[
-                  const SizedBox(height: TsSpace.s4),
-                  Semantics(header: true, child: Text(l.importSheets, style: t.titleMedium)),
-                  const SizedBox(height: TsSpace.s1),
-                  Text(l.importSheetsHint, style: t.bodySmall?.copyWith(color: p.textSecondary)),
-                  const SizedBox(height: TsSpace.s2),
-                  Wrap(
-                    spacing: TsSpace.s2,
-                    runSpacing: TsSpace.s2,
-                    children: [
-                      for (var i = 0; i < _p.sheets.length; i++)
-                        FilterChip(
-                          key: ValueKey('import-sheet-$i'),
-                          label: Text(l.importSheetChip(_p.sheets[i], i < _p.sheetRows.length ? _p.sheetRows[i] : 0)),
-                          selected: _sheets.contains(i),
-                          onSelected: _saving ? null : (on) => _toggleSheet(i, on),
-                        ),
-                    ],
+                for (var i = 0; i < _p.sheets.length; i++)
+                  FilterChip(
+                    key: ValueKey('import-sheet-$i'),
+                    label: Text(l.importSheetChip(_p.sheets[i], i < _p.sheetRows.length ? _p.sheetRows[i] : 0)),
+                    selected: _sheets.contains(i),
+                    onSelected: _saving ? null : (on) => _toggleSheet(i, on),
                   ),
-                ],
-                const SizedBox(height: TsSpace.s4),
-                Text(l.importDefaultDirection, style: t.labelLarge),
-                const SizedBox(height: TsSpace.s2),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SegmentedButton<DocDirection>(
-                    key: const ValueKey('import-direction'),
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(value: DocDirection.incoming, label: Text(l.docsTabIncoming)),
-                      ButtonSegment(value: DocDirection.outgoing, label: Text(l.docsTabOutgoing)),
-                    ],
-                    selected: {_direction},
-                    onSelectionChanged: (v) {
-                      setState(() => _direction = v.first);
-                      _recheck();
-                    },
-                  ),
-                ),
-                const SizedBox(height: TsSpace.s4),
-                Semantics(header: true, child: Text(l.importMapping, style: t.titleMedium)),
-                const SizedBox(height: TsSpace.s1),
-                Text(l.importMappingHint, style: t.bodySmall?.copyWith(color: p.textSecondary)),
-                const SizedBox(height: TsSpace.s2),
-                for (var i = 0; i < _p.headers.length; i++) _mappingRow(context, l, i),
-                const SizedBox(height: TsSpace.s4),
-                Semantics(
-                  header: true,
-                  child: Text(l.importPreview(_p.sample.length.clamp(0, _previewRows)), style: t.titleMedium),
-                ),
-                const SizedBox(height: TsSpace.s2),
-                _previewTable(context, l),
-                const SizedBox(height: TsSpace.s4),
-                _result(context, l),
               ],
             ),
+          ],
+          const SizedBox(height: TsSpace.s4),
+          Text(l.importDefaultDirection, style: t.labelLarge),
+          const SizedBox(height: TsSpace.s2),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SegmentedButton<DocDirection>(
+              key: const ValueKey('import-direction'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: DocDirection.incoming, label: SegmentLabel(l.docsTabIncoming)),
+                ButtonSegment(value: DocDirection.outgoing, label: SegmentLabel(l.docsTabOutgoing)),
+              ],
+              selected: {_direction},
+              onSelectionChanged: (v) {
+                setState(() => _direction = v.first);
+                _recheck();
+              },
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(TsSpace.s4),
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            spacing: TsSpace.s2,
-            runSpacing: TsSpace.s2,
-            children: [
-              TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
-              FilledButton.icon(
-                key: const ValueKey('import-commit'),
-                onPressed: _saving || _checking || _check == null || valid == 0 ? null : _commit,
-                icon: _saving
-                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.upload_file_outlined),
-                label: Text(l.importCommit(valid)),
-              ),
-            ],
+          const SizedBox(height: TsSpace.s4),
+          Semantics(header: true, child: Text(l.importMapping, style: t.titleMedium)),
+          const SizedBox(height: TsSpace.s1),
+          Text(l.importMappingHint, style: t.bodySmall?.copyWith(color: p.textSecondary)),
+          const SizedBox(height: TsSpace.s2),
+          for (var i = 0; i < _p.headers.length; i++) _mappingRow(context, l, i),
+          const SizedBox(height: TsSpace.s4),
+          Semantics(
+            header: true,
+            child: Text(l.importPreview(_p.sample.length.clamp(0, _previewRows)), style: t.titleMedium),
           ),
+          const SizedBox(height: TsSpace.s2),
+          _previewTable(context, l),
+          const SizedBox(height: TsSpace.s4),
+          _result(context, l),
+        ],
+      ),
+      footer: Padding(
+        padding: const EdgeInsets.all(TsSpace.s4),
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          spacing: TsSpace.s2,
+          runSpacing: TsSpace.s2,
+          children: [
+            TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: Text(l.actionCancel)),
+            FilledButton.icon(
+              key: const ValueKey('import-commit'),
+              onPressed: _saving || _checking || _check == null || valid == 0 ? null : _commit,
+              icon: _saving
+                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.upload_file_outlined),
+              label: Text(l.importCommit(valid)),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -582,6 +575,7 @@ class _TrackingDialogState extends State<_TrackingDialog> {
     Widget drop(String key, String label, int value, List<(int, String)> items, void Function(int) set) => SizedBox(
       width: 160,
       child: DropdownButtonFormField<int>(
+        isExpanded: true,
         key: ValueKey(key),
         initialValue: value,
         decoration: InputDecoration(isDense: true, labelText: label),
@@ -589,7 +583,7 @@ class _TrackingDialogState extends State<_TrackingDialog> {
         onChanged: (v) => setState(() => set(v ?? value)),
       ),
     );
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.trackingTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -601,9 +595,9 @@ class _TrackingDialogState extends State<_TrackingDialog> {
             key: const ValueKey('tracking-kind'),
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: TrackingPeriodKind.month, label: Text(l.trackingMonth)),
-              ButtonSegment(value: TrackingPeriodKind.quarter, label: Text(l.trackingQuarter)),
-              ButtonSegment(value: TrackingPeriodKind.year, label: Text(l.trackingYear)),
+              ButtonSegment(value: TrackingPeriodKind.month, label: SegmentLabel(l.trackingMonth)),
+              ButtonSegment(value: TrackingPeriodKind.quarter, label: SegmentLabel(l.trackingQuarter)),
+              ButtonSegment(value: TrackingPeriodKind.year, label: SegmentLabel(l.trackingYear)),
             ],
             selected: {_kind},
             onSelectionChanged: (v) => setState(() => _kind = v.first),

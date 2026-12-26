@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../data/directory_repository.dart';
+import '../layout.dart';
 import '../theme/app_theme.dart';
 
 /// Thông báo lỗi đã dịch theo mã ổn định của lõi (`db.*`, `record.*`, `pack.*`), không lộ chi tiết nội bộ.
@@ -162,7 +163,7 @@ Future<bool> confirmDanger(
 }) async {
   final l = AppLocalizations.of(context);
   final p = context.palette;
-  Widget dialog(BuildContext c) => AlertDialog(
+  Widget dialog(BuildContext c) => AppDialog(
     title: Text(title),
     content: SizedBox(width: 440, child: Text(body)),
     actions: [
@@ -193,7 +194,7 @@ class EmptyState extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(TsSpace.s6),
           child: Column(
             mainAxisSize: MainAxisSize.min,

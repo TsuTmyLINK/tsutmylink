@@ -3,10 +3,14 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../data/directory_repository.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 
 /// Chiều cao cố định một thẻ hệ thống (lưới không giật khi cuộn, không chồng lấn ở mọi cỡ - PLAN mục 4).
 const systemTileHeight = 132.0;
+
+/// Phần không phải chữ (lề, khoảng cách) giữ nguyên; phần chữ lớn theo cỡ chữ hệ thống.
+double systemTileExtent(BuildContext context) => 28 + (systemTileHeight - 28) * textFactor(context);
 
 /// Tên miền đích của một hệ thống.
 String systemHost(SystemDto s) => Uri.tryParse(s.url)?.host ?? s.url;

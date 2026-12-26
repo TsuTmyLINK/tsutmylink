@@ -52,7 +52,7 @@ void main() {
 
   testWidgets('giao việc: ý kiến chỉ đạo có dấu hiệu mật ⇒ khoá nút, bỏ dấu hiệu ⇒ mở lại', (tester) async {
     final e = await _pump(tester, 'lanh_dao');
-    await tester.tap(find.text('Văn bản đơn vị').first);
+    await tester.tap(find.byIcon(Icons.folder_shared_outlined).first);
     await tester.pumpAndSettle();
     await tester.tap(_key('unit-doc-${unitDocId(1)}'));
     await tester.pumpAndSettle();

@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../app_scope.dart';
 import '../../data/document_repository.dart';
 import '../../services/settings_store.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/page_title.dart';
@@ -362,105 +363,106 @@ class _DocumentsPageState extends State<DocumentsPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final width = MediaQuery.sizeOf(context).width;
-    final narrow = width < 600;
+    final narrow = textWidth(context) < Breakpoints.compact;
     final pad = narrow ? TsSpace.s4 : TsSpace.s6;
     return Padding(
       padding: EdgeInsets.fromLTRB(pad, TsSpace.s4, pad, TsSpace.s4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: PageTitle(l.docsTitle)),
-              PopupMenuButton<_Transfer>(
-                key: const ValueKey('doc-transfer'),
-                // Màn rộng đã có chữ trên nút: chuỗi rỗng tắt tooltip để trình đọc màn hình không đọc hai lần.
-                tooltip: narrow ? l.docsMoreActions : '',
-                borderRadius: BorderRadius.circular(TsRadius.control),
-                // Màn rộng: nút có chữ để người dùng thấy đường nhập tệp; màn hẹp chỉ đủ chỗ cho biểu tượng.
-                icon: narrow ? const Icon(Icons.import_export) : null,
-                onSelected: _onTransfer,
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    key: const ValueKey('doc-import'),
-                    value: _Transfer.import,
-                    child: ListTile(leading: const Icon(Icons.upload_file_outlined), title: Text(l.docsImport)),
-                  ),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(
-                    key: const ValueKey('doc-export-xlsx'),
-                    value: _Transfer.xlsx,
-                    child: ListTile(leading: const Icon(Icons.table_view_outlined), title: Text(l.docsExportXlsx)),
-                  ),
-                  PopupMenuItem(
-                    key: const ValueKey('doc-export-csv'),
-                    value: _Transfer.csv,
-                    child: ListTile(leading: const Icon(Icons.text_snippet_outlined), title: Text(l.docsExportCsv)),
-                  ),
-                  PopupMenuItem(
-                    key: const ValueKey('doc-export-registry'),
-                    value: _Transfer.registry,
-                    child: ListTile(leading: const Icon(Icons.menu_book_outlined), title: Text(l.registryTitle)),
-                  ),
-                  if (_followUp)
+      child: HeaderList(
+        body: _records(context, l),
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: PageTitle(l.docsTitle)),
+                PopupMenuButton<_Transfer>(
+                  key: const ValueKey('doc-transfer'),
+                  // Màn rộng đã có chữ trên nút: chuỗi rỗng tắt tooltip để trình đọc màn hình không đọc hai lần.
+                  tooltip: narrow ? l.docsMoreActions : '',
+                  borderRadius: BorderRadius.circular(TsRadius.control),
+                  // Màn rộng: nút có chữ để người dùng thấy đường nhập tệp; màn hẹp chỉ đủ chỗ cho biểu tượng.
+                  icon: narrow ? const Icon(Icons.import_export) : null,
+                  onSelected: _onTransfer,
+                  itemBuilder: (_) => [
                     PopupMenuItem(
-                      key: const ValueKey('doc-export-tracking'),
-                      value: _Transfer.tracking,
-                      child: ListTile(
-                        leading: const Icon(Icons.assignment_outlined),
-                        title: Text(l.docsExportTracking),
+                      key: const ValueKey('doc-import'),
+                      value: _Transfer.import,
+                      child: ListTile(leading: const Icon(Icons.upload_file_outlined), title: Text(l.docsImport)),
+                    ),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      key: const ValueKey('doc-export-xlsx'),
+                      value: _Transfer.xlsx,
+                      child: ListTile(leading: const Icon(Icons.table_view_outlined), title: Text(l.docsExportXlsx)),
+                    ),
+                    PopupMenuItem(
+                      key: const ValueKey('doc-export-csv'),
+                      value: _Transfer.csv,
+                      child: ListTile(leading: const Icon(Icons.text_snippet_outlined), title: Text(l.docsExportCsv)),
+                    ),
+                    PopupMenuItem(
+                      key: const ValueKey('doc-export-registry'),
+                      value: _Transfer.registry,
+                      child: ListTile(leading: const Icon(Icons.menu_book_outlined), title: Text(l.registryTitle)),
+                    ),
+                    if (_followUp)
+                      PopupMenuItem(
+                        key: const ValueKey('doc-export-tracking'),
+                        value: _Transfer.tracking,
+                        child: ListTile(
+                          leading: const Icon(Icons.assignment_outlined),
+                          title: Text(l.docsExportTracking),
+                        ),
                       ),
-                    ),
-                ],
-                child: narrow ? null : _TransferLabel(l.docsMoreActions),
-              ),
-              const SizedBox(width: TsSpace.s2),
-              narrow
-                  ? IconButton.filled(
-                      key: const ValueKey('doc-add'),
-                      tooltip: l.docsAdd,
-                      onPressed: _add,
-                      icon: const Icon(Icons.add),
-                    )
-                  : FilledButton.icon(
-                      key: const ValueKey('doc-add'),
-                      onPressed: _add,
-                      icon: const Icon(Icons.add),
-                      label: Text(l.docsAdd),
-                    ),
-            ],
-          ),
-          const SizedBox(height: TsSpace.s3),
-          SegmentedButton<DocMode>(
-            key: const ValueKey('doc-tabs'),
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: DocMode.incoming,
-                icon: narrow ? null : const Icon(Icons.move_to_inbox_outlined),
-                label: Text(l.docsTabIncoming),
-              ),
-              ButtonSegment(
-                value: DocMode.outgoing,
-                icon: narrow ? null : const Icon(Icons.outbox_outlined),
-                label: Text(l.docsTabOutgoing),
-              ),
-              ButtonSegment(
-                value: DocMode.followUp,
-                // Màn hẹp: bỏ biểu tượng để ba nhãn không xuống dòng.
-                icon: narrow ? null : const Icon(Icons.notification_important_outlined),
-                label: Text(l.docsTabFollowUp, key: const ValueKey('doc-tab-follow-up')),
-              ),
-            ],
-            selected: {_mode},
-            onSelectionChanged: (v) => _setMode(v.first),
-          ),
-          const SizedBox(height: TsSpace.s3),
-          _toolbar(context, l),
-          const SizedBox(height: TsSpace.s3),
-          Expanded(child: _records(context, l)),
-        ],
+                  ],
+                  child: narrow ? null : _TransferLabel(l.docsMoreActions),
+                ),
+                const SizedBox(width: TsSpace.s2),
+                narrow
+                    ? IconButton.filled(
+                        key: const ValueKey('doc-add'),
+                        tooltip: l.docsAdd,
+                        onPressed: _add,
+                        icon: const Icon(Icons.add),
+                      )
+                    : FilledButton.icon(
+                        key: const ValueKey('doc-add'),
+                        onPressed: _add,
+                        icon: const Icon(Icons.add),
+                        label: Text(l.docsAdd),
+                      ),
+              ],
+            ),
+            const SizedBox(height: TsSpace.s3),
+            SegmentedButton<DocMode>(
+              key: const ValueKey('doc-tabs'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: DocMode.incoming,
+                  icon: narrow ? null : const Icon(Icons.move_to_inbox_outlined),
+                  label: SegmentLabel(l.docsTabIncoming),
+                ),
+                ButtonSegment(
+                  value: DocMode.outgoing,
+                  icon: narrow ? null : const Icon(Icons.outbox_outlined),
+                  label: SegmentLabel(l.docsTabOutgoing),
+                ),
+                ButtonSegment(
+                  value: DocMode.followUp,
+                  // Màn hẹp: bỏ biểu tượng để ba nhãn không xuống dòng.
+                  icon: narrow ? null : const Icon(Icons.notification_important_outlined),
+                  label: SegmentLabel(l.docsTabFollowUp, key: const ValueKey('doc-tab-follow-up')),
+                ),
+              ],
+              selected: {_mode},
+              onSelectionChanged: (v) => _setMode(v.first),
+            ),
+            const SizedBox(height: TsSpace.s3),
+            _toolbar(context, l),
+            const SizedBox(height: TsSpace.s3),
+          ],
+        ),
       ),
     );
   }
